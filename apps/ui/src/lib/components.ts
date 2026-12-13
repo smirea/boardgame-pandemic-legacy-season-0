@@ -39,6 +39,7 @@ export { default as PaperSheet } from "./surfaces/PaperSheet.svelte";
 export { default as InlineSymbol } from "./symbols/InlineSymbol.svelte";
 export { default as InspectSlip } from "./symbols/InspectSlip.svelte";
 export { default as RulesCopy } from "./symbols/RulesCopy.svelte";
+export { default as FieldGuide } from "./tutorial/FieldGuide.svelte";
 export { default as RuleCard } from "./tutorial/RuleCard.svelte";
 export { default as RuleLinks } from "./tutorial/RuleLinks.svelte";
 export { default as NotePanel } from "./tutorial/NotePanel.svelte";

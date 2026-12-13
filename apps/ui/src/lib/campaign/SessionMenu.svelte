@@ -67,9 +67,10 @@
     {#if session.view}<p>{describePhase(session.view)}</p>{/if}
     <AudioMixer />
     {#if guide}
-      <div>
+      <div class="tutorials">
         <button type="button" aria-pressed={guide.enabled} onclick={() => guide.toggle()}>Tutorials {guide.enabled ? "on" : "off"}</button>
         <button type="button" onclick={() => { guide.reset(); status = "This campaign’s tips will appear again."; }}>Reset tips</button>
+        <button type="button" class="guide-open" onclick={() => { onclose(); guide.showHandbook(session.view && session.view.campaign.month >= 1 ? "characters" : "concepts"); }}>Field guide</button>
       </div>
     {/if}
     <button type="button" class="keys" aria-keyshortcuts="?" onclick={onshortcuts}>Keyboard shortcuts <kbd>?</kbd></button>
@@ -109,6 +110,7 @@
   p[role="alert"] { margin-block: var(--space-3); color: var(--signal-warning); }
   div { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin-top: var(--space-5); border-top: 1px solid var(--border-strong); padding-top: var(--space-5); }
   button { cursor: pointer; padding: var(--space-2); background: var(--surface-chrome); }
+  .guide-open { grid-column: 1 / -1; }
   .keys { display: flex; justify-content: space-between; width: 100%; margin-top: var(--space-5); padding-inline: var(--space-3); }
   .keys:not(:hover) kbd { color: var(--signal-attention); }
   .resume, button:hover { background: var(--surface-saffron); color: var(--ink-paper); }

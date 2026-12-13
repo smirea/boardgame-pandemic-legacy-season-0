@@ -7,7 +7,7 @@
   import type { Table } from "#lib/scene/table.svelte.ts";
   import type { Guide } from "./guide.svelte.ts";
   import RuleCard from "./RuleCard.svelte";
-  import { sequenceFor } from "./sequences.ts";
+  import { handbookSectionFor, sequenceFor } from "./sequences.ts";
 
   let { view, palette, table, hidden, guide, frame, resumeOrders }: {
     frame?: HTMLElement;
@@ -19,12 +19,15 @@
     resumeOrders?: () => void;
   } = $props();
 
-  const sequence = $derived(sequenceFor(view));
+  const sequence = $derived.by(() => {
+    void guide.generation;
+    return sequenceFor(view, guide);
+  });
   const draws = $derived(9 - (view.game?.openingThreatsLeft ?? 9));
   const index = $derived(sequence?.steps.findLastIndex(s => s.afterDraw !== undefined && s.afterDraw <= draws) ?? -1);
   let page = $state(0);
   let closed = $state(false);
-  let lesson: HTMLElement | undefined;
+  let lesson = $state<HTMLElement>();
   let width = $state(0);
   let height = $state(0);
   const surface = $derived(table.surface);
@@ -60,7 +63,20 @@
       if (!element || !frame) return;
       const box = element.getBoundingClientRect();
       const parent = frame.getBoundingClientRect();
-      return { x: box.left - parent.left - 5, y: box.top - parent.top + box.height / 2, radius: 0, box };
+      const rect = {
+        x: box.left - parent.left - 5,
+        y: box.top - parent.top - 4,
+        width: box.width + 10,
+        height: box.height + 8,
+      };
+      const dockLeft = rect.x + rect.width / 2 < surface.width * 0.5;
+      return {
+        x: dockLeft ? rect.x + rect.width / 2 : rect.x,
+        y: dockLeft ? rect.y : rect.y + rect.height / 2,
+        radius: 0,
+        rect,
+        dockLeft,
+      };
     }
     if ("pile" in place) return { ...surface.toScreen(PILES[place.pile]), radius: 69 };
     const city = place.city === "last-threat" ? lastCity : place.city;
@@ -88,21 +104,25 @@
 <svelte:window onkeydown={key} />
 
 {#if visible && sequence && step && target && surface}
-  {@const left = !target.box && target.x > surface.width * 0.405}
+  {@const dockLeft = "dockLeft" in target && target.dockLeft}
+  {@const left = dockLeft || (!("rect" in target) && target.x > surface.width * 0.405)}
   {@const x = left ? surface.width * 0.025 : surface.width * 0.785 - width}
   {@const aboveDeck = surface.toScreen(PILES.threat).y - surface.height * 0.1 - height / 2}
-  {@const y = left ? Math.max(belowTools + height / 2, Math.min(surface.height * 0.45, aboveDeck)) : surface.height * 0.45}
-  {@const end = left || target.box ? x + width : x}
+  {@const aboveDock = "rect" in target && target.rect && dockLeft ? target.rect.y - height / 2 - 40 : surface.height * 0.45}
+  {@const y = dockLeft ? Math.max(belowTools + height / 2, Math.min(surface.height * 0.48, aboveDock))
+    : left ? Math.max(belowTools + height / 2, Math.min(surface.height * 0.45, aboveDeck)) : surface.height * 0.45}
+  {@const endX = dockLeft ? x + Math.min(width * 0.45, Math.max(48, target.x - x)) : left || "rect" in target ? x + width : x}
+  {@const endY = dockLeft ? y + height / 2 : y}
   {@const radius = target.radius * surface.width / 1440}
-  {@const angle = Math.atan2(y - target.y, end - target.x)}
+  {@const angle = Math.atan2(endY - target.y, endX - target.x)}
   <svg class="pointer" width={surface.width} height={surface.height} aria-hidden="true">
     <g>
-      {#if target.box}
-        <rect x={target.x} y={target.y - target.box.height / 2 - 4} width={target.box.width + 10} height={target.box.height + 8} rx="4" />
+      {#if "rect" in target && target.rect}
+        <rect x={target.rect.x} y={target.rect.y} width={target.rect.width} height={target.rect.height} rx="4" />
       {:else}
         <circle cx={target.x} cy={target.y} r={radius} />
       {/if}
-      <line x1={target.x + radius * Math.cos(angle)} y1={target.y + radius * Math.sin(angle)} x2={end} y2={y} />
+      <line x1={target.x + radius * Math.cos(angle)} y1={target.y + radius * Math.sin(angle)} x2={endX} y2={endY} />
     </g>
   </svg>
   <div class="instruction" bind:this={lesson} bind:clientWidth={width} bind:clientHeight={height} style:transform={`translate(${x}px, ${y}px) translateY(-50%)`}
@@ -110,13 +130,14 @@
     <RuleCard {palette} topic={step.topic} prompt={step.prompt} group={Math.floor(draws / 3)} {goal}
       city={lastCity} agents={lastCity && view.game ? view.game.cities[lastCity].agents : undefined}>
       {#snippet controls()}
+        <button type="button" onclick={() => guide.showHandbook(handbookSectionFor(step.topic))}>Field guide</button>
         {#if sequence.steps.length > 1}
-          <button type="button" onclick={close}>Skip tour</button>
+          <button type="button" onclick={close}>Skip</button>
           <span>{page + 1} / {sequence.steps.length}</span>
           <button type="button" aria-disabled={!page} aria-label="Previous tip" onclick={() => { if (page) page--; }}>←</button>
         {/if}
         <button class="next" type="button" onclick={() => page + 1 < sequence.steps.length ? page++ : close()}>
-          {page + 1 < sequence.steps.length ? "Next tip →" : "Got it"}
+          {page + 1 < sequence.steps.length ? "Next →" : "Got it"}
         </button>
       {/snippet}
     </RuleCard>
@@ -127,9 +148,9 @@
   .pointer, .instruction { position: absolute; top: 0; left: 0; z-index: var(--z-hud); }
   .pointer { fill: none; stroke: var(--surface-saffron); stroke-width: 0.21rem;
     filter: drop-shadow(0 0 0.11rem var(--ink-paper)); pointer-events: none; }
-  .instruction { width: 29rem; }
+  .instruction { width: 31rem; }
   span { margin-left: auto; font-size: var(--font-size-label); font-variant-numeric: tabular-nums; }
-  button { cursor: pointer; padding: var(--space-1) var(--space-3); font-size: var(--font-size-button); font-weight: 600; }
+  button { cursor: pointer; padding: var(--space-1) var(--space-2-5); font-size: var(--font-size-label); font-weight: 600; }
   button[aria-disabled="true"] { opacity: 0.4; cursor: default; }
   .next { color: var(--ink-primary); background: var(--surface-desk); }
   button:not([aria-disabled="true"]):hover { color: var(--ink-paper); background: var(--surface-saffron); }

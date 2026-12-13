@@ -12,6 +12,7 @@
   import { getCard } from "#lib/cards/catalog.ts";
   import RuleLinks from "#lib/tutorial/RuleLinks.svelte";
   import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
+  import { getGuide } from "#lib/tutorial/guide.svelte.ts";
   import { coverMeanings } from "#lib/passports/passportData.ts";
   import PassportDesk from "#lib/passports/PassportDesk.svelte";
   import TrialCities from "./TrialCities.svelte";
@@ -28,6 +29,7 @@
   } = $props();
 
   setPackageRate(() => session.playbackRate);
+  const guide = getGuide();
   const view = $derived(session.view!);
   const palette = $derived(assets.palette);
   const approval = $derived(moment.kind === "ready" ? approvalProgress(session, "ADVANCE") : undefined);
@@ -132,9 +134,16 @@
               {#if step && !voted && approval.count + 1 === approval.total}<strong data-ink> · Waiting on you</strong>{/if}
             </p>
           {/if}
-          <button type="button" class="go" data-briefing-step data-vote disabled={!step || voted} onclick={step}>
-            {voted ? "Ready ✓" : setup ? "Set up the board →" : "Review the budget →"}
-          </button>
+          <div class="ready-actions">
+            {#if guide && setup && view.campaign.month <= 1}
+              <button type="button" class="guide-open" onclick={() => guide.showHandbook(view.campaign.month >= 1 ? "characters" : "concepts")}>
+                Field guide
+              </button>
+            {/if}
+            <button type="button" class="go" data-briefing-step data-vote disabled={!step || voted} onclick={step}>
+              {voted ? "Ready ✓" : setup ? "Set up the board →" : "Review the budget →"}
+            </button>
+          </div>
         </div>
       </PaperSheet>
     </article>
@@ -163,6 +172,9 @@
   .filed strong { color: var(--ink-stamp-allied); font-size: var(--font-size-body); }
   h1 { font-family: var(--font-display); font-size: var(--font-size-poster); font-style: italic; font-weight: 800; line-height: 1; text-transform: uppercase; }
   .go { background: var(--surface-desk); padding: var(--space-3) var(--space-8); color: var(--ink-primary); font-weight: 600; }
+  .ready-actions { display: flex; align-items: center; justify-content: center; gap: var(--space-3); flex-wrap: wrap; }
+  .guide-open { background: var(--surface-chrome); padding: var(--space-3) var(--space-5); color: var(--ink-primary); font-weight: 600; }
+  .guide-open:hover { color: var(--signal-attention); }
   .stamp { position: absolute; bottom: var(--space-4); right: var(--space-8); }
   .stamp strong { display: block; color: var(--signal-attention); font-size: var(--font-size-card-title); }
   .stamp span { display: block; font-size: var(--font-size-body); margin-bottom: var(--space-1); color: var(--ink-primary); }

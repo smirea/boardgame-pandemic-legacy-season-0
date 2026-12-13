@@ -2,6 +2,7 @@
   import { identityDetails } from "#lib/passports/identityDetails.ts";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import RuleLinks from "#lib/tutorial/RuleLinks.svelte";
+  import { getGuide } from "#lib/tutorial/guide.svelte.ts";
   import type { PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
@@ -19,6 +20,7 @@
     assets: DeskAssetBundle;
   } = $props();
   const palette = $derived(assets.palette);
+  const guide = getGuide();
   const game = $derived(view.game!);
   const id = $props.id();
   const waiting = $derived(game.seats.filter(s => !game.aliasesChosen.includes(s)).map(s => nameOf(view, s)).join(" · "));
@@ -37,6 +39,17 @@
   {#if temporary}
     {@const choosing = view.viewerSeat && !game.aliasesChosen.includes(view.viewerSeat)}
     <h2 data-present tabindex="-1" data-vote-return aria-live="polite">{choosing ? nameOf(view, view.viewerSeat!) + " · Choose a temporary alias" : "Waiting for " + waiting}</h2>
+    {#if guide}
+      <div class="guide-note">
+        {#if guide.enabled}
+          <p>Prologue aliases give you a cover occupation ability to learn with. They have no cover track — discard 1 Player card whenever you would lose cover.</p>
+        {/if}
+        <div class="guide-links">
+          <RuleLinks topics={["temporary", "surveillance", "alias"]} />
+          <button type="button" class="open-guide" onclick={() => guide.showHandbook("characters")}>Field guide</button>
+        </div>
+      </div>
+    {/if}
     <div data-present class="temporary">
       {#each temporaryAliases as { occupation, card } (occupation)}
         {@const holder = game.seats.find(s => game.players[s].tempAlias === occupation)}
@@ -67,7 +80,10 @@
     </div>
   {:else if color && choices.length}
     <h2 data-present tabindex="-1" data-vote-return>{nameOf(view, view.viewerSeat!)} · Choose an identity</h2>
-    <RuleLinks topics={["alias", "cover", "change"]} />
+    <div class="guide-links">
+      <RuleLinks topics={["alias", "cover", "change"]} />
+      {#if guide}<button type="button" class="open-guide" onclick={() => guide.showHandbook("characters")}>Field guide</button>{/if}
+    </div>
     <div>
       {#each choices as command (command.affiliation)}
         {@const alias = view.campaign.passports[color].aliases[command.affiliation]}
@@ -104,7 +120,22 @@
   div { display: flex; align-items: start; gap: var(--space-6); }
   h2, strong { font-family: var(--font-display); font-size: var(--font-size-display); font-weight: 700; line-height: 1.15; text-transform: uppercase; }
   button { width: 21rem; line-height: 1.3; display: grid; justify-items: center; gap: var(--space-2); cursor: pointer; transition: transform 260ms var(--ease-mechanical); }
-  button:not(.return-card, [aria-disabled="true"]):is(:hover, :focus-visible) { transform: translateY(-0.75rem); }
+  button:not(.return-card, .open-guide, [aria-disabled="true"]):is(:hover, :focus-visible) { transform: translateY(-0.75rem); }
+  .guide-note { display: grid; gap: var(--space-2); justify-items: center; max-width: 56rem; text-align: center; }
+  .guide-note p { font-size: var(--font-size-body); color: var(--ink-primary); line-height: 1.3; }
+  .guide-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-3); }
+  .open-guide {
+    width: auto;
+    display: inline-flex;
+    align-items: center;
+    padding: var(--space-1) var(--space-3);
+    background: var(--surface-chrome);
+    color: var(--ink-primary);
+    font-size: var(--font-size-label);
+    font-weight: 600;
+    box-shadow: var(--shadow-slip);
+  }
+  .open-guide:hover, .open-guide:focus-visible { color: var(--signal-attention); }
   .return-card { min-height: 2.75rem; align-items: center; color: var(--surface-saffron); }
   .return-card:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: 0.2em; }
   h2 { max-width: 88vw; text-align: center; overflow-wrap: anywhere; }

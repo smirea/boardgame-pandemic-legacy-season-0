@@ -31,6 +31,8 @@
   import type { Proposal } from "#lib/session/agreement.ts";
   import { canAdvance, roomAuthor, type SessionView } from "#lib/session/session.svelte.ts";
   import TableTalk from "#lib/communication/TableTalk.svelte";
+  import FieldGuide from "#lib/tutorial/FieldGuide.svelte";
+  import { getGuide } from "#lib/tutorial/guide.svelte.ts";
   import GameTable from "./GameTable.svelte";
   import { rememberTrigger, rememberVote, restoreTrigger, tableInspection } from "./tableFocus.svelte.ts";
   import VoteStrip from "./VoteStrip.svelte";
@@ -125,7 +127,9 @@
   });
   let inventory = $state(false);
   let folder = $state<Folder>();
+  const guide = getGuide();
   const files = tableInspection(() => !!folder);
+  const handbook = tableInspection(() => !!guide?.handbook);
   function onfiles(section: Folder) {
     folder = section;
   }
@@ -217,7 +221,7 @@
       target?.focus({ preventScroll: true });
     }
   });
-  const inspecting = $derived(!!folder || !!communication?.inspecting);
+  const inspecting = $derived(!!folder || !!guide?.handbook || !!communication?.inspecting);
   const inspect = $derived(stage !== null && stage !== "lobby");
   const returnTo = $derived.by(() => {
     if (moment?.kind === "scratch" || moment?.kind === "mark") return "passport";
@@ -270,7 +274,7 @@
   const replayCover = $derived(session.readOnly && !moment && !inventory && !booklets && stage !== "finished");
   provideReplayPrints(() => replayCover ? assets.failures : undefined);
   const failures = $derived(covered ? assets.failures : tableAssets.failures);
-  const showRetry = $derived(!folder && !paused && failures.size > 0);
+  const showRetry = $derived(!folder && !guide?.handbook && !paused && failures.size > 0);
 
   function printsCleared(list: PrintFailures) {
     if (list !== failures || !root?.querySelector(".print-retry :focus")) return;
@@ -355,13 +359,13 @@
   <TableTalk {session} {palette} surface={communication?.surface} hidden={inspecting}
     writing={!covered && !!communication?.writing} sequence={covered}>
     {#snippet children(marks)}
-      <div class="base" inert={covered || !!folder}>
-        <GameTable bind:this={desk} {marks} {session} assets={tableAssets} {covered} obscured={paused || !!folder} onmenu={onmenu && openSeats} {onfiles} {seatStatus} onbox={stage && !inventory ? undefined : () => inventory = true} onpassport={stage ? undefined : (seat) => booklets = passportForSeat(view, seat)} passive={settling || stage !== null || session.readOnly} />
+      <div class="base" inert={covered || !!folder || !!guide?.handbook}>
+        <GameTable bind:this={desk} {marks} {session} assets={tableAssets} {covered} obscured={paused || !!folder || !!guide?.handbook} onmenu={onmenu && openSeats} {onfiles} {seatStatus} onbox={stage && !inventory ? undefined : () => inventory = true} onpassport={stage ? undefined : (seat) => booklets = passportForSeat(view, seat)} passive={settling || stage !== null || session.readOnly} />
       </div>
     {/snippet}
   </TableTalk>
   {#if stage}
-    <div class="cover" data-motion-hidden={aside ? "" : undefined} class:aside inert={aside || !!folder}>
+    <div class="cover" data-motion-hidden={aside ? "" : undefined} class:aside inert={aside || !!folder || !!guide?.handbook}>
       {#key stage}
         <div class="surface" inert={replayCover} data-replay-cover={replayCover ? "" : undefined}>
           {#if stage === "tally" || stage === "annual" || stage === "over" || stage === "finished" || stage === "upkeep"}
@@ -411,10 +415,19 @@
       </Scrim>
     </div>
   {/if}
-  {#if vote && !settling && !aside && !folder && session.mode !== "solo"}
+  {#if guide?.handbook}
+    <div class="records">
+      <Scrim bind:element={handbook.element} label="Field guide" onclose={() => guide.closeHandbook()} rise>
+        <div class="handbook">
+          <FieldGuide {palette} initial={guide.handbook} onclose={() => guide.closeHandbook()} />
+        </div>
+      </Scrim>
+    </div>
+  {/if}
+  {#if vote && !settling && !aside && !folder && !guide?.handbook && session.mode !== "solo"}
     <div class="votes" class:inplay={!stage} inert={inspecting}><VoteStrip {session} {view} {palette} onagree={agree} editing={communication?.editing} onedit={hand => desk?.editSwap(hand)} /></div>
   {/if}
-  {#if onmenu && seatStatus && covered && !folder}
+  {#if onmenu && seatStatus && covered && !folder && !guide?.handbook}
     <button type="button" class="attendance" data-preview data-seat-menu onclick={openSeats}>{seatStatus}</button>
   {/if}
   {#if travel.current}
@@ -445,6 +458,7 @@
   .records { position: absolute; inset: 0; z-index: var(--z-menu); }
   .forecast { width: min(95vw, 104rem); height: min(72vh, 44rem); }
   .files { width: min(88rem, 96vw); height: min(52rem, 88vh); }
+  .handbook { width: min(86rem, 96vw); }
   .paperwork { position: absolute; inset: 0 0 var(--space-3); }
   .paperwork.group { bottom: 6.25rem; }
   .peek { position: absolute; top: var(--space-3); right: var(--space-4); z-index: var(--z-menu); display: flex; gap: var(--space-1); }

@@ -33,6 +33,9 @@
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import { areAppearanceAssetsLoaded } from "#lib/agents/identity.svelte.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
+  import { getGuide } from "#lib/tutorial/guide.svelte.ts";
+  import RuleCard from "#lib/tutorial/RuleCard.svelte";
+  import type { Topic } from "#lib/tutorial/topics.ts";
   import PassportEditor from "./PassportEditor.svelte";
   import FittingRoom from "./FittingRoom.svelte";
   import { printNotice } from "#lib/cards/PlayingCard.svelte";
@@ -70,6 +73,20 @@
   );
   const session = $derived(live?.session);
   const view = $derived(session?.view);
+  const guide = getGuide();
+  const forgeSteps: readonly Topic[] = ["creatingAlias", "cover", "assets"];
+  let forgePage = $state(0);
+  let forgeClosed = $state(false);
+  $effect.pre(() => {
+    void guide?.generation;
+    void affiliation;
+    forgeClosed = !live || affiliation !== "allied" || !guide || guide.seen("forge/allied");
+    forgePage = 0;
+  });
+  function dismissForgeGuide() {
+    guide?.remember("forge/allied");
+    forgeClosed = true;
+  }
   const participants = $derived(
     live?.seats ?? (coordination === "solo" ? (["green", "black"] as const) : PASSPORT_COLORS),
   );
@@ -155,6 +172,10 @@
   let builder = $state<HTMLElement>();
   let opened = $state<{ key: string; turn: PassportColor | undefined }>();
   const inspecting = $derived(opened?.key === key && opened.turn === turn);
+  const showForgeGuide = $derived(
+    !!live && affiliation === "allied" && !inspecting && !review && !forgeClosed &&
+    !!guide && guide.enabled && !guide.suspended(),
+  );
   const campaign = liveMotion();
   watchLayout(() => builder, () => [key, inspecting, review], {
     skipInitial: quietArrival(),
@@ -293,7 +314,14 @@
 
   function handleKey(event: KeyboardEvent) {
     if (event.repeat && event.key === "Enter" && event.target === signButton) event.preventDefault();
-    if (!inspecting || event.defaultPrevented || event.key !== "Escape" || builder?.closest("[inert]")) return;
+    if (event.defaultPrevented || event.key !== "Escape" || builder?.closest("[inert]")) return;
+    if (showForgeGuide) {
+      event.stopPropagation();
+      event.preventDefault();
+      if (!event.repeat) dismissForgeGuide();
+      return;
+    }
+    if (!inspecting) return;
     event.stopPropagation();
     event.preventDefault();
     if (event.repeat) return;
@@ -352,6 +380,7 @@
           {/each}
         </div>
         <div class="review-actions">
+          {#if guide}<button type="button" class="inspect" onclick={() => guide.showHandbook("characters")}>Field guide</button>{/if}
           <button type="button" class="inspect" onclick={live.onstepaside}>Inspect board</button>
           {#if file}
             <button type="button" class="authorize" data-file data-vote data-briefing-step disabled={!canParticipate || voted}
@@ -413,12 +442,28 @@
             </div>
             {@render workbenchTools?.(here)}
           {:else if live}
+            {#if guide}<button type="button" class="inspect" onclick={() => guide.showHandbook("characters")}>Field guide</button>{/if}
             <button type="button" class="inspect" onclick={live.onstepaside}>Inspect board</button>
           {/if}
         {/snippet}
       </FittingRoom>
     {/if}
   {/key}
+  {#if showForgeGuide && guide}
+    <div class="forge-guide" aria-live="polite">
+      <RuleCard {palette} topic={forgeSteps[forgePage]!}>
+        {#snippet controls()}
+          <button type="button" onclick={() => guide.showHandbook("characters")}>Field guide</button>
+          <button type="button" onclick={dismissForgeGuide}>Skip</button>
+          <span>{forgePage + 1} / {forgeSteps.length}</span>
+          <button type="button" aria-disabled={!forgePage} aria-label="Previous tip" onclick={() => { if (forgePage) forgePage--; }}>←</button>
+          <button type="button" class="next" onclick={() => forgePage + 1 < forgeSteps.length ? forgePage++ : dismissForgeGuide()}>
+            {forgePage + 1 < forgeSteps.length ? "Next →" : "Got it"}
+          </button>
+        {/snippet}
+      </RuleCard>
+    </div>
+  {/if}
   {#if turn && !inspecting}
     {@const who = wearer(turn)?.name || defaults[turn].name}
     <div class="signing" role="status">
@@ -527,6 +572,18 @@
 
 <style>
   main { position: relative; overflow: clip; width: 100%; height: 100%; min-height: 0; }
+  .forge-guide {
+    position: absolute;
+    left: 2.85%;
+    bottom: 15%;
+    width: min(31%, 30rem);
+    z-index: var(--z-hud);
+  }
+  .forge-guide span { margin-left: auto; font-size: var(--font-size-label); font-variant-numeric: tabular-nums; }
+  .forge-guide button { cursor: pointer; padding: var(--space-1) var(--space-2-5); font-size: var(--font-size-label); font-weight: 600; }
+  .forge-guide button[aria-disabled="true"] { opacity: 0.4; cursor: default; }
+  .forge-guide .next { color: var(--ink-primary); background: var(--surface-desk); }
+  .forge-guide button:not([aria-disabled="true"]):hover { color: var(--ink-paper); background: var(--surface-saffron); }
   .signing {
     position: absolute;
     bottom: 4.6%;

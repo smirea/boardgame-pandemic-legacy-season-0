@@ -4,7 +4,9 @@ Owner direction, December 12, 2026. This extends [007](007-rebuild.md) with opti
 
 ## Show the difference
 
-In either starting path, point to the actual map, the Threat pile and the cities the players just drew. Show three groups of three cards with the number of agents in each city. Let the player continue drawing while the guide is open. Show what a fourth agent does, what the eyes mean, how a safehouse helps and why to assemble a team. Keep the hand, orders and log usable. The first turn should put the objective within reach.
+In either starting path, introduce the high-level mission first, then point to the actual map, the Threat pile, the cities the players just drew, their objectives, and their own operative identity. Show three groups of three cards with the number of agents in each city. Let the player continue drawing while the guide is open. Explain affiliations and regions, Soviet agents and Incidents, CIA teams (all three types work for the CIA) and active vs. inactive teams with a visual example, surveillance eyes, safehouses, flights, and turns without using jargon before defining it. Keep the hand, orders and log usable. The first turn should put the objective within reach.
+
+Cover temporary aliases during Prologue selection and permanent passports during January alias creation and January’s first turn: creating Allied aliases (name, occupation, cosmetic disguises, specialization later), eventually holding three aliases (one active at a time), switching characters between games, scratching cover, the three cover marks (discard, liability on that alias only, and permanently burned), and end-of-game assets and contacts. Keep all guidance updated for digital play, stripping physical-only handling. Provide an on-demand **Field guide** spread (`Key concepts`, `Objectives & teams`, `Turns & travel`, `Characters & cover`) from the lobby, opening handoff, alias creation, table tour, table nav, and table menu.
 
 ## Let a word teach
 

@@ -10,6 +10,7 @@
   import { passportForSeat } from "#lib/game/seatHelpers.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import { canAdvance, type SessionView } from "#lib/session/session.svelte.ts";
+  import { getGuide } from "#lib/tutorial/guide.svelte.ts";
 
   let { session, view, palette, onmenu, onfiles }: {
     session: SessionView;
@@ -19,6 +20,7 @@
     onfiles: () => void;
   } = $props();
   const seats = $derived(view.table.seats);
+  const guide = getGuide();
   const month = $derived(view.campaign.monthName);
   const start = $derived(view.options.find((o) => o.command.type === "START_GAME"));
   const january = $derived(view.options.find((o) => o.command.type === "BEGIN_JANUARY"));
@@ -64,7 +66,12 @@
     {:else}
       <span class="back">{session.roomTitle}</span>
     {/if}
-    <button type="button" onclick={onfiles}>Field files</button>
+    <div class="tools">
+      {#if guide}
+        <button type="button" onclick={() => guide.showHandbook(view.campaign.month >= 1 ? "characters" : "concepts")}>Field guide</button>
+      {/if}
+      <button type="button" onclick={onfiles}>Field files</button>
+    </div>
     {#if session.room}
       <button type="button" onclick={invite}>{session.locked ? "Private room" : "Room"} · {session.room} &nbsp; {#key copied}<span data-response>{copied || "Copy invitation ↗"}</span>{/key}</button>
     {/if}
@@ -164,7 +171,8 @@
   section { position: absolute; inset: 0; background: var(--surface-desk); display: grid; align-items: end; color: var(--ink-primary); }
   .coast { position: absolute; inset: 0 0 auto; height: 51%; background: url("./corniche.webp") center / cover; }
   header.shared { left: var(--space-16); }
-  header { position: absolute; top: var(--space-6); left: var(--space-8); right: var(--space-8); display: flex; justify-content: space-between; }
+  header { position: absolute; top: var(--space-6); left: var(--space-8); right: var(--space-8); display: flex; justify-content: space-between; align-items: center; }
+  .tools { display: flex; gap: var(--space-2); }
   button, .back { padding: var(--space-2) var(--space-4); background: var(--surface-desk); }
   button:enabled { cursor: pointer; }
   button:enabled:hover, button:focus-visible { color: var(--signal-attention); }

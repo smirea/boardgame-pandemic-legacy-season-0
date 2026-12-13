@@ -5,6 +5,7 @@
   import CityMarker from "#lib/board/CityMarker.svelte";
   import RegionPatternDefs from "#lib/design/RegionPatternDefs.svelte";
   import { REGION_TOKENS } from "#lib/design/tokens.ts";
+  import { paintCoverPipCanvas, type CoverPip } from "#lib/passports/passportData.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
@@ -28,6 +29,17 @@
     return { kind: "city", city: goal.city, pieces: [...Array<typeof van>(goal.required).fill(van), "target"] };
   });
   const prefix = $props.id();
+  const coverMarks: readonly { pip: Exclude<CoverPip, "empty">; label: string; detail: string }[] = [
+    { pip: "discard", label: "Discard", detail: "1 Player card" },
+    { pip: "liability", label: "Liability", detail: "This alias only" },
+    { pip: "burned", label: "Burned", detail: "Lost permanently" },
+  ];
+
+  function paintPip(canvas: HTMLCanvasElement, pip: CoverPip) {
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Cannot paint cover mark");
+    paintCoverPipCanvas(ctx, palette, pip, canvas.width);
+  }
 </script>
 
 <aside aria-label={note.title} {@attach feedback("RuleCard", () => ({ topic }))}>
@@ -67,6 +79,41 @@
             </div>
           {/each}
         </div>
+      {:else if figure.kind === "teams-key"}
+        <div class="teams-key">
+          <div class="triples">
+            {#each pack.affiliations as id (id)}
+              <div>
+                <span class="van"><InlineSymbol id={`van-${id}`} /></span>
+                <b>{palette.affiliation[id].label} team</b>
+                <small>{palette.affiliation[id].label} cities</small>
+              </div>
+            {/each}
+          </div>
+          <p class="banner">All three work for the CIA · Any player can use them</p>
+        </div>
+      {:else if figure.kind === "active-team"}
+        <div class="active-team">
+          <div class="stop">
+            <div class="city"><CityMarker city="cairo" {palette} /></div>
+            <span class="state inactive"><InlineSymbol id="van-allied" /> Inactive</span>
+          </div>
+          <b aria-hidden="true">→</b>
+          <div class="stop">
+            <div class="city"><CityMarker city="algiers" {palette} /></div>
+            <span class="state active"><InlineSymbol id="van-allied" /> Active</span>
+          </div>
+        </div>
+      {:else if figure.kind === "cover-marks"}
+        <div class="triples marks">
+          {#each coverMarks as item (item.pip)}
+            <div>
+              <canvas width="96" height="96" aria-hidden="true" {@attach (c) => paintPip(c, item.pip)}></canvas>
+              <b>{item.label}</b>
+              <small>{item.detail}</small>
+            </div>
+          {/each}
+        </div>
       {:else if figure.kind === "steps"}
         <div class="steps">
           {#each figure.steps as step, i (step.label)}
@@ -98,10 +145,13 @@
 <style>
   aside { width: 100%; text-align: left; font-family: var(--font-ui); font-size: var(--font-size-body);
     font-weight: 400; line-height: 1.24; letter-spacing: normal; white-space: normal; text-transform: none; }
-  .note { border-top: 0.25rem solid var(--surface-lagoon); padding: var(--space-3) var(--space-4); display: grid; gap: var(--space-2); }
+  .note { border-top: 0.25rem solid var(--surface-lagoon); padding: var(--space-3) var(--space-4); display: grid; gap: var(--space-2); align-content: start; }
   h3 { display: flex; align-items: center; gap: var(--space-2); font-family: var(--font-display);
     font-size: var(--font-size-overlay-title); font-weight: 800; text-transform: uppercase; line-height: 1.05; }
-  .map-key, .triples, .steps, .example { background: var(--surface-map-margin); border-block: 1px solid var(--border-paper); }
+  .map-key, .triples, .steps, .example, .teams-key, .active-team { background: var(--surface-map-margin); border-block: 1px solid var(--border-paper); }
+  .teams-key .triples { border-block: 0; }
+  .banner { border-top: 1px solid var(--border-paper); padding: var(--space-1) var(--space-2); text-align: center;
+    font-size: var(--font-size-label); font-weight: 600; color: var(--ink-stamp-allied); }
   .map-key { padding: var(--space-2); position: relative; }
   .map-key > svg { position: absolute; }
   .badges, .bands, .triples { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-1); }
@@ -113,20 +163,27 @@
   .bands { margin-top: var(--space-2); }
   .bands span { font-size: var(--font-size-label); font-weight: 500; }
   .bands svg { width: 1.6rem; height: 0.875rem; border: 1px solid var(--ink-paper); }
-  .steps, .example, .triples > div { display: flex; align-items: center; justify-content: space-evenly; }
+  .steps, .example, .triples > div, .active-team { display: flex; align-items: center; justify-content: space-evenly; }
   .steps { padding: var(--space-2) var(--space-1); }
   .steps span, .triples > div { flex-direction: column; text-align: center; }
   .steps span { font-size: var(--font-size-label); }
-  .steps :global(.sym), .steps :global(.cards), .pieces { font-size: var(--font-size-overlay-title); }
+  .steps :global(.sym), .steps :global(.cards), .pieces, .van :global(.sym) { font-size: var(--font-size-overlay-title); }
   .triples { font-variant-numeric: tabular-nums; }
-  .triples > div { padding: var(--space-2) 0; gap: var(--space-1); }
+  .triples > div { padding: var(--space-2) var(--space-1); gap: var(--space-1); }
   .triples strong { font-size: var(--font-size-label); font-weight: 500; }
   .triples .current { background: var(--surface-saffron); }
+  .marks canvas { width: 2.25rem; height: 2.25rem; }
+  .active-team { padding: var(--space-1-5) var(--space-2); gap: var(--space-2); }
+  .stop { display: grid; justify-items: center; gap: var(--space-1); }
+  .stop .city { width: 9.5rem; }
+  .state { font-size: var(--font-size-label); padding: var(--space-0-5) var(--space-2); border-radius: 0.2rem; }
+  .state.inactive { background: var(--surface-manila-deep); color: var(--ink-paper-muted); }
+  .state.active { background: var(--surface-saffron); color: var(--ink-paper); }
   .example { justify-content: center; }
   .city { width: 11rem; }
   .pieces { display: flex; gap: var(--space-1); }
   ul { display: grid; gap: var(--space-1); padding: 0; }
   li { display: grid; grid-template-columns: 0.4rem 1fr; gap: var(--space-2); }
   li::before { content: ""; background: var(--ink-stamp-soviet); height: 0.4rem; margin-top: var(--space-2); }
-  footer { border-top: 1px solid var(--border-paper); padding-top: var(--space-2); display: flex; gap: var(--space-2); align-items: center; }
+  footer { border-top: 1px solid var(--border-paper); padding-top: var(--space-2); display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
 </style>

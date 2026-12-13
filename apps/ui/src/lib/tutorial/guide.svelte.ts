@@ -8,6 +8,7 @@ import { notes, type FieldNote, type Topic } from "./topics.ts";
 
 const key = Symbol("Tutorials");
 type Options = { persist?: boolean; suspended?: () => boolean; review?: boolean; reading?: () => ReadingEntry | undefined };
+export type FieldGuideSection = "concepts" | "teams" | "turns" | "characters";
 
 function annualReview(entry?: ReadingEntry) {
   return entry?.ref === "legacy/12-08" || entry?.ref === "legacy/sealed-12-08";
@@ -16,6 +17,7 @@ function annualReview(entry?: ReadingEntry) {
 export class Guide {
   enabled = $state(true);
   generation = $state(0);
+  handbook = $state<FieldGuideSection | null>(null);
   #scope = "";
   #seen = new Set<string>();
   readonly landmarks = new SvelteMap<Landmark, HTMLElement>();
@@ -31,11 +33,20 @@ export class Guide {
     this.#scope = scope;
     const saved = this.options.persist && LS.get("introductions", {})?.[scope];
     this.#seen = new Set(Array.isArray(saved) ? saved : []);
+    this.handbook = null;
     this.generation++;
   }
 
+  showHandbook(section: FieldGuideSection = "concepts") {
+    this.handbook = section;
+  }
+
+  closeHandbook() {
+    this.handbook = null;
+  }
+
   suspended() {
-    return !!this.options.suspended?.();
+    return !!this.options.suspended?.() || this.handbook !== null;
   }
 
   mark(id: Landmark) {

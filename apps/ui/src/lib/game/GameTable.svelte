@@ -12,7 +12,9 @@
   import Blueprint from "#lib/infiltration/Blueprint.svelte";
   import { orderRoom, roomLabel, roomOrders, selectedRoomFor, selectToken } from "#lib/infiltration/plan.ts";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
+  import DeckTally from "#lib/cards/DeckTally.svelte";
   import ThreatSpread from "#lib/cards/ThreatSpread.svelte";
+  import { cityCardFacts } from "#lib/cards/tally.ts";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import { playerCard, type Card } from "#lib/cards/catalog.ts";
   import type { Folder } from "./surfaces.ts";
@@ -39,6 +41,7 @@
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import RuleLinks from "#lib/tutorial/RuleLinks.svelte";
   import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
+  import { getGuide } from "#lib/tutorial/guide.svelte.ts";
   import { symbolNotes } from "#lib/tutorial/references.ts";
   import { cityCardContext, cityContext, cityFacts } from "#lib/board/cityInfo.ts";
   import { destination, immediate, involves, nameOf, orders, pursuitWarning } from "./orders.ts";
@@ -70,6 +73,7 @@
   } = $props();
 
   const table = new Table();
+  const guide = getGuide();
   let board = $state<ReturnType<typeof BoardSurface>>();
   const campaign = liveMotion();
 
@@ -124,10 +128,6 @@
     settled.campaign.month === current.campaign.month && settled.campaign.attempt === current.campaign.attempt
     ? settled : current);
   const supplies = $derived(knowledge.game);
-
-  function sameCards(visible: readonly { id: string }[], filed: readonly { id: string }[]) {
-    return visible.length === filed.length && visible.every((card, i) => card.id === filed[i].id);
-  }
   let blueprint = $state<ReturnType<typeof Blueprint>>();
   const crossing = $derived.by(() => {
     const passage = blueprint && site && !aiming ? blueprint.beforeDiscovery() : undefined;
@@ -771,7 +771,10 @@
           }}>{sites.length > 1 ? "Blueprints" : "Blueprint"}</button>
         {/if}
         <button bind:this={decksButton} type="button" onclick={() => detail = { kind: "decks" }}>Decks · {piles.player}/{piles.threat}</button>
-        <button type="button" onclick={() => detail = { kind: "history" }}>Readings</button>
+        <div class="split">
+          <button type="button" onclick={() => detail = { kind: "history" }}>Readings</button>
+          {#if guide}<button type="button" onclick={() => guide.showHandbook(view.campaign.month >= 1 ? "characters" : "concepts")}>Field guide</button>{/if}
+        </div>
         <button type="button" onclick={() => onfiles("intelligence")}>Field files</button>
         {#if onbox}<button type="button" onclick={onbox}>Open box</button>{/if}
       </nav>
@@ -804,7 +807,7 @@
           <ThreatSpread view={knowledge} stock={assets} onclose={() => detail = null} />
         </div>
       {:else}
-        <article class:wide={detail.kind === "log" && !!print}>
+        <article class:wide={detail.kind === "decks" || (detail.kind === "log" && !!print)}>
           <PaperSheet {palette} elevated stock="manila" tilt={-0.6}>
             <div class="paper-body">
               <button type="button" class="close" aria-label="Close inspection"
@@ -865,6 +868,9 @@
                 {#each cityFacts(state, game.satellites.includes(pack.cityById[detail.id].region)) as fact (fact.icon)}
                   <p><RuleTerm symbol={fact.icon} text={fact.text} topic={fact.icon === "safehouse" && state.permanentSafehouse ? "permanent" : symbolNotes[fact.icon]} /></p>
                 {/each}
+                {#each cityCardFacts(supplies!, piles, detail.id, seat => nameOf(view, seat)) as fact (fact.label + fact.text)}
+                  <p class="filed"><strong>{fact.label}</strong> · {fact.text}</p>
+                {/each}
               {:else if detail.kind === "objective"}
                 {@const selectedObjective = detail.objective}
                 {@const o = reported.game?.objectives.find(item => item.id === selectedObjective.id) ?? selectedObjective}
@@ -918,40 +924,9 @@
                   <button type="button" onclick={() => showSite()}>World map</button>
                 </div>
               {:else if detail.kind === "decks"}
-                {@const insights = supplies!.insights}
-                {@const known = supplies!.peekedThreatCards}
                 <h2>Field supplies</h2>
                 <RuleLinks topics={["threats", "incident", "escalation", "outbreak"]} />
-                <p>{insights.playerDeck.turnsLeft} {insights.playerDeck.turnsLeft === 1 ? 'turn' : 'turns'} of supplies · {Math.round(insights.playerDeck.escalationNextDraw * 100)}% escalation next draw</p>
-                {#if insights.playerDeck.satellitesLeft}
-                  <p>{Math.round(insights.playerDeck.satelliteNextDraw * 100)}% satellite next draw</p>
-                {/if}
-                {@const risks = insights.threat.atRisk}
-                <h3>Threat level {insights.threat.level}</h3>
-                {#if risks.length}
-                  <ul class="risks" class:columns={risks.length > 4} aria-label="Threat risks">
-                    {#each risks as risk (risk.kind + risk.city)}
-                      <li><strong>{pack.cityById[risk.city].name}</strong> · {Math.round(risk.odds * 100)}% {risk.kind}{risk.chainCities.length ? ` → ${risk.chainCities.map((id) => pack.cityById[id].name).join(", ")}` : ""}</li>
-                    {/each}
-                  </ul>
-                {/if}
-                <h3>{piles.player} player {piles.player === 1 ? 'card' : 'cards'} · {piles.threat} {piles.threat === 1 ? 'threat' : 'threats'}</h3>
-                {@const faceup = piles.first.at(-1)}
-                {#if faceup}
-                  {#if faceup.id === (prior ?? game).firstDraw?.id || faceup.print.face.kind !== "escalation"}
-                    <p>First draw · {faceup.print.title}</p>
-                  {:else}
-                    <p>{piles.first.length === 2 ? "Two Escalations" : "Escalation"} faceup</p>
-                  {/if}
-                {/if}
-                <div class="piles" data-preview>
-                  <button type="button" disabled={!sameCards(piles.playerDiscard, game.playerDiscard)} onclick={() => onfiles("player")}>Player discard · {piles.playerDiscard.length}</button>
-                  <button type="button" disabled={!sameCards(piles.threatDiscard, game.threatDiscard)} onclick={() => onfiles("threat")}>Threat discard · {piles.threatDiscard.length}</button>
-                  <button type="button" disabled={!sameCards(piles.end, game.gameEndArea)} onclick={() => onfiles("end")}>Game end area · {piles.end.length}</button>
-                </div>
-                {#if known.length}
-                  <button type="button" class="primary" disabled={!sameCards(known, game.peekedThreatCards)} onclick={() => detail = { kind: "known" }}>Inspect {known.length} known threat{known.length === 1 ? "" : "s"} →</button>
-                {/if}
+                <DeckTally game={supplies!} stock={piles} live={game} firstDraw={(prior ?? game).firstDraw?.id} {onfiles} onknown={() => detail = { kind: "known" }} />
               {:else if detail.kind === "log"}
                 <h2>Action log</h2>
                 <div class="pair">
@@ -1031,14 +1006,13 @@
   button { cursor: pointer; }
   button:disabled { opacity: 0.5; cursor: default; }
   nav { display: grid; text-align: left; margin-right: var(--space-2); gap: var(--space-1); }
+  nav .split { display: flex; gap: var(--space-1); }
+  nav .split button { flex: 1; white-space: nowrap; }
   nav button { background: var(--surface-chrome); color: var(--ink-primary); padding: var(--space-1-5) var(--space-3); text-align: left; font-size: var(--font-size-label); box-shadow: var(--shadow-slip); }
   nav button.blue { background: var(--surface-blueprint-deep); color: var(--ink-blueprint); }
   nav button:hover, .date button:hover, .date button:focus-visible { color: var(--signal-attention); }
   .piles { display: flex; gap: var(--space-2); padding: var(--space-3) 0; }
   .piles button { background: var(--ink-paper); color: var(--surface-manila); padding: var(--space-2); font-size: var(--font-size-body); }
-  .risks { margin-top: var(--space-2); }
-  .risks.columns { columns: 2; column-gap: var(--space-6); font-size: var(--font-size-body); }
-  .risks li { break-inside: avoid; padding-block: var(--space-0-5); border-top: 1px solid var(--border-paper); }
   article { width: min(48rem, 80vw); }
   footer { display: flex; align-items: center; justify-content: space-between; margin-top: var(--space-4); font-size: var(--font-size-body); }
   footer button { padding: var(--space-1) var(--space-3); border: 1px solid var(--border-paper); }
@@ -1073,7 +1047,8 @@
   .public-print { margin: 0 auto; width: 37vh; }
   :global(.bge-scrim[inert]) .print { visibility: hidden; }
   .print { width: 19rem; flex: none; }
-  article.wide, article:has(.risks.columns) { width: min(72rem, 92vw); }
+  article.wide { width: min(72rem, 92vw); }
+  .filed { font-size: var(--font-size-body); }
   .entries { flex: 1; }
   button.entry { width: 100%; text-align: left; }
   button.entry:hover, button.entry:focus-visible { background: var(--surface-sticker); }

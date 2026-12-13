@@ -16,6 +16,7 @@
   import type { ChatEntry } from "#lib/session/protocol.ts";
   import type { CardStock } from "#lib/cards/print.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
+  import { getGuide } from "#lib/tutorial/guide.svelte.ts";
   import { restoreTrigger } from "./tableFocus.svelte.ts";
   import { nameOf } from "./orders.ts";
   import { passportForSeat } from "./seatHelpers.ts";
@@ -41,6 +42,7 @@
     oncard: (card: Card, id: string, owner: SeatId) => void;
   } = $props();
   const handId = $props.id();
+  const guide = getGuide();
 
   let handRoot: HTMLElement;
   $effect(() => {
@@ -202,7 +204,7 @@
   {@attach feedback("PlayerHand", () => ({ seat, small, color, count: owner.hand.length }))}
 >
   <span hidden id={handId}>{description}</span>
-  <button class="person" type="button" onclick={() => onportrait(seat)} aria-label={`Inspect ${name}`} aria-describedby={handId}>
+  <button class="person" type="button" {@attach !small ? guide?.mark("passport") : undefined} onclick={() => onportrait(seat)} aria-label={`Inspect ${name}`} aria-describedby={handId}>
     <span class="portrait">
       <AgentPortrait label={name} palette={stock.palette} seat={color} transparent fill />
       {#if tokens}

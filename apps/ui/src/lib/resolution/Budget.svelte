@@ -1,6 +1,7 @@
 <script lang="ts">
   import { ASSET_SLOTS, briefcaseAward, pack, type BoughtEntry, type CityId, type Command, type PlayerView, type Purchase } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import RuleLinks from "#lib/tutorial/RuleLinks.svelte";
   import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
   import { isEqual } from "es-toolkit";
   import { tick, untrack } from "svelte";
@@ -383,6 +384,7 @@
           {#if award}<small>Includes {award} from the briefcase</small>{/if}
           <b>{ledger.budget}</b>
         </header>
+        <RuleLinks topics={["assets", "permanent", "counter"]} />
         <div class="bought" aria-live="polite" data-motion-hidden={restoring ? "" : undefined}>
           {#each entries as item (item.motion)}
             {#if Math.floor(item.index / pageSize) !== receiptPage}

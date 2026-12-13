@@ -22,11 +22,12 @@ export const discoveries = {
     ],
   },
   teamMove: {
-    title: "Move a team", symbol: "van-allied",
-    figure: steps(["van-allied", "Allied van"], ["soviet", "Inactive in Cairo"], ["allied", "Active in Algiers"]),
+    title: "Active vs. inactive teams", symbol: "van-allied",
+    figure: { kind: "active-team" },
     points: [
-      "Spend one action to move any van along one route. You can direct it from anywhere.",
-      "The van works where the city badge matches. It can travel through any city.",
+      "A team is active only in a city matching its affiliation; in any other city it is inactive.",
+      "Only an active team can complete objectives or clear all Soviet agents in its city during Mop Up.",
+      "Any player can spend 1 action to move any team 1 connection along the map, from anywhere.",
     ],
   },
   hand: {
@@ -95,27 +96,38 @@ export const discoveries = {
     ],
   },
   assets: {
-    title: "Assets", symbol: "cover",
-    figure: steps(["action", "Choose an asset"], ["cover", "Attach to one alias"]),
+    title: "Assets & contacts", symbol: "cover",
+    figure: steps(["action", "End of game"], ["cover", "Attach to alias"], ["map", "Contacts anywhere"]),
     points: [
-      "Choose an empty asset space on an alias you’ve created.",
-      "Only that identity can use it. A contact can help from anywhere unless the asset says otherwise.",
+      "At the end of each campaign game, spend budget on assets — gadgets, contacts, and visas — for any created alias.",
+      "You can buy assets for any alias, but you can only use assets attached to your current active alias.",
+      "Contacts know one of your aliases and do favors from any city on the board (unless stated otherwise).",
+    ],
+  },
+  creatingAlias: {
+    title: "Creating aliases", symbol: "allied",
+    figure: steps(["allied", "Name & look"], ["action", "Occupation"], ["cover", "Cover track"]),
+    points: [
+      "In January you create permanent Allied aliases for your passports (unassigned reserve passports are filled automatically).",
+      "Choose a name and cover occupation — Allied occupations match the Prologue’s temporary aliases and grant a special ability while active. Specialization unlocks later.",
+      "Customizing your operative’s wardrobe and disguise is purely cosmetic — have fun with it!",
     ],
   },
   temporary: {
     title: "Temporary aliases", symbol: "cover",
-    figure: steps(["action", "Occupation"], ["surveillance", "Lose cover"], ["player-card", "Discard a card"]),
+    figure: steps(["action", "Occupation"], ["surveillance", "Lose cover"], ["player-card", "Discard card"]),
     points: [
-      "Use the occupation on your card. This identity has no cover track.",
-      "For each cover you’d lose, discard a player card if you can.",
+      "During the Prologue — or after an alias is burned — you play with a temporary alias that gives you a cover occupation ability.",
+      "Temporary aliases have no cover track: whenever you would lose cover, discard 1 Player card instead (if you have any).",
     ],
   },
   cover: {
-    title: "Losing cover", symbol: "cover",
-    figure: steps(["surveillance", "Lose one"], ["cover", "Scratch from left"]),
+    title: "Losing cover, liabilities & getting burned", symbol: "cover",
+    figure: { kind: "cover-marks" },
     points: [
-      "Scratch the next circle on the active identity. Resolve only the mark you uncover.",
-      "A liability stays with that alias. A flame burns it for good.",
+      "Your alias is precious. Losing cover — usually from Surveillance — scratches the leftmost foil circle on your active alias’s cover track.",
+      "Discard: discard 1 Player card (if able). Liability: choose an available liability for this alias only (other aliases aren’t affected).",
+      "Burned: permanently lost for the rest of the campaign — discard your whole hand, lose remaining actions, move to Washington, and pick a temporary alias next turn.",
     ],
   },
   counter: {

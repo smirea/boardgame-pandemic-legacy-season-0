@@ -16,6 +16,7 @@
   import { cardTopics } from "#lib/tutorial/cards.ts";
   import { dialogue } from "#lib/tutorial/dialogue.ts";
   import { provideSessionGuide } from "#lib/tutorial/guide.svelte.ts";
+  import FieldGuide from "#lib/tutorial/FieldGuide.svelte";
   import RuleCard from "#lib/tutorial/RuleCard.svelte";
   import PrintNotes from "#lib/tutorial/PrintNotes.svelte";
   import { sequences } from "#lib/tutorial/sequences.ts";
@@ -41,6 +42,7 @@
   let session = $state.raw<GameSession>();
   let face = $state.raw<Card>();
   let reverse = $state(false);
+  let showGuide = $state(false);
   let desk = $state.raw<ReturnType<typeof loadDeskAssets>>();
   let top = $state<HTMLElement>();
   const guide = provideSessionGuide(() => session);
@@ -50,12 +52,19 @@
     session?.close();
     session = undefined;
     face = undefined;
+    showGuide = false;
   }
 
   function inspect(card: Card, back = false) {
     stop();
     face = card;
     reverse = back;
+    top?.scrollIntoView();
+  }
+
+  function openGuide() {
+    stop();
+    showGuide = true;
     top?.scrollIntoView();
   }
 
@@ -67,7 +76,7 @@
     top?.scrollIntoView();
   }
 
-  function stage(start: "training" | "january" | "turn") {
+  function stage(start: "training" | "forge" | "january" | "turn") {
     stop();
     const engine = start === "training" ? createSeatedCampaign(2, 42)
       : createMilestoneScenario(start === "turn" ? "january-play" : "january-forge", { seed: 42, playerCount: 2 });
@@ -75,12 +84,14 @@
       const result = engine.dispatch({ type: "START_GAME", player: "p1" });
       if (!result.ok) throw new Error(result.error);
     }
-    while (phaseOf(engine.state.world) === "setup.legacy") {
-      const world = engine.state.world;
-      const choice = world.table.seats.flatMap(s => optionsFor(world, s.player, 0)).find(o => o.category === "decision");
-      if (!choice) throw new Error("Missing January setup choice");
-      const result = engine.dispatch(choice.command);
-      if (!result.ok) throw new Error(result.error);
+    if (start !== "forge") {
+      while (phaseOf(engine.state.world) === "setup.legacy") {
+        const world = engine.state.world;
+        const choice = world.table.seats.flatMap(s => optionsFor(world, s.player, 0)).find(o => o.category === "decision");
+        if (!choice) throw new Error("Missing January setup choice");
+        const result = engine.dispatch(choice.command);
+        if (!result.ok) throw new Error(result.error);
+      }
     }
     desk = loadDeskAssets();
     session = new GameSession({ mode: "solo", player: "p1", save: toSave(engine), persist: false });
@@ -94,7 +105,9 @@
   <nav>
     <button onclick={() => show(opener, true)}>Coop · voice</button>
     <button onclick={() => show(opener)}>Silent briefing</button>
+    <button onclick={() => openGuide()} aria-pressed={showGuide}>Field guide</button>
     <button onclick={() => stage("training")}>Prologue setup</button>
+    <button onclick={() => stage("forge")}>January aliases</button>
     <button onclick={() => stage("january")}>January setup</button>
     <button onclick={() => stage("turn")}>First turn</button>
     <button onclick={() => guide.toggle()} aria-pressed={guide.enabled}>Tutorials {guide.enabled ? "on" : "off"}</button>
@@ -105,7 +118,11 @@
     {#if soundscape.voicePlaying}<output>{soundscape.voiceSeconds.toFixed(1)} s</output>{/if}
   </nav>
   <div class="stage">
-    {#if face}
+    {#if showGuide}
+      <div class="guide-stage">
+        <FieldGuide {palette} onclose={() => show(opener)} />
+      </div>
+    {:else if face}
       {@const id = `${face.id}/${reverse}`}
       {@const covered = cardTopics(face, reverse)}
       <div class="spread">
@@ -194,6 +211,8 @@
   button:disabled { opacity: 0.5; cursor: default; }
   output { font-variant-numeric: tabular-nums; }
   .stage { position: relative; min-height: 0; }
+  .guide-stage { height: 100%; display: grid; place-items: center; }
+  .guide-stage > :global(section) { max-width: 86rem; height: auto; }
   .spread { display: grid; height: 100%; grid-template-columns: minmax(0, 33rem) minmax(0, 28rem); justify-content: center;
     align-items: center; gap: var(--space-8); }
   .card { width: min(100%, 40vh); justify-self: center; }
