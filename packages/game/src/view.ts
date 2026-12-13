@@ -336,7 +336,18 @@ function orderRefusals(
   const limit = actionLimit(world, seat);
   if (limit && !pl.needsTempAlias) {
     const replenished = { ...world, game: { ...g, actionsLeft: 1 } };
-    for (const { command } of viewOffers(replenished, viewer, undoDepth)) {
+    const preview = viewOffers(replenished, viewer, undoDepth);
+    if (pl.infiltration) {
+      for (const next of infiltrationReachability(replenished, seat, undoDepth, preview)) {
+        if (next.kind !== "security") continue;
+        const current = corridors.find(c => c.edgeId === next.edgeId);
+        if (!current || current.legal) continue;
+        const reveal = next.suggestedCards.map(id => pack.cityById[cityOfCard(g, id)!].name);
+        const detail = next.reason ?? (reveal.length ? `Reveal ${reveal.join(" + ")}` : null);
+        if (detail) current.reason = `${limit} · ${detail}`;
+      }
+    }
+    for (const { command } of preview) {
       if (command.type === "ACTION" && !hasLegal(command.action.a)) out[command.action.a] = limit;
     }
   }

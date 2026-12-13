@@ -51,6 +51,7 @@
     return order.choices.every(o => o.command.type === "ACTION" && o.command.action.a === kind) ? kind : undefined;
   });
   const offer = $derived(first.type === "DECIDE" && first.answer.t === "sabik-offer" ? storyLine("operations/76", 0) : null);
+  const roomChoice = $derived(first.type === "DECIDE" && first.answer.t === "room-choice" ? first.answer.choice.room : undefined);
   const goggles = $derived(first.type === "DECIDE" && first.answer.t === "free-infrared-goggles");
   const discarding = $derived(first.type === "DECIDE" && (first.answer.t === "hand-limit" || first.answer.t === "discard-card"));
   const issued = $derived(action && assetForAction(action));
@@ -134,7 +135,7 @@
   class:left={(left && !spread) || placement === "left"} class:center={placement === "center"}
   aria-label={offer ? heading : "Choose an order"} {@attach feedback("OrderSheet", () => ({ title: order.label, count: order.choices.length }))}>
   <PaperSheet {palette} seed={9} stock="security" tilt={-0.6} elevated>
-    <div class="slip">
+    <div class="slip" class:recovery={roomChoice === "pearl-archives" || roomChoice === "pearl-directors-office"}>
       <header>
         <h2>{heading}</h2>
         {#if !flight}<button type="button" onclick={oncancel} aria-label="Cancel order">×</button>{/if}
@@ -179,7 +180,7 @@
             onpick={city => onchange(pickCard(order, cards.get(city)!)!)}
           >
             {#snippet marker(id)}
-              {#if action === "infiltrate" || action === "unlock-hatchway"}<span class="marker">Keypad {pack.cityById[id].keypad}</span>{/if}
+              {#if action === "infiltrate" || action === "unlock-hatchway" || roomChoice === "pearl-directors-office"}<span class="marker">Keypad {pack.cityById[id].keypad}</span>{/if}
             {/snippet}
           </CitySpread>
         {/if}
@@ -204,7 +205,9 @@
             {#snippet marker(id)}
               {@const item = cities.get(id)![0]!}
               {@const command = item.command}
-              {#if command.type === "DECIDE" && command.answer.t === "remove-safehouse" && view.game?.cities[id].permanentSafehouse}
+              {#if roomChoice === "pearl-archives"}
+                <span class="marker">Keypad {pack.cityById[id].keypad}</span>
+              {:else if command.type === "DECIDE" && command.answer.t === "remove-safehouse" && view.game?.cities[id].permanentSafehouse}
                 <span class="marker">Returns next setup</span>
               {/if}
             {/snippet}
@@ -347,6 +350,7 @@
   @keyframes open-order { from { opacity: 0; transform: translate(0.75rem,-1rem) rotate(2deg); } }
   @media (prefers-reduced-motion: reduce) { section { animation: none; } }
   .slip { display: grid; gap: var(--space-3); padding: var(--space-3); }
+  .slip.recovery { --city-width: 13rem; }
   .routes .slip { gap: var(--space-1); }
   .spread.routes .slip { --city-width: 11.25rem; grid-template-columns: auto auto 1fr auto; align-items: center; column-gap: var(--space-4); }
   .spread.routes header { display: contents; }
@@ -360,7 +364,7 @@
   .counts { display: flex; flex-wrap: wrap; column-gap: var(--space-2); font-size: var(--font-size-label); font-variant-numeric: tabular-nums; }
   .counts span { white-space: nowrap; }
   .counts strong { display: block; color: var(--signal-espionage-deep); }
-  .marker { margin-left: auto; text-align: right; font-size: var(--font-size-label); font-weight: 600; }
+  .marker { font-variant-numeric: tabular-nums; margin-left: auto; text-align: right; font-size: var(--font-size-label); font-weight: 600; }
   .identity { display: block; font-size: var(--font-size-label); font-variant-numeric: tabular-nums; margin-top: var(--space-1); }
   .choices { display: grid; gap: var(--space-1); }
   .spread .choices { grid-template-columns: repeat(5, minmax(0, 1fr)); }

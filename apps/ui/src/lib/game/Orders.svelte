@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { assemblyReadiness, eventRefusal, isFreeAction, pack, playerDrawLabel, roomTitle, type Command, type PlayerId, type SeatId, type OptionItem, type PlayerView } from "@repo/game";
+  import { assemblyReadiness, eventRefusal, isFreeAction, mopUpReturn, pack, playerDrawLabel, roomTitle, type Command, type PlayerId, type SeatId, type OptionItem, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import type { Placement } from "#lib/scene/boardMotion.svelte.ts";
@@ -337,7 +337,12 @@
       <footer>
         <button type="button" aria-disabled={!undo} onclick={() => { if (undo) oncommand(undo); }}>↶ Undo</button>
         {#if end && mine && !game.pendingTop}
-          <button class="go" type="button" onclick={() => game.actionsLeft ? onchoose("End actions", [end]) : oncommand(end.command)}>End actions →</button>
+          <button class="go" class:leaving={active.infiltration !== null} type="button" onclick={() => game.actionsLeft ? onchoose("End actions", [end]) : oncommand(end.command)}>
+            End actions →
+            {#if active.infiltration}
+              {#each mopUpReturn(active.infiltration) as line (line)}<br />{line}{/each}
+            {/if}
+          </button>
         {/if}
       </footer>
     {/if}
@@ -401,6 +406,7 @@
   .intercept { text-align: left; color: var(--ink-stamp-soviet); font-weight: 600; }
   .task { display: grid; gap: var(--space-3); padding: var(--space-3); }
   .go { background: var(--ink-stamp-allied); color: var(--surface-manila); padding: var(--space-1-5) var(--space-2); font-weight: 600; }
+  .go.leaving { max-width: 75%; text-wrap: balance; font-size: var(--font-size-label); }
   .go:hover { background: var(--ink-paper); }
   footer button[aria-disabled="true"] { opacity: 0.45; cursor: default; }
   .history {

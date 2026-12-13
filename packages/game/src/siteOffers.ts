@@ -41,10 +41,10 @@ export function combinations(size: number, count: number) {
   return choices;
 }
 
-export function officeOffer(player: PlayerId, cards: CardId[]): OptionItem {
+export function officeOffer(player: PlayerId, cards: CardId[], showKeypads = false): OptionItem {
   return {
     key: `room:directors-office:${cards.map(city).join("+")}`,
-    label: `Scratch 1 cover to draw ${cards.map(id => cityDef(city(id)).name).join(" + ")}`,
+    label: `Scratch 1 cover to draw ${cards.map(id => cityDef(city(id)).name + (showKeypads ? ` (Keypad ${keypad(id)})` : "")).join(" + ")}`,
     category: "decision",
     command: { type: "DECIDE", player, answer: {
       t: "room-choice", choice: { room: "pearl-directors-office", skip: false, cards },

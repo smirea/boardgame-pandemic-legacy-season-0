@@ -60,7 +60,7 @@ import { reject } from "./engine";
 import type { Answer, Play } from "./plays";
 import { decemberChoices, decisionOwner } from "./plays";
 import type { PlayerView } from "./view";
-import type { Purchase, World } from "./state";
+import type { Game, PlayerState, Purchase, World } from "./state";
 
 export type OptionItem = {
   key: string;
@@ -672,7 +672,7 @@ function addDecisionOptions(
           for (const id of game.playerDiscard) {
             const ct = cityOfCard(game, id);
             if (ct) {
-              push(`room:archives:${id}`, `Take ${cityDef(ct).name} from Player discard`, {
+              push(`room:archives:${id}`, `Take ${cityDef(ct).name} (Keypad ${cityDef(ct).keypad}) from Player discard`, {
                 t: "room-choice",
                 choice: { room: "pearl-archives", card: id },
               });
@@ -686,7 +686,7 @@ function addDecisionOptions(
           });
           const cityDiscards = game.playerDiscard.filter((id) => cityOfCard(game, id) !== null);
           for (const take of selections(cityDiscards, 2)) {
-            const item = officeOffer(player, take);
+            const item = officeOffer(player, take, cityDiscards.length === 2);
             if (compactSites && cityDiscards.length > 2) {
               item.payment = { pool: cityDiscards, count: 2, site: { choices: combinations(cityDiscards.length, 2) } };
             }
@@ -1739,6 +1739,21 @@ export function viewOffers(world: World, player: PlayerId, undoDepth: number): O
   return collectOffers(world, player, undoDepth, true);
 }
 
+export function mopUpReturn({ site, room }: NonNullable<PlayerState["infiltration"]>) {
+  const city = cityDef(pack.sites[site].city).name;
+  const risk = pack.roomById[room].text.match(/Mop Up step, scratch (\d+) cover/);
+  const destination = `Return to ${city}`;
+  return risk ? [`Mop Up · risk ${risk[1]} cover`, destination] : [destination];
+}
+
+function endActionsLabel({ actionsLeft, players, active }: Game) {
+  const { infiltration } = players[active];
+  const remaining = `${actionsLeft} ${actionsLeft === 1 ? "action" : "actions"}`;
+  if (!infiltration) return `End actions with ${remaining} left → Mop Up & Draw`;
+  const end = actionsLeft ? `Forfeit ${remaining}` : "End actions";
+  return `${end} · ${mopUpReturn(infiltration).join(" · ")} (Rule V) → Draw`;
+}
+
 function collectOffers(world: World, player: PlayerId, undoDepth: number, compactSites: boolean): OptionItem[] {
   const out: OptionItem[] = [];
   const phase = phaseOf(world);
@@ -1885,7 +1900,7 @@ function collectOffers(world: World, player: PlayerId, undoDepth: number, compac
       });
       addIfLegal(out, world, undoDepth, {
         key: "end-actions",
-        label: `End actions with ${world.game?.actionsLeft ?? 0} ${world.game?.actionsLeft === 1 ? "action" : "actions"} left → Mop Up & Draw`,
+        label: endActionsLabel(world.game!),
         category: "turn",
         command: { type: "END_ACTIONS", player },
       });
