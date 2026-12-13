@@ -216,7 +216,7 @@
   }
 
   // A fast second press can reach an unrelated control beneath a dismissed reading.
-  let lastAdvance: { x: number; y: number; at: number } | undefined;
+  let lastAdvance: { x: number; y: number; at: number; pointer: number } | undefined;
   let repeatedPress = false;
   function checkPress(event: PointerEvent) {
     if (!event.isPrimary || event.button !== 0) return;
@@ -226,19 +226,22 @@
     if (repeatedPress) {
       event.preventDefault();
       event.stopPropagation();
+      return;
     }
+    lastAdvance = advancing
+      ? { x: event.clientX, y: event.clientY, at: event.timeStamp, pointer: event.pointerId } : undefined;
+  }
+
+  function checkRelease(event: PointerEvent) {
+    // A peer can remove the button before its click fires.
+    if (!repeatedPress && lastAdvance?.pointer === event.pointerId) lastAdvance.at = event.timeStamp;
   }
 
   function checkClick(event: MouseEvent) {
-    if (!event.detail) return;
-    if (repeatedPress) {
-      repeatedPress = false;
-      event.preventDefault();
-      event.stopPropagation();
-      return;
-    }
-    lastAdvance = event.target instanceof Element && event.target.closest("[data-story-advance]")
-      ? { x: event.clientX, y: event.clientY, at: event.timeStamp } : undefined;
+    if (!event.detail || !repeatedPress) return;
+    repeatedPress = false;
+    event.preventDefault();
+    event.stopPropagation();
   }
 
   function key(e: KeyboardEvent) {
@@ -258,7 +261,7 @@
 <svelte:window onkeydown={key} />
 
 <div class="campaign" data-running={moving() ? "" : undefined} data-choreography bind:this={root}
-  onpointerdowncapture={checkPress} onclickcapture={checkClick}
+  onpointerdowncapture={checkPress} onpointerupcapture={checkRelease} onclickcapture={checkClick}
   {@attach feedback("Campaign", () => ({ stage, month: view.campaign.month, phase: view.phase }))}>
   {#if inspect && stage !== "passports" && (stage !== "forge" || aside)}
     <div class="peek" class:aside inert={inspecting}>

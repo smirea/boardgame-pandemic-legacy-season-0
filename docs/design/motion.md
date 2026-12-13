@@ -1,16 +1,16 @@
 # Motion at the table
 
-Contains campaign spoilers. Paths start at [lib](../../apps/ui/src/lib/). The first survey at `139bca0` counted 388 bindings in 64 components. The integration after `45f88b8` has **405 declarative input bindings in 65 of 108 Svelte files**. This is a count of inputs. Several can act on the same object, and shared events can move it without local input.
+Contains campaign spoilers. Paths start at [lib](../../apps/ui/src/lib/). The first survey at `139bca0` counted 388 bindings in 64 components. The integration after `3aa34c0` has **405 declarative input bindings in 65 of 108 Svelte files**. This is a count of inputs. Several can act on the same object, and shared events can move it without local input.
 
 Count the compiled Svelte syntax tree of 105 library files, the two entry routes and their root layout. Walk the template fragments, including snippets. Count the click, key, pointer, capture, focus, form, drag and popover handlers and value or group bindings on elements, window, document and body. Include lost pointer capture. Count Threlte input separately. Do not count a callback passed between two app components again. This gives 378 DOM bindings plus 23 on `T.Group` and 4 on `T.Mesh`. Programmatic listeners and debug-only switches sit outside this number.
 
 | Area | Files with bindings | Bindings |
 | --- | ---: | ---: |
-| Entry routes and campaign | 11 | 76 |
+| Entry routes and campaign | 11 | 77 |
 | Table, board scene and pieces | 21 | 108 |
 | Cards, Events and sites | 6 | 31 |
 | Files, packages and story | 10 | 76 |
-| Passports and travel | 8 | 52 |
+| Passports and travel | 8 | 51 |
 | Communication, symbols and audio | 5 | 38 |
 | Resolution | 4 | 24 |
 
@@ -113,7 +113,7 @@ A Svelte component that spans the change owns the layout. The campaign already p
 </div>
 ```
 
-Keep the decoded picture on stage until the requested pose is ready. Key the image by its source and the motion by the speaker. A change of expression dissolves in place while the set adjusts around it. A change of speaker dims the previous portrait during a wait and slides the new speaker in as the previous speaker exits. Only the current reading owns text, voice, focus and retries. Drop the previous picture on a quiet replacement. Mark the shared advance button with `data-story-advance` so the campaign can absorb the second press of a double click when the control disappears.
+Keep the decoded picture on stage until the requested pose is ready. Key the image by its source and the motion by the speaker. A change of expression dissolves in place while the set adjusts around it. A change of speaker dims the previous portrait during a wait and slides the new speaker in as the previous speaker exits. Give each portrait its own speaker color so the outgoing picture keeps its light during that handoff. Only the current reading owns text, voice, focus and retries. Drop the previous picture on a quiet replacement. Mark the shared advance button with `data-story-advance` so the campaign can absorb the second press of a double click when the control disappears. Track the first press through release. A peer can remove the control before the browser dispatches a click. Leave keyboard input independent.
 
 Keep the same booklet open across several cover marks. Only the holder gets a live scratch target. Observers follow the foil and wait for the shared result. Use `data-ink` on the status and `data-present` on the revealed mark. Count only the publicly announced risk, never the number of hidden outcomes.
 
@@ -131,7 +131,7 @@ Use the seat and card together for a slot. Retained cards slide into the new fan
 </button>
 ```
 
-Only an accepted `cards-revealed` cue lifts retained cards. Measure the projected hand before the command redraws it. Present a set together and return it to the current hand positions. Do not reconstruct a payment from a destination or from legal alternatives. Undo takes the cards back from their current lift. An absent prior City card is a contract error.
+Carry the public view from before an action with its queued cues. Resolve the sound of a crossing against its two endpoints even if a later interaction arrives during a card lift. Only an accepted `cards-revealed` cue lifts retained cards. Measure the projected hand before the command redraws it. Present a set together and return it to the current hand positions. Do not reconstruct a payment from a destination or from legal alternatives. Undo takes the cards back from their current lift. An absent prior City card is a contract error.
 
 For a small shared change use `{#key cityName}<span data-ink>{cityName}</span>{/key}`. Use `data-present` for a larger shared inset. The campaign opts into these starting styles only during live transitions. Private messages and previews use `data-response` and `data-preview`. Keep focused controls mounted. Key just the changed label. For a report or grade with a one-time entrance, read `quietArrival()` at component creation and suppress the entrance and its sound on restore.
 
@@ -147,6 +147,6 @@ Mark a hidden campaign cover with `data-motion-hidden` so an update cannot lift 
 
 Use a different inspection key for each seat and card. Capture the visible face on close and hide the old print inside an inert Scrim. Its dimmer may remain for a few frames. The return copy owns the journey until it lands or is interrupted.
 
-The receipt list includes every purchase key even while the budget is covered. An off-page receipt has a hidden marker. Measure all keys for membership and only visible nodes for geometry. A purchase or refund changes membership. Paging, opening an editor or returning from one only changes visibility. Give a reopened editor the receipt key as its origin. In PassportDesk a shared scratch or result can arrive without a local scratch handler. Check the campaign motion state on those arrivals and explicitly prepare a private booklet choice.
+The receipt list includes every purchase key even while the budget is covered. An off-page receipt has a hidden marker. Measure all keys for membership and only visible nodes for geometry. A purchase or refund changes membership. Use the refund index for a known removal. Where a remote frame cannot identify which of two identical copies left, prefer the visible match. Paging, opening an editor or returning from one only changes visibility. Give a reopened editor the receipt key as its origin. In PassportDesk a shared scratch or result can arrive without a local scratch handler. Check the campaign motion state on those arrivals and explicitly prepare a private booklet choice.
 
 GameTable presents each blueprint as one keyed sheet. The sheet retires beneath any campaign cover. Only a visible blueprint can hold the log, orders and hands on the preceding view. Keep a room’s Action token out of both the portrait and its accessible description until the crossing lands. Closing it releases that view immediately, even during a crossing.

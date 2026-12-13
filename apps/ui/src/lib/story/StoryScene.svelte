@@ -214,11 +214,11 @@
 
 <style>
   .scene {
-    --accent: var(--surface-saffron);
     display: grid; grid-template-columns: 46% minmax(0, 1fr); gap: var(--space-6);
     width: 100%; height: 100%; padding: var(--space-6); overflow: clip; background-size: cover;
     isolation: isolate; position: relative;
   }
+  .scene, .picture { --accent: var(--surface-saffron); }
   [data-speaker=morris] { --accent: var(--surface-vermilion); }
   [data-speaker=sabik] { --accent: var(--light-window); }
   .scene::before {

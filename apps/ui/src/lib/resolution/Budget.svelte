@@ -293,7 +293,7 @@
                       recipient = key(target);
                       confirm = false;
                     }} style:--seat={palette.seat[target.passport].color}>
-                      <AgentPortrait {palette} seat={target.passport} affiliation={target.affiliation} size="xs" transparent />
+                      <AgentPortrait {palette} seat={target.passport} affiliation={target.affiliation} label={alias.name} size="xs" transparent />
                       <span>{alias.name}<small><InlineSymbol id={target.affiliation} labeled /> {alias.occupation && pack.occupationById[alias.occupation].name}</small></span>
                     </button>
                   {/each}
