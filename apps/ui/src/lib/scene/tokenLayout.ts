@@ -11,9 +11,14 @@ const print: Footprint[] = pack.cities.flatMap(({ id, name }) => [
   { ...cityLabel(id), halfW: name.length * 5 + 4, halfH: 12, weight: 5, printed: true },
 ]);
 
-for (const { text, at, align } of EDGE_SIGNS) {
-  const halfW = text.length * 3;
-  print.push({ x: at.x + (align === "left" ? halfW : align === "right" ? -halfW : 0), y: at.y, halfW, halfH: 9 });
+for (const { text, at, align, angle } of EDGE_SIGNS) {
+  const halfW = text.length * 3.25;
+  const radians = angle * Math.PI / 180;
+  const offset = align === "left" ? halfW : align === "right" ? -halfW : 0;
+  print.push({
+    x: at.x + offset * Math.cos(radians), y: at.y + offset * Math.sin(radians),
+    halfW: halfW + 2, halfH: 9 + Math.abs(Math.sin(radians)) * halfW, printed: true, weight: 5,
+  });
 }
 const months = (CAMPAIGN_MONTHS.length - 1) / 2;
 const threatSpan = (THREAT_RATES.length - 1) * THREAT_TRACK.pitch;
@@ -59,6 +64,7 @@ export function tokenLayout(pieces: readonly BoardCityPieces[]) {
   // Work in sheet coordinates so a camera move never changes a token's destination.
   function reserve(city: CityId, preferred: Offset, halfW: number, halfH: number, shiftX: number, shiftY: number, kind?: "agent" | "van" | "pair") {
     const at = CITY_POS[city];
+    const label = cityLabel(city);
     // A count badge and agent share one visual center. Vans need separate checks even when parked together.
     const van = kind === "van" || kind === "pair";
     const centers = kind === "pair" ? [-halfH / 2 - shiftY, halfH / 2 - shiftY] : [van ? -shiftY : 0];
@@ -73,6 +79,9 @@ export function tokenLayout(pieces: readonly BoardCityPieces[]) {
       const distanceToCity = Math.hypot(dx, dy);
       // Prefer a compact group. Penalize overlap and crossing the midpoint to a different city.
       let score = Math.hypot(dx - preferred[0], dy - preferred[1]) + distanceToCity;
+      // Crossing the nameplate detaches a token from its medallion.
+      if (!van && Math.abs(x - label.x) < halfW + pack.cityById[city].name.length * 5 &&
+          (y - label.y) * (label.y - at.y) > 0) score += distanceToCity * 1.5;
       if (score >= best) continue;
       const distances = centers.map(row => Math.hypot(dx, dy + row));
       for (const other of taken) {
