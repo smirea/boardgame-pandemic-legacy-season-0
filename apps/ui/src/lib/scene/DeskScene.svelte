@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { BoardCityPieces, BoardSatellite } from "./board.ts";
   import { restWhenStill } from "@stefan.inc/boardgame-engine/threlte";
   import { T, useTask, useThrelte } from "@threlte/core";
   import { interactivity } from "@threlte/extras";
@@ -9,10 +10,8 @@
   import { pack } from "@repo/game";
   import type { CityId, PassportColor, RegionId } from "@repo/game";
   import { agentRoster } from "#lib/agents/identity.svelte.ts";
-  import { cityAt, cityLabel, cityStickers, CITY_POS, CITY_RIM, SHEET_H, SHEET_W, type SheetPoint } from "#lib/board/mapData.ts";
-  import { makeCanvas, spaced } from "#lib/board/paint.ts";
+  import { cityAt, cityStickers, CITY_POS, CITY_RIM, SHEET_H, SHEET_W, type SheetPoint } from "#lib/board/mapData.ts";
   import {
-    CITY_NAME_SIZE,
     mapStickerKey,
     paintMap,
     type MapStickerState,
@@ -35,10 +34,8 @@
   import type { Palette } from "./palette.ts";
   import Ashtray from "./parts/Ashtray.svelte";
   import BoardPieces, {
-    type BoardCityPieces,
     type CityPick,
     type BoardRiskSpotlight,
-    type BoardSatellite,
   } from "./parts/BoardPieces.svelte";
   import CardMesh from "./parts/CardMesh.svelte";
   import CoffeeCup from "./parts/CoffeeCup.svelte";
@@ -138,9 +135,6 @@
           seatsByCity.set(cityId, list);
         }
         const cityTargets: ProjectedTarget[] = [];
-        const { context } = makeCanvas(1, 1, 1);
-        context.font = `800 ${CITY_NAME_SIZE}px ${palette.font.display}`;
-        spaced(context, 0.15);
         for (const city of pack.cities) {
           const entry = piecesByCity.get(city.id);
           const sticker = mapStickers?.[city.id];
@@ -165,12 +159,12 @@
           }
           // Labels can sit beyond another piece. A single enclosing box claims the intervening map.
           const at = CITY_POS[city.id];
-          printTarget("City", at, 19, 19);
-          printTarget("City label", cityLabel(city.id), context.measureText(city.name.toUpperCase()).width / 2 + 3.5, 12);
-          const { exposed, center, trial } = cityStickers(city.id, sticker);
+          printTarget("City", at, CITY_RIM, CITY_RIM);
+          const { label, exposed, center, tags } = cityStickers(city.id, sticker);
+          printTarget("City label", label, label.halfW, label.halfH);
           if (exposed) printTarget("Exposed", exposed, exposed.halfW, exposed.halfH);
           if (center) printTarget("Control center", center, center.halfW, center.halfH);
-          if (trial) printTarget("Trial", trial, trial.halfW, trial.halfH);
+          for (const tag of tags) printTarget(tag.label, tag, tag.halfW, tag.halfH);
           if (city.printedSafehouse || sticker?.permanentSafehouse) {
             printTarget("Printed safehouse", { x: at.x + 33, y: at.y }, 11, 14);
           }
@@ -197,7 +191,7 @@
     filter(hits) {
       const uv = hits.find(({ object }) => object.name === "FoldedMap")?.uv;
       const point = uv && { x: uv.x * SHEET_W, y: (1 - uv.y) * SHEET_H };
-      const city = point && cityAt(point, 0);
+      const city = point && cityAt(point, 0, mapStickers);
       const onDisk = point && city &&
         Math.hypot(point.x - CITY_POS[city].x, point.y - CITY_POS[city].y) <= CITY_RIM;
       const target = city || hits.some(({ object }) => hasTarget(object, "boardTarget"));
@@ -804,6 +798,7 @@
 </T.Mesh>
 
 <FoldedMap
+  stickers={mapStickers}
   {sheet}
   onhover={(city) => table.hover(city)}
   oncity={oncityclick}
@@ -826,6 +821,7 @@
   <BoardPieces
     {table}
     pieces={effectiveBoardPieces}
+    stickers={mapStickers}
     {satellites}
     {checkpoints}
     {legalCities}

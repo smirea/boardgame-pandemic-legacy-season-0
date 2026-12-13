@@ -5,17 +5,19 @@
   import { BufferGeometry, Float32BufferAttribute } from "three";
   import type { Texture } from "three";
   import { cityAt, SHEET_H, SHEET_W } from "#lib/board/mapData.ts";
+  import type { MapStickerState } from "#lib/board/mapTexture.ts";
   import { tag3D } from "../feedback3d.ts";
   import { foldHeight, MAP_YAW, SHEET_SCALE } from "../layout.ts";
   import { rad } from "../three.ts";
 
   type Props = {
     sheet: Texture;
+    stickers?: MapStickerState;
     onhover: (city: CityId | null) => void;
     oncity: (city: CityId) => void;
   };
 
-  let { sheet, onhover, oncity }: Props = $props();
+  let { sheet, stickers, onhover, oncity }: Props = $props();
 
   // Multiples of four and two, so a row of vertices lies exactly along every fold.
   const COLUMNS = 96;
@@ -47,7 +49,7 @@
   onDestroy(() => geometry.dispose());
 
   const cityUnder = (uv: { x: number; y: number } | undefined) =>
-    uv ? cityAt({ x: uv.x * SHEET_W, y: (1 - uv.y) * SHEET_H }, SLACK) : null;
+    uv ? cityAt({ x: uv.x * SHEET_W, y: (1 - uv.y) * SHEET_H }, SLACK, stickers) : null;
 </script>
 
 <T.Mesh

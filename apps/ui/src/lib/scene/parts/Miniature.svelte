@@ -77,12 +77,6 @@
       <T.MeshStandardMaterial color={palette.foil} emissive={palette.attention} emissiveIntensity={0.38} metalness={0.82} roughness={0.2} />
     </T.Mesh>
   {/if}
-{:else if piece.kind === "target" || piece.kind === "trial"}
-  {@const color = piece.kind === "target" ? palette.stamp : palette.attention}
-  <T.Mesh position.y={0.0055} castShadow>
-    <T.OctahedronGeometry args={[0.0055, 0]} />
-    <T.MeshStandardMaterial {color} emissive={color} emissiveIntensity={0.45} roughness={0.26} metalness={0.3} />
-  </T.Mesh>
 {:else if piece.kind === "threat"}
   <ThreatMarker {palette} />
 {:else if piece.kind === "checkpoint"}

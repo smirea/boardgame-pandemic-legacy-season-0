@@ -1,7 +1,27 @@
-import { pack, type AnimationCue, type CityId, type PlayerView } from "@repo/game";
+import { pack, type Affiliation, type AnimationCue, type CityId, type PlayerView, type RegionId, type TeamId } from "@repo/game";
 import { classifyTravelMode, type TravelMode } from "#lib/board/mapData.ts";
 import type { MapStickerState } from "#lib/board/mapTexture.ts";
-import type { BoardCityPieces, BoardSatellite } from "./parts/BoardPieces.svelte";
+
+export type BoardCityPieces = {
+  city: CityId;
+  pawns?: number;
+  agents?: number;
+  cubes?: number;
+  surveillance?: number;
+  safehouse?: "permanent" | "temporary" | null;
+  teamIds?: readonly TeamId[];
+  vans?: readonly Affiliation[];
+  incidents?: number;
+  outbreaks?: number;
+  pursuit?: boolean;
+  exposedIntensity?: number | null;
+  controlCenter?: boolean;
+  bugged?: boolean;
+};
+
+export type BoardSatellite = {
+  region: RegionId;
+};
 
 export function travelMode(move: Pick<Extract<AnimationCue, { cue: "pawn-move" }>, "from" | "to" | "by">): TravelMode {
   switch (move.by) {
@@ -27,7 +47,7 @@ export type Board = {
 };
 
 export function samePieces(a: Board, b: Board) {
-  const physical = ({ pieces, satellites, checkpoints }: Board) => JSON.stringify([pieces, satellites, checkpoints]);
+  const physical = ({ pieces, stickers, satellites, checkpoints }: Board) => JSON.stringify([pieces, stickers, satellites, checkpoints]);
   return physical(a) === physical(b);
 }
 
@@ -40,8 +60,6 @@ export function boardOf(game: Game | null): Board {
     const missions = game.objectives.filter((o) => o.status === "active");
     for (const { id } of pack.cities) {
       const c = game.cities[id];
-      const trial = missions.some((o) => o.trialCities.includes(id));
-      const target = missions.some((o) => o.revealedTargetCity === id || o.targetCities?.includes(id));
       const teams = game.teams.filter((team) => team.city === id);
       pieces.push({
         pawns: game.seats.filter((s) => game.players[s].location === id).length,
@@ -49,11 +67,19 @@ export function boardOf(game: Game | null): Board {
         pursuit: c.pursuit, surveillance: c.surveillance,
         safehouse: c.safehouse ? (c.permanentSafehouse ? "permanent" : "temporary") : null,
         vans: teams.map((team) => team.affiliation), teamIds: teams.map((team) => team.id),
-        controlCenter: c.controlCenter, bugged: c.bugged, trial, target, exposedIntensity: c.exposedIntensity,
+        controlCenter: c.controlCenter, bugged: c.bugged, exposedIntensity: c.exposedIntensity,
       });
       stickers[id] = {
         permanentSafehouse: c.permanentSafehouse, exposedIntensity: c.exposedIntensity, contaminated: c.contaminated,
-        controlCenter: c.controlCenter, bugged: c.bugged, trial, target,
+        controlCenter: c.controlCenter, bugged: c.bugged,
+        target: missions.some(o => o.kind === "known-cities" ? o.targetCities?.includes(id)
+          : o.kind === "unknown-city" && o.targetRevealed && o.revealedTargetCity === id),
+        trial: missions.some(o => o.kind === "disrupt-trial" && o.trialCities.includes(id)),
+        infiltration: missions.some(o => o.kind === "infiltration" && o.positions.some(p => p.city === id)),
+        quarantine: missions.some(o => o.kind === "quarantine-exposed" && o.positions.some(p => p.city === id)),
+        bugCenter: missions.some(o => o.kind === "bug-existing-control-center" && o.positions.some(p => p.city === id)),
+        pursuit: missions.some(o => o.kind === "pursuit" &&
+          (o.positions.length ? o.positions.some(p => p.city === id) : o.pursuitStartCity === id)),
         eliminated: missions.some((o) => o.eliminatedCities.includes(id)),
       };
     }

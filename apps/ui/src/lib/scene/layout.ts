@@ -147,7 +147,7 @@ const STANDING_FAN: readonly (readonly { x: number; y: number; ry: number; rz: n
 // The cutouts rise north of their feet. In tight gaps, fan them beside the
 // medallion or away from the next city's nameplate.
 const north = { x: 0, y: -30 };
-const aboveName = { x: 0, y: -63 };
+const aboveName = { x: 0, y: -74 };
 const standOffsets: Partial<Record<CityId, SheetPoint | "west" | "east">> = {
   atlanta: "west",
   havana: "east",

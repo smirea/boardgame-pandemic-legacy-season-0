@@ -102,17 +102,53 @@ export const CITY_POS = Object.fromEntries(
   }),
 ) as Record<CityId, SheetPoint>;
 
-export function cityStickers(id: CityId, state?: { exposedIntensity?: number | null; controlCenter?: boolean; trial?: boolean }) {
+export const objectiveMarks = [
+  { key: "target", label: "TARGET", tone: "red", width: 41 },
+  { key: "infiltration", label: "INFILTRATE", tone: "red", width: 56 },
+  { key: "quarantine", label: "QUARANTINE", tone: "red", width: 62 },
+  { key: "bugCenter", label: "BUG CC", tone: "red", width: 37 },
+  { key: "trial", label: "TRIAL", tone: "yellow", width: 33 },
+  { key: "pursuit", label: "PURSUIT", tone: "yellow", width: 45 },
+] as const;
+
+export type CityStickerState = Partial<Record<(typeof objectiveMarks)[number]["key"], boolean>> & {
+  permanentSafehouse?: boolean;
+  exposedIntensity?: number | null;
+  contaminated?: boolean;
+  controlCenter?: boolean;
+  bugged?: boolean;
+  counterSurveillance?: boolean;
+  eliminated?: boolean;
+};
+
+export type MapStickerState = Partial<Record<CityId, CityStickerState>>;
+
+export function cityObjectiveMarks(state?: CityStickerState) {
+  return objectiveMarks.filter(mark => state?.[mark.key]);
+}
+
+export function cityStickers(id: CityId, state?: CityStickerState) {
   const tile = CITY_TILES[id].box;
-  const y = tile.y - 0.5;
+  const marks = cityObjectiveMarks(state);
+  const label = labelBox(id, marks.length > 0);
+  const above = marks.length > 0 && labelOffset(id) < 0;
+  const y = above ? CITY_POS[id].y - 11 : tile.y - 0.5;
   const intensity = state?.exposedIntensity;
   const halfW = intensity ? 16 : 10.5;
-  const exposed = intensity == null ? undefined : { x: tile.x + tile.width - 11 + halfW, y, halfW, halfH: 10.5 };
+  const edge = above ? CITY_POS[id].x + 23 : tile.x + tile.width - 11;
+  const exposed = intensity == null ? undefined : { x: edge + halfW, y, halfW, halfH: 10.5 };
   const center = state?.controlCenter ? {
-    x: exposed ? exposed.x + exposed.halfW + 13 : CITY_POS[id].x + 30, y, halfW: 10, halfH: 10,
+    x: exposed ? exposed.x + exposed.halfW + 13 : above ? edge + 10 : CITY_POS[id].x + 30, y, halfW: 10, halfH: 10,
   } : undefined;
-  const trial = state?.trial ? { x: tile.x + 14, y: tile.y - 2.5, halfW: 16, halfH: 7.5 } : undefined;
-  return { exposed, center, trial };
+  const gap = 2;
+  const width = marks.reduce((sum, mark) => sum + mark.width + gap, -gap);
+  let left = label.x - width / 2;
+  const tags = marks.map(mark => {
+    const x = left + mark.width / 2;
+    left += mark.width + gap;
+    return { ...mark, x, y: label.y + label.halfH + 7.5, halfW: mark.width / 2, halfH: 6.5 };
+  });
+  return { label, exposed, center, tags };
 }
 
 export type RouteLine = { a: CityId; b: CityId; edge?: boolean; points: readonly SheetPoint[] };
@@ -165,7 +201,7 @@ export const EDGE_SIGNS: readonly EdgeSign[] = board.edgeRoutes.map((stub) => {
     "san-francisco|saigon": { width: 60, at: { x: leftAnchor, y: 316 }, angle: 0, align: "left", lines: ["← SAIGON"] },
     "los-angeles|sydney": { width: 62, at: { x: leftAnchor, y: 443 }, angle: 0, align: "left", lines: ["← SYDNEY"] },
     "tokyo|san-francisco": { width: 56, at: { x: rightAnchor - 1, y: 296 }, angle: 0, align: "right", lines: ["SAN", "FRANCISCO →"] },
-    "saigon|san-francisco": { width: 100, at: { x: 1516, y: 408 }, angle: stub.label.angle, align: "center", lines: ["SAN FRANCISCO →"] },
+    "saigon|san-francisco": { width: 100, at: { x: 1516, y: 424 }, angle: stub.label.angle, align: "center", lines: ["SAN FRANCISCO →"] },
     "sydney|los-angeles": { width: 60, at: { x: rightAnchor - 2, y: 724 }, angle: 0, align: "right", lines: ["LOS", "ANGELES →"] },
   };
   const placed = layout[routeKey];
@@ -215,23 +251,43 @@ export function labelOffset(id: CityId) {
   }
 }
 
-export function cityLabel(id: CityId): SheetPoint {
+const labelShifts: Partial<Record<CityId, number>> = {
+  "san-francisco": 10,
+  "los-angeles": 7,
+  "mexico-city": 24,
+  santiago: -6,
+};
+
+export function cityLabel(id: CityId, state?: CityStickerState) {
+  return labelBox(id, cityObjectiveMarks(state).length > 0);
+}
+
+function labelBox(id: CityId, marked: boolean) {
   const { x, y } = CITY_POS[id];
-  const shiftX = id === "san-francisco" ? 10 : id === "los-angeles" ? 7 : 0;
-  return { x: x + shiftX, y: y + labelOffset(id) };
+  const shiftX = labelShifts[id] ?? 0;
+  const offset = labelOffset(id);
+  // Leave the Istanbul rim below Prague and the tags on north-facing plates clear.
+  const lift = offset < 0 ? 16 : id === "prague" ? 1.5 : 1;
+  const halfW = pack.cityById[id].name.length * 5 + (id === "warsaw" ? 11 : 4);
+  return { x: x + shiftX, y: y + offset - (marked ? lift : 0), halfW, halfH: 11 };
 }
 
 /** The city whose tile is under a point on the sheet, with a little slack round the tile so its edge is not a miss. */
-export function cityAt(at: SheetPoint, slack: number): CityId | null {
+export function cityAt(at: SheetPoint, slack: number, stickers?: MapStickerState): CityId | null {
   let best: CityId | null = null;
   let bestDistance = Infinity;
   for (const city of pack.cities) {
     const tile = CITY_TILES[city.id].box;
     const dx = Math.max(tile.x - at.x, 0, at.x - (tile.x + tile.width));
     const dy = Math.max(tile.y - at.y, 0, at.y - (tile.y + tile.height));
-    const { x, y } = cityLabel(city.id);
-    const label = Math.hypot(Math.max(0, Math.abs(at.x - x) - city.name.length * 5.1), Math.max(0, Math.abs(at.y - y) - 11));
-    const distance = Math.min(label, Math.hypot(dx, dy));
+    const state = stickers?.[city.id];
+    const { label, tags } = cityStickers(city.id, state);
+    let distance = Math.hypot(dx, dy);
+    for (const box of [label, ...tags]) {
+      const d = Math.hypot(Math.max(0, Math.abs(at.x - box.x) - box.halfW), Math.max(0, Math.abs(at.y - box.y) - box.halfH));
+      if (d === 0) return city.id;
+      distance = Math.min(distance, d);
+    }
     if (distance <= slack && distance < bestDistance) {
       best = city.id;
       bestDistance = distance;

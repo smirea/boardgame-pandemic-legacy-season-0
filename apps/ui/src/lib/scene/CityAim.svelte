@@ -6,7 +6,7 @@
   import { cityContext, cityFacts, type PublicCities } from "#lib/board/cityInfo.ts";
   import type { HoverCardFact } from "#lib/cards/tally.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
-  import type { BoardSatellite } from "./parts/BoardPieces.svelte";
+  import type { BoardSatellite } from "./board.ts";
   import type { Table } from "./table.svelte.ts";
 
   let { table, cities, satellites, legalCities, cityOnly, cityHint, cityTelemetry, desk }: {

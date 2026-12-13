@@ -65,8 +65,6 @@ export const miniatures = {
   },
   center: { kind: "center", label: "Control center", span: 0.024, height: 0.005 },
   bugged: { kind: "bugged", label: "Bugged center", span: 0.024, height: 0.005 },
-  target: { kind: "target", label: "Target", span: 0.017, height: 0.0055 },
-  trial: { kind: "trial", label: "Trial", span: 0.017, height: 0.0055 },
   tracker: { kind: "tracker", label: "Tracker", span: 0.02, height: 0.0015, count: tracker.count },
   objective: {
     kind: "objective",

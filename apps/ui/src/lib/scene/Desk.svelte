@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { BoardCityPieces, BoardSatellite } from "./board.ts";
   import type { CityId, PassportColor } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
@@ -16,10 +17,8 @@
   import type { DeskModels } from "./models.ts";
   import type { Palette } from "./palette.ts";
   import type {
-    BoardCityPieces,
     CityPick,
     BoardRiskSpotlight,
-    BoardSatellite,
   } from "./parts/BoardPieces.svelte";
   import type { ExplosionSpec } from "./parts/ExplosionBurst.svelte";
   import type { Table } from "./table.svelte.ts";

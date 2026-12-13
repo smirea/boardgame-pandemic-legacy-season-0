@@ -1,8 +1,8 @@
 import { pack, type CityId } from "@repo/game";
 import { CITY_POS, CITY_RIM, REGION_LABELS, ROUTE_LINES, SIGN_FACE, cityLabel, cityStickers, EDGE_SIGNS, MAP_FRAME, type SheetPoint } from "#lib/board/mapData.ts";
-import { RESERVE } from "./board.ts";
+import type { MapStickerState } from "#lib/board/mapTexture.ts";
+import { RESERVE, type BoardCityPieces } from "./board.ts";
 import { CAMERA, deskToSheet, foldHeight, CAMPAIGN_MONTHS, MONTH_TRACK, monthTileCenter, standAnchor, THREAT_RATES, THREAT_TRACK } from "./layout.ts";
-import type { BoardCityPieces } from "./parts/BoardPieces.svelte";
 
 type Footprint = SheetPoint & { halfW: number; halfH: number; city?: CityId; van?: boolean; stand?: boolean; weight?: number; printed?: boolean };
 type Kind = "agent" | "pursuit" | "van" | "eyes" | "safehouse";
@@ -14,11 +14,9 @@ const houseHeight = 0.024 * 1.07;
 const ridgeHeight = houseHeight * (1.015 / 1.2);
 const vanShift = -5;
 
-const print: Footprint[] = pack.cities.flatMap(({ id, name }) => [
-  { ...CITY_POS[id], city: id, halfW: CITY_RIM, halfH: CITY_RIM },
-  // WARSAW is the widest over the ten-unit advance, at 80.2 units including the target strip.
-  { ...cityLabel(id), halfW: name.length * 5 + 11, halfH: 12, printed: true },
-]);
+const print: Footprint[] = pack.cities.map(({ id }) => ({
+  ...CITY_POS[id], city: id, halfW: CITY_RIM, halfH: CITY_RIM,
+}));
 
 // Project the token rectangle onto the normal of each printed run as well as the sheet axes.
 function crossing(start: SheetPoint, end: SheetPoint, padding: number) {
@@ -85,14 +83,19 @@ for (let x = -64; x <= 64; x += 4) {
 // The gaps beside the print in Rome, Istanbul and Paris fall between parking grid points.
 const houseSlots: Offset[] = [...parking, [-42, -19], [36, -12], [36, 6], [32, 6]];
 
-export function tokenLayout(pieces: readonly BoardCityPieces[]) {
+export function tokenLayout(pieces: readonly BoardCityPieces[], stickers?: MapStickerState) {
   const taken: Footprint[] = [...print];
+  for (const { id } of pack.cities) {
+    const state = stickers?.[id];
+    const { label, exposed, center, tags } = cityStickers(id, state);
+    taken.push({ ...label, halfW: Math.max(label.halfW + 2, pack.cityById[id].name.length * 5 + 11), halfH: 12, printed: true });
+    for (const mark of [exposed, center, ...tags]) {
+      if (mark) taken.push({ ...mark, printed: true });
+    }
+  }
   const reservedHouses = new Map<CityId, SheetPoint & { size: number }>();
   for (const item of pieces) {
     const { city, pawns, safehouse } = item;
-    for (const mark of Object.values(cityStickers(city, item))) {
-      if (mark) taken.push(mark);
-    }
     const { x, y } = CITY_POS[city];
     if (pawns) {
       const stand = standAnchor(city, pawns);
@@ -109,7 +112,7 @@ export function tokenLayout(pieces: readonly BoardCityPieces[]) {
   // Work in sheet coordinates so a camera move never changes a token's destination.
   function reserve(city: CityId, preferred: Offset, halfW: number, halfH: number, shiftX: number, shiftY: number, kind?: Kind | "pair", size = 1, clearObstacles = true) {
     const at = CITY_POS[city];
-    const label = cityLabel(city);
+    const label = cityLabel(city, stickers?.[city]);
     // Checking both ends keeps the whole row on its own side of every city bisector.
     const van = kind === "van" || kind === "pair";
     const centers: Offset[] = kind === "pair" ? [[0, -halfH / 2 - shiftY], [0, halfH / 2 - shiftY]]
@@ -119,7 +122,7 @@ export function tokenLayout(pieces: readonly BoardCityPieces[]) {
     const proximityWeight = van ? 120 : kind ? 32 : 16;
     let best = Infinity;
     let choice: Footprint | undefined;
-    const candidates = kind === "safehouse" ? houseSlots : van || kind === "eyes" ? parking : slots;
+    const candidates = kind === "safehouse" ? houseSlots : van || kind === "eyes" || !kind ? parking : slots;
     const margin = van ? 4 : kind === "safehouse" ? 2 : 0;
     candidate: for (const [dx, dy] of [preferred, ...candidates]) {
       const x = at.x + dx, y = at.y + dy;
@@ -190,6 +193,14 @@ export function tokenLayout(pieces: readonly BoardCityPieces[]) {
     const choice = reserve(city, preferred, halfW, halfH, shiftX, shiftY, kind);
     if (!choice) throw new Error("No space on the map for a token at " + city);
     return choice;
+  }
+
+  function placeEyes(city: CityId, count: number, y: number) {
+    const row = reserve(city, [0, y], count * 10, 10, 0, 0, "eyes");
+    return Array.from({ length: count }, (_, i) => {
+      const dx = (i - (count - 1) / 2) * 20;
+      return row ? { x: row.x + dx, y: row.y } : slot(city, [dx, y], 10, 10, 0, 0, "eyes");
+    });
   }
 
   function parkVans(city: CityId, count: number) {
@@ -358,5 +369,5 @@ export function tokenLayout(pieces: readonly BoardCityPieces[]) {
     return bestPawns;
   }
 
-  return { slot, placeAgents, parkVans, safehouse };
+  return { slot, reserve, placeEyes, placeAgents, parkVans, safehouse };
 }

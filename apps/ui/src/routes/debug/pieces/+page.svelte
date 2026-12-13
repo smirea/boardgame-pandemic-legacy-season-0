@@ -52,6 +52,10 @@
     counterSurveillance: "Counter-surveillance",
     controlCenter: "Control center",
     bugged: "Bugged",
+    infiltration: "Infiltrate",
+    quarantine: "Quarantine",
+    bugCenter: "Bug CC",
+    pursuit: "Pursuit",
     trial: "Trial",
     target: "Target",
     eliminated: "Eliminated",
@@ -63,6 +67,7 @@
       label: flags[key],
       stickers: key === "bugged" ? { controlCenter: true, bugged: true } : { [key]: true },
     })),
+    { label: "Target + Trial", stickers: { target: true, trial: true } },
     ...exposures.map((exposedIntensity) => ({
       label: exposedIntensity ? `Exposed · ${exposedIntensity}` : "Exposed · unnumbered",
       stickers: { exposedIntensity },

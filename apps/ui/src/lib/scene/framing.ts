@@ -26,9 +26,9 @@ const topEdgeLimits = [
 ];
 
 const bottomCardsLimits = [
-  sheetToDesk({ x: CITY_POS.santiago.x, y: cityLabel("santiago").y + 14 }),
-  sheetToDesk({ x: CITY_POS["buenos-aires"].x, y: cityLabel("buenos-aires").y + 14 }),
-  sheetToDesk({ x: CITY_POS.johannesburg.x, y: cityLabel("johannesburg").y + 14 }),
+  sheetToDesk({ x: CITY_POS.santiago.x, y: cityLabel("santiago").y + 26 }),
+  sheetToDesk({ x: CITY_POS["buenos-aires"].x, y: cityLabel("buenos-aires").y + 26 }),
+  sheetToDesk({ x: CITY_POS.johannesburg.x, y: cityLabel("johannesburg").y + 26 }),
   sheetToDesk({ x: PILES.first.x, y: PILES.first.y + 70 }),
   sheetToDesk({ x: PILES.end.x, y: PILES.end.y + 82 }),
 ];
@@ -36,7 +36,7 @@ const bottomCardsLimits = [
 const bottomEdgeLimits = [
   sheetToDesk({ x: PILES.threat.x, y: PILES.threat.y + 62 }),
   sheetToDesk({ x: PILES.threatDiscard.x, y: PILES.threatDiscard.y + 62 }),
-  sheetToDesk({ x: CITY_POS.sydney.x, y: cityLabel("sydney").y + 14 }),
+  sheetToDesk({ x: CITY_POS.sydney.x, y: cityLabel("sydney").y + 26 }),
 ];
 
 export function frameBoard(lens: PerspectiveCamera, width: number, height: number, rem: number) {

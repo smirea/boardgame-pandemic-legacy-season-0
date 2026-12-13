@@ -1,11 +1,12 @@
 <script lang="ts">
-  import type { Affiliation, CityId, RegionId, TeamId } from "@repo/game";
+  import type { CityId, RegionId, TeamId } from "@repo/game";
   import { T, useTask, useThrelte } from "@threlte/core";
   import { untrack } from "svelte";
   import { DoubleSide } from "three";
   import { CITY_POS, CITY_RIM, labelOffset, type SheetPoint } from "#lib/board/mapData.ts";
+  import type { MapStickerState } from "#lib/board/mapTexture.ts";
   import { miniatures, type MiniatureId } from "#lib/pieces/inventory.ts";
-  import { RESERVE } from "../board.ts";
+  import { RESERVE, type BoardCityPieces, type BoardSatellite } from "../board.ts";
   import type { Table } from "../table.svelte.ts";
   import { IGNORE_3D_BOUNDS, tag3D } from "../feedback3d.ts";
   import { SHEET_SCALE, sheetToDesk } from "../layout.ts";
@@ -17,29 +18,6 @@
 
   export type CityPick = (city: CityId, team?: TeamId, piece?: MiniatureId) => void;
 
-  export type BoardCityPieces = {
-    city: CityId;
-    pawns?: number;
-    agents?: number;
-    cubes?: number;
-    surveillance?: number;
-    safehouse?: "permanent" | "temporary" | null;
-    teamIds?: readonly TeamId[];
-    vans?: readonly Affiliation[];
-    incidents?: number;
-    outbreaks?: number;
-    pursuit?: boolean;
-    exposedIntensity?: number | null;
-    controlCenter?: boolean;
-    bugged?: boolean;
-    trial?: boolean;
-    target?: boolean;
-  };
-
-  export type BoardSatellite = {
-    region: RegionId;
-  };
-
   export type BoardRiskSpotlight = {
     city: CityId;
     pct: number;
@@ -49,6 +27,7 @@
   type Props = {
     table: Table;
     pieces: readonly BoardCityPieces[];
+    stickers?: MapStickerState;
     satellites?: readonly BoardSatellite[];
     checkpoints?: readonly [CityId, CityId][];
     legalCities?: ReadonlySet<CityId>;
@@ -61,6 +40,7 @@
   let {
     table,
     pieces,
+    stickers,
     satellites = [],
     checkpoints = [],
     legalCities,
@@ -151,7 +131,7 @@
     team?: TeamId;
   };
 
-  function placements(pieces: Props["pieces"], satellites: NonNullable<Props["satellites"]>, checkpoints: NonNullable<Props["checkpoints"]>) {
+  function placements(pieces: Props["pieces"], stickers: Props["stickers"], satellites: NonNullable<Props["satellites"]>, checkpoints: NonNullable<Props["checkpoints"]>) {
     const result: Placement[] = [];
     function place(id: MiniatureId, location: string, at: SheetPoint & { size?: number }, rotation = 0, lift = 0, index = 0, identity?: { key?: string; team?: TeamId; cubeCount?: number }) {
       const key = identity?.key ?? [location, id, index].join(":");
@@ -160,7 +140,7 @@
       result.push({ id, location, city, ...identity, rotation, key, spot: { ...spot, size: at.size, y: spot.y + lift } });
     }
 
-    const { slot, placeAgents, parkVans, safehouse: houseSpot } = tokenLayout(pieces);
+    const { slot, reserve, placeEyes, placeAgents, parkVans, safehouse: houseSpot } = tokenLayout(pieces, stickers);
     const byFleet = pieces.toSorted((a, b) => (b.vans?.length ?? 0) - (a.vans?.length ?? 0));
     for (const { city, vans, teamIds } of byFleet) {
       if (!vans?.length) continue;
@@ -178,11 +158,8 @@
       }
       const eyes = item.surveillance ?? 0;
       if (eyes) {
-        const row = slot(item.city, [0, -Math.sign(labelOffset(item.city)) * (CITY_RIM + 10)], eyes * 10, 10, 0, 0, "eyes");
-        for (let i = 0; i < eyes; i++) {
-          const dx = i - (eyes - 1) / 2;
-          place("surveillance", item.city, { x: row.x + dx * 20, y: row.y }, 0, 0, i);
-        }
+        const positions = placeEyes(city, eyes, -Math.sign(labelOffset(city)) * (CITY_RIM + 10));
+        positions.forEach((at, i) => place("surveillance", city, at, 0, 0, i));
       }
       if (item.agents) {
         const agents = placeAgents(item.city, item.agents);
@@ -192,20 +169,20 @@
         const halfW = cubeRadius + (item.cubes > 1 ? 10 : 0);
         const halfH = cubeRadius + (item.cubes > 2 ? 10 : 0);
         // The van and Exposed sticker occupy the right edge. Keep the badge below them as the cluster shrinks.
-        const cluster = slot(item.city, item.vans?.length && item.exposedIntensity != null
+        const cluster = reserve(item.city, item.vans?.length && item.exposedIntensity != null
           ? [32, 66] : [20 + halfW, 10 - halfH], halfW, halfH, 0, -3);
         for (let i = 0; i < item.cubes; i++) {
           const { dx, dy, rot } = CUBE_SLOTS[i]!;
-          const x = cluster.x + (item.cubes === 1 ? 0 : dx);
-          const y = cluster.y + (item.cubes === 3 ? 10 : 0) + dy;
-          place("cube", item.city, { x, y }, rot, 0, i, i === 0 ? { cubeCount: item.cubes } : undefined);
+          const at = cluster ? {
+            x: cluster.x + (item.cubes === 1 ? 0 : dx),
+            y: cluster.y + (item.cubes === 3 ? 10 : 0) + dy,
+          } : slot(city, [40 + dx, dy], cubeRadius, cubeRadius, 0, -3);
+          place("cube", item.city, at, rot, 0, i, i === 0 ? { cubeCount: item.cubes } : undefined);
         }
       }
       for (let i = 0; i < (item.incidents ?? 0); i++) place("incident", item.city, slot(item.city, [-34, 10], 13, 13), 0, 0, i);
       for (let i = 0; i < (item.outbreaks ?? 0); i++) place("outbreak", item.city, slot(item.city, [34, 10], 13, 13), 0, 0, i);
       if (item.controlCenter) place(item.bugged ? "bugged" : "center", item.city, slot(item.city, [36, -14], 16, 16));
-      if (item.target) place("target", item.city, slot(item.city, [0, -28], 10, 10), 0, 0.0055);
-      else if (item.trial) place("trial", item.city, slot(item.city, [0, -28], 10, 10), 0, 0.0045);
     }
 
     for (const satellite of satellites) {
@@ -226,11 +203,11 @@
   }
 
   const supply = sheetToDesk(RESERVE);
-  const placed = $derived(placements(pieces, satellites, checkpoints));
+  const placed = $derived(placements(pieces, stickers, satellites, checkpoints));
   const paths = $derived.by(() => {
     const previous = table.previousBoard;
     if (!previous) return [];
-    const old = new Map(placements(previous.pieces, previous.satellites, previous.checkpoints).map((p) => [p.key, p]));
+    const old = new Map(placements(previous.pieces, previous.stickers, previous.satellites, previous.checkpoints).map((p) => [p.key, p]));
     const destinations = new Set(placed.map(p => p.key));
     const transfers = [...old.values()].filter(p => !destinations.has(p.key) &&
       (p.id === "checkpoint" || p.id === "temporary" || p.id === "incident"));

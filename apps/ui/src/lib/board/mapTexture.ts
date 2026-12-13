@@ -8,7 +8,9 @@ import {
   SIGN_FACE,
   drawLand,
   EDGE_SIGNS,
-  cityLabel,
+  cityObjectiveMarks,
+  type CityStickerState,
+  type MapStickerState,
   cityStickers,
   REGION_BORDERS,
   REGION_LABELS,
@@ -23,19 +25,7 @@ export const CITY_NAME_SIZE = 21;
 
 export type Area = { x: number; y: number; width: number; height: number };
 
-export type CityStickerState = {
-  permanentSafehouse?: boolean;
-  exposedIntensity?: number | null;
-  contaminated?: boolean;
-  controlCenter?: boolean;
-  bugged?: boolean;
-  counterSurveillance?: boolean;
-  trial?: boolean;
-  target?: boolean;
-  eliminated?: boolean;
-};
-
-export type MapStickerState = Partial<Record<CityId, CityStickerState>>;
+export type { CityStickerState, MapStickerState } from "./mapData.ts";
 
 /** Stable cache key so DeskScene repaints the 3D map texture only when permanent/live stickers change. */
 export function mapStickerKey(stickers?: MapStickerState): string {
@@ -44,7 +34,7 @@ export function mapStickerKey(stickers?: MapStickerState): string {
   for (const city of pack.cities) {
     const s = stickers[city.id];
     if (!s) continue;
-    const flags = `${s.permanentSafehouse ? "S" : ""}${s.exposedIntensity ?? ""}${s.contaminated ? "C" : ""}${s.controlCenter ? "K" : ""}${s.bugged ? "B" : ""}${s.counterSurveillance ? "N" : ""}${s.trial ? "T" : ""}${s.target ? "X" : ""}${s.eliminated ? "E" : ""}`;
+    const flags = `${s.permanentSafehouse ? "S" : ""}${s.exposedIntensity ?? ""}${s.contaminated ? "C" : ""}${s.controlCenter ? "K" : ""}${s.bugged ? "B" : ""}${s.counterSurveillance ? "N" : ""}${cityObjectiveMarks(s).map(mark => mark.key).join(",")}${s.eliminated ? "E" : ""}`;
     if (flags) parts.push(`${city.id}:${flags}`);
   }
   return parts.join("|");
@@ -188,15 +178,23 @@ export function paintCityMarker(
   const def = pack.cityById[id];
   const {x:cx,y:cy} = CITY_POS[id];
   const affiliation = palette.affiliation[def.affiliation];
-  const rim=sticker?.contaminated ? palette.medusa : sticker?.controlCenter || sticker?.target ? palette.stampDeep : palette.ink;
+  const { exposed, center, tags, label } = cityStickers(id, sticker);
+  const tone = tags[0]?.tone;
+  const redRim = sticker?.controlCenter || tone === "red";
+  const rim = sticker?.contaminated ? palette.medusa : redRim ? palette.stampDeep : palette.ink;
   paint.save();
   paint.beginPath();
   paint.arc(cx, cy, CITY_RADIUS, 0, 2*Math.PI);
   paint.fillStyle = pattern;
   paint.fill();
-  paint.lineWidth = sticker?.contaminated || sticker?.target ? CITY_HEAVY_STROKE : 2;
+  paint.lineWidth = sticker?.contaminated || redRim || tone ? CITY_HEAVY_STROKE : 2;
   paint.strokeStyle=rim;
   paint.stroke();
+  if (tone === "yellow" && !redRim && !sticker?.contaminated) {
+    paint.lineWidth = 2.2;
+    paint.strokeStyle = palette.attention;
+    paint.stroke();
+  }
   medallion(paint,affiliation.icon,cx,cy,12,{disc:palette.medallion,glyph:affiliation.color,rim:palette.margin});
   if(sticker?.eliminated){
     paint.beginPath();
@@ -211,12 +209,16 @@ export function paintCityMarker(
   paint.textBaseline="middle";
   paint.font=`800 ${CITY_NAME_SIZE}px ${palette.font.display}`;
   spaced(paint,0.15);
-  const { x: lx, y: ly } = cityLabel(id);
-  const span=paint.measureText(name).width+7;
-  if(sticker?.target) {
-    paint.fillStyle=palette.stampDeep;
-    paint.fillRect(lx-span/2,ly-12,span,22);
-    paint.fillStyle=palette.margin;
+  const { x: lx, y: ly, halfW, halfH } = label;
+  if (tone) {
+    paint.fillStyle = tone === "red" ? palette.stampDeep : palette.attention;
+    paint.fillRect(lx - halfW, ly - halfH, halfW * 2, halfH * 2);
+    if (tone === "yellow") {
+      paint.lineWidth = 1.5;
+      paint.strokeStyle = palette.ink;
+      paint.strokeRect(lx - halfW + 0.75, ly - halfH + 0.75, halfW * 2 - 1.5, halfH * 2 - 1.5);
+    }
+    paint.fillStyle = tone === "red" ? palette.margin : palette.ink;
   }else{
     paint.lineJoin="round";
     paint.lineWidth=6;
@@ -224,14 +226,14 @@ export function paintCityMarker(
     paint.strokeText(name,lx,ly);
     paint.fillStyle=palette.ink;
   }
-  paint.fillText(name,lx,ly);
+  if (tone) paint.fillText(name, lx, ly + 2, halfW * 2 - 7);
+  else paint.fillText(name, lx, ly);
   paint.restore();
 
   if (def.printedSafehouse || sticker?.permanentSafehouse) {
     safehouse(paint, palette, cx + 23, cy - 12);
   }
 
-  const { exposed, center, trial } = cityStickers(id, sticker);
   if (exposed) {
     const intensity = sticker!.exposedIntensity;
     const bx = exposed.x - exposed.halfW;
@@ -290,21 +292,20 @@ export function paintCityMarker(
     paint.restore();
   }
 
-  if (trial) {
-    const tx = trial.x - trial.halfW;
-    const ty = trial.y - trial.halfH;
+  for (const tag of tags) {
+    const red = tag.tone === "red";
     paint.save();
-    roundedRect(paint, tx, ty, trial.halfW * 2, trial.halfH * 2, 3);
-    paint.fillStyle = palette.attention;
+    roundedRect(paint, tag.x - tag.halfW + 0.7, tag.y - tag.halfH + 0.7, tag.width - 1.4, tag.halfH * 2 - 1.4, 2.5);
+    paint.fillStyle = red ? palette.stampDeep : palette.attention;
     paint.fill();
     paint.lineWidth = 1.4;
-    paint.strokeStyle = palette.ink;
+    paint.strokeStyle = red ? palette.margin : palette.ink;
     paint.stroke();
-    paint.fillStyle = palette.ink;
-    paint.font = `800 9.5px ${palette.font.display}`;
+    paint.fillStyle = red ? palette.margin : palette.ink;
+    paint.font = `800 11px ${palette.font.display}`;
     paint.textAlign = "center";
     paint.textBaseline = "middle";
-    paint.fillText("TRIAL", trial.x, trial.y + 0.5);
+    paint.fillText(tag.label, tag.x, tag.y + 1);
     paint.restore();
   }
 }

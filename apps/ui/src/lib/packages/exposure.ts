@@ -1,5 +1,5 @@
 import { pack } from "@repo/game";
-import { CITY_POS, cityAt, cityStickers, SHEET_H, SHEET_W } from "#lib/board/mapData.ts";
+import { CITY_POS, cityAt, cityObjectiveMarks, cityStickers, SHEET_H, SHEET_W } from "#lib/board/mapData.ts";
 import { paintCityMarker, paintRoutes, paintTerrain, type CityStickerState } from "#lib/board/mapTexture.ts";
 import { makeCanvas, regionPattern } from "#lib/board/paint.ts";
 import type { GameBoxProps, PackageTask } from "#lib/game/surfaces.ts";
@@ -39,7 +39,7 @@ export function stickerPrint(palette: Palette, base: HTMLImageElement, game: Gam
     paintCityMarker(paint, palette, city, regionPattern(paint, region.pattern, region.color, region.tint), state);
     const def = pack.cityById[city];
     const labels = [`${def.name}, ${def.country}`, def.affiliation];
-    if (state.trial) labels.push("Trial");
+    for (const mark of cityObjectiveMarks(state)) labels.push(mark.label);
     if (state.contaminated) labels.push("Contaminated");
     if (state.permanentSafehouse || def.printedSafehouse) labels.push("Permanent safehouse");
     if (state.exposedIntensity != null) labels.push(state.exposedIntensity ? `Exposed · Intensity ${state.exposedIntensity}` : "Exposed");
@@ -62,7 +62,7 @@ export function stickerPrint(palette: Palette, base: HTMLImageElement, game: Gam
       if (task.kind !== "mark") return true;
       const at = { x: x + u * width, y: y + v * height };
       if (Math.hypot(at.x - slot.x, at.y - slot.y) <= w) return true;
-      return task.sticker === "control-center" && cityAt(at, slot.halfW) === city;
+      return task.sticker === "control-center" && cityAt(at, slot.halfW, { [city]: after }) === city;
     },
   };
 }
