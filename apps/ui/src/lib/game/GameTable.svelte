@@ -37,7 +37,7 @@
   import { cityContext, cityFacts } from "#lib/board/cityInfo.ts";
   import { destination, immediate, involves, nameOf, orders, pursuitWarning } from "./orders.ts";
   import { entryText, historyCard, recalledCities, visibleHistory } from "./history.ts";
-  import { orderFor, pickCard, selectedOrder, stillOffered, type Order } from "./orderPlan.ts";
+  import { cardOrders, orderFor, pickCard, selectedOrder, stillOffered, type Order, type OrderSource } from "./orderPlan.ts";
   import { passportForSeat } from "./seatHelpers.ts";
 
   type Detail =
@@ -265,7 +265,8 @@
   const agent = $derived(game?.players[game.active].infiltration);
   const follow = $derived<InfiltrationSiteId | undefined>(tokenChoice ? "pearl" :
     pending?.t === "room-choice" ? pack.roomById[pending.room].site : agent?.site);
-  const focus = $derived(`${game?.turn}:${game?.active}:${follow}:${tokenChoice && view.decisionOwner === viewer}`);
+  const controlsTokens = $derived(tokenChoice && !passive && !!view.viewerSeat && view.decisionOwner === view.viewerSeat);
+  const focus = $derived(`${game?.turn}:${game?.active}:${follow}:${controlsTokens}`);
   let override = $state.raw<{ focus: string; site?: InfiltrationSiteId }>();
   const site = $derived(override?.focus === focus && (!override.site || sites.includes(override.site)) ? override.site : follow);
   const selectedRoom = $derived(selectedRoomFor(view, choice?.choices));
@@ -279,7 +280,7 @@
         if (site !== id || covered || obscured || choosing || aiming || swap) return;
         if (document.activeElement !== document.body && document.activeElement !== origin) return;
         if (id) blueprint?.focusBlueprint();
-        else if (tokenChoice) panel?.focusOrder();
+        else if (controlsTokens) panel?.focusOrder();
         else blueprintButton?.focus({ preventScroll: true });
       });
     }
@@ -288,7 +289,8 @@
   }
 
   function room(id: RoomId, via: "door" | "passage" = "door") {
-    selectOrder(roomLabel(view, id), roomOrders(view, id, via));
+    const source: OrderSource = next => roomOrders(next, id, via);
+    selectOrder(roomLabel(view, id), source(view), source);
   }
 
   export function communication() {
@@ -314,7 +316,7 @@
         lastEpoch !== undefined && session.cueEpoch === lastEpoch + 1 &&
         view.phase === "playing.actions" && game?.active === view.viewerSeat && !pending &&
         session.lastCues.some(cue => cue.cue === "event-played" && cue.seat !== view.viewerSeat) &&
-        stillOffered(choice, offers);
+        stillOffered(choice, view);
       lastViewer = player;
       lastEpoch = session.cueEpoch;
       if (!keepOrder) choice = null;
@@ -356,7 +358,7 @@
     });
   });
 
-  function choose(label: string, options: OptionItem[], fromCard?: string) {
+  function choose(label: string, options: OptionItem[], fromCard?: string, source?: OrderSource) {
     if (!options.length || passive) return;
     swap = undefined;
     pinned = undefined;
@@ -365,24 +367,24 @@
       commit(options[0]!.command);
       return;
     }
-    choice = orderFor(view, label, options, choice ?? undefined, fromCard);
+    choice = orderFor(view, label, options, choice ?? undefined, fromCard, source);
     const target = orderRoom(view, options[0]!);
     if (target) showSite(pack.roomById[target].site);
   }
 
-  function begin(label: string, items: OptionItem[], id?: string) {
+  function begin(label: string, items: OptionItem[], id?: string, source?: OrderSource) {
     if (!items.length || passive) return;
     if (id) orderTrigger.current = inspection.takeTrigger();
     else if (choice) orderTrigger.current = document.activeElement;
     choice = null;
-    choose(label, items, id);
+    choose(label, items, id, source);
   }
 
-  function selectOrder(label: string, items: OptionItem[]) {
+  function selectOrder(label: string, items: OptionItem[], source?: OrderSource) {
     const current = choice?.choices;
     if (current && items.length < current.length && items.every(item => current.some(option => option.key === item.key))) {
       choose(label, items);
-    } else begin(label, items);
+    } else begin(label, items, undefined, source);
   }
 
   function commit(command: Command) {
@@ -411,13 +413,15 @@
       return;
     }
     if (van && !choice && !passive && game?.teams.some(t => t.id === van && t.city === id)) {
-      const drive = offers.filter(({ command: c }) => c.type === "ACTION" && c.action.a === "drive-team" && c.action.team === van);
-      if (drive.length) return begin(orders["drive-team"][0], drive);
+      const teamOrders: OrderSource = next => next.options.filter(({ command: c }) => c.type === "ACTION" && c.action.a === "drive-team" && c.action.team === van);
+      const drive = teamOrders(view);
+      if (drive.length) return begin(orders["drive-team"][0], drive, undefined, teamOrders);
     }
+    const routesTo: OrderSource = next => next.options.filter(o => o.command.type === "ACTION" && destination(next, o.command) === id);
     const routes = choice
       ? choice.plan.kind === "cities" && choice.plan.map ? choice.plan.cities.get(id) : undefined
-      : offers.filter(o => destination(view, o.command) === id);
-    if (routes?.length && !passive) choose(pack.cityById[id].name, routes);
+      : routesTo(view);
+    if (routes?.length && !passive) choose(pack.cityById[id].name, routes, undefined, routesTo);
     else detail = { kind: "city", id };
   }
 
@@ -466,7 +470,7 @@
 
   function uses(id: string, seat: SeatId) {
     if (passive || crossing || !game?.players[seat].hand.some(c => c.id === id)) return [];
-    return view.options.filter(o => o.command.type !== "PLAY" && involves(o, id));
+    return cardOrders(view, id);
   }
 
   function person(seat: SeatId) {
@@ -558,7 +562,7 @@
       </div>
       <div class="team">
         {#each team as seat, i (seat)}
-          <PlayerHand view={crossing ?? view} {requests} {seat} stock={assets} offers={swap?.seat === seat ? swap.cards : undefined} small position={team.length <= 1 ? 1 : i * 2 / (team.length - 1)} onportrait={person} oncard={card} />
+          <PlayerHand view={crossing ?? view} cards={game.players[seat].hand} {requests} {seat} stock={assets} offers={swap?.seat === seat ? swap.cards : undefined} small position={team.length <= 1 ? 1 : i * 2 / (team.length - 1)} onportrait={person} oncard={card} />
         {/each}
       </div>
     </div>
@@ -567,7 +571,7 @@
       <Orders bind:this={panel} view={crossing ?? view} {history} localPlayers={session.localPlayers} presenting={!!session.moment} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} passive={passive || !!crossing} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} onforecast={() => detail = { kind: "known" }} onchoose={begin} oncommand={commit} onlog={() => { inspectedEntry = undefined; page = 0; detail = { kind: "log" }; }} />
     </div>
     <div class="bottom" inert={!!detail}>
-      <PlayerHand view={crossing ?? view} {requests} seat={viewer} stock={assets} offers={swap?.seat === viewer ? swap.cards : undefined} {selected} onportrait={person} oncard={card} />
+      <PlayerHand view={crossing ?? view} cards={game.players[viewer].hand} {requests} seat={viewer} stock={assets} offers={swap?.seat === viewer ? swap.cards : undefined} {selected} onportrait={person} oncard={card} />
       <nav aria-label="Table supplies">
         {#if sites.length > 1 || (sites.length && !site)}
           <button bind:this={blueprintButton} type="button" class:blue={!!site} onclick={() => {

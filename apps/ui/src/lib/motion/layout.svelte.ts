@@ -337,6 +337,7 @@ export function watchLayout(root: () => HTMLElement | undefined, change: () => u
   let active = true;
   let pending: ((local: boolean) => void) | undefined;
   let privateTurn: { frame: unknown } | undefined;
+  let displayedFrame: unknown;
   let revision = 0;
   let first = true;
   function clear() {
@@ -347,10 +348,21 @@ export function watchLayout(root: () => HTMLElement | undefined, change: () => u
     return () => document.removeEventListener("visibilitychange", clear);
   });
   $effect(() => { layout.stage.speed = options.speed?.() ?? 1; });
+  $effect(() => { displayedFrame = options.frame?.(); });
   function prepare(local = false) {
     const element = root();
     if (!element) return;
-    if (local) privateTurn = { frame: untrack(() => options.frame?.()) };
+    const frame = untrack(() => options.frame?.());
+    if (displayedFrame !== frame && untrack(() => options.quiet?.())) {
+      // A restore replaces the table. The first local gesture must measure its new DOM.
+      revision++;
+      pending = undefined;
+      privateTurn = undefined;
+      first = false;
+      untrack(() => layout.clear());
+      return;
+    }
+    if (local) privateTurn = { frame };
     // Keep the first visible pose when a second turn arrives between the DOM update and measurement.
     pending ??= untrack(() => {
       const initial = first;

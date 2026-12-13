@@ -18,8 +18,9 @@
   import { nameOf } from "./orders.ts";
   import { passportForSeat } from "./seatHelpers.ts";
 
-  let { view, seat, stock, requests, small = false, spreadUp = false, position = 0, selected = [], offers, onportrait, oncard }: {
+  let { view, seat, cards, stock, requests, small = false, spreadUp = false, position = 0, selected = [], offers, onportrait, oncard }: {
     view: PlayerView;
+    cards?: NonNullable<PlayerView["game"]>["players"][SeatId]["hand"];
     seat: SeatId;
     stock: CardStock;
     small?: boolean;
@@ -54,7 +55,7 @@
   const cover = $derived(!status && alias?.created ? alias : null);
   const discarding = $derived((game.pendingTop?.t === "hand-limit" || game.pendingTop?.t === "discard-card")
     && game.pendingTop.seat === seat);
-  const hand = $derived(owner.hand.map(({ id, card }) => {
+  const hand = $derived((cards ?? owner.hand).map(({ id, card }) => {
     const city = card.kind === "city" ? card.city : null;
     const order = selected.indexOf(id);
     return {

@@ -38,3 +38,7 @@ Repeated on the built application after `b67c61a` at both sizes using a syntheti
 On `1ebea8f` in built Story & Sound, I played Epilogue and used Home. I repeated with Mute between those inputs. The score was still at a 0.5 duck target on the poster and both output connections were intact. Twenty starts had been scheduled ahead. I saw the same connected output after loading an original December ending in Table & Turns, drawing 12-06, leaving full view and choosing Home during the line.
 
 With the shared debug navigation cleanup, both 1440×932 and 1728×1117 disconnected the old output before reaching the poster. The new one had two connections and a duck target of 1. Started a new one-screen campaign, including after more than five seconds muted in Story. Unmute resumed the clock with the old output disconnected. The December draw in Table also cleared its active voice and cue on the way home. This measured Chrome graph connections, clock and level targets. No acoustic test.
+
+## Reset without leaving Story
+
+In Story & Sound on the built app after `a7ed3e0`, start the score at the sealed December exchange and use Reset. At both laptop sizes the previous sound graph disconnected once. Its two outgoing connections fell to zero. Start score returned and the new graph waited for input. Previously Reset left both connections running and showed Stop score. This check covers remounting in place, which does not fire a route navigation.

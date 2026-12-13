@@ -1,7 +1,7 @@
 import { checkpointOptions, pack, paymentOptions, type CardId, type CityId, type OptionItem, type PlayerView, type TeamId } from "@repo/game";
 import { isEqual } from "es-toolkit";
 import { approachLabel, orderRoom } from "#lib/infiltration/plan.ts";
-import { destination, flightPrompt, nameOf, orderLabel, orders, readable, teamLabel } from "./orders.ts";
+import { destination, flightPrompt, involves, nameOf, orderLabel, orders, readable, teamLabel } from "./orders.ts";
 
 type Group = { label: string; choices: OptionItem[] };
 type Payment = { item: OptionItem; cards: CardId[] };
@@ -11,7 +11,8 @@ type Plan =
   | { kind: "cities"; cities: Map<CityId, OptionItem[]>; map: boolean; prompt?: string }
   | { kind: "cards"; payments: Payment[]; cards: Map<CityId, CardId>; prompt: string };
 
-export type Order = Group & { scope: OptionItem[]; plan: Plan; picked: CardId[]; carry: TeamId[]; fromCard?: CardId; previous?: Order };
+export type OrderSource = (view: PlayerView) => OptionItem[];
+export type Order = Group & { source: OrderSource; plan: Plan; picked: CardId[]; carry: TeamId[]; fromCard?: CardId; previous?: Order };
 
 function payments(view: PlayerView, choices: OptionItem[]): Plan | undefined {
   const payments: Payment[] = [];
@@ -156,23 +157,27 @@ function planFor(view: PlayerView, choices: OptionItem[]): Plan {
   return { kind: "groups", groups: choices.map(item => ({ label: orderLabel(view, item), choices: [item] })) };
 }
 
-function relatedOffers(choices: OptionItem[], offers: OptionItem[]) {
-  const kinds = new Set(choices.flatMap(({ command }) => command.type === "ACTION" ? [command.action.a] : []));
-  return offers.filter(({ command }) => command.type === "ACTION" && kinds.has(command.action.a));
+export function cardOrders(view: PlayerView, id: CardId) {
+  return view.options.filter(item => item.command.type !== "PLAY" && involves(item, id));
 }
 
-export function orderFor(view: PlayerView, label: string, choices: OptionItem[], previous?: Order, fromCard = previous?.fromCard): Order {
+function actionSource(choices: OptionItem[]): OrderSource {
+  const kinds = new Set(choices.flatMap(({ command }) => command.type === "ACTION" ? [command.action.a] : []));
+  return view => view.options.filter(({ command }) => command.type === "ACTION" && kinds.has(command.action.a));
+}
+
+export function orderFor(view: PlayerView, label: string, choices: OptionItem[], previous?: Order, fromCard = previous?.fromCard, origin?: OrderSource): Order {
   const plan = planFor(view, choices);
   const picked = fromCard && plan.kind === "cards" && plan.payments.some(p => p.cards.includes(fromCard)) ? [fromCard] : [];
-  const scope = previous?.scope ?? relatedOffers(choices, view.options);
-  return { label, choices, scope, plan, picked, carry: [], fromCard, previous };
+  const source = previous?.source ?? origin ?? (fromCard ? next => cardOrders(next, fromCard) : actionSource(choices));
+  return { label, choices, source, plan, picked, carry: [], fromCard, previous };
 }
 
-export function stillOffered(order: Order, offers: OptionItem[]) {
+export function stillOffered(order: Order, view: PlayerView) {
   while (order.previous) order = order.previous;
-  const current = new Map(relatedOffers(order.choices, offers).map(option => [option.key, option]));
-  return current.size === order.scope.length && order.scope.length > 0 &&
-    order.scope.every(item => isEqual(item, current.get(item.key)));
+  const current = new Map(order.source(view).map(option => [option.key, option]));
+  return current.size === order.choices.length && current.size > 0 &&
+    order.choices.every(item => isEqual(item, current.get(item.key)));
 }
 
 export function selectedOrder(order: Order) {

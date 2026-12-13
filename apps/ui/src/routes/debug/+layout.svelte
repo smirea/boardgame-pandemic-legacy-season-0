@@ -101,7 +101,7 @@
             <option value={section.href}>{section.title}</option>
           {/each}
         </select>
-        <button type="button" onclick={() => { revision++; content?.scrollTo(0, 0); }}>Reset</button>
+        <button type="button" onclick={() => { soundscape.endSession(); revision++; content?.scrollTo(0, 0); }}>Reset</button>
         <button type="button" bind:this={toggle} aria-keyshortcuts="F8"
           onmousedown={event => { if (document.activeElement?.closest('[aria-modal="true"]')) event.preventDefault(); }}
           onclick={toggleView}>Full view · F8</button>

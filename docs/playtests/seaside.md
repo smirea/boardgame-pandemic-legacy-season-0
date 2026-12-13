@@ -263,3 +263,19 @@ Used copies of the July and August recordings after `ed76b15`. At 1440×932 and 
 During the August deal I inspected the board, opened Kit and saw Prague and Baghdad marked Soviet and Algiers marked Allied. Each row included the region and a color medallion. The three portrait canvases used the seated names. Escape closed the inspection and put focus back on Kit. Neither document scrolled. These checks used Chrome’s exposed controls and names.
 
 At HQ I chose Office and confirmed the action. The three key cards lifted. Throughout the crossing Morgan’s badge and the hand description both showed zero Action tokens. Both changed to one when the blueprint settled, about 0.6 seconds from the start of the crossing. The cards returned to the same hand. See the [draw timing check](threat-check.md#returning-the-threat-pile-in-august) for the deck and history reports.
+
+## August retry before debrief
+
+Jo led at 1728×1117 on `abb94ae`. Kit and Morgan played at 1440×932. The three resumed at 135 completed turns, inspected the rotations at 138, 141, 144, 147 and 150, and stopped together at the result with 151 completed. Jo 3119, Kit 2608 and Morgan 3144 show the win on turn 17 before any debrief vote. Four Incidents, no Outbreaks.
+
+The first debrief exposed Shanghai, Pyongyang, Karachi and Riyadh at intensity two and installed the New York Control Center. The group chose Jellyfish, opened 20, 21 and 26, and took Politician in Washington for Alex and a New York Visa for Felix. Funding reached seven. HQ carried over. D212 exchanged the failed objectives for 68 and 69. Jo flew two Soviet teams to Shanghai and acquired the quarantine from Washington on turn 12. Kit took Suspected for Allied Team. Morgan moved the second Allied team into New York and acquired on turn 17. Jo placed the Bug after D216.
+
+The first August recording ends at the next lobby. Its 195 commands start with the identical 188 from the first result. The second recording has 202 commands and 210 replay frames. Command replay and the last displayed frame both match the host backup. All 2,103 recorded commands through this result verified with zero errors. Keep the original result unaltered.
+
+| Witness | Decision |
+| --- | --- |
+| Jo 2864–69, 3071 and Kit 2544 | Make each objective tear name its card and take keyboard focus. Give the quarantine Infection card and Exposed sticker the same deliberate handling. Check both D233 and D175. |
+| Jo 2973, 3058–60 | Show how many matching teams are required and where they are ready. Check the Prague vans, the cargo confirmation over Shanghai and van anchoring in crowded Europe. |
+| Morgan 3009 and Kit 2556 | State the safehouse affiliation needed to assemble a Soviet team and explain the unavailable 715 action from the actual position. The four Soviet cards alone were misleading. |
+| Morgan 2905, 2911 and the budget pause | Recheck the revised next mission line. Distinguish a proposed answer from a filed Jellyfish mark. Check whether the last voter sees how to move into the budget. |
+| Morgan 3051, the long chat draft and Trial Vaccine | Trace Warsaw into discard beside Mild Paralysis, try submitting an oversized message and inspect the map while targeting the Event. |
