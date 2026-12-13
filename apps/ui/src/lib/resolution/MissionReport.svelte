@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { getsLateAttempt, pack, visibleResult, type PlayerView } from "@repo/game";
+  import { evaluateMonth, getsLateAttempt, pack, visibleResult, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { actor, quietArrival } from "#lib/motion/layout.svelte.ts";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
@@ -57,8 +57,17 @@
         {#if training}
           <p>Training leaves no permanent marks. Repeat this exercise or go on to January.</p>
         {:else}
+          {@const { fundingDelta } = evaluateMonth(result.failedObjectives)}
+          {@const total = result.fundingBefore + fundingDelta}
           <div class="ledger">
-            <p>Funding <b>{result.fundingBefore === result.fundingAfter ? `unchanged at ${result.fundingAfter}` : `${result.fundingBefore} → ${result.fundingAfter}`}</b></p>
+            <p>
+              Funding <b>{result.fundingBefore} {fundingDelta < 0 ? "−" : "+"} {Math.abs(fundingDelta)} = {total}</b>
+              {#if result.fundingBefore === result.fundingAfter}
+                · unchanged at <b>{result.fundingAfter}</b> ({total > result.fundingAfter ? "maximum" : "minimum"})
+              {:else if total > result.fundingAfter}
+                · capped at <b>{result.fundingAfter}</b>
+              {/if}
+            </p>
             {#if retry}
               <p>{campaign.monthName} continues with a second attempt.</p>
             {:else if campaign.month < 12}
