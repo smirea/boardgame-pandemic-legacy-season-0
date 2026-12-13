@@ -1,11 +1,12 @@
 <script lang="ts">
   import type { FieldFilesProps } from "#lib/game/surfaces.ts";
+  import { stockOf, type Stock } from "#lib/scene/cardMoves.ts";
   import DecisionSheet from "./DecisionSheet.svelte";
   import Folio from "./Folio.svelte";
   import { discarded, operations, intelligence, personnel, reserve, pendingFile } from "./documents.ts";
   import { manual } from "./manual.ts";
 
-  let { view, section, palette, solo, ballot, proposals, onnavigate, onanswer, onclose }: FieldFilesProps = $props();
+  let { view, section, stock, palette, solo, ballot, proposals, onnavigate, onanswer, onclose }: FieldFilesProps & { stock?: Stock } = $props();
   const decision = $derived(section === "decision" ? pendingFile(view) : null);
   const identity = $derived(JSON.stringify([section, decision, view.viewer, !!onanswer]));
   let inspecting = $state("");
@@ -24,7 +25,7 @@
   const leaves = $derived.by(() => {
     switch (files) {
       case "decision": return [];
-      case "player": case "threat": case "end": return discarded(view, files);
+      case "player": case "threat": case "end": return discarded(stock ?? stockOf(view.game), files);
       case "intelligence": return intelligence(view.campaign).reverse();
       case "personnel": return personnel(view.campaign).reverse();
       case "reserve": return reserve(view);

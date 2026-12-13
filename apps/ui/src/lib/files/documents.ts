@@ -1,5 +1,6 @@
 import { isRestrictionActive, pack, type RestrictionId, type Decision, type PlayerView } from "@repo/game";
-import { getCard, infection, playerCard, threatCard, type Card } from "#lib/cards/catalog.ts";
+import { getCard, infection, playerCard, type Card } from "#lib/cards/catalog.ts";
+import type { Stock } from "#lib/scene/cardMoves.ts";
 import type { FileAnswer } from "#lib/game/surfaces.ts";
 import type { AnySymbolId } from "#lib/symbols/symbols.ts";
 import { getCardArtUrl } from "#lib/story/artManifest.generated.ts";
@@ -168,12 +169,10 @@ function cardLeaf(card: Card, source: string, id = card.id): Leaf {
   return { id, card, title: card.title, text: card.text, source };
 }
 
-export function discarded(view: PlayerView, section: "player" | "threat" | "end") {
-  const g = view.game;
-  if (!g) return [];
-  if (section === "player") return g.playerDiscard.toReversed().map(({ card, id }) => cardLeaf(playerCard(card), "Player", id));
-  return (section === "threat" ? g.threatDiscard : g.gameEndArea).toReversed().map(card =>
-    cardLeaf(threatCard(card), card.kind === "infection" ? "Infection" : "Threat", card.id));
+export function discarded(stock: Stock, section: "player" | "threat" | "end") {
+  const pile = section === "player" ? stock.playerDiscard : section === "threat" ? stock.threatDiscard : stock.end;
+  return pile.toReversed().map(({ id, print }) =>
+    cardLeaf(print, section === "player" ? "Player" : print.face.kind === "infection" ? "Infection" : "Threat", id));
 }
 
 function restriction(id: RestrictionId, suspended = false): Leaf {

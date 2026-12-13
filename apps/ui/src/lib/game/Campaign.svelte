@@ -372,7 +372,7 @@
     <div class="records">
       <Scrim bind:element={files.element} label="Field files" onclose={() => folder = undefined} rise>
         <div class="files">
-          <FieldFiles view={report?.view ?? view} {palette} section={folder} onnavigate={onfiles} onclose={() => folder = undefined} />
+          <FieldFiles view={report?.view ?? view} stock={desk?.visibleStock()} {palette} section={folder} onnavigate={onfiles} onclose={() => folder = undefined} />
         </div>
       </Scrim>
     </div>

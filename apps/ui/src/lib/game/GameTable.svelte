@@ -86,13 +86,19 @@
   const view = $derived(report?.view ?? current);
   const game = $derived(view.game);
   const piles = $derived(board?.visibleStock() ?? stockOf(game));
-  // Updated draw odds can identify a card before it has even left the deck.
+  export function visibleStock() {
+    return piles;
+  }
+  // Draw odds and known cards belong to the team, even as the active seat changes mid-flight.
   let settled = $state.raw<typeof current>();
   $effect.pre(() => {
     if (!resolving()) settled = current;
   });
-  const supplies = $derived(resolving() && settled?.viewer === current.viewer &&
-    settled.viewerSeat === current.viewerSeat ? settled.game ?? game : game);
+  const knowledge = $derived(resolving() && settled?.game &&
+    !!settled.viewerSeat === !!current.viewerSeat &&
+    settled.campaign.month === current.campaign.month && settled.campaign.attempt === current.campaign.attempt
+    ? settled : current);
+  const supplies = $derived(knowledge.game);
 
   function sameCards(visible: readonly { id: string }[], filed: readonly { id: string }[]) {
     return visible.length === filed.length && visible.every((card, i) => card.id === filed[i].id);
@@ -382,6 +388,10 @@
     else commit(pick);
   }
 
+  $effect.pre(() => {
+    if (detail?.kind === "known" && !resolving() && !supplies?.peekedThreatCards.length) detail = null;
+  });
+
   let lastLog: number | undefined;
   let lastAttempt: string | undefined;
   let lastViewer: string | undefined;
@@ -416,7 +426,7 @@
         && sameAttempt && latest.seat === viewer && lastLog !== undefined && latest.seq > lastLog;
       lastLog = latest?.seq;
       if (sameAttempt && !hidden && game && (eventPlayer || detail?.kind === "decks" ||
-          (detail?.kind === "known" && game.peekedThreatCards.length))) return;
+          detail?.kind === "known")) return;
       if (detail?.kind === "card" && continuous && sameAttempt && !hidden && current.phase.startsWith("playing.")) {
         const { seat, id, card } = detail;
         if (current.game?.players[seat]?.hand.some(item => item.id === id)) {
@@ -704,7 +714,7 @@
         </div>
       {:else if detail.kind === "known"}
         <div class="known">
-          <ThreatSpread {view} stock={assets} onclose={() => detail = null} />
+          <ThreatSpread view={knowledge} stock={assets} onclose={() => detail = null} />
         </div>
       {:else}
         <article class:wide={detail.kind === "log" && !!print}>
