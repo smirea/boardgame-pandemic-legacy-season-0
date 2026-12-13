@@ -140,7 +140,8 @@
     if (aside || inventory) back?.focus({ preventScroll: true });
   });
   const covered = $derived(stage !== null && !aside);
-  const briefing = $derived(!session.readOnly && (stage === "briefing" || stage === "tally" ||
+  const briefing = $derived(!session.readOnly && ((awaitingReveal && !!decision && !placingIncident) ||
+    stage === "briefing" || stage === "tally" ||
     stage === "annual" || stage === "over" || stage === "finished" || stage === "setup.events" || stage === "setup.aliases" ||
     stage === "forge" || stage === "decision" || stage === "lobby"));
   const beforeBriefing = rememberTrigger(() => briefing, { prefer: () => desk?.focusReveals(), fallback: () => {

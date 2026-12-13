@@ -21,7 +21,7 @@
 </script>
 
 <div class="trials" class:deal role="group" aria-label="Trial cities">
-  <h2 data-motion={deal ? actor("dialogue", "trial-title") : undefined}>
+  <h2 class:dealt={deal} data-motion={deal ? actor("dialogue", "trial-title") : undefined}>
     {#if deal}{pack.regionNames[pack.cityById[cities[0]!].region]} · Trial cities{:else}Trial cities{/if}
   </h2>
   {#if deal}
@@ -44,7 +44,7 @@
   .face { width: 8rem; }
   span { display: block; margin-top: var(--space-1); font-size: var(--font-size-control); }
   .deal { flex-wrap: wrap; max-width: 76rem; gap: var(--space-6); }
-  .deal h2 { width: 100%; margin-bottom: var(--space-4); font-size: var(--font-size-hero); }
+  h2.dealt { width: 100%; text-align: center; margin-bottom: var(--space-4); font-size: var(--font-size-hero); }
   .face.dealt { width: 13rem; box-shadow: var(--shadow-document); border-radius: 0.7rem; }
   .deck { width: 10rem; margin-right: var(--space-5); }
   .stock {

@@ -289,6 +289,10 @@ function filedDecision(before: World, after: World, cues: readonly AnimationCue[
   return { ...before, campaign };
 }
 
+function loadingDockSticker(entry: ReadingEntry, readings: readonly ReadingEntry[]) {
+  return entry.ref === "door/43" || (entry.ref === "debrief/105" && !readings.some(r => r.ref === "door/43"));
+}
+
 export function presentTransition(
   before: World,
   after: World,
@@ -502,6 +506,9 @@ export function presentTransition(
           for (const cue of queue) if (cue.cue === "target-revealed" && cue.objectiveId === target.id) signal(cue);
         }
       }
+      if (loadingDockSticker(entry, entries)) {
+        for (const cue of queue) if (cue.cue === "chronic-infection-added") signal(cue);
+      }
       markCity(entry);
       if (score) {
         for (const cue of queue) if (cue.cue === "personnel-filed" && cue.id === entry.ref) signal(cue);
@@ -653,7 +660,7 @@ export function disclosedWorld(pending: Presentation, index = pending.index): Wo
         if (cities.length) dealTrialCities(world.game!, objective, cities);
         world.game!.objectives.push(objective);
       }
-      if (entry.ref === "door/43" || (entry.ref === "debrief/105" && !pending.readings.some(r => r.ref === "door/43"))) {
+      if (loadingDockSticker(entry, pending.readings)) {
         const choice = topDecision(pending.before);
         if (choice?.t === "room-choice" && choice.room === "pearl-loading-dock") finishLoadingDockVisit(world, choice.seat);
       }
