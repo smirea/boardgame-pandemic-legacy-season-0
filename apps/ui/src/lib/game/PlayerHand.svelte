@@ -238,8 +238,8 @@
       {/if}
     </span>
   </button>
-  {#if row.length}
-    <div class="cards" {@attach small ? trackStack : undefined} onpointermove={browse} onfocusin={browse} onfocusout={leaveStack}>
+  {#if fanPlan.slots.length}
+    <div class="cards" inert={!row.length} {@attach small ? trackStack : undefined} onpointermove={browse} onfocusin={browse} onfocusout={leaveStack}>
       <div class="fan" class:holding={!!motion} class:separate={fanPlan.separate}>
         {#each fanPlan.slots as { id, item, passing, share }, i (id)}
           {@const d = i - (fanPlan.count - 1) / 2}

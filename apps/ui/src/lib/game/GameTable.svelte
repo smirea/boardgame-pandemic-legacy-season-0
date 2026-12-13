@@ -90,11 +90,21 @@
   $effect.pre(() => {
     if (!placing) return;
     const origin = document.activeElement;
-    if (!origin?.closest("[data-orders], [data-order-sheet]")) return;
+    if (!origin) return;
+    const card = origin.getAttribute("data-hand-card");
+    const before = untrack(() => view);
+    if (card) {
+      // A guest's confirmation closes back onto the paid card before the host replies.
+      const payment = before.game?.pendingTop;
+      if (payment?.t !== "discard-card" || payment.seat !== before.viewerSeat ||
+          !origin.closest(`[data-seat="${payment.seat}"]`) ||
+          untrack(() => current.game?.players[payment.seat].hand.some(item => item.id === card))) return;
+    } else if (!origin.closest("[data-orders], [data-order-sheet]")) return;
     const restore = untrack(() => panel?.orderReturn(origin));
     return () => {
       void tick().then(() => {
         const active = document.activeElement;
+        if (card && (!tableConnected(session) || !session.localPlayers.includes(before.viewer))) return;
         if (!covered && !obscured && !detail && (active === document.body || (active === origin && origin.matches("[data-vote-return]")))) restore?.();
       });
     };
