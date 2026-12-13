@@ -25,3 +25,7 @@ On both branches, eight plus two reached ten with 14 still closed. Nine and ten 
 Captured five pre-change recordings before editing. Compared command replay to stored frames and ran the playtest recording inspector on each old and new sequence. Both immediate December openings, a carried award, and both reserved-case choices after a partial Finish matched exactly, including the old Step 4 note. Repeated without optional phase metadata. Old playback keeps its recorded approvals and award. Live play uses the corrected rules. Existing finished saves stay untouched.
 
 The objective tear and the separate card-flight caption belong to the lead's integration pass. The staged checks did not cover a continuous campaign or judge audio.
+
+## Review correction
+
+Neon XHigh found that the three briefcase parcels share an illustration kind. Reproduced the premature “Set aside” on 14 at both sizes. Restricted that destination to the budget parcel. Reopened 14 in the built debug table and One screen on each display. The case arrived at Table with Put away focused. Chose both outcomes across the two displays. Cash and opals showed Set aside. Surveillance equipment showed Table and the six stickers showed Board. In a separate January play fixture with the resolved campaign from Door 24, Open box → Pocket 24 showed the same Table and Board destinations with Return to box focused, no placement note and zero document overflow on both displays.

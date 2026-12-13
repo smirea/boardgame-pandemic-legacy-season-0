@@ -86,7 +86,7 @@
   });
 
   function destination(piece: PackagePiece) {
-    if (piece.kind === "briefcase" && !note) return "Set aside";
+    if (piece.to === "budget" && !note) return "Set aside";
     if (piece.to === "desk" && item.id === "14" && campaign.door14State === "ignored") return DESTINATIONS.reserve;
     if (piece.to === "records" && note) return "Set aside";
     return DESTINATIONS[piece.to];
