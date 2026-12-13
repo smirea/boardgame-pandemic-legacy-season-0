@@ -348,7 +348,7 @@ export function endMopUp(view: PlayerView) {
 export function teamArrival(view: PlayerView, city: CityId, teams: TeamId[], removed = 0) {
   const game = view.game!;
   const active = teams.some(id => isTeamActive(teamOn(game, id)!, city));
-  const covered = game.teams.some(team => team.city === city && isTeamActive(team));
+  const covered = game.teams.some(team => team.city === city && !teams.includes(team.id) && isTeamActive(team));
   const count = game.cities[city].agents - removed;
   if (!count) return removed ? "None left for Mop Up" : "No agents to clear";
   if (covered) return `Already covered · Mop Up clears ${agentCount(count)}`;
@@ -360,7 +360,7 @@ export function driveTeamHint(view: PlayerView, item: OptionItem) {
   if (cmd.type !== "ACTION" || cmd.action.a !== "drive-team") return;
   const { team, to } = cmd.action;
   const active = isTeamActive(teamOn(view.game!, team)!, to);
-  const effect = item.removesPursuit ? pursuitPreview(view, [{ team, to }])!.text : teamArrival(view, to, [team]);
+  const effect = pursuitPreview(view, [{ team, to }])?.text ?? teamArrival(view, to, [team]);
   return `${active ? "Active" : "Inactive"} · ${effect}`;
 }
 
