@@ -53,7 +53,7 @@
   <div class="spread">
     {#key identity}
       {#if decision}
-        <div class="form" hidden={files !== "decision"}>
+        <div class="form" data-present hidden={files !== "decision"}>
           <DecisionSheet {decision} {palette} {solo} {ballot} {proposals} {onanswer} />
         </div>
       {:else if files === "decision"}

@@ -24,6 +24,7 @@
   import Briefcase from "#lib/resolution/Briefcase.svelte";
   import Resolution from "#lib/resolution/Resolution.svelte";
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
+  import type { Moment } from "#lib/session/presentation.ts";
   import type { Proposal } from "#lib/session/agreement.ts";
   import { canAdvance, type SessionView } from "#lib/session/session.svelte.ts";
   import TableTalk from "#lib/communication/TableTalk.svelte";
@@ -84,10 +85,13 @@
   let booklets = $state<PassportColor>();
   const settling = $derived((view.phase === "setup.events" || view.phase === "over" ||
     (moment?.kind === "ready" && moment.destination === "upkeep")) && desk?.resolving());
+  const surfaces = {
+    draw: "briefing", reading: "briefing", handling: "briefing", ready: "briefing",
+    scratch: "briefing", mark: "briefing", tally: "tally", annual: "annual",
+  } as const satisfies Record<Moment["kind"], "briefing" | "tally" | "annual">;
   const stage = $derived.by(() => {
     if (moment?.kind === "ready" && settling) return null;
-    if (moment?.kind === "tally" || moment?.kind === "annual") return moment.kind;
-    if (moment) return "briefing";
+    if (moment) return surfaces[moment.kind];
     if (inventory) return "inventory";
     if (booklets && view.game) return "passports";
     if (decision?.t === "forecast" && decision.seat === view.viewerSeat) return "forecast";

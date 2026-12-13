@@ -1,6 +1,7 @@
 <script lang="ts">
   import { operations } from "#lib/files/documents.ts";
   import { pack, type CityId, type Command, type InfiltrationSiteId, type RoomId, type ObjectiveView, type OptionItem, type SeatId, type TeamId } from "@repo/game";
+  import { actor, liveMotion } from "#lib/motion/layout.svelte.ts";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { Scrim } from "@stefan.inc/boardgame-engine/svelte";
   import { tick, untrack, type Snippet } from "svelte";
@@ -64,6 +65,7 @@
 
   const table = new Table();
   let board = $state<ReturnType<typeof BoardSurface>>();
+  const campaign = liveMotion();
 
   export function resolving() {
     return board?.resolving();
@@ -361,6 +363,7 @@
   }
 
   function card(item: Card, id: string, seat: SeatId) {
+    campaign?.prepare(true);
     if (swap?.seat === seat) {
       if (swap.cards.includes(id)) {
         swap.change(id);
@@ -555,7 +558,7 @@
                 {@const item = detail}
                 {@const choices = uses(item.id, item.seat)}
                 <div class="pair">
-                  <div class="print"><PlayingCard stock={assets} card={item.card} /></div>
+                  <div class="print" data-motion={actor("panel", "inspection")} data-origin={actor("slot", item.seat + "/" + item.id)}><PlayingCard stock={assets} card={item.card} /></div>
                   <div>
                     <p>{nameOf(view, item.seat)}</p>
                     <h2>{item.card.title}</h2>
@@ -569,7 +572,7 @@
                 </div>
               {:else if detail.kind === "print"}
                 <h2>{detail.card.title}</h2>
-                <div class="public-print"><PlayingCard stock={assets} card={detail.card} /></div>
+                <div class="public-print" data-preview><PlayingCard stock={assets} card={detail.card} /></div>
               {:else if detail.kind === "person"}
                 {@const player = game.players[detail.seat]}
                 <div class="pair">
@@ -645,7 +648,7 @@
                 <p>{view.campaignStats.succeedingCount} succeeding · {view.campaignStats.adequateCount} adequate · {view.campaignStats.failingCount} failing</p>
               {:else if detail.kind === "sites"}
                 <h2>Blueprints</h2>
-                <div class="piles">
+                <div class="piles" data-preview>
                   {#each sites as id (id)}
                     <button type="button" onclick={() => showSite(id)}>{pack.sites[id].name}</button>
                   {/each}
@@ -665,7 +668,7 @@
                 <h3>{game.playerDeckCount} player {game.playerDeckCount === 1 ? 'card' : 'cards'} · {game.threatDeckCount} {game.threatDeckCount === 1 ? 'threat' : 'threats'}</h3>
                 {#if game.firstDraw}<p>First draw · {playerCard(game.firstDraw.card).title}</p>{/if}
                 {#if game.escalationsInPlay}<p>{game.escalationsInPlay.length === 2 ? "Two Escalations" : "Escalation"} faceup</p>{/if}
-                <div class="piles">
+                <div class="piles" data-preview>
                   <button type="button" onclick={() => onfiles("player")}>Player discard · {game.playerDiscard.length}</button>
                   <button type="button" onclick={() => onfiles("threat")}>Threat discard · {game.threatDiscard.length}</button>
                   <button type="button" onclick={() => onfiles("end")}>Game end area · {game.gameEndArea.length}</button>
@@ -679,7 +682,7 @@
                   <div class="entries">
                     {#each sheet as line (line.seq)}
                       {#if line.card}
-                        <button class="entry" type="button" aria-pressed={line === focusLine} onclick={() => inspectedEntry = line.seq}>
+                        <button class="entry" data-response type="button" aria-pressed={line === focusLine} onclick={() => inspectedEntry = line.seq}>
                           {line.text}<span aria-hidden="true"> ↗</span>
                         </button>
                       {:else}
@@ -698,7 +701,7 @@
                 {@const entry = readings.at(-1 - page)}
                 {#if entry}
                   {#key entry}
-                    <div class="stored"><ReadingPrint reading={entry.reading} line={entry.line} {palette} /></div>
+                    <div class="stored" data-preview><ReadingPrint reading={entry.reading} line={entry.line} {palette} /></div>
                   {/key}
                 {/if}
                 {@render steps(readings.length)}

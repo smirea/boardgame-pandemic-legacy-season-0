@@ -156,7 +156,7 @@
 
 <div class="folder" class:manual={section === "manual"} onkeydown={keyboard} style:background-image={`url(${paperTextureUrl(palette, "manila-deep")})`}
   {@attach feedback("Field file", () => ({ title, source: leaf?.source }))}>
-  <section class="index">
+  <section data-preview class="index">
     <h2>{title}</h2>
     {#if leaves.length}
       <div class="search">
@@ -176,7 +176,7 @@
         </nav>
       {:else}
         {#if term}
-          <div class="results">
+          <div data-response class="results">
             <button type="button" aria-label="Previous match" disabled={matches.length < 2} onclick={() => step(-1)}>↑</button>
             <span role="status">{matches.length ? `Match ${match + 1} of ${matches.length}` : "No matches"}</span>
             <button type="button" aria-label="Next match" disabled={matches.length < 2} onclick={() => step(1)}>↓</button>
@@ -230,7 +230,7 @@
               {/if}
             </header>
             {#if card && stock && transcript !== key}
-              <div class="print" class:landscape={card.face.kind === "operations" && leaf.sabikChecks === undefined}>
+              <div data-preview class="print" class:landscape={card.face.kind === "operations" && leaf.sabikChecks === undefined}>
                 {#await stock then ready}
                   {#if leaf.references}
                     <button type="button" class="enlarge" aria-label="Enlarge reference card" onclick={() => enlargement?.showModal()}>
@@ -252,7 +252,7 @@
                 {/await}
               </div>
             {:else if leaf.faceDown && stock}
-              <div class="print">
+              <div data-preview class="print">
                 {#await stock then ready}
                   <PlayingCard stock={ready} reverse card={null} />
                 {/await}
@@ -269,7 +269,7 @@
             {:else}
               {#if leaf.art}<img src={leaf.art} alt={leaf.title} />{/if}
               {#if leaf.mark}<strong>☒ {leaf.mark}</strong>{/if}
-              <div class="pane">
+              <div data-preview class="pane">
                 <div class="text" class:typed={section !== "manual"} {@attach measure} bind:this={textBlock}
                   style:translate={`${-column * 100}% 0`}>
                   {#each passages as { text, found }, i (i)}
@@ -359,7 +359,7 @@
   .landscape :global(.playing-card) { width: min(98cqw, 135cqh); aspect-ratio: 1022 / 725; transform: rotate(-1deg); }
   .flip { float: right; color: var(--ink-stamp-allied); font-weight: 600; padding: 0 var(--space-2); text-decoration: underline; }
   img { height: 38%; object-fit: contain; transform: rotate(-2deg); }
-  .text { position: relative; height: 100%; columns: 1; column-fill: auto; column-gap: 0; white-space: pre-line; line-height: 1.38; font-size: var(--font-size-card-title); overflow-wrap: anywhere; }
+  .text { transition: translate var(--duration-fast) var(--ease-mechanical); position: relative; height: 100%; columns: 1; column-fill: auto; column-gap: 0; white-space: pre-line; line-height: 1.38; font-size: var(--font-size-card-title); overflow-wrap: anywhere; }
   .found { background: color-mix(in srgb, var(--signal-attention) 45%, transparent); }
   .typed { font-family: var(--font-typewriter); font-size: var(--font-size-body); }
   strong { color: var(--ink-stamp-allied); font-size: var(--font-size-overlay-title); transform: rotate(-1.5deg); }

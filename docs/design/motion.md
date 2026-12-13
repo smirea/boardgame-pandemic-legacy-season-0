@@ -14,7 +14,7 @@ The ledger below groups the bindings by what the player does and includes change
 
 ## Ledger
 
-Each row names the owner and the trigger, then the source, path and resting destination. **Keep** means an existing path to exercise, **work** means a missing or incomplete path, **wired** means the new path is implemented. See the evidence for exercised cases and outstanding verification. Verify in the named system at both laptop sizes, including a mid-frame, a second input before settlement and reduced motion. In reduced motion keep face, order, destination and reading time, omit translation, tilt, spring, shake and ambient loops. Restore, seek, hidden tabs and reconnect must settle to the projected state silently.
+Each row names the owner and the trigger, then the source, path and resting destination. **Keep** means an existing path to exercise, **wired** means the new path is implemented. See the evidence for exercised cases and outstanding verification. Verify in the named system at both laptop sizes, including a mid-frame, a second input before settlement and reduced motion. In reduced motion keep face, order, destination and reading time, omit translation, tilt, spring, shake and ambient loops. Restore, seek, hidden tabs and reconnect must settle to the projected state silently.
 
 ### Entry, seats and tools
 
@@ -24,11 +24,11 @@ Each row names the owner and the trigger, then the source, path and resting dest
 | campaign/SessionMenu, Seats | Menu, Escape, resume, copy invite, save/export, leave, recovery and errors | Table edge to private menu and back to trigger | Wired · Sessions |
 | campaign/Lobby, Seats | JOIN, LEAVE, SEAT, TAKE_SEAT, rename, claim, consent, cover, return, disconnect, ASSIGN_PASSPORT | Open seat to portrait and booklet, request to voter to new owner | Wired · Lobby |
 | game/VoteStrip, Campaign | Propose, compare, edit, agree, reject, retract, stale ballot, BEGIN_JANUARY, START_GAME | Person to ready mark, withdrawn mark back to neutral, commitment to briefing | Wired · Table |
-| campaign/Replay, Station | Play, pause, speed, step, rewind, seek, exit | Recording to same surfaces, discontinuity clears pending runs | Work · Replay |
+| campaign/Replay, Station | Play, pause, speed, step, rewind, seek, exit | Recording to same surfaces, discontinuity clears pending runs | Wired · Replay |
 | communication/TableTalk, MapInk, RoomChat | Cursor, ping, pen, erase, chat compose, send, receive, unread, dismiss | Peer pointer to map mark, draft to transcript, room badge to panel | Wired · Network |
-| audio/AudioMixer, story/StoryScene | Unlock, level, mute, replay, stop, cancel, retry voice or score | Control to level or reel, failed request to retry in place | Work · Sound |
+| audio/AudioMixer, story/StoryScene | Unlock, level, mute, replay, stop, cancel, retry voice or score | Control to level or reel, failed request to retry in place | Wired · Sound |
 | symbols/InspectSlip, RulesCopy, cards/HeldCard, PlayingCard, DrawPile | Hover, focus, pin, flip, explain, dismiss, Escape | Object to top layer then return focus to object | Keep · Cards |
-| game/Campaign, GameTable, FieldNotes | Inspect board, return, overlay, notice, decline, log, calendar, odds, risks, history, deck/discard and reference tabs | Preserve underlying camera and current scene, bring selected detail forward | Work · Table |
+| game/Campaign, GameTable, FieldNotes | Inspect board, return, overlay, notice, decline, log, calendar, odds, risks, history, deck/discard and reference tabs | Preserve underlying camera and current scene, bring selected detail forward | Wired · Table |
 
 ### Shared reading and discovery
 
@@ -42,25 +42,25 @@ Each row names the owner and the trigger, then the source, path and resting dest
 | packages/Delivery, ParcelPrint, ParcelSample, ReferenceCards | delivery, filed, received item, nested grants | Exposed well or dossier to matching supply, page or deck | Keep · Box |
 | packages/Exposure, InfectionSlip | press, filed, city-exposed, control-center-changed, control-center-bugged | Lift sticker to chosen city, press Center before Bug, separate infection slips | Keep · Box |
 | packages/Destroy | destroy, destroyed, box-destroyed, card-destroyed | Direct tear or keyboard equivalent, card, blank stack, objectives, restrictions, deck or box to residue | Keep · Box |
-| files/FieldFiles, Folio, FieldReport | Open, search, clear, jump, index, next result, pages, flip, transcript, enlarge, close, intel-filed, personnel-filed | Issued record to folder and private rereading to same tab | Work · Files |
-| files/DecisionSheet, FieldFiles, game/VoteStrip | DECIDE psych-questions, transmission-report, deployment-report, file-report, sabik-offer, december-choice, branch-chosen | Mark form, compare proposals, confirm, file then show known aftermath | Work · Files |
+| files/FieldFiles, Folio, FieldReport | Open, search, clear, jump, index, next result, pages, flip, transcript, enlarge, close, intel-filed, personnel-filed | Issued record to folder and private rereading to same tab | Wired · Files |
+| files/DecisionSheet, FieldFiles, game/VoteStrip | DECIDE psych-questions, transmission-report, deployment-report, file-report, sabik-offer, december-choice, branch-chosen | Mark form, compare proposals, confirm, file then show known aftermath | Wired · Files |
 
 ### Operatives, setup and turns
 
 | Owner | Gestures or changes | Path | Check |
 | --- | --- | --- | --- |
-| passports/CharacterBuilder, FittingRoom, RegisterPage, GearTag, GearSwatch | create-aliases, style, switch person, name, occupation, outfit, preview, SIGN_PASSPORT, FIT, SEEN_GEAR | Rack to portrait, signature to booklet, cancel to prior outfit | Work · Builder |
-| campaign/Booklets, passports/PassportDesk, PassportBook, PassportEditor, PassportIdentity | Open, change booklet, turn, browse, credentials, change-alias, alias-created, alias-changed | Stack to open desk and back, separate browsing from activation | Keep · Passports |
-| passports/CoverStrip, PassportDesk, campaign/Briefing | cover-mitigation, scratch, mark, cover-scratch, alias-burned, chronic-infection-added, choose-liability, liability-added, kill-contact, contact-killed | Foil to exposed mark, then owner page and consequence | Keep · Passports |
+| passports/CharacterBuilder, FittingRoom, RegisterPage, GearTag, GearSwatch | create-aliases, style, switch person, name, occupation, outfit, preview, SIGN_PASSPORT, FIT, SEEN_GEAR | Rack to portrait, signature to booklet, cancel to prior outfit | Wired · Builder |
+| campaign/Booklets, passports/PassportDesk, PassportBook, PassportEditor, PassportIdentity | Open, change booklet, turn, browse, credentials, change-alias, alias-created, alias-changed | Stack to open desk and back, separate browsing from activation | Wired · Passports |
+| passports/CoverStrip, PassportDesk, campaign/Briefing | cover-mitigation, scratch, mark, cover-scratch, alias-burned, chronic-infection-added, choose-liability, liability-added, kill-contact, contact-killed | Foil to exposed mark, then owner page and consequence | Wired · Passports |
 | passports/TravelNotice, travel/Reveal, Impression, Poster, Proof | First visit, repeat, simultaneous arrival, inspect, acknowledge, close | City to passport impression, major reward to wardrobe | Keep · Travel |
 | campaign/Funding, AliasChoice | PICK_EVENTS, CONFIRM_EVENTS, discretionary spending, CHOOSE_ALIAS, pick-temp-alias, temp-alias-picked | Selected pool to funded row to deck, selected identity to seat | Wired · Setup |
-| game/Orders, OrderSheet, GameTable, CitySpread, scene/CityAim | ACTION, choose, aim, alternative, passenger, cost, refusal, revise, confirm, cancel, pin | Hand, piece or order to legal highlight to payment or return | Work · Table |
+| game/Orders, OrderSheet, GameTable, CitySpread, scene/CityAim | ACTION, choose, aim, alternative, passenger, cost, refusal, revise, confirm, cancel, pin | Hand, piece or order to legal highlight to payment or return | Wired · Table |
 | game/PlayerHand, cards/HeldCard | Expand own or teammate hand, keyboard fan, inspect, select, offer, withdraw, trade, overflow, discard | Stable hand slot to raised face, other slots close or make room | Wired · Hands |
 | game/BoardSurface, scene/TableCards, cardMoves | DRAW_PLAYER_CARDS, cards-revealed, card-drawn, hand-limit, discard-card, symptom-changed, choose-return-symptom, relapse-triggered | Deck, reserve or hand to reveal to named hand, discard, reserve or end area | Keep · Table |
 | scene/TableCards, boardMotion | FLIP_OPENING_THREAT, DRAW_THREAT, threat-drawn, incident, outbreak, escalation, threat-level-changed | Top or bottom card to read to city to discard, intensify to deck, tracks and tokens follow | Keep · Threat |
-| events/EventTable, cards/ThreatSpread | PLAY, event-played, forecast, tracking-device-peek, reorder, peek, choose targets, interrupt, resume | Played hand to discard, permitted peek to spread and reordered deck | Work · Events |
-| game/Orders, FieldNotes, PlayerHand | phase-change, turn-changed, BEGIN_TURN, END_ACTIONS, CONTINUE, spend-action-token, distribute-action-tokens, action-tokens-changed | Portrait and actions to next seat or step, count and log change in place | Work · Table |
-| scene/boardMotion, TableCards, game/BoardSurface | UNDO, queued command, observer, hidden tab, restore | Current flight back to source or continuous next flight, restoration directly to rest | Work · Table |
+| events/EventTable, cards/ThreatSpread | PLAY, event-played, forecast, tracking-device-peek, reorder, peek, choose targets, interrupt, resume | Played hand to discard, permitted peek to spread and reordered deck | Wired · Events |
+| game/Orders, FieldNotes, PlayerHand | phase-change, turn-changed, BEGIN_TURN, END_ACTIONS, CONTINUE, spend-action-token, distribute-action-tokens, action-tokens-changed | Portrait and actions to next seat or step, count and log change in place | Wired · Table |
+| scene/boardMotion, TableCards, game/BoardSurface | UNDO, queued command, observer, hidden tab, restore | Current flight back to source or continuous next flight, restoration directly to rest | Wired · Table |
 
 ### Geography, infiltration and consequences
 
@@ -69,14 +69,14 @@ Each row names the owner and the trigger, then the source, path and resting dest
 | scene/DeskScene, parts/FoldedMap, CardMesh, Pawn, SharedStandBase, SurveillanceEyeToken, GameBox3D, MonthTrack, ThreatTrack | Hover, focus, select pawn, city, token, card, box, month or track | Aligned target to emphasis and inspection, release to prior camera | Keep · Renderer |
 | scene/parts/BoardPieces, boardMotion | pawn-move, team-move, passengers | City or supply to same traveler at new city, preserve grouping on undo | Keep · Pieces |
 | scene/parts/BoardPieces, boardMotion | agents-changed, cubes-changed, safehouse-changed, permanent-safehouse-changed, surveillance-changed, checkpoint-changed | Supply or previous city/edge to new position or reserve | Keep · Pieces |
-| scene/parts/BoardPieces, boardMotion | city-quarantined, city-contaminated, pursuit-changed, pursuit-spread, satellite | Region, city or supply to affected locations in causal order | Work · Pieces |
-| game/Orders, FieldNotes, scene/CityAim | identify-target-city, acquire-targets, disrupt-trial, target-revealed, objective-resolved | Candidate to confirmed city, objective to visible outcome | Work · Table |
+| scene/parts/BoardPieces, boardMotion | city-quarantined, city-contaminated, pursuit-changed, pursuit-spread, satellite | Region, city or supply to affected locations in causal order | Keep · Pieces |
+| game/Orders, FieldNotes, scene/CityAim | identify-target-city, acquire-targets, disrupt-trial, target-revealed, objective-resolved | Candidate to confirmed city, objective to visible outcome | Wired · Table |
 | infiltration/Blueprint, pieces/SecurityToken | enter-infiltration, infiltrate, exit-infiltration, infiltration-step, room-choice, reveal-pearl-tokens, security-token-revealed | Map to site, room to room, deal, flip, peek, swap, reset, return to map | Wired · Infiltration |
 | infiltration/Blueprint | complete-infiltration-objective, unlock-hatchway, pearl-door-opened, pearl-tunnel-unlocked, pearl-door41-placed | Locked edge to open path, reveal authorized overlay and reward | Wired · Infiltration |
-| resolution/Briefcase | door14-briefcase, RESOLVE_DOOR_14, defer, open, destroy, place-counter-surveillance | Case to chosen outcome to city or budget | Work · Resolution |
-| resolution/MissionReport, Resolution | game-ended, tally, cleanup, retry | Last action to reason, then evaluation, return stock and mark month | Work · Resolution |
-| resolution/Budget, game/VoteStrip | PURCHASE, REFUND, FINISH_UPKEEP, free-infrared-goggles, funding-changed, asset-acquired, restriction-changed | Select recipient, place or return sticker, count funds, confirm together | Work · Budget |
-| resolution/AnnualReview, Resolution | annual, closing branch, review, navigation, return | Final report to breakdown to terminal desk | Work · Resolution |
+| resolution/Briefcase | door14-briefcase, RESOLVE_DOOR_14, defer, open, destroy, place-counter-surveillance | Case to chosen outcome to city or budget | Wired · Resolution |
+| resolution/MissionReport, Resolution | game-ended, tally, cleanup, retry | Last action to reason, then evaluation, return stock and mark month | Wired · Resolution |
+| resolution/Budget, game/VoteStrip | PURCHASE, REFUND, FINISH_UPKEEP, free-infrared-goggles, funding-changed, asset-acquired, restriction-changed | Select recipient, place or return sticker, count funds, confirm together | Wired · Budget |
+| resolution/AnnualReview, Resolution | annual, closing branch, review, navigation, return | Final report to breakdown to terminal desk | Wired · Resolution |
 
 ### Dispatch details
 
@@ -120,3 +120,7 @@ Only an accepted `cards-revealed` cue lifts retained cards. Measure the projecte
 For a small shared change use `{#key cityName}<span data-ink>{cityName}</span>{/key}`. Use `data-present` for a larger shared inset. The campaign opts into these starting styles only during live transitions. Private messages and previews use `data-response` and `data-preview`. Keep focused controls mounted. Key just the changed label. For a report or grade with a one-time entrance, read `quietArrival()` at component creation and suppress the entrance and its sound on restore.
 
 A local group can own its own `data-choreography` container. PassportDesk watches `[color, selected, task]` and matches the open `actor("book", color + selected)` to the same key on the cover's `data-home`. Turn the actual leaf on the booklet stage. Blueprint owns token faces, current marks, route detail and the busy signal until its physical crossing completes.
+
+The campaign's exhaustive `surfaces` mapping sends each Moment kind to the corresponding reading or resolution stage. Use `liveMotion()?.prepare(true)` before changing a private inspection even when the shared projection was restored. A panel can lift from a `data-origin` slot and use `data-return` when its opener is gone. The editor, for example, returns to the signed seat while the next holder appears. The upgrade receipt uses the visible placement preview on a local purchase and the corresponding catalog item on a peer. Refunds travel toward that catalog item.
+
+The ledger describes implementation coverage. A row may combine several gestures. The [motion check](../playtests/motion-check.md) records specific observations and limitations. Engine coverage alone cannot establish the quality of a transition.

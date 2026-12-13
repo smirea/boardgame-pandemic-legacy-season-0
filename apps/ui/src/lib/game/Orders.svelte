@@ -95,20 +95,20 @@
 <aside bind:this={panel} data-orders class:crowded aria-label="Active orders and action log" {@attach feedback("Orders", () => ({ phase: view.phase, active: game.active }))}>
   <PaperSheet {palette} stock="manila" seed={28} tilt={0.45} crease>
     <header>
-      <h2 class:long={nameOf(view, game.active).length > 12}>{shared ? "Together" : nameOf(view, game.active)}</h2>
+      {#key shared ? "shared" : game.active}<h2 data-ink class:long={nameOf(view, game.active).length > 12}>{shared ? "Together" : nameOf(view, game.active)}</h2>{/key}
       <span tabindex="-1" data-vote-return>{phaseLabel}</span>
     </header>
     {#if alert}
       {#key alert}
-        <p class="alert" role="status">{alert}</p>
+        <p class="alert" data-present role="status">{alert}</p>
       {/key}
     {/if}
     {#if view.phase === "playing.actions" && !game.pendingTop}
-      <div class="tally">
-        <strong>{game.actionsLeft} {game.actionsLeft === 1 ? "action" : "actions"}</strong>
+      <div class="tally" data-present>
+        {#key game.actionsLeft}<strong data-ink>{game.actionsLeft} {game.actionsLeft === 1 ? "action" : "actions"}</strong>{/key}
         {#each Array(game.actionsLeft) as _, i (i)}<InlineSymbol id="action" />{/each}
       </div>
-      <div class="list" class:dense={rows.length > 13}>
+      <div class="list" data-present class:dense={rows.length > 13}>
         {#each rows as row (row.kind)}
           {@const first = row.choices[0]?.command}
           {@const free = first?.type === "ACTION" && isFreeAction(first.action)}
@@ -156,11 +156,11 @@
         {/each}
       </div>
     {:else if presenting && game.pendingTop}
-      <div class="task"><h2>Turn paused</h2></div>
+      <div class="task" data-present><h2>Turn paused</h2></div>
     {:else if game.pendingTop?.t === "escalation"}
       {@const effect = escalationStep(game, game.pendingTop)}
       {@const resolve = decisions.find(o => o.command.type === "DECIDE" && o.command.answer.t === "escalation")}
-      <div class="task">
+      <div class="task" data-present>
         <h2>Escalation{#if game.escalationsInPlay?.length === 2} · {3 - game.pendingTop.escalationsLeft} of 2{/if}</h2>
         <button class="print" type="button" aria-label="Inspect Escalation" onclick={() => oninspect(escalation)}>
           <PlayingCard {stock} card={escalation} thumbnail />
@@ -182,7 +182,7 @@
     {:else if game.pendingTop}
       {@const pending = game.pendingTop}
       {@const title = pending.t === "room-choice" ? roomTitle(view.campaign, pending.room) : decisionTitles[pending.t]}
-      <div class="task">
+      <div class="task" data-present>
         <h2>{title}</h2>
         {#if pending.t === "choose-liability"}
           <strong>{liabilityTarget(view)}</strong>
@@ -245,7 +245,7 @@
       </div>
     {:else if drawLabel}
       {#if view.phase === "playing.surveillance" && game.surveillanceLoss}
-        <div class="task">
+        <div class="task" data-present>
           <strong><InlineSymbol id="surveillance" /> {pack.cityById[active.location].name} · Surveillance {game.surveillanceLoss}</strong>
           {#if active.tempAlias}
             {@const count = Math.min(game.surveillanceLoss, active.hand.filter(card => card.card.kind !== "symptom").length)}
@@ -257,7 +257,7 @@
       {/if}
       <footer>
         {#if next && !passive}
-          <button type="button" class="go" onclick={() => oncommand(next.command)}>{drawLabel} →</button>
+          <button type="button" class="go" onclick={() => oncommand(next.command)}>{#key drawLabel}<span data-ink>{drawLabel} →</span>{/key}</button>
         {:else}<span>{drawLabel}</span>{/if}
       </footer>
     {/if}
@@ -273,7 +273,7 @@
   <button class="history" type="button" onclick={onlog} aria-label="Open full action log" aria-describedby={log.length ? logId : undefined}>
     <strong>Action log <span>↗</span></strong>
     {#each log as item, index (item.seq)}
-      <span class="line" id={index === 0 ? logId : undefined} class:recalling={!!item.recalls}>{entryText(view, item)}
+      <span class="line" data-ink id={index === 0 ? logId : undefined} class:recalling={!!item.recalls}>{entryText(view, item)}
         {#if item.recalls && view.phase !== "playing.actions"}
           {#each item.recalls as move}
             <span class="recall">{teamLabel(move.team)} from {pack.cityById[move.from].name}</span>
@@ -320,7 +320,7 @@
   .row[aria-disabled="true"] { cursor: help; }
   .blocked .row { color: var(--ink-paper-muted); }
   .row:hover, .row:focus-visible { background: var(--surface-sticker); translate: -0.25rem 0; }
-  .alert { background: var(--ink-stamp-soviet); color: var(--surface-manila); font-weight: 700; line-height: 1.17; padding: var(--space-1-5) var(--space-3); animation: enter var(--duration-standard) var(--ease-mechanical); }
+  .alert { background: var(--ink-stamp-soviet); color: var(--surface-manila); font-weight: 700; line-height: 1.17; padding: var(--space-1-5) var(--space-3); }
   .print { width: 6rem; justify-self: center; box-shadow: var(--shadow-slip); transform: rotate(-2deg); transition: transform var(--duration-fast); }
   .print:hover, .print:focus-visible { transform: rotate(0) scale(1.06); }
   .intercept { text-align: left; color: var(--ink-stamp-soviet); font-weight: 600; }
@@ -335,6 +335,5 @@
   .history strong { justify-content: space-between; color: var(--signal-attention); font-size: var(--font-size-card-title); }
   .recalling { color: var(--signal-attention); }
   .recall { display: block; color: var(--ink-primary); margin-top: var(--space-1); }
-  .line { border-top: 1px solid var(--border-strong); padding-top: var(--space-1); animation: enter var(--duration-standard) var(--ease-mechanical); }
-  @keyframes enter { from { opacity: 0; translate: 0 -0.35rem; } }
+  .line { border-top: 1px solid var(--border-strong); padding-top: var(--space-1); }
 </style>

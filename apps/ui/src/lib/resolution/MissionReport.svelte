@@ -1,6 +1,7 @@
 <script lang="ts">
   import { getsLateAttempt, pack, visibleResult, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { quietArrival } from "#lib/motion/layout.svelte.ts";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import type { Tally } from "#lib/session/presentation.ts";
@@ -13,6 +14,7 @@
     report?: Tally;
     onadvance?: () => void;
   } = $props();
+  const restored = quietArrival();
   const campaign = $derived(view.campaign);
   const game = $derived(view.game!);
   const result = $derived(report && visibleResult(report.result));
@@ -24,7 +26,7 @@
   const training = $derived(campaign.month === 0);
 </script>
 
-<section {@attach feedback("MissionReport", () => ({ month: campaign.month, evaluation: result?.evaluation }))}>
+<section class:restored {@attach feedback("MissionReport", () => ({ month: campaign.month, evaluation: result?.evaluation }))}>
   <PaperSheet {palette} stock="security" elevated crease tilt={-1.2}>
     <article>
       <header>
@@ -109,6 +111,7 @@
   @media (prefers-reduced-motion: reduce) {
     .stamp { animation-delay: 0ms; }
   }
+  .restored, .restored .stamp { animation: none; }
   @keyframes lay { from { opacity: 0; transform: translateY(3rem) rotate(5deg); } }
   @keyframes stamp { from { opacity: 0; transform: scale(1.55) rotate(-12deg); } 65% { transform: scale(0.95) rotate(-9deg); } }
 </style>

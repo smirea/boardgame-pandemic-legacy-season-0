@@ -1,6 +1,7 @@
 <script lang="ts">
   import { pack, scoreEntries, type FinalScoreBreakdown, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { quietArrival } from "#lib/motion/layout.svelte.ts";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
@@ -12,13 +13,14 @@
     final?: boolean;
     onadvance?: () => void;
   } = $props();
+  const restored = quietArrival();
   const calendar = $props.id();
   const results = $derived(view.campaign.results.filter((r) => r.month > 0));
   let selected = $state(-1);
   const record = $derived(results[selected] ?? results.at(-1));
 </script>
 
-<section {@attach feedback("AnnualReview", () => ({ final, score: score.total }))}>
+<section class:restored {@attach feedback("AnnualReview", () => ({ final, score: score.total }))}>
   {#if final}
     <div class="calendar">
       <PaperSheet {palette} tilt={-2.1} stock="security" seed={13} coffeeRing elevated>
@@ -43,12 +45,12 @@
           </div>
           <div aria-live="polite" aria-atomic="true">
             {#if record}
-              <div class="entry">
+              {#key selected}<div class="entry" data-response={selected < 0 ? undefined : ""}>
                 <h3>{pack.monthNames[record.month]} · Attempt {record.attempt} · {record.evaluation}</h3>
                 <p>{record.reason}</p>
                 <p>{record.completedObjectives} complete · {record.failedObjectives} failed · {record.turns} {record.turns === 1 ? "turn" : "turns"} · Funding {record.fundingBefore} → {record.fundingAfter}</p>
                 <p class="agents">{record.seats.map(s => s.alias).join(" · ")}</p>
-              </div>
+              </div>{/key}
             {/if}
           </div>
         </aside>
@@ -105,6 +107,7 @@
   .go:hover { color: var(--surface-saffron); }
   .entry { display: grid; align-content: start; gap: var(--space-2); line-height: 1.32; min-height: 10rem; overflow-wrap: anywhere; }
   .agents { font-family: var(--font-typewriter); font-size: var(--font-size-label); border-top: 1px solid var(--border-paper); padding-top: var(--space-2); }
+  .restored, .restored .row, .restored footer strong,
   .final .row, .final footer strong { animation: none; }
   @media (prefers-reduced-motion: reduce) {
     .row, footer strong { animation: none; }

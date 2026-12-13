@@ -80,10 +80,10 @@
 {#snippet decision()}
   <section bind:this={sheet} aria-label="New Zealand briefcase"
     {@attach feedback("Briefcase", () => ({ initial, choice: selected?.choice }))}>
-    <div class="print">
+    <div class="print" data-present={initial ? "" : undefined} data-preview={!initial ? "" : undefined}>
       <img src={photo} alt="A black briefcase bearing the New Zealand flag, left outside the door" />
     </div>
-    <div class="slip">
+    <div class="slip" data-present={initial ? "" : undefined} data-preview={!initial ? "" : undefined}>
       <PaperSheet palette={paper} stock="manila" tilt={2} crease elevated>
         <div class="sheet">
           <h1 data-vote-return tabindex="-1">The briefcase</h1>
@@ -99,7 +99,7 @@
             </fieldset>
             <div class="review" aria-live="polite">
               {#if selected}
-                <p>{selected.choice === "ignore" ? "Keep it in reserve for later." : "This decision is permanent."}</p>
+                {#key selected.choice}<p data-response>{selected.choice === "ignore" ? "Keep it in reserve for later." : "This decision is permanent."}</p>{/key}
                 <button type="button" data-vote class="seal" class:danger={selected.choice === "blow-up"} onclick={submit} disabled={!oncommand}>
                   {selected.choice === "open" ? "Confirm opening" : selected.choice === "blow-up" ? "Confirm destruction" : "Set aside"}
                 </button>

@@ -117,7 +117,7 @@
         {#if item?.passengers?.length}
           <button class="cancel" type="button" onclick={() => onchange({ ...order, picked: [] })}>Change payment</button>
         {:else}
-          <p>{plan.prompt} · {picked.length} selected</p>
+          <p>{plan.prompt} · {#key picked.length}<span data-response>{picked.length} selected</span>{/key}</p>
           <CitySpread {cities}
             selected={cities.filter(city => picked.includes(cards.get(city)!))}
             unavailable={new Set(cities.filter(city => !available.has(cards.get(city)!)))}
@@ -197,7 +197,7 @@
   {@const selected = withPassengers(item, order.carry)}
   <p>{@render description(item, orderLabel(view, item))}</p>
   {#if item.blockedOnArrival}
-    <p role="status"><strong>{nameOf(view, item.blockedOnArrival.seat)}</strong> · {item.blockedOnArrival.reason}</p>
+    <p data-response role="status"><strong>{nameOf(view, item.blockedOnArrival.seat)}</strong> · {item.blockedOnArrival.reason}</p>
   {/if}
   {#if item.symptomsOnArrival}
     <p>Gain {item.symptomsOnArrival} {item.symptomsOnArrival === 1 ? "symptom" : "symptoms"} on arrival.</p>
@@ -206,7 +206,7 @@
   {#if item.passengers?.length}
     <fieldset>
       <legend>Carry teams · {order.carry.length} of {item.passengers.length}</legend>
-      <div class="passengers">
+      <div class="passengers" data-preview>
         {#each item.passengers as id (id)}
           {@const team = view.game!.teams.find(t => t.id === id)!}
           <button class="choice" type="button" aria-pressed={order.carry.includes(id)} onclick={() => carry(id)}>
@@ -217,10 +217,10 @@
       </div>
     </fieldset>
     {#if selected.removesPursuit && item.passengerPursuit}
-      <p role="status">{item.passengerPursuit.text}</p>
+      <p data-response role="status">{item.passengerPursuit.text}</p>
     {/if}
   {/if}
-  <button type="button" class="commit" onclick={() => oncommit(selected.command)}>{verb(item.command)} →</button>
+  <button type="button" data-response class="commit" onclick={() => oncommit(selected.command)}>{verb(item.command)} →</button>
 {/snippet}
 
 <style>
@@ -233,7 +233,7 @@
   .flight .choice { width: auto; }
   .flight footer { gap: var(--space-3); }
   section.spread { right: 17rem; top: 9rem; width: calc(100% - 19rem); }
-  section { animation: open-order var(--duration-standard) var(--ease-mechanical); }
+  section { animation: open-order var(--duration-fast) var(--ease-mechanical); }
   @keyframes open-order { from { opacity: 0; transform: translate(0.75rem,-1rem) rotate(2deg); } }
   @media (prefers-reduced-motion: reduce) { section { animation: none; } }
   .slip { display: grid; gap: var(--space-3); padding: var(--space-3); }

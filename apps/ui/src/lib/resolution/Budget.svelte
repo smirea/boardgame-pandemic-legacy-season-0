@@ -4,6 +4,7 @@
   import { isEqual } from "es-toolkit";
   import { tick, untrack } from "svelte";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
+  import { actor, liveMotion, quietArrival } from "#lib/motion/layout.svelte.ts";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import Booklets, { wardrobeControls } from "#lib/campaign/Booklets.svelte";
   import CitySpread from "#lib/game/CitySpread.svelte";
@@ -23,6 +24,8 @@
     approvals?: { count: number; total: number; mine: boolean };
   } = $props();
   const oncommand = (cmd: Command) => session.send(cmd);
+  const restored = quietArrival();
+  const campaign = liveMotion();
   const ledger = $derived(view.game!.upkeep!);
   const award = $derived(briefcaseAward(view.campaign, view.game!));
   const balance = $derived(ledger.budget - ledger.spent);
@@ -52,7 +55,9 @@
   const applied = $derived(receiptIndex !== undefined ? ledger.bought[receiptIndex]?.purchase : undefined);
   const passport = $derived(order ?? (applied?.t === "asset" ? applied : undefined));
   const entries = $derived(ledger.bought.map(({ purchase, cost }, index) => ({
-    index, purchase, cost, name: itemLabel(purchase), destination: destinationLabel(view, purchase),
+    index, purchase, cost, name: itemLabel(purchase),
+    motion: actor("receipt", JSON.stringify([purchase, ledger.bought.slice(0, index).filter(e => isEqual(e.purchase, purchase)).length])),
+    destination: destinationLabel(view, purchase),
     refund: view.options.find(o => o.command.type === "REFUND" && o.command.index === index)?.command,
   })));
   const pageSize = $derived(entries.some(entry => entry.destination.length > 32) ? 3 : 5);
@@ -169,14 +174,15 @@
 
 <svelte:document onkeydown={escape} />
 
-<section bind:this={sheet} inert={!!passport} class:dense={stock.length > 14} class:packed={ledger.bought.length > 4} {@attach feedback("Budget", () => ({ balance, wanted, recipient, city }))}>
+<section class:restored bind:this={sheet} inert={!!passport} class:dense={stock.length > 14} class:packed={ledger.bought.length > 4} {@attach feedback("Budget", () => ({ balance, wanted, recipient, city }))}>
   <div class="catalog">
     <PaperSheet {palette} tilt={-1.3} stock="manila" elevated seed={6}>
       <div class="sheet">
         <header><h1>Upgrades</h1><span>Cost</span></header>
         <nav aria-label="Available upgrades">
           {#each stock as item (item.name)}
-            <button type="button" aria-pressed={selected?.name === item.name} class:unavailable={!item.count || (view.viewerSeat && !item.orders.length)}
+            <button type="button" data-motion={actor("slot", "upgrade/" + item.name)}
+              aria-pressed={selected?.name === item.name} class:unavailable={!item.count || (view.viewerSeat && !item.orders.length)}
               onclick={event => choose(item, !event.detail)}>
               <span>{item.name}</span>
               {#if !item.count}<small>Sold out</small>{:else if item.count > 1}<small>×{item.count}</small>{/if}
@@ -206,7 +212,7 @@
               <div><h2>{selected.name}</h2><p><RulesCopy text={selected.text} /></p></div>
             </div>
             {#if placed}
-              <div class="placed" role="status">
+              <div data-present class="placed" role="status">
                 <h3>Placed</h3>
                 <strong>{destinationLabel(view, placed)}</strong>
                 {#if placed.t === "counter-surveillance"}
@@ -222,10 +228,12 @@
             {:else if selected.orders.length}
               {#if recipients.length}
                 <h3>Choose a passport</h3>
-                <div class="recipients">
+                <div class="recipients" data-present>
                   {#each recipients.slice(aliasPage * aliasSize, (aliasPage + 1) * aliasSize) as target (key(target))}
                     {@const alias = view.campaign.passports[target.passport].aliases[target.affiliation]}
-                    <button type="button" onclick={event => {
+                    <button type="button" data-motion={actor("slot", target.passport + "-" + target.affiliation)}
+                      onclick={event => {
+                      campaign?.prepare(true);
                       opener = event.currentTarget;
                       wanted = selected.name;
                       recipient = key(target);
@@ -259,7 +267,8 @@
         </header>
         <div class="bought" aria-live="polite">
           {#each entries.slice(receiptPage * pageSize, (receiptPage + 1) * pageSize) as item (JSON.stringify([item.index, item.purchase]))}
-            <div class="entry">
+            <div class="entry" data-motion={item.motion}
+              data-origin={actor("slot", "upgrade/" + item.name)} data-preview-origin={actor("slot", "placement/" + item.name)}>
               {#if item.purchase.t === "asset"}
                 <button class="revisit" type="button" aria-label={"Open passport · " + item.destination + " · " + item.name}
                   onclick={event => { opener = event.currentTarget; receiptIndex = item.index; confirm = false; }}>
@@ -276,7 +285,7 @@
           {/each}
         </div>
         {@render pages("Receipt", receiptPage, lastPage, page => receiptPage = page)}
-        <h3 aria-live="polite">Remaining <b>{balance}</b></h3>
+        <h3 aria-live="polite">Remaining {#key balance}<b data-ink>{balance}</b>{/key}</h3>
         <div class="briefcase"><Briefcase {view} {oncommand} /></div>
         {#if !view.viewerSeat}
           <p>Watching · Seated players decide</p>
@@ -284,14 +293,14 @@
           {#if balance}<p>{!available && latest ? "No more upgrades available. " : ""}Finishing forfeits {balance} unspent {balance === 1 ? "point" : "points"}.</p>{/if}
           {#if approvals}
             <p aria-live="polite">
-              <b>{approvals.count} of {approvals.total} agreed</b>
+              {#key approvals.count}<b data-ink>{approvals.count} of {approvals.total} agreed</b>{/key}
               {#if !approvals.mine && approvals.count + 1 === approvals.total} · Your vote finishes upgrades{/if}
             </p>
           {/if}
           {#if approvals?.mine}
             <p class="finish" tabindex="-1">You agreed. Waiting for the other players.</p>
           {:else if confirm && finish}
-            <div class="buttons">
+            <div class="buttons" data-preview>
               <button type="button" onclick={() => review(false)}>Review</button>
               <button type="button" class="commit" onclick={() => { if (finish) oncommand(finish.command); review(false); }}>Confirm finish →</button>
             </div>
@@ -326,7 +335,7 @@
 
 {#snippet placement()}
   {#if selected}
-    <div class="placement">
+    <div class="placement" data-motion={actor("slot", "placement/" + selected.name)}>
       <div><small>Preview · {balance} available</small><strong>{selected.name}</strong></div>
       {#if selected.cities.length}{@render locate(selected)}{/if}
       {@render place(selected)}
@@ -396,8 +405,9 @@
   .pages { display: flex; justify-content: space-between; align-items: center; }
   .pages button { padding: var(--space-1) var(--space-3); }
   .pages button[aria-disabled="true"] { opacity: 0.5; cursor: default; }
-  .catalog, .order, .receipt, .place, .entry { animation: arrive 340ms var(--ease-mechanical) both; }
+  .catalog, .order, .receipt, .place { animation: arrive 340ms var(--ease-mechanical) both; }
   .receipt { animation-delay: 90ms; }
+  .restored :is(.catalog, .order, .receipt, .place) { animation: none; }
   .sheet, p { line-height: 1.23; }
   h1, h2, h3, .commit { font-family: var(--font-display); font-weight: 700; text-transform: uppercase; line-height: 1; }
   h1, h2 { font-size: var(--font-size-overlay-title); }

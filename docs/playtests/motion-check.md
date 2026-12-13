@@ -66,3 +66,13 @@ After the first pass the lead found that signing removed the editor immediately.
 ### Integrated January return
 
 In the built app at both laptop sizes, opened the same three-person January signing in two isolated solo games. Chose Aviator, opened Passport, then signed. The editor expanded from the passport button. On the first build it disappeared as soon as the next signer took over. After integrating `ccb7f6a` the outgoing sheet stayed inert for all 14 sampled frames at each size. At 1440 its left edge traveled from 49 to 623 pixels and its width from 1,342 to 55 pixels. At 1728 it traveled from 60 to 748 pixels and shrank from 1,608 to 66 pixels. In both cases focus passed to Martin, the next signer. Nothing scrolled. The separate problem with an unsigned reserve monopolizing a portrait is still open.
+
+## Orders, files and resolution
+
+At 1440×932 clicked Los Angeles. The inspected face entered at x=670 and moved through 559 and 478 to x=379 in 233 ms. Use card showed the commercial flight cost. Escaped, opened Field files, searched the Field manual for “flight”, chose Commercial flight at 52/105, paged to Unrecorded flight at 53/105 and closed back to the Field files trigger. Played A Holdover from the War on Paris and saw the safehouse entry in the action log and one card left in the acting hand.
+
+At each size staged January with all objectives complete. Began debrief, inspected the SUCCEEDING report, tore both objectives with two Enter presses, drew through the end-of-month instructions, entered the budget, placed a Tracking Device with Dr. Carter, refunded, confirmed the finish and arrived in February. At 1728×1117 the refund slip left the ledger at x=1241 and traveled back through 783 and 473 to the catalog at x=213, restoring five points. Refined local purchases to start at the passport's active placement strip when present. At 1440×932 the new receipt traveled from the strip through x=888, 941 and 981 to x=1028.
+
+### Integrated orders and refunds
+
+Reopened a two-seat January budget in the built game at both sizes. Chose Tracking Device, selected Dr. Carter and placed the asset. The receipt moved from x=904 to 1,034 at 1440 and from 1,083 to 1,241 at 1728. Refund moved the outgoing receipt to x=178 and 213 respectively across 15 inert frames at each size. Both budgets returned to two unspent points. In the mixed-refusal rehearsal, checked the two order slips, opened Drive team with focus on Atlanta, escaped and inspected London directly in hand. The incoming print expanded from the card to 308 pixels wide at 1440 and 370 at 1728. Use card opened the order sheet. The document fit each viewport.

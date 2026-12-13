@@ -76,7 +76,7 @@
                       <span id={proposalId} hidden>Proposed by {peers.map(p => p.name).join(", ")}</span>
                       <span class="proposers" aria-hidden="true">
                         {#each peers as person (person.color)}
-                          <span style:--color={palette.seat[person.color].color}>
+                          <span data-response style:--color={palette.seat[person.color].color}>
                             <AgentPortrait {palette} seat={person.color} headOnly transparent />
                           </span>
                         {/each}
