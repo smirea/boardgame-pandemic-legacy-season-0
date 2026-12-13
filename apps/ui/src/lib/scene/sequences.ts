@@ -35,13 +35,10 @@ export function pawnHop(
   city: string,
   shuffles: Shuffle[],
   mode: TravelMode = "air",
-  waypoints?: readonly Spot[],
+  turns: readonly Spot[] = [],
+  returnHeading?: number,
 ): Sequence {
-  // Multi-waypoint open-water ocean voyage avoiding all land masses
-  const pathSpots: Spot[] =
-    mode === "sea" && waypoints && waypoints.length >= 2
-      ? [from, ...waypoints.slice(1, -1), { x: to.x, y: to.y, z: to.z }]
-      : [from, { x: to.x, y: to.y, z: to.z }];
+  const pathSpots = [from, ...turns, to];
 
   const segLengths: number[] = [];
   let distance = 0;
@@ -58,7 +55,8 @@ export function pawnHop(
   const ms = Math.round(clamp(baseMs + distance * (mode === "sea" ? 960 : 740), 460, maxMs));
   const initialDx = pathSpots[1]!.x - pathSpots[0]!.x;
   const initialDz = pathSpots[1]!.z - pathSpots[0]!.z;
-  const initialHeading = Math.round((Math.atan2(-initialDz, initialDx) * 180) / Math.PI);
+  const bearing = Math.round((Math.atan2(-initialDz, initialDx) * 180) / Math.PI);
+  const initialHeading = returnHeading === undefined ? bearing : returnHeading + shortestAngleDelta(returnHeading, bearing);
   const channel = VEHICLE_CHANNEL[mode];
   const arc =
     mode === "air"
@@ -77,7 +75,9 @@ export function pawnHop(
       const a = pathSpots[i]!;
       const b = pathSpots[i + 1]!;
       const segLen = segLengths[i]!;
-      const segMs = Math.max(45, Math.round((segLen / distance) * ms));
+      // Give the launch time to turn and shed its forward momentum before the next bend.
+      const minimum = i === 0 && returnHeading !== undefined ? 180 : 45;
+      const segMs = Math.max(minimum, Math.round((segLen / distance) * ms));
       totalMoveMs += segMs;
       const rawHeading = (Math.atan2(-(b.z - a.z), b.x - a.x) * 180) / Math.PI;
       const turnDelta = shortestAngleDelta(runningHeading, rawHeading);
@@ -155,12 +155,16 @@ export function pawnHop(
     ),
   ];
 
+  if (returnHeading !== undefined && pathSpots.length === 2) {
+    parallelTracks.push({ move: actor, to: { vehRy: initialHeading }, ms: 180, ease: "glide" });
+  }
+
   return {
     name: `${who} travels to ${city} by ${VEHICLE_LABEL[mode]}`,
     steps: [
       {
         move: actor,
-        to: { vehRy: initialHeading, car: 0, ferry: 0, plane: 0 },
+        to: returnHeading === undefined ? { vehRy: initialHeading, car: 0, ferry: 0, plane: 0 } : { vehRy: returnHeading },
         ms: 0,
         as: `aligns ${VEHICLE_LABEL[mode]} toward ${city}`,
       },

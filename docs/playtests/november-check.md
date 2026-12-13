@@ -69,3 +69,23 @@ All six root checks passed, including 161 logic tests. Only the listed interacti
 After `c32144d`, repeated both branches and the Shop Owner path. The replay timeline now lists only markers reached by the current position. On a staged acceptance at 1440×932, the decision marker was absent at 0, present at 44, absent at 43 and back at 44. On a refusal at 1728×1117 the same sequence was 0, 31, 30, 31. Jumping to the start hid both again. In Table, restoring the first scratch of the Internal Inquiry showed the crossed-out Shop Owner on Carter’s page at both sizes. There was no document scroll.
 
 The game changes decks as soon as the group tears the unread cards. Checked the branch on every disclosure in three transitions. All 240 current and prior-format save positions (43, 30 and 47 for each of v5 and v6) reopened to the corresponding replay world. The accepted branch stayed sealed through the last instant before tearing. The contact stayed crossed out throughout the decline sequence. Initial site retirements are covered by [the three-month check](summer-check.md#site-retirement-recheck). The grant sequence, inactive alias penalties and completed objective stacks remain separate.
+
+## Integrated recheck of the internal inquiry
+
+After `057db03`, used the three-seat decline with Shop Owner and two Help boxes. The first seat chose for black Neutral. The second seat then chose for green Soviet. Both laptop sizes showed the target name and Soviet affiliation on the sheet. All twelve marks, including the unused passport, resumed at their own reveal and replayed in order. The [June recheck](summer-check.md#integrated-recheck-of-the-june-retry) covers the regional effect away from Washington and the connected handoff. The unused passport has no hand to discard. The first seat handles any regional sticker there using Washington, as recorded in [the design decision](../design/directives/007-rebuild.md#when-a-debrief-scratches-several-passports).
+
+## Immediate setup on the sealed route
+
+After `857b598`, the first sealed objective stopped at PEARL with nineteen face-down tokens. At 1440×932 and 1728×1117, flipped four, drew the next objective and saw Sydney’s Pursuit. Picked the Los Angeles–Sydney Checkpoint from opposite ends on the two tables. Only then did 11-05 and 11-06 arrive, followed by 74, 75 and the shared handoff. Board inspection during 11-05 showed the Checkpoint and all four named faces. The same four remained when both blueprints became available before the first Threat flip. Neither table scrolled.
+
+- Ran 96 staged accepts for two, three and four seats with 32 random states each. Saved and reopened between all 576 commands. Verified 1,056 published positions during the two intervening sequences. No early Langley site appeared. All selected symbols survived. Nineteen PEARL tokens plus eight Langley tokens left three in the common pool, accounting for each symbol.
+- Rehearsed all four retry combinations with zero or one completed objective. Each retained only the outstanding grants. A completed Cold Storage objective omitted Langley.
+- The CLI independently replayed two six-command histories, one from the earlier full reading and one with the interruptions. All 43 saved presentation positions in each history reopened at their own reading or handling step. The shared projection also shows May’s assigned token during the subsequent reports.
+
+These cases used controlled states. The continuing campaign has yet to reach the choice.
+
+## Rewind past the offer
+
+I reproduced the remaining disclosure on the built Replay screen. With the pointer over the accepted offer pin, Arrow Left hid the pin but left its answer in the tooltip. Home kept the answer at frame zero. The shared transport now checks whether a highlighted entry is still in the visible list and drops the hint immediately when the entry disappears.
+
+I repeated this with the published boardgame-engine 0.4.3 on the same staged 44-frame November recording, at 1440×932 and 1728×1117. Arrow Left from 44 to 43 and Home to zero removed both the button and tooltip. End brought back only the button. A fresh hover or Tab showed the hint, Enter selected the marker and leaving the marker cleared the hint. Neither window scrolled. This covers a local replay, including the shared control used by other games.

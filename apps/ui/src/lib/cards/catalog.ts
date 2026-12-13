@@ -14,6 +14,7 @@ import {
   type ThreatCard,
 } from "@repo/game";
 import { printedSide as print, type PrintRecord } from "#lib/archive.ts";
+import { intelligencePrint } from "./intelligence.ts";
 import { getCardArtUrl } from "#lib/story/artManifest.generated.ts";
 
 const entries = Object.values(
@@ -69,6 +70,10 @@ export function backingFor(card: Card | null, reverse: boolean) {
 
 export function inspectionCopy(card: Card, reverse: boolean) {
   if (reverse) return card.back && card.back !== "player" ? card.back.text : "";
+  if (card.face.kind === "operations") {
+    const number = record(card.source).printedCode;
+    if (number) return intelligencePrint(`operations/${number}`, card.text);
+  }
   if (card.face.kind === "infection") {
     return [card.text, pack.ruleByLetter.Y!.text, pack.ruleByLetter.Z!.text].join("\n\n");
   }
@@ -102,18 +107,25 @@ const threats = pack.cities.map(({ id, name, incidentTitle, incidentText }) => {
 });
 
 const legacyRecords = Object.values(pack.legacyArchive);
-const blanks = new Map<number, PrintRecord>();
-for (const item of legacyRecords) {
-  if (!/^(?:INFECTION|STARTING INTENSITY)\b/.test(item.front)) continue;
-  const level = Number(/STARTING INTENSITY\s+(\d+)/.exec(item.front)?.[1] ?? 0);
-  if (!blanks.has(level)) blanks.set(level, record(item.id));
+const blanks = pack.legacyDrawOrder.flatMap(id => {
+  const { front, code } = pack.legacyArchive[id]!;
+  if (!/^(?:INFECTION|STARTING INTENSITY)\b/.test(front)) return [];
+  const intensity = Number(/STARTING INTENSITY\s+(\d+)/.exec(front)?.[1] ?? 0);
+  return [{ id, intensity, month: Number(code.slice(0, 2)) }];
+});
+export const intensities = [...new Set(blanks.map(b => b.intensity))].sort((a, b) => a - b);
+
+// The campaign tracks the batch, not which interchangeable copy received each name.
+export function infectionSource(intensity: number, trialMonth?: number) {
+  const blank = blanks.find(b => b.intensity === intensity && (trialMonth === undefined || b.month === trialMonth));
+  if (!blank) throw new Error(`Missing Infection print for intensity ${intensity}, trial ${trialMonth ?? "unspecified"}`);
+  return blank.id;
 }
-export const intensities = [...blanks.keys()].sort((a, b) => a - b);
 
 export function infection(city: CityId, intensity: number): Card {
-  const blank = blanks.get(intensity);
-  if (!blank) throw new Error(`Missing Infection print for intensity ${intensity}`);
-  const { name } = pack.cityById[city];
+  const { name, region } = pack.cityById[city];
+  const trialMonth = intensity === 0 ? (region === "south-america" ? 4 : 2) : undefined;
+  const blank = record(infectionSource(intensity, trialMonth));
   return {
     id: `infection/${city}`,
     title: name,
@@ -221,7 +233,7 @@ const operations = entries
   .sort((a, b) => a.order - b.order)
   .map((item) => item.card);
 
-const aliases = entries
+export const temporaryAliases = entries
   .filter((entry) => entry.id.startsWith("alias/"))
   .map((entry) => {
     const text = print(entry, "front").text;
@@ -230,7 +242,7 @@ const aliases = entries
     const [, title, ability, cover] = match;
     const job = pack.occupations.find((occupation) => occupation.name === title);
     if (!job) throw new Error(`No occupation for ${title}`);
-    return card(
+    const printed = card(
       entry.id,
       entry,
       job.name,
@@ -242,6 +254,7 @@ const aliases = entries
       },
       print(entry, "back"),
     );
+    return { occupation: job.id, card: printed };
   });
 
 type ReferenceSource = { kind: "door"; id: DoorId } | { kind: "box"; id: BoxId };
@@ -335,7 +348,7 @@ export const groups: readonly CardGroup[] = [
   { id: "threat", name: "Threats", cards: threats },
   { id: "infection", name: "Infections", cards: pack.cities.map((city) => infection(city.id, 0)) },
   { id: "symptoms", name: "Symptoms", cards: symptoms },
-  { id: "aliases", name: "Temporary aliases", cards: aliases },
+  { id: "aliases", name: "Temporary aliases", cards: temporaryAliases.map(({ card }) => card) },
   { id: "references", name: "References", cards: references },
   { id: "operations", name: "Operations", cards: operations },
   ...legacyGroups,

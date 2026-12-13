@@ -1,10 +1,11 @@
 <script lang="ts">
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { tick } from "svelte";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import { passportForSeat } from "#lib/game/seatHelpers.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import { canRequest, isPresent, voterSeats } from "#lib/session/attendance.ts";
-  import type { SessionView } from "#lib/session/session.svelte.ts";
+  import { roomAuthor, type SessionView } from "#lib/session/session.svelte.ts";
 
   let { session, palette }: { session: SessionView; palette: Palette } = $props();
   const view = $derived(session.view!);
@@ -13,16 +14,33 @@
   const people = $derived(voterSeats(seats, room));
   const request = $derived(room.request);
   const me = $derived(session.player);
+  let list: HTMLElement;
+  $effect.pre(() => {
+    void room;
+    void seats;
+    const origin = document.activeElement;
+    if (!origin || !list?.contains(origin)) return;
+    const row = origin.closest<HTMLElement>("[data-seat]");
+    if (!row) return;
+    const index = Array.from(list.children).indexOf(row);
+    void tick().then(() => {
+      if (!list?.isConnected || origin.isConnected || document.activeElement !== document.body) return;
+      const target = list.querySelector<HTMLElement>(".approval strong") ??
+        list.querySelector<HTMLElement>(`.seat[data-seat="${row.dataset.seat}"] p`) ??
+        (list.children[index] ?? list.lastElementChild)?.querySelector<HTMLElement>("p") ?? list;
+      target.focus({ preventScroll: true });
+    });
+  });
 </script>
 
-<section aria-label="Players" {@attach feedback("Seats")}>
+<section bind:this={list} tabindex="-1" aria-label="Players" {@attach feedback("Seats")}>
   {#each seats as entry, i (entry.seat)}
     {@const color = passportForSeat(view, entry.seat)}
     {@const person = people[i]!}
     {@const away = !isPresent(room, entry.player)}
-    <div class="seat" class:away style:--color={palette.seat[color].color}>
-      <span><AgentPortrait {palette} seat={color} size="xs" transparent /></span>
-      <p>
+    <div data-preview data-seat={entry.seat} class="seat" class:away style:--color={palette.seat[color].color}>
+      <span><AgentPortrait label={entry.name} {palette} seat={color} size="xs" transparent /></span>
+      <p tabindex="-1">
         <strong>{entry.name}</strong>
         {#if away} · Away
         {:else if person.player !== entry.player} · Played by {person.player === me ? "you" : person.name}
@@ -40,17 +58,17 @@
     {@const id = request.vote.id}
     {@const target = seats.find((s) => s.seat === request.seat)!}
     {@const approved = request.vote.votes[me] === "yes"}
-    <div class="approval" aria-live="polite">
-      <strong>{request.candidate.id === target.player ? `Return ${target.name}’s seat?` : `Let ${request.candidate.name} cover ${target.name}?`}</strong>
+    <div data-preview class="approval" data-seat={request.seat} aria-live="polite">
+      <strong tabindex="-1">{request.candidate.id === target.player ? `Return ${target.name}’s seat?` : `Let ${request.candidate.name} cover ${target.name}?`}</strong>
       <p>Current game votes will reset.</p>
       <div class="voters">
         {#each request.voters as voter (voter)}
-          {@const person = people.find((p) => p.player === voter)}
-          {@const color = person && passportForSeat(view, person.seat)}
+          {@const person = roomAuthor(session, voter)}
+          {@const color = person.seat && passportForSeat(view, person.seat)}
           <span style:--color={color && palette.seat[color].color}>
-            {#if color}<AgentPortrait {palette} seat={color} size="xs" transparent />{/if}
-            {person?.name ?? room.present.find((p) => p.id === voter)?.name}
-            {request.vote.votes[voter] === "yes" ? "✓" : "…"}
+            {#if color}<AgentPortrait label={person.name} {palette} seat={color} size="xs" transparent />{/if}
+            {person.name}
+            {#key request.vote.votes[voter]}<b data-response>{request.vote.votes[voter] === "yes" ? "✓" : "…"}</b>{/key}
           </span>
         {/each}
       </div>

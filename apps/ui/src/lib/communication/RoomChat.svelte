@@ -1,17 +1,19 @@
 <script lang="ts">
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { onMount } from "svelte";
   import { fly } from "svelte/transition";
   import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import { passportForSeat } from "#lib/game/seatHelpers.ts";
   import type { Palette } from "#lib/scene/palette.ts";
-  import { CHAT_LIMIT } from "#lib/session/protocol.ts";
+  import { CHAT_LIMIT, type ChatEntry } from "#lib/session/protocol.ts";
   import { tableConnected, type SessionView } from "#lib/session/session.svelte.ts";
 
-  let { session, palette, draft = $bindable(""), onclose }: {
+  let { session, palette, report, finished, unread, draft = $bindable(""), onclose }: {
     session: SessionView;
+    report: boolean;
+    finished: boolean;
     palette: Palette;
+    unread: readonly ChatEntry[];
     draft: string;
     onclose: () => void;
   } = $props();
@@ -25,7 +27,24 @@
   const capacity = 7;
   const offset = $derived(Math.max(0, end - capacity));
   const start = $derived(boundary(end, -1));
-  const valid = $derived(!!draft.trim() && draft.length <= CHAT_LIMIT && tableConnected(session));
+  const displayed = $derived(messages.slice(start, end));
+  const measured = $derived(messages.slice(offset, end).every(m => heights[m.id]));
+  const elsewhere = $derived(measured ? unread.filter(m => !displayed.includes(m)) : []);
+  const hint = $props.id();
+  const count = $derived(draft.trim().length);
+  const excess = $derived(count - CHAT_LIMIT);
+  const ready = $derived(count > 0 && tableConnected(session));
+  let refusals = $state(0);
+
+  export function page() {
+    return measured ? displayed : [];
+  }
+
+  function readUnread() {
+    const target = elsewhere.at(-1);
+    through = target === messages.at(-1) ? undefined : target?.id;
+    field.focus();
+  }
 
   function boundary(cursor: number, direction: -1 | 1) {
     let room = viewport * 0.41;
@@ -48,14 +67,23 @@
   function submitLine(event: KeyboardEvent) {
     if (event.key !== "Enter" || event.isComposing || event.shiftKey) return;
     event.preventDefault();
-    if (!event.repeat && valid) field.form?.requestSubmit();
+    if (!event.repeat) field.form?.requestSubmit();
   }
 
-  onMount(() => field.focus());
+  export function focusDraft() {
+    refusals = 0;
+    through = undefined;
+    field.focus();
+  }
 
   function send(event: SubmitEvent) {
     event.preventDefault();
-    if (!valid) return;
+    if (!ready) return;
+    if (excess > 0) {
+      refusals++;
+      field.focus();
+      return;
+    }
     session.sendChat(draft);
     draft = "";
     through = undefined;
@@ -65,18 +93,43 @@
 
 <svelte:window bind:innerHeight={viewport} />
 
-<section aria-label="Room chat" in:fly={{ y: -10, duration: prefersReducedMotion() ? 0 : 170 }} {@attach feedback("RoomChat")}>
+<section class:compact={report || finished} class:finished aria-label="Room chat" transition:fly={{ y: -10, duration: prefersReducedMotion() ? 0 : 170 }} {@attach feedback("RoomChat")}>
   <header>
     <h2>Room chat</h2>
+    <div aria-live="polite">
+      {#if elsewhere.length}
+        <button type="button" class="unread" onclick={readUnread}>
+          {#key elsewhere.at(-1)?.id}<b data-response>{elsewhere.length} unread</b>{/key}
+        </button>
+      {/if}
+    </div>
     <button type="button" aria-label="Close room chat" onclick={onclose}>×</button>
   </header>
+  <form onsubmit={send}>
+    <textarea bind:this={field} bind:value={draft} rows="2" onkeydown={submitLine} oninput={() => refusals = 0} aria-label="Message to this room"
+      aria-invalid={excess > 0} aria-describedby={count > CHAT_LIMIT * 0.75 ? hint : undefined} placeholder="Message the table" autocomplete="off"></textarea>
+    <button type="submit" disabled={!ready} aria-describedby={excess > 0 ? hint : undefined}>Send</button>
+  </form>
+  <p id={hint} class="limit" class:over={excess > 0} role="status">
+    {#if count > CHAT_LIMIT * 0.75}
+      {#if excess > 0}
+        {#if refusals}
+          {#key refusals}<b data-response>Not sent.</b>{/key}
+        {:else}
+          Too long.
+        {/if}
+        Remove {excess} {excess === 1 ? "character" : "characters"}.
+      {/if}
+      {count}/{CHAT_LIMIT}
+    {/if}
+  </p>
   <div role="log" aria-label="Messages">
     {#each messages.slice(offset, end + capacity) as message, i (message.id)}
       {@const color = message.seat && passportForSeat(session.view, message.seat)}
       {@const hidden = i + offset < start || i + offset >= end}
-      <article bind:offsetHeight={heights[message.id]} class:measuring={hidden} aria-hidden={hidden}>
+      <article data-response={!hidden ? "" : undefined} bind:offsetHeight={heights[message.id]} class:measuring={hidden} aria-hidden={hidden}>
         {#if color}
-          <span style:border-color={palette.seat[color].color}><AgentPortrait {palette} seat={color} size="xs" transparent /></span>
+          <span style:border-color={palette.seat[color].color}><AgentPortrait label={message.name} {palette} seat={color} size="xs" transparent /></span>
         {/if}
         <p><strong>{message.name}</strong> {message.text}</p>
       </article>
@@ -91,25 +144,24 @@
       {#if end < messages.length}<button type="button" onclick={() => through = undefined}>Latest ({messages.length - end})</button>{/if}
     </footer>
   {/if}
-  <form onsubmit={send}>
-    <textarea bind:this={field} bind:value={draft} rows="2" onkeydown={submitLine} aria-label="Message to this room"
-      aria-invalid={draft.length > CHAT_LIMIT} placeholder="Message the table" autocomplete="off"></textarea>
-    <button type="submit" disabled={!valid}>Send</button>
-  </form>
-  {#if draft.length > CHAT_LIMIT * 0.75}
-    <p class="limit" role="status">{draft.length > CHAT_LIMIT ? `Shorten by ${draft.length - CHAT_LIMIT} to send · ` : ""}{draft.length}/{CHAT_LIMIT}</p>
-  {/if}
 </section>
 
 <style>
   section {
-    position: absolute; left: 0; top: calc(100% + var(--space-2)); width: 28rem;
+    position: absolute; left: 0; top: var(--chat-top, calc(100% + var(--space-2))); width: 28rem;
     background: var(--surface-manila); color: var(--ink-paper); box-shadow: var(--shadow-document);
     padding: var(--space-3); font-size: var(--font-size-body); line-height: 1.2;
   }
+  .compact { width: 21rem; }
+  .finished { left: calc(50vw - 2rem); }
+  @media (prefers-reduced-motion: no-preference) {
+    section { transition: top var(--duration-standard) var(--ease-mechanical); }
+  }
   header, article, form, footer { display: flex; align-items: center; gap: var(--space-2); }
   header { justify-content: space-between; }
-  h2, header button { font-family: var(--font-display); font-size: var(--font-size-sheet-title); font-weight: 700; text-transform: uppercase; }
+  h2, header button:last-child { font-family: var(--font-display); font-size: var(--font-size-sheet-title); font-weight: 700; text-transform: uppercase; }
+  .unread { background: var(--signal-attention); font-size: var(--font-size-control); font-variant-numeric: tabular-nums; }
+  .unread b { display: block; }
   button { cursor: pointer; padding: var(--space-1) var(--space-2); }
   button:disabled { opacity: 0.5; cursor: default; }
   button:enabled:hover { text-decoration: underline; }
@@ -119,8 +171,10 @@
   p { overflow-wrap: anywhere; }
   strong { font-family: var(--font-typewriter); }
   footer { font-size: var(--font-size-control); }
-  form { margin-top: var(--space-2); }
-  .limit { font-size: var(--font-size-label); text-align: right; }
+  form { margin-block: var(--space-2); }
+  .limit { font-size: var(--font-size-label); font-variant-numeric: tabular-nums; text-align: right; }
+  .over { margin-bottom: var(--space-2); text-align: left; color: var(--ink-stamp-soviet); font-weight: 700; }
+  .over b { display: inline-block; padding-inline: var(--space-1); background: var(--ink-stamp-soviet); color: var(--surface-manila); }
   textarea[aria-invalid=true] { outline: 2px solid var(--ink-stamp-soviet); }
   textarea { resize: none; flex: 1; min-width: 0; padding: var(--space-2); background: var(--surface-sticker); }
   form button { background: var(--ink-paper); color: var(--surface-manila); padding: var(--space-2) var(--space-3); }

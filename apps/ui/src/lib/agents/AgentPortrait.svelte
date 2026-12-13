@@ -15,7 +15,8 @@
   }
 
   function visibleIn(scope: Element, element: HTMLElement) {
-    return scope.contains(element) && !element.closest("[inert]") && element.checkVisibility({ visibilityProperty: true });
+    const blocked = element instanceof HTMLCanvasElement ? "[inert]:not([data-replay-cover])" : "[inert]";
+    return scope.contains(element) && !element.closest(blocked) && element.checkVisibility({ visibilityProperty: true });
   }
 
   function firstFailure(scope: Element) {
@@ -65,7 +66,9 @@
       if (event.relatedTarget instanceof HTMLElement && event.relatedTarget !== document.body && visibleIn(scope, event.relatedTarget)) {
         origin = event.relatedTarget;
       } else if (!origin || !visibleIn(scope, origin)) {
-        origin = firstFailure(scope)?.closest("button") ?? undefined;
+        const canvas = firstFailure(scope);
+        origin = canvas?.closest(".playback")?.querySelector<HTMLInputElement>('.bge-transport input[type="range"]')
+          ?? canvas?.closest("button") ?? undefined;
       }
     };
     notice.append(message, button);
@@ -142,6 +145,7 @@
     agentRoster,
     areAppearanceAssetsLoaded,
     paintLayeredAppearance,
+    posterFrame,
     preloadAppearanceAssets,
   } from "#lib/agents/identity.svelte.ts";
   import {
@@ -157,11 +161,13 @@
     seat: PassportColor;
     affiliation?: Affiliation;
     appearance?: AgentAppearance;
+    label?: string;
     size?: PortraitSize;
     poster?: boolean;
     thumbnail?: boolean;
     headOnly?: boolean;
     fill?: boolean;
+    photoRatio?: number;
     transparent?: boolean;
     class?: string;
   };
@@ -171,8 +177,10 @@
     seat,
     affiliation,
     appearance,
+    label,
     size = "xl",
     fill = false,
+    photoRatio,
     poster = false,
     thumbnail = false,
     headOnly = false,
@@ -194,21 +202,29 @@
     if (!canvas) return;
     const look = { ...activeAppearance };
     const dpr = headOnly || thumbnail ? 0.5 : Math.min(3, Math.max(poster ? 2 : 1, window.devicePixelRatio));
-    const width = headOnly ? 232 : poster ? 430 : fill ? 268 : Math.max(24, Math.round(PORTRAIT_WIDTH_REM[size] * rootPx));
-    const height = headOnly ? 235 : poster ? 658 : Math.round(width / PORTRAIT_ASPECT_RATIO);
+    const photoWidth = headOnly ? 232 : fill ? 268 : Math.max(24, Math.round(PORTRAIT_WIDTH_REM[size] * rootPx));
     const crop = headOnly ? "face" : undefined;
     const background = headOnly || poster || transparent ? "transparent" : "studio";
     const colors = palette;
     const full = poster;
+    const ratio = photoRatio;
 
     function paint() {
       if (!canvas) return;
+      const frame = full ? posterFrame(look) : undefined;
+      const width = frame?.width ?? photoWidth;
+      const height = frame?.height ?? (headOnly ? 235 : Math.round(width / (ratio ?? PORTRAIT_ASPECT_RATIO)));
+      if (frame) {
+        canvas.style.setProperty("--poster-ratio", String(height / width));
+        canvas.style.setProperty("--poster-center", (50 + frame.offset / width * 100) + "%");
+        canvas.style.setProperty("--poster-detail", String(width / 430));
+      }
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       const ctx = canvas.getContext("2d");
       if (!ctx) throw new Error("Cannot paint operative portrait");
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      paintLayeredAppearance(ctx, colors, look, width, height, { poster: full, background, crop });
+      paintLayeredAppearance(ctx, colors, look, width, height, { poster: frame, background, crop, passport: !!ratio });
     }
 
     if (untrack(() => areAppearanceAssetsLoaded(look))) return paint();
@@ -232,9 +248,10 @@
   class={`agent-portrait ${className}`}
   style:width={fill || headOnly ? "100%" : PORTRAIT_WIDTH_VARS[size]}
   style:height={poster ? "100%" : undefined}
-  style:object-fit={poster ? "cover" : undefined}
+  class:poster
+  style:object-fit={poster ? "contain" : undefined}
   style:aspect-ratio={headOnly ? "232 / 235" : poster ? "430 / 658" : "5 / 6"}
-  aria-label={people[activeAppearance.baseId].name}
+  aria-label={label ?? people[activeAppearance.baseId].name}
   {@attach feedback("AgentPortrait", () => ({
     seat,
     size,
@@ -264,6 +281,7 @@
     font-family: var(--font-ui);
     font-size: var(--font-size-label);
   }
+  :global(body:has(.playback) > .portrait-recovery) { bottom: calc(var(--space-14) + var(--space-3)); }
   :global(.portrait-recovery button) {
     background: var(--surface-desk);
     color: var(--ink-primary);
@@ -271,6 +289,21 @@
     cursor: pointer;
   }
   :global(.portrait-recovery button:hover) { color: var(--signal-attention); }
+  .poster {
+    --poster-ratio: calc(658 / 430);
+    --poster-center: 50%;
+    --poster-detail: 1;
+    object-position: center bottom;
+  }
+  /* The failure mark belongs to the frame, even when the wearer is magnified. */
+  canvas.agent-portrait.poster:global([data-missing-art]) {
+    inset: 0;
+    width: 100% !important;
+    height: 100% !important;
+    object-position: center;
+    translate: none !important;
+    transform: none;
+  }
   .agent-portrait {
     display: block;
     height: auto;

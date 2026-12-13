@@ -1,4 +1,4 @@
-import { SEAT_IDS, type AnimationCue, type Command, type PlayerView, type SeatId } from "@repo/game";
+import { SEAT_IDS, type AgentAppearance, type AnimationCue, type Command, type PassportColor, type PlayerView, type SeatId } from "@repo/game";
 import type { Attendance, SeatIntent } from "./attendance.ts";
 import type { Ballots } from "./agreement.ts";
 import type { Moment } from "./presentation.ts";
@@ -34,7 +34,9 @@ export type Presence = null | {
 
 export type TableSnapshot = {
   view: PlayerView;
+  reserveFitters?: Partial<Record<PassportColor, string>>;
   revision: string;
+  previousRevision?: string;
   moment: Moment | null;
   ballots: Ballots;
   attendance: Attendance | null;
@@ -43,7 +45,7 @@ export type TableSnapshot = {
 
 export type Msg =
   | { t: "seat"; revision: string; intent: SeatIntent }
-  | { t: "command"; revision: string; command: Command }
+  | { t: "command"; revision: string; command: Command; photo?: AgentAppearance }
   | { t: "advance" | "withdraw"; revision: string }
   | { t: "rejected"; reason: string }
   | { t: "save-meta"; saveId: string; title: string }
@@ -63,7 +65,7 @@ export function parsePresence(raw: unknown): Presence {
   return tool ? { x: obj.x, z: obj.z, tool } : { x: obj.x, z: obj.z };
 }
 
-const tabletopVersion = 5;
+const tabletopVersion = 15;
 
 export function wireSnapshot(snapshot: TableSnapshot) {
   return { version: tabletopVersion, snapshot };
@@ -76,6 +78,7 @@ export function parseSnapshot(raw: unknown): WireSnapshot {
   if (packet?.version !== tabletopVersion) throw new Error("Incompatible tabletop version");
   const snapshot = packet.snapshot;
   if (!snapshot || typeof snapshot.revision !== "string" || !Array.isArray(snapshot.ballots) ||
+    (snapshot.previousRevision !== undefined && typeof snapshot.previousRevision !== "string") ||
     !Array.isArray(snapshot.cues) || (snapshot.moment !== null && typeof snapshot.moment?.kind !== "string")) {
     throw new Error("Incompatible tabletop state");
   }
@@ -89,6 +92,7 @@ function parseView(raw: unknown): PlayerView {
   const obj = raw as Record<string, unknown>;
   if (
     typeof obj.phase !== "string" ||
+    typeof obj.wardrobeViewer !== "string" ||
     !obj.campaign ||
     typeof obj.campaign !== "object" ||
     (obj.campaign as PlayerView["campaign"]).wardrobe?.version !== 2 ||
@@ -114,10 +118,19 @@ export function parseMsg(raw: unknown): Msg {
       }
       return { t: "seat", revision: obj.revision, intent };
     }
-    case "command":
+    case "command": {
       if (!obj.command || typeof obj.command !== "object") throw new Error("Missing command");
       if (typeof obj.revision !== "string") throw new Error("Missing command revision");
-      return { t: "command", command: obj.command as Command, revision: obj.revision };
+      const command = obj.command as Command;
+      if (command.type === "DECIDE") {
+        if (typeof command.answer?.t !== "string") throw new Error("Missing decision answer");
+        if (command.answer.t === "psych-questions" &&
+          Object.keys(command).some(key => key !== "type" && key !== "player" && key !== "answer")) {
+          throw new Error("Unexpected assessment field");
+        }
+      }
+      return { t: "command", command, revision: obj.revision, photo: obj.photo as AgentAppearance | undefined };
+    }
     case "advance":
     case "withdraw":
       if (typeof obj.revision !== "string") throw new Error("Missing table revision");

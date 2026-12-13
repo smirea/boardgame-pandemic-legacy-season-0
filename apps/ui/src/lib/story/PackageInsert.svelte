@@ -1,6 +1,7 @@
 <script lang="ts">
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import Illustration from "#lib/Illustration.svelte";
+  import { actor } from "#lib/motion/layout.svelte.ts";
   import StickerStrip from "#lib/packages/StickerStrip.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
@@ -12,7 +13,13 @@
   import type { Insert } from "./inserts.ts";
   import StoryArt from "./StoryArt.svelte";
 
-  let { sheet, source, mentions }: { sheet: Insert; source: string; mentions?: readonly Mention[] } = $props();
+  let { sheet, source, mentions, entrance = false, outerManagedIllustration = false }: {
+    sheet: Insert;
+    source: string;
+    mentions?: readonly Mention[];
+    entrance?: boolean;
+    outerManagedIllustration?: boolean;
+  } = $props();
   const guide = getGuide();
 </script>
 
@@ -23,9 +30,13 @@
 {/snippet}
 
 {#snippet print(url: string)}
-  <StoryArt kind="card" load={() => url}>
-    {#snippet children(src)}<Illustration {src} label="" />{/snippet}
-  </StoryArt>
+  {#if outerManagedIllustration}
+    <Illustration src={url} label="" />
+  {:else}
+    <StoryArt kind="card" load={() => url}>
+      {#snippet children(src)}<Illustration {src} label="" />{/snippet}
+    </StoryArt>
+  {/if}
 {/snippet}
 
 {#snippet copy(text: string)}
@@ -49,7 +60,9 @@
       <p><RulesCopy text={sheet.quote} help quoted {mentions} /></p>
     </div>
   {:else if sheet.illustration}
-    <div class="plan">{@render print(sheet.illustration)}</div>
+    <div class="plan" class:entrance data-motion={entrance ? actor("slot", "entrance-47") : undefined}>
+      {@render print(sheet.illustration)}
+    </div>
   {/if}
   {#if sheet.stickers}
     <StickerStrip stickers={sheet.stickers} />
@@ -113,6 +126,14 @@
   .photo:has(:global(img)) { height: 6rem; mix-blend-mode: multiply; }
   .lead .photo { width: 11rem; height: 9rem; }
   .plan { height: min(14rem, 33cqh); }
+  .entrance {
+    margin-inline: auto;
+    aspect-ratio: 5 / 7;
+    background: var(--surface-blueprint-deep);
+    box-shadow: var(--shadow-slip);
+    border: 0.3rem solid var(--surface-sticker);
+  }
+  .entrance :global(.image) { transition: none; }
   section {
     background: var(--surface-sticker); border-left: 0.25rem solid var(--ink-stamp-allied); box-shadow: var(--shadow-slip);
     padding: var(--space-3) var(--space-4); margin-top: var(--space-3);

@@ -1,5 +1,5 @@
 import { pack } from "./content/pack";
-import { hasRule } from "./helpers";
+import { ASSET_SLOTS, hasRule } from "./helpers";
 import type { PassportColor } from "./ids";
 import { PASSPORT_COLORS } from "./ids";
 import type { World } from "./state";
@@ -37,8 +37,8 @@ export function violations(world: World): string[] {
       if (al.coverScratched < 0 || al.coverScratched > al.coverTrack.length) {
         errs.push(`Cover scratched out of bounds on ${color}/${aff}: ${al.coverScratched}/${al.coverTrack.length}`);
       }
-      if (al.assets.length > 3) {
-        errs.push(`More than 3 assets on ${color}/${aff}: ${al.assets.length}`);
+      if (al.assets.length > ASSET_SLOTS) {
+        errs.push(`More than ${ASSET_SLOTS} assets on ${color}/${aff}: ${al.assets.length}`);
       }
       for (const a of al.assets) {
         const def = pack.assetById[a.id];
@@ -54,6 +54,11 @@ export function violations(world: World): string[] {
 
   const game = world.game;
   if (!game) return errs;
+
+  const discards = world.stack.filter(f => f.t === "discard-escalations").length;
+  // A loss can interrupt Escalation resolution before the discard.
+  if (discards > 1 || (discards === 1 && !game.escalationsInPlay) ||
+    (!game.outcome && game.escalationsInPlay && !discards)) errs.push("Inconsistent Escalation discard");
 
   // Piece conservation
   let agentsOnBoard = 0;
@@ -143,7 +148,7 @@ export function violations(world: World): string[] {
   }
 
   // Player card uniqueness across deck, discard, hands, objective hidden/trial slots
-  if (Object.keys(game.playerCards).length > 0) {
+  {
     const seen = new Map<string, string>();
     const mark = (id: string, where: string) => {
       if (seen.has(id)) {
@@ -151,11 +156,15 @@ export function violations(world: World): string[] {
       } else {
         seen.set(id, where);
       }
-      if (!game.playerCards[id]) {
+      if (!Object.hasOwn(game.playerCards, id)) {
         errs.push(`Unknown player card ${id} in ${where}`);
       }
     };
     if (game.firstDraw) mark(game.firstDraw, "firstDraw");
+    for (const id of game.escalationsInPlay ?? []) {
+      mark(id, "escalationsInPlay");
+      if (game.playerCards[id]?.kind !== "escalation") errs.push(`Invalid Escalation card ${id}`);
+    }
     for (const id of game.playerDeck) mark(id, "playerDeck");
     for (const id of game.playerDiscard) mark(id, "playerDiscard");
     for (const s of game.seats) {

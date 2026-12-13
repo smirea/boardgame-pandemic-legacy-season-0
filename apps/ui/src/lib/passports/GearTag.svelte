@@ -2,7 +2,7 @@
   import { awardById, pack, unlockedBy, type Booklet, type Wardrobe } from "@repo/game";
   import { anchoredTopLayer, claimActiveSlip, releaseActiveSlip } from "#lib/surfaces/portal.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
-  import type { Choice } from "./cabinet.ts";
+  import { assignmentLabel, type Choice } from "./cabinet.ts";
 
   let { id, anchor, item, wardrobe, workbench, wearerName, fresh, ondismiss }: {
     id: string;
@@ -24,7 +24,7 @@
   }
 </script>
 
-<aside {id} class="tag" role="tooltip" {@attach ownHint}
+<aside {id} class="tag" data-response role="tooltip" {@attach ownHint}
   {@attach anchoredTopLayer(() => anchor, { align: "left", placement: "top" })}>
   <strong>{item.label}</strong>
   {#if fresh}<b class="new">New</b>{/if}
@@ -40,7 +40,7 @@
   {:else if workbench && (item.gear || item.slot === "wardrobe")}
     <p>Starting collection</p>
   {/if}
-  {#if item.wearer}<p>Worn by {wearerName(item.wearer)}</p>{/if}
+  {#if item.wearer}<p>{assignmentLabel(item)} {wearerName(item.wearer)}</p>{/if}
 </aside>
 
 <style>

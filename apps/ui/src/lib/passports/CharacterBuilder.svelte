@@ -5,9 +5,13 @@
     type Booklet,
     AFFILIATIONS,
     PASSPORT_COLORS,
+    SEAT_IDS,
+    appearanceFor,
     applyFitting,
     createWardrobe,
     defaultAliasEntries,
+    fittingAccess,
+    signingStage,
     markSeen,
     pack,
     type Affiliation,
@@ -17,16 +21,22 @@
   } from "@repo/game";
   import { tick, type Snippet } from "svelte";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { actor, liveMotion, quietArrival, watchLayout } from "#lib/motion/layout.svelte.ts";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import { seatForPassport } from "#lib/game/seatHelpers.ts";
+  import { rememberVote } from "#lib/game/tableFocus.svelte.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import { nextPassport } from "#lib/session/agreement.ts";
-  import type { SessionView } from "#lib/session/session.svelte.ts";
+  import { canAdvance, type SessionView } from "#lib/session/session.svelte.ts";
+  import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
+  import { areAppearanceAssetsLoaded } from "#lib/agents/identity.svelte.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import PassportEditor from "./PassportEditor.svelte";
   import FittingRoom from "./FittingRoom.svelte";
-  import { occupationPrint } from "./prints.ts";
+  import { printNotice } from "#lib/cards/PlayingCard.svelte";
+  import { PrintFailures } from "#lib/cards/print.ts";
+  import { occupationPrint, watchPrint } from "./prints.ts";
 
   export type ForgeMilestone = "january-allied" | "april-neutral" | "august-soviet";
   type Signing = Extract<Decision, { t: "create-aliases" }>;
@@ -35,6 +45,7 @@
     decision: Signing;
     seats: readonly PassportColor[];
     onstepaside: () => void;
+    onreview: (visible: boolean) => void;
   };
   let {
     palette,
@@ -58,7 +69,7 @@
   );
   const session = $derived(live?.session);
   const view = $derived(session?.view);
-  const seats = $derived(
+  const participants = $derived(
     live?.seats ?? (coordination === "solo" ? (["green", "black"] as const) : PASSPORT_COLORS),
   );
   const wardrobe = $derived(view?.campaign.wardrobe ?? workbench ?? sample);
@@ -68,22 +79,48 @@
     soviet: {},
   });
   const signed = $derived(live ? (live.decision.signed ?? {}) : sampleSignatures[affiliation]);
+  const seating = $derived(view?.campaign.seating ?? participants.map((passport, i) => ({ seat: SEAT_IDS[i]!, passport })));
+  const stage = $derived(signingStage(seating, signed));
+  const access = $derived(workbench ? "preview" : fittingAccess(seating, { t: "create-aliases", affiliation, signed }));
+  const reserves = $derived(PASSPORT_COLORS.filter(c => !participants.some(s => s === c)));
+  const seats = $derived(stage === "personal" ? participants : [...participants, ...reserves]);
+  const review = $derived(!!live && stage === "ready");
+  const file = $derived(view?.options.find(o => o.command.type === "DECIDE" && o.command.answer.t === "create-aliases"));
+  const voted = $derived(session?.ballots.some(b => b.player === session.player));
   const drafts = $state<Record<string, { name: string; occupation: OccupationId }>>({});
-  const turn = $derived(workbench ? undefined : nextPassport(seats, signed));
+  const turn = $derived(workbench ? undefined : nextPassport(participants, signed));
   let focus = $state<{ turn: PassportColor | undefined; color: PassportColor }>();
-  const seat = $derived(focus && focus.turn === turn && seats.includes(focus.color) ? focus.color : (turn ?? seats[0]!));
+  const mine = $derived(view?.campaign.seating.find((s) => s.seat === view?.viewerSeat)?.passport);
+  const firstPending = $derived(seats.find(s => !signed[s] && canHandle(s)));
+  const seat = $derived(focus && focus.turn === turn && seats.includes(focus.color) ? focus.color : (turn ?? firstPending ?? mine ?? seats[0]!));
   function wearer(color: PassportColor) {
     return view?.table.seats.find((s) => s.seat === seatForPassport(view, color));
   }
-  const player = $derived(wearer(seat)?.player);
-  const signer = $derived(turn && wearer(turn));
-  const signingHere = $derived(!live || (!!signer && !session?.readOnly && session?.localPlayers.includes(signer.player)));
+  function signer(color: PassportColor) {
+    return wearer(color)?.player ?? (stage === "reserve" && reserves.includes(color) ? view?.viewer : undefined);
+  }
+
+  function canHandle(color: PassportColor) {
+    return !live || live.session.localPlayers.includes(signer(color) ?? "");
+  }
+
+  const player = $derived(signer(seat));
+  const canParticipate = $derived(!session || canAdvance(session));
+  const signingHere = $derived(!!turn && canHandle(turn) && canParticipate);
   const key = $derived(seat + "-" + affiliation);
-  let submitting = $state<{ key: string; color: PassportColor; revision: string; notice?: number }>();
-  const ownsDraft = $derived(!signed[seat] && (!!workbench || (turn === seat && signingHere)));
+  let submitting = $state.raw<{ key: string; color: PassportColor; revision: string; notice: SessionView["notice"] }>();
+  const ownsDraft = $derived(!signed[seat] && (!turn || seat === turn) && canHandle(seat) && canParticipate);
   const pending = $derived(submitting?.key === key);
   const canEdit = $derived(ownsDraft && !pending);
-  const defaults = $derived(defaultAliasEntries(affiliation, signed));
+  const defaults = $derived(defaultAliasEntries(affiliation, signed, wardrobe));
+  function sampleWearer({ color, affiliation: aff }: Booklet) {
+    const signature = sampleSignatures[aff][color];
+    if (signature) return signature.name;
+    const reserve = reserves.indexOf(color);
+    if (reserve >= 0) return `Reserve ${reserve + 1}`;
+    return drafts[color + "-" + aff]?.name.trim() || defaultAliasEntries(aff, {}, wardrobe)[color].name;
+  }
+
   // Defaults redistribute unclaimed occupations after each signature. Only use them on first presentation.
   $effect.pre(() => {
     if (canEdit) drafts[key] ??= defaults[seat];
@@ -95,15 +132,31 @@
   const occupation = $derived(draft.occupation);
   const conflict = $derived(ownsDraft && taken.has(occupation));
   const valid = $derived(!!name.trim() && !conflict);
-  const viewer = $derived(session?.localPlayers[0] ?? session?.player ?? "bench");
+  const viewer = $derived(view?.wardrobeViewer ?? "bench");
   let editor = $state<HTMLDialogElement>();
+  const illustrations = new PrintFailures();
+  const selectedIllustration = '.occupations button[aria-pressed="true"]:not([aria-disabled])';
+  // The passport can recover a shared image without a click on the picker's own retry.
+  $effect.pre(() => {
+    if (illustrations.size || !editor?.open || !editor.querySelector(".notice :focus")) return;
+    const target = editor.querySelector<HTMLButtonElement>(selectedIllustration)
+      ?? editor.querySelector<HTMLButtonElement>(".occupations button:not([aria-disabled])");
+    target?.focus({ preventScroll: true });
+  });
   let jobButton = $state<HTMLButtonElement>();
   let signButton = $state<HTMLButtonElement>();
   let builder = $state<HTMLElement>();
   let opened = $state<{ key: string; turn: PassportColor | undefined }>();
   const inspecting = $derived(opened?.key === key && opened.turn === turn);
+  const campaign = liveMotion();
+  watchLayout(() => builder, () => [key, inspecting, review], {
+    skipInitial: quietArrival(),
+    quiet: () => !!session?.readOnly && !campaign?.moving(),
+    speed: () => session?.playbackRate ?? 1,
+  });
   let refused = $state<{ key: string; reason: string }>();
   const here = $derived({ color: seat, affiliation });
+  const photoReady = $derived(areAppearanceAssetsLoaded(appearanceFor(wardrobe, here)));
   const page = $derived(view?.campaign.passports[seat].aliases[affiliation]);
   const proof = $derived<AliasView>({
     affiliation, name, occupation, created: !!signed[seat],
@@ -134,20 +187,33 @@
     editor?.close();
   }
 
-  // A guest's command is queued until the host publishes the signed page.
+  function nextSigner() {
+    return turn ? undefined : seats.find(s => s !== seat && !signed[s] && canHandle(s));
+  }
+
+  // On a guest, send only queues the command. A competing signature may reach the host first.
   $effect(() => {
     if (!submitting || !session) return;
-    if (signed[submitting.color]) {
-      soundscape.playFoley("stamp-thump");
-      advance();
-    } else if (session.status === "connected" && session.revision === submitting.revision &&
-      (!session.notice || session.notice.at === submitting.notice)) return;
+    const signature = signed[submitting.color];
+    if (signature) {
+      const attempt = drafts[submitting.key];
+      if (attempt?.name.trim() === signature.name && attempt.occupation === signature.occupation) {
+        soundscape.playFoley("stamp-thump");
+        advance(submitting.key === key ? nextSigner() : undefined);
+      }
+    } else {
+      const notice = session.notice !== submitting.notice ? session.notice : null;
+      if (!notice && session.status === "connected" && session.revision === submitting.revision) return;
+      refused = { key: submitting.key, reason: notice?.text ?? "Check your draft and sign again." };
+    }
     submitting = undefined;
   });
 
   function sign(event: MouseEvent) {
-    if (!canEdit || !valid || event.detail > 1) return;
+    if (!canEdit || !valid || !photoReady || event.detail > 1) return;
+    refused = undefined;
     if (live && player) {
+      const next = nextSigner();
       const reason = live.session.send({
         type: "SIGN_PASSPORT",
         player,
@@ -161,39 +227,39 @@
         return;
       }
       if (live.session.mode === "join") {
-        submitting = { key, color: seat, revision: live.session.revision, notice: live.session.notice?.at };
+        submitting = { key, color: seat, revision: live.session.revision, notice: live.session.notice };
         return;
       }
       soundscape.playFoley("stamp-thump");
+      advance(next);
     } else if (!live) {
       const color = seat;
       sampleSignatures[affiliation][color] = { name: name.trim(), occupation };
       wardrobe.operatives[color].fixed = true;
-      if (!turn) {
-        focus = { turn, color };
-        opened = { key, turn };
-        return;
-      }
+      if (!workbench) advance(undefined);
     }
-    advance();
   }
 
-  function advance() {
+  function advance(next: PassportColor | undefined) {
     opened = undefined;
-    focus = undefined;
-    void tick().then(() => {
-      if (document.activeElement === document.body || builder?.contains(document.activeElement)) {
-        builder?.querySelector<HTMLElement>('.seat[aria-pressed="true"], [aria-current="page"]')?.focus({ preventScroll: true });
-      }
-    });
+    focus = next && { turn, color: next };
+    void tick().then(focusDesk);
+  }
+
+  function focusDesk() {
+    if (!builder || builder.closest("[inert]")) return;
+    if (document.activeElement === document.body || builder.contains(document.activeElement)) {
+      builder.querySelector<HTMLElement>('.seat[aria-pressed="true"], [data-file]:enabled, [aria-current="page"], [data-review]')?.focus({ preventScroll: true });
+    }
   }
 
   function dress() {
     opened = undefined;
-    void tick().then(() => builder?.querySelector<HTMLElement>("[data-open-passport]")?.focus({ preventScroll: true }));
+    void tick().then(() => builder?.querySelector<HTMLElement>(review ? `[data-review="${seat}"]` : "[data-open-passport]")?.focus({ preventScroll: true }));
   }
 
-  function escape(event: KeyboardEvent) {
+  function handleKey(event: KeyboardEvent) {
+    if (event.repeat && event.key === "Enter" && event.target === signButton) event.preventDefault();
     if (!inspecting || event.defaultPrevented || event.key !== "Escape" || builder?.closest("[inert]")) return;
     event.stopPropagation();
     if (editor?.open) return;
@@ -201,18 +267,39 @@
     if (!event.repeat) dress();
   }
 
+  // A disconnect can disable filing without changing the table's ballots.
+  rememberVote(() => builder, () => canParticipate);
+
   $effect.pre(() => {
     if (opened && !inspecting) opened = undefined;
+    // Remote signatures and fits can remove a focused shelf even for an observer.
+    void view;
+    void key;
+    void stage;
+    void ownsDraft;
+    if (!builder?.contains(document.activeElement)) return;
+    void tick().then(() => {
+      if (document.activeElement === document.body) focusDesk();
+    });
+  });
+
+  $effect(() => {
+    const notify = live?.onreview;
+    if (review && !inspecting && notify) {
+      notify(true);
+      return () => notify(false);
+    }
   });
 </script>
 
-<svelte:document onkeydown={escape} />
+<svelte:document onkeydown={handleKey} />
 
-<main bind:this={builder} {@attach feedback("CharacterBuilder", () => ({ seat, affiliation }))}>
+<main data-choreography bind:this={builder} {@attach feedback("CharacterBuilder", () => ({ seat, affiliation }))}>
   {#key key}
     {#if inspecting}
       <PassportEditor {palette} {wardrobe} color={seat} alias={proof} draft={!signed[seat]}
-        infections={view?.campaign.passports[seat].chronicInfections} onfit={dress}
+        infections={view?.campaign.passports[seat].chronicInfections} onfit={review ? undefined : dress}
+        exit={review ? { label: "Review passports", onclick: dress } : undefined}
         nameField={ownsDraft ? aliasField : undefined} signature={ownsDraft ? signHere : undefined}
         action={ownsDraft ? changeJob : undefined} />
       {#if ownsDraft}
@@ -232,33 +319,57 @@
                   tabindex={reserved ? -1 : 0}
                   onclick={() => selectOccupation(job.id)}
                 >
-                  <img src={occupationPrint(job.id)} alt="" />
+                  <img src={occupationPrint(job.id)} alt="" {@attach watchPrint(illustrations, () => job.name)} />
                   <strong>{job.name}{#if reserved}<em>Taken by {reserved}</em>{/if}</strong>
                   <span><RulesCopy text={job.text} /></span>
                 </button>
               {/each}
             </div>
+            {@render printNotice(illustrations, selectedIllustration)}
           </form>
         </dialog>
       {/if}
+    {:else if review && live && session}
+      <section class="review" data-motion={actor("panel", "review")} aria-label="Signed passports" {@attach feedback("SignedPassports", () => ({ affiliation }))}>
+        <h2 data-vote-return tabindex="-1"><InlineSymbol id={affiliation} /> Four aliases signed</h2>
+        <div class="passports">
+          {#each seats as color (color)}
+            {@const entry = signed[color]!}
+            <button type="button" data-review={color} data-motion={actor("slot", color + "-" + affiliation)} style:--stripe={`var(--seat-${color})`}
+              onclick={() => { focus = { turn, color }; opened = { key: color + "-" + affiliation, turn }; }}>
+              <span>{wearer(color)?.name ?? "Reserve"}</span>
+              <AgentPortrait label={entry.name} {palette} seat={color} {affiliation} transparent size="xl" />
+              <strong>{entry.name}</strong>
+              <span>{pack.occupationById[entry.occupation].name}</span>
+            </button>
+          {/each}
+        </div>
+        <div class="review-actions">
+          <button type="button" class="inspect" onclick={live.onstepaside}>Inspect board</button>
+          {#if file}
+            <button type="button" class="authorize" data-file data-vote data-briefing-step disabled={!canParticipate || voted}
+              onclick={() => session?.send(file!.command)}>{voted ? "Waiting for the table" : "File four passports →"}</button>
+          {/if}
+        </div>
+      </section>
     {:else}
       <FittingRoom
         {palette}
         {wardrobe}
         {viewer}
         book={here}
-        workbench={!!workbench}
+        {access}
         disabled={!workbench && !canEdit}
-        onpassport={() => opened = { key, turn }}
+        onpassport={() => { focus = { turn, color: seat }; opened = { key, turn }; }}
         {view}
-        sampleWearer={({ color, affiliation: aff }) => sampleSignatures[aff][color]?.name ?? (drafts[color + "-" + aff]?.name.trim() || defaultAliasEntries(aff)[color].name)}
+        {sampleWearer}
         onfit={(f) => {
-          if (live && player) live.session.send({ type: "FIT", player, ...f });
-          else if (!live) applyFitting(wardrobe, f, workbench ? "preview" : "forge");
+          if (live && player) live.session.send({ type: "FIT", player, viewer, ...f });
+          else if (!live) applyFitting(wardrobe, f, workbench ? "preview" : "forge", viewer);
         }}
         onseen={(items) => {
-          if (live) live.session.send({ type: "SEEN_GEAR", items, player: viewer });
-          else markSeen(wardrobe, viewer, items);
+          if (live && player) live.session.send({ type: "SEEN_GEAR", items, player, viewer });
+          else if (!live) markSeen(wardrobe, viewer, items);
         }}
       >
         {#snippet header()}
@@ -266,9 +377,11 @@
             {#each seats as color (color)}
               {@const owner = wearer(color)}
               {@const alias = signed[color]?.name ?? drafts[color + "-" + affiliation]?.name}
-              {@const label = owner?.name || alias?.trim() || defaults[color].name}
+              {@const reserve = reserves.indexOf(color)}
+              {@const label = reserve >= 0 ? `Reserve ${reserve + 1}` : owner?.name || alias?.trim() || defaults[color].name}
               <button
-                class="seat"
+                class="seat" data-motion={actor("slot", "seat/" + color)}
+                data-briefing-step={live && seat === color ? "" : undefined}
                 type="button"
                 aria-pressed={seat === color}
                 aria-current={turn === color ? "step" : undefined}
@@ -276,10 +389,15 @@
                 onclick={() => (focus = { turn, color })}
               >
                 <i class:light={color === "white" || color === "pink"} style:background={`var(--seat-${color})`}>
-                  {#if signed[color]}<span aria-label="Signed">✓</span>{/if}
+                  {#if signed[color]}<span data-ink aria-label="Signed">✓</span>{/if}
                 </i>
                 {#if !workbench}
-                  <span class="label" class:long={label.length > 15}>{label}</span>
+                  <span class="label" class:long={label.length > 15}>
+                    {label}
+                    {#if !signed[color] && session?.reserveFitters?.[color]}
+                      {#key session.reserveFitters[color]}<span class="by" data-ink>Fitted by {session.reserveFitters[color]}</span>{/key}
+                    {/if}
+                  </span>
                 {/if}
               </button>
             {/each}
@@ -301,7 +419,7 @@
     {/if}
   {/key}
   {#if turn && !inspecting}
-    {@const who = signer?.name || defaults[turn].name}
+    {@const who = wearer(turn)?.name || defaults[turn].name}
     <div class="signing" role="status">
       <span>{seats.indexOf(turn) + 1} / {seats.length}</span>
       {#if seat !== turn}
@@ -319,7 +437,6 @@
   <label class="alias">
     <span>Alias</span>
     <textarea
-      onfocusin={() => (refused = undefined)}
       aria-label="Alias"
       rows="1"
       autocomplete="off"
@@ -336,7 +453,13 @@
         e.preventDefault();
         jobButton?.focus();
       }}
-      oninput={(e) => (drafts[key] = { name: e.currentTarget.value.replace(/[\r\n]+/g, " "), occupation })}
+      oninput={(e) => {
+        refused = undefined;
+        if (e instanceof InputEvent && e.inputType === "insertText" && !e.isComposing) {
+          soundscape.playFoley("typewriter", { intensity: 0.55 });
+        }
+        drafts[key] = { name: e.currentTarget.value.replace(/[\r\n]+/g, " "), occupation };
+      }}
     ></textarea>
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
       <path d="m4 15-1 6 6-1L21 8l-5-5z M13 6l5 5" />
@@ -347,28 +470,33 @@
 {#snippet signHere()}
   <div class="sign">
     <button type="button" class="authorize" bind:this={signButton} onclick={sign}
-      disabled={!valid} aria-disabled={pending || undefined} aria-busy={pending}>
+      disabled={!valid} aria-disabled={pending || !photoReady || undefined} aria-busy={pending || !photoReady}>
       <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6">
         <path d="M3 21l4-13 7-2 4 4-2 7-13 4 7-7m4-8 3-3 4 4-3 3M3 21h19"/>
         <circle cx="11" cy="13" r="1.6"/>
       </svg>
-      {pending ? "Signing…" : name.trim() ? "Sign alias" : "Enter an alias"}
+      {pending ? "Signing…" : !photoReady ? "Awaiting photo…" : name.trim() ? "Sign alias" : "Enter an alias"}
     </button>
-    {#if refused?.key === key}<span class="reason" role="alert">{refused.reason}</span>{/if}
+    {#if refused?.key === key}
+      <span class="reason" data-response role="alert">{refused.reason}</span>
+    {/if}
+    {#if session?.reserveFitters?.[seat]}
+      {#key session.reserveFitters[seat]}<span class="by" data-ink role="status">Fitted by {session.reserveFitters[seat]}</span>{/key}
+    {/if}
   </div>
 {/snippet}
 
 {#snippet changeJob()}
   <button class="job" type="button" bind:this={jobButton} aria-haspopup="dialog" aria-disabled={pending || undefined} onclick={chooseOccupation}
     aria-label={"Change occupation · " + pack.occupationById[occupation].name + (conflict ? " · Taken" : "")}>
-    {#if conflict}<span role="alert">Taken by {taken.get(occupation)} · Choose another</span>
+    {#if conflict}<span data-response role="alert">Taken by {taken.get(occupation)} · Choose another</span>
     {:else}Change occupation{/if}
     <span aria-hidden="true">→</span>
   </button>
 {/snippet}
 
 <style>
-  main { position: relative; width: 100%; height: 100%; min-height: 0; }
+  main { position: relative; overflow: clip; width: 100%; height: 100%; min-height: 0; }
   .signing {
     position: absolute;
     bottom: 4.6%;
@@ -399,6 +527,18 @@
   }
   .signing button { text-decoration: underline; }
   button:enabled { cursor: pointer; }
+  .review { height: 100%; display: grid; align-content: center; justify-items: center; gap: var(--space-8); padding-bottom: var(--space-16); }
+  .review h2 { color: var(--surface-sticker); font-size: var(--font-size-display); font-family: var(--font-display); text-transform: uppercase; }
+  .passports, .review-actions { display: flex; gap: var(--space-4); }
+  .passports button {
+    transition: transform var(--duration-fast), background-color var(--duration-fast);
+    display: grid; width: min(20vw, 21rem); grid-template-rows: auto 1fr auto auto; justify-items: center; align-items: center;
+    padding: var(--space-5); gap: var(--space-3); color: var(--ink-paper); font-size: var(--font-size-body);
+    background: var(--surface-manila) var(--paper, none); box-shadow: var(--shadow-document); border-top: var(--space-3) solid var(--stripe);
+    overflow-wrap: anywhere;
+  }
+  .passports button:is(:hover, :focus-visible) { transform: translateY(-0.5rem); background-color: var(--surface-saffron); }
+  .passports strong { font-size: var(--font-size-sheet-title); line-height: 1.1; }
   .seats, .affiliations { display: flex; justify-content: center; align-items: stretch; gap: var(--space-2); }
   .seats.roster { flex: 1; min-width: 0; }
   .seat, .affiliations button, .inspect, .authorize, .job {
@@ -504,6 +644,7 @@
   .authorize:enabled:hover:not([aria-disabled]), .job:hover:not([aria-disabled]) { background-color: var(--surface-coffee); }
   .authorize[aria-busy="true"], .job[aria-disabled] { cursor: progress; }
   .authorize:disabled { opacity: 0.6; }
+  .by { display: block; font-weight: 500; font-size: var(--font-size-label); line-height: 1.15; font-family: var(--font-ui); overflow-wrap: anywhere; }
   .reason, em { display: block; font-weight: 500; font-size: var(--font-size-body); font-family: var(--font-ui); overflow-wrap: anywhere; color: var(--ink-stamp-soviet); }
   header { display: flex; align-items: center; justify-content: space-between; }
   h2 {

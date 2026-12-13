@@ -1,0 +1,17 @@
+{
+  "name": "@repo/signal",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "site": "scripts/site.ts",
+    "deploy": "scripts/site.ts && wrangler deploy",
+    "typecheck": "bun check",
+    "types": "wrangler types"
+  },
+  "dependencies": {
+    "@stefan.inc/game-networking": "^0.6.0"
+  },
+  "devDependencies": {
+    "wrangler": "4.173.1"
+  }
+}

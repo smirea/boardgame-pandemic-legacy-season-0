@@ -26,7 +26,7 @@ import {
   findInfiltrationEdge,
   formatSecuritySymbol,
   giveActionTokens,
-  giveSymptomCard,
+  giveSymptoms,
   hasAsset,
   hasLiability,
   hasPendingWork,
@@ -56,8 +56,8 @@ import type {
   TeamId,
 } from "./ids";
 import { readDebrief } from "./legacy";
-import { peekThreatTop } from "./odds";
-import type { Game, World } from "./state";
+import { normalizeThreatStrataSizes, peekThreatTop } from "./odds";
+import type { Game, PlayerState, World } from "./state";
 
 export type Action =
   // Core 10 actions
@@ -208,8 +208,22 @@ export function assemblyRequirements(world: World, seat: SeatId) {
   const cost = actionCost(world, seat, "assemble-team");
   const { affiliation, name } = cityDef(world.game!.players[seat].location);
   const team = affiliationLabel(affiliation);
-  const discount = cost.administrator ? " · Hospital Administrator pays one fewer" : "";
+  const discount = cost.administrator ? " · Hospital Administrator discount included" : "";
   return { cost, team, instruction: `${priceText(cost, team)} at a safehouse in ${name}${discount}` };
+}
+
+export function checkpointRequirements(world: World, seat: SeatId) {
+  const { affiliation } = cityDef(world.game!.players[seat].location);
+  return {
+    restriction: hasLiability(world, seat, "marginalized") ? "Marginalized liability prevents Create Checkpoint" : null,
+    price: `Discard 1 ${affiliationLabel(affiliation)} City card to mark an open route.`,
+  };
+}
+
+export function occupationUseRefusal(player: PlayerState, occupation: "aluminum-salesperson" | "first-assistant") {
+  const use = occupation === "aluminum-salesperson" ? "aluminum-take" : occupation;
+  if (player.usedThisTurn.includes(use)) return `Already used ${pack.occupationById[occupation].name} this turn`;
+  return null;
 }
 
 export function actionLimit(world: World, seat: SeatId, free = false) {
@@ -286,7 +300,7 @@ export function neutralizeRestriction(world: World, seat: SeatId, city: CityId, 
 }
 
 /** Validates whether `seat` may execute `action` right now. Returns null if legal, else reason string. */
-export function checkAction(world: World, seat: SeatId, action: Action): string | null {
+export function checkAction(world: World, seat: SeatId, action: Action, legacyTracking = false): string | null {
   const game = world.game;
   if (!game) return "No game in progress";
   if (game.active !== seat) return "Not your turn";
@@ -323,11 +337,16 @@ export function checkAction(world: World, seat: SeatId, action: Action): string 
       if (player.actionTokens <= 0) return "You have no Action tokens";
       return null;
 
-    case "tracking-device-peek":
+    case "tracking-device-peek": {
       if (!hasAsset(world, seat, "tracking-device")) return "Requires Tracking Device asset";
-      if (player.usedThisTurn.includes("tracking-device")) return "Already used Tracking Device this turn";
       if (game.threatDeck.length === 0) return "Threat deck is empty";
+      if (legacyTracking) return player.usedThisTurn.includes("tracking-device") ? "Already used Tracking Device this turn" : null;
+      const [first, second] = normalizeThreatStrataSizes(game);
+      if (first === 1 && (second === undefined || second === 1)) {
+        return "Already known. Open Decks and inspect known threats without losing Undo.";
+      }
       return null;
+    }
 
     case "use-help-from-sabik":
       if (!(action.restriction in pack.restrictionById)) {
@@ -609,15 +628,14 @@ export function checkAction(world: World, seat: SeatId, action: Action): string 
 
     case "create-checkpoint": {
       if (!hasRule(world.campaign, "N")) return "Create Checkpoint action is not unlocked";
-      if (hasLiability(world, seat, "marginalized")) {
-        return "Marginalized liability prevents Create Checkpoint";
-      }
+      const { restriction, price } = checkpointRequirements(world, seat);
+      if (restriction) return restriction;
       const cityErr = badCity(action.neighbor);
       if (cityErr) return cityErr;
       if (!player.hand.includes(action.card)) return "Card not in hand";
       const cardCity = cityOfCard(game, action.card);
       if (!cardCity || cityDef(cardCity).affiliation !== locDef.affiliation) {
-        return `Must discard a ${locDef.affiliation} City card matching your city's affiliation`;
+        return price;
       }
       return checkpointRefusal(game, loc, action.neighbor, action.relocateFrom);
     }
@@ -657,7 +675,7 @@ export function checkAction(world: World, seat: SeatId, action: Action): string 
       if (loc !== siteDef.city) return `Must be in ${cityDef(siteDef.city).name} to enter ${siteDef.name}`;
       const alias = activeAliasOf(world, seat);
       if (!alias || alias.affiliation !== siteDef.requiredAffiliation) {
-        return `Must use a ${siteDef.requiredAffiliation} alias to enter ${siteDef.name}`;
+        return `Use ${siteDef.requiredAffiliation === "allied" ? "an" : "a"} ${affiliationLabel(siteDef.requiredAffiliation)} alias to enter ${siteDef.name}`;
       }
       return null;
     }
@@ -782,7 +800,8 @@ export function checkAction(world: World, seat: SeatId, action: Action): string 
 
     case "aluminum-take": {
       if (occ !== "aluminum-salesperson") return "Requires Aluminum Salesperson occupation";
-      if (player.usedThisTurn.includes("aluminum-take")) return "Already used Aluminum Salesperson this turn";
+      const spent = occupationUseRefusal(player, occ);
+      if (spent) return spent;
       if (action.from === seat || !game.seats.includes(action.from)) return "Choose another player";
       const other = game.players[action.from];
       if (other.infiltration || other.location !== loc) return "Other player must be in your city";
@@ -803,7 +822,8 @@ export function checkAction(world: World, seat: SeatId, action: Action): string 
 
     case "first-assistant-draw": {
       if (occ !== "first-assistant") return "Requires First Assistant to Politburo Minister occupation";
-      if (player.usedThisTurn.includes("first-assistant")) return "Already used First Assistant this turn";
+      const spent = occupationUseRefusal(player, occ);
+      if (spent) return spent;
       if (!game.playerDiscard.includes(action.card)) return "Card is not in Player discard pile";
       const cId = cityOfCard(game, action.card);
       if (!cId || cityDef(cId).affiliation !== "soviet") return "Must draw a Soviet City card";
@@ -963,7 +983,7 @@ export function checkAction(world: World, seat: SeatId, action: Action): string 
   }
 }
 
-export function applyAction(world: World, seat: SeatId, action: Action): void {
+export function applyAction(world: World, seat: SeatId, action: Action, discardUnspecifiedTarget = false): void {
   const game = world.game!;
   const player = game.players[seat];
   const loc = player.location;
@@ -981,7 +1001,6 @@ export function applyAction(world: World, seat: SeatId, action: Action): void {
       break;
 
     case "tracking-device-peek": {
-      player.usedThisTurn.push("tracking-device");
       peekThreatTop(game, 2);
       log(game, {
         t: "action",
@@ -1208,6 +1227,7 @@ export function applyAction(world: World, seat: SeatId, action: Action): void {
           seat,
           objective: obj,
           targetCity,
+          discardUnspecifiedTarget,
         });
         checkAllObjectivesResolved(world);
         break;
@@ -1266,8 +1286,7 @@ export function applyAction(world: World, seat: SeatId, action: Action): void {
         detail: `${obj.title} (disrupted ${disrupted.length}/${cities.length})`,
       });
       if (hasLiability(world, seat, "incautious")) {
-        giveSymptomCard(world, seat);
-        giveSymptomCard(world, seat);
+        giveSymptoms(world, seat, 2, "Incautious");
         ensureHandLimitDecisions(world);
       }
       readDebrief(world, obj.debriefComplete, {

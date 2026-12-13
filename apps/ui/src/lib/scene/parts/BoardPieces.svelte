@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { pack, type Affiliation, type CityId, type RegionId, type TeamId } from "@repo/game";
+  import type { Affiliation, CityId, RegionId, TeamId } from "@repo/game";
   import { T, useTask, useThrelte } from "@threlte/core";
   import { untrack } from "svelte";
   import { DoubleSide } from "three";
-  import { CITY_POS, labelOffset, type SheetPoint } from "#lib/board/mapData.ts";
+  import { CITY_POS, CITY_RIM, labelOffset, type SheetPoint } from "#lib/board/mapData.ts";
   import { miniatures, type MiniatureId } from "#lib/pieces/inventory.ts";
   import { RESERVE } from "../board.ts";
   import type { Table } from "../table.svelte.ts";
@@ -38,7 +38,6 @@
 
   export type BoardSatellite = {
     region: RegionId;
-    angle?: number;
   };
 
   export type BoardRiskSpotlight = {
@@ -123,16 +122,15 @@
   const { renderer, invalidate } = useThrelte();
   const kit = untrack(() => createPieceKit(palette, models, renderer.capabilities.getMaxAnisotropy()));
 
-  function regionCenter(region: RegionId): SheetPoint {
-    const regionCities = pack.cities.filter((c) => c.region === region);
-    let sx = 0;
-    let sy = 0;
-    for (const c of regionCities) {
-      sx += CITY_POS[c.id].x;
-      sy += CITY_POS[c.id].y;
-    }
-    return { x: sx / regionCities.length, y: sy / regionCities.length };
-  }
+  // At this altitude the camera projects each satellite north of its footprint on the folded sheet.
+  const satellitePositions: Record<RegionId, SheetPoint> = {
+    "north-america": { x: 336, y: 282 },
+    "south-america": { x: 432, y: 693 },
+    europe: { x: 745, y: 183 },
+    africa: { x: 850, y: 604 },
+    asia: { x: 1162, y: 420 },
+    "pacific-rim": { x: 1465, y: 628 },
+  };
 
   const cubeRadius = Math.ceil(CUBE_BADGE_WIDTH / (2 * SHEET_SCALE));
   const CUBE_SLOTS = [
@@ -144,7 +142,7 @@
   type Placement = {
     key: string;
     id: MiniatureId;
-    spot: ReturnType<typeof sheetToDesk>;
+    spot: ReturnType<typeof sheetToDesk> & { size?: number };
     rotation: number;
     scale?: number;
     cubeCount?: number;
@@ -155,40 +153,44 @@
 
   function placements(pieces: Props["pieces"], satellites: NonNullable<Props["satellites"]>, checkpoints: NonNullable<Props["checkpoints"]>) {
     const result: Placement[] = [];
-    function place(id: MiniatureId, location: string, at: SheetPoint, rotation = 0, lift = 0, index = 0, identity?: { key?: string; team?: TeamId; cubeCount?: number }) {
+    function place(id: MiniatureId, location: string, at: SheetPoint & { size?: number }, rotation = 0, lift = 0, index = 0, identity?: { key?: string; team?: TeamId; cubeCount?: number }) {
       const key = identity?.key ?? [location, id, index].join(":");
       const spot = sheetToDesk(at);
       const city = Object.hasOwn(CITY_POS, location) ? location as CityId : undefined;
-      result.push({ id, location, city, ...identity, rotation, key, spot: { ...spot, y: spot.y + lift } });
+      result.push({ id, location, city, ...identity, rotation, key, spot: { ...spot, size: at.size, y: spot.y + lift } });
     }
 
-    const slot = tokenLayout(pieces);
-    for (const { city, safehouse, vans, teamIds } of pieces) {
-      if (safehouse) {
-        place(safehouse === "permanent" ? "safehouse" : "temporary", city, slot(city, [-38, 2], 17, 17, 0, -5));
-      }
-      vans?.forEach((affiliation, i) => {
-        const spot = slot(city, [51, -8], 29, 18, 0, -5);
+    const { slot, parkVans, safehouse: houseSpot } = tokenLayout(pieces);
+    const byFleet = pieces.toSorted((a, b) => (b.vans?.length ?? 0) - (a.vans?.length ?? 0));
+    for (const { city, vans, teamIds } of byFleet) {
+      if (!vans?.length) continue;
+      const parking = parkVans(city, vans.length);
+      vans.forEach((affiliation, i) => {
         const team = teamIds?.[i];
-        place(`van-${affiliation}`, city, spot, -0.16, 0, i, team ? { key: "team:" + team, team } : undefined);
+        place(`van-${affiliation}`, city, parking[i]!, -0.06, 0, i, team ? { key: "team:" + team, team } : undefined);
       });
     }
-    for (const item of pieces) {
+    for (const item of byFleet) {
+      const { city, safehouse } = item;
+      if (item.pursuit) place("pursuit", item.city, slot(item.city, [-32, -16], 16, 16, 0, 0, "pursuit"));
+      if (safehouse) {
+        place(safehouse === "permanent" ? "safehouse" : "temporary", city, houseSpot(city));
+      }
       const at = CITY_POS[item.city];
       const west = at.x < 120;
+      if (item.agents) {
+        const id = ("agent-" + item.agents) as MiniatureId;
+        if (!miniatures[id]) throw new Error("Invalid agent count for " + item.city);
+        const agent = slot(item.city, [west ? 45 : -45, 2], 26, 16, 9, -4, "agent");
+        place(id, item.city, agent, 0, 0, 0, { key: "agents:" + item.city });
+      }
       const eyes = item.surveillance ?? 0;
       if (eyes) {
-        const row = slot(item.city, [0, -Math.sign(labelOffset(item.city)) * 29], eyes * 10, 10);
+        const row = slot(item.city, [0, -Math.sign(labelOffset(item.city)) * (CITY_RIM + 10)], eyes * 10, 10, 0, 0, "eyes");
         for (let i = 0; i < eyes; i++) {
           const dx = i - (eyes - 1) / 2;
           place("surveillance", item.city, { x: row.x + dx * 20, y: row.y }, 0, 0, i);
         }
-      }
-      if (item.agents) {
-        const id = ("agent-" + item.agents) as MiniatureId;
-        if (!miniatures[id]) throw new Error("Invalid agent count for " + item.city);
-        const agent = slot(item.city, [west ? 45 : -45, 2], 26, 16, 9, -4);
-        place(id, item.city, agent, 0, 0, 0, { key: "agents:" + item.city });
       }
       if (item.cubes) {
         const halfW = cubeRadius + (item.cubes > 1 ? 10 : 0);
@@ -205,32 +207,13 @@
       }
       for (let i = 0; i < (item.incidents ?? 0); i++) place("incident", item.city, slot(item.city, [-34, 10], 13, 13), 0, 0, i);
       for (let i = 0; i < (item.outbreaks ?? 0); i++) place("outbreak", item.city, slot(item.city, [34, 10], 13, 13), 0, 0, i);
-      if (item.pursuit) {
-        let nearest = Infinity;
-        let bearing = 0;
-        for (const other of pack.cities) {
-          if (other.affiliation !== "soviet" || other.id === item.city) continue;
-          const { x, y } = CITY_POS[other.id];
-          const distance = Math.hypot(x - at.x, y - at.y);
-          if (distance < nearest) {
-            nearest = distance;
-            bearing = Math.atan2(x - at.x, y - at.y);
-          }
-        }
-        place("pursuit", item.city, slot(item.city, [-32, -16], 13, 13), bearing);
-      }
       if (item.controlCenter) place(item.bugged ? "bugged" : "center", item.city, slot(item.city, [36, -14], 16, 16));
       if (item.target) place("target", item.city, slot(item.city, [0, -28], 10, 10), 0, 0.0055);
       else if (item.trial) place("trial", item.city, slot(item.city, [0, -28], 10, 10), 0, 0.0045);
     }
 
     for (const satellite of satellites) {
-      const center = regionCenter(satellite.region);
-      const angle = satellite.angle ?? 0;
-      place("satellite", satellite.region, {
-        x: center.x + Math.cos(angle) * 46,
-        y: center.y + Math.sin(angle) * 46 * 0.72,
-      }, Math.PI / 2 - angle, 0.115);
+      place("satellite", satellite.region, satellitePositions[satellite.region], Math.PI / 2, 0.115);
     }
 
     checkpoints.forEach(([a, b]) => {
@@ -252,13 +235,16 @@
     const previous = table.previousBoard;
     if (!previous) return [];
     const old = new Map(placements(previous.pieces, previous.satellites, previous.checkpoints).map((p) => [p.key, p]));
+    const destinations = new Set(placed.map(p => p.key));
+    const transfers = [...old.values()].filter(p => !destinations.has(p.key) &&
+      (p.id === "checkpoint" || p.id === "temporary" || p.id === "incident"));
     const moves: { piece: Placement; from: Placement["spot"]; to: Placement["spot"]; returning: boolean }[] = [];
     function travel(piece: Placement, from: Placement["spot"], to: Placement["spot"]) {
       moves.push({ piece, from, to, returning: to === supply });
     }
     for (const piece of placed) {
-      const before = old.get(piece.key);
-      old.delete(piece.key);
+      const before = old.get(piece.key) ?? transfers.find(p => p.id === piece.id && old.has(p.key));
+      if (before) old.delete(before.key);
       if (piece.cubeCount) {
         // Only count the cubes still together while the others travel.
         travel({ ...piece, cubeCount: Math.min(before?.cubeCount ?? 0, piece.cubeCount) }, before?.spot ?? supply, piece.spot);
@@ -291,7 +277,9 @@
       const t = u * u * (3 - 2 * u);
       const height = Math.sin(t * Math.PI) * Math.min(0.092, 0.012 + distance * 0.15);
       const scale = returning ? Math.min(1, (1 - t) * 5) : from === supply ? Math.min(1, t * 5) : 1;
+      const size = from.size ?? to.size ?? 1;
       return { ...piece, scale, spot: {
+        size: size + ((to.size ?? size) - size) * t,
         x: from.x + (to.x - from.x) * t,
         y: from.y + (to.y - from.y) * t + height,
         z: from.z + (to.z - from.z) * t,
@@ -299,6 +287,7 @@
     });
   });
 
+  const ringRadius = CITY_RIM * SHEET_SCALE;
   const renderedLegalRings = $derived.by(() => {
     if (!legalCities || legalCities.size === 0) return [];
     const list: { city: CityId; pos: [number, number, number] }[] = [];
@@ -311,7 +300,7 @@
 
   const renderedSpotlights = $derived.by(() =>
     riskSpotlights.map((sp) => {
-      const s = sheetToDesk({ x: CITY_POS[sp.city].x, y: CITY_POS[sp.city].y + 2 });
+      const s = sheetToDesk(CITY_POS[sp.city]);
       return {
         ...sp,
         pos: [s.x, s.y + 0.0032, s.z] as [number, number, number],
@@ -332,12 +321,12 @@
   <T.Group
     position={[spot.x, spot.y + tokenLift(key), spot.z]}
     rotation.y={piece.rotation}
-    scale={tokenZoom(key) * (piece.scale ?? 1)}
-    userData={tag3D(miniatures[id].label + " · " + piece.location, "src/lib/scene/parts/Miniature.svelte", () => ({
+    scale={tokenZoom(key) * (spot.size ?? 1) * (piece.scale ?? 1) * (miniatures[id].kind === "van" ? 0.9 : 1)}
+    userData={{ boardTarget: !!piece.city && piece.scale === undefined, ...tag3D(miniatures[id].label + " · " + piece.location, "src/lib/scene/parts/Miniature.svelte", () => ({
       id, location: piece.location,
       ...(piece.cubeCount ? { cubeCount: piece.cubeCount } : {}),
       ...(piece.team ? { team: piece.team } : {}),
-    }))}
+    })) }}
     onclick={(event) => {
       if (!piece.city || piece.scale !== undefined) return;
       event.stopPropagation();
@@ -351,7 +340,7 @@
   >
     <Miniature {kit} {id} cubeCount={piece.cubeCount} highlighted={hoveredKey === key} onhoverchange={(over) => setHovered(piece, over)} />
     {#if id === "satellite"}
-      <T.Mesh position.y={-0.056} userData={IGNORE_3D_BOUNDS}>
+      <T.Mesh raycast={() => {}} position.y={-0.056} userData={IGNORE_3D_BOUNDS}>
         <T.ConeGeometry args={[0.044, 0.112, 28, 1, true]} />
         <T.MeshBasicMaterial color={palette.blueprint} transparent opacity={0.14} side={DoubleSide} depthWrite={false} toneMapped={false} />
       </T.Mesh>
@@ -369,10 +358,10 @@
     }}
   >
     <T.Mesh position.z={-0.0001}>
-      <T.RingGeometry args={[0.011, 0.016, 42]} />
+      <T.RingGeometry args={[ringRadius, ringRadius + 0.004, 42]} />
       <T.MeshBasicMaterial color={palette.ink} toneMapped={false}/>
     </T.Mesh>
-    <T.RingGeometry args={[0.012, 0.0148, 42]} />
+    <T.RingGeometry args={[ringRadius + 0.0008, ringRadius + 0.0032, 42]} />
     <T.MeshBasicMaterial
       color={palette.attention}
       transparent
@@ -389,7 +378,7 @@
   <T.Mesh position={sp.pos} rotation.x={-Math.PI / 2}>
     {#if sp.kind === "target"}
       <T.Mesh position.z={-0.0001}>
-        <T.RingGeometry args={[0.0114, 0.016, 48, 1, start, 1.5 * Math.PI]} />
+        <T.RingGeometry args={[ringRadius, ringRadius + 0.004, 48, 1, start, 1.5 * Math.PI]} />
         <T.MeshBasicMaterial color={palette.ink} opacity={sp.pct} transparent depthWrite={false} toneMapped={false} />
       </T.Mesh>
       {#each [-1, 1] as side (side)}
@@ -398,9 +387,9 @@
           <T.MeshBasicMaterial color={palette.ink} opacity={sp.pct} transparent depthWrite={false} toneMapped={false} />
         </T.Mesh>
       {/each}
-      <T.RingGeometry args={[0.0125, 0.0148, 48, 1, start, 1.5 * Math.PI]} />
+      <T.RingGeometry args={[ringRadius + 0.0008, ringRadius + 0.0032, 48, 1, start, 1.5 * Math.PI]} />
     {:else}
-      <T.RingGeometry args={[0.013, 0.015, 48]} />
+      <T.RingGeometry args={[ringRadius + 0.0008, ringRadius + 0.0028, 48]} />
     {/if}
     <T.MeshBasicMaterial
       color={sp.kind === "outbreak"

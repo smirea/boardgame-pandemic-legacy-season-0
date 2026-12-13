@@ -79,10 +79,11 @@
   .grain { background: url("../../game/art/grain.svg"); mix-blend-mode: multiply; }
   .figure {
     position: absolute;
-    height: 106%;
-    aspect-ratio: 430/658;
-    left: 45%;
-    top: 2%;
+    /* The diagonal leaves 74% at the waist, including the final 4.5% drift. */
+    width: 69%;
+    height: 98%;
+    left: 37%;
+    bottom: 0;
     transform-origin: 50% 21%;
   }
   .blind {

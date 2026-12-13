@@ -1,17 +1,22 @@
 import { expect, test } from "bun:test";
 import { recordStep } from "@stefan.inc/boardgame-engine";
 import {
+  advanceThroughMonth,
   booklet,
   booklets,
   createGameSession,
   createMilestoneScenario,
   createRecording,
   createSeatedCampaign,
+  createSeasonEngine,
+  pack,
   parseGameRecording,
   recordingFrames,
   recordGameStep,
   replayRecording,
   toSave,
+  viewFor,
+  violations,
   type Command,
 } from "./index";
 
@@ -33,6 +38,8 @@ test.each(["current", "previously upgraded"])(
       { type: "START_GAME", player },
       ...Array.from({ length: 9 }, () => ({ type: "FLIP_OPENING_THREAT" as const, player })),
       { type: "CONFIRM_EVENTS", player },
+      { type: "CHOOSE_ALIAS", player: "p1", temporary: "research-assistant" },
+      { type: "CHOOSE_ALIAS", player, temporary: "hospital-administrator" },
       { type: "BEGIN_TURN", player },
       { type: "PLAY", player, play: { e: "forecast" } },
     ];
@@ -89,4 +96,108 @@ test("Stopping Sabik by force keeps checkpoints while talking him down returns t
     expect(replayRecording(recording).world).toEqual(world);
     expect(recordingFrames(recording).at(-1)).toEqual(world);
   }
+});
+
+test("An older Prologue recording and a resumed save restore the same training checkpoint and deck knowledge", () => {
+  const save = toSave(createMilestoneScenario("prologue-play", { seed: 42, playerCount: 2 }));
+  const game = save.world.game!;
+  Reflect.deleteProperty(game.prologueRestore!, "wardrobe");
+  for (const key of ["playerDeckPiles", "threatStrataSizes", "ignoredRestrictionsThisTurn"]) {
+    Reflect.deleteProperty(game, key);
+  }
+  const record = createRecording(save, { startedAt: 0 });
+  expect(recordingFrames(record)[0]).toEqual(createGameSession({ save }).state.world);
+});
+
+test("An older attempt can resume and replay a dealt trial and a placed Pursuit without their setup instructions", () => {
+  const save = toSave(createMilestoneScenario("april-play", { seed: 42, playerCount: 2 }));
+  const game = save.world.game!;
+  const trial = game.objectives.find(o => o.kind === "disrupt-trial")!;
+  delete trial.trialRegion;
+  const objective = game.objectives.find(o => o.kind === "unknown-city")!;
+  game.objectives.push({
+    ...objective, id: "pursuit", kind: "pursuit", hiddenCardId: null, targetRevealed: true,
+  });
+  game.locations.paris.pursuit = true;
+  game.supplies.pursuitTokens--;
+  const resumed = createGameSession({ save }).state.world;
+  expect(resumed.game!.locations.paris.pursuit).toBe(true);
+  expect(resumed.game!.objectives.find(o => o.id === trial.id)?.trialCardIds).toEqual(trial.trialCardIds);
+  expect(recordingFrames(createRecording(save, { startedAt: 0 }))[0]).toEqual(resumed);
+});
+
+function februaryLobby() {
+  const session = createMilestoneScenario("january-upkeep", { playerCount: 2 });
+  advanceThroughMonth(session);
+  if (session.state.world.campaign.month === 1) advanceThroughMonth(session);
+  return session;
+}
+
+test("Trial cities are public before opening Threats and stay out of the deal after resuming funding", () => {
+  const session = februaryLobby();
+  const player = "p1";
+  expect(session.dispatch({ type: "START_GAME", player }).ok).toBe(true);
+  const cities = viewFor(session.state.world, "p2").game!.objectives.find(o => o.kind === "disrupt-trial")!.trialCities;
+  expect(new Set(cities).size).toBe(3);
+  for (const city of cities) expect(pack.cityById[city].region).toBe("africa");
+  for (let i = 0; i < 9; i++) expect(session.dispatch({ type: "FLIP_OPENING_THREAT", player }).ok).toBe(true);
+  const resumed = createGameSession({ save: toSave(session) });
+  expect(resumed.dispatch({ type: "CONFIRM_EVENTS", player }).ok).toBe(true);
+  const world = resumed.state.world;
+  expect(viewFor(world, player).game!.objectives.find(o => o.kind === "disrupt-trial")!.trialCities).toEqual(cities);
+  expect(violations(world)).toEqual([]);
+});
+
+test("Resuming an older funding vote preserves its blind recording and replays the revealed cities and box spend once", () => {
+  const lobby = toSave(februaryLobby());
+  lobby.world.campaign.discretionaryBudgetBoxesLeft = 2;
+  lobby.world.campaign.funding = 1;
+  const player = "p1";
+  const start: Command = { type: "START_GAME", player };
+  const old = createSeasonEngine(new Map([[start, { lateTrials: true }]])).createSession({ world: lobby.world, undo: [] });
+  const record = createRecording(lobby, { startedAt: 0 });
+  old.subscribe(({ before, after, command }) => recordGameStep(record, before.world, after.world, command, { at: 1 }));
+  expect(old.dispatch(start).ok).toBe(true);
+  for (let i = 0; i < 9; i++) expect(old.dispatch({ type: "FLIP_OPENING_THREAT", player }).ok).toBe(true);
+  const events = old.state.world.campaign.unlockedEvents.slice(0, 2);
+  expect(old.dispatch({ type: "PICK_EVENTS", player, events, discretionaryBoxes: 1 }).ok).toBe(true);
+  const saved = toSave(old);
+  const resumed = createGameSession({ save: saved });
+  const before = resumed.state.world;
+  const cities = before.game!.objectives.find(o => o.kind === "disrupt-trial")!.trialCardIds;
+  expect(cities).toHaveLength(3);
+  expect(replayRecording(record).world).toEqual(saved.world);
+  const deal: Command = { type: "CONFIRM_EVENTS", player };
+  expect(resumed.dispatch(deal).ok).toBe(true);
+  const after = resumed.state.world;
+  const continued = parseGameRecording(JSON.parse(JSON.stringify(record)));
+  recordGameStep(continued, before, after, deal, { at: 2 });
+  expect(after.campaign.discretionaryBudgetBoxesLeft).toBe(1);
+  expect(after.game!.objectives.find(o => o.kind === "disrupt-trial")!.trialCardIds).toEqual(cities);
+  expect(recordingFrames(continued).slice(-2)).toEqual([saved.world, after]);
+  expect(replayRecording(continued).world).toEqual(after);
+});
+
+test("Replay preserves both historical and current city entries with an empty Symptom supply", () => {
+  const save = toSave(createMilestoneScenario("january-play", { seed: 7, playerCount: 2 }));
+  save.world.campaign.rules.push("J");
+  const drive: Command = { type: "ACTION", player: "p2", action: { a: "drive", to: "new-york" } };
+  const original = createGameSession({ save });
+  expect(original.dispatch(drive).ok).toBe(true);
+  const old = toSave(original);
+  // Before shortfalls were reported, entering with an empty supply was identical to an ordinary move.
+  save.world.campaign.cities["new-york"].contaminated = true;
+  old.world.campaign.cities["new-york"].contaminated = true;
+  const recording = createRecording(save, { startedAt: 0 });
+  recordGameStep(recording, save.world, old.world, drive, { at: 1 });
+  const resumed = createGameSession({ save: old });
+  for (const command of [
+    { type: "ACTION", player: "p2", action: { a: "drive", to: "washington" } },
+    structuredClone(drive),
+  ] as const) {
+    const before = resumed.state.world;
+    expect(resumed.dispatch(command).ok).toBe(true);
+    recordGameStep(recording, before, resumed.state.world, command, { at: 2 });
+  }
+  expect(replayRecording(recording).world).toEqual(resumed.state.world);
 });

@@ -17,7 +17,7 @@ export function label(view: PlayerView, choice: EventChoice) {
   switch (choice.kind) {
     case "pawn": return nameOf(view, choice.seat);
     case "team": return teamLabel(choice.team.id);
-    case "token": return city(choice.token.city) + (choice.count > 1 ? ` · ${choice.token.index + 1}` : "");
+    case "token": return city(choice.token.city) + (choice.count > 1 ? ` #${choice.token.index + 1}` : "");
     case "card": return playerCard(choice.card).title;
     case "threat": return city(choice.card.city) + (choice.card.kind === "infection" ? " · Infection" : "");
     case "restriction": return pack.restrictionById[choice.id].name.replace("Evaluation: ", "");

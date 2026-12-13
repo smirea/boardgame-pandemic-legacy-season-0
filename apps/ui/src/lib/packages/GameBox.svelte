@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { actor } from "#lib/motion/layout.svelte.ts";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import type { GameBoxProps } from "#lib/game/surfaces.ts";
   import { handlingSteps, settled } from "./handling.ts";
@@ -14,10 +15,11 @@
     switch (task.kind) {
       case "inventory": return task.kind;
       case "box": case "door": return task.kind + task.id;
-      case "expose": return `expose/${task.city}/${task.intensity}`;
+      case "quarantine": case "expose": return `${task.kind}/${task.city}/${task.intensity}`;
       case "mark": return `mark/${task.city}/${task.sticker}`;
       case "destroy":
         if (task.item === "restrictions" || task.item === "objectives") return `${task.item}/${task.cards.join("-")}`;
+        if (task.item === "infection") return `infection/${task.city}`;
         if (task.item === "blanks") return `blanks/${task.count}/${task.intensity}`;
         return task.item === "card" ? task.ref : task.item;
     }
@@ -37,17 +39,20 @@
   }
 </script>
 
-<div class="vault" class:still={!speed} style:--time-scale={speed ? 1 / speed : 0} {@attach feedback("GameBox")}>
-  {#key key}
+{#key key}
+  <div class="vault" class:still={!speed} style:--time-scale={speed ? 1 / speed : 0}
+    data-motion={task.kind === "destroy" ? actor("loss", key) : actor("slot", "package/" + key)}
+    data-withdrawal={complete && (task.kind === "box" || task.kind === "door") ? "" : undefined}
+    {@attach feedback("GameBox")}>
     {#if task.kind === "destroy"}
       <Destroy {view} {palette} {task} done={complete} oncomplete={advance} />
-    {:else if task.kind === "expose" || task.kind === "mark"}
+    {:else if task.kind === "expose" || task.kind === "quarantine" || task.kind === "mark"}
       <Exposure {view} {palette} {task} done={complete} oncomplete={advance} />
     {:else}
       <OpeningDesk {view} {task} {palette} step={position} oncomplete={advance} />
     {/if}
-  {/key}
-</div>
+  </div>
+{/key}
 
 <style>
   .vault {

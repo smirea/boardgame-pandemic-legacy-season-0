@@ -1,7 +1,6 @@
 import type {
   Affiliation,
   AssetId,
-  InfiltrationSiteId,
   LogEntry,
   OptionItem,
   PlayerCard,
@@ -11,9 +10,8 @@ import type {
   World,
 } from "@repo/game";
 import {
+  ASSET_SLOTS,
   decisionOwner,
-  formatSecuritySymbol,
-  optionsFor,
   pack,
   PASSPORT_COLORS,
   phaseOf,
@@ -22,7 +20,8 @@ import {
   viewFor,
 } from "@repo/game";
 import type { ChatMessage } from "./render";
-import { formatLogLine } from "./render";
+import { terminalOptions } from "./passages";
+import { formatLogLine, renderSites } from "./render";
 
 export type CompactStateContext = {
   unreadReadings: ReadingEntry[];
@@ -233,8 +232,9 @@ export function renderCompactState(
   undoDepth: number,
   ctx: CompactStateContext,
 ): CompactStatePacket {
-  const view = viewFor(world, player, 30);
-  const options = ctx.sessionGameFinished ? [] : optionsFor(world, player, undoDepth);
+  const view = viewFor(world, player, 30, undoDepth);
+  const deltaLog = view.game?.recentLog.filter(e => ctx.deltaLog.some(entry => entry.seq === e.seq)).slice(-14) ?? [];
+  const options = ctx.sessionGameFinished ? [] : terminalOptions(world, view);
   const { groups, lines: optionLines } = compactOptions(view, options);
 
   const c = view.campaign;
@@ -387,7 +387,7 @@ export function renderCompactState(
         }
         if (o.trialCities.length > 0) bits.push(`trials=[${o.trialCities.join(",")}]`);
         if (o.infiltrationSite) {
-          bits.push(`site=${o.infiltrationSite}/${o.infiltrationRoom} disc=${o.infiltrationDiscardCount}${o.infiltrationDiscardAffiliation ? ` ${o.infiltrationDiscardAffiliation}` : ""}`);
+          bits.push(`site=${o.infiltrationSite}${o.infiltrationRoom ? `/${o.infiltrationRoom}` : ""} disc=${o.infiltrationDiscardCount}${o.infiltrationDiscardAffiliation ? ` ${o.infiltrationDiscardAffiliation}` : ""}`);
         }
         if (o.hint) bits.push(`hint:${o.hint}`);
         out.push(
@@ -467,46 +467,7 @@ export function renderCompactState(
     }
     out.push(`ActiveCities(${hotspots.length}/48; unlisted cities are clear): ${hotspots.join(" | ")}`);
 
-    const siteIds = Object.keys(g.infiltrationSites) as InfiltrationSiteId[];
-    if (siteIds.length > 0) {
-      out.push(`\nACTIVE INFILTRATION SITES (inline):`);
-      for (const sid of siteIds) {
-        const def = pack.sites[sid];
-        const active = g.infiltrationSites[sid]!;
-        const revCount = active.tokens.filter((t) => t.revealed).length;
-        out.push(`  [${def.name} (${sid}) @ ${def.city}, req=${def.requiredAffiliation}, tokens=${revCount}/${active.tokens.length}]`);
-        for (const r of def.rooms) {
-          const opened =
-            sid !== "pearl" ||
-            (r.pearlDoor !== undefined && c.pearlOpenedDoors.includes(r.pearlDoor));
-          const occs = g.seats.filter(
-            (s) => g.players[s].infiltration?.site === sid && g.players[s].infiltration?.room === r.id,
-          );
-          const occTag = occs.length > 0 ? ` <PAWNS:${occs.join(",")}>` : "";
-          if (opened) {
-            const txt =
-              r.id === "pearl-records-room" && c.pearlDoor41Placed
-                ? "DOOR 41 OVERRIDE: Entering reveals Stop Operation LION'S TOOTH target!"
-                : r.text;
-            out.push(`    R ${r.id}${occTag}: ${txt}`);
-          } else {
-            out.push(`    R ${r.id} [CLOSED Door ${r.pearlDoor}]`);
-          }
-        }
-        const edgeSummaries = def.edges.map((e) => {
-          if (e.hatchway) {
-            const st = c.pearlTunnels.includes(e.id) ? "TUNNEL" : "HATCH>=10";
-            return `${e.id}:${e.a}<->${e.b}[${st}]`;
-          }
-          const toks = active.tokens
-            .filter((t) => t.edgeId === e.id)
-            .map((t) => (t.revealed && t.symbol ? formatSecuritySymbol(t.symbol) : "?"))
-            .join("+");
-          return `${e.a}<->${e.b}[${toks}]`;
-        });
-        out.push(`    Edges: ${edgeSummaries.join(" | ")}`);
-      }
-    }
+    if (Object.keys(g.infiltrationSites).length) out.push(renderSites(view));
 
     // Inline full printed rules for viewer's active kit + Events in hand (zero wasted info wakes!)
     if (view.viewerSeat && g.players[view.viewerSeat]) {
@@ -573,7 +534,7 @@ export function renderCompactState(
         for (const aff of ["allied", "neutral", "soviet"] as const satisfies readonly Affiliation[]) {
           const al = c.passports[color].aliases[aff];
           if (al.created && !al.burned) {
-            aliasSlots.push(`${color}:${aff}(${al.assets.length}/3)`);
+            aliasSlots.push(`${color}:${aff}(${al.assets.length}/${ASSET_SLOTS})`);
           }
         }
       }
@@ -585,9 +546,9 @@ export function renderCompactState(
       }
     }
 
-    if (ctx.deltaLog.length > 0) {
+    if (deltaLog.length > 0) {
       out.push(`\nRECENT EVENTS:`);
-      for (const e of ctx.deltaLog.slice(-14)) {
+      for (const e of deltaLog) {
         out.push(`  ${formatLogLine(e)}`);
       }
     }
@@ -613,7 +574,7 @@ export function renderCompactState(
     pendingTop: g?.pendingTop ?? null,
     unreadReadings: ctx.unreadReadings,
     unreadChat: ctx.unreadChat,
-    deltaLog: ctx.deltaLog.slice(-14).map(formatLogLine),
+    deltaLog: deltaLog.map(formatLogLine),
     options: groups,
     compactText: out.join("\n"),
   };

@@ -1,6 +1,6 @@
 import {
-  aliasHandLimit, assetForAction, decemberChoices, intelTransfer, isFreeAction, isRestrictionActive, pack, safehouseRemovalLabel, type RestrictionId,
-  type Action, type Answer, type IntelAction, type EventId, type CityId, type Command, type Decision, type OptionItem, type PlayerView, type SeatId, type ThreatCard,
+  actionArrival, aliasHandLimit, assetForAction, decemberChoices, intelTransfer, isFreeAction, isRestrictionActive, pack, safehouseRemovalLabel, viewOptions, type RestrictionId,
+  type Action, type Answer, type IntelAction, type EventId, type CityId, type Command, type Decision, type OptionItem, type ObjectiveView, type PlayerView, type SeatId, type ThreatCard,
 } from "@repo/game";
 import { identityDetails } from "#lib/passports/identityDetails.ts";
 import { cityContext } from "#lib/board/cityInfo.ts";
@@ -73,8 +73,15 @@ export function flightPrompt(view: PlayerView) {
 }
 
 export function actionHint(view: PlayerView, kind: Kind, choices: OptionItem[]) {
-  if (kind === "commercial-flight") return flightPrompt(view);
-  if (kind === "drive-team") return "Move a team to a connected city. You can be elsewhere.";
+  if (kind === "commercial-flight" || kind === "drive-team") {
+    const hint = kind === "commercial-flight" ? flightPrompt(view) : "Move a team to a connected city. You can be elsewhere.";
+    const blocked = view.targetRefusals?.filter(item => item.kind === kind) ?? [];
+    const reasons = Array.from(Map.groupBy(blocked, item => item.reason), ([reason, items]) => {
+      const names = items.map(item => item.kind === "commercial-flight" ? pack.cityById[item.city].name : teamLabel(item.team));
+      return `${names.join(", ")} — ${reason}`;
+    });
+    return [hint, ...reasons].join(" · ");
+  }
   if (kind === "drive") return "Move your pawn to a connected city.";
   if (kind === "coordinator-move") return pack.occupationById["medical-conference-coordinator"].text;
   const issued = assetForAction(kind);
@@ -115,10 +122,37 @@ export function changingIdentity(view: PlayerView, cmd: Command) {
   return { alias, handChange, ...identityDetails(alias, player.usedThisTurn) };
 }
 
+export function liabilityTarget(view: PlayerView) {
+  const pending = view.game?.pendingTop;
+  if (!view.game || pending?.t !== "choose-liability") return;
+  const player = view.game.players[pending.seat];
+  const color = pending.targetAlias?.passport ?? player.passport;
+  const affiliation = pending.targetAlias?.affiliation ?? player.activeAlias;
+  if (!color || !affiliation) return;
+  const alias = view.campaign.passports[color].aliases[affiliation];
+  return `${alias.name} · ${affiliation[0]!.toUpperCase() + affiliation.slice(1)}`;
+}
+
+export function gogglesCandidate(view: PlayerView, answer: Answer) {
+  if (answer.t !== "free-infrared-goggles" || answer.skip) return;
+  const { passport, affiliation } = answer;
+  if (!passport || !affiliation) throw new Error("Missing passport page for Infrared Goggles");
+  const game = view.game!;
+  const seat = game.seats.find(id => game.players[id].passport === passport)
+    ?? view.campaign.seating.find(entry => entry.passport === passport)?.seat;
+  const alias = view.campaign.passports[passport].aliases[affiliation];
+  return { alias, holder: seat ? nameOf(view, seat) : "Reserve", cover: identityDetails(alias).cover };
+}
+
 export function decisionLabel(view: PlayerView, answer: Answer) {
   const game = view.game;
   if (!game) return;
   switch (answer.t) {
+    case "choose-liability": {
+      const def = pack.liabilityById[answer.liability];
+      const region = def.needsRegion && game.pendingTop?.t === answer.t ? ` · ${pack.regionNames[game.pendingTop.region]}` : "";
+      return `${def.name}${region} — ${def.text}`;
+    }
     case "december-choice":
       if (game.pendingTop?.t === answer.t) return decemberChoices[game.pendingTop.variant][answer.choice].label;
       break;
@@ -128,10 +162,12 @@ export function decisionLabel(view: PlayerView, answer: Answer) {
       if (contact) return `Cross out ${pack.assetById[contact.id].name} · ${alias.name}`;
       break;
     }
-    case "free-infrared-goggles":
-      if (answer.skip) return "Decline Infrared Goggles";
-      if (answer.passport && answer.affiliation) return `Infrared Goggles · ${view.campaign.passports[answer.passport].aliases[answer.affiliation].name}`;
-      break;
+    case "free-infrared-goggles": {
+      const candidate = gogglesCandidate(view, answer);
+      if (!candidate) return "Decline Infrared Goggles";
+      const { holder, alias } = candidate;
+      return `${holder} · ${alias.name} · ${SYMBOL_BY_ID[alias.affiliation].label}`;
+    }
     case "distribute-action-tokens":
       return `Give 1 Action token to ${nameOf(view, answer.seat)}`;
     case "choose-return-symptom": {
@@ -181,7 +217,7 @@ const affectedOrder: Record<RestrictionId, Kind> = {
 };
 
 export function actionRows(view: PlayerView) {
-  const options = view.game?.active === view.viewerSeat ? view.options : view.observedActions;
+  const options = viewOptions(view, "active");
   return (Object.keys(orders) as Kind[]).flatMap((kind) => {
     const choices = options.filter((o) => o.command.type === "ACTION" && o.command.action.a === kind);
     const reason = view.unavailableReasons[kind];
@@ -237,12 +273,14 @@ export function involves(option: OptionItem, card: string) {
   return inputs && Object.values(inputs).some((v) => v === card || (Array.isArray(v) && v.includes(card)));
 }
 
-export function immediate(item: OptionItem, aimed: boolean): boolean {
+export function immediate(view: PlayerView, item: OptionItem, aimed: boolean): boolean {
   const cmd = item.command;
   if (cmd.type !== "ACTION") return false;
   if (cmd.action.a === "neutralize-agent") return true;
   if (cmd.action.a === "drive-team") return aimed && item.removesPursuit === false;
-  return aimed && !item.blockedOnArrival && !item.passengers?.length && cmd.action.a === "drive" && !cmd.action.carryTeams?.length && item.symptomsOnArrival === 0;
+  if (!aimed || item.blockedOnArrival || item.passengers?.length || cmd.action.a !== "drive" || cmd.action.carryTeams?.length) return false;
+  const arrival = actionArrival(view, item, cmd.action.to);
+  return !!arrival && !arrival.requested && !arrival.symptomsReturned;
 }
 
 export function verb(cmd: Command) {
@@ -261,6 +299,13 @@ type Escalation = Extract<Decision, { t: "escalation" }>;
 
 export function threatNames(cards: readonly Pick<ThreatCard, "kind" | "city">[]) {
   return cards.map(c => pack.cityById[c.city].name + (c.kind === "infection" ? " (Infection)" : "")).join(", ");
+}
+
+export function pursuitWarning(spread: NonNullable<ObjectiveView["pursuit"]>) {
+  const reasons = [];
+  if (spread.shortfall) reasons.push(`Short by ${spread.shortfall}`);
+  if (spread.soviet.length) reasons.push(`Reaches ${spread.soviet.map(id => pack.cityById[id].name).join(", ")}`);
+  if (reasons.length) return `Objective fails · ${reasons.join(" · ")}`;
 }
 
 export function escalationStep(game: NonNullable<PlayerView["game"]>, pending: Escalation) {
@@ -283,17 +328,25 @@ export function escalationStep(game: NonNullable<PlayerView["game"]>, pending: E
         ? `Shuffle ${threatNames(game.threatDiscard)} onto the Threat deck.`
         : `Shuffle ${game.threatDiscard.length} discarded cards onto the Threat deck.`,
     };
-    case "pursuit": return {
-      action: "Spread pursuit",
-      detail: "Follow each lead to the cities next to it.",
-    };
+    case "pursuit": {
+      const spread = game.objectives.find(o => o.pursuit)?.pursuit;
+      if (!spread) return { action: "Continue", detail: "No active Pursuit." };
+      return {
+        action: spread.needed ? "Spread pursuit" : "Continue",
+        detail: pursuitWarning(spread) ?? (spread.needed
+          ? `Place ${spread.needed} Pursuit token${spread.needed === 1 ? "" : "s"} in adjacent cities.`
+          : "All routes blocked. No tokens to place."),
+      };
+    }
   }
 }
 
 export function supplyWarning(view: PlayerView) {
   const game = view.game;
   if (!game || game.outcome || !view.phase.startsWith("playing.")) return;
-  if (view.phase === "playing.draw" && !game.firstDraw && game.playerDeckCount < 2) return "Cannot draw 2 Player cards";
+  if (view.stack.includes("wait-draw-cards") && game.insights.playerDeck.turnsLeft === 0) {
+    return "Cannot draw 2 Player cards";
+  }
   const supply = game.supplies;
   const outbreak = view.campaign.rules.includes("Y");
   if (!supply.incidentOutbreakTokens) return outbreak
@@ -302,8 +355,10 @@ export function supplyWarning(view: PlayerView) {
   if (!supply.agents) return "No agents left. Placing one ends the mission.";
   if (outbreak && !supply.diseaseCubes) return "No cubes left. Placing one ends the mission.";
   if (game.playerDeckCount < 2 && !game.firstDraw) return "Too few cards for another turn’s draw";
-  if (supply.incidentOutbreakTokens === 1) return outbreak ? "1 Incident or Outbreak token left" : "1 Incident token left";
+  const left = supply.incidentOutbreakTokens;
+  if (left <= 2) return `${left} ${outbreak ? "Incident or Outbreak" : "Incident"} ${left === 1 ? "token" : "tokens"} left`;
   if (supply.agents < 4) return `Only ${supply.agents} ${supply.agents === 1 ? "agent" : "agents"} left`;
+  if (outbreak && supply.diseaseCubes < 4) return `Only ${supply.diseaseCubes} ${supply.diseaseCubes === 1 ? "cube" : "cubes"} left`;
 }
 
 export const decisionTitles: Record<Decision["t"], string> = {

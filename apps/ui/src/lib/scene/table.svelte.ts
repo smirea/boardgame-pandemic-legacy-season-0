@@ -14,6 +14,7 @@ import {
   READING_DISTANCE,
   SEATS,
   sheetToDesk,
+  type Spot,
   standingPose,
   THREAT_RATES,
   threatSlotPose,
@@ -33,6 +34,17 @@ import type { CardMove, Shuffle } from "./sequences.ts";
 
 const cityName = (id: CityId) => pack.cities.find((city) => city.id === id)!.name;
 const seatName = (seat: PassportColor) => `${seat[0]!.toUpperCase()}${seat.slice(1)} agent`;
+
+function seaTurns(from: CityId, to: CityId) {
+  return computeSeaRoute(from, to, CITY_POS)?.slice(1, -1).map((pt) => sheetToDesk(pt)) ?? [];
+}
+
+type Crossing = {
+  from: CityId;
+  landing: number;
+  behind: Spot[];
+  ahead: { at: number; spot: Spot }[];
+};
 
 export const CITY_DECK = pack.cities.map(({ id }) => id);
 export const CARD_THICKNESS = 0.0005;
@@ -81,6 +93,7 @@ export class Table {
   onframe?: () => void;
   catchUp = 1;
 
+  #crossings = new Map<PassportColor, Crossing>();
   elapsed = 0;
   tick(ms: number) {
     const step = Math.min(85, ms) * this.catchUp;
@@ -92,6 +105,7 @@ export class Table {
 
   resetMotion() {
     this.stage.reset();
+    this.#crossings.clear();
     this.previousBoard = undefined;
     Object.assign(this.stage.poses.camera!, CAMERA.home);
     Object.assign(this.stage.poses.ring!, { drawn: 0 });
@@ -153,6 +167,14 @@ export class Table {
     return standingPose(at[seat], idx >= 0 ? idx : 0, Math.max(1, sharing.length));
   }
 
+  pawnTraveling(seat: PassportColor) {
+    const pose = this.stage.poses[`pawn-${seat}`]!;
+    // The settling vehicle crosses zero before landing. Check the unfanned position at those crossings.
+    if (pose.car || pose.ferry || pose.plane) return true;
+    const stand = this.#standing(seat, this.at);
+    return Math.hypot(pose.x! - stand.x, pose.z! - stand.z) > Number.EPSILON;
+  }
+
   /** Non-undoable Threat Level sync used when switching scenarios or mounting a bench preset. */
   setThreatSlot(index: number) {
     const rate = THREAT_RATES[index];
@@ -191,33 +213,44 @@ export class Table {
     const nextAt: Record<PassportColor, CityId> = { ...this.at, ...options.at };
     const movedSeats = this.activeSeats.filter((seat) => nextAt[seat] !== this.at[seat]);
 
+    if (!options.animate || poolChanged) this.#crossings.clear();
     if (movedSeats.length > 0 || poolChanged) {
       if (options.animate && movedSeats.length > 0 && !poolChanged) {
-        const prevAt = { ...this.at };
-        this.at = nextAt;
+        const prevAt = this.at;
         const movingSet = new Set(movedSeats);
         for (const seat of movedSeats) {
           const actor = `pawn-${seat}`;
           const here = this.stage.poses[actor];
           const originCity = prevAt[seat];
           const destCity = nextAt[seat];
-          const shuffles: Shuffle[] = this.activeSeats
-            .filter(
-              (other) =>
-                !movingSet.has(other) && (prevAt[other] === originCity || prevAt[other] === destCity),
-            )
-            .map((other) => ({
+          const shuffles: Shuffle[] = [];
+          for (const other of this.activeSeats) {
+            if (movingSet.has(other) || (prevAt[other] !== originCity && prevAt[other] !== destCity)) continue;
+            this.#crossings.delete(other);
+            shuffles.push({
               actor: `pawn-${other}`,
               to: this.#standing(other, nextAt),
               why:
                 prevAt[other] === destCity
                   ? `slides over to make room in ${cityName(destCity)}`
                   : `takes the space left in ${cityName(prevAt[other])}`,
-            }));
+            });
+          }
           const mode = options.modes?.[seat] ?? classifyTravelMode(originCity, destCity);
-          const seaSheetPath = mode === "sea" ? computeSeaRoute(originCity, destCity, CITY_POS) : null;
-          const waypoints = seaSheetPath?.map((pt) => sheetToDesk(pt));
+          const crossing = this.#crossings.get(seat);
+          this.#crossings.delete(seat);
           if (here) {
+            // A retry can itself interrupt Undo. Keep the untraveled remainder behind the returning launch.
+            const returning = mode === "sea" && crossing?.from === destCity && this.elapsed < crossing.landing && this.pawnTraveling(seat);
+            let turns: Spot[] = [];
+            let behind: Spot[] = [];
+            if (returning) {
+              const passed = crossing.ahead.filter(turn => turn.at < this.elapsed).length;
+              turns = [...crossing.behind, ...crossing.ahead.slice(0, passed).map(turn => turn.spot)].reverse();
+              behind = crossing.ahead.slice(passed).map(turn => turn.spot).reverse();
+            } else if (mode === "sea") {
+              turns = seaTurns(originCity, destCity);
+            }
             const trip = this.stage.play(
               pawnHop(
                 actor,
@@ -227,13 +260,24 @@ export class Table {
                 cityName(destCity),
                 shuffles,
                 mode,
-                waypoints,
+                turns,
+                returning ? here.vehRy : undefined,
               ),
               "passing",
             );
+            if (mode === "sea") {
+              const legs = trip.segments.filter(segment => segment.actor === actor && "x" in segment.to);
+              this.#crossings.set(seat, {
+                from: originCity,
+                landing: this.elapsed + legs.at(-1)!.end,
+                behind,
+                ahead: turns.map((spot, i) => ({ spot, at: this.elapsed + legs[i]!.end })),
+              });
+            }
             travelMs = Math.max(travelMs, trip.duration);
           }
         }
+        this.at = nextAt;
       } else {
         this.at = nextAt;
         for (const seat of SEATS) {
@@ -309,16 +353,27 @@ export class Table {
     this.stage.play(monthToggled(index, month.name, crossed), "passing");
   }
 
-  frameCity(city: CityId, strength=0.1) {
-    const spot=sheetToDesk(CITY_POS[city]);
-    const home=CAMERA.home;
-    const x=spot.x*strength;
-    const z=spot.z*strength;
-    this.stage.play({name:`Follow ${cityName(city)}`,steps:[
-      {move:"camera",to:{x,y:home.y*(1-strength),z:z+home.z*(1-strength),tx:x,ty:0,tz:z},ms:450,ease:"glide",place:cityName(city)},
-      {wait:380,why:"Read the pieces at the destination"},
-      {move:"camera",to:{...home},ms:650,ease:"glide",place:"the full table"}
-    ]},"passing");
+  frameCity(city: CityId, strength = 0.1) {
+    const spot = sheetToDesk(CITY_POS[city]);
+    const home = CAMERA.home;
+    // Keep the pitch steady and the opposite coast reachable even on a trans-Pacific flight.
+    const lean = strength / 3;
+    const dx = (spot.x - home.tx) * lean / 3;
+    const dz = (spot.z - home.tz) * lean / 3;
+    const to = {
+      x: home.x + dx,
+      y: home.y - (home.y - home.ty) * lean,
+      z: home.z - (home.z - home.tz) * lean + dz,
+      tx: home.tx + dx, ty: home.ty, tz: home.tz + dz,
+    };
+    this.stage.play({
+      name: `Follow ${cityName(city)}`,
+      steps: [
+        { move: "camera", to, ms: 340, ease: "glide", place: cityName(city) },
+        { wait: 180, why: "Read the pieces at the destination" },
+        { move: "camera", to: { ...home }, ms: 440, ease: "glide", place: "the full table" },
+      ],
+    }, "passing");
   }
 
   /** Live-play cue choreography: draws the attention ring around a city where board pieces changed. */
@@ -419,8 +474,6 @@ export class Table {
     );
     const originCity = this.at[seat];
     const mode = classifyTravelMode(originCity, city);
-    const seaSheetPath = mode === "sea" ? computeSeaRoute(originCity, city, CITY_POS) : null;
-    const waypoints = seaSheetPath?.map((pt) => sheetToDesk(pt));
     this.#act(
       pawnHop(
         actor,
@@ -430,7 +483,7 @@ export class Table {
         cityName(city),
         shuffles,
         mode,
-        waypoints,
+        mode === "sea" ? seaTurns(originCity, city) : [],
       ),
       () => {
         this.at[seat] = city;

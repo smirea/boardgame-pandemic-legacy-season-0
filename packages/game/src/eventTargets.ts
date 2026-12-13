@@ -1,5 +1,5 @@
 import { pack } from "./content/pack";
-import { pursuitPreview } from "./helpers";
+import { pawnArrivals, pursuitPreview } from "./helpers";
 import { checkEvent, checkEventCarryTeams, eventRefusal, eventTokens, exchangeRefusal, heldEvent } from "./eventRules";
 import type { CardId, CityId, EventId, RegionId, RestrictionId, SeatId, TeamId } from "./ids";
 import type { Play } from "./plays";
@@ -49,6 +49,7 @@ export type EventTargets = {
   groups: Group[];
   play: Play | null;
   pursuit?: string;
+  arrivals?: ReturnType<typeof pawnArrivals>;
   reason: string | null;
 };
 
@@ -264,5 +265,9 @@ export function eventTargets(view: PlayerView, seat: SeatId, cardId: CardId, dra
   }
   const reason = play ? check(play) : prompt ?? groups.at(-1)!.title;
   const pursuit = play && !reason ? pursuitPreview(view, arrivingTeams(play))?.text : undefined;
-  return { event: e, groups, play: reason ? null : play, reason, ...(pursuit && { pursuit }) };
+  const arrivals = reason ? undefined
+    : play?.e === "weekend-rendezvous" ? pawnArrivals(view, play.to, play.seats)
+    : play?.e === "airlift" && play.target.kind === "pawn" ? pawnArrivals(view, play.to, [play.target.seat])
+    : undefined;
+  return { event: e, groups, play: reason ? null : play, reason, ...(pursuit && { pursuit }), ...(arrivals && { arrivals }) };
 }

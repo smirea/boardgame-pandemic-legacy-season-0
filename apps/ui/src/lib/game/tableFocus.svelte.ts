@@ -1,26 +1,68 @@
 import { tick } from "svelte";
 
-export function rememberTrigger(open: () => boolean, returnButton?: () => HTMLElement | undefined) {
-  const active = $derived(open());
+type RestoreOptions = {
+  returnButton?: () => HTMLElement | undefined;
+  prefer?: () => boolean | undefined;
+  fallback?: () => void;
+};
+
+export function restoreTrigger(origin: Element | null | undefined, options: RestoreOptions = {}) {
+  const focus = document.activeElement;
+  if (focus !== document.body && !focus?.closest("[inert]") && focus !== options.returnButton?.()) return;
+  if (options.prefer?.()) return;
+  if (origin instanceof HTMLElement && origin.isConnected && !origin.closest("[inert]")) {
+    origin.focus({ preventScroll: true });
+  }
+  if (document.activeElement === document.body || document.activeElement === options.returnButton?.()) options.fallback?.();
+}
+
+export function rememberVote(root: () => HTMLElement | undefined, ballot: () => unknown, preventScroll = true) {
   $effect.pre(() => {
-    if (!active) return;
+    ballot();
+    const panel = root();
     const origin = document.activeElement;
-    return () => {
-      void tick().then(() => {
-        const focus = document.activeElement;
-        if (origin instanceof HTMLElement && origin.isConnected && !origin.closest("[inert]") &&
-            (focus === document.body || focus?.closest("[inert]") || focus === returnButton?.())) {
-          origin.focus({ preventScroll: true });
-        }
-      });
-    };
+    if (!panel || !origin || !panel.contains(origin) || !origin.closest(".votes, [data-vote], [data-withdraw]")) return;
+    void tick().then(() => {
+      const focus = document.activeElement;
+      if (!panel.isConnected || (focus !== document.body && !(focus === origin && origin.matches(":disabled")))) return;
+      const available = (selector: string) =>
+        panel.querySelector<HTMLElement>(`${selector}:not([inert], [hidden], [inert] *, [hidden] *)`);
+      const next = available("[data-withdraw]:enabled") ??
+        available(":is([data-vote]:checked, button[data-vote]):enabled") ??
+        available("[data-vote-return]");
+      next?.focus({ preventScroll });
+    });
   });
 }
 
+export function rememberTrigger(open: () => boolean, options?: RestoreOptions) {
+  const active = $derived(open());
+  const trigger = { current: null as Element | null };
+  $effect.pre(() => {
+    if (!active) return;
+    trigger.current ??= document.activeElement;
+    return () => {
+      const origin = trigger.current;
+      trigger.current = null;
+      void tick().then(() => restoreTrigger(origin, options));
+    };
+  });
+  return trigger;
+}
+
 export function tableInspection(open: () => boolean | string | undefined, aiming: () => boolean = () => false) {
-  rememberTrigger(() => !!open());
+  const trigger = rememberTrigger(() => !!open());
   const visible = $derived(!aiming() && open());
-  const dialog = $state<{ element: HTMLElement | null }>({ element: null });
+  const dialog = $state({
+    element: null as HTMLElement | null,
+    get trigger() { return trigger.current; },
+    set trigger(next: Element | null) { trigger.current = next; },
+    takeTrigger() {
+      const origin = trigger.current;
+      trigger.current = null;
+      return origin;
+    },
+  });
   $effect(() => {
     const surface = dialog.element;
     if (!visible || !surface) return;

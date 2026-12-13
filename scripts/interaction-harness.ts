@@ -90,7 +90,8 @@ function readScreen(aim?: Point): Screen {
     const field = el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement ? el : null;
     const text = words.get(el)?.join(" ") ?? "";
     const kind = field?.type ?? el.getAttribute("role") ?? el.localName;
-    const label = el.ariaLabel || field?.labels?.[0]?.innerText?.trim() || el.getAttribute("placeholder") || text || el.title || kind;
+    const picture = el instanceof HTMLCanvasElement ? el.closest("[role=img]") : null;
+    const label = el.ariaLabel || picture?.ariaLabel || field?.labels?.[0]?.innerText?.trim() || el.getAttribute("placeholder") || text || el.title || kind;
     controls.push({
       ...pos, label: label.replace(/\s+/g, " ").trim(), text, kind,
       disabled: el.matches(":disabled, [aria-disabled=true]"),

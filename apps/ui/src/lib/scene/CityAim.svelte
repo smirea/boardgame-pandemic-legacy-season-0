@@ -7,11 +7,13 @@
   import { cityContext, cityFacts, type PublicCities } from "#lib/board/cityInfo.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { arrowCity, typedCity } from "./cityAim.ts";
+  import type { BoardSatellite } from "./parts/BoardPieces.svelte";
   import type { Table } from "./table.svelte.ts";
 
-  let { table, cities, legalCities, cityOnly, oncity }: {
+  let { table, cities, satellites, legalCities, cityOnly, oncity }: {
     table: Table;
     cities?: PublicCities;
+    satellites?: readonly BoardSatellite[];
     legalCities?: ReadonlySet<CityId>;
     cityOnly: boolean;
     oncity: (city: CityId) => void;
@@ -31,7 +33,7 @@
   const marked = $derived(legalCities?.has(city));
   const unavailable = $derived(cityOnly && !marked);
   const label = $derived([target.name, cityContext(city), marked ? "Marked" : unavailable ? "Unavailable" : ""].filter(Boolean).join(" · "));
-  const facts = $derived(cities ? cityFacts(cities[city]) : []);
+  const facts = $derived(cities ? cityFacts(cities[city], satellites?.some(s => s.region === target.region)) : []);
   const position = $derived(surface?.toScreen(CITY_POS[city]));
   const diameter = $derived.by(() => {
     if (!surface || !position) return 0;
@@ -133,14 +135,16 @@
     <div class="place" style:left={pxToRem(margin.x)} style:top={pxToRem(margin.y)}>
       <InlineSymbol id={target.affiliation} size="lg" />
       <div>
-        <span aria-live={aimed ? "polite" : "off"}>{label}</span>
-        {#if facts.length}
-          <div class="facts">
-            {#each facts as fact (fact.icon)}
-              <span><InlineSymbol id={fact.icon} />{fact.text}</span>
-            {/each}
-          </div>
-        {/if}
+        <div aria-live={aimed ? "polite" : "off"} aria-atomic="true">
+          {label}
+          {#if facts.length}
+            <div class="facts">
+              {#each facts as fact (fact.icon)}
+                <span><InlineSymbol id={fact.icon} />{fact.text}</span>
+              {/each}
+            </div>
+          {/if}
+        </div>
         {#if aimed}<small id={help}>Arrows or type a city · Enter or Space to select · Esc to return</small>{/if}
       </div>
     </div>
@@ -164,7 +168,8 @@
     clip-path: inset(18% -6px);
   }
   .place {
-    transform: translate(-50%, -50%);
+    z-index: var(--z-hud);
+    transform: translate(-50%, min(-50%, calc(var(--space-5) - 100%)));
     display: flex;
     align-items: center;
     gap: var(--space-2);

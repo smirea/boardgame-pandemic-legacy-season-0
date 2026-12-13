@@ -89,7 +89,12 @@ export type GameResult = {
   incidents: number;
   outbreaks: number;
   escalations: number;
-  seats: { seat: SeatId; passport: PassportColor | null; alias: string }[];
+  seats: {
+    seat: SeatId;
+    passport: PassportColor | null;
+    alias: string;
+    burned?: { passport: PassportColor; alias: string };
+  }[];
 };
 
 export type ReadingKind =
@@ -460,10 +465,11 @@ export type LogEntry = { seq: number } & (
   | { t: "escalation"; step: string; detail: string; intensified?: Pick<ThreatCard, "kind" | "city">[] }
   | { t: "satellite"; region: RegionId; action: "launched" | "disabled" | "removed" | "destroyed" }
   | { t: "threat"; card: string; city: CityId; effect: string; infection?: Extract<ThreatCard, { kind: "infection" }> }
-  | { t: "incident"; city: CityId; cities?: CityId[]; bottomCard: string; title: string; detail: string; infection?: Extract<ThreatCard, { kind: "infection" }> }
+  | { t: "incident-cover"; city: CityId }
+  | { t: "incident"; city: CityId; cities?: CityId[]; alreadyPlaced?: number; bottomCard: string; title: string; detail: string; infection?: Extract<ThreatCard, { kind: "infection" }> }
   | { t: "outbreak"; city: CityId; chain: boolean }
   | { t: "cover"; seat: SeatId; result: string; source: string; passport?: PassportColor; alias?: Affiliation }
-  | { t: "reserve-cover"; passport: PassportColor; alias: Affiliation; result: string; source: string }
+  | { t: "reserve-cover"; holder?: SeatId | null; passport: PassportColor; alias: Affiliation; result: string; source: string }
   | { t: "burned"; seat: SeatId; passport: PassportColor; alias: Affiliation }
   | { t: "symptom"; seat: SeatId; action: "gained" | "returned"; name: string }
   | { t: "event"; seat: SeatId; event: EventId; detail: string }
@@ -518,6 +524,8 @@ export type EffectFrame =
   | { t: "lobby" }
   | { t: "read-legacy-setup"; resume?: true }
   | { t: "read-legacy-pause"; start?: string }
+  | { t: "prepare-objectives" }
+  | { t: "may-reports"; afterGrant?: true }
   | { t: "june-trial"; objective?: ObjectiveId; disrupted: CityId[] }
   | { t: "prepare-threat-board" }
   | { t: "wait-opening-threats" }
@@ -530,11 +538,19 @@ export type EffectFrame =
   | { t: "wait-actions" }
   | { t: "mop-up" }
   | { t: "wait-draw-cards" }
+  | { t: "discard-escalations" }
   | { t: "check-hand-limit" }
   | { t: "check-hassled" }
   | { t: "start-threat-step" }
   | { t: "wait-draw-threat" }
   | { t: "finish-turn" }
+  | {
+      t: "scratch-passports";
+      pages: { passport: PassportColor; affiliation: Affiliation; holder: SeatId | null }[];
+      source: string;
+    }
+  | { t: "return-burned-passport"; seat: SeatId; passport: PassportColor; alias: Affiliation }
+  | { t: "incident-wave"; cities: CityId[]; placed: number }
   | { t: "scratch-cover"; seat: SeatId; source: string; more: number }
   | {
       t: "grant-room-reward";
@@ -600,6 +616,7 @@ export type Game = {
   satellitePool?: RegionId[];
   playerDeck: CardId[];
   firstDraw?: CardId;
+  escalationsInPlay?: CardId[];
   playerDeckPiles: PlayerDeckPile[];
   playerDiscard: CardId[];
   threatDeck: ThreatCard[];
@@ -611,7 +628,9 @@ export type Game = {
   discretionaryCheckedThisGame: number;
   /** Seats that have chosen their starting alias during setup.aliases. */
   aliasesChosen: SeatId[];
+  firstPlayerPending?: true;
   objectives: ActiveObjective[];
+  objectiveRetirement?: "legacy";
   activeRestrictions: RestrictionId[];
   infiltrationSites: Partial<Record<InfiltrationSiteId, ActiveInfiltrationSite>>;
   loadingDockVisitsThisGame: number;

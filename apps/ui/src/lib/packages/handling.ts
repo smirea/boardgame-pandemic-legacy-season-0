@@ -1,7 +1,7 @@
 import { pack, type RestrictionId } from "@repo/game";
 import type { PackageTask } from "#lib/game/surfaces.ts";
 
-export type HandlingStep = "inventory" | "lid" | "tray" | "backing" | "bottom" | "pocket" | "delivery" | "press" | "filed" | "destroy" | "destroyed";
+export type HandlingStep = "inventory" | "lid" | "tray" | "backing" | "bottom" | "pocket" | "delivery" | "peel" | "press" | "filed" | "destroy" | "destroyed";
 
 export function restrictionLoss(ids: readonly RestrictionId[]) {
   const cards = ids.map(id => pack.restrictionById[id].opsNumber);
@@ -19,6 +19,7 @@ export function objectiveLoss(cards: string[]) {
 export function handlingSteps(task: PackageTask): HandlingStep[] {
   switch (task.kind) {
     case "inventory": return ["inventory"];
+    case "quarantine": return ["peel", "filed"];
     case "mark": case "expose": return ["press", "filed"];
     case "destroy":
       if (task.item === "blanks" && (!Number.isInteger(task.count) || task.count < 1 || task.count > 4)) {

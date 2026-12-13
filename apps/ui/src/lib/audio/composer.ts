@@ -212,7 +212,7 @@ export class Composer {
       }
 
       for (const i of [0, 2]) {
-        drum("brush-swish", i, 0.042 + level * 0.025, 0.24);
+        drum("brush-swish", i, 0.017 + level * 0.01, 0.24);
         drum("brush-tap", i + 1, 0.052 + push * 0.05, 0.21);
         if (push > 0.2 || level > 0.45) drum("kick-feather", i, 0.055 + push * 0.08, -0.04);
         if (push > 0.54) drum("brush-tap", i + swing, 0.04, -0.24);

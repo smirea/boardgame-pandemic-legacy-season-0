@@ -137,3 +137,60 @@ The six root checks passed, including 154 logic tests. This audit did not change
 On a copy of June before command 127, I reproduced the conflict between Buenos Aires showing Recognized and the action log correctly applying Warsaw. The top draw now covers its unused Incident text with the actual draw result during the flight. The bottom card names the triggering city and stays face-up longer. Full prints remain available on the piles. The cue carries the public city list for simultaneous Incidents so all corresponding tokens land before that one bottom card.
 
 In built Table and isolated Continue, 1440×932 and 1728×1117, I saw Buenos Aires trigger the fourth-agent warning, then Warsaw receive the Incident label. Checked normal and reduced motion. With two Pacific Rim cities at three agents and an existing Incident in each, Warsaw caused a single Washington draw marked for both. Swapping the bottom card to the Johannesburg Infection produced no Incident effect. Moving that Infection to the top put it in Threat discard. The buttons uniquely distinguished Infection and City on both piles. The same-size June Escalation checks showed the move to another two-draw space and Lima’s agent step. Field supplies with one Player card used the singular. No document overflow. These cases do not verify Escalation discard timing or clean-up transfers.
+
+### Lead recheck after `295c496`
+
+[Opening setup](spring-check.md#lead-recheck-after-295c496--opening-threats) now finishes the card movements before funding. On the built Table at both laptop sizes, drawing Atlanta with no agents left moved the card to Threat discard before the result appeared. Ending with only one Player card left went straight to the result without a spurious draw. The October objective stack still required a second Enter after cancellation and continued to the budget once. All were isolated imports.
+
+## Escalations through the last step
+
+Lead recheck after `9b0e3dc`. [Step 4](../game/rules/rulebook.md#4-draw-2-player-cards) puts both cards into Player discard after both resolutions. The built Table at 1728×1117 and 1440×932 previously showed Player discard · Escalation before Increase in the SX case. On the corrected build the same pair left Asia on Player discard. Escalation waited faceup in the draw area. An interrupted SX with Washington at three agents and Peking underneath resumed the choice between Washington and Toronto. Removing Toronto returned to Intensify. Escalation stayed faceup through that choice and reached discard after Pursuit.
+
+In XX, resumed after the first draw. The second reveal left two cards faceup. After Increase, Add Agents, Intensify and Pursuit, Decks showed 11 discarded and two faceup, with the prompt now on 2 of 2. The second Pursuit led to Debrief 172. After the reading, the two Escalations moved into the discard in order. No viewport scroll.
+
+For the reordered Threats case give Agent 1 Forecast and Counter-Intelligence before SX. At each size, reversed the top six with the arrow keys, drew Asia and Escalation separately, drew Washington from the bottom and interrupted Intensify to send Washington to Game End. Asia, Counter-Intelligence, then Escalation topped Player discard in that order. The matching recording shows the 26 shuffled cards above Riyadh, Santiago, Pyongyang, Hanoi, Warsaw and Atlanta in that exact order. The discard was empty and 64 Threats remained.
+
+- Verified the 24 pairings with separate and combined draws on each side of the rules change. Ran the recording CLI separately for each fork. All 96 histories and 304 commands matched. Resumed each of the 304 checkpoints, appended any remaining commands and replayed through the final state. Pre-change pairs already in discard stayed there. When resuming after a first reveal, the new second draw uses the current rule.
+- Six further recordings covered 35 commands across Forecast, the safehouse interruption, empty and single-card Threat decks, immediate loss and October's end area. The exhausted agent supply stopped Add Agents before the discard. The rule test checks both cards remain out through both three-step sequences in the Prologue.
+- In the October report one card was due back and one Infection card was kept for later. Inspection showed two Game End cards and 25 Threat discards until pocket 27 and the goggles decision. Budget showed zero and 26. On this build, inspecting at the intervening Debrief complete prompt still showed the earlier piles. Track this handoff separately.
+
+### Game End before the budget vote
+
+Fixed after `ea289a3`. At both laptop sizes on the built October Table, declined the goggles and confirmed. Atlanta moved to Threat discard. The Khartoum Infection card lifted from Game End, showed “Keep for future games” and returned to the reserve. Only then did Debrief complete open. Pressing Escape before the vote and inspecting Decks now showed 26 Threat discards and zero Game End cards. The [calendar and grade](sound-check.md#evaluation-and-month-handoff) were checked through the budget as well.
+
+## Inspecting Pursuit · December 12
+
+After `390aba1` I used a copy of the July start in Table and in a separate saved campaign. At 1440×932 and 1728×1117, keyboard focus explained clearing a token with a matching team and spreading one step at Escalation. Enter showed the Allied team needed in Los Angeles, both ways the objective could fail and four tokens needed from eleven. Show on map marked the city. No hidden draws entered the calculation.
+
+For six independent May rehearsals I staged the final Pursuit decision, cleared other teams, then checked the forecast against the resolved log. The CLI verified all six commands, end states and recordings.
+
+| Staged board | Preview and result |
+| --- | --- |
+| Paris alone | Five placements including East Berlin and Prague. Failed and read 202. |
+| Paris, Checkpoints to East Berlin and Prague, active team in London | Two placements in Madrid and Rome. Objective stayed active. |
+| Paris and London, Paris–Madrid blocked, active team in New York | Four placements. Madrid received one token via London. East Berlin and Prague caused failure. |
+| Same Paris defenses as the second case plus Allied teams in Rome and Madrid | One placement. An Allied team in neutral Madrid could not block it. |
+| Replace the Madrid team with Neutral | All routes blocked, no placements. |
+| Twelve tokens out including Paris, London and Rome | Ten needed, none in supply. Failed and read 202. |
+
+In the built Table at both sizes I opened the objective, compared the warnings with the order, then resolved the five, two, zero and short-supply cases. I also imported the two failure setups on the Home screen and played them through to the voice controls. The twelve-city sheet fit without document scroll. The next spread can still change when a team moves or a Checkpoint changes. These were isolated copies and staged Escalations.
+
+## Short Symptom reserve
+
+After `5f10f34`, October, four players, seed 42. Gave the other three players Symptoms in rotation until zero, one or two remained. The second agent had Symptomatic and drove from Washington to contaminated Toronto with three cubes and one agent. Rehearsed both laptop sizes with production controls.
+
+| Cards left | Before leaving | On arrival |
+| --- | --- | --- |
+| 0 | No new Symptoms promised. No new restriction. | No gain. Neutralize worked immediately in Table. |
+| 1 | One Symptom, no new restriction. | One gained. Neutralize available. |
+| 2 | Two Symptoms and No Neutralize. | Two gained. Neutralize blocked until treatment. |
+
+The three single-command recordings replayed. The change makes the preview respect the number of physical cards actually left. It leaves the existing exhaustion behavior in place. The late empty supply was staged.
+
+### Returning the Threat pile in August
+
+On `ed76b15` I could see 49 on the menu and 40 on the pile for about half a second at both laptop sizes on the August Intensify before the last round. The Escalation left first. Both counts converged even without drawing again.
+
+Repeated after the transfer change in built Table and on one-screen imports at 1440×932 and 1728×1117. Sampled the pile’s accessible count, menu text, moving card and top of each discard each frame. The nine cards topped by East Berlin left the discard while both counts remained at 40. When they landed, both reached 49 together. Then Escalation 3 landed on the player discard. Drawing the next Threat reduced both to 48 as the São Paulo Infection card lifted. On a second run I clicked Draw before the pile landed. The same three movements finished in order at both sizes. The staged double Escalation’s last Intensify also returned Peking before the required Pursuit step, leaving both Escalations face up.
+
+I could not reproduce a blank history in the first draw of turn 14. Three entries stayed on the table in both builds and sizes. Morgan’s Lima draw remained visible while Osaka turned and Khartoum left the bottom. The new Incident led the log once Khartoum landed. The isolated copies do not measure delays in the original peer session.

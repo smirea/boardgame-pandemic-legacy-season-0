@@ -1,11 +1,14 @@
-import { BRIEFCASE_BONUS, BRIEFCASE_STICKERS, pack, type BoxId, type DoorId, type PlayerView } from "@repo/game";
+import { assetStacks, BRIEFCASE_BONUS, BRIEFCASE_STICKERS, pack, type BoxId, type DoorId, type PlayerView } from "@repo/game";
 import { getCardArtUrl } from "#lib/story/artManifest.generated.ts";
 import { inserts, labelsFor } from "./pocketPrints.ts";
+import { boxPiece, type ParcelPiece } from "./parcelPieces.ts";
 import type { PackageTask } from "#lib/game/surfaces.ts";
 import {
   BOX_METADATA, contentsOf, DOSSIER_FOLIOS, rulePiece, TRAY_BOX_IDS,
   type BoxSlotState, type PackagePiece,
 } from "./packageData.ts";
+
+export const entranceArt = getCardArtUrl("story", "09-01-pearl-false-bottom");
 
 export type Opening = Extract<PackageTask, { kind: "box" | "door" }>;
 export type Destruction = Extract<PackageTask, { kind: "destroy" }>;
@@ -30,13 +33,17 @@ const stickers = {
   "43": "Chronic infection", "46": "Exposed cities",
 };
 
-function pocket(id: DoorId): PackagePiece[] {
+function pocket(id: DoorId): ParcelPiece[] {
   const assets = pack.assets.filter((asset) => asset.unlockedBy === id);
-  if (assets.length) return assets.map((asset) => ({
-    kind: "sticker", label: asset.name, mark: id, to: "assets", art: getCardArtUrl("asset", asset.id),
+  if (assets.length) return assetStacks(assets.map(asset => asset.id)).map(({ id: asset, count }) => ({
+    kind: "sticker", label: count > 1 ? `${count} × ${pack.assetById[asset].name}` : pack.assetById[asset].name,
+    mark: id, to: "assets", asset, art: getCardArtUrl("asset", asset),
   }));
   const liabilities = pack.liabilities.filter((item) => item.unlockedBy === id);
-  if (liabilities.length) return liabilities.map(({ name }) => ({ kind: "sticker", label: name, mark: id, to: "liabilities" }));
+  if (liabilities.length) return liabilities.map(({ name }) => ({
+    kind: "sticker", label: name, mark: id, to: "liabilities",
+    sample: { kind: "label", text: name },
+  }));
   if (id === "44") {
     const sheet = inserts(id);
     if (sheet.length !== 12) throw new Error("Expected six Control Centers and six Bugs in Pocket 44");
@@ -63,25 +70,25 @@ function pocket(id: DoorId): PackagePiece[] {
     case "41":
       return [{ kind: "sticker", label: "Records Room overlay", mark: id, to: "records" }];
     case "47":
-      return [{ kind: "plan", label: "PEARL entrance", mark: id, to: "entrance", art: getCardArtUrl("story", "09-01-pearl-false-bottom") }];
+      return [{ kind: "plan", label: "PEARL entrance", mark: id, to: "entrance", art: entranceArt }];
     default:
       throw new Error(`Missing dossier contents for ${id}`);
   }
 }
 
-export function contents(task: Opening) {
+export function contents(task: Opening): ParcelPiece[] {
   const labels = labelsFor(task).map(({ title, copies }): PackagePiece => ({
     kind: "sticker", label: `${copies.length} × ${title}`, mark: task.id, to: "reference",
   }));
   if (task.kind === "door") return labels.length ? labels : pocket(task.id);
-  return contentsOf(task.id).concat(labels);
+  return contentsOf(task.id).map(piece => boxPiece(task.id, piece)).concat(labels);
 }
 
 export const boxes: BoxId[] = [...TRAY_BOX_IDS, "0003"];
 export const doors: DoorId[] = [...DOSSIER_FOLIOS.flatMap((folio) => folio.doors.filter((id) => id !== null)), "47"];
 
 for (const id of Object.keys(BOX_METADATA) as BoxId[]) {
-  if (!boxes.includes(id) || !pack.boxArchive[id]?.length) throw new Error(`Missing compartment ${id}`);
+  if (!boxes.includes(id) || !pack.boxArchive[id]?.length || !contents({ kind: "box", id }).length) throw new Error(`Missing compartment ${id}`);
 }
 for (const id of Object.keys(pack.doorArchive) as DoorId[]) {
   if (!doors.includes(id) || !contents({ kind: "door", id }).length) throw new Error(`Missing pocket ${id}`);

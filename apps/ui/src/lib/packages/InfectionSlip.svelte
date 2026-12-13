@@ -4,11 +4,11 @@
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
 
   let { task, written = false }: {
-    task: Extract<PackageTask, { kind: "expose" } | { item: "blanks" }>;
+    task: Extract<PackageTask, { kind: "expose" } | { item: "blanks" | "infection" }>;
     written?: boolean;
   } = $props();
 
-  const name = $derived(written && task.kind === "expose" ? pack.cityById[task.city].name : "");
+  const name = $derived(written && "city" in task ? pack.cityById[task.city].name : "");
   const intensity = $derived(task.intensity);
 </script>
 

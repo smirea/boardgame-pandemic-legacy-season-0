@@ -1,19 +1,52 @@
 import { pack, type CityId } from "@repo/game";
-import { CITY_POS, cityLabel, cityStickers, EDGE_SIGNS, MAP_FRAME, type SheetPoint } from "#lib/board/mapData.ts";
-import { CAMPAIGN_MONTHS, MONTH_TRACK, monthTileCenter, standOffset, THREAT_RATES, THREAT_TRACK } from "./layout.ts";
+import { CITY_POS, CITY_RIM, REGION_LABELS, ROUTE_LINES, SIGN_FACE, cityLabel, cityStickers, EDGE_SIGNS, MAP_FRAME, type SheetPoint } from "#lib/board/mapData.ts";
+import { CAMERA, deskToSheet, foldHeight, CAMPAIGN_MONTHS, MONTH_TRACK, monthTileCenter, standOffset, THREAT_RATES, THREAT_TRACK } from "./layout.ts";
 import type { BoardCityPieces } from "./parts/BoardPieces.svelte";
 
-type Footprint = SheetPoint & { halfW: number; halfH: number; city?: CityId };
+type Footprint = SheetPoint & { halfW: number; halfH: number; city?: CityId; van?: boolean; weight?: number; printed?: boolean };
+type Kind = "agent" | "pursuit" | "van" | "eyes" | "safehouse";
 type Offset = readonly [x: number, y: number];
 
+const camera = deskToSheet(CAMERA.home.x, CAMERA.home.z);
+const houseHeight = 0.024 * 1.07;
+// RoofSlate peaks at 1.015 in the source model. Only the brass finial reaches 1.2.
+const ridgeHeight = houseHeight * (1.015 / 1.2);
+const vanShift = -5;
+
 const print: Footprint[] = pack.cities.flatMap(({ id, name }) => [
-  { ...CITY_POS[id], city: id, halfW: 19, halfH: 19 },
-  { ...cityLabel(id), halfW: name.length * 5 + 4, halfH: 12 },
+  { ...CITY_POS[id], city: id, halfW: CITY_RIM, halfH: CITY_RIM },
+  // WARSAW is the widest over the ten-unit advance, at 80.2 units including the target strip.
+  { ...cityLabel(id), halfW: name.length * 5 + 11, halfH: 12, printed: true },
 ]);
 
-for (const { text, at, align } of EDGE_SIGNS) {
-  const halfW = text.length * 3;
-  print.push({ x: at.x + (align === "left" ? halfW : align === "right" ? -halfW : 0), y: at.y, halfW, halfH: 9 });
+// Project the token rectangle onto the normal of each printed run as well as the sheet axes.
+function crossing(start: SheetPoint, end: SheetPoint, padding: number) {
+  const dx = end.x - start.x, dy = end.y - start.y;
+  const length = Math.hypot(dx, dy);
+  return (x: number, y: number, halfW: number, halfH: number) =>
+    Math.abs(x - (start.x + end.x) / 2) < halfW + Math.abs(dx) / 2 + padding &&
+    Math.abs(y - (start.y + end.y) / 2) < halfH + Math.abs(dy) / 2 + padding &&
+    Math.abs((x - start.x) * dy - (y - start.y) * dx) < halfW * Math.abs(dy) + halfH * Math.abs(dx) + length * padding;
+}
+
+const crossings = EDGE_SIGNS.map(({ width, at, align, angle }) => {
+  const radians = angle * Math.PI / 180;
+  const start = align === "left" ? 0 : align === "right" ? -width : -width / 2;
+  const along = (offset: number) => ({ x: at.x + offset * Math.cos(radians), y: at.y + offset * Math.sin(radians) });
+  return crossing(along(start), along(start + width), (SIGN_FACE.size + SIGN_FACE.stroke) / 2 + 3);
+});
+for (const { id } of pack.cities) {
+  const label = cityLabel(id);
+  if (label.y < CITY_POS[id].y) crossings.push(crossing(CITY_POS[id], label, 2));
+}
+for (const { a, edge, points } of ROUTE_LINES) {
+  if (!edge) continue;
+  crossings.push(crossing(CITY_POS[a], points[0]!, 4));
+  for (let i = 1; i < points.length; i++) crossings.push(crossing(points[i - 1]!, points[i]!, 4));
+}
+for (const { id, box } of REGION_LABELS) {
+  if (id !== "pacific-rim") continue;
+  print.push({ x: box.x + box.width / 2, y: box.y + box.height / 2, halfW: box.width / 2, halfH: box.height / 2, printed: true });
 }
 const months = (CAMPAIGN_MONTHS.length - 1) / 2;
 const threatSpan = (THREAT_RATES.length - 1) * THREAT_TRACK.pitch;
@@ -25,13 +58,27 @@ print.push(
 const offsets: Offset[] = [
   [38, 0], [46, 0], [51, -6], [48, 4], [54, 1], [59, 1], [75, -4],
   [30, -26], [49, -25], [41, -35], [53, -34], [33, -49], [57, -48],
-  [55, 22], [52, 51], [32, 61], [43, -70],
+  [49, -32], [76, 26], [55, 22], [52, 51], [32, 61], [32, 64], [43, -70],
 ];
-const slots: Offset[] = [[0, -34], [-12, -30], [12, -30], [0, 58], [0, -68], [0, 70]];
+const slots: Offset[] = [[0, -34], [-12, -30], [12, -30], [0, 58], [0, -56], [0, -68], [0, 70]];
 for (const [x, y] of offsets) slots.push([-x, y], [x, y]);
+for (const x of [-56, -48, -44, -40, -24, 0, 24, 40, 44, 48, 56]) {
+  for (const y of [-64, -54, -42, -32, -16, -8, 0, 8, 16, 32, 42, 54, 64]) slots.push([x, y]);
+}
+
+const parking = [...slots];
+for (let x = -64; x <= 64; x += 4) {
+  for (let y = -64; y <= 64; y += 2) {
+    if (Math.abs(x) >= 44 || Math.abs(y) >= 34) parking.push([x, y]);
+  }
+}
+
+// The gaps beside the print in Rome, Istanbul and Paris fall between parking grid points.
+const houseSlots: Offset[] = [...parking, [-42, -19], [36, -12], [36, 6], [32, 6]];
 
 export function tokenLayout(pieces: readonly BoardCityPieces[]) {
   const taken: Footprint[] = [...print];
+  const reservedHouses = new Map<CityId, SheetPoint & { size: number }>();
   for (const item of pieces) {
     const { city, pawns, safehouse } = item;
     for (const mark of Object.values(cityStickers(city, item))) {
@@ -39,7 +86,7 @@ export function tokenLayout(pieces: readonly BoardCityPieces[]) {
     }
     const { x, y } = CITY_POS[city];
     if (pawns) {
-      taken.push({ x, y: y + standOffset(city) - 24, halfW: 26 + (pawns - 1) * 15, halfH: 28 });
+      taken.push({ x, y: y + standOffset(city) - 24, halfW: 26 + (pawns - 1) * 15, halfH: 28, weight: 2 });
     }
     if (safehouse === "permanent" || pack.cityById[city].printedSafehouse) {
       taken.push({ x: x + 33, y, halfW: 11, halfH: 14 });
@@ -47,36 +94,135 @@ export function tokenLayout(pieces: readonly BoardCityPieces[]) {
   }
 
   // Work in sheet coordinates so a camera move never changes a token's destination.
-  return (city: CityId, preferred: Offset, halfW: number, halfH: number, shiftX = 0, shiftY = 0) => {
+  function reserve(city: CityId, preferred: Offset, halfW: number, halfH: number, shiftX: number, shiftY: number, kind?: Kind | "pair", size = 1, clearVans = true) {
     const at = CITY_POS[city];
+    const label = cityLabel(city);
+    // Checking both ends keeps the whole row on its own side of every city bisector.
+    const van = kind === "van" || kind === "pair";
+    const centers: Offset[] = kind === "pair" ? [[0, -halfH / 2 - shiftY], [0, halfH / 2 - shiftY]]
+      : kind === "eyes" && halfW > 10 ? [[10 - halfW, 0], [halfW - 10, 0]]
+      : kind === "safehouse" ? [[0, 0], [-shiftX, -shiftY]]
+      : [[0, van ? -shiftY : 0]];
+    const proximityWeight = van ? 120 : kind ? 32 : 16;
     let best = Infinity;
     let choice: Footprint | undefined;
-    for (const [dx, dy] of [preferred, ...slots]) {
+    const candidates = kind === "safehouse" ? houseSlots : van || kind === "eyes" ? parking : slots;
+    const margin = van ? 4 : kind === "safehouse" ? 2 : 0;
+    candidate: for (const [dx, dy] of [preferred, ...candidates]) {
       const x = at.x + dx, y = at.y + dy;
       if (x - halfW < MAP_FRAME.x || x + halfW > MAP_FRAME.x + MAP_FRAME.width ||
           y - halfH < MAP_FRAME.y || y + halfH > MAP_FRAME.y + MAP_FRAME.height) continue;
       const distanceToCity = Math.hypot(dx, dy);
       // Prefer a compact group. Penalize overlap and crossing the midpoint to a different city.
       let score = Math.hypot(dx - preferred[0], dy - preferred[1]) + distanceToCity;
+      // If forced beyond the name, leave room beside the threat for a surveillance row.
+      if ((kind === "agent" || kind === "pursuit") && Math.abs(x - label.x) < halfW + pack.cityById[city].name.length * 5 &&
+          (y - label.y) * (label.y - at.y) > 0) {
+        score += distanceToCity * 1.5 + Math.max(0, 32 - Math.abs(dx)) * 4;
+      }
       if (score >= best) continue;
+      for (const overlaps of crossings) if (overlaps(x, y, halfW, halfH)) continue candidate;
+      if (kind === "safehouse") {
+        const base = { x: x - shiftX, y: y - shiftY };
+        const ridge = ridgeHeight * size;
+        const scale = ridge / (CAMERA.home.y - foldHeight(base) - ridge);
+        centers[0] = [(base.x - camera.x) * scale - shiftX, (base.y - camera.y) * scale - shiftY];
+      }
+      if (van) {
+        for (const house of reservedHouses.values()) {
+          if (Math.abs(x - house.x) < halfW + 20 * house.size &&
+              Math.abs(y - vanShift - house.y) < halfH + 18 * house.size) continue candidate;
+        }
+      }
+      const distances = centers.map(([u, v]) => Math.hypot(dx + u, dy + v));
       for (const other of taken) {
+        if (kind === "safehouse" && clearVans && other.van &&
+          Math.abs(other.x - x + shiftX) < other.halfW + 20 * size &&
+          Math.abs(other.y - vanShift - y + shiftY) < other.halfH + 18 * size) continue candidate;
         const w = halfW + other.halfW - Math.abs(other.x - x);
         const h = halfH + other.halfH - Math.abs(other.y - y);
-        if (w > 0 && h > 0) score += w * h;
+        if (w > 0 && h > 0) {
+          if (other.printed) continue candidate;
+          if (other.city) {
+            // A token can use the corners of the rim's bounding box.
+            const nearestX = Math.max(0, Math.abs(other.x - x) - halfW);
+            const nearestY = Math.max(0, Math.abs(other.y - y) - halfH);
+            if (Math.hypot(nearestX, nearestY) < CITY_RIM - 1e-6) continue candidate;
+          } else score += w * h * (other.weight ?? 1);
+        }
         if (other.city && other.city !== city) {
-          const distSq = (other.x - x) ** 2 + (other.y - y) ** 2;
-          if (distSq < distanceToCity ** 2) score += 16 * (distanceToCity - Math.sqrt(distSq));
+          for (let i = 0; i < centers.length; i++) {
+            const [u, v] = centers[i]!;
+            const distSq = (other.x - x - u) ** 2 + (other.y - y - v) ** 2;
+            const distance = distances[i]!;
+            if (distSq < (distance + margin) ** 2) continue candidate;
+            const clearance = distance + 16;
+            if (distSq < clearance ** 2) score += proximityWeight * (clearance - Math.sqrt(distSq));
+          }
         }
         if (score >= best) break;
       }
       if (score < best) {
-        choice = { x, y, halfW, halfH };
+        choice = { x, y, halfW, halfH, van, weight: van ? 10 : 3 };
         best = score;
         if (score === distanceToCity) break;
       }
     }
-    if (!choice) throw new Error("No space on the map for a token at " + city);
+    if (!choice) return;
     taken.push(choice);
     return { x: choice.x - shiftX, y: choice.y - shiftY };
-  };
+  }
+
+  function slot(city: CityId, preferred: Offset, halfW: number, halfH: number, shiftX = 0, shiftY = 0, kind?: Kind) {
+    const choice = reserve(city, preferred, halfW, halfH, shiftX, shiftY, kind);
+    if (!choice) throw new Error("No space on the map for a token at " + city);
+    return choice;
+  }
+
+  function parkVans(city: CityId, count: number) {
+    const halfHeight = 15;
+    const pair = count > 1 && reserve(city, [-49, -15], 25, halfHeight * 2, 0, vanShift, "pair");
+    const park = () => slot(city, [48, -8], 25, halfHeight, 0, vanShift, "van");
+    const hasHouse = pieces.some(item => item.city === city && item.safehouse);
+    return Array.from({ length: count }, (_, i) => {
+      if (pair && i < 2) return { x: pair.x, y: pair.y + (i === 0 ? -halfHeight : halfHeight) };
+      const van = park();
+      if (!hasHouse || i < 4 || reservedHouses.has(city)) return van;
+
+      // A fifth or later van can take the last house slot. Only repark the van that closes it.
+      if (fitHouse(city, 0.5)) {
+        taken.pop();
+        return van;
+      }
+      taken.pop();
+      const house = fitHouse(city, 0.5);
+      if (house) reservedHouses.set(city, house);
+      return park();
+    });
+  }
+
+  function fitHouse(city: CityId, size: number, clearVans = true) {
+    const height = houseHeight * size;
+    const scale = height / (CAMERA.home.y - height);
+    const dx = (CITY_POS[city].x - camera.x) * scale / 2;
+    const dy = (CITY_POS[city].y - camera.y) * scale / 2;
+    const halfW = 20 * size + Math.abs(dx);
+    const spot = reserve(city, [-CITY_RIM - halfW, 0], halfW, 18 * size + Math.abs(dy), dx, dy, "safehouse", size, clearVans);
+    if (spot) return { ...spot, size };
+  }
+
+  function safehouse(city: CityId) {
+    const reserved = reservedHouses.get(city);
+    if (reserved) return reserved;
+    for (const size of [1, 0.9, 0.8, 0.7, 0.6, 0.5]) {
+      const spot = fitHouse(city, size);
+      if (spot) return spot;
+    }
+    // With all nine vans in one city even the smallest house may need the least-overlap slot.
+    const crowded = fitHouse(city, 0.5, false);
+    if (!crowded) throw new Error("No space on the map for a safehouse at " + city);
+    return crowded;
+  }
+
+  return { slot, parkVans, safehouse };
 }

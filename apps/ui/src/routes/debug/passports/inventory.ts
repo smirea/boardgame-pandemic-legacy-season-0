@@ -189,7 +189,7 @@ export function example(source: PlayerView, scene: Scene, color: PassportColor, 
   }
   if (scene === "Used this turn") {
     view.game!.active = player.seat;
-    player.usedThisTurn = ["tracking-device", "politician", "auth-424"];
+    player.usedThisTurn = ["politician", "auth-424"];
     selected.assets = [
       { id: "tracking-device", city: null, boxesChecked: 0, dead: false },
       { id: "politician", city: "johannesburg", boxesChecked: 0, dead: false },

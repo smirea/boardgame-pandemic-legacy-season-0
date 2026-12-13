@@ -119,7 +119,6 @@ export function briefingCopy(entry: ReadingEntry, line: number): BriefingCopy | 
   }
   const card = pack.legacyArchive[ref]!;
   if (ref === "legacy/00-05") return { title: "Coop’s notes", quote: spoken.text, detail: card.backFlavor };
-  if (ref === "legacy/12-02") return { quote: [card.frontFlavor, card.backFlavor].join("\n\n") };
-  if (ref === "legacy/sealed-12-02") return { quote: line ? card.backFlavor : card.frontFlavor };
+  if (ref === "legacy/12-02" || ref === "legacy/sealed-12-02") return { quote: line ? card.backFlavor : card.frontFlavor };
   return { quote: spoken.text, detail, conversation: !detail && !!spoken.pose };
 }

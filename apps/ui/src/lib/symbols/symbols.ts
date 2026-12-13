@@ -59,7 +59,7 @@ export const SYMBOLS: readonly SymbolSpec<SymbolId>[] = [
   { id: "medusa", tracedIcon: "medusa", label: "MEDUSA Cube", group: "hazard", tokenHint: "--signal-medusa", meaning: "4th cube in a city triggers an Outbreak." },
   { id: "incident", tracedIcon: "incident", label: "Incident", group: "hazard", tokenHint: "--signal-espionage", meaning: "Placed when enemy agents overflow a city." },
   { id: "outbreak", tracedIcon: "outbreak", label: "Outbreak", group: "hazard", tokenHint: "--signal-medusa", meaning: "Spreads MEDUSA cubes to connected cities." },
-  { id: "pursuit", tracedIcon: "pursuit", label: "Pursuit", group: "hazard", tokenHint: "--signal-classified", meaning: "On Escalation, spreads to adjacent cities unless blocked by a checkpoint or an active team." },
+  { id: "pursuit", tracedIcon: "pursuit", label: "Pursuit", group: "hazard", tokenHint: "--signal-classified", meaning: "Move a team into the city or assemble one there. A team matching the city’s affiliation clears the token immediately. On Escalation, Pursuit spreads one step. Checkpoints block routes and active teams protect their cities." },
   { id: "satellite", tracedIcon: "satellite", label: "Satellite", group: "hazard", tokenHint: "--signal-blueprint", meaning: "Adds 1 surveillance in each city of its region, up to 3 per city." },
   { id: "action", tracedIcon: "action", label: "Action", group: "board", tokenHint: "--signal-attention", meaning: "One action during the Do Actions step of your turn." },
   { id: "debrief", tracedIcon: "debrief", label: "Debrief Ref", group: "campaign", tokenHint: "--signal-classified", meaning: "A numbered entry in the Debrief Book, such as D123." },
@@ -136,10 +136,18 @@ function autoAnnotateText(text: string, symbols: boolean): RulesSegment[] {
   for (const match of text.matchAll(symbols ? COMBINED_AUTO_RE : /\b(?:Debrief\s+\d{3}|D\d{3})\b/gi)) {
     const start = match.index ?? 0;
     const raw = match[0];
-    // Never prefix CIA proper nouns ("Agent Sabik", "Agent Cooper") with the hostile Soviet agent silhouette.
-    if (/^agent$/i.test(raw) && /^\s+(?:Sabik|Cooper|(?:C\.|Charles)\s+Sabik)/i.test(text.slice(start + raw.length))) {
-      continue;
+    if (/^agents?$/i.test(raw)) {
+      const before = text.slice(0, start);
+      const after = text.slice(start + raw.length);
+      if (/^agent$/i.test(raw) && /^\s+(?:passport\b|Sabik|Cooper|(?:C\.|Charles)\s+Sabik)/i.test(after)) continue;
+      // A briefing can address the operatives and mention Soviet agents in the same passage.
+      if (/\b(?:field|full|junior|dedicated|loyal|my|(?:every|for) new)\s+$/i.test(before)) continue;
+      if (/\b(?:hello|welcome|greetings|probationary period,|(?:development|further|improvement) as)\s+$/i.test(before)) continue;
+      if (/\bnot every\s+$/i.test(before) && /^\s+is as trustworthy\b/i.test(after)) continue;
+      if (/^(?:: it['’]s time to head out| assigned to the MEDUSA operation| within this organization)\b/i.test(after)) continue;
     }
+    if (/^cover$/i.test(raw) && (/\b(?:front|back|passport|book)\s+$/i.test(text.slice(0, start)) ||
+      /^\s+of (?:their|your|the|a) passport\b/i.test(text.slice(start + raw.length)))) continue;
     if (start > cursor) out.push({ kind: "text", text: text.slice(cursor, start) });
     const debriefMatch = /^(?:D(\d{3})|[Dd]ebrief\s+(\d{3}))$/.exec(raw);
     if (debriefMatch) {

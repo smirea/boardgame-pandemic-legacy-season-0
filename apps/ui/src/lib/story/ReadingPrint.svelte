@@ -1,16 +1,20 @@
 <script lang="ts" module>
   import { pack, type ReadingEntry } from "@repo/game";
-  import { getCard } from "#lib/cards/catalog.ts";
+  import { getCard, inspectionCopy } from "#lib/cards/catalog.ts";
   import { normalizeReadingRef } from "./dispositions.ts";
 
   function isObjective(reading: ReadingEntry) {
     return reading.kind === "legacy" && /\n\n\[BACK\]\n\w+ OBJECTIVE \d+\b/.test(reading.text);
   }
 
+  function splitBriefing(ref: string) {
+    return ref === "legacy/12-02" || ref === "legacy/sealed-12-02";
+  }
+
   function printedCard(reading: ReadingEntry) {
     const ref = normalizeReadingRef(reading.ref);
     if (reading.kind !== "legacy" && reading.kind !== "operations") return null;
-    if (reading.kind === "legacy" && ref !== "legacy/sealed-12-02" && !reading.text.startsWith("[FRONT]")) return null;
+    if (reading.kind === "legacy" && !splitBriefing(ref) && !reading.text.startsWith("[FRONT]")) return null;
     const id = reading.kind === "operations" ? pack.operationsArchive[Number(ref.split("/")[1])]?.id : ref;
     const card = id && getCard(id);
     if (!card) throw new Error(`Missing printed card for ${ref}`);
@@ -20,8 +24,10 @@
 
 <script lang="ts">
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { getContext, untrack } from "svelte";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
-  import { untrack } from "svelte";
+  import { intelligencePrint } from "#lib/cards/intelligence.ts";
+  import { actor } from "#lib/motion/layout.svelte.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import PackageInsert from "./PackageInsert.svelte";
@@ -49,6 +55,7 @@
     current?: ReturnType<typeof storyLine>;
     captionInPrint?: boolean;
   } = $props();
+  const prepare = getContext<((local?: boolean) => void) | undefined>("prepareReading");
   const caption = $derived(current?.line.text);
   const speaker = getReading();
   const guide = getGuide();
@@ -59,11 +66,13 @@
   const print = $derived(!copy || replacementObjectives.has(ref) ? printedCard(reading) : null);
   const inserts = $derived(packagePrint(reading, current === undefined));
   const legacy = $derived(pack.legacyArchive[ref]);
-  const sides = $derived(reading.text.split("\n\n[BACK]\n"));
-  const singleSide = $derived(ref === "legacy/sealed-12-02" || (sides.length === 1 && !!legacy?.back));
+  const sides = $derived(reading.kind === "operations" && print
+    ? [intelligencePrint(ref, reading.text), inspectionCopy(print, true)]
+    : reading.text.split("\n\n[BACK]\n"));
+  const singleSide = $derived(sides.length === 1 && (splitBriefing(ref) || !!legacy?.back));
   const objective = $derived(isObjective(reading));
   const startsBack = $derived.by(() => {
-    if (singleSide) return ref === "legacy/sealed-12-02" && line === 1;
+    if (singleSide) return splitBriefing(ref) && line === 1;
     if (!legacy?.back) return false;
     return objective || legacy.marker !== "continue" || (!legacy.frontFlavor && !!legacy.backFlavor) ||
       ref === "legacy/00-01" || (ref === "legacy/00-05" && !!caption);
@@ -74,16 +83,20 @@
   const topics = $derived(guide?.enabled && print ?
     cardTopics(print, reverse).filter(t => guide.allows(t) && !speaker?.topics.includes(t)) : []);
   const coaching = $derived(introduce && topics.length > 0);
-  const canTurn = $derived(print && !singleSide && !!sides[1]);
+  const canTurn = $derived(print && !copy && !singleSide && !!sides[1]);
   const turnLabel = $derived(objective
     ? (reverse ? "Show setup" : "Show objective")
     : (reverse ? "Show front" : "Show back"));
   const face = $derived(reverse && !singleSide ? sides[1] ?? "" : sides[0]!);
-  const text = $derived(copy ? copy.quote ?? "" : face.replace(/^\[(FRONT|BACK)\]\n/, "").replaceAll("\n\n---\n\n", "\n\n")
-    .replace(/OPEN\s+(000\d)\s+and read its contents\./g, "Open box $1 and read its contents.")
-    .replace(/THEN, DESTROY\n0005\nwithout opening it\./, "Then destroy box 0005 without opening it.")
+  // The printed back of 10-04 numbers the British exporter as Objective 2. The briefing issues it as Objective 3.
+  const corrected = $derived(ref === "legacy/10-04" && reverse ? face.replace("OCTOBER OBJECTIVE 2", "OCTOBER OBJECTIVE 3") : face);
+  const text = $derived(copy ? copy.quote ?? "" : corrected.replace(/^\[(FRONT|BACK)\]\n/, "").replaceAll("\n\n---\n\n", "\n\n")
+    .replace('sigh."Look...', 'sigh. "Look...')
+    .replace(/OPEN\s+(000\d)\s+and read its contents\./g, "Open box $1 and read its contents.")
+    .replace(/THEN, DESTROY\n0005\nwithout opening it\./, "Then destroy box 0005 without opening it.")
     .replace(/Open the following door(s?):\n/g, "Open door$1 ").trim());
-  const heading = $derived(copy ? copy.title : legacy && text.match(/^([A-Z][A-Z ’'0-9-]+)\n/)?.[1]);
+  const divider = $derived(!!legacy && ref.includes("end-of-"));
+  const heading = $derived(copy ? copy.title : divider ? text.split("\n", 1)[0] : legacy && text.match(/^([A-Z][A-Z ’'0-9-]+)\n/)?.[1]);
   const body = $derived(heading && !copy ? text.slice(heading.length).trimStart() : text);
   const passages = $derived(copy ? [] : passagesFor(body, ref, reverse));
   const related = $derived.by(() => {
@@ -92,6 +105,19 @@
       passages.flatMap(part => part.annotations ?? (part.quoted ? [] : ruleTerms(part.text)));
     return terms.map(term => term.topic);
   });
+  const entrance = $derived(!!inserts && ref === "door/47");
+  const area = $derived.by(() => {
+    if (reading.kind !== "room") return;
+    const rooms = reading.text.split("\n\n").map(part => {
+      const [title, ...lines] = part.split("\n");
+      return { title: title!, instruction: lines.join("\n") };
+    });
+    return { number: Number(ref.replace(/^pearl\/door-/, "")), rooms };
+  });
+  const leaf = $derived(!!inserts || splitBriefing(ref) || !!print);
+  const side = $derived(splitBriefing(ref) ? line : print ? Number(reverse) : 0);
+  // A spoken line gets its own sheet. A result added under the last line stays on the sheet it completes.
+  const spoken = $derived(copy && !print && !splitBriefing(ref) && copy.quote !== briefingCopy(reading, 0)?.quote ? line : 0);
   let columns = $state(1);
   const pages = $derived(inserts?.length ?? columns);
   const reader = untrack(() => introduce) ?
@@ -135,6 +161,7 @@
       page = Math.min(columns - 1, Math.max(0, Math.floor(delta / element.clientWidth)));
     }
     element.addEventListener("focusin", followFocus);
+    measurePages();
     document.fonts.addEventListener("loadingdone", measurePages);
     return () => {
       observer.disconnect();
@@ -145,6 +172,7 @@
 
   function turn() {
     reader?.dismiss();
+    prepare?.(true);
     flipped = !flipped;
     page = 0;
     columns = 1;
@@ -152,29 +180,47 @@
   }
 
   let previous = $state<HTMLButtonElement>();
-  function move(delta: -1 | 1) {
+  export function hasLocalPage() {
+    return sheet === undefined && page + 1 < pages;
+  }
+
+  export function move(delta: -1 | 1) {
     const next = page + delta;
     if (next < 0 || next >= pages || (sheet !== undefined && next > sheet)) return;
+    prepare?.(true);
     page = next;
     if (delta > 0 && page === sheet) previous?.focus({ preventScroll: true });
     soundscape.playFoley("paper-slide");
   }
 </script>
 
-{#key moment}
 <div class="evidence" class:coaching class:archived={current === undefined && !introduce} class:plain={!canTurn && !topics.length && pages === 1}
   {@attach feedback("ReadingPrint", () => ({ ref, line }))}>
-  <div class="object">
-    {#if inserts}
+  {#key inserts ? page : `${moment}/${reverse}`}
+  <div class="object"
+    data-withdrawal={entrance ? "" : undefined}
+    data-motion={prepare ? entrance ? actor("slot", "entrance-sheet") :
+      actor(leaf ? "leaf" : "paper", `${reading.id}/${ref}/${inserts ? page : side}/${spoken}`) : undefined}>
+    {#if area}
       <PaperSheet {palette} elevated crease>
-        {#key page}
-          <PackageInsert sheet={inserts[page]!} source={reading.title} {mentions} />
-        {/key}
+        <article class="area">
+          <h2>PEARL<small>Area {area.number}</small></h2>
+          {#each area.rooms as room (room.title)}
+            <section>
+              <h3>{room.title}</h3>
+              <p><RulesCopy text={room.instruction} help /></p>
+            </section>
+          {/each}
+        </article>
+      </PaperSheet>
+    {:else if inserts}
+      <PaperSheet {palette} elevated crease>
+        <PackageInsert sheet={inserts[page]!} source={reading.title} {mentions} entrance={entrance && !!prepare} />
       </PaperSheet>
     {:else}
       <PaperSheet {palette} elevated crease stock={reading.kind === "debrief" ? "security" : "manila"}>
         <article class:briefing={!!legacy && !!caption} class:edited={!!copy}>
-          <h2>{heading ?? reading.title}{#if heading}<small>{reading.title}</small>{/if}</h2>
+          <h2>{heading ?? reading.title}{#if heading && !divider}<small>{reading.title}</small>{/if}</h2>
           <div class="mask">
             {#key text}
               <div class="copy" {@attach measure} style:transform={`translateX(${-100 * page}%)`}>
@@ -193,6 +239,7 @@
       </PaperSheet>
     {/if}
   </div>
+  {/key}
   {#if coaching}
     <div class="annotations"><NotePanel {palette} /><RuleLinks {topics} /></div>
   {/if}
@@ -210,7 +257,6 @@
     {/if}
   </nav>
 </div>
-{/key}
 
 <style>
   .evidence { height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) 3.5rem; gap: var(--space-3); }
@@ -220,13 +266,18 @@
   .archived { padding-top: var(--space-12); }
   .plain { grid-template-rows: minmax(0, 1fr); gap: 0; }
   .plain nav { display: none; }
-  .object { display: grid; place-items: center; container-type: size; }
+  .object { position: relative; display: grid; place-items: center; container-type: size; }
   .annotations { display: grid; align-content: center; gap: var(--space-3); }
   .annotations :global(.terms) { padding: var(--space-3); background: var(--surface-desk); }
   article { display: grid; grid-template-rows: auto minmax(0, 1fr); padding: var(--space-6); width: min(96cqw, 43rem); min-height: min(95cqh, 24rem); max-height: min(95cqh, 39rem); }
   h2 { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); font-family: var(--font-display); text-transform: uppercase; font-size: var(--font-size-overlay-title);
     border-bottom: double var(--ink-stamp-soviet); padding-bottom: var(--space-2); margin-bottom: var(--space-4); }
   small { font-size: var(--font-size-label); font-family: var(--font-typewriter); white-space: nowrap; }
+  .area { grid-template-rows: none; align-content: start; min-height: 0; font-size: var(--font-size-card-title); line-height: 1.4; }
+  .area small { color: var(--ink-stamp-soviet); font-weight: 700; }
+  .area h3 { font-family: var(--font-display); font-size: var(--font-size-sheet-title); font-weight: 700; text-transform: uppercase; line-height: 1.1; }
+  .area p { margin-top: var(--space-1); white-space: pre-line; }
+  .area section + section { margin-top: var(--space-5); }
   .mask { overflow: clip; }
   .briefing .copy { font-size: var(--font-size-sheet-title); }
   .edited { min-height: 0; max-height: min(95cqh, 43rem); }

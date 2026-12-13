@@ -1,34 +1,28 @@
 import { resolve, sep } from "node:path";
 import type { StatusResponse } from "@repo/shared";
+import { createBunSignal, type BunSignalData } from "@stefan.inc/game-networking/bun";
 import { config } from "./config";
 import { originals, rulebook } from "./originals";
-import { type SignalSocketData, signalWebSocket, upgradeSignalRequest } from "./signal";
 
 const uiBuildPath = new URL("../../ui/build/", import.meta.url);
 const mediaRootPath = resolve(new URL("../../../docs/game/media/", import.meta.url).pathname);
 
-const server = Bun.serve<SignalSocketData>({
+const signal = createBunSignal({ open: true });
+const server = Bun.serve<BunSignalData>({
   development: config.environment === "development",
   idleTimeout: 120,
   port: config.port,
-  websocket: signalWebSocket,
+  websocket: signal.websocket,
   routes: {
     "/api/debug/originals": originals,
     "/api/debug/rulebook.pdf": () => new Response(Bun.file(rulebook)),
+    "/signal": signal.fetch,
+    "/signal/": signal.fetch,
     "/api/status": () =>
       Response.json({ ok: true, now: new Date().toISOString() } satisfies StatusResponse),
   },
-  async fetch(request, srv) {
+  fetch(request) {
     const url = new URL(request.url);
-
-    if (
-      config.environment === "development" &&
-      (url.pathname === "/signal" || url.pathname === "/signal/")
-    ) {
-      const failed = upgradeSignalRequest(request, srv);
-      if (failed) return failed;
-      return undefined as unknown as Response;
-    }
 
     if (url.pathname.startsWith("/api/scans/")) {
       return scanFile(url.pathname.slice("/api/scans/".length));

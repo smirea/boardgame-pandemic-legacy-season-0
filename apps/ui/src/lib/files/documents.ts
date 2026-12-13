@@ -1,9 +1,11 @@
 import { isRestrictionActive, pack, type RestrictionId, type Decision, type PlayerView } from "@repo/game";
-import { getCard, infection, playerCard, threatCard, type Card } from "#lib/cards/catalog.ts";
+import { getCard, infection, playerCard, type Card } from "#lib/cards/catalog.ts";
+import type { Stock } from "#lib/scene/cardMoves.ts";
 import type { FileAnswer } from "#lib/game/surfaces.ts";
 import type { AnySymbolId } from "#lib/symbols/symbols.ts";
 import { filedDebrief, intelligenceClue, replacementObjectives, retiredCardCopy } from "#lib/story/digital.ts";
 import { getCardArtUrl } from "#lib/story/artManifest.generated.ts";
+import { intelligencePrint } from "#lib/cards/intelligence.ts";
 
 export type FileDecision = Extract<Decision, { t: FileAnswer["t"] }>;
 export type Campaign = PlayerView["campaign"];
@@ -18,7 +20,7 @@ export type Leaf = {
   faceDown?: boolean;
   art?: string;
   mark?: string;
-  sabikChecks?: number;
+  pencilMarks?: number;
   links?: readonly string[];
   stock?: { name: string; count: number; symbol: AnySymbolId }[];
 };
@@ -73,7 +75,7 @@ export function disclosedLoss(campaign: Campaign, ref: string) {
     if (item.text.startsWith("FIELD REPORT\n")) return { report: item.number, text: item.text };
     return { card: getCard(item.id), reverse: false, text: retiredCardCopy(ref, item.text) };
   }
-  if (ref === "legacy/03-07") {
+  if (ref === "legacy/03-07" || ref === "legacy/05-06") {
     const { back } = legacy(ref);
     if (reading?.kind !== "legacy" || !reading.text.includes(back)) return null;
     return { card: getCard(ref), reverse: true, text: retiredCardCopy(ref, back) };
@@ -110,8 +112,9 @@ export function intelligence(c: Campaign): Leaf[] {
       if (text.startsWith("FIELD REPORT")) return {
         order, title: text.split("\n")[1]!, source, readingRefs: [id], text: text.split("\n").slice(2).join("\n").trim(),
       };
+      const detail = item.number === 79 ? text.slice(text.indexOf("2. DESTINATION")) : intelligenceClue(item.number);
       return { order, title, source: from?.title ?? "Intelligence", card: item.id, readingRefs: from ? [id, from.ref] : [id],
-        text: [intelligenceClue(item.number), from && filedDebrief(from)].filter(Boolean).join("\n\n") };
+        text: [intelligencePrint(id, detail), from && filedDebrief(from)].filter(Boolean).join("\n\n") };
     }
     const mark = id === "legacy/04-01" && c.transmissionMethod ? reports["transmission-report"][c.transmissionMethod] :
       id === "legacy/08-10" && c.deploymentReport ? reports["deployment-report"][c.deploymentReport] : undefined;
@@ -131,13 +134,23 @@ export function intelligence(c: Campaign): Leaf[] {
   return leaves.sort((a, b) => a.order - b.order);
 }
 
+function assessmentAnswers(text: string) {
+  return Array.from(text.matchAll(/^Q(\d+): (.+?) -> (.+)$/gm),
+    ([, number, prompt, answer]) => ({ number, prompt, answer }));
+}
+
+export function latestAssessment(c: Campaign) {
+  const form = c.personnelFile.at(-1);
+  return form && form.id === c.readings.at(-1)?.ref ? assessmentAnswers(form.text) : [];
+}
+
 export function personnel(c: Campaign): Leaf[] {
   return c.personnelFile.map(({ id, title, text }) => {
     const source = `Legacy ${legacy(id).code}`;
-    const questions = [...text.matchAll(/^Q(\d+): (.+?) -> (.+)$/gm)];
+    const questions = assessmentAnswers(text);
     if (questions.length) {
-      title = `Assessment · ${questions.map(m => m[1]).join(", ")}`;
-      text = questions.map(([, num, prompt, value]) => `${num}. ${prompt}\n✕  ${value}`).join("\n\n");
+      title = `Assessment · ${questions.map(q => q.number).join(", ")}`;
+      text = questions.map(({ number, prompt, answer }) => `${number}. ${prompt}\n✕  ${answer}`).join("\n\n");
     } else {
       const result = text.match(/ -> Debrief (\d+)/);
       if (result) {
@@ -158,12 +171,10 @@ function cardLeaf(card: Card, source: string, id = card.id): Leaf {
   return { id, card, title: card.title, text: card.text, source };
 }
 
-export function discarded(view: PlayerView, section: "player" | "threat" | "end") {
-  const g = view.game;
-  if (!g) return [];
-  if (section === "player") return g.playerDiscard.toReversed().map(({ card, id }) => cardLeaf(playerCard(card), "Player", id));
-  return (section === "threat" ? g.threatDiscard : g.gameEndArea).toReversed().map(card =>
-    cardLeaf(threatCard(card), card.kind === "infection" ? "Infection" : "Threat", card.id));
+export function discarded(stock: Stock, section: "player" | "threat" | "end") {
+  const pile = section === "player" ? stock.playerDiscard : section === "threat" ? stock.threatDiscard : stock.end;
+  return pile.toReversed().map(({ id, print }) =>
+    cardLeaf(print, section === "player" ? "Player" : print.face.kind === "infection" ? "Infection" : "Threat", id));
 }
 
 function restriction(id: RestrictionId, suspended = false): Leaf {
@@ -187,13 +198,13 @@ export function operations({ game, campaign }: PlayerView): Operation[] {
       id: item.id, card: item.id, number: item.number, source: "Operations 81",
       title: `Help from Sabik · ${left} ${left === 1 ? "use" : "uses"} left`,
       text: [item.flavor, retiredCardCopy("operations/81", item.text)].join("\n\n"), readingRefs: ["operations/81"],
-      sabikChecks: 3 - left, usesLeft: left,
+      pencilMarks: 3 - left, usesLeft: left,
     });
   }
   return cards;
 }
 
-export function reserve({ campaign: c, game, phase }: PlayerView): Leaf[] {
+export function reserve({ campaign: c, game, phase }: PlayerView, infections = c.reserve.infections): Leaf[] {
   const stock: NonNullable<Leaf["stock"]> = [
     { name: "Permanent safehouses", count: c.availablePermanentSafehouses, symbol: "safehouse" },
     { name: "Counter surveillance", count: c.availableCounterSurveillance, symbol: "surveillance" },
@@ -202,6 +213,16 @@ export function reserve({ campaign: c, game, phase }: PlayerView): Leaf[] {
   if (c.openedDoors.includes("42")) stock.push({ name: "Tunnels", count: c.availableTunnels, symbol: "tunnel" });
   if (c.openedDoors.includes("43")) stock.push({ name: "Chronic infection", count: c.availableChronicInfections, symbol: "chronic-infection" });
   const leaves: Leaf[] = [{ title: "Sticker sheets", source: "Reserve", text: "", stock }];
+  if (c.discretionaryBudgetBoxesLeft !== null) {
+    const card = "legacy/03-07";
+    const pending = phase === "setup.events" ? game!.discretionaryCheckedThisGame : 0;
+    const count = 3 - c.discretionaryBudgetBoxesLeft + pending;
+    const { code, backFlavor, back } = legacy(card);
+    leaves.push({
+      card, title: `Discretionary Budget · ${count} of 3 checked`, source: `Legacy ${code}`,
+      text: [backFlavor, retiredCardCopy(card, back)].join("\n\n"), readingRefs: [card], pencilMarks: count,
+    });
+  }
   if (c.door14State === "ignored") {
     leaves.push({ title: "New Zealand briefcase", source: "Reserve", text: "Still sealed. Revisit it during upgrades or between missions." });
   }
@@ -233,7 +254,7 @@ export function reserve({ campaign: c, game, phase }: PlayerView): Leaf[] {
       leaves.unshift({ title: objective.title, source: "Replacement objective", text: objective.description, card: card.id });
     }
   }
-  for (const { city, startingIntensity } of c.reserve.infections) {
+  for (const { city, startingIntensity } of infections) {
     leaves.push(cardLeaf(infection(city, startingIntensity), "Infection"));
   }
   for (const region of c.reserve.satellites) {

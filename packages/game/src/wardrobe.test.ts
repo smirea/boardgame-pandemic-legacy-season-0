@@ -15,6 +15,7 @@ import {
   fittedLook,
   gearById,
   pack,
+  optionsFor,
   parseSave,
   recordGameStep,
   recordingFrames,
@@ -37,6 +38,41 @@ function january(): World {
 }
 const black = { color: "black", affiliation: "allied" } as const;
 const green = { color: "green", affiliation: "allied" } as const;
+
+test("Only the person covering a seat loses New when they inspect or wear gear", () => {
+  const world = january();
+  for (const city of pack.cities) enterCity(world, "seat-2", city.id, { by: "airlift" });
+  const session = createGameSession({ world });
+  const viewer = "cover";
+  const coat = travelAwards.find(a => a.color === "green" && a.affiliation === "allied" && a.region === "world")!.item;
+  const other = unseenGear(world.campaign.wardrobe, viewer).find(id => id !== coat.id)!;
+  expect(session.dispatch({ type: "SEEN_GEAR", player: "p1", viewer, items: [other] }).ok).toBe(true);
+  expect(session.dispatch({ type: "FIT", player: "p1", viewer, ...black, slot: coat.slot, value: coat.id }).ok).toBe(true);
+  const seen = (person: string) => viewFor(session.state.world, "p1", 30, 0, person).campaign.wardrobe.seen;
+  expect(seen("p1")).toEqual([]);
+  expect(new Set(seen(viewer)[0]?.items)).toEqual(new Set([other, coat.id]));
+});
+
+test("Undo keeps a wear receipt when the unlocked outfit returns to another passport", () => {
+  const world = january();
+  for (const city of pack.cities) {
+    enterCity(world, "seat-1", city.id, { by: "airlift" });
+    if (city.id !== "atlanta") enterCity(world, "seat-2", city.id, { by: "airlift" });
+  }
+  enterCity(world, "seat-2", "washington", { by: "airlift" });
+  const outfit = (color: string) => travelAwards.find(a => a.color === color && a.affiliation === "allied" && a.region === "world")!.item;
+  const prior = outfit("black");
+  const session = createGameSession({ world });
+  expect(session.dispatch(fit("p2", prior)).ok).toBe(true);
+  expect(session.dispatch({ type: "ACTION", player: "p2", action: { a: "drive", to: "atlanta" } }).ok).toBe(true);
+  expect(session.dispatch(fit("p2", outfit("green"))).ok).toBe(true);
+  expect(session.dispatch({ type: "FIT", player: "p1", viewer: "cover", ...black, slot: prior.slot, value: prior.id }).ok).toBe(true);
+  expect(session.dispatch({ type: "UNDO", player: "p2" }).ok).toBe(true);
+  const wardrobe = session.state.world.campaign.wardrobe;
+  expect(wornBy(wardrobe, prior)).toEqual(green);
+  expect(unseenGear(wardrobe, "p1")).toContain(prior.id);
+  expect(unseenGear(wardrobe, "cover")).not.toContain(prior.id);
+});
 
 test("Arrivals stamp only the traveler's current booklet once per city, even when moved by someone else", () => {
   const world = january();
@@ -298,7 +334,20 @@ test("A travel grant is shared, seen per viewer, and revoked by undo without rol
   expect(session.dispatch(fit("p1", hat)).ok).toBe(false);
 });
 
-test("An operative signs only their own passport and the signed face stays fixed across aliases", () => {
+test("A seated player can take a spare's starting portrait without taking another player's face", () => {
+  const session = createMilestoneScenario("january-forge", { playerCount: 2 });
+  const { black: mine, green: theirs, pink: spare } = session.state.world.campaign.wardrobe.operatives;
+  const choose = { type: "FIT", player: "p1", ...black, slot: "baseId" } as const;
+  expect(session.dispatch({ ...choose, value: theirs.person }).ok).toBe(false);
+  expect(session.dispatch({ ...choose, value: spare.person }).ok).toBe(true);
+  const resumed = createGameSession({ save: toSave(session) });
+  const { wardrobe } = resumed.state.world.campaign;
+  expect(appearanceFor(wardrobe, black).baseId).toBe(spare.person);
+  expect(appearanceFor(wardrobe, { color: "pink", affiliation: "soviet" }).baseId).toBe(mine.person);
+  expect(appearanceFor(wardrobe, green).baseId).toBe(theirs.person);
+});
+
+test("Players sign their own passports before sharing the spares and filing the four fixed identities", () => {
   const session = createMilestoneScenario("january-forge", { playerCount: 2 });
   const sign = {
     type: "SIGN_PASSPORT",
@@ -308,7 +357,9 @@ test("An operative signs only their own passport and the signed face stays fixed
     name: "Taylor",
   } as const;
   const face = { type: "FIT", player: "p1", ...black, slot: "baseId", value: "otto" } as const;
+  const spare = { ...sign, color: "pink", name: "Rae", occupation: "research-assistant" } as const;
   expect(session.dispatch({ ...sign, player: "p2" }).ok).toBe(false);
+  expect(session.dispatch(spare).ok).toBe(false);
   expect(session.dispatch(face).ok).toBe(true);
   expect(session.dispatch(sign).ok).toBe(true);
   const resumed = createGameSession({ save: toSave(session) });
@@ -317,7 +368,19 @@ test("An operative signs only their own passport and the signed face stays fixed
   expect(
     resumed.dispatch({ ...sign, player: "p2", ...green, occupation: "hospital-administrator" }).ok,
   ).toBe(true);
+  expect(resumed.state.world.campaign.passports.black.aliases.allied.created).toBe(false);
+  expect(resumed.dispatch({ ...spare, player: "spectator" }).ok).toBe(false);
+  expect(resumed.dispatch(spare).ok).toBe(true);
+  expect(resumed.dispatch({ ...spare, player: "p2", name: "Lee" }).ok).toBe(false);
+  const file = () => optionsFor(resumed.state.world, "p1").find(o => o.command.type === "DECIDE");
+  expect(file()).toBeUndefined();
+  expect(resumed.dispatch({ ...spare, player: "p2", color: "white", occupation: "medical-conference-coordinator", name: "Cam" }).ok).toBe(true);
+  expect(resumed.state.world.campaign.passports.white.aliases.allied.created).toBe(false);
+  expect(resumed.dispatch(file()!.command).ok).toBe(true);
   const c = resumed.state.world.campaign;
+  expect(c.seating).toHaveLength(2);
+  expect(c.passports.pink.aliases.allied.name).toBe("Rae");
+  expect(c.passports.white.aliases.allied.name).toBe("Cam");
   expect(c.passports.black.aliases.allied.name).toBe("Taylor");
   expect(appearanceFor(c.wardrobe, { ...black, affiliation: "neutral" }).baseId).toBe("otto");
 });
@@ -377,4 +440,25 @@ test("A late outfit change or seat claim cannot alter a completed campaign", () 
   const session = createGameSession({ world: toSave(createMilestoneScenario("finished-cia", { playerCount: 2 })).world });
   expect(session.dispatch({ type: "FIT", player: "p1", ...black, slot: "baseId", value: "otto" }).ok).toBe(false);
   expect(session.dispatch({ type: "TAKE_SEAT", player: "new-owner", seat: "seat-1", name: "Jo" }).ok).toBe(false);
+});
+
+test("The lobby keeps shared travel receipts and their original award date when upgrading an older campaign", () => {
+  const saved = toSave(january());
+  const { campaign } = saved.world;
+  const reward = travelAwards.find(a => a.region === "asia" && a.affiliation === "allied" && a.color === "white")!;
+  for (const city of reward.cities) {
+    enterCity(saved.world, "seat-1", city, { by: "drive" });
+    enterCity(saved.world, "seat-2", city, { by: "drive" });
+  }
+  const released = unlockedBy(campaign.wardrobe, reward)!;
+  campaign.wardrobe.seen.push({ viewer: "p1", items: [reward.item.id] });
+  Reflect.deleteProperty(campaign.wardrobe, "sharedSections");
+  campaign.month++;
+  saved.world.game = null;
+  saved.world.stack = [{ t: "lobby" }];
+
+  const { wardrobe } = parseSave(saved).world.campaign;
+  expect(unlockedBy(wardrobe, reward)).toEqual(released);
+  expect(unseenGear(wardrobe, "p1")).not.toContain(reward.item.id);
+  expect(unseenGear(wardrobe, "p2")).toContain(reward.item.id);
 });

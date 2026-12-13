@@ -7,7 +7,7 @@
   import { printedSide } from "#lib/archive.ts";
   import debriefIndex from "../../../../../../docs/game/records/debrief/index.json";
   import AudioMixer from "#lib/audio/AudioMixer.svelte";
-  import { DEFAULT_AUDIO_SNAPSHOT, type AudioPeriod } from "#lib/audio/contract.ts";
+  import type { AudioPeriod } from "#lib/audio/contract.ts";
   import { FOLEY_CATALOG, STINGER_CATALOG, soundscape } from "#lib/audio/soundscape.svelte.ts";
   import { PERIOD_SCORES } from "#lib/audio/theory.ts";
   import CastPortrait from "#lib/characters/CastPortrait.svelte";
@@ -33,6 +33,7 @@
   let page = $state(0);
   const sheets = $derived(sheetCount(reading));
   let revision = $state(0);
+  let restored = $state(true);
   let readOnly = $state(false);
   let filed = $state(false);
   let door41 = $state(false);
@@ -58,6 +59,7 @@
 
   function show(entry: ReadingEntry, index = 0, sequence: readonly ReadingEntry[] = []) {
     soundscape.stopVoice();
+    restored = false;
     requests = 0;
     complete = false;
     if (reading === entry && line === index) revision++;
@@ -70,6 +72,7 @@
   }
 
   function advance() {
+    restored = false;
     requests = 0;
     if (page + 1 < sheets) page++;
     else if (current && line + 1 < current.beat.dialogue.length) line++;
@@ -98,10 +101,6 @@
   onMount(() => {
     soundscape.setPeriod("prologue");
     return () => {
-      soundscape.stopVoice();
-      soundscape.stopScore();
-      soundscape.updateSnapshot(DEFAULT_AUDIO_SNAPSHOT);
-      soundscape.hushForReplay(1);
       soundscape.prefersReduced = prefersReducedMotion();
     };
   });
@@ -141,7 +140,7 @@
           {@const decoy = disposition === "decoy"}
           {@const beat = !decoy && storyLine(item.ref, 0)?.beat}
           <div data-jump={item.ref}>
-            <button type="button" disabled={decoy} aria-pressed={reading.ref === item.ref} onclick={() => show(item)}>
+            <button type="button" data-debug-fixture disabled={decoy} aria-pressed={reading.ref === item.ref} onclick={() => show(item)}>
               <b>{item.ref}</b>
               {#if beat}
                 {beat.dialogue.map((part) => part.speaker).join(" → ")} · {beat.voiceUrl ? beat.pacing : "written"}
@@ -189,7 +188,7 @@
       {/each}
       <h2 data-jump="recordings">Dialogue · {lines.length} lines</h2>
       {#each lines as item (`${item.reading.ref}/${item.index}`)}
-        <button type="button" onclick={() => show(item.reading, item.index)}>
+        <button type="button" data-debug-fixture onclick={() => show(item.reading, item.index)}>
           <b>{item.reading.ref} · {item.index}</b> {item.actor.id} {item.pose?.id ?? ""}
           <br />{item.line.voiceUrl ?? "Written only"}<br />{item.line.text}
         </button>
@@ -206,8 +205,8 @@
     </div>
   </aside>
 
-  <div class="bench">
-    <header>
+  <div class="bench" data-debug-stage>
+    <header data-debug-tools>
       <strong>{reading.ref} · line {line}{sheets > 1 ? ` · shared page ${page + 1} of ${sheets}` : ""}</strong>
       <label><input type="checkbox" bind:checked={autoplayVoice} /> Autoplay voice</label>
       <label><input type="checkbox" bind:checked={readOnly} /> Read only</label>
@@ -216,7 +215,7 @@
         <label><input type="checkbox" bind:checked={door41} /> Door 41 sticker</label>
       {/if}
       <label><input type="checkbox" bind:checked={soundscape.prefersReduced} disabled={prefersReducedMotion()} /> Reduced motion</label>
-      <button type="button" onclick={() => { revision++; complete = false; requests = 0; }}>Rejoin</button>
+      <button type="button" onclick={() => { restored = true; revision++; complete = false; requests = 0; }}>Rejoin</button>
       <label><input type="checkbox" bind:checked={hold} disabled={requests > 0} /> Hold advances</label>
       {#if hold}
         <button type="button" disabled={!requests} onclick={advance}>Deliver ({requests})</button>
@@ -229,11 +228,11 @@
       {#if filed}
         <div class="filed"><ReadingPrint reading={shown} {line} {palette} /></div>
       {:else}
-        <StoryScene reading={shown} {line} sheet={sheets > 1 ? page : undefined} {autoplayVoice} onadvance={readOnly || complete ? undefined : requestAdvance} />
+        <StoryScene {restored} reading={shown} {line} sheet={sheets > 1 ? page : undefined} {autoplayVoice} onadvance={readOnly || complete ? undefined : requestAdvance} />
       {/if}
     {/key}
     {#if history.length}
-      <div class="history">
+      <div class="history" data-debug-tools>
         <span>Seed 42 · {position + 1}/{history.length}</span>
         <select aria-label="Campaign history" value={position} onchange={(e) => show(history[Number(e.currentTarget.value)]!, 0, history)}>
           {#each history as entry, index (entry.id)}
@@ -242,7 +241,7 @@
         </select>
       </div>
     {/if}
-    <footer>
+    <footer data-debug-tools>
       <button type="button" disabled={soundscape.recordingsFailed} onclick={() => soundscape.toggleScore()}>{soundscape.playing ? "Stop" : "Start"} score</button>
       <button type="button" onclick={() => soundscape.toggleMute()}>{soundscape.muted ? "Unmute" : "Mute"}</button>
       <button type="button" disabled={!soundscape.voicePlaying} onclick={() => soundscape.stopVoice()}>Silence</button>

@@ -123,7 +123,11 @@ export class Playback {
     this.#running = this.#running.filter((run) => !finished.includes(run));
     for (const run of finished) {
       if (run.backwards) this.#handBack(run);
-      for (const [key, owner] of this.#owner) if (owner === run) this.#owner.delete(key);
+      for (const [key, owner] of this.#owner) {
+        if (owner !== run) continue;
+        this.#owner.delete(key);
+        this.#speed.delete(key);
+      }
     }
     return true;
   }

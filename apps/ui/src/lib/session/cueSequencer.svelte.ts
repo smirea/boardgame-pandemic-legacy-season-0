@@ -1,4 +1,4 @@
-import { pack, type AnimationCue, type CityId, type PassportColor, type PlayerView, type SeatId } from "@repo/game";
+import { findInfiltrationEdge, pack, type AnimationCue, type CityId, type PassportColor, type PlayerView, type SeatId } from "@repo/game";
 import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
 import { evaluationMusic } from "#lib/audio/contract.ts";
 import { soundscape } from "#lib/audio/soundscape.svelte.ts";
@@ -25,6 +25,7 @@ export type CueVisualChannel =
   | "hud-state";
 
 export type CueHandlerContext = {
+  before?: PlayerView;
   view: PlayerView;
   cues: readonly AnimationCue[];
   table: Table | null;
@@ -50,7 +51,7 @@ function passportFor(view: PlayerView, seat: SeatId): PassportColor | null {
 }
 
 function stinger(ctx: CueHandlerContext, kind: Parameters<typeof soundscape.playStinger>[0]): void {
-  if (!ctx.spectator || soundscape.replaySpeed === 1) soundscape.playStinger(kind);
+  if (!ctx.spectator || soundscape.replaySpeed <= 1) soundscape.playStinger(kind);
 }
 
 /**
@@ -60,13 +61,7 @@ function stinger(ctx: CueHandlerContext, kind: Parameters<typeof soundscape.play
 export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
   "phase-change": {
     visual: "overlay",
-    run: (item, ctx) => {
-      if (item.to === "upkeep" && ctx.table) {
-        const monthIdx = ctx.view.campaign.month - 1;
-        if (monthIdx >= 0 && monthIdx < 12) {
-          ctx.table.animateMonthCross(monthIdx, true);
-        }
-      }
+    run: (item) => {
       if (item.to === "playing.draw") {
         soundscape.playFoley("paper-slide");
       }
@@ -132,8 +127,13 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
     visual: "board-diff",
     run: (item, ctx) => {
       soundscape.playFoley("van-roll");
-      ctx.table?.pulseCity(item.to, `Team deployed to ${cityName(item.to)}`);
+      const verb = item.by === "teams-compromised" ? "recalled" : "deployed";
+      ctx.table?.pulseCity(item.to, `Team ${verb} to ${cityName(item.to)}`);
     },
+  },
+  "cards-revealed": {
+    visual: "stage-sequence",
+    run: () => soundscape.playFoley("card-flip"),
   },
   "card-drawn": {
     visual: "stage-sequence",
@@ -295,7 +295,10 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
   escalation: {
     visual: "stage-sequence",
     run: (item, ctx) => {
-      stinger(ctx, "escalation");
+      if (item.step === "intensify") {
+        const entry = ctx.view.game?.recentLog.findLast(e => e.t === "escalation" && e.step === item.step);
+        if (entry?.t === "escalation" && (entry.intensified?.length ?? 0) > 1) soundscape.playFoley("deck-shuffle");
+      } else stinger(ctx, "escalation");
       ctx.triggerShake(0.008, 260);
       ctx.pushLine(`ESCALATION: ${item.detail}`, "crisis");
     },
@@ -390,7 +393,9 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
   },
   "security-token-revealed": {
     visual: "overlay",
-    run: () => soundscape.playFoley("security-token-flip"),
+    run: (item, ctx) => {
+      if (item === ctx.cues.find(c => c.cue === item.cue)) soundscape.playFoley("security-token-flip");
+    },
   },
   "pearl-door-opened": {
     visual: "overlay",
@@ -454,7 +459,14 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
   "infiltration-step": {
     visual: "overlay",
     run: (item, ctx) => {
-      soundscape.playFoley("pawn-place");
+      // Opening a door and entering its room can describe the same crossing.
+      if (item === ctx.cues.find(c => c.cue === item.cue && c.seat === item.seat && c.room === item.room)) {
+        const from = ctx.before?.game?.players[item.seat].infiltration;
+        // A burn may already have returned the pawn to Washington. The entry records the room it reached.
+        const edge = from?.site === item.site && findInfiltrationEdge(item.site, from.room, item.room);
+        if (edge && edge.securitySlots) soundscape.playFoley("security-token-match", { intensity: 0.65 });
+        else soundscape.playFoley("pawn-place");
+      }
       ctx.pushLine(item.detail, "routine");
     },
   },
@@ -475,12 +487,22 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
   },
 };
 
-function dispatchCue<K extends CueKind>(item: CueOf<K>, ctx: CueHandlerContext): void {
-  const binding = CUE_BINDINGS[item.cue] as CueBinding<K> | undefined;
-  if (!binding) {
-    throw new Error(`Unhandled AnimationCue "${String(item.cue)}" in CUE_BINDINGS`);
+function bindingFor<K extends CueKind>(kind: K): CueBinding<K> {
+  const binding = CUE_BINDINGS[kind] as CueBinding<K> | undefined;
+  if (!binding || !Object.hasOwn(CUE_BINDINGS, kind)) {
+    throw new Error(`Unhandled AnimationCue "${String(kind)}" in CUE_BINDINGS`);
   }
-  binding.run(item, ctx);
+  return binding;
+}
+
+export function partitionCues(cues: readonly AnimationCue[]) {
+  const overlay: AnimationCue[] = [];
+  const sequenced: AnimationCue[] = [];
+  for (const item of cues) {
+    if (bindingFor(item?.cue).visual === "overlay") overlay.push(item);
+    else sequenced.push(item);
+  }
+  return { overlay, sequenced };
 }
 
 /**
@@ -565,19 +587,18 @@ export class LiveCueSequencer {
     table.setDread(nextDread, "Atmosphere synchronized", { kind: "passing" });
   }
 
-  ingest(cues: readonly AnimationCue[], view: PlayerView, table: Table | null = null, spectator = false): void {
+  ingest(cues: readonly AnimationCue[], view: PlayerView, table: Table | null = null, spectator = false, before?: PlayerView): void {
+    const bindings = cues.map(item => bindingFor(item?.cue));
     const reduced = table?.reduced;
     const ctx: CueHandlerContext = {
-      view, cues,
+      before, view, cues,
       table: reduced ? null : table,
       spectator,
       pushLine: (text, kind) => this.#pushLine(text, kind),
       triggerExplosion: (city, kind) => { if (!reduced) this.#triggerExplosion(city, kind); },
       triggerShake: (amp, durationMs) => { if (!reduced) this.#triggerShake(amp, durationMs); },
     };
-    for (const item of cues) {
-      dispatchCue(item, ctx);
-    }
+    bindings.forEach((binding, i) => binding.run(cues[i]!, ctx));
   }
 
   #pushLine(text: string, kind: LiveLogLine["kind"]): void {

@@ -22,7 +22,7 @@ export type PassportDeskProps = {
   initial?: Affiliation;
   onclose?: () => void;
   onfit?: (affiliation: Affiliation) => void;
-  scratch?: { affiliation: Affiliation; index: number; onreveal: () => void };
+  scratch?: { affiliation: Affiliation; index: number; submitted?: boolean; revealed?: boolean; onreveal?: () => void };
 };
 
 export type StorySceneProps = {
@@ -40,13 +40,15 @@ export type PackageTask =
   | { kind: "inventory" }
   | { kind: "box"; id: BoxId }
   | { kind: "door"; id: DoorId }
+  | { kind: "quarantine"; city: CityId; intensity: number }
+  | { kind: "destroy"; item: "infection"; city: CityId; intensity: number; label: string }
   | { kind: "expose"; city: CityId; intensity: number }
   | { kind: "mark"; city: CityId; sticker: "control-center" | "bug" }
   | { kind: "destroy"; item: "restrictions"; cards: number[]; label: string }
   | { kind: "destroy"; item: "objectives"; cards: string[]; label: string }
-  | { kind: "destroy"; item: "blanks"; count: number; intensity: number; label: string }
+  | { kind: "destroy"; item: "blanks"; count: number; intensity: number; trialMonth?: number; label: string }
   | { kind: "destroy"; item: "box-0005" | "legacy-deck"; label: string }
-  | { kind: "destroy"; item: "card"; ref: string; label: string };
+  | { kind: "destroy"; item: "card"; ref: string; label: string; budgetMarks?: number };
 
 export type GameBoxProps = {
   view: PlayerView;
@@ -82,6 +84,11 @@ export type FieldFilesProps = {
   palette: Palette;
   section: Folder | "decision";
   ballot?: FileAnswer;
+  proposals?: readonly {
+    name: string;
+    color: PassportColor;
+    answer: FileAnswer;
+  }[];
   onanswer?: (answer: FileAnswer) => void;
   solo?: boolean;
   onnavigate?: (section: Folder) => void;

@@ -2,7 +2,7 @@
   import { restWhenStill } from "@stefan.inc/boardgame-engine/threlte";
   import { T, useTask, useThrelte } from "@threlte/core";
   import { interactivity } from "@threlte/extras";
-  import { onDestroy, onMount, untrack } from "svelte";
+  import { getAbortSignal, onDestroy, onMount, untrack } from "svelte";
   import { Color, PMREMGenerator, RepeatWrapping, Vector3 } from "three";
   import type { CanvasTexture, Object3D, PerspectiveCamera, SpotLight } from "three";
   import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
@@ -186,17 +186,23 @@
   );
   // Destructure `invalidate` after `restWhenStill` wraps the scheduler so `moved()` wakes a sleeping renderer.
   const { invalidate } = useThrelte();
+  function hasTarget(object: Object3D, flag: "traveling" | "boardTarget") {
+    for (let node: Object3D | null = object; node; node = node.parent) {
+      if (node.userData[flag]) return true;
+    }
+    return false;
+  }
+
   interactivity({
     filter(hits) {
-      // The portrait's transparent corners and hover enlargement can reach the next city's print.
-      if (!hits.some(({ object }) => object.userData.standeeCity)) return hits;
       const uv = hits.find(({ object }) => object.name === "FoldedMap")?.uv;
-      if (!uv) return hits;
-      const city = cityAt({ x: uv.x * SHEET_W, y: (1 - uv.y) * SHEET_H }, 0);
-      if (!city) return hits;
+      const city = uv && cityAt({ x: uv.x * SHEET_W, y: (1 - uv.y) * SHEET_H }, 0);
+      const target = city || hits.some(({ object }) => hasTarget(object, "boardTarget"));
       return hits.filter(({ object, uv }) => {
-        const { standeeCity, coversMap } = object.userData;
-        return !standeeCity || standeeCity === city || coversMap(uv);
+        if (target && hasTarget(object, "traveling")) return false;
+        const { standeeCity, sharedStand, feedbackMask } = object.userData;
+        if (!standeeCity) return true;
+        return (!city || city === standeeCity || sharedStand) && feedbackMask(uv);
       });
     },
   });
@@ -551,9 +557,25 @@
     { autoInvalidate: false },
   );
 
-  const rem = $derived.by(() => {
-    void $size;
-    return rootFontSizePx();
+  let viewport = $state.raw(untrack(() => $size));
+  $effect(() => {
+    const bounds = $size;
+    const camera = lens;
+    const fit = !!ondeckclick;
+    if (!camera) return;
+    const measure = () => {
+      const { width, height } = bounds;
+      if (fit && width && height) frameBoard(camera, width, height, rootFontSizePx());
+      viewport = bounds;
+    };
+    // Reduced motion's 1ms root transition can leave rem-based targets at the old scale.
+    const resize = document.documentElement.getAnimations().find(
+      animation => animation instanceof CSSTransition && animation.transitionProperty === "font-size",
+    );
+    if (!resize) return measure();
+    const signal = getAbortSignal();
+    resize.addEventListener("finish", measure, { signal });
+    resize.addEventListener("cancel", measure, { signal });
   });
 
   $effect(() => {
@@ -562,9 +584,8 @@
     const [sx, sy, sz] = cameraShake;
     lens.position.set(pose.x! + sx, pose.y! + sy, pose.z! + sz);
     lens.lookAt(pose.tx! + sx * 0.45, pose.ty! + sy * 0.45, pose.tz! + sz * 0.45);
-    const { width, height } = $size;
+    const { width, height } = viewport;
     lens.updateMatrixWorld();
-    if (ondeckclick && width && height) frameBoard(lens, width, height, rem);
     const camera = lens;
     table.surface = width && height ? {
       width, height,
@@ -797,7 +818,7 @@
 {#each sharedCityStands as group (group.city)}
   {@const ex = groupExpand[group.city] ?? 0}
   {@const span = group.seats.length === 4 ? 1.88 : group.seats.length === 3 ? 1.55 : 1.29}
-  <T.Group onclick={(event) => {
+  <T.Group userData={{ boardTarget: true }} onclick={(event) => {
     event.stopPropagation();
     oncityclick(group.city);
   }}>
@@ -817,6 +838,7 @@
   {@const h = seatHoverAnim[seat]}
   <Pawn
     pose={poses[`pawn-${seat}`]!}
+    traveling={table.pawnTraveling(seat)}
     {seat}
     affiliation={agentRoster[seat].affiliation}
     {palette}

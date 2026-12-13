@@ -1,6 +1,7 @@
-import { defaultAliasEntries } from "./wardrobe";
+import { combinations, comparePayments, hatchwaySummary, officeOffer, siteOffer, siteSelection } from "./siteOffers";
+import { canPreparePassport, defaultAliasEntries, signingStage } from "./wardrobe";
 import { assetStacks, placementCities } from "./legacy";
-import { actionCost, assemblyRequirements, cardsByAffiliation, intelExchanges, neutralizeRestriction, priceText, type Action } from "./actions";
+import { actionCost, assemblyRequirements, cardsByAffiliation, checkpointRequirements, intelExchanges, neutralizeRestriction, priceText, type Action } from "./actions";
 import { pack } from "./content/pack";
 import { activeEventsInReserve } from "./flow";
 import {
@@ -35,11 +36,13 @@ import {
   isSymptomCard,
   otherRoom,
   phaseOf,
+  pawnArrivals,
   pursuitPreview,
   unusedTeam,
   roomTitle,
   seatOfPlayer,
   topDecision,
+  ASSET_SLOTS,
 } from "./helpers";
 import type {
   AssetId,
@@ -56,7 +59,8 @@ import type { Command } from "./engine";
 import { reject } from "./engine";
 import type { Answer, Play } from "./plays";
 import { decemberChoices, decisionOwner } from "./plays";
-import type { Purchase, World } from "./state";
+import type { PlayerView } from "./view";
+import type { Game, PlayerState, Purchase, World } from "./state";
 
 export type OptionItem = {
   key: string;
@@ -71,6 +75,13 @@ export type OptionItem = {
   passengerPursuit?: NonNullable<ReturnType<typeof pursuitPreview>>;
   moveCheckpoint?: boolean;
 };
+
+export function actionArrival(view: PlayerView, item: OptionItem, to: CityId) {
+  if (item.symptomsOnArrival === undefined || item.command.type !== "ACTION") return;
+  const { action } = item.command;
+  const seat = action.a === "coordinator-move" && action.target.kind === "pawn" ? action.target.seat : view.game!.active;
+  return pawnArrivals(view, to, [seat])[0];
+}
 
 function addIfLegal(
   out: OptionItem[],
@@ -105,6 +116,7 @@ function* selections<T>(items: readonly T[], min: number, max = min): Generator<
 }
 
 export type CityPayment = {
+  site?: { choices: number; title?: string; examples?: CardId[][] };
   pool: CardId[];
   count: number;
   /** One card may be outside this set under Arrogant or Evasive. */
@@ -155,6 +167,15 @@ function paidKey(key: string, action: Action, cards: CardId[], first: boolean) {
 /** Expand a single chosen order after its recipient, destination and any relocation are known. */
 export function paymentOptions(item: OptionItem) {
   const { payment, command, key, label, ...rest } = item;
+  if (payment?.site) {
+    const unlock = command.type === "ACTION" && command.action.a === "unlock-hatchway";
+    const sets = [...selections(payment.pool, payment.count, unlock ? payment.pool.length : payment.count)];
+    if (unlock) sets.sort(comparePayments);
+    return sets.flatMap(cards => {
+      const paid = siteSelection(item, cards).item;
+      return paid ? [{ cards, item: paid }] : [];
+    });
+  }
   if (!payment || command.type !== "ACTION") throw new Error("Order has no City payment");
   const choices: { cards: CardId[]; item: OptionItem }[] = [];
   const title = (id: CardId) => cityDef(id.slice("city:".length) as CityId).name;
@@ -234,6 +255,7 @@ function addDecisionOptions(
   player: PlayerId,
   seat: SeatId,
   undoDepth: number,
+  compactSites: boolean,
 ): void {
   const game = world.game;
   const top = topDecision(world);
@@ -253,12 +275,20 @@ function addDecisionOptions(
 
   switch (top.t) {
     case "create-aliases": {
-      const defaults = defaultAliasEntries(top.affiliation, top.signed);
+      const defaults = defaultAliasEntries(top.affiliation, top.signed, c.wardrobe);
+      const ready = signingStage(c.seating, top.signed) === "ready";
       push(
         `create-aliases:${top.affiliation}`,
-        `Create ${top.affiliation} aliases (default names/occupations; or customize via JSON)`,
+        ready ? "File all four passports" : `Create ${top.affiliation} aliases (default names/occupations; or customize via JSON)`,
         { t: "create-aliases", entries: defaults },
       );
+      for (const color of PASSPORT_COLORS) {
+        if (top.signed?.[color] || !canPreparePassport(c.seating, top.signed, seat, color)) continue;
+        addIfLegal(out, world, undoDepth, {
+          key: `sign-passport:${color}`, label: `Sign ${defaults[color].name}`, category: "decision",
+          command: { type: "SIGN_PASSPORT", color, affiliation: top.affiliation, ...defaults[color], player },
+        });
+      }
       break;
     }
 
@@ -368,7 +398,7 @@ function addDecisionOptions(
       for (const color of PASSPORT_COLORS) {
         for (const aff of ["allied", "neutral", "soviet"] as const) {
           const al = c.passports[color].aliases[aff];
-          if (al.created && !al.burned && al.assets.length < 3) {
+          if (al.created && !al.burned && al.assets.length < ASSET_SLOTS) {
             any = true;
             push(
               `free-goggles:${color}:${aff}`,
@@ -519,11 +549,11 @@ function addDecisionOptions(
 
     case "choose-liability": {
       const targetNote = top.targetAlias
-        ? ` for ${top.targetAlias.passport}/${top.targetAlias.affiliation}`
+        ? ` for ${c.passports[top.targetAlias.passport].aliases[top.targetAlias.affiliation].name}`
         : "";
       for (const lib of c.availableLiabilities) {
         const def = pack.liabilityById[lib];
-        const regNote = def.needsRegion ? ` [stamps region: ${pack.regionNames[top.region]}]` : "";
+        const regNote = def.needsRegion ? ` · ${pack.regionNames[top.region]}` : "";
         push(`liability:${lib}`, `Take Liability${targetNote}: ${def.name}${regNote} — ${def.text}`, {
           t: "choose-liability",
           liability: lib,
@@ -642,7 +672,7 @@ function addDecisionOptions(
           for (const id of game.playerDiscard) {
             const ct = cityOfCard(game, id);
             if (ct) {
-              push(`room:archives:${id}`, `Take ${cityDef(ct).name} from Player discard`, {
+              push(`room:archives:${id}`, `Take ${cityDef(ct).name} (Keypad ${cityDef(ct).keypad}) from Player discard`, {
                 t: "room-choice",
                 choice: { room: "pearl-archives", card: id },
               });
@@ -656,11 +686,12 @@ function addDecisionOptions(
           });
           const cityDiscards = game.playerDiscard.filter((id) => cityOfCard(game, id) !== null);
           for (const take of selections(cityDiscards, 2)) {
-            push(
-              `room:directors-office:${take.map((id) => cityOfCard(game, id)).join("+")}`,
-              `Scratch 1 cover to draw ${take.map((id) => cityDef(cityOfCard(game, id)!).name).join(" + ")}`,
-              { t: "room-choice", choice: { room: "pearl-directors-office", skip: false, cards: take } },
-            );
+            const item = officeOffer(player, take, cityDiscards.length === 2);
+            if (compactSites && cityDiscards.length > 2) {
+              item.payment = { pool: cityDiscards, count: 2, site: { choices: combinations(cityDiscards.length, 2) } };
+            }
+            addIfLegal(out, world, undoDepth, item);
+            if (compactSites) break;
           }
           break;
         }
@@ -678,6 +709,7 @@ function addDecisionOptions(
               `Swap ${formatSecuritySymbol(a.symbol)} ↔ ${formatSecuritySymbol(b.symbol)}`,
               { t: "room-choice", choice: { room: "pearl-access-panel", skip: false, tokenA: a.id, tokenB: b.id } },
             );
+            if (compactSites) break;
           }
           break;
         }
@@ -1051,6 +1083,7 @@ function addActionOptions(
   player: PlayerId,
   seat: SeatId,
   undoDepth: number,
+  compactSites: boolean,
 ): void {
   const game = world.game;
   if (!game || phaseOf(world) !== "playing.actions" || game.active !== seat || hasPendingWork(world)) {
@@ -1123,9 +1156,7 @@ function addActionOptions(
   pushAct("spend-action-token", "Spend 1 Action token (+1 action, free)", {
     a: "spend-action-token",
   });
-  pushAct("tracking-device", "Use Tracking Device: peek top 2 Threat cards (free)", {
-    a: "tracking-device-peek",
-  });
+  pushAct("tracking-device", "Use Tracking Device: peek top 2 Threat cards (free)", { a: "tracking-device-peek" });
   const calls = world.campaign.helpFromSabikBoxesLeft;
   for (const res of calls ? game.activeRestrictions : []) {
     pushAct(
@@ -1140,26 +1171,31 @@ function addActionOptions(
     const { site, room } = p.infiltration;
     pushAct("exit-infiltration", `Exit ${pack.sites[site].name}`, { a: "exit-infiltration" });
     const names = (ids: CardId[]) => ids.map((id) => cityDef(cityOfCard(game, id)!).name).join(" + ");
+    let hatchways: ReturnType<typeof hatchwaySummary> | undefined;
     for (const edge of edgesOfRoom(site, room)) {
       const dest = otherRoom(edge, room);
       const title = roomTitle(world.campaign, dest);
       if (edge.hatchway && !world.campaign.pearlTunnels.includes(edge.id)) {
         if (!hasRule(world.campaign, "U") || !world.campaign.availableTunnels) continue;
-        const total = (ids: CardId[]) => ids.reduce((sum, id) => sum + cityDef(cityOfCard(game, id)!).keypad, 0);
-        const sets = [...selections(handCityCards, 1, handCityCards.length)];
-        sets.sort((a, b) => a.length - b.length || total(a) - total(b));
-        for (const cards of sets) {
-          pushAct(
-            `unlock-hatchway:${edge.id}:${cards.join(",")}`,
-            `Unlock hatchway to ${title} · Discard ${names(cards)} · Keypad ${total(cards)}`,
-            { a: "unlock-hatchway", edgeId: edge.id, cards },
-          );
+        if (compactSites) {
+          hatchways ??= hatchwaySummary(handCityCards);
+          const { choices, examples } = hatchways;
+          const cards = examples[0];
+          if (!cards) continue;
+          const item = siteOffer(player, { edgeId: edge.id }, title, cards);
+          if (choices > 1) item.payment = {
+            pool: handCityCards, count: cards.length, site: { title, choices, ...(examples.length > 1 && { examples }) },
+          };
+          addIfLegal(out, world, undoDepth, item);
+        } else {
+          const sets = [...selections(handCityCards, 1, handCityCards.length)].sort(comparePayments);
+          for (const cards of sets) addIfLegal(out, world, undoDepth, siteOffer(player, { edgeId: edge.id }, title, cards));
         }
       } else {
         const count = edge.hatchway ? 1 : edge.securitySlots;
         for (const revealCards of selections(handCityCards, Math.min(1, count), count)) {
           pushAct(
-            `infiltrate:${dest}:${revealCards.join(",")}`,
+            `infiltrate:${compactSites ? edge.id : dest}:${revealCards.join(",")}`,
             `${edge.hatchway ? "Tunnel" : "Infiltrate"} to ${title}${revealCards.length ? " · Reveal " + names(revealCards) : ""}`,
             { a: "infiltrate", to: dest, revealCards },
           );
@@ -1174,12 +1210,15 @@ function addActionOptions(
         obj.infiltrationRoom === room
       ) {
         const need = obj.infiltrationDiscardCount ?? 3;
-        for (const cards of selections(handCityCards, need)) {
-          pushAct(
-            `complete-infiltration:${obj.id}:${cards.join(",")}`,
-            `Complete ${obj.title} · Discard ${names(cards)}`,
-            { a: "complete-infiltration-objective", objective: obj.id, cards },
-          );
+        const affiliation = obj.infiltrationDiscardAffiliation;
+        const pool = affiliation ? handCityCards.filter(id => cityDef(cityOfCard(game, id)!).affiliation === affiliation) : handCityCards;
+        for (const cards of selections(pool, need)) {
+          const item = siteOffer(player, { objective: obj.id }, obj.title, cards);
+          if (compactSites && pool.length > need) {
+            item.payment = { pool, count: need, site: { title: obj.title, choices: combinations(pool.length, need) } };
+          }
+          addIfLegal(out, world, undoDepth, item);
+          if (compactSites) break;
         }
       }
     }
@@ -1319,7 +1358,10 @@ function addActionOptions(
       const names = (cities: CityId[]) => cities.map(id => cityDef(id).name).join(", ");
       const effect = hasRule(world.campaign, "F") ? "Left exposed" : "Left undisrupted";
       const risk = remaining.length ? ` ${effect} · ${names(remaining)}.` : "";
-      const symptoms = hasLiability(world, seat, "incautious") ? " Gain two symptoms." : "";
+      const symptoms = !hasLiability(world, seat, "incautious") ? ""
+        : !game.supplies.symptoms.length ? " No symptoms left in reserve."
+        : game.supplies.symptoms.length === 1 ? " Gain the last symptom."
+        : " Gain two symptoms.";
       pushAct(`disrupt-trial:${obj.id}`, `Disrupt in ${names(disrupted)}.${risk} This closes the objective.${symptoms}`, {
         a: "disrupt-trial",
         objective: obj.id,
@@ -1350,11 +1392,12 @@ function addActionOptions(
     pushAct(`change-alias:${aff}`, `Change Alias to ${aff}`, { a: "change-alias", affiliation: aff });
   }
   if (matchingAffCards.length && hasRule(world.campaign, "N")) {
+    const { price } = checkpointRequirements(world, seat);
     for (const neighbor of locDef.connections) {
       priced(`checkpoint:${neighbor}`, `Create checkpoint · ${locDef.name} ↔ ${cityDef(neighbor).name}`, {
         a: "create-checkpoint", neighbor,
         ...(game.supplies.checkpointTokens <= 0 && { relocateFrom: game.checkpoints[0] }),
-      }, { pool: matchingAffCards, count: 1 });
+      }, { pool: matchingAffCards, count: 1, instruction: price });
     }
   }
   for (const id of p.hand) {
@@ -1617,7 +1660,7 @@ function addUpkeepOptions(
     for (const color of PASSPORT_COLORS) {
       for (const aff of ["allied", "neutral", "soviet"] as const) {
         const al = c.passports[color].aliases[aff];
-        if (!al.created || al.burned || al.assets.length >= 3) continue;
+        if (!al.created || al.burned || al.assets.length >= ASSET_SLOTS) continue;
         if (!def.needsCity) {
           pushBuy(
             `buy:asset:${assetId}:${color}:${aff}`,
@@ -1688,6 +1731,30 @@ export function playerDrawLabel(left: number, second: boolean) {
 }
 
 export function offersFor(world: World, player: PlayerId, undoDepth = 0): OptionItem[] {
+  return collectOffers(world, player, undoDepth, false);
+}
+
+/** Host-side compact commands. Only viewFor projects closed destinations onto printed edges. */
+export function viewOffers(world: World, player: PlayerId, undoDepth: number): OptionItem[] {
+  return collectOffers(world, player, undoDepth, true);
+}
+
+export function mopUpReturn({ site, room }: NonNullable<PlayerState["infiltration"]>) {
+  const city = cityDef(pack.sites[site].city).name;
+  const risk = pack.roomById[room].text.match(/Mop Up step, scratch (\d+) cover/);
+  const destination = `Return to ${city}`;
+  return risk ? [`Mop Up · risk ${risk[1]} cover`, destination] : [destination];
+}
+
+function endActionsLabel({ actionsLeft, players, active }: Game) {
+  const { infiltration } = players[active];
+  const remaining = `${actionsLeft} ${actionsLeft === 1 ? "action" : "actions"}`;
+  if (!infiltration) return `End actions with ${remaining} left → Mop Up & Draw`;
+  const end = actionsLeft ? `Forfeit ${remaining}` : "End actions";
+  return `${end} · ${mopUpReturn(infiltration).join(" · ")} (Rule V) → Draw`;
+}
+
+function collectOffers(world: World, player: PlayerId, undoDepth: number, compactSites: boolean): OptionItem[] {
   const out: OptionItem[] = [];
   const phase = phaseOf(world);
   const seat = seatOfPlayer(world, player);
@@ -1703,6 +1770,7 @@ export function offersFor(world: World, player: PlayerId, undoDepth = 0): Option
     return out;
   }
 
+  const decisions = () => addDecisionOptions(out, world, player, seat, undoDepth, compactSites);
   switch (phase) {
     case "lobby":
       addIfLegal(out, world, undoDepth, {
@@ -1738,11 +1806,11 @@ export function offersFor(world: World, player: PlayerId, undoDepth = 0): Option
       break;
 
     case "setup.legacy":
-      addDecisionOptions(out, world, player, seat, undoDepth);
+      decisions();
       break;
 
     case "setup.threat":
-      addDecisionOptions(out, world, player, seat, undoDepth);
+      decisions();
       addIfLegal(out, world, undoDepth, {
         key: "flip-threat",
         label: `Flip opening Threat card (${world.game?.openingThreatsLeft ?? 0} remaining)`,
@@ -1754,7 +1822,7 @@ export function offersFor(world: World, player: PlayerId, undoDepth = 0): Option
     case "setup.events": {
       const c = world.campaign;
       const g = world.game!;
-      addDecisionOptions(out, world, player, seat, undoDepth);
+      decisions();
       const eventNames = g.pickedEvents.map((id) => pack.eventById[id]?.name ?? id);
       addIfLegal(out, world, undoDepth, {
         key: "confirm-events",
@@ -1778,9 +1846,24 @@ export function offersFor(world: World, player: PlayerId, undoDepth = 0): Option
     }
 
     case "setup.aliases": {
-      addDecisionOptions(out, world, player, seat, undoDepth);
+      decisions();
       const p = world.game?.players[seat];
-      if (p?.passport) {
+      if (p && !p.passport) {
+        for (const temporary of availableTempAliases(world.game!)) {
+          addIfLegal(out, world, undoDepth, {
+            key: `choose-temporary:${temporary}`,
+            label: `Take ${pack.occupationById[temporary].name}`,
+            category: "setup",
+            command: { type: "CHOOSE_ALIAS", player, temporary },
+          });
+        }
+        if (p.tempAlias) addIfLegal(out, world, undoDepth, {
+          key: "return-temporary",
+          label: `Return ${pack.occupationById[p.tempAlias].name}`,
+          category: "setup",
+          command: { type: "CHOOSE_ALIAS", player, temporary: null },
+        });
+      } else if (p?.passport) {
         for (const aff of createdUnburnedAliases(world.campaign, p.passport)) {
           const al = world.campaign.passports[p.passport].aliases[aff];
           addIfLegal(out, world, undoDepth, {
@@ -1795,7 +1878,7 @@ export function offersFor(world: World, player: PlayerId, undoDepth = 0): Option
     }
 
     case "playing.surveillance":
-      addDecisionOptions(out, world, player, seat, undoDepth);
+      decisions();
       addEventOptions(out, world, player, seat, undoDepth);
       addIfLegal(out, world, undoDepth, {
         key: "begin-turn",
@@ -1806,8 +1889,8 @@ export function offersFor(world: World, player: PlayerId, undoDepth = 0): Option
       break;
 
     case "playing.actions":
-      addDecisionOptions(out, world, player, seat, undoDepth);
-      addActionOptions(out, world, player, seat, undoDepth);
+      decisions();
+      addActionOptions(out, world, player, seat, undoDepth, compactSites);
       addEventOptions(out, world, player, seat, undoDepth);
       addIfLegal(out, world, undoDepth, {
         key: "undo",
@@ -1817,14 +1900,14 @@ export function offersFor(world: World, player: PlayerId, undoDepth = 0): Option
       });
       addIfLegal(out, world, undoDepth, {
         key: "end-actions",
-        label: `End actions with ${world.game?.actionsLeft ?? 0} ${world.game?.actionsLeft === 1 ? "action" : "actions"} left → Mop Up & Draw`,
+        label: endActionsLabel(world.game!),
         category: "turn",
         command: { type: "END_ACTIONS", player },
       });
       break;
 
     case "playing.draw":
-      addDecisionOptions(out, world, player, seat, undoDepth);
+      decisions();
       addEventOptions(out, world, player, seat, undoDepth);
       addIfLegal(out, world, undoDepth, {
         key: "draw-cards",
@@ -1835,7 +1918,7 @@ export function offersFor(world: World, player: PlayerId, undoDepth = 0): Option
       break;
 
     case "playing.threat":
-      addDecisionOptions(out, world, player, seat, undoDepth);
+      decisions();
       addEventOptions(out, world, player, seat, undoDepth);
       addIfLegal(out, world, undoDepth, {
         key: "draw-threat",
@@ -1855,11 +1938,11 @@ export function offersFor(world: World, player: PlayerId, undoDepth = 0): Option
       break;
 
     case "postgame":
-      addDecisionOptions(out, world, player, seat, undoDepth);
+      decisions();
       break;
 
     case "upkeep":
-      addDecisionOptions(out, world, player, seat, undoDepth);
+      decisions();
       briefcaseOptions(out, world, player, undoDepth, phase);
       addUpkeepOptions(out, world, player, undoDepth);
       break;

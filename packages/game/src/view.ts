@@ -1,8 +1,8 @@
 import { infiltrationReachability, type CorridorReachability } from "./ui";
-import { actionCost, actionLimit, cardsByAffiliation, commercialDestinations, identifyRequirements, intelExchanges, intelRestriction, type Action } from "./actions";
+import { actionCost, actionLimit, cardsByAffiliation, checkpointRequirements, commercialDestinations, identifyRequirements, intelExchanges, intelRestriction, occupationUseRefusal, type Action } from "./actions";
 import { debriefErrata, pack } from "./content/pack";
 import { reject, stackSummary } from "./engine";
-import { escalationIncludesPursuit, reserveCards, surveillanceAtTurnStart } from "./flow";
+import { escalationIncludesPursuit, pursuitSpread, reserveCards, surveillanceAtTurnStart } from "./flow";
 import {
   activeAssets,
   activeTeamsInCity,
@@ -12,6 +12,9 @@ import {
   objectiveCities,
   usesAcquireTargets,
   isRestrictionActive,
+  isRoomDiscovered,
+  edgesOfRoom,
+  otherRoom,
   objectiveTeamCount,
   handLimit,
   hasCheckpoint,
@@ -23,13 +26,15 @@ import {
   roomTitle,
   seatOfPlayer,
   surveillanceMarks,
+  teamsInCity,
   topDecision,
+  seatWithBurn,
   visibleResult,
 } from "./helpers";
 import type {
   Affiliation,
   AssetId,
-  OccupationId,
+  CardId,
   CityId,
   InfiltrationSiteId,
   PassportColor,
@@ -38,18 +43,20 @@ import type {
   RoomId,
   SeatId,
   SecuritySymbol,
+  TeamId,
 } from "./ids";
-import { PASSPORT_COLORS } from "./ids";
+import { AFFILIATIONS, PASSPORT_COLORS } from "./ids";
 import type { CampaignStats, GameInsights } from "./odds";
 import { computeCampaignStats, computeGameInsights } from "./odds";
 import type { OptionItem } from "./options";
-import { offersFor } from "./options";
+import { viewOffers } from "./options";
 import { decisionOwner } from "./plays";
 import type {
   ActiveObjective,
   AliasPage,
   Campaign,
   Decision,
+  Game,
   GameCity,
   LogEntry,
   Passport,
@@ -95,6 +102,7 @@ export type ObjectiveView = {
   trialRequireAll?: boolean;
   trialIntensity?: number;
   pursuitStartCity?: CityId;
+  pursuit?: { needed: number; soviet: CityId[]; shortfall: number };
   eliminatedCities: CityId[];
   infiltrationSite?: InfiltrationSiteId;
   infiltrationRoom?: RoomId;
@@ -114,10 +122,15 @@ export type PublicTokenView = {
 
 export type CoreActionKind = Action["a"];
 
+type TargetRefusal =
+  | { kind: "commercial-flight"; city: CityId; reason: string }
+  | { kind: "drive-team"; team: TeamId; reason: string };
+
 export type PlayerView = {
   phase: Phase;
   stack: string[];
   viewer: PlayerId;
+  wardrobeViewer: PlayerId;
   viewerSeat: SeatId | null;
   canUndo: boolean;
   undoDepth: number;
@@ -125,6 +138,8 @@ export type PlayerView = {
   options: OptionItem[];
   observedActions: OptionItem[];
   unavailableReasons: Partial<Record<CoreActionKind, string>>;
+  targetRefusals?: TargetRefusal[];
+  entryRefusals?: Partial<Record<InfiltrationSiteId, string>>;
   campaignStats: CampaignStats;
   campaign: {
     month: number;
@@ -192,6 +207,7 @@ export type PlayerView = {
     activeRestrictions: Campaign["restrictions"];
     playerDeckCount: number;
     firstDraw?: { id: string; card: PlayerCard };
+    escalationsInPlay?: { id: string; card: PlayerCard }[];
     playerDiscard: { id: string; card: PlayerCard }[];
     threatDeckCount: number;
     threatDiscard: ThreatCard[];
@@ -237,6 +253,7 @@ export type PlayerView = {
     >;
     objectives: ObjectiveView[];
     corridors: CorridorReachability[];
+    crossings?: Crossing[];
     infiltrationSites: Partial<Record<InfiltrationSiteId, { site: InfiltrationSiteId; tokens: PublicTokenView[] }>>;
     pendingTop: Decision | null;
     pendingCount: number;
@@ -247,14 +264,6 @@ export type PlayerView = {
     totalLogCount: number;
     recentLog: LogEntry[];
   } | null;
-};
-
-const occupationOrders: Partial<Record<OccupationId, CoreActionKind>> = {
-  "medical-conference-coordinator": "coordinator-move",
-  "clinic-planner": "clinic-planner-flight",
-  "aluminum-salesperson": "aluminum-take",
-  "cargo-pilot": "cargo-pilot-flight",
-  "first-assistant": "first-assistant-draw",
 };
 
 const assetOrders: Partial<Record<AssetId, CoreActionKind>> = {
@@ -275,34 +284,73 @@ export function assetForAction(action: CoreActionKind) {
   return pack.assets.find(asset => assetOrders[asset.id] === action);
 }
 
-function computeUnavailableReasons(
+export function assemblyReadiness(assembly: NonNullable<PlayerView["game"]>["players"][SeatId]["assembly"]) {
+  const { cards, matching, extra } = assembly;
+  const total = AFFILIATIONS.reduce((count, id) => count + cards[id].length, 0);
+  return AFFILIATIONS.map(id => {
+    const held = cards[id].length;
+    const needed = Math.max(0, matching - held);
+    return { id, held, needed, needsExtra: extra && total === held && held <= matching };
+  });
+}
+
+function clearanceRefusal(game: Game) {
+  if (!pack.cities.some(city => game.locations[city.id].agents)) return "No agents on the board.";
+  const cities = new Set(Object.values(game.teams).flatMap(team => team.city ? [team.city] : []));
+  if (!cities.size) return "No teams on the board. Assemble a team matching the affiliation of a city with agents.";
+
+  const inactive: string[] = [];
+  const active: string[] = [];
+  for (const city of cities) {
+    const { name, affiliation } = pack.cityById[city];
+    if (activeTeamsInCity(game, city).length) active.push(name);
+    else {
+      const label = affiliation[0]!.toUpperCase() + affiliation.slice(1);
+      const teams = teamsInCity(game, city).map(team => team.id).join(", ");
+      const { agents } = game.locations[city];
+      inactive.push(`${name} (${label}) · ${teams} inactive · ${agents} ${agents === 1 ? "agent" : "agents"}.`);
+    }
+  }
+  const reason = active.length
+    ? `No agents with the active teams in ${active.join(", ")}.`
+    : "No active teams on the board.";
+  return [reason, ...inactive, "Move a team to a city with agents. The team must match the city’s affiliation."].join(" ");
+}
+
+function orderRefusals(
   world: World,
   viewer: PlayerId,
   options: readonly OptionItem[],
-  corridors: readonly CorridorReachability[],
+  corridors: ReturnType<typeof infiltrationReachability>,
   undoDepth: number,
-): Partial<Record<CoreActionKind, string>> {
+): Pick<PlayerView, "unavailableReasons" | "targetRefusals" | "entryRefusals"> {
+  const out: Partial<Record<CoreActionKind, string>> = {};
+  const unavailable: Pick<PlayerView, "unavailableReasons" | "entryRefusals"> = { unavailableReasons: out };
   const g = world.game;
   const seat = seatOfPlayer(world, viewer);
-  if (!g || !seat) return {};
+  if (!g || !seat) return unavailable;
   const pl = g.players[seat];
-  if (!pl || phaseOf(world) !== "playing.actions" || topDecision(world)) return {};
-  const out: Partial<Record<CoreActionKind, string>> = {};
+  if (!pl || phaseOf(world) !== "playing.actions" || topDecision(world)) return unavailable;
   const hasLegal = (kind: CoreActionKind) =>
     options.some((o) => o.command.type === "ACTION" && o.command.action.a === kind);
 
   const limit = actionLimit(world, seat);
+  let previewWorld = world;
+  let previewRoutes = corridors;
   if (limit && !pl.needsTempAlias) {
-    const replenished = { ...world, game: { ...g, actionsLeft: 1 } };
-    for (const { command } of offersFor(replenished, viewer, undoDepth)) {
+    previewWorld = { ...world, game: { ...g, actionsLeft: 1 } };
+    const preview = viewOffers(previewWorld, viewer, undoDepth);
+    if (pl.infiltration) previewRoutes = infiltrationReachability(previewWorld, seat, undoDepth, preview);
+    for (const { command } of preview) {
       if (command.type === "ACTION" && !hasLegal(command.action.a)) out[command.action.a] = limit;
     }
   }
 
-  function refusal(action: Action) {
+  const rejected = (action: Action) => reject(world, { type: "ACTION", player: viewer, action }, undoDepth);
+  function refusal(action: Action, location?: CityId) {
     if (hasLegal(action.a)) return;
-    const reason = reject(world, { type: "ACTION", player: viewer, action }, undoDepth);
-    if (reason) out[action.a] = reason;
+    const reason = rejected(action);
+    if (reason) out[action.a] = location && !limit ? `${pack.cityById[location].name} · ${reason}` : reason;
   }
   const assets = activeAssets(world, seat);
   if (assets.some(a => a.id === "tracking-device")) refusal({ a: "tracking-device-peek" });
@@ -313,16 +361,31 @@ function computeUnavailableReasons(
   }
   if (pl.infiltration) {
     refusal({ a: "exit-infiltration" });
-    const choices = corridors.filter(c => c.kind === "security" || c.tunnelOpen);
-    if (!hasLegal("infiltrate") && choices.length) {
-      out.infiltrate = [...new Set(choices.map(c => c.reason).filter(Boolean))].join(" · ");
-    }
     const cityCards = pl.hand.filter(id => cityOfCard(g, id));
-    const hatch = corridors.find(c => c.kind === "hatchway" && !c.tunnelOpen);
-    if (hatch && hasRule(world.campaign, "U")) refusal({ a: "unlock-hatchway", edgeId: hatch.edgeId, cards: cityCards });
+    const passages: string[] = [];
+    for (const route of corridors) {
+      if (route.legal) continue;
+      const unlock = route.kind === "hatchway" && !route.tunnelOpen;
+      if (unlock && !hasRule(world.campaign, "U")) continue;
+      const next = previewRoutes.find(c => c.edgeId === route.edgeId)!;
+      const reason = unlock && !next.legal ? reject(previewWorld, {
+        type: "ACTION", player: viewer, action: { a: "unlock-hatchway", edgeId: route.edgeId, cards: cityCards },
+      }, undoDepth) : next.reason;
+      const cards = next.suggestedCards.map(id => pack.cityById[cityOfCard(g, id)!].name);
+      const detail = reason ?? `${unlock ? "Discard" : "Reveal"} ${cards.join(" + ")}`;
+      route.reason = previewWorld === world ? detail : `${limit} · ${detail}`;
+      if (unlock) {
+        if (!hasLegal("unlock-hatchway")) out["unlock-hatchway"] = route.reason;
+      } else {
+        passages.push(`${roomTitle(world.campaign, route.toRoom)} — ${detail}`);
+      }
+    }
+    if (!hasLegal("infiltrate") && passages.length) {
+      out.infiltrate = pl.needsTempAlias && limit ? limit : [limit, ...passages].filter(Boolean).join(" · ");
+    }
     const objective = g.objectives.find(o => o.status === "active" && o.infiltrationRoom === pl.infiltration!.room);
     if (objective) refusal({ a: "complete-infiltration-objective", objective: objective.id, cards: cityCards.slice(0, objective.infiltrationDiscardCount ?? 3) });
-    return out;
+    return unavailable;
   }
 
   const here = pack.cityById[pl.location];
@@ -332,38 +395,127 @@ function computeUnavailableReasons(
   const missing = (kind: CoreActionKind, reason: string) => {
     if (!hasLegal(kind) && !out[kind]) out[kind] = limit ?? reason;
   };
+  const teammate = g.seats.find(id => id !== seat && !g.players[id].infiltration && g.players[id].location === pl.location);
   const occupation = currentOccupation(world, seat);
-  const power = occupation && occupationOrders[occupation];
-  if (power && occupation) {
-    const role = pack.occupationById[occupation];
-    const used = pl.usedThisTurn.includes(power === "aluminum-take" ? power : occupation);
-    missing(power, used ? `Already used ${role.name} this turn` : role.text);
+  switch (occupation) {
+    case "medical-conference-coordinator":
+      missing("coordinator-move", "No teams on the board and no other operatives outside an Infiltration site.");
+      break;
+    case "clinic-planner":
+      missing("clinic-planner-flight", g.locations[pl.location].safehouse
+        ? "No City card in hand to discard for the flight."
+        : `No safehouse in ${here.name}. Fly from a safehouse by discarding a City card.`);
+      break;
+    case "aluminum-salesperson":
+      missing("aluminum-take", occupationUseRefusal(pl, occupation) ?? (teammate
+        ? `No other operative in ${here.name} has a City card to give you.`
+        : "No other operative here. Meet one who has a City card."));
+      break;
+    case "cargo-pilot":
+      missing("cargo-pilot-flight", "No other city has a safehouse to fly to.");
+      break;
+    case "first-assistant":
+      missing("first-assistant-draw", occupationUseRefusal(pl, occupation) ?? "No Soviet City cards in the Player discard pile.");
+      break;
   }
   for (const { id, city } of assets) {
-    if (id === "tracking-device") continue;
-    if (id === "spy-camera") refusal({ a: "spy-camera-draw" });
-    else if (id === "experimental-medicine") refusal({ a: "experimental-medicine-treat" });
-    else {
-      const asset = pack.assetById[id];
-      const kind = asset.category === "visa" ? "visa-move" : assetOrders[id];
-      if (!kind) continue;
-      const location = city ? `${pack.cityById[city].name} · ` : "";
-      missing(kind, pl.usedThisTurn.includes(id) ? `Already used ${asset.name} this turn` : location + asset.text);
+    const kind = assetOrders[id];
+    if (!kind) {
+      if (id === "spy-camera") refusal({ a: "spy-camera-draw" });
+      else if (id === "experimental-medicine") refusal({ a: "experimental-medicine-treat" });
+      else if (pack.assetById[id].category === "visa") refusal({ a: "visa-move", asset: id }, city ?? undefined);
+      continue;
+    }
+    if (hasLegal(kind)) continue;
+    if (limit) {
+      out[kind] = limit;
+      continue;
+    }
+    const contact = city && pack.cityById[city].name;
+    switch (kind) {
+      case "auth-715-clear":
+        out[kind] = clearanceRefusal(g);
+        break;
+      case "auth-424-remove":
+        if (pl.usedThisTurn.includes(id)) refusal({ a: kind, city: here.connections[0]! });
+        else out[kind] = `No agents in any city adjacent to ${here.name}.`;
+        break;
+      case "crime-boss-remove":
+        if (!contact || pl.usedThisTurn.includes(id)) refusal({ a: kind, city: city ?? here.id });
+        else out[kind] = `No agents in ${contact} or any adjacent city.`;
+        break;
+      case "field-medic-treat":
+        if (!contact) refusal({ a: kind, city: here.id });
+        else out[kind] = `No Disease cubes in ${contact} or any adjacent city.`;
+        break;
+      case "unapproved-supplements-treat":
+        out[kind] = `No Disease cubes in any city adjacent to ${here.name}.`;
+        break;
+      case "test-pilot-remove-satellite":
+        if (city === here.id) out[kind] = "No Satellites on the board.";
+        else refusal({ a: kind, region: here.region });
+        break;
+      case "politician-give":
+        refusal({ a: kind, to: g.seats.find(other => other !== seat) ?? seat, card: hand[0] ?? "" });
+        break;
+      case "shop-owner-swap":
+        if (city === here.id && hand.length < 2) out[kind] = `Need 2 City cards to exchange. Holding ${hand.length}.`;
+        else refusal({ a: kind, discardCards: [hand[0] ?? "", hand[1] ?? ""], takeCard: g.playerDiscard.find(card => cityOfCard(g, card)) ?? "" });
+        break;
+      case "black-book-safehouse":
+        if (!hand.length) out[kind] = "No City cards in hand. Discard one to place a safehouse in that city.";
+        else out[kind] = hand.map(card => rejected({ a: kind, card })).join(" · ");
+        break;
+      case "auth-405-move-team": {
+        const team = Object.values(g.teams).find(t => t.city);
+        if (!team) out[kind] = "No teams on the board. Assemble a team first.";
+        else refusal({ a: kind, team: team.id, card: hand[0] ?? "" }, hand[0] ? team.city! : undefined);
+        break;
+      }
+      case "cobbler-convert": {
+        const local = city ? teamsInCity(g, city) : [];
+        if (!local.length) {
+          refusal({ a: kind, team: Object.values(g.teams)[0]!.id, cards: [] });
+          break;
+        }
+        const cards = cardsByAffiliation(g, seat);
+        const reasons = new Set<string>();
+        for (const affiliation of AFFILIATIONS) {
+          const team = local.find(t => t.affiliation !== affiliation);
+          if (!team || cards[affiliation].length < 3) continue;
+          const reason = rejected({ a: kind, team: team.id, cards: cards[affiliation].slice(0, 3) });
+          if (reason) reasons.add(reason);
+        }
+        out[kind] = reasons.size ? [...reasons].join(" · ") : `No set of 3 City cards to change a team in ${contact} to a different affiliation.`;
+        break;
+      }
     }
   }
   refusal({ a: "drive", to: here.connections[0]! });
   refusal({ a: "neutralize-agent" });
   if (world.campaign.openedBoxes.includes("0001")) refusal({ a: "treat" });
-  const fly = hand.filter(id => cityOfCard(g, id) !== pl.location);
-  if (!hasLegal("commercial-flight") && fly.length) {
-    const reasons = fly.map(card => reject(world, { type: "ACTION", player: viewer, action: { a: "commercial-flight", card } }, undoDepth));
-    missing("commercial-flight", [...new Set(reasons.filter(Boolean))].join(" · "));
+  const targetRefusals: TargetRefusal[] = [];
+  const flights = new Set<string>();
+  const vans = new Set<TeamId>();
+  for (const { command } of options) {
+    if (command.type !== "ACTION") continue;
+    if (command.action.a === "commercial-flight") flights.add(command.action.card);
+    if (command.action.a === "drive-team") vans.add(command.action.team);
   }
+  const flightReasons = new Set<string>();
+  for (const card of hand) {
+    const city = cityOfCard(g, card)!;
+    if (city === pl.location || flights.has(card)) continue;
+    const reason = rejected({ a: "commercial-flight", card });
+    if (!reason) continue;
+    if (flights.size) targetRefusals.push({ kind: "commercial-flight", city, reason });
+    else flightReasons.add(reason);
+  }
+  if (flightReasons.size) missing("commercial-flight", [...flightReasons].join(" · "));
   missing("commercial-flight", "Use a City card in your hand for a different destination.");
   if (local) refusal({ a: "unrecorded-flight", card: local, to: here.connections[0]! });
   missing("unrecorded-flight", `Discard the ${here.name} card to fly from here.`);
 
-  const teammate = g.seats.find(id => id !== seat && !g.players[id].infiltration && g.players[id].location === pl.location);
   if (teammate && !hasLegal("share-intel")) {
     const offer = intelExchanges(world, seat).next().value;
     if (offer) refusal(offer.action);
@@ -377,8 +529,16 @@ function computeUnavailableReasons(
     relocateFrom: pack.cities.find(c => g.locations[c.id].safehouse)?.id,
   }) });
   refusal({ a: "assemble-team", cards: [] });
-  const team = Object.values(g.teams).find(t => t.city);
-  if (team?.city) refusal({ a: "drive-team", team: team.id, to: pack.cityById[team.city].connections[0]! });
+  for (const team of Object.values(g.teams)) {
+    if (!team.city || vans.has(team.id)) continue;
+    const action = { a: "drive-team", team: team.id, to: pack.cityById[team.city].connections[0]! } as const;
+    if (!vans.size) {
+      refusal(action);
+      break;
+    }
+    const reason = rejected(action);
+    if (reason) targetRefusals.push({ kind: "drive-team", team: team.id, reason });
+  }
   missing("drive-team", "Assemble a team before moving it.");
   const unknown = active.find(o => o.kind === "unknown-city" && o.unknownRegion && !o.targetRevealed && !o.noIdentifyAction);
   if (unknown) refusal({ a: "identify-target-city", objective: unknown.id, cards: [] });
@@ -397,20 +557,23 @@ function computeUnavailableReasons(
   if (hasRule(rules, "M")) missing("change-alias", g.locations[pl.location].safehouse
     ? "You need another valid alias." : "Go to a safehouse to change aliases.");
   if (hasRule(rules, "N")) {
+    const { restriction, price } = checkpointRequirements(world, seat);
     const route = here.connections.find(id => !hasCheckpoint(g, pl.location, id));
-    const card = hand.find(id => pack.cityById[cityOfCard(g, id)!].affiliation === here.affiliation);
-    if (route && card) refusal({ a: "create-checkpoint", card, neighbor: route });
-    missing("create-checkpoint", route ? `Discard a ${here.affiliation} City card to mark an open route.` : "Every route here already has a checkpoint.");
+    missing("create-checkpoint", restriction ?? (route ? price : "Every route here already has a checkpoint."));
   }
   if (hasRule(rules, "O")) refusal({ a: "get-treatment", card: pl.hand.find(id => isSymptomCard(g, id)) ?? "" });
-  if (hasRule(rules, "P") && !hasLegal("enter-infiltration")) {
+  if (hasRule(rules, "P")) {
     const sites = Object.values(g.infiltrationSites);
-    const local = sites.find(s => pack.sites[s.site].city === pl.location);
-    if (local) refusal({ a: "enter-infiltration", site: local.site });
-    else if (sites.length) missing("enter-infiltration", `Travel to ${sites.map(s => pack.cityById[pack.sites[s.site].city].name).join(" or ")}.`);
+    for (const { site } of sites) {
+      const reason = rejected({ a: "enter-infiltration", site });
+      if (!reason) continue;
+      if (sites.length > 1) (unavailable.entryRefusals ??= {})[site] = reason;
+      if (pack.sites[site].city === pl.location) missing("enter-infiltration", reason);
+    }
+    if (sites.length) missing("enter-infiltration", `Travel to ${sites.map(s => pack.cityById[pack.sites[s.site].city].name).join(" or ")}.`);
   }
   if (hasRule(rules, "T") && g.satellites.length) refusal({ a: "disable-satellite" });
-  return out;
+  return targetRefusals.length ? { ...unavailable, targetRefusals } : unavailable;
 }
 
 export function pendingTopFor(world: World, viewer: PlayerId): Decision | null {
@@ -430,6 +593,39 @@ function publicEntry(campaign: Campaign, entry: LogEntry): LogEntry {
     if (detail.includes(room.name)) detail = detail.replaceAll(room.name, roomTitle(campaign, room.id));
   }
   return { ...entry, detail };
+}
+
+type Crossing = {
+  index: number;
+  edgeId: string;
+  player: PlayerId;
+  revealCards: CardId[];
+  key: string;
+  label: string;
+};
+
+export function passageRoom(view: PlayerView, edgeId: string) {
+  const game = view.game;
+  const here = game?.players[game.active].infiltration;
+  const edge = here && edgesOfRoom(here.site, here.room).find(e => e.id === edgeId);
+  if (!here || !edge) throw new Error(`Missing passage ${edgeId} at the active room`);
+  return otherRoom(edge, here.room);
+}
+
+/** Only the active seat's list carries crossings. Other viewers can inspect those orders separately. */
+export function viewOptions(view: PlayerView, source: "viewer" | "active" = "viewer"): OptionItem[] {
+  const game = view.game;
+  if (source === "viewer" && game?.active !== view.viewerSeat) return view.options;
+  const options = game?.active === view.viewerSeat ? view.options : view.observedActions;
+  if (!game?.crossings) return options;
+  const result = options.slice();
+  for (const { index, edgeId, player, revealCards, key, label } of game.crossings) {
+    result.splice(index, 0, {
+      key, label, category: "action",
+      command: { type: "ACTION", player, action: { a: "infiltrate", to: passageRoom(view, edgeId), revealCards } },
+    });
+  }
+  return result;
 }
 
 /** Projects the full World into a player-safe view (hiding unrevealed decks, unrevealed tokens, and unrevealed target cities). */
@@ -452,25 +648,41 @@ export function viewFor(
   }
   const phase = phaseOf(world);
   const readings = readingsSince(world, 0);
-  const options = offersFor(world, viewer, undoDepth);
+  const options = viewOffers(world, viewer, undoDepth);
   const acting = g && phase === "playing.actions" && world.table.seats.find((s) => s.seat === g.active);
   const activePlayer = acting ? acting.player : viewer;
   const observedActions = activePlayer === viewer ? [] :
-    offersFor(world, activePlayer, undoDepth).filter((o) => o.command.type === "ACTION" || o.command.type === "UNDO");
+    viewOffers(world, activePlayer, undoDepth).filter((o) => o.command.type === "ACTION" || o.command.type === "UNDO");
 
   const orders = activePlayer === viewer ? options : observedActions;
-  const corridors = g && acting ? infiltrationReachability(world, g.active, undoDepth, orders) : [];
+  const routes = g && acting ? infiltrationReachability(world, g.active, undoDepth, orders) : [];
+  const refusals = orderRefusals(world, activePlayer, orders, routes, undoDepth);
+  const closed = new Map<RoomId, string>();
+  const corridors = routes.map(({ toRoom, ...route }) => {
+    if (isRoomDiscovered(c, pack.roomById[toRoom].site, toRoom)) return { ...route, toRoom };
+    closed.set(toRoom, route.edgeId);
+    return route;
+  });
+  const crossings: Crossing[] = [];
+  const publicOrders = closed.size ? orders.filter(({ command, key, label }, index) => {
+    if (command.type !== "ACTION" || command.action.a !== "infiltrate") return true;
+    const edgeId = closed.get(command.action.to);
+    if (!edgeId) return true;
+    crossings.push({ index, edgeId, player: command.player, revealCards: command.action.revealCards, key, label });
+    return false;
+  }) : orders;
   return {
     phase,
     stack: stackSummary(world),
     viewer,
+    wardrobeViewer,
     viewerSeat,
     canUndo: phase === "playing.actions" && undoDepth > 0 && viewerSeat !== null && g?.active === viewerSeat,
     undoDepth,
     decisionOwner: decisionOwner(world),
-    options,
-    observedActions,
-    unavailableReasons: computeUnavailableReasons(world, activePlayer, orders, corridors, undoDepth),
+    options: activePlayer === viewer ? publicOrders : options,
+    observedActions: activePlayer === viewer ? [] : publicOrders,
+    ...refusals,
     campaignStats: computeCampaignStats(world),
     campaign: {
       month: c.month,
@@ -504,7 +716,7 @@ export function viewFor(
       pearlOpenedDoors: c.pearlOpenedDoors,
       pearlTunnels: c.pearlTunnels,
       pearlDoor41Placed: c.pearlDoor41Placed,
-      wardrobe: { ...c.wardrobe, seen: c.wardrobe.seen.filter(s => s.viewer === wardrobeViewer) },
+      wardrobe: { ...c.wardrobe, seen: viewerSeat ? c.wardrobe.seen.filter(s => s.viewer === wardrobeViewer) : [] },
       passports: Object.fromEntries(
         PASSPORT_COLORS.map((color) => {
           const p = c.passports[color];
@@ -530,7 +742,11 @@ export function viewFor(
       psychAnswers: c.psychAnswers,
       transmissionMethod: c.transmissionMethod,
       deploymentReport: c.deploymentReport,
-      results: c.results.map(visibleResult),
+      results: c.results.map(result => {
+        const visible = visibleResult(result);
+        if (!g?.outcome || result !== c.results.at(-1) || result.month !== c.month || result.attempt !== c.attempt) return visible;
+        return { ...visible, seats: result.seats.map(holder => seatWithBurn(c, g, holder)) };
+      }),
       finalScore: c.finalScore,
       finalEvaluationDebrief: c.finalEvaluationDebrief,
       endingDebriefs: c.endingDebriefs,
@@ -541,10 +757,10 @@ export function viewFor(
     game: g
       ? {
           seats: g.seats,
-          active: g.active,
+          active: phase === "setup.aliases" ? g.seats[0]! : g.active,
           turn: g.turn,
           actionsLeft: g.actionsLeft,
-          surveillanceLoss: surveillanceAtTurnStart(world),
+          surveillanceLoss: phase === "playing.surveillance" ? surveillanceAtTurnStart(world) : 0,
           escalationIncludesPursuit: escalationIncludesPursuit(world),
           threatLevel: pack.threatTrack[g.threatLevelIndex]!,
           threatLevelIndex: g.threatLevelIndex,
@@ -557,6 +773,7 @@ export function viewFor(
           activeRestrictions: g.activeRestrictions,
           playerDeckCount: g.playerDeck.length,
           ...(g.firstDraw ? { firstDraw: { id: g.firstDraw, card: g.playerCards[g.firstDraw]! } } : {}),
+          ...(g.escalationsInPlay && { escalationsInPlay: g.escalationsInPlay.map((id) => ({ id, card: g.playerCards[id]! })) }),
           playerDiscard: g.playerDiscard.map((id) => ({ id, card: g.playerCards[id]! })),
           threatDeckCount: g.threatDeck.length,
           threatDiscard: g.threatDiscard,
@@ -600,7 +817,7 @@ export function viewFor(
                   location: p.location,
                   infiltration: p.infiltration,
                   actionTokens: p.actionTokens,
-                  usedThisTurn: p.usedThisTurn,
+                  usedThisTurn: p.usedThisTurn.filter(id => id !== "tracking-device"),
                   handLimit: handLimit(world, s),
                   commercialDestinations: commercialDestinations(world, s),
                   assembly: { cards: cardsByAffiliation(g, s), matching, extra },
@@ -615,7 +832,9 @@ export function viewFor(
             const oversight = o.status === "active" && usesAcquireTargets(o) && g.activeRestrictions.includes("oversight-required")
               ? pack.restrictionById["oversight-required"] : undefined;
             const required = o.kind === "infiltration" || o.kind === "pursuit" ? null : objectiveTeamCount(o);
-            const search = o.status === "active" && o.kind === "unknown-city" && !o.targetRevealed && !o.noIdentifyAction && o.unknownRegion
+            const spread = o.kind === "pursuit" && o.status === "active" && cities.length > 0 && hasRule(c, "K") && hasRule(c, "X")
+              ? pursuitSpread(g) : undefined;
+            const search = phase !== "setup.aliases" && o.status === "active" && o.kind === "unknown-city" && !o.targetRevealed && !o.noIdentifyAction && o.unknownRegion
               ? identifyRequirements(world, g.active, o.unknownRegion) : undefined;
             return {
               id: o.id,
@@ -640,9 +859,11 @@ export function viewFor(
               trialRequireAll: o.trialRequireAll,
               trialIntensity: o.trialIntensity,
               pursuitStartCity: o.pursuitStartCity,
+              ...(spread && { pursuit: { needed: spread.placed.length + spread.shortfall, soviet: spread.soviet, shortfall: spread.shortfall } }),
               eliminatedCities: o.eliminatedCities,
               infiltrationSite: o.infiltrationSite,
-              infiltrationRoom: o.infiltrationRoom,
+              infiltrationRoom: o.infiltrationRoom && isRoomDiscovered(c, pack.roomById[o.infiltrationRoom].site, o.infiltrationRoom)
+                ? o.infiltrationRoom : undefined,
               infiltrationDiscardCount: o.infiltrationDiscardCount,
               infiltrationDiscardAffiliation: o.infiltrationDiscardAffiliation,
               region: o.region,
@@ -650,6 +871,7 @@ export function viewFor(
             };
           }),
           corridors,
+          ...(crossings.length && { crossings }),
           infiltrationSites: Object.fromEntries(
             Object.entries(g.infiltrationSites).map(([siteId, site]) => [
               siteId,
@@ -695,9 +917,9 @@ export function readingForPlayers(entry: ReadingEntry, line?: number, door41Plac
     if (split < 0) throw new Error("Missing D123 memo boundary");
     return { ...entry, text: line === 0 ? text.slice(0, split) : text.slice(split).trim() };
   }
-  if (line !== undefined && ref === "legacy/sealed-12-02") {
+  if (line !== undefined && (ref === "legacy/12-02" || ref === "legacy/sealed-12-02")) {
     const sides = text.split("[BACK]\n");
-    if (sides.length !== 2 || !sides[line]) throw new Error("Missing sealed briefing boundary");
+    if (sides.length !== 2 || !sides[line]) throw new Error("Missing December briefing boundary");
     return { ...entry, text: sides[line]!.trim() };
   }
   return entry;

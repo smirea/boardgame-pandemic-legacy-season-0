@@ -1,6 +1,6 @@
 import {
-  pack, type Action, type Affiliation, type CityId, type EventId, type LogEntry, type PassportColor,
-  type PlayerView, type RegionId,
+  isTeamActive, pack, type Action, type Affiliation, type CityId, type EventId, type LogEntry, type PassportColor,
+  type PlayerView, type RegionId, type TeamId,
 } from "@repo/game";
 import { getCard, infection, threatCard, threatResult } from "#lib/cards/catalog.ts";
 import { needsReading } from "#lib/story/digital.ts";
@@ -16,7 +16,19 @@ const moveActions: Record<string, Action["a"]> = {
   "auth-405": "auth-405-move-team",
 };
 
-type HistoryLine = LogEntry & { passengers?: string[] };
+type Recall = { team: TeamId; from: CityId };
+type Relocation = Recall & { to: CityId };
+type HistoryLine = LogEntry & { passengers?: string[]; recalls?: Recall[]; relocation?: Relocation };
+
+export function recalledCities(view: PlayerView, line?: HistoryLine) {
+  const cities = new Map<CityId, number>();
+  if (!line?.recalls || !view.game) return cities;
+  for (const move of line.recalls) {
+    const team = view.game.teams.find(t => t.id === move.team);
+    if (team && isTeamActive(team, move.from)) cities.set(move.from, 1 + (cities.get(move.from) ?? 0));
+  }
+  return cities;
+}
 
 export function visibleHistory(view: PlayerView) {
   let event: EventId | undefined;
@@ -28,7 +40,8 @@ export function visibleHistory(view: PlayerView) {
     if (entry.t === "action" || entry.t === "turn") event = undefined;
     if (entry.t === "move" || entry.t === "team-move") {
       // Group events can interleave several moves with symptoms and pursuit. Carried teams have their own source.
-      if (event === entry.by || entry.by === "teams-compromised") return false;
+      if (event === entry.by) return false;
+      if (entry.t === "team-move" && entry.by === "assemble-team" && entry.from) return true;
       if (prior?.t !== "action" || prior.action !== (moveActions[entry.by] ?? entry.by)) return true;
       return entry.t === "move" && prior.seat !== entry.seat && entry.by !== "coordinator";
     }
@@ -54,8 +67,29 @@ export function visibleHistory(view: PlayerView) {
     return true;
   });
   const lines: HistoryLine[] = [];
+  let recalls: Recall[] = [];
   for (const entry of entries) {
+    if (entry.t === "team-move" && entry.by === "teams-compromised") {
+      if (entry.from && entry.from !== entry.to) recalls.push({ team: entry.team, from: entry.from });
+      continue;
+    }
+    if (entry.t === "incident" && recalls.length) {
+      lines.push({ ...entry, recalls });
+      recalls = [];
+      continue;
+    }
     const last = lines.at(-1);
+    if (entry.t === "action" && entry.action === "get-treatment" && entry.detail.startsWith("Returned Symptom card in ") &&
+      last?.t === "symptom" && last.action === "returned" && last.seat === entry.seat && last.seq + 1 === entry.seq) {
+      lines[lines.length - 1] = { ...entry, detail: entry.detail.replace("Symptom card", last.name) };
+      continue;
+    }
+    if (entry.t === "team-move" && entry.by === "assemble-team" && entry.from) {
+      const relocation = { team: entry.team, from: entry.from, to: entry.to };
+      if (last?.t === "action" && last.action === entry.by) lines[lines.length - 1] = { ...last, relocation };
+      else lines.push({ ...entry, relocation });
+      continue;
+    }
     if (entry.t === "team-move" && entry.by === "transport-crew" &&
       last?.t === "team-move" && last.by === entry.by && last.from === entry.from && last.to === entry.to) {
       lines[lines.length - 1] = { ...last, passengers: [...(last.passengers ?? [last.team]), entry.team] };
@@ -63,6 +97,8 @@ export function visibleHistory(view: PlayerView) {
   }
   return lines.reverse();
 }
+
+export const satelliteEffect = "Each city in this region has +1 surveillance while the Satellite is active, up to 3.";
 
 export function drawName(id: string) {
   const [kind, value] = id.split(":");
@@ -92,6 +128,7 @@ export function describe(view: PlayerView, text: string) {
     .replace(/ team \((?:allied|neutral|soviet)-\d+\)/g, " team")
     .replace(/\b(?:team )?((?:allied|neutral|soviet)-\d+)\b/g, (_, id) => teamName(view, id))
     .replace(/\b(allied|neutral|soviet)\b/g, capitalize)
+    .replace(/removed all 1 (agent|Disease cube)\b/g, "removed 1 $1")
     .replace(/(\d+) ([a-zA-Z ]+?)\((e?s)\)/g, (_, count, noun, suffix) => `${count} ${noun}${count === "1" ? "" : suffix}`)
     .replace(/forfeited \S+ reward/, "forfeited the reward")
     .replace(/revealed PEARL Security token \S+ /, "revealed a security token ")
@@ -110,14 +147,35 @@ export function describe(view: PlayerView, text: string) {
       });
 }
 
+function lostBase(text: string) {
+  const match = text.match(/removed safehouse in ([^()]+)\)?$/);
+  return match && pack.cities.find(c => c.name === match[1]);
+}
+
 function removedBase(view: PlayerView, text: string) {
-  const match = text.match(/removed safehouse in (.+)$/);
-  if (!match) return;
-  const city = pack.cities.find(c => c.name === match[1]);
+  const city = lostBase(text);
   if (city && view.game?.cities[city.id].permanentSafehouse) return `${city.name} safehouse removed · Returns next setup`;
 }
 
+export function compromisedSafehouses(view: PlayerView) {
+  const game = view.game!;
+  const losses = new Set<CityId>();
+  for (let i = game.recentLog.length - 1; i >= 0; i--) {
+    const entry = game.recentLog[i];
+    if (entry.t === "turn") break;
+    if (entry.t !== "note" && entry.t !== "incident") continue;
+    const city = lostBase(entry.t === "note" ? entry.text : entry.detail);
+    if (city && !game.cities[city.id].safehouse) losses.add(city.id);
+  }
+  return [...losses].reverse();
+}
+
 function noteText(view: PlayerView, text: string, detail: boolean) {
+  const check = "Step 2 (Check Cities): ";
+  if (text.startsWith(check)) {
+    const changes = text.slice(check.length).split("; ").filter(change => !change.endsWith(" in none"));
+    return changes.length ? describe(view, changes.join(" · ")) : "City check · No changes";
+  }
   const base = removedBase(view, text);
   if (base) return detail ? text.slice(0, text.indexOf("removed safehouse")) + base : base;
   const exposed = text.match(/^(.+) became an Exposed City \(intensity (\d+)\)/);
@@ -141,7 +199,6 @@ function noteText(view: PlayerView, text: string, detail: boolean) {
   return describe(view, text
     .replace(/^Legacy sealed-[\d-]+ \(([^)]+)\)/, "$1")
     .replace(/^Door 24 \(New Zealand Briefcase\): reduced Surveillance in (.+) to (\d+)$/, "$1 · Surveillance down to $2")
-    .replace(/^Step 2 \(Check Cities\): /, "")
     .replace(/^Spend Budget: (bought|refunded)/, (_, action) => capitalize(action))
     .replace("sticker surv ", "surveillance ")
     .replace(/([+-]\d+)b, (\d+)b left/, "budget $1 · $2 left"));
@@ -167,7 +224,7 @@ export function historyCard(view: PlayerView, entry: LogEntry) {
   if (known && game.cities[known].exposedIntensity !== null) return infection(known, game.cities[known].exposedIntensity);
 }
 
-function incidentText(view: PlayerView, entry: Extract<LogEntry, { t: "incident" }>, detail: boolean) {
+function incidentText(view: PlayerView, entry: Extract<HistoryLine, { t: "incident" }>, detail: boolean) {
   const trigger = (entry.cities ?? [entry.city]).map(id => pack.cityById[id].name).join(" + ");
   const bottom = historyCard(view, entry)?.face;
   const city = bottom && "city" in bottom ? bottom.city : recordedInfection(entry.bottomCard);
@@ -200,6 +257,11 @@ function incidentText(view: PlayerView, entry: Extract<LogEntry, { t: "incident"
       return detail ? full(change) : `${source} · ${change}`;
     }
     case "teams-compromised": {
+      if (entry.recalls) {
+        const moves = entry.recalls.map(({ team, from }) => `${teamLabel(team)} from ${pack.cityById[from].name}`);
+        if (detail) return full(`Teams under surveillance outside safehouses return to Washington. ${moves.join(" · ")}`);
+        return `${source} · ${moves.length} ${moves.length === 1 ? "team" : "teams"} recalled to Washington`;
+      }
       const shifted = outcome.replace(/^shifted: /, "");
       if (detail) return full(`Teams under surveillance outside safehouses return to Washington. ${shifted === "none" ? "No teams moved." : shifted}`);
       return `${source} · ${shifted === "none" ? "No teams moved" : "Teams sent to Washington"}`;
@@ -222,6 +284,10 @@ function coverResult(view: PlayerView, result: string) {
 
 export function entryText(view: PlayerView, entry: HistoryLine, detail = false): string {
   const who = "seat" in entry ? nameOf(view, entry.seat) : "";
+  if (entry.relocation) {
+    const { team, from, to } = entry.relocation;
+    return `${who ? who + " · " : ""}Relocated ${teamLabel(team)} · ${pack.cityById[from].name} → ${pack.cityById[to].name}`;
+  }
   switch (entry.t) {
     case "turn": return `Turn ${entry.turn} · ${who}`;
     case "move": return `${who} → ${pack.cityById[entry.to].name}`;
@@ -231,9 +297,14 @@ export function entryText(view: PlayerView, entry: HistoryLine, detail = false):
       return `${label} → ${pack.cityById[entry.to].name}`;
     }
     case "threat": return `${pack.cityById[entry.city].name} · ${threatResult(entry.effect)}`;
+    case "incident-cover": return `${pack.cityById[entry.city].name} · Incident token placed · Check cover`;
     case "incident": return incidentText(view, entry, detail);
     case "outbreak": return `${entry.chain ? "Chain outbreak" : "Outbreak"} · ${pack.cityById[entry.city].name}`;
-    case "satellite": return `Satellite ${entry.action} · ${pack.regionNames[entry.region]}`;
+    case "satellite": {
+      const title = `Satellite ${entry.action} · ${pack.regionNames[entry.region]}`;
+      if (entry.action !== "launched") return title;
+      return detail ? `${title} · ${satelliteEffect}` : `${title} · +1 surveillance per city (max 3) while active`;
+    }
     case "draw": return `${who} drew ${entry.cards.map(drawName).join(", ")}`;
     case "action": {
       const action = describe(view, entry.detail
@@ -241,6 +312,7 @@ export function entryText(view: PlayerView, entry: HistoryLine, detail = false):
           `${capitalize(status.toLowerCase())} ${title} in ${city}`)
         .replace(/^Acquire Targets completed /, "Completed ")
         .replace(/^Completed Infiltration objective: /, "Completed "));
+      if (entry.action === "get-treatment") return `${who} · ${action} · ${entry.cost} action${entry.cost === 1 ? "" : "s"}`;
       if (detail) return `${who} · ${action}`;
       if (entry.action === "drive") return `${who} ${action.replace(/^Drove to /, "→ ")}`;
       return `${who} · ${action.replace(/^Medical Conference Coordinator moved /, "Moved ")

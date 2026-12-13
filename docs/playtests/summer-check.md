@@ -84,3 +84,46 @@ Checked 396 positions from formats 1 through 6 across all three lobbies. Parsed,
 - In the built Box workbench, checked single and grouped loss, cancellation, then keyboard confirmation. At 1440×932 and 1728×1117 the June result retired three cards between report and next draw, including drag and keyboard handling. Followed 06-05 → 66 and 06-03 → 89, reading the replacements before moving on.
 - In a separate three-client room on a copy of the June report, one guest advanced the report. All three saw the original stack. A second guest refreshed and confirmed the tear. All reached the same Legacy draw. The earlier game remains untouched. Table protocol 5 carries the additional handling task.
 - The v7 cursor schedules these tears for new transitions. Verified 350 v5 and v6 positions across the earlier April, May, June, July and September retry recordings without adding a new stop on restore. Ran `./scripts/recording-coverage.ts --json` on each separately. Combining these independent fixtures as one campaign correctly reports conflicting results. All five matched individually, including the original June and September order.
+
+## Integrated recheck of the June retry
+
+After `057db03`, used the failed safehouse retry at seed 42 with three operatives and the third in Bangkok. The first liability stopped the sequence before green. Green’s Neutral discard belonged to the second seat and took Delhi from seven cards. Pink’s two liability choices belonged to the third seat. Cipher Decoded landed on the Neutral page with Asia printed, leaving the Allied choice intact. The first seat could answer neither green’s discard nor pink’s liability.
+
+- At 1440×932 and 1728×1117, chose the same discard through the list and hand respectively, scratched and confirmed both pink marks and reached the next reading. Both sheets named the alias and affiliation without document scrolling.
+- In a separate three-client room, Martin discarded Delhi while both others waited. Nina reloaded on the same Allied circle, placed a liability, scratched the Neutral page and chose Cipher Decoded for Asia. Both other clients named Nina and the target page. The host reloaded at the following reading without another discard or scratch.
+- With zero or one eligible cards, the engine left no empty prompt. With only one remaining sticker, the second affected player saw no duplicate offer. An inactive burn returned the holder to Washington with an empty hand, freed the passport and retired the marked page. At both sizes confirmed the burn and continued to the next passport.
+- Reopened and replayed all six June and twelve [November](november-check.md) scratch results. The coverage CLI verified all seven commands from two pre-change histories and all eight from the matching new histories. Historical play keeps its original choices and outcomes.
+
+These were controlled saves. June in the continuing campaign ended after the first attempt.
+
+## Integrated recheck of May’s field reports
+
+After `6d83f8f`, used a three-seat May with Istanbul and Peking covered at seed 42. At 1440×932 and 1728×1117, Agent 3 acquired both cities. Debrief 223 led to the recipient choice. Neither report was visible in the history. Assigned the last Action token to Agent 1, drew 62 then 63, filed 62, tabbed to the tear and pressed Enter twice. The game returned to actions without scrolling. With no tokens in supply, Continue on 223 went directly to the Operations deck at both sizes.
+
+Resumed the two new saves and the two older saves immediately after Acquire. Each kept the correct token count, drew each report once, filed 62 and destroyed 63. All fourteen presentation stops on the two new paths matched reload and replay. The coverage CLI verified five old and five new commands separately, plus the 1,482 recorded commands through the ongoing July setup.
+
+## Burns during the inquiry and the June penalty
+
+After `eb7323a`, repeated the three-seat June retry and November inquiry at seed 42 with deliberate changes to the next marks. These were rehearsal copies. The earned June attempt never reached 192.
+
+- Put green in Bangkok using Neutral. Set Allied to its flame and Neutral to a liability. With a Suitcase on Neutral, Agent 2 could protect the page or turn the next mark over. At both 1440×932 and 1728×1117, continued a backup at the Suitcase question, rubbed the third mark, chose Tracked for Asia and confirmed. A separate run protected the page. With a discard instead, chose Scramble Teams and checked the pile while the next holder was scratching.
+- Set both green pages to flames and repeated with each identity active. In the built Table at both sizes, resumed on Allied 10. Rubbed, continued to Neutral 8, rubbed and continued to the pink booklet. Both burns had their own reveal. Esc and Inspect Agent 2 showed Washington and 0/7 cards. On the second reveal the pawn had still been in Bangkok. The hand was discarded once.
+- Before the November deal, set black Allied to its last mark and declined with Help still available. After the opening Threats and Event vote, Alex Novak and Viktor Orlov were offered. Selected one on each laptop. No temporary identity was forced.
+- In the Langley Briefing Room, took One Quiet Night and used both Suitcase protections. In both windows the receipt named the Event, the two protections showed 1/3 then 2/3, and the next prompt was the 8/7 overflow. No cover was lost.
+
+Seven new recordings exercised 23 commands and 278 presentation positions, including saves on both sides of a decision and intermediate replay frames. The coverage CLI verified 36 of 36 commands including six older or compatibility samples. Those include the previous immediate returns, the earlier simultaneous penalty and the obsolete Langley receipt. Reran all 1,699 commands through July's archived result. No live multiplayer claim for these staged burns.
+
+
+## One return per booklet
+
+The June retry can burn both of the green operative's pages. Declining the Suitcase at the second mark used to leave a return on the stack after the pawn moved. An artificial third page also exposed a duplicate return. Soviet identities arrive in August in campaign play. The third page here is a stress case for the booklet rule.
+
+After `139bca0`, checked 28 combinations of active page, two or three issued pages, protection, and a final clear, discard, liability or flame. Each sent the holder to Washington once. The disclosed worlds after returning reopened cleanly, including after answering a decision. Three new recordings exercised seven commands and 139 presentation positions. The recording CLI verified all eight commands including an earlier recording.
+
+At 1440×932 and 1728×1117, declined the Suitcase in Table, rubbed Neutral 8 and continued to pink 2. In the built campaign client, resumed a staged three-page backup before the second flame. Rubbed through the last two marks and continued to pink 2. In both cases the board showed Agent 2 in Washington with no cards. Neither viewport scrolled.
+
+## The first burned page after a pause
+
+A June retry with two or three issued pages, green Allied on its flame and green Neutral active with a Suitcase in Bangkok. After D192 burned Allied, accepting or declining protection on Neutral could leave another page to scratch. The final discard was right, but the disclosed log credited the last scratch. The first two-page decline showed Neutral and the three-page case showed Soviet.
+
+After `0a037ea` I repeated both choices on both booklets. All four recordings and the pending pink scratches attributed the discard to green Allied. The 28 earlier combinations still gave one return, with no stale return frame. In two built one-screen sessions at 1440×932 and 1728×1117 I reopened the interrupted three-page case at pink mark 2. Escape showed Dr. Bennett discarding New York, Scramble Teams and Bangkok in the public log. The earlier build showed Ada, whose page had stayed intact.

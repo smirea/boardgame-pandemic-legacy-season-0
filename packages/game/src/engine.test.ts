@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  activeAliasOf,
   advanceThroughMonth,
   buildAnimationCues,
   canSatisfySecurityTokens,
@@ -9,10 +10,12 @@ import {
   createRecording,
   createSeatedCampaign,
   drawTwoPlayerCards,
+  endGameNow,
   ensureHandLimitDecisions,
   enterInfiltrationRoom,
   evaluatePsych1,
   evaluatePsych4,
+  eventTargets,
   giveSymptomCard,
   markUnknownElimination,
   optionsFor,
@@ -29,6 +32,8 @@ import {
   resolveDiseaseInfection,
   resolveIncidentWave,
   seatsOverHandLimit,
+  siteSelection,
+  stackForPhase,
   stagePhase,
   topDecision,
   toSave,
@@ -54,10 +59,131 @@ function startPlayingGame(seed = 10, playerCount: 2 | 3 | 4 = 3): GameSession {
     send(session, { type: "FLIP_OPENING_THREAT", player: "p1" });
   }
   send(session, { type: "CONFIRM_EVENTS", player: "p1" });
+  for (const { player } of session.state.world.table.seats) {
+    const choice = optionsFor(session.state.world, player, 0).find(o => o.command.type === "CHOOSE_ALIAS")!;
+    send(session, choice.command);
+  }
   return session;
 }
 
 describe("Pandemic Legacy: Season 0 rules", () => {
+  test("training waits for every player to claim a distinct temporary alias after the deal", () => {
+    const session = createSeatedCampaign(2, 42);
+    send(session, { type: "START_GAME", player: "p1" });
+    while (phaseOf(session.state.world) === "setup.threat") send(session, { type: "FLIP_OPENING_THREAT", player: "p1" });
+    send(session, { type: "CONFIRM_EVENTS", player: "p1" });
+    expect(phaseOf(session.state.world)).toBe("setup.aliases");
+    const claim = { type: "CHOOSE_ALIAS", player: "p2", temporary: "research-assistant" } as const;
+    send(session, claim);
+    expect(session.dispatch({ ...claim, player: "p1" }).ok).toBe(false);
+    send(session, { ...claim, temporary: null });
+    send(session, { ...claim, player: "p1" });
+    expect(phaseOf(session.state.world)).toBe("setup.aliases");
+    send(session, { ...claim, temporary: "clinic-planner" });
+    const view = viewFor(session.state.world, "p1");
+    expect(view.phase).toBe("playing.surveillance");
+    expect(view.game!.players["seat-1"].tempAlias).toBe("research-assistant");
+    expect(view.game!.players["seat-2"].tempAlias).toBe("clinic-planner");
+  });
+
+  test("an assessment accepts exactly one valid answer for each pending question and no other fields", () => {
+    const session = createMilestoneScenario("january-forge", { playerCount: 2 });
+    send(session, optionsFor(session.state.world, "p1").find(o => o.command.type === "DECIDE")!.command);
+    const answers = { 1: "AGREE", 2: "DISAGREE", 3: "AGREE" } as const;
+    const command = { type: "DECIDE", player: "p2", answer: { t: "psych-questions", answers } } as const;
+    const world = session.state.world;
+    for (const invalid of [
+      null, undefined, [null, "AGREE", "DISAGREE", "AGREE"], { ...answers, 4: "AGREE" },
+      { 1: "AGREE", 2: "DISAGREE" }, { ...answers, 3: 1 },
+    ]) {
+      expect(reject(world, { ...command, answer: { ...command.answer, answers: invalid as typeof answers } })).not.toBeNull();
+    }
+    const extra = { ...command.answer, other: true };
+    expect(reject(world, { ...command, answer: extra })).not.toBeNull();
+    send(session, command);
+    expect(session.state.world.campaign.psychAnswers).toEqual(answers);
+  });
+
+  test("a campaign draws its first player only after the last starting alias, even across a save", () => {
+    const session = createMilestoneScenario("january-forge", { playerCount: 2 });
+    for (const type of ["create-aliases", "psych-questions"]) {
+      const answer = optionsFor(session.state.world, "p1").find(o => o.command.type === "DECIDE" && o.command.answer.t === type)!;
+      send(session, answer.command);
+    }
+    while (phaseOf(session.state.world) === "setup.threat") send(session, { type: "FLIP_OPENING_THREAT", player: "p1" });
+    const world = toSave(session).world;
+    world.campaign.passports.black.aliases.allied.burned = true;
+    world.campaign.passports.green.aliases.allied.burned = true;
+    const deal = createGameSession({ world });
+    send(deal, { type: "CONFIRM_EVENTS", player: "p1" });
+    const before = deal.state.world.campaign.rng;
+    send(deal, { type: "CHOOSE_ALIAS", player: "p2", temporary: "clinic-planner" });
+    expect(deal.state.world.campaign.rng).toEqual(before);
+    const invalid = toSave(deal);
+    invalid.world.game!.aliasesChosen = [...invalid.world.game!.seats];
+    expect(() => parseSave(invalid)).toThrow();
+    const resume = createGameSession({ world: parseSave(toSave(deal)).world });
+    send(resume, { type: "CHOOSE_ALIAS", player: "p1", temporary: "research-assistant" });
+    expect(phaseOf(resume.state.world)).toBe("playing.surveillance");
+    expect(resume.state.world.campaign.rng).not.toEqual(before);
+  });
+
+  test("a saved first player stays private until the last alias is chosen", () => {
+    const save = toSave(createMilestoneScenario("april-play", { playerCount: 3, seed: 42 }));
+    const game = save.world.game!;
+    save.world.stack = stackForPhase("setup.aliases");
+    game.aliasesChosen = ["seat-1", "seat-2"];
+    save.world.campaign.passports.green.aliases.allied.assets.push({
+      id: "shortwave-radio", city: null, boxesChecked: 0, dead: false,
+    });
+
+    const visible = () => viewFor(parseSave(save).world, "p3").game!;
+    game.active = "seat-1";
+    const projected = visible();
+    game.active = "seat-2";
+    expect(visible().objectives).toEqual(projected.objectives);
+    expect(visible().active).toBe(projected.active);
+  });
+
+  test("one seat cannot permanently skip training before the table can start", () => {
+    const session = createGameSession({ seed: 42 });
+    const begin = { type: "BEGIN_JANUARY", player: "p1" } as const;
+    send(session, { type: "JOIN", player: "p1", name: "Jo" });
+    expect(session.dispatch(begin).ok).toBe(false);
+    send(session, { type: "JOIN", player: "p2", name: "Kit" });
+    send(session, begin);
+    expect(session.state.world.campaign.month).toBe(1);
+  });
+
+  test("a failed Acquire flips the training target but leaves it under the objective", () => {
+    const before = toSave(createMilestoneScenario("prologue-play", { seed: 42, playerCount: 3 })).world;
+    const game = before.game!;
+    const target = game.objectives.find(o => o.kind === "unknown-city")!;
+    game.teams["soviet-1"]!.city = "east-berlin";
+    const session = createGameSession({ world: before });
+    send(session, { type: "ACTION", player: "p1", action: { a: "acquire-targets", objective: target.id } });
+    const view = viewFor(session.state.world, "p2").game!;
+    expect(view.objectives.find(o => o.id === target.id)).toMatchObject({ status: "failed", targetRevealed: true });
+    expect(view.playerDiscard.map(card => card.id)).not.toContain(target.hiddenCardId);
+  });
+
+  test("both Escalations stay out of the Player discard until the second one resolves", () => {
+    const initial = stagePhase(startPlayingGame().state.world, "playing.draw");
+    const game = initial.game!;
+    const player = initial.table.seats.find((s) => s.seat === game.active)!.player;
+    const pair = game.playerDeck.filter((id) => game.playerCards[id]!.kind === "escalation").slice(0, 2);
+    game.playerDeck = [...pair, ...game.playerDeck.filter((id) => !pair.includes(id))];
+    const session = createGameSession({ world: initial });
+    send(session, { type: "DRAW_PLAYER_CARDS", player });
+    const discarded = () => viewFor(session.state.world, player).game!.playerDiscard
+      .filter(({ id }) => pair.includes(id)).map(({ id }) => id);
+    for (let step = 0; step < 6; step++) {
+      expect(discarded()).toEqual([]);
+      send(session, { type: "DECIDE", player, answer: { t: "escalation" } });
+    }
+    expect(discarded()).toEqual(pair);
+  });
+
   test("after a save and seat change, the second reveal resolves the pair in the same order as a single draw", () => {
     const initial = stagePhase(startPlayingGame().state.world, "playing.draw");
     const game = initial.game!;
@@ -103,6 +229,93 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     expect(game.threatDeck.length).toBe(deckBefore - 1);
     expect(game.gameEndArea.length).toBe(1);
     expect(violations(world)).toEqual([]);
+  });
+
+  test("an Incident costs cover before its bottom card, even when a later wave ends the mission", () => {
+    const world = stagePhase(createMilestoneScenario("january-play", { playerCount: 2, seed: 42 }).state.world, "playing.threat");
+    const game = world.game!;
+    const seat = game.active;
+    const player = world.table.seats.find(s => s.seat === seat)!.player;
+    game.threatsLeft = 2;
+    game.players[seat].location = "lagos";
+    game.supplies.agents -= 3 - game.locations.lagos.agents;
+    game.locations.lagos.agents = 3;
+    game.locations.sydney.incidents = 5;
+    game.supplies.incidentOutbreakTokens -= 5;
+    const take = (city: string) => game.threatDeck.splice(game.threatDeck.findIndex(c => c.city === city), 1)[0]!;
+    game.threatDeck.unshift(take("lagos"));
+    game.threatDeck.push(take("santiago"), take("rome"));
+    const alias = activeAliasOf(world, seat)!;
+    alias.coverTrack[0] = "empty";
+    alias.coverTrack[1] = "liability";
+    const session = createGameSession({ world });
+    send(session, { type: "DRAW_THREAT", player });
+    const pending = session.state.world;
+    expect(activeAliasOf(pending, seat)!.coverScratched).toBe(2);
+    expect(pending.game!.locations.lagos.incidents).toBe(2);
+    expect(pending.game!.threatDeck.at(-1)?.city).toBe("santiago");
+    expect(pending.game!.outcome).toBeNull();
+    expect(topDecision(pending)).toMatchObject({ t: "choose-liability", seat, region: "africa" });
+
+    const resumed = createGameSession({ world: parseSave(toSave(pending)).world });
+    const choice = optionsFor(resumed.state.world, player, 0).find(o => o.category === "decision")!.command;
+    send(resumed, choice);
+    const final = resumed.state.world;
+    expect(final.game!.outcome?.ended).toBe(true);
+    expect(final.game!.locations.lagos.incidents).toBe(2);
+    expect(activeAliasOf(final, seat)!.coverScratched).toBe(2);
+    expect(activeAliasOf(final, seat)!.liabilities).toHaveLength(1);
+    expect(violations(final)).toEqual([]);
+  });
+
+  test("an opening save must have enough City threats to finish all nine flips", () => {
+    const session = createSeatedCampaign(3, 42);
+    send(session, { type: "START_GAME", player: "p1" });
+    send(session, { type: "FLIP_OPENING_THREAT", player: "p1" });
+    const save = toSave(session);
+    expect(parseSave(save).world.game!.openingThreatsLeft).toBe(8);
+    const game = save.world.game!;
+    const short = structuredClone(save);
+    short.world.game!.threatDeck.length = 7;
+    short.world.game!.threatStrataSizes = [7];
+    expect(() => parseSave(short)).toThrow();
+    game.threatDeck[0] = { id: "inf-bogota", kind: "infection", infectionId: "inf-bogota", city: "bogota", startingIntensity: 0 };
+    expect(() => parseSave(save)).toThrow();
+  });
+
+  test("a save can resume one Incident wave only while its cover decision is still pending", () => {
+    const world = stagePhase(createMilestoneScenario("prologue-play", { playerCount: 2, seed: 42 }).state.world, "playing.threat");
+    const game = world.game!;
+    game.threatsLeft = 2;
+    const city = game.threatDeck[0]!.city;
+    game.supplies.agents -= 3 - game.locations[city].agents;
+    game.locations[city].agents = 3;
+    for (const seat of game.seats) game.players[seat].location = city;
+    const session = createGameSession({ world });
+    send(session, { type: "DRAW_THREAT", player: "p1" });
+    const resumed = createGameSession(parseSave(toSave(session)));
+    send(resumed, { type: "DECIDE", player: "p1", answer: { t: "discard-card", card: game.players["seat-1"].hand[0]! } });
+    const pending = toSave(resumed);
+    const wave = pending.world.stack.find(f => f.t === "incident-wave")!;
+    const bare = structuredClone(pending);
+    bare.world.stack.pop();
+    const duplicate = structuredClone(pending);
+    duplicate.world.stack.splice(-1, 0, wave);
+    const stranded = structuredClone(pending);
+    stranded.world.stack.splice(-3, 2, wave, pending.world.stack.at(-3)!);
+    for (const invalid of [bare, duplicate, stranded]) expect(() => parseSave(invalid)).toThrow();
+
+    const empty = structuredClone(pending);
+    const last = empty.world.game!;
+    last.threatDiscard.push(...last.threatDeck.splice(0));
+    last.threatStrataSizes = [];
+    for (const save of [pending, empty]) {
+      const table = createGameSession({ save });
+      send(table, { type: "DECIDE", player: "p2", answer: { t: "discard-card", card: game.players["seat-2"].hand[0]! } });
+      const stale = toSave(table);
+      stale.world.stack = save.world.stack;
+      expect(() => parseSave(stale)).toThrow();
+    }
   });
 
   test("chain-reaction outbreaks do not cause a city to outbreak twice from one infection card", () => {
@@ -406,6 +619,88 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     expect(violations(resumed.state.world)).toEqual([]);
   });
 
+  test("a mission records whose passport burned even after a temporary takes over", () => {
+    const world = toSave(createMilestoneScenario("january-play", { playerCount: 2, seed: 42 })).world;
+    const game = world.game!;
+    world.campaign.passports.black.aliases.allied.name = "Lynn";
+    world.campaign.passports.green.aliases.allied.name = "Alex";
+    burnActiveAlias(world, "seat-1");
+    burnActiveAlias(world, "seat-2");
+    game.players["seat-1"].tempAlias = "clinic-planner";
+    game.players["seat-1"].needsTempAlias = false;
+    endGameNow(world, "Player deck exhausted");
+    const session = createGameSession({ world: stagePhase(world, "over") });
+    send(session, { type: "CONTINUE", player: "p1" });
+
+    const save = toSave(session);
+    const seats = save.world.campaign.results.at(-1)!.seats;
+    expect(seats).toMatchObject([
+      { alias: pack.occupationById["clinic-planner"].name, burned: { passport: "black", alias: "Lynn" } },
+      { burned: { passport: "green", alias: "Alex" } },
+    ]);
+    const original = structuredClone(seats);
+    for (const seat of seats) delete seat.burned;
+    const restored = parseSave(save).world;
+    expect(viewFor(restored, "p1").campaign.results.at(-1)!.seats).toEqual(original);
+    expect(restored.campaign.results.at(-1)!.seats).toEqual(seats);
+  });
+
+  test("December holds failed objectives through the briefcase and closes its unspent award", () => {
+    const world = toSave(createMilestoneScenario("december-cia", { playerCount: 2, seed: 42 })).world;
+    const c = world.campaign;
+    c.funding = 9;
+    c.openedDoors = c.openedDoors.filter(id => id !== "14" && id !== "19");
+    c.readings = c.readings.filter(r => r.ref !== "door/14" && r.ref !== "door/19");
+    c.door14State = "unopened";
+    endGameNow(world, "Player deck exhausted");
+    const session = createGameSession({ world: stagePhase(world, "over") });
+    const before = session.state.world;
+    send(session, { type: "CONTINUE", player: "p1" });
+    const paused = session.state.world;
+    expect(buildAnimationCues(before, paused).some(cue => cue.cue === "card-destroyed" && cue.objectives)).toBe(false);
+
+    const resumed = createGameSession({ save: toSave(session) });
+    send(resumed, { type: "DECIDE", player: "p1", answer: { t: "door14-briefcase", choice: "open" } });
+    const finished = resumed.state.world;
+    const cues = buildAnimationCues(paused, finished);
+    const closing = cues.findIndex(cue => cue.cue === "reading-modal" && cue.ref === "legacy/12-06");
+    const tear = cues.findIndex(cue => cue.cue === "card-destroyed" && cue.objectives);
+    const next = cues.findIndex(cue => cue.cue === "reading-modal" && cue.ref === "legacy/12-07");
+    expect(closing).toBeGreaterThanOrEqual(0);
+    expect(tear).toBeGreaterThan(closing);
+    expect(tear).toBeLessThan(next);
+    expect(phaseOf(finished)).toBe("finished");
+    expect(finished.campaign.funding).toBe(10);
+    expect(finished.campaign.openedDoors).toContain("19");
+    expect(finished.campaign.door14State).toBe("opened-19");
+    expect(finished.game!.upkeep).toBeNull();
+    expect(finished.campaign.door19BonusPending).toBe(false);
+
+    const premature = structuredClone(toSave(before));
+    premature.world.game!.objectiveRetirement = "legacy";
+    expect(() => parseSave(premature)).toThrow();
+  });
+
+  test("Resolving a reserved briefcase during upkeep requires everyone to confirm again", () => {
+    const save = toSave(createMilestoneScenario("january-postgame", { playerCount: 2, seed: 42 }));
+    save.world.campaign.funding = 9;
+    const session = createGameSession({ save });
+    send(session, { type: "CONTINUE", player: "p1" });
+    send(session, { type: "DECIDE", player: "p1", answer: { t: "door14-briefcase", choice: "ignore" } });
+    send(session, { type: "FINISH_UPKEEP", player: "p1" });
+    for (const choice of ["open", "blow-up"] as const) {
+      const resumed = createGameSession({ save: toSave(session) });
+      send(resumed, { type: "RESOLVE_DOOR_14", player: "p2", choice });
+      expect(resumed.state.world.game!.upkeep!.done).toEqual([]);
+      if (choice === "open") {
+        send(resumed, { type: "FINISH_UPKEEP", player: "p2" });
+        expect(phaseOf(resumed.state.world)).toBe("upkeep");
+        send(resumed, { type: "FINISH_UPKEEP", player: "p1" });
+        expect(phaseOf(resumed.state.world)).toBe("lobby");
+      }
+    }
+  });
+
   test("Door 14 triggers when Funding would exceed 10, supporting open (Door 19 +6 budget), blow-up (Door 24), and deferred ignore", () => {
     const session = createSeatedCampaign(3, 18);
     send(session, { type: "BEGIN_JANUARY", player: "p1" });
@@ -472,6 +767,29 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     expect(overSession.state.world.game!.upkeep!.budget).toBe(9);
     expect(overSession.state.world.campaign.door19BonusPending).toBe(false);
     expect(violations(overSession.state.world)).toEqual([]);
+  });
+
+  test("A hatchway accepts every hand selection totaling at least ten, even after an exact payment is ready", () => {
+    const world = stagePhase(startPlayingGame().state.world, "playing.actions");
+    world.campaign.rules.push("U");
+    world.campaign.availableTunnels = 1;
+    const game = world.game!;
+    game.active = "seat-1";
+    game.actionsLeft = 1;
+    game.infiltrationSites.pearl = { site: "pearl", tokens: [] };
+    const player = game.players[game.active];
+    player.infiltration = { site: "pearl", room: "pearl-gatehouse" };
+    player.hand = ["city:novosibirsk", "city:buenos-aires", "city:delhi", "city:shanghai"];
+
+    const offer = viewFor(world, "p1").options.find(({ command }) =>
+      command.type === "ACTION" && command.action.a === "unlock-hatchway")!;
+    const exact = siteSelection(offer, ["city:buenos-aires", "city:novosibirsk"]);
+    expect(exact.available).toContain("city:delhi");
+    for (let mask = 0; mask < 2 ** player.hand.length; mask++) {
+      const cards = player.hand.filter((_, i) => mask & (1 << i));
+      const command = { type: "ACTION", player: "p1", action: { a: "unlock-hatchway", edgeId: "p-h1", cards } } as const;
+      expect(siteSelection(offer, cards.toReversed()).item?.command).toEqual(reject(world, command) ? undefined : command);
+    }
   });
 
   test("PEARL Compound infiltration opens doors, triggers Loading Dock (Debrief 105), unlocks hatchways (sum>=10), and shifts pawn out on Mop Up", () => {
@@ -614,8 +932,9 @@ describe("Pandemic Legacy: Season 0 rules", () => {
       const answer = number === 180
         ? { t: "place-free-checkpoint", skip: true } as const
         : { t: "remove-agents-board", skip: true } as const;
-      const decline = { type: "DECIDE", player: "p1", answer } as const;
-      const offered = optionsFor(world, "p1").some(({ command }) => command.type === "DECIDE"
+      const player = world.table.seats.find(s => s.seat === world.game!.active)!.player;
+      const decline = { type: "DECIDE", player, answer } as const;
+      const offered = optionsFor(world, player).some(({ command }) => command.type === "DECIDE"
         && command.answer.t === answer.t && "skip" in command.answer && command.answer.skip);
       expect(offered).toBe(number !== 141);
       const session = createGameSession({ world });
@@ -683,6 +1002,22 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     expect(violations(s.state.world)).toEqual([]);
   });
 
+  test("The new seat holder can undo consecutive moves without returning control to the previous player", () => {
+    const session = createMilestoneScenario("january-play", { playerCount: 2, seed: 42 });
+    const { seat, player } = session.state.world.table.seats.find(s => s.seat === session.state.world.game!.active)!;
+    for (const to of ["new-york", "toronto"] as const) {
+      send(session, { type: "ACTION", player, action: { a: "drive", to } });
+    }
+    const replacement = { seat, player: "relief", name: "Relief" };
+    send(session, { type: "TAKE_SEAT", ...replacement });
+    for (const city of ["new-york", "washington"] as const) {
+      expect(session.dispatch({ type: "UNDO", player }).ok).toBe(false);
+      send(session, { type: "UNDO", player: replacement.player });
+      expect(session.state.world.game!.players[seat].location).toBe(city);
+      expect(session.state.world.table.seats).toContainEqual(replacement);
+    }
+  });
+
   test("Help from Sabik can be undone until its final use destroys the card", () => {
     const world = stagePhase(startPlayingGame(21).state.world, "playing.actions");
     world.campaign.helpFromSabikBoxesLeft = 2;
@@ -698,6 +1033,88 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     send(session, { type: "ACTION", player, action: { a: "use-help-from-sabik", restriction: "evasive" } });
     expect(session.dispatch({ type: "UNDO", player }).ok).toBe(false);
     expect(session.state.world.campaign.helpFromSabikBoxesLeft).toBeNull();
+  });
+
+  test("a pre-deal burn leaves the surviving identity available and the mission records its later surrender", () => {
+    const world = toSave(createMilestoneScenario("november-offer", { playerCount: 3, seed: 42 })).world;
+    world.campaign.helpFromSabikBoxesLeft = 2;
+    for (const passport of Object.values(world.campaign.passports)) {
+      for (const page of Object.values(passport.aliases)) page.coverScratched = page.coverTrack.indexOf("empty");
+    }
+    const { allied } = world.campaign.passports.black.aliases;
+    allied.coverScratched = allied.coverTrack.indexOf("burned");
+    const session = createGameSession({ world });
+    send(session, { type: "DECIDE", player: "p1", answer: { t: "sabik-offer", choice: "decline" } });
+    const after = session.state.world;
+    expect(after.campaign.passports.black.aliases.allied.burned).toBe(true);
+    expect(after.game!.players["seat-1"]).toMatchObject({ passport: "black", needsTempAlias: false });
+
+    while (phaseOf(session.state.world) === "setup.threat") {
+      send(session, { type: "FLIP_OPENING_THREAT", player: "p1" });
+    }
+    send(session, { type: "CONFIRM_EVENTS", player: "p1" });
+    for (const { player } of after.table.seats) {
+      const choice = optionsFor(session.state.world, player, 0).find(o => o.command.type === "CHOOSE_ALIAS");
+      if (choice) send(session, choice.command);
+    }
+    const starter = after.table.seats.find(s => s.seat === session.state.world.game!.active)!;
+    send(session, { type: "BEGIN_TURN", player: starter.player });
+    const mission = toSave(session).world;
+    const active = mission.game!.players["seat-1"].activeAlias!;
+    const name = mission.campaign.passports.black.aliases[active].name;
+    burnActiveAlias(mission, "seat-1");
+    endGameNow(mission, "Player deck exhausted");
+    const ended = createGameSession({ world: stagePhase(mission, "over") });
+    send(ended, { type: "CONTINUE", player: "p1" });
+    expect(ended.state.world.campaign.results.at(-1)!.seats[0]!.burned).toEqual({ passport: "black", alias: name });
+  });
+
+  function juneLoss() {
+    const world = toSave(createMilestoneScenario("june-infiltration", { playerCount: 3, seed: 42 })).world;
+    world.campaign.attempt = 2;
+    for (const passport of Object.values(world.campaign.passports)) {
+      for (const alias of Object.values(passport.aliases)) alias.coverScratched = alias.coverTrack.indexOf("empty");
+    }
+    const holder = world.game!.players["seat-2"];
+    holder.activeAlias = "neutral";
+    holder.location = "bangkok";
+    const { allied } = world.campaign.passports.green.aliases;
+    allied.coverScratched = allied.coverTrack.indexOf("burned");
+    endGameNow(world, "Out of cards");
+    world.stack = stackForPhase("over");
+    return world;
+  }
+
+  test("the June penalty preserves protection and the holder's region until the last page resolves", () => {
+    const world = juneLoss();
+    const { neutral } = world.campaign.passports.green.aliases;
+    neutral.coverScratched = neutral.coverTrack.indexOf("liability");
+    neutral.assets.push({ id: "suitcase-full-of-money", city: null, dead: false, boxesChecked: 0 });
+    const session = createGameSession({ world });
+    send(session, { type: "CONTINUE", player: "p1" });
+    expect(topDecision(session.state.world)).toMatchObject({ t: "cover-mitigation", seat: "seat-2" });
+    const resumed = createGameSession({ save: toSave(session) });
+    send(resumed, { type: "DECIDE", player: "p2", answer: { t: "cover-mitigation", choice: "scratch" } });
+    expect(topDecision(resumed.state.world)).toMatchObject({ t: "choose-liability", seat: "seat-2", region: "asia" });
+    send(resumed, { type: "DECIDE", player: "p2", answer: { t: "choose-liability", liability: "tracked" } });
+    const after = resumed.state.world;
+    expect(after.campaign.passports.green.aliases.neutral.liabilities).toContainEqual({ id: "tracked", region: "asia" });
+    expect(after.game!.players["seat-2"]).toMatchObject({ passport: null, location: "washington", hand: [] });
+  });
+
+  test("each burned page gets its own reveal but a three-page passport returns only once", () => {
+    const world = juneLoss();
+    const { neutral, soviet } = world.campaign.passports.green.aliases;
+    soviet.created = true;
+    neutral.coverScratched = neutral.coverTrack.indexOf("burned");
+    const session = createGameSession({ world });
+    send(session, { type: "CONTINUE", player: "p1" });
+    const cues = buildAnimationCues(world, session.state.world);
+    expect(cues.flatMap(cue => cue.cue === "alias-burned" ? [cue.alias] : [])).toEqual(["allied", "neutral"]);
+    expect(cues.filter(cue => cue.cue === "pawn-move" && cue.by === "burned")).toHaveLength(1);
+    expect(session.state.world.campaign.results.at(-1)!.seats[1]!.burned).toEqual({
+      passport: "green", alias: world.campaign.passports.green.aliases.allied.name,
+    });
   });
 
   test("burning an alias discards the hand, returns pawn to Washington, and prompts for an unused Temporary Alias next turn", () => {
@@ -1064,6 +1481,7 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     expect(c.funding).toBe(5);
     expect(c.results).toHaveLength(1);
     expect(c.results[0]!.month).toBe(0);
+    expect(viewFor(s.state.world, "p1").campaignStats).toMatchObject({ totalGames: 0, totalTurns: 0, totalIncidents: 0 });
     expect(c.results[0]!.evaluation).toBe("SUCCEEDING");
     expect(c.readings.some((r) => r.ref === "prologue-end" && r.text.includes("SUCCEEDING"))).toBe(true);
   });
@@ -1288,6 +1706,53 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     send(s2, { type: "DECIDE", player: activePlayer, answer: { t: "escalation" } });
     send(s2, { type: "DECIDE", player: activePlayer, answer: { t: "escalation" } });
     expect(topDecision(s2.state.world)).toEqual({ t: "hand-limit", seat: activeSeat });
+  });
+
+  test("Weekend Rendezvous forecasts the shared Symptom supply in travel order including a doctor's returns", () => {
+    const w = stagePhase(startPlayingGame(42, 4).state.world, "playing.actions");
+    const game = w.game!;
+    w.campaign.rules.push("H", "J");
+    const id = "event:weekend-rendezvous";
+    game.playerCards[id] = { id, kind: "event", event: "weekend-rendezvous" };
+    game.players["seat-3"].hand.push(id);
+    game.players["seat-3"].location = "moscow";
+    game.locations.moscow.diseaseCubes = 1;
+    w.campaign.cities.moscow.contaminated = true;
+    game.players["seat-2"].tempAlias = "red-army-doctor";
+    game.supplies.symptoms = pack.symptomNames.slice(0, 3);
+    giveSymptomCard(w, "seat-2");
+    giveSymptomCard(w, "seat-2");
+    const seats = ["seat-4", "seat-2", "seat-1"] as const;
+    const aim = eventTargets(viewFor(w, "p3"), "seat-3", id, { to: "moscow", seats: [...seats] });
+    expect(aim.arrivals?.map(a => [a.seat, a.requested, a.symptomsGained, a.symptomsReturned])).toEqual([
+      ["seat-4", 2, 1, 0], ["seat-2", 0, 0, 2], ["seat-1", 2, 2, 0],
+    ]);
+    const session = createGameSession({ world: w });
+    send(session, { type: "PLAY", player: "p3", play: aim.play! });
+    const after = session.state.world.game!;
+    for (const a of aim.arrivals!) {
+      expect(after.players[a.seat].hand.length - game.players[a.seat].hand.length).toBe(a.symptomsGained - a.symptomsReturned);
+    }
+  });
+
+  test("an arrival can only cause a Symptomatic restriction if enough Symptom cards remain", () => {
+    const w = toSave(createMilestoneScenario("october-play", { playerCount: 4, seed: 42 })).world;
+    const game = w.game!;
+    const seat = game.active;
+    const player = w.table.seats.find(s => s.seat === seat)!.player;
+    game.players[seat].location = "washington";
+    game.locations["new-york"].diseaseCubes = 2;
+    game.locations["new-york"].agents = 2;
+    w.campaign.cities["new-york"].contaminated = true;
+    activeAliasOf(w, seat)!.liabilities.push({ id: "symptomatic", region: null });
+
+    for (const available of [2, 1, 0]) {
+      game.supplies.symptoms = pack.symptomNames.slice(0, available);
+      const drive = optionsFor(w, player).find(({ command }) =>
+        command.type === "ACTION" && command.action.a === "drive" && command.action.to === "new-york")!;
+      expect(drive.symptomsOnArrival).toBe(available);
+      expect(!!drive.blockedOnArrival).toBe(available === 2);
+    }
   });
 
   test("clears undo history when an action draws a hidden Symptom card", () => {
@@ -1555,6 +2020,79 @@ describe("Pandemic Legacy: Season 0 rules", () => {
       remaining: 1,
       source: "Surveillance in Washington",
     });
+  });
+
+  test("named Infection cards and starting intensity enter play only after the ninth opening Threat", () => {
+    const setup = toSave(createMilestoneScenario("july-satellites", { seed: 42, playerCount: 3 })).world;
+    const cards = setup.campaign.infectionCards;
+    const intensity = cards.reduce((total, card) => total + card.startingIntensity, 0);
+    expect(intensity).toBeGreaterThan(0);
+    setup.campaign.attempt = 2;
+    setup.campaign.replayObjectives = setup.game!.objectives;
+    const session = createGameSession({ world: stagePhase({ ...setup, game: null }, "lobby") });
+    send(session, { type: "START_GAME", player: "p1" });
+    for (let draw = 0; draw < 9; draw++) {
+      const game = session.state.world.game!;
+      expect(game.threatDiscard).toHaveLength(draw);
+      expect(game.supplies.diseaseCubes).toBe(setup.campaign.diseaseCubeSupplyMax);
+      send(session, { type: "FLIP_OPENING_THREAT", player: "p1" });
+    }
+    const game = session.state.world.game!;
+    expect(game.threatDiscard.slice(0, 9).every(card => card.kind === "city")).toBe(true);
+    expect(game.threatDiscard.slice(9).map(card => card.id)).toEqual(cards.map(card => card.id));
+    expect(game.supplies.diseaseCubes).toBe(setup.campaign.diseaseCubeSupplyMax - intensity);
+  });
+
+  test("Sabik gives the team four PEARL reveals and a Checkpoint before disclosing Langley", () => {
+    const session = createMilestoneScenario("november-offer", { playerCount: 3, seed: 42 });
+    send(session, { type: "DECIDE", player: "p1", answer: { t: "sabik-offer", choice: "accept" } });
+    const start = session.state.world;
+    expect(start.campaign.readings.at(-1)?.ref).toBe("legacy/sealed-11-03");
+    expect(start.game!.infiltrationSites.langley).toBeUndefined();
+    const chosen = start.game!.infiltrationSites.pearl!.tokens.slice(0, 4);
+    for (const token of chosen) {
+      send(session, { type: "DECIDE", player: "p1", answer: { t: "reveal-pearl-tokens", tokenId: token.id } });
+    }
+    const checkpoint = session.state.world;
+    expect(checkpoint.campaign.readings.at(-1)?.ref).toBe("legacy/sealed-11-04");
+    expect(checkpoint.game!.locations.sydney.pursuit).toBe(true);
+    expect(checkpoint.game!.infiltrationSites.langley).toBeUndefined();
+    const resumed = createGameSession(parseSave(JSON.parse(JSON.stringify(toSave(checkpoint)))));
+    send(resumed, { type: "DECIDE", player: "p1", answer: { t: "place-free-checkpoint", a: "los-angeles", b: "sydney" } });
+    const game = resumed.state.world.game!;
+    expect(game.checkpoints).toHaveLength(1);
+    expect(game.infiltrationSites.langley).toBeDefined();
+    expect(game.infiltrationSites.pearl!.tokens.filter(token => token.revealed))
+      .toEqual(chosen.map(token => ({ ...token, revealed: true })));
+  });
+
+  test("the holder discards and chooses local liabilities for the other pages of their passport", () => {
+    const saved = createMilestoneScenario("june-infiltration", { seed: 42, playerCount: 3 });
+    const w = stagePhase(saved.state.world, "over");
+    const game = w.game!;
+    w.campaign.attempt = 2;
+    game.outcome = { ended: true, reason: "No agents", evaluation: null };
+    game.objectives[0]!.status = "completed";
+    for (const color of ["black", "green", "pink"] as const) {
+      const { allied, neutral } = w.campaign.passports[color].aliases;
+      allied.coverTrack[allied.coverScratched] = "empty";
+      neutral.coverTrack[neutral.coverScratched] = color === "green" ? "discard" : color === "pink" ? "liability" : "empty";
+    }
+    game.players["seat-3"].location = "bangkok";
+    const hand = game.players["seat-2"].hand;
+    const session = createGameSession({ world: w });
+    send(session, { type: "CONTINUE", player: "p1" });
+    expect(topDecision(session.state.world)).toMatchObject({ t: "discard-card", seat: "seat-2" });
+    const discard = { t: "discard-card", card: hand[0]! } as const;
+    expect(reject(session.state.world, { type: "DECIDE", player: "p1", answer: discard })).not.toBeNull();
+    send(session, { type: "DECIDE", player: "p2", answer: discard });
+    expect(session.state.world.game!.players["seat-2"].hand).toEqual(hand.slice(1));
+    const sticker = { t: "choose-liability", liability: "cipher-decoded" } as const;
+    expect(reject(session.state.world, { type: "DECIDE", player: "p1", answer: sticker })).not.toBeNull();
+    send(session, { type: "DECIDE", player: "p3", answer: sticker });
+    const { neutral, allied } = session.state.world.campaign.passports.pink.aliases;
+    expect(neutral.liabilities).toContainEqual({ id: "cipher-decoded", region: "asia" });
+    expect(allied.liabilities).toEqual(w.campaign.passports.pink.aliases.allied.liabilities);
   });
 
   test("Help from Sabik can ignore multiple distinct restrictions in one turn, and direct cover scratches prompt for inactive alias liabilities", () => {

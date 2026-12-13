@@ -1,21 +1,14 @@
 <script lang="ts">
-  import { tablePlayers } from "@stefan.inc/boardgame-engine";
-  import { voterSeats } from "#lib/session/attendance.ts";
   import type { Palette } from "#lib/scene/palette.ts";
-  import { canAdvance, type SessionView } from "#lib/session/session.svelte.ts";
+  import { approvalProgress, canAdvance, type SessionView } from "#lib/session/session.svelte.ts";
   import AnnualReview from "./AnnualReview.svelte";
   import Budget from "./Budget.svelte";
   import MissionReport from "./MissionReport.svelte";
 
-  let { session, palette, onmenu }: { session: SessionView; palette: Palette; onmenu: () => void } = $props();
+  let { session, palette, onmenu }: { session: SessionView; palette: Palette; onmenu?: () => void } = $props();
   const view = $derived(session.view!);
   const close = $derived(view.options.find((o) => o.command.type === "CONTINUE"));
-  const approvals = $derived.by(() => {
-    if (view.phase !== "upkeep" || session.mode === "solo" || session.readOnly) return;
-    const voters = tablePlayers({ seats: voterSeats(view.table.seats, session.attendance) });
-    const agreed = voters.filter(id => session.ballots.some(b => b.type === "FINISH_UPKEEP" && b.player === id));
-    return { count: agreed.length, total: voters.length, mine: agreed.includes(session.player) };
-  });
+  const approvals = $derived(view.phase === "upkeep" ? approvalProgress(session, "FINISH_UPKEEP") : undefined);
   const moment = $derived(session.moment);
   const advance = $derived(canAdvance(session) ? next(session.revision) : undefined);
   function next(revision: string) {

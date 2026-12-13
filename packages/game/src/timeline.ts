@@ -1,6 +1,8 @@
 import { entriesSince } from "@stefan.inc/boardgame-engine";
 import { pack } from "./content/pack";
-import { briefcaseAward, cityOfCard, isCoverPip, phaseOf, topDecision, unusedTrialCards, visibleResult } from "./helpers";
+import { roomCoverRisks, surveillanceRisk } from "./flow";
+import type { Command } from "./engine";
+import { briefcaseAward, cityOfCard, isCoverPip, keepsFlightCard, phaseOf, topDecision, unusedTrialCards, visibleResult } from "./helpers";
 import type {
   Affiliation,
   AssetId,
@@ -37,6 +39,7 @@ export type AnimationCue =
   | { cue: "door-opened"; door: DoorId }
   | { cue: "pawn-move"; seat: SeatId; from: CityId; to: CityId; by: string }
   | { cue: "team-move"; team: TeamId; from: CityId | null; to: CityId; by: string }
+  | { cue: "cards-revealed"; seat: SeatId; cards: CardId[] }
   | { cue: "card-drawn"; seat: SeatId; cards: CardId[] }
   | { cue: "threat-drawn"; city: CityId; card: string; effect: string }
   | { cue: "event-played"; seat: SeatId; event: EventId; detail: string }
@@ -54,11 +57,11 @@ export type AnimationCue =
   | { cue: "checkpoint-changed"; edge: [CityId, CityId]; present: boolean }
   | { cue: "pursuit-changed"; city: CityId; present: boolean }
   | { cue: "pursuit-spread"; detail: string }
-  | { cue: "incident"; city: CityId; cities?: CityId[]; bottomCard: string; title: string; detail: string }
+  | { cue: "incident"; city: CityId; cities?: CityId[]; alreadyPlaced?: number; bottomCard: string; title: string; detail: string }
   | { cue: "outbreak"; city: CityId; chain: boolean }
   | { cue: "escalation"; step: string; detail: string }
   | { cue: "satellite"; region: RegionId; action: "launched" | "disabled" | "removed" | "destroyed" }
-  | { cue: "cover-scratch"; seat: SeatId | null; result: string; source: string }
+  | { cue: "cover-scratch"; seat: SeatId | null; result: string; source: string; progress?: { current: number; total: number } }
   | { cue: "alias-burned"; seat: SeatId; passport: PassportColor; alias: Affiliation }
   | { cue: "alias-created"; passport: PassportColor; alias: Affiliation; name: string }
   | { cue: "alias-changed"; seat: SeatId; from: Affiliation | null; to: Affiliation | null }
@@ -70,7 +73,8 @@ export type AnimationCue =
   | { cue: "restriction-changed"; restriction: RestrictionId; action: "added" | "removed" }
   | {
       cue: "card-destroyed"; ref: string; title: string;
-      blanks?: { count: number; intensity: number };
+      infection?: { city: CityId; intensity: number };
+      blanks?: { count: number; intensity: number; trialMonth: number };
       objectives?: { cards: string[]; beforeReading?: number };
     }
   | { cue: "intel-filed"; id: string; title: string }
@@ -102,6 +106,11 @@ function objectiveLosses(before: World, after: World): CardLoss[] {
       objectives: { cards, beforeReading },
     };
   }
+  if (after.game?.objectiveRetirement === "legacy") {
+    const ending = after.campaign.readings.slice(before.campaign.readings.length)
+      .find(r => r.ref === "legacy/12-07" || r.ref === "legacy/sealed-12-07");
+    return ending ? [retire(goals.map(o => o.cardCode), ending.id)] : [];
+  }
   if (result && !getsLateAttempt(result, result.evaluation)) return [retire(goals.map(o => o.cardCode))];
   const retry = after.campaign.replayObjectives;
   if (!retry) return [];
@@ -116,8 +125,21 @@ function objectiveLosses(before: World, after: World): CardLoss[] {
   return swaps.map(s => retire([s.card], s.id));
 }
 
+// The announced risk stays the same if a burn cuts the series short or a choice pauses it.
+function coverProgress(before: World, entry: Extract<LogEntry, { t: "cover" }>, offset: number) {
+  if (!before.game || entry.seat !== before.game.active) return;
+  const risk = [surveillanceRisk(before), ...Object.values(roomCoverRisks)].find(([, source]) => source === entry.source);
+  if (!risk || risk[0] < 2) return;
+  const total = risk[0];
+  const decision = topDecision(before);
+  const frame = decision?.t === "cover-mitigation" ? decision : before.stack.findLast(f => f.t === "scratch-cover");
+  const current = frame && (frame.t === "cover-mitigation" || frame.t === "scratch-cover") &&
+    frame.seat === entry.seat && frame.source === entry.source ? total - frame.more : 1;
+  return { current: current + offset, total };
+}
+
 /** Computes ordered UI animation cues for a transition from `before` to `after`. */
-export function buildAnimationCues(before: World, after: World): AnimationCue[] {
+export function buildAnimationCues(before: World, after: World, command?: Command): AnimationCue[] {
   const cues: AnimationCue[] = [];
   const phaseBefore = phaseOf(before);
   const phaseAfter = phaseOf(after);
@@ -189,12 +211,18 @@ export function buildAnimationCues(before: World, after: World): AnimationCue[] 
     const written = after.campaign.infectionCards.length - before.campaign.infectionCards.length;
     const count = unusedTrialCards(trial, written);
     if (count > 0) {
+      const trialMonth = Number.parseInt(trial.cardCode, 10);
+      // Older Lab 9 recordings ran June's trial during November and omitted its intensity.
+      const intensity = trial.trialIntensity ?? (trialMonth === 6 ? 1 : 0);
       cues.push({
         cue: "card-destroyed", ref: "infection/blanks",
         title: `${count} unused Infection card${count === 1 ? "" : "s"}`,
-        blanks: { count, intensity: trial.trialIntensity ?? 0 },
+        blanks: { count, intensity, trialMonth },
       });
     }
+  }
+  if (after.campaign.readings.some(r => r.id > prevMaxReading && r.ref === "legacy/05-06")) {
+    cues.push({ cue: "card-destroyed", ref: "legacy/05-06", title: "Following Up" });
   }
   if (!after.campaign.relapseInDeck && after.campaign.readings.some(r => r.id > prevMaxReading && r.ref === "legacy/09-10")) {
     cues.push({ cue: "card-destroyed", ref: "legacy/09-11", title: "Relapse" });
@@ -285,11 +313,43 @@ export function buildAnimationCues(before: World, after: World): AnimationCue[] 
     }
   }
 
+  // The Prologue closes the game and its log in the same command that grades it.
+  const report = after.campaign.results[before.campaign.results.length];
+  if (report?.month === 0 && before.game && !after.game) {
+    for (const objective of before.game.objectives) {
+      if (objective.status === "active") cues.push({
+        cue: "objective-resolved", objective: objective.id, status: "failed", detail: objective.title,
+      });
+    }
+    cues.push({ cue: "game-ended", reason: visibleResult(report).reason, evaluation: report.evaluation });
+  }
+
   const prevSeq = before.game?.log.at(-1)?.seq ?? -1;
   const newLogs: LogEntry[] = after.game ? entriesSince(after.game.log, prevSeq) : [];
 
+  const processed = new Map<string, number>();
   for (const entry of newLogs) {
     switch (entry.t) {
+      case "action": {
+        const game = before.game;
+        if (!game || command?.type !== "ACTION" || command.action.a !== entry.action) break;
+        const { action } = command;
+        const { seat } = entry;
+        let shown: CardId[] = [];
+        if (action.a === "commercial-flight") {
+          const city = cityOfCard(game, action.card);
+          if (city && keepsFlightCard(game, city)) shown = [action.card];
+        } else if (action.a === "identify-target-city") {
+          // Evasive still discards the extra card when the Electrician shows the regional set.
+          const retained = after.game!.players[seat].hand;
+          shown = action.cards.filter(id => retained.includes(id));
+        } else if (action.a === "infiltrate") {
+          shown = action.revealCards;
+        }
+        const cards = shown.filter(id => game.players[seat].hand.includes(id) && cityOfCard(game, id));
+        if (cards.length) cues.unshift({ cue: "cards-revealed", seat, cards });
+        break;
+      }
       case "turn":
         cues.push({ cue: "turn-changed", turn: entry.turn, seat: entry.seat });
         break;
@@ -343,6 +403,7 @@ export function buildAnimationCues(before: World, after: World): AnimationCue[] 
           cue: "incident",
           city: entry.city,
           ...(entry.cities && { cities: entry.cities }),
+          ...(entry.alreadyPlaced && { alreadyPlaced: entry.alreadyPlaced }),
           bottomCard: entry.bottomCard,
           title: entry.title,
           detail: entry.detail,
@@ -358,15 +419,20 @@ export function buildAnimationCues(before: World, after: World): AnimationCue[] 
         cues.push({ cue: "satellite", region: entry.region, action: entry.action });
         break;
       case "cover":
-      case "reserve-cover":
+      case "reserve-cover": {
+        const prior = processed.get(entry.source) ?? 0;
+        const progress = entry.t === "cover" ? coverProgress(before, entry, prior) : undefined;
+        if (progress) processed.set(entry.source, prior + 1);
         if (!isCoverPip(entry.result)) break;
         cues.push({
           cue: "cover-scratch",
-          seat: entry.t === "cover" ? entry.seat : null,
+          seat: entry.t === "cover" ? entry.seat : entry.holder ?? null,
           result: entry.result,
           source: entry.source,
+          ...(progress && { progress }),
         });
         break;
+      }
       case "burned":
         cues.push({
           cue: "alias-burned",
@@ -434,6 +500,13 @@ export function buildAnimationCues(before: World, after: World): AnimationCue[] 
       if (nextC.exposedIntensity !== null) {
         cues.push({ cue: "city-exposed", city, intensity: nextC.exposedIntensity });
       } else {
+        const card = before.campaign.infectionCards.find(c => c.city === city);
+        if (card && !after.campaign.infectionCards.some(c => c.id === card.id)) {
+          cues.push({
+            cue: "card-destroyed", ref: `infection/${city}`, title: `${pack.cityById[city].name} Infection card`,
+            infection: { city, intensity: card.startingIntensity },
+          });
+        }
         cues.push({ cue: "city-quarantined", city });
       }
     }

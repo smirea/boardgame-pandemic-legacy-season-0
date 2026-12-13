@@ -1,6 +1,8 @@
 <script lang="ts">
-  import { AFFILIATIONS, eventRefusal, isFreeAction, pack, playerDrawLabel, roomTitle, type Command, type PlayerId, type SeatId, type OptionItem, type PlayerView } from "@repo/game";
+  import { assemblyReadiness, eventRefusal, isFreeAction, mopUpReturn, pack, playerDrawLabel, roomTitle, type Command, type PlayerId, type SeatId, type OptionItem, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { soundscape } from "#lib/audio/soundscape.svelte.ts";
+  import type { Placement } from "#lib/scene/boardMotion.svelte.ts";
   import { securityReveals } from "#lib/infiltration/plan.ts";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import { getCard, playerCard, type Card } from "#lib/cards/catalog.ts";
@@ -11,11 +13,16 @@
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
   import { decisionNotes } from "#lib/tutorial/references.ts";
   import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
-  import { actionHint, actionRows, decisionTitles, escalationStep, nameOf, readable, supplyWarning } from "./orders.ts";
-  import { entryText, visibleHistory } from "./history.ts";
+  import { actionHint, actionRows, decisionTitles, escalationStep, liabilityTarget, nameOf, readable, supplyWarning, teamLabel } from "./orders.ts";
+  import { compromisedSafehouses, entryText, type visibleHistory } from "./history.ts";
+  import { restoreTrigger } from "./tableFocus.svelte.ts";
 
-  let { view, localPlayers, stock, oncard, oninspect, passive, presenting, choosing, firstToken, viewingTokens, onsecurity, onchoose, oncommand, onforecast, onlog }: {
+  let { view, history, placement, drawingPair, resolvingDraw, localPlayers, stock, oncard, oninspect, passive, presenting, choosing, firstToken, viewingTokens, onsecurity, onchoose, oncommand, onforecast, onlog }: {
     view: PlayerView;
+    history: ReturnType<typeof visibleHistory>;
+    placement?: Placement;
+    drawingPair: boolean;
+    resolvingDraw: boolean;
     localPlayers: readonly PlayerId[];
     passive: boolean;
     presenting: boolean;
@@ -31,14 +38,27 @@
     onforecast: () => void;
     onlog: () => void;
   } = $props();
+  const alternatives = new Intl.ListFormat("en", { type: "disjunction" });
   const palette = $derived(stock.palette);
   const guide = getGuide();
   const game = $derived(view.game!);
   const active = $derived(game.players[game.active]);
-  const shared = $derived(game.pendingTop?.t === "place-counter-surveillance");
+  const here = $derived(pack.cityById[active.location]);
+  const finished = $derived(view.phase === "finished");
+  const lead = $derived(finished ? null : view.phase.startsWith("setup.") || game.pendingTop?.t === "place-counter-surveillance" ? view.decisionOwner : game.active);
+  const heading = $derived(finished ? "Campaign complete" : lead ? nameOf(view, lead) : "Together");
   const phaseLabel = $derived(view.phase.startsWith("setup.") ? "Setup" : view.phase === "postgame" ? "Debrief"
-    : view.phase === "upkeep" ? "Upgrades" : `Turn ${game.turn}`);
+    : view.phase === "upkeep" ? "Upgrades" : finished ? pack.monthNames[view.campaign.month] : `Turn ${game.turn}`);
   const alert = $derived(supplyWarning(view));
+  const resolvingThreats = $derived(view.phase === "playing.threat" || view.phase === "playing.surveillance" || game.pendingTop?.t === "escalation");
+  const losses = $derived(resolvingThreats ? compromisedSafehouses(view) : []);
+  const outbreak = $derived.by(() => {
+    if (!resolvingThreats) return;
+    const start = game.recentLog.findLastIndex(e => e.t === "outbreak" && !e.chain);
+    if (start <= game.recentLog.findLastIndex(e => e.t === "turn")) return;
+    const [origin, ...chain] = game.recentLog.slice(start).flatMap(e => e.t === "outbreak" ? [pack.cityById[e.city].name] : []);
+    return { origin, chain, seq: game.recentLog[start].seq };
+  });
   const escalation = getCard("player/escalation");
   const counter = $derived.by(() => {
     if (game.pendingTop?.t !== "escalation" || game.pendingTop.step !== "intensify") return;
@@ -54,18 +74,38 @@
     .find(o => o.command.type === "UNDO" && localPlayers.includes(o.command.player))?.command);
   const end = $derived(view.options.find((item) => item.command.type === "END_ACTIONS"));
   const next = $derived(view.options.find((item) => ["BEGIN_TURN", "DRAW_PLAYER_CARDS", "DRAW_THREAT", "FLIP_OPENING_THREAT"].includes(item.command.type)));
+  const logId = $props.id();
   const log = $derived.by(() => {
-    const entries = visibleHistory(view);
-    if (game.pendingTop || view.phase !== "playing.actions") return entries.slice(0, 3);
+    if (game.pendingTop || view.phase !== "playing.actions") return history.slice(0, history[0]?.recalls ? 1 : 3);
+    if (history[0]?.t === "turn" && history[1]?.recalls) return [history[1]];
     const count = rows.length + (alert ? 1 : 0);
     const lines = crowded ? 2 : count > 15 ? 3 : count > 12 ? 5 : 8;
     let remaining = lines;
-    return entries.slice(0, 3).filter((item, index) => {
+    return history.slice(0, 3).filter((item, index) => {
       remaining -= Math.ceil(entryText(view, item).length / 29);
       return !index || remaining >= 0;
     });
   });
   const decisions = $derived(view.options.filter((item) => item.category === "decision"));
+  let panel: HTMLElement;
+
+  export function orderReturn(origin: Element | null) {
+    if (!origin || origin === document.body) return;
+    const index = [...panel.querySelectorAll(".row")].indexOf(origin);
+    return () => focusOrder(index);
+  }
+
+  export function focusOrder(index = 0) {
+    if (!panel?.isConnected || passive || presenting || choosing || !localPlayers.length) return;
+    const rows = [...panel.querySelectorAll<HTMLButtonElement>(".row")];
+    const position = Math.max(0, index);
+    const nearby = [...rows.slice(position), ...rows.slice(0, position).reverse()];
+    const target = nearby.find(button => button.ariaDisabled !== "true")
+      ?? panel.querySelector<HTMLElement>(".go:enabled, [data-decision]:enabled")
+      ?? panel.querySelector<HTMLElement>("[data-vote-return]");
+    restoreTrigger(target, { returnButton: () => panel.querySelector<HTMLElement>("[data-vote-return]") ?? undefined });
+  }
+
   const drawLabel = $derived.by(() => {
     switch (view.phase) {
       case "playing.draw": return playerDrawLabel(game.playerDeckCount, !!game.firstDraw);
@@ -77,23 +117,62 @@
   });
 </script>
 
-<aside class:crowded aria-label="Active orders and action log" {@attach feedback("Orders", () => ({ phase: view.phase, active: game.active }))}>
+<aside bind:this={panel} data-orders class:crowded aria-label="Active orders and action log" {@attach feedback("Orders", () => ({ phase: view.phase, active: game.active }))}>
   <PaperSheet {palette} stock="manila" seed={28} tilt={0.45} crease>
     <header>
-      <h2 class:long={nameOf(view, game.active).length > 12}>{shared ? "Together" : nameOf(view, game.active)}</h2>
-      <span>{phaseLabel}</span>
+      {#key lead}<h2 data-ink class:long={heading.length > 12}>{heading}</h2>{/key}
+      <span tabindex="-1" data-vote-return>{phaseLabel}</span>
     </header>
     {#if alert}
       {#key alert}
-        <p class="alert" role="status">{alert}</p>
+        <p class="alert" data-present role="status">{alert}</p>
       {/key}
     {/if}
-    {#if view.phase === "playing.actions" && !game.pendingTop}
-      <div class="tally" {@attach guide?.mark("actions")}>
-        <strong>{game.actionsLeft} {game.actionsLeft === 1 ? "action" : "actions"}</strong>
+    {#if outbreak && !placement}
+      {#key outbreak.seq}
+        <div class="loss" data-present role="status">
+          <strong><InlineSymbol id="outbreak" /> Outbreak in {outbreak.origin}</strong>
+          {#if outbreak.chain.length}<p>Spread to {outbreak.chain.join(", ")}</p>{/if}
+        </div>
+      {/key}
+    {/if}
+    {#if losses.length && !placement}
+      {#key losses.join()}
+        <div class="loss" data-present role="status">
+          <strong><InlineSymbol id="safehouse" /> {losses.length === 1 ? "Safehouse lost" : "Safehouses lost"}</strong>
+          {#each losses as id (id)}
+            <p>{pack.cityById[id].name}{game.cities[id].permanentSafehouse ? " · Returns next setup" : ""}</p>
+          {/each}
+        </div>
+      {/key}
+    {/if}
+    {#if placement}
+      <div class="task" data-present role="status" aria-atomic="true">
+        {#key placement.cities.join()}
+          <h2 data-ink>{placement.kind === "outbreak" ? "Outbreak" : placement.cities.length > 1 ? "Incidents" : "Incident"} in {placement.cities.map(id => pack.cityById[id].name).join(", ")}</h2>
+        {/key}
+        {#if placement.bottom}
+          <div data-ink>
+            <p>Bottom card · {placement.bottom.title}</p>
+            <strong class="effect">{placement.bottom.effect}</strong>
+          </div>
+        {/if}
+      </div>
+    {:else if drawingPair || resolvingDraw}
+      <div class="task" role="status" data-present><h2>{drawingPair ? "Revealing the pair" : "Resolving the draw"}</h2></div>
+    {:else if finished}
+      <div class="task" role="status" data-present>
+        {#key presenting}<h2 data-ink>{presenting ? "Returning the last cards" : "Annual review"}</h2>{/key}
+        {#if view.campaign.finalScore !== null}<p>Final score · {view.campaign.finalScore}</p>{/if}
+      </div>
+    {:else if presenting && (passive || game.pendingTop || game.escalationsInPlay?.length)}
+      <div class="task" data-present><h2>Turn paused</h2></div>
+    {:else if view.phase === "playing.actions" && !game.pendingTop}
+      <div class="tally" data-present {@attach guide?.mark("actions")}>
+        {#key game.actionsLeft}<strong data-ink>{game.actionsLeft} {game.actionsLeft === 1 ? "action" : "actions"}</strong>{/key}
         {#each Array(game.actionsLeft) as _, i (i)}<InlineSymbol id="action" />{/each}
       </div>
-      <div class="list" class:dense={rows.length > 13}>
+      <div class="list" data-present class:dense={rows.length > 13}>
         {#each rows as row (row.kind)}
           {@const first = row.choices[0]?.command}
           {@const free = first?.type === "ACTION" && isFreeAction(first.action)}
@@ -102,9 +181,13 @@
               {#snippet trigger()}
                 <button
                   type="button" class="row" aria-disabled={!!row.reason || !mine}
-                  onclick={() => { if (mine && row.choices.length) onchoose(row.name, row.choices); }}
+                  onclick={() => {
+                    if (!mine) return;
+                    if (row.choices.length) onchoose(row.name, row.choices);
+                    else if (row.reason) soundscape.playFoley("ui-reject", { intensity: 0.55 });
+                  }}
                 >
-                  <InlineSymbol id={row.symbol} />
+                  <InlineSymbol id={row.kind === "assemble-team" ? `van-${here.affiliation}` : row.symbol} />
                   <span class="order-name">{row.name}</span>
                   {#if row.restrictions.length}
                     <small class="restriction" aria-label="Operations {row.restrictions.map(r => r.opsNumber).join(', ')}">{row.restrictions.map(r => r.opsNumber).join("·")}</small>
@@ -115,20 +198,38 @@
                 </button>
               {/snippet}
               {#if row.reason}
-                {row.reason}
+                {row.kind === "auth-715-clear" ? readable(view, row.reason) : row.reason}
               {:else}
                 <p>{free ? "Free action" : "One action"}</p>
                 {@const item = row.choices[0]!}
-                <p>{actionHint(view, row.kind, row.choices)}</p>
-                {#if item.payment?.instruction}<p>{readable(view, item.payment.instruction)}</p>{/if}
-                {#if row.choices.length > 1}<p>{row.choices.length} choices</p>{/if}
+                {#if row.kind === "create-checkpoint" && item.payment}
+                  <p>{item.payment.instruction}</p>
+                  {#if view.viewerSeat}
+                    <p><strong>{alternatives.format(item.payment.pool.map(id => readable(view, id)))}</strong></p>
+                  {/if}
+                  {#if item.moveCheckpoint}<p>Move an existing checkpoint.</p>{/if}
+                {:else}
+                  {@const count = row.choices.reduce((n, option) => n + (option.payment?.site?.choices ?? 1), 0)}
+                  <p>{count > 1 && row.choices.length === 1 ? "Example · " : ""}{actionHint(view, row.kind, row.choices)}</p>
+                  {#if item.payment?.instruction}<p>{readable(view, item.payment.instruction)}</p>{/if}
+                  {#if count > 1}<p>{count} choices</p>{/if}
+                {/if}
               {/if}
               {#if row.kind === "assemble-team"}
                 <div class="assembly">
-                  {#each AFFILIATIONS as id (id)}
-                    <span class:local={id === pack.cityById[active.location].affiliation}>
-                      <InlineSymbol {id} />{stock.palette.affiliation[id].label}
-                      <b>{active.assembly.cards[id].length}/{active.assembly.matching}</b>
+                  <strong>{here.name} · {palette.affiliation[here.affiliation].label} teams only</strong>
+                  <p>Assemble at a safehouse. The team must match the city’s affiliation.</p>
+                  {#each assemblyReadiness(active.assembly) as { id, held, needed, needsExtra } (id)}
+                    {@const label = palette.affiliation[id].label}
+                    <span class:local={id === here.affiliation}>
+                      <InlineSymbol {id} />{label}
+                      <b>{held}/{active.assembly.matching}</b>
+                      <span>
+                        {#if needed}{needed} more{needsExtra ? " + 1 extra" : ""}
+                        {:else if needsExtra}Need 1 extra
+                        {:else if id !== here.affiliation}{label} city only
+                        {:else}Cards ready{/if}
+                      </span>
                     </span>
                   {/each}
                 </div>
@@ -140,13 +241,11 @@
           </div>
         {/each}
       </div>
-    {:else if presenting && game.pendingTop}
-      <div class="task"><h2>Turn paused</h2></div>
     {:else if game.pendingTop?.t === "escalation"}
       {@const effect = escalationStep(game, game.pendingTop)}
       {@const resolve = decisions.find(o => o.command.type === "DECIDE" && o.command.answer.t === "escalation")}
-      <div class="task">
-        <h2><RuleTerm topic={decisionNotes.escalation} text={decisionTitles.escalation} /></h2>
+      <div class="task" data-present>
+        <h2><RuleTerm topic={decisionNotes.escalation} text={decisionTitles.escalation} />{#if game.escalationsInPlay?.length === 2} · {3 - game.pendingTop.escalationsLeft} of 2{/if}</h2>
         <button class="print" type="button" aria-label="Inspect Escalation" onclick={() => oninspect(escalation)}>
           <PlayingCard {stock} card={escalation} thumbnail />
         </button>
@@ -167,8 +266,11 @@
     {:else if game.pendingTop}
       {@const pending = game.pendingTop}
       {@const title = pending.t === "room-choice" ? roomTitle(view.campaign, pending.room) : decisionTitles[pending.t]}
-      <div class="task">
+      <div class="task" data-present>
         <h2><RuleTerm topic={decisionNotes[pending.t]} text={title} /></h2>
+        {#if pending.t === "choose-liability"}
+          <strong>{liabilityTarget(view)}</strong>
+        {/if}
         {#if pending.t === "discard-card" || pending.t === "hand-limit"}
           <strong>{nameOf(view, pending.seat)}’s hand</strong>
         {/if}
@@ -179,9 +281,11 @@
           <p>{holder.hand.length} cards · limit {holder.handLimit}</p>
         {/if}
         {#if passive || (view.decisionOwner && view.decisionOwner !== view.viewerSeat)}
-          {#if view.decisionOwner}<p>Waiting for {nameOf(view, view.decisionOwner)}</p>{/if}
+          {#if view.decisionOwner}
+            <p>Waiting for {nameOf(view, view.decisionOwner)}{#if pending.t === "reveal-pearl-tokens"}{" · "}{pending.remaining} {pending.remaining === 1 ? "reveal" : "reveals"} left{/if}</p>
+          {/if}
           {#if !passive && pending.t === "forecast" && pending.cards.length}
-            <button type="button" class="go" onclick={onforecast}>Inspect Forecast</button>
+            <button type="button" class="go" data-forecast onclick={onforecast}>Inspect Forecast</button>
           {/if}
         {:else if pending.t === "hand-limit" || pending.t === "discard-card"}
           {@const hand = game.players[pending.seat].hand}
@@ -203,43 +307,43 @@
             </button>
           {/if}
           {#if decline}
-            <button type="button" onclick={() => onchoose(title, [decline])}>{decline.label}</button>
+            <button type="button" data-decision onclick={() => onchoose(title, [decline])}>{decline.label}</button>
           {/if}
         {:else if pending.t === "place-counter-surveillance"}
           <p>{pending.remaining} {pending.remaining === 1 ? "sticker" : "stickers"} left · Cover a surveillance mark.</p>
           <button class="go" type="button" onclick={() => onchoose(title, decisions)}>Choose city →</button>
         {:else if pending.t === "reveal-pearl-tokens"}
           {@const reveal = securityReveals(pending.remaining, decisions)}
-          <p>{reveal.instruction}</p>
+          <p><strong>Your choice</strong> · {reveal.instruction}</p>
           {#if !viewingTokens}<button class="go" type="button" onclick={onsecurity}>Open blueprint →</button>{/if}
           {#if reveal.stop}
             {@const stop = reveal.stop}
-            <button type="button" onclick={() => oncommand(stop.command)}>{stop.label}</button>
+            <button type="button" data-decision onclick={() => oncommand(stop.command)}>{stop.label}</button>
           {/if}
         {:else if pending.t === "room-choice" && pending.room === "pearl-access-panel"}
           {@const skip = decisions.find(o => o.command.type === "DECIDE" && o.command.answer.t === "room-choice" && "skip" in o.command.answer.choice && o.command.answer.choice.skip)}
           <p>{firstToken ? "Pick a second token or tap the first to put it back." : "Choose two face-up tokens to swap."}</p>
           {#if !viewingTokens}<button class="go" type="button" onclick={onsecurity}>Open blueprint →</button>{/if}
-          {#if skip}<button type="button" onclick={() => oncommand(skip.command)}>Leave them in place</button>{/if}
+          {#if skip}<button type="button" data-decision onclick={() => oncommand(skip.command)}>Leave them in place</button>{/if}
         {:else if decisions.length}
           <button class="go" type="button" onclick={() => onchoose(title, decisions)}>Choose →</button>
         {/if}
       </div>
     {:else if drawLabel}
       {#if view.phase === "playing.surveillance" && game.surveillanceLoss}
-        <div class="task">
+        <div class="task" data-present>
           <strong><InlineSymbol id="surveillance" /> {pack.cityById[active.location].name} · Surveillance {game.surveillanceLoss}</strong>
           {#if active.tempAlias}
             {@const count = Math.min(game.surveillanceLoss, active.hand.filter(card => card.card.kind !== "symptom").length)}
             <p>Temporary alias · {count ? `discard ${count} ${count === 1 ? "card" : "cards"}` : "no cards to discard"}.</p>
           {:else}
-            <p>{game.surveillanceLoss} cover at risk.</p>
+            <p>{game.surveillanceLoss} cover at risk. A flame burns this alias permanently.</p>
           {/if}
         </div>
       {/if}
       <footer>
         {#if next && !passive}
-          <button type="button" class="go" onclick={() => oncommand(next.command)}>{drawLabel} →</button>
+          <button type="button" class="go" onclick={() => oncommand(next.command)}>{#key drawLabel}<span data-ink>{drawLabel} →</span>{/key}</button>
         {:else}<span>{drawLabel}</span>{/if}
       </footer>
     {/if}
@@ -247,15 +351,26 @@
       <footer>
         <button type="button" aria-disabled={!undo} onclick={() => { if (undo) oncommand(undo); }}>↶ Undo</button>
         {#if end && mine && !game.pendingTop}
-          <button class="go" type="button" onclick={() => game.actionsLeft ? onchoose("End actions", [end]) : oncommand(end.command)}>End actions →</button>
+          <button class="go" class:leaving={active.infiltration !== null} type="button" onclick={() => game.actionsLeft ? onchoose("End actions", [end]) : oncommand(end.command)}>
+            End actions →
+            {#if active.infiltration}
+              {#each mopUpReturn(active.infiltration) as line (line)}<br />{line}{/each}
+            {/if}
+          </button>
         {/if}
       </footer>
     {/if}
   </PaperSheet>
-  <button class="history" type="button" onclick={onlog} aria-label="Open full action log">
+  <button class="history" type="button" onclick={onlog} aria-label="Open full action log" aria-describedby={log.length ? logId : undefined}>
     <strong>Action log <span>↗</span></strong>
-    {#each log as item (item.seq)}
-      <span class="line">{entryText(view, item)}</span>
+    {#each log as item, index (item.seq)}
+      <span class="line" data-ink id={index === 0 ? logId : undefined} class:recalling={!!item.recalls}>{entryText(view, item)}
+        {#if item.recalls && view.phase !== "playing.actions"}
+          {#each item.recalls as move}
+            <span class="recall">{teamLabel(move.team)} from {pack.cityById[move.from].name}</span>
+          {/each}
+        {/if}
+      </span>
     {/each}
   </button>
 </aside>
@@ -288,20 +403,24 @@
   .dense .row { font-size: var(--font-size-label); }
   .order-name { flex: 1; }
   .assembly { margin-top: var(--space-2); border-top: 1px solid var(--border-paper); padding-top: var(--space-1); font-variant-numeric: tabular-nums; }
-  .assembly span { display: flex; gap: var(--space-2); align-items: center; }
-  .assembly b { margin-left: auto; }
+  .assembly > span { display: grid; grid-template-columns: auto 1fr 2.25rem 7.25rem; gap: var(--space-1); align-items: center; font-size: var(--font-size-label); }
+  .assembly span span { text-align: right; }
   .assembly .local { font-weight: 700; }
   .row .restriction { background: var(--ink-stamp-soviet); color: var(--surface-manila); font-weight: 700; line-height: 1.15; padding-inline: var(--space-1); }
   .row small { font-size: var(--font-size-label); }
   .row[aria-disabled="true"] { cursor: help; }
   .blocked .row { color: var(--ink-paper-muted); }
   .row:hover, .row:focus-visible { background: var(--surface-sticker); translate: -0.25rem 0; }
-  .alert { background: var(--ink-stamp-soviet); color: var(--surface-manila); font-weight: 700; line-height: 1.17; padding: var(--space-1-5) var(--space-3); animation: enter var(--duration-standard) var(--ease-mechanical); }
+  .loss { padding: var(--space-2) var(--space-3); line-height: 1.2; }
+  .effect { display: block; font-size: var(--font-size-label); margin-top: var(--space-1); }
+  .loss strong, .effect { color: var(--ink-stamp-soviet); }
+  .alert { text-wrap: balance; background: var(--ink-stamp-soviet); color: var(--surface-manila); font-weight: 700; line-height: 1.17; padding: var(--space-1-5) var(--space-3); }
   .print { width: 6rem; justify-self: center; box-shadow: var(--shadow-slip); transform: rotate(-2deg); transition: transform var(--duration-fast); }
   .print:hover, .print:focus-visible { transform: rotate(0) scale(1.06); }
   .intercept { text-align: left; color: var(--ink-stamp-soviet); font-weight: 600; }
   .task { display: grid; gap: var(--space-3); padding: var(--space-3); }
   .go { background: var(--ink-stamp-allied); color: var(--surface-manila); padding: var(--space-1-5) var(--space-2); font-weight: 600; }
+  .go.leaving { max-width: 75%; text-wrap: balance; font-size: var(--font-size-label); }
   .go:hover { background: var(--ink-paper); }
   footer button[aria-disabled="true"] { opacity: 0.45; cursor: default; }
   .history {
@@ -309,6 +428,7 @@
     padding: var(--space-3); box-shadow: var(--shadow-slip); line-height: 1.22; overflow-wrap: anywhere;
   }
   .history strong { justify-content: space-between; color: var(--signal-attention); font-size: var(--font-size-card-title); }
-  .line { border-top: 1px solid var(--border-strong); padding-top: var(--space-1); animation: enter var(--duration-standard) var(--ease-mechanical); }
-  @keyframes enter { from { opacity: 0; translate: 0 -0.35rem; } }
+  .recalling { color: var(--signal-attention); }
+  .recall { display: block; color: var(--ink-primary); margin-top: var(--space-1); }
+  .line { border-top: 1px solid var(--border-strong); padding-top: var(--space-1); }
 </style>

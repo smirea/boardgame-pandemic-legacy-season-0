@@ -3,11 +3,12 @@
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
+  import TrialCities from "./TrialCities.svelte";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import { getCard } from "#lib/cards/catalog.ts";
   import RuleLinks from "#lib/tutorial/RuleLinks.svelte";
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
-  import type { SessionView } from "#lib/session/session.svelte.ts";
+  import { canAdvance, type SessionView } from "#lib/session/session.svelte.ts";
 
   let { view, assets, session }: {
     view: PlayerView;
@@ -15,11 +16,15 @@
     session: SessionView;
   } = $props();
   const campaign = $derived(view.campaign);
+  const trials = $derived(view.game!.objectives.flatMap(o => o.status === "active" ? o.trialCities : []));
   const events = $derived(campaign.unlockedEvents);
   const chosen = $derived(view.game!.pickedEvents);
   const boxes = $derived(view.game!.discretionaryCheckedThisGame);
   const limit = $derived(maxPickableEvents(campaign, boxes));
   const confirm = $derived(view.options.find((o) => o.command.type === "CONFIRM_EVENTS"));
+  const editable = $derived(canAdvance(session));
+  const remaining = $derived(limit - chosen.length);
+  const voted = $derived(session.ballots.some(b => b.type === "CONFIRM_EVENTS" && b.player === session.player));
   let hover = $state<EventId>();
   const focus = $derived(hover && events.includes(hover) ? hover : chosen.at(-1) ?? events[0]);
 
@@ -29,37 +34,44 @@
   }
 </script>
 
-<section {@attach feedback("Funding", () => ({ limit, boxes, chosen }))}>
-  <div class="pool" class:large={events.length > 10}>
-    {#each events as event (event)}
-      {@const selected = chosen.includes(event)}
-      {@const locked = !view.viewerSeat || (!selected && limit === chosen.length)}
-      <button type="button" aria-pressed={selected} aria-disabled={locked} aria-label={pack.eventById[event].name}
-        onpointerenter={() => hover = event} onfocus={() => hover = event}
-        onclick={() => { if (!locked) update(selected ? chosen.filter((e) => e !== event) : [...chosen, event], boxes); }}>
-        <PlayingCard stock={assets} card={getCard(`event/${event}`)} />
-        {#if selected}<span aria-hidden="true">✓</span>{/if}
-      </button>
-    {/each}
+<section tabindex="-1" data-vote-return aria-label={`Event funding · ${chosen.length} of ${limit} funded`}
+  {@attach feedback("Funding", () => ({ limit, boxes, chosen }))}>
+  <div data-present class="cards" class:briefed={trials.length > 0}>
+    {#if trials.length}
+      <TrialCities cities={trials} {assets} />
+    {/if}
+    <div class="pool" class:large={events.length > 10}>
+      {#each events as event (event)}
+        {@const selected = chosen.includes(event)}
+        {@const locked = !editable || (!selected && limit === chosen.length)}
+        <button type="button" aria-pressed={selected} aria-disabled={locked} aria-label={pack.eventById[event].name}
+          onpointerenter={() => hover = event} onfocus={() => hover = event}
+          onclick={() => { if (!locked) update(selected ? chosen.filter((e) => e !== event) : [...chosen, event], boxes); }}>
+          <PlayingCard stock={assets} card={getCard(`event/${event}`)} />
+          {#if selected}<span data-response aria-hidden="true">✓</span>{/if}
+        </button>
+      {/each}
+    </div>
   </div>
   <aside>
     <h1><RuleTerm topic="funding" text="Event funding" /></h1>
     {#if focus}
       {@const card = getCard(`event/${focus}`)}
-      <div class="preview"><PlayingCard stock={assets} {card} /></div>
-      {#key card.id}<RuleLinks {card} />{/key}
-      <p>{chosen.length} of {limit} funded</p>
+      {#key focus}<div class="preview" data-preview><PlayingCard stock={assets} {card} /></div><RuleLinks {card} />{/key}
+      {#key chosen.length}<p data-ink>{chosen.length} of {limit} funded</p>{/key}
     {/if}
     <footer>
       {#if campaign.discretionaryBudgetBoxesLeft}
         <div>
-          <button type="button" aria-label="Return budget box" disabled={!view.viewerSeat || !boxes || chosen.length > maxPickableEvents(campaign, boxes - 1)} onclick={() => update(chosen, boxes - 1)}>−</button>
+          <button type="button" aria-label="Return budget box" disabled={!editable || !boxes || chosen.length > maxPickableEvents(campaign, boxes - 1)} onclick={() => update(chosen, boxes - 1)}>−</button>
           <span><RuleTerm topic="discretionary" text="Discretionary" /> · {boxes}/{campaign.discretionaryBudgetBoxesLeft}</span>
-          <button type="button" aria-label="Spend budget box" disabled={!view.viewerSeat || boxes === campaign.discretionaryBudgetBoxesLeft || limit === events.length} onclick={() => update(chosen, boxes + 1)}>+</button>
+          <button type="button" aria-label="Spend budget box" disabled={!editable || boxes === campaign.discretionaryBudgetBoxesLeft || limit === events.length} onclick={() => update(chosen, boxes + 1)}>+</button>
         </div>
       {/if}
-      <button type="button" class="primary" disabled={!confirm} onclick={() => session.send(confirm!.command)}>
-        {confirm ? "Shuffle and deal →" : "Choose events"}
+      <button type="button" class="primary" data-vote disabled={!editable || !confirm || voted} onclick={() => confirm && session.send(confirm.command)}>
+        {remaining ? `Choose ${remaining} more Event${remaining === 1 ? "" : "s"}`
+          : voted || !editable ? "Waiting for the table"
+          : session.ballots.length ? "Agree to deal →" : "Shuffle and deal →"}
       </button>
     </footer>
   </aside>
@@ -67,6 +79,9 @@
 
 <style>
   section { display: flex; align-items: center; justify-content: center; gap: var(--space-10); width: 100%; }
+  .cards { max-width: 56rem; display: grid; gap: var(--space-5); }
+  .briefed { width: 56rem; }
+  .briefed .large button { width: 7.6rem; }
   .pool { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; max-width: 56rem; gap: var(--space-4); }
   button { position: relative; cursor: pointer; }
   .pool button { width: 10rem; transition: transform var(--duration-fast) var(--ease-mechanical), opacity var(--duration-fast); box-shadow: var(--shadow-slip); }

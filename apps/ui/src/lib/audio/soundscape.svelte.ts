@@ -10,6 +10,7 @@ import {
   liveRig,
   onAudioUnlocked,
   readMeter,
+  resetSessionMix,
   setMusicDuck,
   setReplayHush,
   tableRecordings,
@@ -45,13 +46,14 @@ const VOICE_DUCK = 0.3;
 class SoundscapeEngine {
   playing = $state(false);
   unlocked = $state(false);
-  ducked = $state(false);
+  musicDuck = $state(1);
   auditioningCast = $state<CharacterId | null>(null);
   auditioningBeatId = $state<string | null>(null);
   voicePlaying = $state(false);
   voiceLoading = $state(false);
   voiceSeconds = $state(0);
   recordingsFailed = $state(false);
+  retryingRecordings = $state(false);
   lastFoley = $state<FoleyCue | null>(null);
   lastFoleyAt = $state(0);
   lastStinger = $state<StingerKind | null>(null);
@@ -67,8 +69,10 @@ class SoundscapeEngine {
   #voice: HTMLAudioElement | null = null;
   #voiceSource: MediaElementAudioSourceNode | null = null;
   voiceError = $state<string | null>(null);
-  #voiceDuck = $state(1);
-  #stingerDip = $state(1);
+  // Svelte teardown can read pre-exit rune values. Only the displayed gain is reactive.
+  #ducked = false;
+  #voiceDuck = 1;
+  #stingerDip = 1;
   #stingerUntil = 0;
   #breathUntil = 0;
   #meterTimer: ReturnType<typeof setInterval> | null = null;
@@ -96,10 +100,6 @@ class SoundscapeEngine {
 
   get canSpeak() {
     return audioSettings.voiceEnabled && !audioSettings.muted && audioSettings.master > 0 && audioSettings.voice > 0;
-  }
-
-  get musicDuck() {
-    return Math.min(this.ducked ? VOICE_DUCK : 1, this.#voiceDuck, this.#stingerDip);
   }
 
   get muted(): boolean {
@@ -248,12 +248,14 @@ class SoundscapeEngine {
   }
 
   setDucked(next: boolean) {
-    this.ducked = next;
+    this.#ducked = next;
     this.#applyDuck();
   }
 
   #applyDuck() {
-    setMusicDuck(this.musicDuck);
+    const gain = Math.min(this.#ducked ? VOICE_DUCK : 1, this.#voiceDuck, this.#stingerDip);
+    this.musicDuck = gain;
+    setMusicDuck(gain);
   }
 
   // ── Score ─────────────────────────────────────────────────────────────────
@@ -267,12 +269,15 @@ class SoundscapeEngine {
     });
   }
 
-  retryRecordings() {
+  async retryRecordings() {
     const rig = liveRig();
-    if (!rig || !this.recordingsFailed) return;
-    this.recordingsFailed = false;
+    if (!rig || !this.recordingsFailed || this.retryingRecordings) return;
+    this.retryingRecordings = true;
     rig.recordings = tableRecordings(rig.ctx);
-    this.#watchRecordings(rig.recordings);
+    const loaded = await rig.recordings;
+    this.retryingRecordings = false;
+    if (!loaded) return;
+    this.recordingsFailed = false;
     if (this.#autoplay) this.startScore();
   }
 
@@ -294,6 +299,23 @@ class SoundscapeEngine {
     this.playing = false;
     this.#autoplay = false;
     this.#composer?.stop();
+  }
+
+  endSession() {
+    this.stopScore();
+    this.#composer = null;
+    this.#stingerUntil = this.#breathUntil = this.#meterUntil = 0;
+    this.#stingerDip = 1;
+    this.#ducked = false;
+    this.stopVoice();
+    this.#stopMeter();
+    this.stepIndex = 0;
+    this.replaySpeed = 1;
+    this.#fatigue = new Fatigue();
+    this.#lastFoleyClock = this.lastFoleyAt = 0;
+    this.lastFoley = this.lastStinger = null;
+    this.snapshot = { ...DEFAULT_AUDIO_SNAPSHOT };
+    resetSessionMix();
   }
 
   toggleScore() {
@@ -326,9 +348,10 @@ class SoundscapeEngine {
     this.lastStinger = kind;
     const rig = this.unlocked && isAudible() ? liveRig() : null;
     if (!rig) return;
-    playStingerCue(rig, kind, { key: this.#key() });
+    const key = this.#key();
     void rig.recordings.then((audio) => {
-      if (!audio) return;
+      if (!audio || rig !== liveRig()) return;
+      playStingerCue(rig, kind, { key });
       const now = rig.ctx.currentTime;
       // Overlapping phrases share the longest hold. The audio clock pauses with the tab.
       this.#stingerUntil = Math.max(this.#stingerUntil, now + STINGER_SECONDS[kind]);

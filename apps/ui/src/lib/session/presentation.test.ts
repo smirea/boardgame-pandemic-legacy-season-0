@@ -1,22 +1,32 @@
 import { expect, test } from "bun:test";
 import {
   activeAliasOf,
+  advanceThroughMonth,
   buildAnimationCues,
+  cityOfCard,
+  createEngineState,
   createGameSession,
+  createSeasonEngine,
   createMilestoneScenario,
   createRecording,
+  discardFromHand,
   endGameNow,
+  exposeCity,
   giveSymptomCard,
   objectiveCities,
   openBox,
   optionsFor,
   pack,
+  pushDecision,
   pushReading,
   queueCoverLoss,
   resolveOneCoverScratch,
   readDebrief,
+  readLegacyPause,
   recordGameStep,
+  replayRecording,
   stackForPhase,
+  topDecision,
   toSave,
   viewFor,
 } from "@repo/game";
@@ -24,6 +34,50 @@ import { parseCampaignSave } from "./backup";
 import { disclosedWorld, presentTransition, resumePresentation, saveCampaign } from "./presentation";
 import { loadReplay } from "./replay";
 import { describeReplay } from "./replays";
+
+test("saving between quarantine steps preserves the Exposed City sticker until the named Infection card has been destroyed and the sticker removed", () => {
+  const before = toSave(createMilestoneScenario("february-play", { playerCount: 3, seed: 42 })).world;
+  exposeCity(before, "cairo", 1);
+  exposeCity(before, "lagos", 1);
+  const after = structuredClone(before);
+  readDebrief(after, 175, { targetCity: "cairo" });
+  const pending = presentTransition(before, after)!;
+  const stateAt = (step: string) => {
+    const index = pending.moments.findIndex(m => m.kind === "handling" && m.step === step);
+    expect(index).toBeGreaterThan(0);
+    const save = parseCampaignSave(saveCampaign(after, { ...pending, index }));
+    return disclosedWorld(resumePresentation(save)!);
+  };
+  const issued = before.campaign.infectionCards.find(c => c.city === "cairo")!;
+  expect(stateAt("destroy").campaign.infectionCards).toContainEqual(issued);
+  const torn = stateAt("destroyed");
+  expect(torn.campaign.infectionCards).not.toContainEqual(issued);
+  expect(torn.game!.gameEndArea.some(c => c.id === issued.id)).toBe(false);
+  expect(torn.campaign.cities.cairo.exposedIntensity).toBe(1);
+  const removed = stateAt("filed");
+  expect(removed.campaign.cities.cairo.exposedIntensity).toBeNull();
+  expect(removed.campaign.cities.lagos.exposedIntensity).toBe(1);
+  expect(removed.campaign.infectionCards).toEqual(after.campaign.infectionCards);
+});
+
+test("the shared trial draw stays hidden until its cities are dealt and survives a suspended briefing without opening Threats", () => {
+  const session = createMilestoneScenario("january-upkeep", { playerCount: 2, seed: 42 });
+  advanceThroughMonth(session);
+  if (session.state.world.campaign.month === 1) advanceThroughMonth(session);
+  const before = session.state.world;
+  session.dispatch({ type: "START_GAME", player: "p1" });
+  const after = session.state.world;
+  const trial = after.game!.objectives.find(o => o.kind === "disrupt-trial")!;
+  const pending = presentTransition(before, after)!;
+  const deal = pending.moments.findIndex(m => m.kind === "trials");
+  expect(deal).toBeGreaterThan(0);
+  expect(disclosedWorld(pending, deal - 1).game?.playerCards[trial.trialCardIds[0]!]).toBeUndefined();
+  const resume = resumePresentation(parseCampaignSave(saveCampaign(after, { ...pending, index: deal })))!;
+  const publicGame = viewFor(disclosedWorld(resume), "p2").game;
+  expect(publicGame?.objectives.find(o => o.id === trial.id)?.trialCities).toEqual(objectiveCities(after, trial));
+  expect(publicGame?.threatDeckCount).toBe(0);
+  expect(publicGame?.objectives).toHaveLength(1);
+});
 
 test("the table can read its accepted assessment before agreeing to reveal the board setup", () => {
   const session = createMilestoneScenario("january-forge", { seed: 42, playerCount: 2 });
@@ -36,6 +90,7 @@ test("the table can read its accepted assessment before agreeing to reveal the b
   const transition = presentTransition(before, after)!;
   const visible = viewFor(disclosedWorld(transition), "p2");
   expect(visible.campaign.psychAnswers).toEqual(answers);
+  expect(visible.game!.pendingTop).toBeNull();
   expect(visible.campaign.personnelFile).toEqual(after.campaign.personnelFile);
   expect(visible.game?.threatDeckCount).toBe(viewFor(before, "p2").game?.threatDeckCount);
   expect(before.campaign.personnelFile).toHaveLength(0);
@@ -58,6 +113,10 @@ test("an interrupted recording ends at the shared reading and hides later cards 
   expect(replay.frames.at(-1)?.moment).toEqual(resumed.moments[resumed.index]);
   expect(replay.frames.every((frame) => frame.world.game === null)).toBe(true);
   const complete = loadReplay(saveCampaign(after, null, record).record);
+  const notes = complete.frames.findLast(frame => frame.moment?.kind === "reading" && frame.moment.reading.ref === "legacy/00-05")!;
+  expect(notes.world.campaign.intelFile).toHaveLength(0);
+  const ready = complete.frames.find(frame => frame.moment?.kind === "ready")!;
+  expect(ready.world.campaign.intelFile.map(item => item.id)).toContain("legacy/00-05");
   expect(complete.frames.at(-1)?.world.game?.openingThreatsLeft).toBe(9);
 });
 
@@ -81,13 +140,28 @@ test("resuming a retired draw opens the briefing while its recording stays befor
 });
 
 test("a shared reading with a delayed reveal never sends the other side before its turn", () => {
+  for (const ref of ["legacy/sealed-12-02", "legacy/12-02"]) {
+    const before = createGameSession().state.world;
+    const after = structuredClone(before);
+    const card = pack.legacyArchive[ref]!;
+    pushReading(after, "legacy", card.id, "", `[FRONT]\n${card.front}\n\n[BACK]\n${card.back}`);
+    const sequence = presentTransition(before, after)!.moments.filter((item) => item.kind === "reading");
+    expect(sequence[0]!.reading.text).not.toContain(card.back!);
+    expect(sequence[1]!.reading.text).toContain(card.back!);
+  }
+});
+
+test("older December saves keep the next unread card after the briefing gained a second side", () => {
   const before = createGameSession().state.world;
   const after = structuredClone(before);
-  const card = pack.legacyArchive["legacy/sealed-12-02"]!;
-  pushReading(after, "legacy", card.id, "", `[FRONT]\n${card.front}\n\n[BACK]\n${card.back}`);
-  const sequence = presentTransition(before, after)!.moments.filter((item) => item.kind === "reading");
-  expect(sequence[0]!.reading.text).not.toContain(card.back!);
-  expect(sequence[1]!.reading.text).toContain(card.back!);
+  for (const ref of ["legacy/12-02", "legacy/12-06"]) {
+    const card = pack.legacyArchive[ref]!;
+    pushReading(after, "legacy", card.id, "", `[FRONT]\n${card.front}\n\n[BACK]\n${card.back}`);
+  }
+  const pending = resumePresentation({ ...toSave(after), presentation: { before: toSave(before), index: 2, version: 7 } })!;
+  expect(pending.moments[pending.index]).toMatchObject({ kind: "reading", reading: { ref: "legacy/12-06" }, line: 0 });
+  const restored = resumePresentation(saveCampaign(after, pending))!;
+  expect(restored.moments[restored.index]).toEqual(pending.moments[pending.index]);
 });
 
 test("opening the compound does not disclose unopened rooms in the shared history", () => {
@@ -110,6 +184,9 @@ test("a saved Prologue keeps its recording through the last debrief even after t
   const recording = createRecording(toSave(before));
   recordGameStep(recording, before, after, command);
   const pending = presentTransition(before, after)!;
+  const tally = pending.moments.findIndex(m => m.kind === "tally");
+  expect(pending.cues[tally]?.filter(cue => cue.cue === "game-ended").map(cue => cue.evaluation))
+    .toEqual([after.campaign.results.at(-1)!.evaluation]);
   const save = parseCampaignSave(saveCampaign(after, pending, recording));
   expect(save.record).toBeDefined();
   expect(loadReplay(save.record).frames.at(-1)!.moment).toEqual(pending.moments[0]!);
@@ -162,10 +239,85 @@ test("a mitigated loss leaves both the next scratch and its cue attributed to th
   expect(buildAnimationCues(before, after).flatMap(c => c.cue === "cover-scratch" ? [c.source] : [])).toEqual([actualLoss]);
 });
 
+test("the next scratch shows completed cover choices and keeps its own mark secret", () => {
+  const world = toSave(createMilestoneScenario("january-play", { playerCount: 2 })).world;
+  const seat = world.game!.active;
+  const player = world.table.seats.find(s => s.seat === seat)!.player;
+  const card = world.game!.players[seat].hand[0]!;
+  const alias = activeAliasOf(world, seat)!;
+  const previous = alias.coverScratched;
+  const other = world.game!.seats.find(other => other !== seat)!;
+  queueCoverLoss(world, other, 1, "Debrief 192");
+  pushDecision(world, { t: "choose-liability", seat, region: "asia" });
+  queueCoverLoss(world, seat, 1, "Debrief 192");
+  alias.coverScratched = alias.coverTrack.indexOf("empty", previous);
+  pushDecision(world, { t: "discard-card", seat, remaining: 1, source: "cover-pip:Debrief 192" });
+  const session = createGameSession({ world });
+  session.dispatch({ type: "DECIDE", player, answer: { t: "discard-card", card } });
+  const discarded = session.state.world;
+  const first = disclosedWorld(presentTransition(world, discarded)!);
+  expect(first.game!.players[seat].hand).not.toContain(card);
+  expect(first.game!.playerDiscard).toContain(card);
+  expect(topDecision(first)).toBeNull();
+  expect(activeAliasOf(first, seat)!.coverScratched).toBe(alias.coverScratched);
+  session.dispatch({ type: "DECIDE", player, answer: { t: "choose-liability", liability: "tracked" } });
+  const next = disclosedWorld(presentTransition(discarded, session.state.world)!);
+  expect(activeAliasOf(next, seat)!.liabilities).toContainEqual({ id: "tracked", region: "asia" });
+  expect(topDecision(next)).toBeNull();
+  expect(activeAliasOf(next, other)!.coverScratched).toBe(activeAliasOf(world, other)!.coverScratched);
+});
+
+test("a forced discard leaves the hand before the next passport page is scratched", () => {
+  const world = toSave(createMilestoneScenario("june-infiltration", { playerCount: 2, seed: 42 })).world;
+  world.campaign.attempt = 2;
+  const { allied, neutral } = world.campaign.passports.black.aliases;
+  allied.coverScratched = allied.coverTrack.indexOf("discard");
+  neutral.coverScratched = neutral.coverTrack.indexOf("empty");
+  const game = world.game!;
+  const hand = game.players["seat-1"].hand;
+  while (hand.length > 1) discardFromHand(game, "seat-1", hand[1]!);
+  const card = hand[0]!;
+  endGameNow(world, "Out of cards");
+  world.stack = stackForPhase("over");
+
+  const session = createGameSession({ world });
+  session.dispatch({ type: "CONTINUE", player: "p1" });
+  const pending = presentTransition(world, session.state.world)!;
+  const next = pending.moments.findIndex(m => m.kind === "scratch" && m.color === "black" && m.affiliation === "neutral");
+  const visible = disclosedWorld(pending, next);
+  expect(visible.game!.players["seat-1"].hand).not.toContain(card);
+  expect(visible.game!.playerDiscard).toContain(card);
+});
+
+test("after a mitigation choice a burned passport returns once before the next holder scratches", () => {
+  const world = toSave(createMilestoneScenario("june-infiltration", { playerCount: 2, seed: 42 })).world;
+  world.campaign.attempt = 2;
+  world.game!.players["seat-1"].location = "bangkok";
+  world.game!.players["seat-1"].activeAlias = "neutral";
+  const { allied, neutral } = world.campaign.passports.black.aliases;
+  neutral.assets.push({ id: "suitcase-full-of-money", city: null, dead: false, boxesChecked: 0 });
+  allied.coverScratched = allied.coverTrack.indexOf("burned");
+  neutral.coverScratched = neutral.coverTrack.indexOf("burned");
+  endGameNow(world, "Out of cards");
+  world.stack = stackForPhase("over");
+  const session = createGameSession({ world });
+  session.dispatch({ type: "CONTINUE", player: "p1" });
+  const decision = session.state.world;
+  session.dispatch({ type: "DECIDE", player: "p1", answer: { t: "cover-mitigation", choice: "scratch" } });
+  const pending = presentTransition(decision, session.state.world)!;
+  const second = pending.moments.findIndex(m => m.kind === "scratch" && m.color === "black" && m.affiliation === "neutral");
+  expect(disclosedWorld(pending, second).game!.players["seat-1"].location).toBe("bangkok");
+  const next = pending.moments.findIndex(m => m.kind === "scratch" && m.color === "green");
+  const resumed = parseCampaignSave(toSave(disclosedWorld(pending, next)));
+  expect(resumed.world.game!.players["seat-1"]).toMatchObject({ passport: null, location: "washington", hand: [] });
+});
+
 test("the internal inquiry is disclosed before any affected passport and each scratch exposes only one mark", () => {
-  const before = createMilestoneScenario("january-play", { playerCount: 2 }).state.world;
-  const after = structuredClone(before);
-  readDebrief(after, 231);
+  const before = structuredClone(createMilestoneScenario("november-offer", { playerCount: 2, seed: 42 }).state.world);
+  before.campaign.helpFromSabikBoxesLeft = 2;
+  const session = createGameSession(toSave(before));
+  session.dispatch({ type: "DECIDE", player: "p1", answer: { t: "sabik-offer", choice: "decline" } });
+  const after = session.state.world;
   const pending = presentTransition(before, after)!;
   const firstScratch = pending.moments.findIndex(m => m.kind === "scratch");
   const disclosed = disclosedWorld(pending, firstScratch);
@@ -186,9 +338,21 @@ test("opening box 0005 reveals its instructions before a player destroys the rem
   expect(disclosedWorld(pending, tear).campaign.readings.at(-1)?.ref).toBe("box/0005");
 });
 
-test("a player cannot see the final scoring rubric before the annual review", () => {
-  const view = viewFor(createGameSession().state.world, "p1");
-  expect(view.campaignStats.projectedScore).toBeNull();
+test("the annual score and its Personnel copy become available together after the review", () => {
+  const before = toSave(createMilestoneScenario("december-cia", { seed: 42, playerCount: 3 })).world;
+  endGameNow(before, "Player deck exhausted");
+  before.stack = stackForPhase("over");
+  const session = createGameSession({ world: before });
+  session.dispatch({ type: "CONTINUE", player: "p1" });
+  const after = session.state.world;
+  const sequence = presentTransition(before, after)!;
+  const review = sequence.moments.findIndex(m => m.kind === "annual");
+  const during = viewFor(disclosedWorld(sequence, review), "p1");
+  expect(during.campaignStats.projectedScore).toBeNull();
+  expect(during.campaign.personnelFile).toEqual(before.campaign.personnelFile);
+  const shown = viewFor(disclosedWorld(sequence, review + 1), "p1");
+  expect(shown.campaign.personnelFile).toEqual(after.campaign.personnelFile);
+  expect(shown.campaignStats.projectedScore!.total).toBe(after.campaign.finalScore!);
 });
 
 function disruptFirstSite(month: "february-play" | "april-play" | "june-infiltration") {
@@ -260,11 +424,30 @@ test("June waits for the optional Symptom return before issuing the new cards an
   expect(left.map(id => after.campaign.cities[id].exposedIntensity)).toEqual([1, 1, 1]);
   const sequence = presentTransition(saved.world, after)!;
   const press = sequence.moments.findIndex(m => m.kind === "handling" && m.task.kind === "expose");
+  expect(topDecision(disclosedWorld(sequence))).toBeNull();
   expect(disclosedWorld(sequence, press).campaign.readings.at(-1)?.ref).toBe("legacy/06-09");
 });
 
-function failedTrials(month: "february-play" | "june-infiltration" | "september-pearl" = "february-play") {
+test("Returning a Symptom in June removes it from the chosen hand before opening the next door", () => {
+  const { engine, player } = disruptFirstSite("june-infiltration");
+  const before = engine.state.world;
+  const seat = before.game!.active;
+  const card = before.game!.players[seat].hand.find(id => before.game!.playerCards[id]?.kind === "symptom")!;
+  engine.dispatch({ type: "DECIDE", player, answer: { t: "choose-return-symptom", seat, card } });
+  const sequence = presentTransition(before, engine.state.world)!;
+  const opening = sequence.moments.findIndex(m => m.kind === "handling" && m.task.kind === "door" && m.task.id === "38");
+  const visible = disclosedWorld(sequence, opening).game!;
+  expect(visible.players[seat].hand).not.toContain(card);
+  expect(visible.supplies.symptoms).toHaveLength(before.game!.supplies.symptoms.length + 1);
+  expect(visible.playerDiscard).not.toContain(card);
+});
+
+function failedTrials(month: "february-play" | "june-infiltration" | "september-pearl" = "february-play", chronic = false) {
   const before = toSave(createMilestoneScenario(month, { seed: 42, playerCount: 3 })).world;
+  if (chronic) {
+    before.campaign.passports.black.chronicInfections++;
+    before.campaign.availableChronicInfections--;
+  }
   endGameNow(before, "Player deck empty");
   before.stack = stackForPhase("over");
   const engine = createGameSession({ world: before });
@@ -272,6 +455,116 @@ function failedTrials(month: "february-play" | "june-infiltration" | "september-
   engine.dispatch(command);
   return { before, after: engine.state.world, command };
 }
+
+test("the discretionary budget belongs to the reserve from the end of its reading until its card is torn", () => {
+  const before = toSave(createMilestoneScenario("march-medusa", { seed: 42, playerCount: 2 })).world;
+  const issued = structuredClone(before);
+  readLegacyPause(issued, "legacy/03-07");
+  readLegacyPause(issued);
+  const arrival = presentTransition(before, issued)!;
+  const lastLine = arrival.moments.findLastIndex(m => m.kind === "reading" && m.reading.ref === "legacy/03-07");
+  expect(disclosedWorld(arrival, lastLine).campaign.discretionaryBudgetBoxesLeft).toBeNull();
+  expect(disclosedWorld(arrival, lastLine + 1).campaign.discretionaryBudgetBoxesLeft).toBe(3);
+
+  const spent = structuredClone(issued);
+  spent.campaign.discretionaryBudgetBoxesLeft = null;
+  const removal = presentTransition(issued, spent)!;
+  const tear = removal.moments.findIndex(m => m.kind === "handling" && m.step === "destroy");
+  expect(disclosedWorld(removal, tear).campaign.discretionaryBudgetBoxesLeft).toBe(3);
+  expect(disclosedWorld(removal, tear + 1).campaign.discretionaryBudgetBoxesLeft).toBeNull();
+});
+
+test("the last Loading Dock card stays in the choosing player's hand throughout both debriefs and their saved continuation", () => {
+  const before = toSave(createMilestoneScenario("september-pearl", { playerCount: 3, seed: 42 })).world;
+  const game = before.game!;
+  const trial = game.objectives.find(o => o.kind === "disrupt-trial")!;
+  game.playerDiscard.push(...trial.trialCardIds.splice(1));
+  const card = trial.trialCardIds[0]!;
+  const city = objectiveCities(before, trial)[0]!;
+  pushDecision(before, { t: "room-choice", seat: game.active, room: "pearl-loading-dock" });
+  const session = createGameSession({ world: before });
+  session.dispatch({ type: "DECIDE", player: "p1", answer: {
+    t: "room-choice", choice: { room: "pearl-loading-dock", skip: false, trialCity: city },
+  } });
+  const pending = presentTransition(before, session.state.world)!;
+  expect(session.state.world.game!.players[game.active].hand).toContain(card);
+  for (const index of [0, pending.moments.length - 1]) {
+    const saved = parseCampaignSave(saveCampaign(session.state.world, { ...pending, index }));
+    const viewed = disclosedWorld(resumePresentation(saved)!);
+    expect(topDecision(viewed)).toBeNull();
+    expect(viewed.game!.players[game.active].hand).toContain(card);
+    expect(viewed.game!.objectives.find(o => o.id === trial.id)!.trialCardIds).toEqual([]);
+    expect(viewed.game!.playerDiscard).not.toContain(card);
+  }
+});
+
+test("a successful acquisition gives the agent the target after its debrief and before the next instruction", () => {
+  for (const id of ["january-play", "april-play"] as const) {
+    const before = toSave(createMilestoneScenario(id, { seed: 42, playerCount: 3 })).world;
+    const game = before.game!;
+    const goal = game.objectives.find(o => o.kind === "unknown-city")!;
+    const card = goal.hiddenCardId!;
+    const city = cityOfCard(game, card)!;
+    game.teams[`${pack.cityById[city].affiliation}-1`]!.city = city;
+    const player = before.table.seats.find(s => s.seat === game.active)!.player;
+    const session = createGameSession({ world: before });
+    session.dispatch({ type: "ACTION", player, action: { a: "acquire-targets", objective: goal.id } });
+    const pending = presentTransition(before, session.state.world)!;
+    const last = pending.moments.findLastIndex(m => m.kind === "reading" && m.reading.ref === `debrief/${goal.debriefComplete}`);
+    expect(last).toBeGreaterThanOrEqual(0);
+    for (const index of [last, last + 1]) {
+      const save = parseCampaignSave(saveCampaign(session.state.world, { ...pending, index }));
+      const visible = disclosedWorld(resumePresentation(save)!).game!;
+      const objective = visible.objectives.find(o => o.id === goal.id)!;
+      expect(visible.players[game.active].hand.includes(card)).toBe(index > last);
+      expect(objective.targetRevealed).toBe(index > last);
+      expect(objective.hiddenCardId).toBe(index > last ? null : card);
+    }
+  }
+});
+
+test("restoring a timed-out mission discards the target only after a debrief that orders it", () => {
+  for (const [id, explicit] of [["january-play", true], ["february-play", false]] as const) {
+    const before = toSave(createMilestoneScenario(id, { seed: 42, playerCount: 3 })).world;
+    const goal = before.game!.objectives.find(o => o.kind === "unknown-city")!;
+    endGameNow(before, "Player deck empty");
+    before.stack = stackForPhase("over");
+    const engine = createGameSession({ world: before });
+    engine.dispatch({ type: "CONTINUE", player: "p1" });
+    const pending = presentTransition(before, engine.state.world)!;
+    const last = pending.moments.findLastIndex(m => m.kind === "reading" && m.reading.ref === `debrief/${goal.debriefFail}`);
+    expect(last).toBeGreaterThanOrEqual(0);
+    for (const index of [last, last + 1]) {
+      const save = parseCampaignSave(saveCampaign(engine.state.world, { ...pending, index }));
+      const game = disclosedWorld(resumePresentation(save)!).game!;
+      const target = game.objectives.find(o => o.id === goal.id)!;
+      const discarded = explicit && index > last;
+      expect(game.playerDiscard.includes(goal.hiddenCardId!)).toBe(discarded);
+      expect(target.targetRevealed).toBe(discarded);
+      expect(target.hiddenCardId).toBe(discarded ? null : goal.hiddenCardId);
+    }
+  }
+});
+
+test("the report publishes the grade with Game End cards still out, and they return before the budget vote", () => {
+  const before = toSave(createMilestoneScenario("january-play", { seed: 42, playerCount: 3 })).world;
+  const card = before.game!.threatDiscard.pop()!;
+  before.game!.gameEndArea.push(card);
+  endGameNow(before, "Player deck empty");
+  before.stack = stackForPhase("over");
+  const engine = createGameSession({ world: before });
+  engine.dispatch({ type: "CONTINUE", player: "p1" });
+  const pending = presentTransition(before, engine.state.world)!;
+  const report = pending.moments.findIndex(m => m.kind === "tally");
+  expect(disclosedWorld(pending, report - 1).game!.outcome!.evaluation).toBeNull();
+  const during = disclosedWorld(pending, report);
+  expect(during.game!.outcome!.evaluation).toBe("FAILING");
+  expect(during.game!.gameEndArea).toEqual([card]);
+  const ready = disclosedWorld(pending, pending.moments.findIndex(m => m.kind === "ready"));
+  expect(ready.game!.gameEndArea).toEqual([]);
+  expect(ready.game!.threatDiscard.at(-1)).toEqual(card);
+  expect(ready.campaign.results).toEqual(engine.state.world.campaign.results);
+});
 
 test("a failed June retires only the missed objectives being replaced, in the order prescribed by the debrief", () => {
   const { before, after } = failedTrials("june-infiltration");
@@ -296,6 +589,20 @@ test("the group receives the evaluation cue on its mission report, after outstan
   expect(announcements).toEqual([tally]);
 });
 
+test("the trial City cards stay with the objective through handling and reach Player discard before the next debrief", () => {
+  const { before, after } = failedTrials("june-infiltration");
+  const trial = before.game!.objectives.find(o => o.kind === "disrupt-trial")!;
+  const pending = presentTransition(before, after)!;
+  const last = pending.moments.findLastIndex(m => m.kind === "handling" && m.task.kind === "expose");
+  const next = pending.moments.findIndex((m, i) => i > last && m.kind === "reading");
+  const restored = resumePresentation(parseCampaignSave(saveCampaign(after, { ...pending, index: next })))!;
+  const during = disclosedWorld(restored, last).game!;
+  const settled = disclosedWorld(restored).game!;
+  expect(during.objectives.find(o => o.id === trial.id)!.trialCardIds).toEqual(trial.trialCardIds);
+  expect(settled.objectives.find(o => o.id === trial.id)!.trialCardIds).toEqual([]);
+  expect(settled.playerDiscard).toEqual([...during.playerDiscard, ...trial.trialCardIds]);
+});
+
 test("a failed February trial is settled before evaluation and all three new cards count in the mission report", () => {
   const { before, after } = failedTrials();
   const pending = presentTransition(before, after)!;
@@ -318,6 +625,19 @@ test("saves and recordings interrupted at February’s second debrief before sti
   const moment = pending.moments[pending.index]!;
   expect(moment.kind === "reading" && moment.reading.ref).toBe("debrief/149");
   expect(loadReplay(save.record).frames.at(-1)!.moment).toEqual(moment);
+});
+
+test("Relapse joins future decks and Player discard only after its own reading, including on resume", () => {
+  const { before, after } = failedTrials("september-pearl", true);
+  const pending = presentTransition(before, after)!;
+  const last = pending.moments.findLastIndex(m => m.kind === "reading" && m.reading.ref === "legacy/09-11");
+  const reading = disclosedWorld(pending, last);
+  expect(reading.campaign.relapseInDeck).toBe(false);
+  expect(reading.game!.playerCards["relapse-09-11"]).toBeUndefined();
+  const saved = parseCampaignSave(saveCampaign(after, { ...pending, index: last + 1 }));
+  const filed = disclosedWorld(resumePresentation(saved)!);
+  expect(filed.campaign.relapseInDeck).toBe(true);
+  expect(filed.game!.playerDiscard).toEqual([...reading.game!.playerDiscard, "relapse-09-11"]);
 });
 
 test("September saves and recordings from before the Relapse tear resume at the next debrief without repeating the decision", () => {
@@ -370,6 +690,19 @@ test("a placed counter-surveillance sticker stays on the map during the followin
   expect(disclosedWorld(restored).campaign.readings).toEqual(before.campaign.readings);
 });
 
+test("funding changes when the table finishes the debrief that awards it", () => {
+  const before = toSave(createMilestoneScenario("may-morris")).world;
+  before.campaign.funding = 6;
+  const after = structuredClone(before);
+  readDebrief(after, 200);
+  openBox(after, "0006");
+  const sequence = presentTransition(before, after)!;
+  const last = sequence.moments.findLastIndex(m => m.kind === "reading" && m.reading.ref === "debrief/200");
+  expect(disclosedWorld(sequence, last).campaign.funding).toBe(6);
+  expect(disclosedWorld(sequence, last + 1).campaign.funding).toBe(7);
+  expect(sequence.cues[last + 1]).toContainEqual({ cue: "funding-changed", from: 6, to: 7 });
+});
+
 test("old November saves and recordings resume on the same card with the destroyed restrictions gone on either path", () => {
   for (const [choice, index, next] of [["decline", 4, "legacy/11-03"], ["accept", 11, "legacy/sealed-11-02"]] as const) {
     const session = createMilestoneScenario("november-offer", { playerCount: 2, seed: 42 });
@@ -387,6 +720,7 @@ test("old November saves and recordings resume on the same card with the destroy
     expect(moment.kind === "reading" && moment.reading.ref).toBe(next);
     expect(loadReplay(save.record).frames.at(-1)?.moment).toEqual(moment);
     const world = disclosedWorld(sequence);
+    expect(topDecision(world)).toBeNull();
     expect(world.campaign.branch).toBe(choice === "accept" ? "sabik" : "cia");
     expect(world.campaign.restrictions).toEqual([]);
     expect(world.game?.activeRestrictions).toEqual([]);
@@ -408,6 +742,70 @@ test("a new shared booklet page resumes in place while a v4 cursor still opens t
   save.presentation!.version = 4;
   const older = resumePresentation(parseCampaignSave(save))!;
   expect(older.moments[older.index]).toMatchObject({ kind: "reading", reading: { ref: "debrief/149" } });
+});
+
+test("a failed Pursuit spread stays on the board until its debrief orders a return", () => {
+  for (const attempt of [1, 2] as const) {
+    const before = toSave(createMilestoneScenario("october-play", { seed: 42, playerCount: 3 })).world;
+    const game = before.game!;
+    before.campaign.attempt = attempt;
+    for (const location of Object.values(game.locations)) location.pursuit = false;
+    game.locations.paris.pursuit = true;
+    game.supplies.pursuitTokens = 11;
+    pushDecision(before, { t: "escalation", step: "pursuit", escalationsLeft: 1 });
+    const engine = createGameSession({ world: before });
+    const player = before.table.seats.find(s => s.seat === game.active)!.player;
+    engine.dispatch({ type: "DECIDE", player, answer: { t: "escalation" } });
+    const after = engine.state.world;
+    const sequence = presentTransition(before, after)!;
+    const visible = disclosedWorld(sequence);
+    expect(visible.game!.locations["east-berlin"].pursuit).toBe(true);
+    expect(visible.game!.supplies.pursuitTokens).toBe(6);
+    expect(topDecision(visible)).toBeNull();
+    expect(after.game!.supplies.pursuitTokens).toBe(attempt === 1 ? 12 : 6);
+    expect(after.game!.locations["east-berlin"].pursuit).toBe(attempt === 2);
+  }
+});
+
+test("the next debrief shows only the Pursuit and Checkpoint returns already ordered, including after a save", () => {
+  const before = toSave(createMilestoneScenario("may-morris", { playerCount: 3, seed: 42 })).world;
+  before.game!.checkpoints.push(["washington", "atlanta"]);
+  before.game!.supplies.checkpointTokens--;
+  for (const number of [148, 146, 241]) {
+    const after = structuredClone(before);
+    readDebrief(after, number);
+    readDebrief(after, 159);
+    const pending = presentTransition(before, after)!;
+    const index = pending.moments.findIndex(m => m.kind === "reading" && m.reading.ref === "debrief/159");
+    const saved = parseCampaignSave(saveCampaign(after, { ...pending, index }));
+    const resumed = resumePresentation(saved)!;
+    const prior = disclosedWorld(resumed, index - 1).game!;
+    expect(prior.checkpoints).toHaveLength(1);
+    expect(prior.locations.johannesburg.pursuit).toBe(true);
+    const game = disclosedWorld(resumed).game!;
+    expect(game.checkpoints).toHaveLength(number === 241 ? 1 : 0);
+    expect(game.supplies.checkpointTokens).toBe(number === 241 ? 11 : 12);
+    expect(game.locations.johannesburg.pursuit).toBe(number !== 148);
+    expect(game.supplies.pursuitTokens).toBe(number === 148 ? 12 : 11);
+  }
+});
+
+test("putting a site in reserve sends its occupants back to the city before the next debrief", () => {
+  const before = toSave(createMilestoneScenario("june-infiltration", { playerCount: 3, seed: 42 })).world;
+  const seat = before.game!.active;
+  const player = before.game!.players[seat];
+  player.location = "mexico-city";
+  player.infiltration = { site: "sabik-safehouse", room: pack.sites["sabik-safehouse"].entrance };
+  const after = structuredClone(before);
+  readDebrief(after, 183);
+  readDebrief(after, 159);
+  const pending = presentTransition(before, after)!;
+  const index = pending.moments.findIndex(m => m.kind === "reading" && m.reading.ref === "debrief/159");
+  expect(disclosedWorld(pending, index - 1).game!.players[seat].infiltration?.site).toBe("sabik-safehouse");
+  const game = disclosedWorld(pending, index).game!;
+  expect(game.infiltrationSites["sabik-safehouse"]).toBeUndefined();
+  expect(game.players[seat].infiltration).toBeNull();
+  expect(game.players[seat].location).toBe("mexico-city");
 });
 
 test("a Control Center and its Bug become public only after their respective presses, including after restore", () => {
@@ -452,12 +850,51 @@ test("backups reject unplayable current and archived attempts before they can re
   const initial = createMilestoneScenario("prologue-play", { seed: 42, playerCount: 2 }).state.world;
   const saved = saveCampaign(initial, null);
   const earlier = createRecording(toSave(initial), { id: "previous", startedAt: 1 });
+  const game = initial.game!;
+  const target = game.objectives.find(o => o.kind === "known-cities")!;
+  for (const world of [
+    { ...initial, game: null, stack: stackForPhase("upkeep") },
+    { ...initial, stack: [...initial.stack, { t: "decide" }] },
+    { ...initial, stack: [...initial.stack, { t: "discard-escalations" }] },
+    { ...initial, game: { ...game, outcome: {} } },
+    { ...initial, game: { ...game, playerDeckPiles: null } },
+    { ...initial, game: { ...game, playerDeckPiles: [null] } },
+    { ...initial, game: { ...game, playerDeckPiles: [{ size: game.playerDeck.length }] } },
+    { ...initial, game: { ...game, playerDeckPiles: [{ size: 1, escalations: 1, satellites: 1 }] } },
+    { ...initial, game: { ...game, playerDeckPiles: [{ size: 2, escalations: 0.5, satellites: 0 }] } },
+    { ...initial, game: { ...game, threatStrataSizes: [1.5] } },
+    { ...initial, game: { ...game, threatStrataSizes: [null] } },
+    { ...initial, game: { ...game, removedSatellites: -1 } },
+    { ...initial, game: { ...game, threatStrataSizes: [0], peekedThreatCards: game.threatDeck.slice(0, 1) } },
+    { ...initial, game: { ...game, threatStrataSizes: null } },
+    { ...initial, stack: [...initial.stack, { t: "decide", decision: { t: "forecast", seat: "seat-1", cards: [] } }] },
+    { ...initial, stack: [...initial.stack, {
+      t: "decide", decision: { t: "create-aliases", affiliation: "allied", signed: { black: null } },
+    }] },
+    { ...initial, game: { ...game, playerCards: {} } },
+    { ...initial, game: { ...game, ignoredRestrictionsThisTurn: null } },
+    { ...initial, game: { ...game, upkeep: {} } },
+    { ...initial, game: { ...game, objectives: [{ ...target, kind: "missing" }] } },
+    { ...initial, game: { ...game, objectives: [{ ...target, targetCities: ["missing"] }] } },
+    { ...initial, game: { ...game, players: { ...game.players, "seat-1": { ...game.players["seat-1"], passport: "missing" } } } },
+    { ...initial, campaign: { ...initial.campaign, cities: {} } },
+    { ...initial, game: { ...initial.game, prologueRestore: {} } },
+    { ...initial, game: { ...initial.game, active: "seat-99" } },
+  ]) {
+    const backup = { ...saved, world };
+    const recording = { ...earlier, initial: backup };
+    expect(() => parseCampaignSave(backup)).toThrow();
+    expect(() => parseCampaignSave({ ...saved, record: recording })).toThrow();
+    expect(() => parseCampaignSave({ ...saved, pendingReplays: [recording] })).toThrow();
+  }
   const missingCampaign = { version: 2, world: { campaign: { wardrobe: { version: 2 } }, game: null } };
   const missingTable = { index: 0, at: 2, command: { type: "BEGIN_TURN" }, patch: [{ p: ["world", "table"], v: null }] };
   for (const broken of [
     { initial: null }, { id: " " }, { steps: [{}] }, { meta: { reading: { step: 5, index: 0 } } },
     { initial: missingCampaign },
     { steps: [{ ...missingTable, patch: [{ p: ["world", "campaign", "cities"], v: {} }] }] },
+    { steps: [{ ...missingTable, patch: [{ p: ["world", "game", "teams"], v: null }] }] },
+    { steps: [{ ...missingTable, patch: [{ p: ["world", "stack"], v: [{ t: "decide" }] }] }] },
     { steps: [missingTable] },
     { steps: [missingTable, { ...missingTable, index: 1, patch: [{ p: ["world", "table"], v: initial.table }] }] },
   ]) {
@@ -507,4 +944,212 @@ test("an expiring site is torn down one card at a time before the new briefing, 
   expect(again.moments[again.index]).toMatchObject({ kind: "reading", reading: { ref: card.id } });
   expect(disclosedWorld(again).campaign.destroyedOpsCards).toEqual([]);
   expect(again.moments.slice(again.index).some(m => m.kind === "handling" && m.step === "destroy")).toBe(true);
+});
+
+test("each Incident token is public at its scratch while the next bottom card stays hidden across a save", () => {
+  const before = toSave(createMilestoneScenario("january-play", { playerCount: 2, seed: 42 })).world;
+  before.stack = stackForPhase("playing.threat");
+  const game = before.game!;
+  const seat = game.active;
+  const player = before.table.seats.find(s => s.seat === seat)!.player;
+  game.threatsLeft = 2;
+  game.players[seat].location = "lagos";
+  game.supplies.agents -= 3 - game.locations.lagos.agents;
+  game.locations.lagos.agents = 3;
+  const take = (city: string) => game.threatDeck.splice(game.threatDeck.findIndex(c => c.city === city), 1)[0]!;
+  game.threatDeck.unshift(take("lagos"));
+  game.threatDeck.push(take("santiago"), take("rome"));
+  const alias = activeAliasOf(before, seat)!;
+  alias.coverTrack[0] = "empty";
+  alias.coverTrack[1] = "liability";
+  const session = createGameSession({ world: before });
+  const result = session.dispatch({ type: "DRAW_THREAT", player });
+  if (!result.ok) throw new Error(result.error);
+  const after = session.state.world;
+  const pending = presentTransition(before, after)!;
+  for (const number of [1, 2]) {
+    const index = pending.moments.findIndex(m => m.kind === "scratch" && m.index === number - 1);
+    const save = parseCampaignSave(saveCampaign(after, { ...pending, index }));
+    const shown = disclosedWorld(resumePresentation(save)!);
+    expect(shown.game!.locations.lagos.incidents).toBe(number);
+    expect(shown.game!.threatDiscard.at(-1)?.city).toBe("lagos");
+    expect(shown.game!.gameEndArea.map(c => c.city)).toEqual(number === 1 ? [] : ["rome"]);
+    expect(activeAliasOf(shown, seat)!.coverScratched).toBe(number - 1);
+  }
+});
+
+test("a restored Recognized scratch shows the triggering Incident and the earlier temporary alias payment", () => {
+  const before = toSave(createMilestoneScenario("january-play", { playerCount: 2, seed: 42 })).world;
+  before.stack = stackForPhase("playing.threat");
+  const game = before.game!;
+  game.threatsLeft = 2;
+  const origin = game.threatDeck[0]!.city;
+  game.supplies.agents -= 3 - game.locations[origin].agents;
+  game.locations[origin].agents = 3;
+  const temporary = game.players["seat-1"];
+  temporary.location = origin;
+  activeAliasOf(before, temporary.seat)!.burned = true;
+  temporary.passport = null;
+  temporary.activeAlias = null;
+  temporary.tempAlias = "research-assistant";
+  game.playerDiscard.push(...temporary.hand.splice(1));
+  const second = game.players["seat-2"];
+  second.location = "tokyo";
+  activeAliasOf(before, second.seat)!.coverTrack[0] = "empty";
+  game.threatDeck.push(...game.threatDeck.splice(game.threatDeck.findIndex(c => c.city === "saigon"), 1));
+  const session = createGameSession({ world: before });
+  const result = session.dispatch({ type: "DRAW_THREAT", player: "p2" });
+  if (!result.ok) throw new Error(result.error);
+  const after = session.state.world;
+  const saved = parseCampaignSave(saveCampaign(after, presentTransition(before, after)!));
+  const visible = disclosedWorld(resumePresentation(saved)!);
+  expect(visible.game!.gameEndArea.at(-1)?.city).toBe("saigon");
+  expect(visible.game!.players[temporary.seat].hand).toEqual([]);
+  expect(visible.game!.playerDiscard.at(-1)).toBe(temporary.hand[0]);
+  expect(activeAliasOf(visible, second.seat)!.coverScratched).toBe(0);
+});
+
+test("a legacy Incident chain that empties the deck still shows the last bottom card before the cover loss", () => {
+  const before = toSave(createMilestoneScenario("january-play", { playerCount: 2, seed: 42 })).world;
+  before.stack = stackForPhase("playing.threat");
+  const game = before.game!;
+  game.threatsLeft = 2;
+  const top = game.threatDeck[0]!;
+  const bottom = game.threatDeck.find(c => c.city === "cairo")!;
+  game.threatDiscard.push(...game.threatDeck.filter(c => c !== top && c !== bottom));
+  game.threatDeck = [top, bottom];
+  game.threatStrataSizes = [2];
+  game.locations.london.incidents++;
+  game.supplies.incidentOutbreakTokens--;
+  for (const id of [top.city, "london"] as const) {
+    game.supplies.agents -= 3 - game.locations[id].agents;
+    game.locations[id].agents = 3;
+  }
+  const player = game.players["seat-2"];
+  player.location = "london";
+  activeAliasOf(before, player.seat)!.coverTrack[0] = "empty";
+  const cmd = { type: "DRAW_THREAT", player: "p2" } as const;
+  const session = createSeasonEngine(new Map([[cmd, { lateIncidentCover: true }]])).createSession(createEngineState({ world: before }));
+  const result = session.dispatch(cmd);
+  if (!result.ok) throw new Error(result.error);
+  const after = session.state.world;
+  const saved = parseCampaignSave(saveCampaign(after, presentTransition(before, after)!));
+  const shown = disclosedWorld(resumePresentation(saved)!);
+  expect(shown.game!.gameEndArea.at(-1)?.city).toBe("cairo");
+  expect(shown.game!.locations.london.incidents).toBe(2);
+  expect(activeAliasOf(shown, player.seat)!.coverScratched).toBe(0);
+});
+
+function januaryThreat() {
+  const before = toSave(createMilestoneScenario("january-play", { playerCount: 2, seed: 42 })).world;
+  before.stack = stackForPhase("playing.threat");
+  const game = before.game!;
+  game.threatsLeft = 2;
+  const full = (id: "paris" | "washington") => {
+    game.supplies.agents -= 3 - game.locations[id].agents;
+    game.locations[id].agents = 3;
+  };
+  full("paris");
+  const bottom = (city: string) => game.threatDeck.push(...game.threatDeck.splice(game.threatDeck.findIndex(c => c.city === city), 1));
+  const command = { type: "DRAW_THREAT", player: "p2" } as const;
+  return { before, game, bottom, full, command };
+}
+
+test("an older backup still opens when the next Incident landed on a burned player after a scratch", () => {
+  const { before, game, full, bottom, command } = januaryThreat();
+  const first = game.players["seat-1"];
+  activeAliasOf(before, first.seat)!.burned = true;
+  first.passport = first.activeAlias = null;
+  first.needsTempAlias = true;
+  game.players["seat-2"].location = "paris";
+  full("washington");
+  game.locations.washington.safehouse = false;
+  game.supplies.safehouses++;
+  game.locations.washington.incidents++;
+  game.supplies.incidentOutbreakTokens--;
+  bottom("buenos-aires");
+  bottom("algiers");
+  const incidentPlacements = new Map([[game.nextSeq + 4, "washington"]]);
+  const session = createSeasonEngine(new Map([[command, { incidentPlacements }]])).createSession(createEngineState({ world: before }));
+  const result = session.dispatch(command);
+  if (!result.ok) throw new Error(result.error);
+  const after = session.state.world;
+  const record = createRecording(toSave(before), { id: "before-return" });
+  recordGameStep(record, before, after, command);
+  const save = parseCampaignSave(saveCampaign(after, null, record));
+  const scratches = loadReplay(save.record!).frames.filter(frame => frame.moment?.kind === "scratch");
+  expect(scratches.map(frame => frame.world.game!.locations.washington.incidents)).toEqual([1, 2]);
+  expect(scratches[1]!.world.game!.gameEndArea.map(card => card.city)).toEqual(["algiers", "buenos-aires"]);
+});
+
+test("older recordings preserve a burned holder's pending loss while a teammate chooses a discard", () => {
+  const { before, game, bottom, command } = januaryThreat();
+  game.players["seat-1"].location = "atlanta";
+  game.locations.washington.safehouse = false;
+  game.supplies.safehouses++;
+  activeAliasOf(before, "seat-1")!.coverTrack[0] = "discard";
+  bottom("new-york");
+  const session = createGameSession({ world: before });
+  const result = session.dispatch(command);
+  if (!result.ok) throw new Error(result.error);
+  // The original Recognized rule scheduled everyone in the region, even a holder awaiting replacement.
+  const initial = toSave(before);
+  const after = toSave(session).world;
+  for (const world of [initial.world, after]) {
+    const second = world.game!.players["seat-2"];
+    activeAliasOf(world, second.seat)!.burned = true;
+    second.passport = second.activeAlias = null;
+    second.needsTempAlias = true;
+  }
+  const record = createRecording(initial, { id: "pending-replacement" });
+  recordGameStep(record, initial.world, after, command);
+  expect(replayRecording(record).world).toEqual(after);
+});
+
+test("a last Threat with no bottom card still places its Incident before a legacy scratch", () => {
+  const { before, game, command } = januaryThreat();
+  game.players["seat-2"].location = "paris";
+  game.threatDiscard.push(...game.threatDeck.splice(1));
+  game.threatStrataSizes = [1];
+  const session = createSeasonEngine(new Map([[command, { lateIncidentCover: true }]])).createSession(createEngineState({ world: before }));
+  const result = session.dispatch(command);
+  if (!result.ok) throw new Error(result.error);
+  const after = session.state.world;
+  const saved = parseCampaignSave(saveCampaign(after, presentTransition(before, after)!));
+  const visible = disclosedWorld(resumePresentation(saved)!).game!;
+  expect(visible.threatDeck).toHaveLength(0);
+  expect(visible.locations.paris.incidents).toBe(1);
+  expect(visible.gameEndArea).toHaveLength(0);
+});
+
+test("players see Sleeper Cells before the resulting scratch and Followed only at the end of the turn", () => {
+  for (const followed of [true, false]) {
+    const { before, game, command, full, bottom } = januaryThreat();
+    const city = followed ? "tokyo" : "atlanta";
+    const player = game.players["seat-2"];
+    game.supplies.agents += game.locations[city].agents;
+    game.locations[city].agents = 0;
+    if (followed) {
+      game.threatsLeft = 1;
+      player.location = "tokyo";
+      activeAliasOf(before, player.seat)!.liabilities.push({ id: "followed-neutral", region: null });
+      bottom("saigon");
+    } else {
+      full("washington");
+      game.locations.washington.safehouse = false;
+      game.supplies.safehouses++;
+      game.locations.atlanta.incidents++;
+      game.locations.washington.incidents++;
+      game.supplies.incidentOutbreakTokens -= 2;
+      bottom("algiers");
+    }
+    const session = createGameSession({ world: before });
+    const result = session.dispatch(command);
+    if (!result.ok) throw new Error(result.error);
+    const pending = presentTransition(before, session.state.world)!;
+    const scratch = pending.moments.findIndex(m => m.kind === "scratch");
+    const at = pending.cues.findIndex(group => group?.some(c => c.cue === "agents-changed" && c.city === city));
+    expect(at).toBe(followed ? pending.moments.length : scratch);
+    expect(disclosedWorld(pending, scratch).game!.locations[city].agents).toBe(followed ? 0 : 1);
+  }
 });

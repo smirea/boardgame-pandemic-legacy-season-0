@@ -2,14 +2,18 @@ import { expect, test } from "bun:test";
 import {
   activeAliasOf,
   advanceEscalationStep,
+  applyAction,
   buildAnimationCues,
   createGameSession,
   createMilestoneScenario,
+  createRecording,
   parseSave,
   popThreatTop,
+  recordGameStep,
   reject,
   removePlayerDeckCard,
   removeThreatCardsMatching,
+  replayRecording,
   resolveIncidentWave,
   toSave,
   viewFor,
@@ -39,6 +43,48 @@ test("The mission-ending cue discloses only the outcome shown to players and spe
 function known(world: World, viewer = "p1") {
   return viewFor(world, viewer).game!.peekedThreatCards;
 }
+
+const track = { type: "ACTION", player: "p2", action: { a: "tracking-device-peek" } } as const;
+
+test("Tracking preserves Undo for known cards and clears it when an Infection removal allows a second look this turn", () => {
+  const start = table();
+  const deck = start.game!.threatDeck;
+  deck[1] = { kind: "infection", city: deck[0]!.city, id: "infection", infectionId: "infection", startingIntensity: 1 };
+  const first = createGameSession({ world: start });
+  expect(first.dispatch(track).ok).toBe(true);
+  expect(first.dispatch({ type: "ACTION", player: "p2", action: { a: "drive", to: "new-york" } }).ok).toBe(true);
+  expect(first.dispatch(track).ok).toBe(false);
+  expect(first.state.undo).toHaveLength(1);
+  const save = toSave(first);
+  const game = save.world.game!;
+  expect(game.players[game.active].usedThisTurn).not.toContain("tracking-device");
+  game.players[game.active].usedThisTurn = ["tracking-device"];
+  removeThreatCardsMatching(game, card => card.kind === "infection");
+  const resumed = createGameSession({ save });
+  expect(known(resumed.state.world)).toEqual([deck[0]!]);
+  expect(resumed.dispatch({ type: "ACTION", player: "p2", action: { a: "drive", to: "washington" } }).ok).toBe(true);
+  expect(resumed.state.undo).toHaveLength(1);
+  expect(resumed.dispatch(track).ok).toBe(true);
+  expect(resumed.state.undo).toHaveLength(0);
+  expect(known(resumed.state.world)).toEqual([deck[0]!, deck[2]!]);
+  expect(known(resumed.state.world, "observer")).toEqual([]);
+});
+
+test("A last Threat is already known while historical Tracking commands still replay their turn marker", () => {
+  const start = table();
+  const game = start.game!;
+  game.threatDiscard.push(...game.threatDeck.splice(1));
+  game.threatStrataSizes = [1];
+  expect(known(start)).toEqual(game.threatDeck);
+  expect(reject(start, track)).not.toBeNull();
+  const old = toSave(start).world;
+  old.game!.players[game.active].usedThisTurn.push("tracking-device");
+  applyAction(old, game.active, track.action);
+  const recording = createRecording(toSave(start));
+  recordGameStep(recording, start, old, track);
+  expect(replayRecording(recording).world.game!.players).toEqual(old.game!.players);
+  expect(viewFor(old, "p2").game!.players[game.active].usedThisTurn).not.toContain("tracking-device");
+});
 
 test("Tracking survives a bottom Incident and resurfaces after the Intensified cards are drawn", () => {
   const session = createGameSession({ world: table() });

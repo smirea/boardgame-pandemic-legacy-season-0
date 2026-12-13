@@ -15,7 +15,7 @@ import type {
   TeamId,
   World,
 } from "@repo/game";
-import { cityOfCard, currentOccupation, optionsFor, pack, PASSPORT_COLORS, seatOfPlayer } from "@repo/game";
+import { cityOfCard, currentOccupation, isRoomDiscovered, optionsFor, pack, passageRoom, PASSPORT_COLORS, seatOfPlayer, viewFor, viewOptions } from "@repo/game";
 
 export type ParsedDo =
   | { kind: "single"; command: Command }
@@ -86,9 +86,9 @@ export function parseDoCommand(
     }
   }
 
-  // 3. Exact match against enumerated optionsFor keys!
+  const passage = head.startsWith("infiltrate:") ? viewFor(world, player, 30, undoDepth) : null;
   if (args.length === 1) {
-    const opts = optionsFor(world, player, undoDepth);
+    const opts = passage ? viewOptions(passage) : optionsFor(world, player, undoDepth);
     const exact = opts.find((o) => o.key === head);
     if (exact) return { kind: "single", command: exact.command };
   }
@@ -506,20 +506,28 @@ export function parseDoCommand(
     };
   }
 
-  if (head.startsWith("infiltrate:")) {
-    const [, to, cardsRaw] = head.split(":");
-    const revealCards = (cardsRaw ?? "")
-      .split(",")
-      .filter(Boolean)
-      .map((c) => findCityCardInHand(world, seat, c.trim()))
-      .filter((x): x is CardId => x !== null);
+  if (passage) {
+    const [, target, ...cost] = head.split(":");
+    let to: RoomId;
+    const room = pack.roomById[target as RoomId];
+    if (room && isRoomDiscovered(passage.campaign, room.site, room.id)) {
+      to = room.id;
+    } else {
+      if (!target || !passage.game?.corridors.some(c => c.edgeId === target)) {
+        return { kind: "error", message: "Choose a connected passage from sites or an open room." };
+      }
+      to = passageRoom(passage, target);
+    }
+    const revealCards: CardId[] = [];
+    const cards = cost.join(":");
+    for (const token of cards ? cards.split(",") : []) {
+      const id = findCityCardInHand(world, seat, token.trim());
+      if (!id) return { kind: "error", message: "Choose City cards from your hand." };
+      revealCards.push(id);
+    }
     return {
       kind: "single",
-      command: {
-        type: "ACTION",
-        player,
-        action: { a: "infiltrate", to: to as RoomId, revealCards },
-      },
+      command: { type: "ACTION", player, action: { a: "infiltrate", to, revealCards } },
     };
   }
 

@@ -9,6 +9,7 @@ import {
   stratifiedDrawOdds,
   threatStrata,
 } from "./odds";
+import { exposeCity } from "./legacy";
 import { createMilestoneScenario } from "./scenarios";
 import { viewFor } from "./view";
 
@@ -62,18 +63,46 @@ describe("game telemetry and probability rules", () => {
     expect(escalationOdds(piles, 10)).toBe(1);
   });
 
-  test("Outbreak blast preview follows chain-outbreak neighbors at 3 disease cubes without revisiting", () => {
-    const session = createMilestoneScenario("march-medusa", { playerCount: 2, seed: 3 });
-    const world = structuredClone(session.state.world);
+  test("One Infection previews each Outbreak once, including the first city that needs an unavailable token", () => {
+    const world = toSave(createMilestoneScenario("prologue-play", { playerCount: 2, seed: 3 })).world;
     const game = world.game!;
-    game.locations.london.diseaseCubes = 3;
+    for (const location of Object.values(game.locations)) location.diseaseCubes = 0;
+    game.locations.madrid.diseaseCubes = 3;
     game.locations.paris.diseaseCubes = 3;
-    game.locations.madrid.diseaseCubes = 2;
+    game.locations.london.diseaseCubes = 2;
+    game.supplies.diseaseCubes = 8;
 
-    const chain = outbreakBlastPreview(world, "london");
-    expect(chain).toContain("london");
-    expect(chain).toContain("paris");
-    expect(chain).not.toContain("madrid");
+    const before = structuredClone(game);
+    expect(outbreakBlastPreview(world, "madrid")).toEqual(["madrid", "paris", "london"]);
+    expect(game).toEqual(before);
+
+    game.supplies.incidentOutbreakTokens = 2;
+    expect(outbreakBlastPreview(world, "madrid")).toEqual(["madrid", "paris", "london"]);
+    game.supplies.incidentOutbreakTokens = 1;
+    expect(outbreakBlastPreview(world, "madrid")).toEqual(["madrid", "paris"]);
+    game.supplies.incidentOutbreakTokens = 0;
+    expect(outbreakBlastPreview(world, "madrid")).toEqual(["madrid"]);
+    game.supplies.incidentOutbreakTokens = 3;
+    game.supplies.diseaseCubes = 6;
+    expect(outbreakBlastPreview(world, "madrid")).toEqual(["madrid", "paris"]);
+    game.supplies.diseaseCubes = 0;
+    expect(outbreakBlastPreview(world, "madrid")).toEqual(["madrid"]);
+  });
+
+  test("An outbreak risk lists only the other cities that would break out in the chain", () => {
+    const world = toSave(createMilestoneScenario("march-medusa", { playerCount: 2, seed: 42 })).world;
+    const game = world.game!;
+    exposeCity(world, "paris", 0);
+    game.threatDeck.unshift(game.gameEndArea.pop()!);
+    game.threatStrataSizes = [game.threatDeck.length];
+    const chain = () => computeGameInsights(world)!.threat.atRisk
+      .find(risk => risk.city === "paris" && risk.kind === "outbreak")?.chainCities;
+    game.locations.paris.diseaseCubes = 3;
+    expect(chain()).toEqual([]);
+    game.locations.london.diseaseCubes = 3;
+    expect(chain()).toEqual(["london"]);
+    game.outcome = { ended: true, evaluation: null, reason: "All objectives resolved" };
+    expect(chain()).toEqual(["london"]);
   });
 
   test("Lobby readings emit reading-modal cues even before a game exists, and old saves normalize strata cleanly", () => {

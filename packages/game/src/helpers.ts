@@ -1,7 +1,7 @@
 import { appendLog } from "@stefan.inc/boardgame-engine";
 import { pack } from "./content/pack";
 import { recordSharedSections } from "./wardrobe";
-import type { PlayerView } from "./view";
+import type { AliasView, PlayerView } from "./view";
 import type { CityDef, InfiltrationEdgeDef } from "./content/pack";
 import type {
   Affiliation,
@@ -23,7 +23,7 @@ import type {
   SpecializationId,
   TeamId,
 } from "./ids";
-import { emitFrames, findFrameTopDown, hasFrame, peekFrame } from "./stack";
+import { emitFrames, hasFrame, peekFrame, popFrame } from "./stack";
 import type {
   ActiveObjective,
   AliasPage,
@@ -32,6 +32,7 @@ import type {
   Decision,
   EffectFrame,
   Game,
+  GameResult,
   LogInput,
   ThreatCard,
   Phase,
@@ -73,69 +74,61 @@ export function pendingDecisions(world: World): Decision[] {
 
 export function hasPendingWork(world: World): boolean {
   const top = peekFrame(world.stack);
-  return top?.t === "decide" || top?.t === "scratch-cover";
+  return top?.t === "decide" || top?.t === "scratch-cover" || top?.t === "scratch-passports" || top?.t === "return-burned-passport";
 }
 
 export function hasEscalationOnStack(world: World): boolean {
   return hasFrame(world.stack, (f) => f.t === "decide" && f.decision.t === "escalation");
 }
 
-const TRANSIENT_FRAMES = new Set<EffectFrame["t"]>([
-  "decide",
-  "scratch-cover",
-  "grant-room-reward",
-  "check-objectives-resolved",
-  "eval-psych",
-  "read-legacy-pause",
-  "june-trial",
-]);
+export const framePhases = {
+  lobby: "lobby",
+  "read-legacy-setup": "setup.legacy",
+  "prepare-threat-board": "setup.legacy",
+  "wait-opening-threats": "setup.threat",
+  "wait-events": "setup.events",
+  "setup-player-deck": "setup.events",
+  "wait-aliases": "setup.aliases",
+  "start-turn": "playing.surveillance",
+  "wait-begin-turn": "playing.surveillance",
+  "finish-surveillance": "playing.surveillance",
+  "wait-actions": "playing.actions",
+  "mop-up": "playing.actions",
+  "wait-draw-cards": "playing.draw",
+  "discard-escalations": "playing.draw",
+  "check-hand-limit": "playing.draw",
+  "check-hassled": "playing.draw",
+  "start-threat-step": "playing.draw",
+  "wait-draw-threat": "playing.threat",
+  "finish-turn": "playing.threat",
+  "wait-continue": "over",
+  "clear-end-area": "postgame",
+  "resolve-postgame": "postgame",
+  "route-after-postgame": "postgame",
+  "wait-upkeep": "upkeep",
+  "close-game": "upkeep",
+  finished: "finished",
+  decide: null,
+  "incident-wave": null,
+  "scratch-cover": null,
+  "scratch-passports": null,
+  "return-burned-passport": null,
+  "grant-room-reward": null,
+  "check-objectives-resolved": null,
+  "eval-psych": null,
+  "read-legacy-pause": null,
+  "prepare-objectives": null,
+  "may-reports": null,
+  "june-trial": null,
+} satisfies Record<EffectFrame["t"], Phase | null>;
 
-/** Derives the coarse gameplay phase from the highest base frame on `world.stack`. */
-export function phaseOf(world: World): Phase {
-  const base = findFrameTopDown(world.stack, (f) => !TRANSIENT_FRAMES.has(f.t));
-  if (!base) return "lobby";
-  switch (base.t) {
-    case "lobby":
-      return "lobby";
-    case "read-legacy-setup":
-    case "prepare-threat-board":
-      return "setup.legacy";
-    case "wait-opening-threats":
-      return "setup.threat";
-    case "wait-events":
-    case "setup-player-deck":
-      return "setup.events";
-    case "wait-aliases":
-      return "setup.aliases";
-    case "start-turn":
-    case "wait-begin-turn":
-    case "finish-surveillance":
-      return "playing.surveillance";
-    case "wait-actions":
-    case "mop-up":
-      return "playing.actions";
-    case "wait-draw-cards":
-    case "check-hand-limit":
-    case "check-hassled":
-    case "start-threat-step":
-      return "playing.draw";
-    case "wait-draw-threat":
-    case "finish-turn":
-      return "playing.threat";
-    case "wait-continue":
-      return "over";
-    case "clear-end-area":
-    case "resolve-postgame":
-    case "route-after-postgame":
-      return "postgame";
-    case "wait-upkeep":
-    case "close-game":
-      return "upkeep";
-    case "finished":
-      return "finished";
-    default:
-      return "lobby";
+/** A decision interrupts the underlying phase without replacing it. */
+export function phaseOf({ stack }: World): Phase {
+  for (let i = stack.length - 1; i >= 0; i--) {
+    const phase = framePhases[stack[i]!.t];
+    if (phase) return phase;
   }
+  return "lobby";
 }
 
 export function cityDef(id: CityId): CityDef {
@@ -150,6 +143,7 @@ export function counterIntelligenceMove(card: ThreatCard) {
   return `Moved ${threatLabel(card)} from Threat discard to Game End area`;
 }
 
+export const ASSET_SLOTS = 3;
 export const BRIEFCASE_BONUS = 6;
 export const BRIEFCASE_STICKERS = 6;
 
@@ -196,6 +190,20 @@ export function pushReading(
     log(world.game, { t: "reading", readingId: id, kind, ref, title });
   }
   return id;
+}
+
+export function seatWithBurn(campaign: Campaign, game: Game, holder: GameResult["seats"][number], recordedName?: string) {
+  if (holder.passport || campaign.month === 0) return holder;
+  const burns = game.log.filter(entry => entry.t === "burned").filter(entry => entry.seat === holder.seat);
+  const first = burns[0];
+  if (!first || (holder.burned && burns.length === 1)) return holder;
+  // The Inquiry can burn a page before opening Threats without taking the booklet.
+  // A single in-play loss can burn several pages. Only its first flame returns it.
+  const start = game.log.find(entry => entry.t === "threat" || entry.t === "turn")?.seq ?? 0;
+  const pages = campaign.passports[first.passport].aliases;
+  const loss = recordedName === pages[first.alias].name ? first : burns.find(entry => entry.seq >= start) ?? first;
+  const name = campaign.passports[loss.passport].aliases[loss.alias].name;
+  return name ? { ...holder, burned: { passport: loss.passport, alias: name } } : holder;
 }
 
 export function visibleResult<T extends { reason: string }>(result: T): T {
@@ -310,13 +318,15 @@ export function citiesWithin(from: CityId, maxSteps: number): CityId[] {
   return result;
 }
 
-export function activeAliasOf(world: World, seat: SeatId): AliasPage | null {
+export function activeAliasOf(world: World, seat: SeatId): AliasPage | null;
+export function activeAliasOf(world: World | PlayerView, seat: SeatId): AliasPage | AliasView | null;
+export function activeAliasOf(world: World | PlayerView, seat: SeatId) {
   const player = world.game?.players[seat];
   if (!player || !player.passport || !player.activeAlias) return null;
   return world.campaign.passports[player.passport].aliases[player.activeAlias];
 }
 
-export function currentOccupation(world: World, seat: SeatId): OccupationId | null {
+export function currentOccupation(world: World | PlayerView, seat: SeatId): OccupationId | null {
   const player = world.game?.players[seat];
   if (!player) return null;
   if (player.tempAlias) return player.tempAlias;
@@ -327,7 +337,7 @@ export function currentSpecialization(world: World, seat: SeatId): Specializatio
   return activeAliasOf(world, seat)?.specialization ?? null;
 }
 
-export function activeAssets(world: World, seat: SeatId): AttachedAsset[] {
+export function activeAssets(world: World | PlayerView, seat: SeatId): AttachedAsset[] {
   const alias = activeAliasOf(world, seat);
   if (!alias) return [];
   return alias.assets.filter((a) => !a.dead);
@@ -337,7 +347,7 @@ export function hasAsset(world: World, seat: SeatId, id: AssetId): boolean {
   return activeAssets(world, seat).some((a) => a.id === id);
 }
 
-export function findAsset(world: World, seat: SeatId, id: AssetId): AttachedAsset | undefined {
+export function findAsset(world: World | PlayerView, seat: SeatId, id: AssetId): AttachedAsset | undefined {
   return activeAssets(world, seat).find((a) => a.id === id);
 }
 
@@ -471,6 +481,20 @@ export function giveSymptomCard(world: World, seat: SeatId): boolean {
   return true;
 }
 
+// A replay draft lives for one command. Adding an unrecorded note would shift subsequent card IDs.
+export const silentSymptomDrafts = new WeakSet<Game>();
+
+export function giveSymptoms(world: World, seat: SeatId, count: number, source: string): void {
+  const game = world.game!;
+  for (let i = 0; i < count; i++) {
+    if (giveSymptomCard(world, seat)) continue;
+    if (!silentSymptomDrafts.has(game)) {
+      log(game, { t: "note", text: `Symptom supply empty · ${seat} short ${count - i} of ${count} (${source})` });
+    }
+    break;
+  }
+}
+
 export function returnAllSymptoms(game: Game, seat: SeatId): number {
   const player = game.players[seat];
   const symptoms = player.hand.filter((id) => isSymptomCard(game, id));
@@ -478,6 +502,13 @@ export function returnAllSymptoms(game: Game, seat: SeatId): number {
     discardFromHand(game, seat, id);
   }
   return symptoms.length;
+}
+
+export function pearlRewardDetail(room: "pearl-courtyard" | "pearl-directors-office", count: number): string {
+  const plural = count === 1 ? "" : "s";
+  return room === "pearl-courtyard"
+    ? `Took ${count} Action token${plural}`
+    : `Took ${count} City card${plural} from discard`;
 }
 
 export function giveActionTokens(game: Game, seat: SeatId, count: number): number {
@@ -600,12 +631,12 @@ export function checkPursuitComplete(world: World | PlayerView, removing?: Reado
 }
 
 export function cityEntrySymptomEffect(
-  world: World,
+  world: World | PlayerView,
   seat: SeatId,
   to: CityId,
-): { clearsSymptoms: boolean; symptomsGained: number } {
-  const game = world.game;
-  if (!game) return { clearsSymptoms: false, symptomsGained: 0 };
+  available = world.game?.supplies.symptoms.length ?? 0,
+) {
+  if (!world.game) return { clearsSymptoms: false, symptomsGained: 0, requested: 0 };
   const isRedArmyDoctorInSoviet =
     currentOccupation(world, seat) === "red-army-doctor" && cityDef(to).affiliation === "soviet";
   const armyDoc = findAsset(world, seat, "army-doctor");
@@ -614,13 +645,28 @@ export function cityEntrySymptomEffect(
   // Official Errata (BGG #2543098): Red Army Doctor entering a Soviet city (and Army Doctor contact)
   // takes no Symptom cards from Disease cubes / Contamination and returns all existing Symptoms.
   if (isRedArmyDoctorInSoviet || isArmyDoctorCity) {
-    return { clearsSymptoms: true, symptomsGained: 0 };
+    return { clearsSymptoms: true, symptomsGained: 0, requested: 0 };
   }
 
-  let symptomsGained = 0;
-  if (hasRule(world.campaign, "H") && game.locations[to].diseaseCubes > 0) symptomsGained += 1;
-  if (hasRule(world.campaign, "J") && world.campaign.cities[to].contaminated) symptomsGained += 1;
-  return { clearsSymptoms: false, symptomsGained };
+  const { diseaseCubes, contaminated } = "viewer" in world
+    ? world.game.cities[to]
+    : { diseaseCubes: world.game.locations[to].diseaseCubes, contaminated: world.campaign.cities[to].contaminated };
+  let requested = 0;
+  if (hasRule(world.campaign, "H") && diseaseCubes > 0) requested += 1;
+  if (hasRule(world.campaign, "J") && contaminated) requested += 1;
+  return { clearsSymptoms: false, requested, symptomsGained: Math.min(requested, available) };
+}
+
+export function pawnArrivals(view: PlayerView, to: CityId, seats: readonly SeatId[]) {
+  const game = view.game!;
+  let available = game.supplies.symptoms.length;
+  return seats.map(seat => {
+    const effect = cityEntrySymptomEffect(view, seat, to, available);
+    const symptomsReturned = effect.clearsSymptoms
+      ? game.players[seat].hand.filter(item => item.card.kind === "symptom").length : 0;
+    available += symptomsReturned - effect.symptomsGained;
+    return { seat, ...effect, symptomsReturned };
+  });
 }
 
 export function agentsRemovedOnEntry(world: World, seat: SeatId, to: CityId, by: string) {
@@ -674,9 +720,7 @@ export function enterCity(
   if (symptomEffect.clearsSymptoms) {
     returnAllSymptoms(game, seat);
   } else {
-    for (let i = 0; i < symptomEffect.symptomsGained; i++) {
-      giveSymptomCard(world, seat);
-    }
+    giveSymptoms(world, seat, symptomEffect.requested, cityDef(to).name);
   }
   const removal = agentsRemovedOnEntry(world, seat, to, options.by);
   if (removal) {
@@ -737,6 +781,7 @@ export function resolveOneCoverScratch(
   seat: SeatId,
   source: string,
   more: number,
+  immediateReturn = false,
 ): void {
   const game = world.game;
   if (!game) return;
@@ -748,22 +793,43 @@ export function resolveOneCoverScratch(
     pushDecision(world, { t: "cover-mitigation", seat, source, more });
     return;
   }
-  scratchOneCoverNow(world, seat, source);
+  scratchOneCoverNow(world, seat, source, immediateReturn);
 }
 
 /** Immediately burns `seat`'s active alias per rulebook p. 7. */
-export function burnActiveAlias(world: World, seat: SeatId): void {
+export function burnActiveAlias(world: World, seat: SeatId, immediateReturn = false): void {
   const game = world.game!;
   const player = game.players[seat];
   if (!player.passport || !player.activeAlias) return;
-  const passportColor = player.passport;
-  const affiliation = player.activeAlias;
-  const alias = world.campaign.passports[passportColor].aliases[affiliation];
-  alias.burned = true;
+  burnPassportPage(world, seat, player.passport, player.activeAlias, immediateReturn);
+}
+
+function burnPassportPage(world: World, seat: SeatId, passportColor: PassportColor, affiliation: Affiliation, immediate = false) {
+  const game = world.game!;
+  const player = game.players[seat];
+  world.campaign.passports[passportColor].aliases[affiliation].burned = true;
+  if (player.passport !== passportColor) return;
 
   log(game, { t: "burned", seat, passport: passportColor, alias: affiliation });
 
-  // Discard all cards in hand (symptoms return to supply, others to Player discard)
+  if (!immediate) {
+    if (!player.activeAlias || hasFrame(world.stack, f => f.t === "return-burned-passport" && f.seat === seat)) return;
+    const next = topFrame(world);
+    if (next?.t === "scratch-passports" && next.pages[0]?.passport === passportColor) {
+      // Resolve the rest of this booklet with the same hand, city and protection.
+      const pages = next.pages.filter(page => page.passport === passportColor);
+      popFrame(world.stack);
+      pushEffect(world, { ...next, pages }, { t: "return-burned-passport", seat, passport: passportColor, alias: affiliation });
+      if (next.pages.length > pages.length) pushEffect(world, { ...next, pages: next.pages.slice(pages.length) });
+      return;
+    }
+  }
+  returnBurnedPassport(world, seat, passportColor, affiliation);
+}
+
+export function returnBurnedPassport(world: World, seat: SeatId, passportColor: PassportColor, affiliation: Affiliation) {
+  const game = world.game!;
+  const player = game.players[seat];
   const discardedNames: string[] = [];
   while (player.hand.length > 0) {
     const cid = player.hand[0]!;
@@ -782,7 +848,6 @@ export function burnActiveAlias(world: World, seat: SeatId): void {
   if (game.active === seat) {
     game.actionsLeft = 0;
   }
-  // Leave infiltration site if inside one, and move pawn to Washington (no symptom triggers? Wait: if Washington has cubes/contamination? Rulebook says "move your pawn to Washington" — use enterCity? Wait: exiting burn shouldn't trap in infiltration)
   const from = player.location;
   player.infiltration = null;
   player.location = "washington";
@@ -795,8 +860,18 @@ export function burnActiveAlias(world: World, seat: SeatId): void {
   player.needsTempAlias = true;
 }
 
+function discardForCover(world: World, seat: SeatId, source: string) {
+  const game = world.game!;
+  const discardable = discardableHandCards(game, seat);
+  if (discardable.length === 1) {
+    discardFromHand(game, seat, discardable[0]!);
+  } else if (discardable.length > 1) {
+    pushDecision(world, { t: "discard-card", seat, remaining: 1, source: `cover-pip:${source}` });
+  }
+}
+
 /** Performs 1 actual scratch on `seat`'s active alias (after any mitigation choice was declined). */
-export function scratchOneCoverNow(world: World, seat: SeatId, source: string): void {
+export function scratchOneCoverNow(world: World, seat: SeatId, source: string, immediateReturn = false): void {
   const game = world.game!;
   const player = game.players[seat];
 
@@ -820,7 +895,7 @@ export function scratchOneCoverNow(world: World, seat: SeatId, source: string): 
   if (!alias || alias.burned) return;
 
   if (alias.coverScratched >= alias.coverTrack.length) {
-    burnActiveAlias(world, seat);
+    burnActiveAlias(world, seat, immediateReturn);
     return;
   }
 
@@ -830,12 +905,7 @@ export function scratchOneCoverNow(world: World, seat: SeatId, source: string): 
 
   if (pip === "empty") return;
   if (pip === "discard") {
-    const discardable = discardableHandCards(game, seat);
-    if (discardable.length === 1) {
-      discardFromHand(game, seat, discardable[0]!);
-    } else if (discardable.length > 1) {
-      pushDecision(world, { t: "discard-card", seat, remaining: 1, source: `cover-pip:${source}` });
-    }
+    discardForCover(world, seat, source);
     return;
   }
   if (pip === "liability") {
@@ -849,48 +919,65 @@ export function scratchOneCoverNow(world: World, seat: SeatId, source: string): 
     return;
   }
   if (pip === "burned") {
-    burnActiveAlias(world, seat);
+    burnActiveAlias(world, seat, immediateReturn);
   }
 }
 
-/** Direct cover scratch on a specific passport alias (e.g. Debrief 192 / 231). */
+type PassportLoss = Extract<EffectFrame, { t: "scratch-passports" }>;
+
+export function resolvePassportLoss(world: World, frame: PassportLoss, simultaneous: boolean, immediate = false) {
+  const first = frame.pages[0]!;
+  const active = first.holder && world.game!.players[first.holder].activeAlias;
+  if (!simultaneous && !immediate && active && first.affiliation !== active && first.passport === frame.pages[1]?.passport) {
+    // Like an active scratch, a direct scratch must see the rest of the booklet on the stack.
+    pushEffect(world, { ...frame, pages: [first] }, { ...frame, pages: frame.pages.slice(1) });
+    return;
+  }
+  // Older attempts marked every inactive page before resolving the first choice.
+  const count = simultaneous ? frame.pages.length : 1;
+  for (const page of frame.pages.slice(0, count)) {
+    scratchAliasCoverDirect(world, page.passport, page.affiliation, frame.source, simultaneous ? null : page.holder, simultaneous, immediate);
+  }
+  if (frame.pages.length > count) pushEffect(world, { ...frame, pages: frame.pages.slice(count) });
+}
+
 export function scratchAliasCoverDirect(
   world: World,
   passport: PassportColor,
   affiliation: Affiliation,
   source: string,
+  holder = world.game?.seats.find(s => world.game!.players[s].passport === passport) ?? null,
+  simultaneous = false,
+  immediate = false,
 ): void {
-  const alias = world.campaign.passports[passport].aliases[affiliation];
+  const { campaign, game } = world;
+  const alias = campaign.passports[passport].aliases[affiliation];
   if (!alias.created || alias.burned) return;
-  // If this alias is currently active on a seated player, go through the normal seat cover queue!
-  if (world.game) {
-    const seated = world.game.seats.find((s) => {
-      const p = world.game!.players[s];
-      return p.passport === passport && p.activeAlias === affiliation;
-    });
-    if (seated) {
-      queueCoverLoss(world, seated, 1, source);
-      return;
-    }
+  const active = game?.seats.find(s => game.players[s].passport === passport && game.players[s].activeAlias === affiliation);
+  if (active) {
+    queueCoverLoss(world, active, 1, source);
+    return;
   }
   if (alias.coverScratched >= alias.coverTrack.length) return;
-  const pip = alias.coverTrack[alias.coverScratched]!;
-  alias.coverScratched += 1;
-  if (world.game) {
-    log(world.game, { t: "reserve-cover", passport, alias: affiliation, result: pip, source });
+  const pip = alias.coverTrack[alias.coverScratched++]!;
+  if (game) {
+    log(game, { t: "reserve-cover", passport, alias: affiliation, result: pip, source, ...(simultaneous ? {} : { holder }) });
   }
   if (pip === "burned") {
-    alias.burned = true;
-  } else if (pip === "liability" && alias.liabilities.length < 2 && world.campaign.availableLiabilities.length > 0) {
-    if (world.game) {
+    if (holder && game) burnPassportPage(world, holder, passport, affiliation, immediate);
+    else alias.burned = true;
+  } else if (pip === "discard" && holder && game) {
+    discardForCover(world, holder, `${alias.name} · ${source}`);
+  } else if (pip === "liability" && alias.liabilities.length < 2 && campaign.availableLiabilities.length > 0) {
+    if (game) {
       pushDecision(world, {
         t: "choose-liability",
-        seat: world.game.seats[0]!,
-        region: "north-america",
+        seat: holder ?? game.seats[0]!,
+        region: cityDef(holder ? game.players[holder].location : "washington").region,
         targetAlias: { passport, affiliation },
       });
     } else {
-      const lib = world.campaign.availableLiabilities.shift()!;
+      const lib = campaign.availableLiabilities.shift()!;
       const def = pack.liabilityById[lib];
       alias.liabilities.push({ id: lib, region: def.needsRegion ? "north-america" : null });
     }

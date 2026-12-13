@@ -87,10 +87,8 @@ export const briefings: Dialogue = {
   "legacy/11-02": [],
   "legacy/11-03": [{ phrase: "PEARL Compound", topic: "pearl", at: 9.46 }],
   "legacy/12-01": [],
-  "legacy/12-02": [
-    { phrase: "genome from PEARL", topic: "pearl", at: 1.7 },
-    { phrase: "fleeing to Soviet territory", topic: "pursuit", symbol: "soviet", at: 11.66 },
-  ],
+  "legacy/12-02": [{ phrase: "genome from PEARL", topic: "pearl", at: 2.16 }],
+  "legacy/12-02#1": [{ phrase: "fleeing to Soviet territory", topic: "pursuit", symbol: "soviet", at: 10.26 }],
   "legacy/12-06": [],
   "legacy/sealed-11-01": [],
   "legacy/sealed-11-02": [{ phrase: "dig deeper into PEARL compound", topic: "pearl", at: 16.38 }],

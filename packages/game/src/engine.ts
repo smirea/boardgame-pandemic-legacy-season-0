@@ -2,10 +2,14 @@ import { upgradeWardrobe } from "./wardrobeUpgrade";
 import { restoreSavedWorld } from "./historyUpgrade";
 import {
   applyFitting,
+  canPreparePassport,
+  signatureRefusal,
   defaultAliasEntries,
   createWardrobe,
+  fittingAccess,
   fittingRefusal,
   markSeen,
+  markWornSeen,
   recordSharedSections,
   unseenGear,
   type Fitting,
@@ -18,6 +22,7 @@ import { pack } from "./content/pack";
 import {
   allAliasesChosen,
   chooseStartingAlias,
+  type StartingAlias,
   createGame,
   drawOneThreatCard,
   drawTwoPlayerCards,
@@ -25,7 +30,11 @@ import {
   evaluateObjectivesResolved,
   finishTurn,
   flipOpeningThreat,
+  type IncidentHistory,
+  prepareObjectives,
   prepareThreatAndBoardSetup,
+  prepareTrialCities,
+  resolveIncidentWave,
   runCheckSurveillance,
   runHassledCheck,
   runLegacySetupStep,
@@ -35,6 +44,7 @@ import {
 } from "./flow";
 import {
   createdUnburnedAliases,
+  availableTempAliases,
   discardableHandCards,
   ensureHandLimitDecisions,
   handLimit,
@@ -43,7 +53,10 @@ import {
   pushEffect,
   pushReading,
   resolveOneCoverScratch,
+  resolvePassportLoss,
+  returnBurnedPassport,
   seatOfPlayer,
+  silentSymptomDrafts,
   topDecision,
   topFrame,
 } from "./helpers";
@@ -60,6 +73,7 @@ import {
   newCampaign,
   readLegacyPause,
   resolveJuneTrial,
+  resolveMayReports,
   refundPurchase,
   resolveGameEndSteps,
 } from "./legacy";
@@ -82,14 +96,16 @@ import { buildAnimationCues } from "./timeline";
 export type Command =
   | {
       type: "SIGN_PASSPORT";
+      fileSeated?: boolean;
       player: PlayerId;
       color: PassportColor;
       affiliation: Affiliation;
       name: string;
       occupation: OccupationId;
     }
-  | ({ type: "FIT"; player: PlayerId } & Fitting)
-  | { type: "SEEN_GEAR"; player: PlayerId; items: string[] }
+  // Older recordings used player for inspections and recorded wear receipts separately.
+  | ({ type: "FIT"; player: PlayerId; viewer?: PlayerId } & Fitting)
+  | { type: "SEEN_GEAR"; player: PlayerId; viewer?: PlayerId; items: string[] }
   | { type: "JOIN"; player: PlayerId; name: string; seat?: SeatId }
   | { type: "LEAVE"; player: PlayerId }
   | { type: "SEAT"; player: PlayerId; seat: SeatId }
@@ -101,7 +117,7 @@ export type Command =
   | { type: "FLIP_OPENING_THREAT"; player: PlayerId }
   | { type: "PICK_EVENTS"; player: PlayerId; events: EventId[]; discretionaryBoxes?: number }
   | { type: "CONFIRM_EVENTS"; player: PlayerId }
-  | { type: "CHOOSE_ALIAS"; player: PlayerId; affiliation: Affiliation }
+  | ({ type: "CHOOSE_ALIAS"; player: PlayerId } & StartingAlias)
   | { type: "BEGIN_TURN"; player: PlayerId }
   | { type: "ACTION"; player: PlayerId; action: Action }
   | { type: "PLAY"; player: PlayerId; play: Play }
@@ -316,6 +332,16 @@ function defaultPassportForSeat(world: World, seat: SeatId): PassportColor {
   return PASSPORT_COLORS.find((c) => !taken.has(c)) ?? preferred;
 }
 
+export function seatGame(world: World, assignedTemporaries = false): void {
+  const seating = buildGameSeating(world);
+  world.campaign.seating = seating.map((s) => ({
+    seat: s.seat,
+    passport: s.passport ?? defaultPassportForSeat(world, s.seat),
+  }));
+  recordSharedSections(world.campaign);
+  createGame(world, seating, assignedTemporaries);
+}
+
 function buildGameSeating(world: World): { seat: SeatId; passport: PassportColor | null }[] {
   const seatOrder = SEAT_IDS.filter((s) => world.table.seats.some((ts) => ts.seat === s));
   return seatOrder.map((seat) => {
@@ -335,65 +361,55 @@ export function maxPickableEvents(
 
 /** Single legality truth for every command in every phase. Returns null if legal, else error reason. */
 export function reject(world: World, cmd: Command, undoDepth = 0): string | null {
+  return refusal(world, cmd, undoDepth);
+}
+
+function refusal(world: World, cmd: Command, undoDepth: number, recorded?: RecordedRules): string | null {
   const phase = phaseOf(world);
   if (phase === "finished") return "Campaign is already finished";
   const top = topFrame(world);
   const seat = seatOfPlayer(world, cmd.player);
   const game = world.game;
   const c = world.campaign;
+  if ((cmd.type === "FIT" || cmd.type === "SEEN_GEAR") && cmd.viewer !== undefined &&
+    (typeof cmd.viewer !== "string" || !cmd.viewer.trim())) return "Invalid wardrobe viewer";
 
   switch (cmd.type) {
     case "SIGN_PASSPORT": {
-      if (
-        !seat ||
-        !game ||
-        !PASSPORT_COLORS.includes(cmd.color) ||
-        c.seating.find((s) => s.seat === seat)?.passport !== cmd.color
-      )
-        return "This is not your passport";
+      if (!seat || !game || !PASSPORT_COLORS.includes(cmd.color)) return "A seated operative is required";
       if (
         top?.t !== "decide" ||
         top.decision.t !== "create-aliases" ||
         top.decision.affiliation !== cmd.affiliation
       )
         return "Passport office closed";
+      if (!canPreparePassport(c.seating, top.decision.signed, seat, cmd.color)) return "This is not your passport";
       if (top.decision.signed?.[cmd.color]) return "Already signed";
-      if (typeof cmd.name !== "string" || !cmd.name.trim() || cmd.name.length > 36)
-        return "Enter an alias name of up to 36 characters";
-      if (!pack.occupations.some((o) => o.id === cmd.occupation && o.affiliation === cmd.affiliation))
-        return "Invalid occupation";
+      const issue = signatureRefusal(cmd.affiliation, cmd.name, cmd.occupation);
+      if (issue) return issue;
       if (Object.values(top.decision.signed ?? {}).some((s) => s.occupation === cmd.occupation))
         return "Occupation already assigned";
       return null;
     }
     case "FIT": {
       if (!seat || !game || c.month === 0) return "A seated operative is required";
-      if (
-        !PASSPORT_COLORS.includes(cmd.color) ||
-        c.seating.find((s) => s.seat === seat)?.passport !== cmd.color
-      )
-        return "This is not your passport";
-      const forging =
-        top?.t === "decide" &&
-        top.decision.t === "create-aliases" &&
-        top.decision.affiliation === cmd.affiliation;
-      if (
-        top?.t === "decide" &&
-        top.decision.t === "create-aliases" &&
-        forging &&
-        top.decision.signed?.[cmd.color]
-      )
-        return "Already signed";
+      if (!PASSPORT_COLORS.includes(cmd.color)) return "Invalid passport";
+      const signing = top?.t === "decide" && top.decision.t === "create-aliases" ? top.decision : null;
+      const forging = signing?.affiliation === cmd.affiliation;
+      if (forging && signing) {
+        if (!canPreparePassport(c.seating, signing.signed, seat, cmd.color)) return "This is not your passport";
+        if (signing.signed?.[cmd.color]) return "Already signed";
+      } else if (c.seating.find(s => s.seat === seat)?.passport !== cmd.color) return "This is not your passport";
       const alias = c.passports[cmd.color]?.aliases[cmd.affiliation];
       if (!forging && !alias?.created) return "Passport not issued";
       if (alias?.burned) return "That alias is burned";
-      return fittingRefusal(c.wardrobe, cmd);
+      return fittingRefusal(c.wardrobe, cmd, fittingAccess(c.seating, signing));
     }
     case "SEEN_GEAR": {
       if (!seat) return "A seated viewer is required";
       if (!Array.isArray(cmd.items) || !cmd.items.length || new Set(cmd.items).size !== cmd.items.length)
         return "Invalid wardrobe receipt";
-      const fresh = unseenGear(c.wardrobe, cmd.player);
+      const fresh = unseenGear(c.wardrobe, cmd.viewer ?? cmd.player);
       return cmd.items.every((id) => fresh.includes(id)) ? null : "Unknown or already seen piece";
     }
     case "JOIN": {
@@ -446,6 +462,7 @@ export function reject(world: World, cmd: Command, undoDepth = 0): string | null
       if (phase !== "lobby") return "Can only advance to January from the lobby";
       if (!seat) return "Join the table first";
       if (c.month !== 0) return "Already past the Prologue";
+      if (!recorded?.oneSeatJanuary && world.table.seats.length < 2) return "Seat a second player before leaving training";
       return null;
     }
 
@@ -517,7 +534,12 @@ export function reject(world: World, cmd: Command, undoDepth = 0): string | null
       if (!seat || !game) return "Must be seated";
       if (top?.t !== "wait-aliases") return "Resolve the pending setup choice first";
       const player = game.players[seat];
-      if (!player.passport) return "You do not have a passport to choose an alias from";
+      if (!player.passport) {
+        if (cmd.temporary === undefined || cmd.affiliation !== undefined) return "Choose a temporary alias";
+        if (cmd.temporary === null) return player.tempAlias ? null : "No temporary alias to return";
+        return availableTempAliases(game).includes(cmd.temporary) ? null : "Temporary alias unavailable";
+      }
+      if (cmd.temporary !== undefined) return "Choose an alias from your passport";
       if (game.aliasesChosen.includes(seat)) return "You already chose your starting alias";
       const valid = createdUnburnedAliases(c, player.passport);
       if (!valid.includes(cmd.affiliation)) {
@@ -539,7 +561,7 @@ export function reject(world: World, cmd: Command, undoDepth = 0): string | null
     case "ACTION": {
       if (phase !== "playing.actions") return "Actions can only be performed during Do Actions step";
       if (!seat) return "Must be seated";
-      return checkAction(world, seat, cmd.action);
+      return checkAction(world, seat, cmd.action, recorded?.legacyTracking);
     }
 
     case "PLAY": {
@@ -624,23 +646,58 @@ export function reject(world: World, cmd: Command, undoDepth = 0): string | null
   }
 }
 
-function runAutoFrame(draft: EngineState, frame: EffectFrame): void {
+export interface RecordedRules extends IncidentHistory {
+  keepBriefcaseApprovals?: boolean;
+  keepDecemberBonus?: boolean;
+  earlyDecemberRetirement?: boolean;
+  burnNames?: ReadonlyMap<SeatId, string>;
+  originalInfectionNote?: boolean;
+  restoreUndoSeats?: boolean;
+  silentSymptomShortfall?: boolean;
+  openingEffect?: string;
+  legacyTracking?: boolean;
+  simultaneousPassports?: boolean;
+  immediatePassportReturn?: boolean;
+  earlyInfections?: boolean;
+  earlyEscalationDiscard?: boolean;
+  originalTrainingText?: boolean;
+  oneSeatJanuary?: boolean;
+  assignedTemporaries?: boolean;
+  earlyFirstPlayer?: boolean;
+  autoFilePassports?: boolean;
+  discardUnspecifiedTarget?: boolean;
+  earlyMayReports?: boolean;
+  delayedSabikSetup?: boolean;
+  lateTrials?: boolean;
+  resumeTrials?: boolean;
+}
+
+function runAutoFrame(draft: EngineState, frame: EffectFrame, rules: RecordedRules): void {
   const world = draft.world;
   switch (frame.t) {
+    case "prepare-objectives":
+      if (!rules.delayedSabikSetup) prepareObjectives(world);
+      break;
+    case "may-reports":
+      resolveMayReports(world, !!frame.afterGrant, !!rules.earlyMayReports);
+      break;
     case "june-trial":
       resolveJuneTrial(world, frame);
       break;
     case "read-legacy-pause":
       readLegacyPause(world, frame.start);
       break;
-    case "read-legacy-setup":
+    case "read-legacy-setup": {
+      const count = world.game!.objectives.length;
       runLegacySetupStep(world, frame.resume);
+      if (!rules.lateTrials && world.game!.objectives.length > count) prepareTrialCities(world, count);
       break;
+    }
     case "prepare-threat-board":
-      prepareThreatAndBoardSetup(world);
+      prepareThreatAndBoardSetup(world, rules.earlyInfections);
       break;
     case "setup-player-deck":
-      setupPlayerDeck(world);
+      setupPlayerDeck(world, rules);
       break;
     case "start-turn":
       pushEffect(
@@ -662,6 +719,13 @@ function runAutoFrame(draft: EngineState, frame: EffectFrame): void {
     case "mop-up":
       runMopUp(world);
       break;
+    case "discard-escalations": {
+      const game = world.game!;
+      if (!game.escalationsInPlay?.length) throw new Error("No Escalation cards in play");
+      game.playerDiscard.push(...game.escalationsInPlay);
+      delete game.escalationsInPlay;
+      break;
+    }
     case "check-hand-limit":
       ensureHandLimitDecisions(world);
       break;
@@ -677,8 +741,17 @@ function runAutoFrame(draft: EngineState, frame: EffectFrame): void {
         pushEffect(world, { t: "start-turn" });
       }
       break;
+    case "scratch-passports":
+      resolvePassportLoss(world, frame, !!rules.simultaneousPassports, rules.immediatePassportReturn);
+      break;
+    case "return-burned-passport":
+      returnBurnedPassport(world, frame.seat, frame.passport, frame.alias);
+      break;
+    case "incident-wave":
+      resolveIncidentWave(world, frame.cities, frame.placed, rules);
+      break;
     case "scratch-cover":
-      resolveOneCoverScratch(world, frame.seat, frame.source, frame.more);
+      resolveOneCoverScratch(world, frame.seat, frame.source, frame.more, rules.immediatePassportReturn);
       break;
     case "grant-room-reward":
       resolveRoomReward(world, frame.seat, frame.reward);
@@ -691,10 +764,10 @@ function runAutoFrame(draft: EngineState, frame: EffectFrame): void {
       else evaluatePsych2(world);
       break;
     case "resolve-postgame":
-      resolveGameEndSteps(world);
+      resolveGameEndSteps(world, rules);
       break;
     case "clear-end-area":
-      finishGameEndSteps(world, frame.surveillance, frame.contamination);
+      finishGameEndSteps(world, frame.surveillance, frame.contamination, rules);
       break;
     case "route-after-postgame":
       if (world.campaign.month === 12) {
@@ -714,7 +787,7 @@ function runAutoFrame(draft: EngineState, frame: EffectFrame): void {
   }
 }
 
-function applyCommand(draft: EngineState, cmd: Command): void {
+function applyCommand(draft: EngineState, cmd: Command, rules?: RecordedRules): void {
   const world = draft.world;
   const seat = seatOfPlayer(world, cmd.player);
 
@@ -726,31 +799,35 @@ function applyCommand(draft: EngineState, cmd: Command): void {
       const signed = (decision.signed ??= {});
       signed[cmd.color] = { name: cmd.name.trim(), occupation: cmd.occupation };
       world.campaign.wardrobe.operatives[cmd.color].fixed = true;
-      if (world.campaign.seating.every(({ passport }) => passport && signed[passport])) {
+      if ((cmd.fileSeated || rules?.autoFilePassports) && world.campaign.seating.every(({ passport }) => passport && signed[passport])) {
         applyDecide(world, {
           t: "create-aliases",
-          entries: defaultAliasEntries(decision.affiliation, signed),
+          entries: defaultAliasEntries(decision.affiliation, signed, cmd.fileSeated ? world.campaign.wardrobe : undefined),
         });
       }
       break;
     }
     case "FIT": {
       const mode = topDecision(world)?.t === "create-aliases" ? "forge" : "wardrobe";
-      applyFitting(world.campaign.wardrobe, cmd, mode);
-      // Keep unrelated fittings through movement undo. A reward vanishes with its final stamp.
+      applyFitting(world.campaign.wardrobe, cmd, mode, cmd.viewer);
+      // An older snapshot may have a different wearer but still own the reward.
       for (const prev of draft.undo) {
-        if (!fittingRefusal(prev.campaign.wardrobe, cmd)) applyFitting(prev.campaign.wardrobe, cmd, mode);
+        const wardrobe = prev.campaign.wardrobe;
+        if (!fittingRefusal(wardrobe, cmd)) applyFitting(wardrobe, cmd, mode);
+        if (cmd.viewer) markWornSeen(wardrobe, cmd.viewer, cmd);
       }
       break;
     }
-    case "SEEN_GEAR":
-      markSeen(world.campaign.wardrobe, cmd.player, cmd.items);
+    case "SEEN_GEAR": {
+      const viewer = cmd.viewer ?? cmd.player;
+      markSeen(world.campaign.wardrobe, viewer, cmd.items);
       for (const prev of draft.undo) {
-        const fresh = unseenGear(prev.campaign.wardrobe, cmd.player);
+        const fresh = unseenGear(prev.campaign.wardrobe, viewer);
         const visible = cmd.items.filter((id) => fresh.includes(id));
-        if (visible.length) markSeen(prev.campaign.wardrobe, cmd.player, visible);
+        if (visible.length) markSeen(prev.campaign.wardrobe, viewer, visible);
       }
       break;
+    }
     case "JOIN": {
       const assignedSeat =
         cmd.seat ?? SEAT_IDS.find((s) => !world.table.seats.some((ts) => ts.seat === s))!;
@@ -837,13 +914,7 @@ function applyCommand(draft: EngineState, cmd: Command): void {
     }
 
     case "START_GAME": {
-      const seating = buildGameSeating(world);
-      world.campaign.seating = seating.map((s) => ({
-        seat: s.seat,
-        passport: s.passport ?? defaultPassportForSeat(world, s.seat),
-      }));
-      recordSharedSections(world.campaign);
-      createGame(world, seating);
+      seatGame(world, rules?.assignedTemporaries);
       world.stack.length = 0;
       pushEffect(
         world,
@@ -858,12 +929,15 @@ function applyCommand(draft: EngineState, cmd: Command): void {
       break;
     }
 
-    case "RESOLVE_DOOR_14":
+    case "RESOLVE_DOOR_14": {
+      const approvals = rules?.keepBriefcaseApprovals && world.game?.upkeep?.done;
       resolveBriefcase(world, cmd.choice);
+      if (approvals && world.game?.upkeep) world.game.upkeep.done = approvals;
       break;
+    }
 
     case "FLIP_OPENING_THREAT":
-      flipOpeningThreat(world);
+      flipOpeningThreat(world, rules?.openingEffect);
       break;
 
     case "PICK_EVENTS":
@@ -876,7 +950,7 @@ function applyCommand(draft: EngineState, cmd: Command): void {
       break;
 
     case "CHOOSE_ALIAS":
-      chooseStartingAlias(world, seat!, cmd.affiliation);
+      chooseStartingAlias(world, seat!, cmd);
       break;
 
     case "BEGIN_TURN":
@@ -885,7 +959,10 @@ function applyCommand(draft: EngineState, cmd: Command): void {
       break;
 
     case "ACTION":
-      applyAction(world, seat!, cmd.action);
+      if (rules?.legacyTracking && cmd.action.a === "tracking-device-peek") {
+        world.game!.players[seat!].usedThisTurn.push("tracking-device");
+      }
+      applyAction(world, seat!, cmd.action, rules?.discardUnspecifiedTarget);
       break;
 
     case "PLAY":
@@ -893,12 +970,15 @@ function applyCommand(draft: EngineState, cmd: Command): void {
       break;
 
     case "DECIDE":
-      applyDecide(world, cmd.answer);
+      applyDecide(world, cmd.answer, rules?.immediatePassportReturn, rules);
       break;
 
     case "UNDO": {
       const prev = draft.undo.pop();
-      if (prev) draft.world = prev;
+      if (prev) {
+        if (!rules?.restoreUndoSeats) prev.table.seats = world.table.seats;
+        draft.world = prev;
+      }
       break;
     }
 
@@ -912,11 +992,11 @@ function applyCommand(draft: EngineState, cmd: Command): void {
         break;
       }
       popFrame(world.stack);
-      drawTwoPlayerCards(world);
+      drawTwoPlayerCards(world, rules?.earlyEscalationDiscard);
       break;
 
     case "DRAW_THREAT":
-      drawOneThreatCard(world);
+      drawOneThreatCard(world, rules);
       break;
 
     case "CONTINUE":
@@ -939,7 +1019,24 @@ function applyCommand(draft: EngineState, cmd: Command): void {
   }
 }
 
-export const gameEngine = createStackEngine<
+function seasonHandlers(history?: ReadonlyMap<Command, RecordedRules>) {
+  // A replay may continue across a rules change. Only the command that recorded the old effect gets it.
+  const active = history && new WeakMap<EngineState, RecordedRules>();
+  return {
+    apply(draft: EngineState, cmd: Command) {
+      const rules = history?.get(cmd);
+      if (active && rules) active.set(draft, rules);
+      if (rules?.resumeTrials) prepareTrialCities(draft.world);
+      if (rules?.silentSymptomShortfall && draft.world.game) silentSymptomDrafts.add(draft.world.game);
+      applyCommand(draft, cmd, rules);
+    },
+    runAuto(draft: EngineState, frame: EffectFrame) {
+      runAutoFrame(draft, frame, active?.get(draft) ?? {});
+    },
+  };
+}
+
+export const createSeasonEngine = (history?: ReadonlyMap<Command, RecordedRules>) => createStackEngine<
   EngineState,
   EffectFrame,
   Command,
@@ -986,9 +1083,8 @@ export const gameEngine = createStackEngine<
         return false;
     }
   },
-  runAuto: runAutoFrame,
-  check: (state, cmd) => reject(state.world, cmd, state.undo.length),
-  apply: applyCommand,
+  ...seasonHandlers(history),
+  check: (state, cmd) => refusal(state.world, cmd, state.undo.length, history?.get(cmd)),
   afterStep: (before, after, cmd) => {
     if (cmd.type === "ACTION") {
       const reveals = actionReveals(before.world, cmd.action);
@@ -1027,8 +1123,10 @@ export const gameEngine = createStackEngine<
     const prevSeq = before.world.game?.log.at(-1)?.seq ?? -1;
     return entriesSince(after.world.game.log, prevSeq);
   },
-  deriveCues: (before, after) => buildAnimationCues(before.world, after.world),
+  deriveCues: (before, after, command) => buildAnimationCues(before.world, after.world, command),
 });
+
+export const gameEngine = createSeasonEngine();
 
 export function step(state: EngineState, cmd: Command): GameStepResult {
   return gameEngine.step(state, cmd);
@@ -1046,10 +1144,16 @@ export function createEngineState(
   return { world: createInitialWorld(options.seed ?? 1), undo: [] };
 }
 
+function liveState(options: Parameters<typeof createEngineState>[0]) {
+  const state = createEngineState(options);
+  prepareTrialCities(state.world);
+  return state;
+}
+
 export function createGameSession(
   options: { seed?: number; save?: Save; world?: World } = {},
 ): GameSession {
-  return gameEngine.createSession(createEngineState(options));
+  return gameEngine.createSession(liveState(options));
 }
 
 export function toSave(source: GameSession | EngineState | World): Save {
@@ -1064,27 +1168,28 @@ export function toSave(source: GameSession | EngineState | World): Save {
 function normalizeSavedWorld(world: Record<string, unknown>): World {
   const result = world as unknown as World;
   const game = world.game as Record<string, unknown> | null | undefined;
+  let knownThreats = 0;
   if (game && typeof game === "object") {
-    if (!Array.isArray(game.ignoredRestrictionsThisTurn)) {
+    if (game.ignoredRestrictionsThisTurn === undefined) {
       const legacy = game.ignoredRestrictionThisTurn;
       game.ignoredRestrictionsThisTurn = typeof legacy === "string" ? [legacy] : [];
       delete game.ignoredRestrictionThisTurn;
     }
-    if (typeof game.removedSatellites !== "number") {
+    if (game.removedSatellites === undefined) {
       game.removedSatellites = 0;
     }
     const typedGame = game as unknown as NonNullable<World["game"]>;
-    typedGame.playerDeckPiles = normalizePlayerDeckPiles(typedGame);
-    typedGame.threatStrataSizes = normalizeThreatStrataSizes(typedGame);
+    if (game.playerDeckPiles === undefined) typedGame.playerDeckPiles = normalizePlayerDeckPiles(typedGame);
+    if (game.threatStrataSizes === undefined) typedGame.threatStrataSizes = normalizeThreatStrataSizes(typedGame);
     const legacyPeek = game.peekedThreatCards;
     delete game.peekedThreatCards;
     if (Array.isArray(legacyPeek) && legacyPeek.length <= 2 &&
         legacyPeek.every((card, i) => card?.id === typedGame.threatDeck[i]?.id)) {
-      peekThreatTop(typedGame, legacyPeek.length);
+      knownThreats = legacyPeek.length;
     }
     const pending = topDecision(result);
-    if (pending?.t === "forecast") {
-      pending.cards = peekThreatTop(typedGame, 6).map(card => ({ ...card }));
+    if (pending?.t === "forecast" && Array.isArray(pending.cards)) {
+      knownThreats = Math.max(knownThreats, pending.cards.length);
     }
     for (const entry of typedGame.log) {
       if (entry.t === "action" && entry.action === "tracking-device-peek") {
@@ -1098,9 +1203,11 @@ function normalizeSavedWorld(world: Record<string, unknown>): World {
     const upgrade = campaign.wardrobe.sharedSections === undefined;
     if (upgrade) campaign.wardrobe.sharedSections = [];
     upgradeWardrobe(campaign.wardrobe);
-    if (upgrade && result.game && campaign === result.campaign) recordSharedSections(campaign);
+    if (upgrade) recordSharedSections({ wardrobe: campaign.wardrobe, seating: campaign.seating });
   }
-  return restoreSavedWorld(result);
+  const restored = restoreSavedWorld(result);
+  if (restored.game && knownThreats) peekThreatTop(restored.game, knownThreats);
+  return restored;
 }
 
 /** Parses v2 saves natively and upgrades legacy v1 saves into the Effect Stack format. */
@@ -1208,7 +1315,7 @@ export function createGameDebugController(
     getState: () => session.state,
     getSave: () => toSave(session),
     loadSave: (raw) => {
-      session.replaceState(createEngineState({ save: parseSave(raw) }));
+      session.replaceState(liveState({ save: parseSave(raw) }));
     },
     explain: (cmd) => session.check(cmd),
     send: (cmd) => {

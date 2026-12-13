@@ -1,17 +1,20 @@
 <script lang="ts" generics="T">
-  import type { Snippet } from "svelte";
+  import { tick, type Snippet } from "svelte";
+  import { ownsRetryFocus } from "#lib/surfaces/retryFocus.ts";
 
-  let { kind, load, ready = $bindable(false), fallback, children }: {
+  let { kind, load, ready = $bindable(false), fallback, focusTarget, children }: {
     kind: "portrait" | "card";
     load: () => T | Promise<T>;
     ready?: boolean;
     fallback?: string;
+    focusTarget?: HTMLElement;
     children: Snippet<[T]>;
   } = $props();
 
   let attempt = $state(0);
   let failure = $state<number>();
   let delayed = $state(false);
+  let retryButton = $state<HTMLButtonElement>();
 
   function retry() {
     delayed = false;
@@ -46,10 +49,20 @@
       image.addEventListener("error", event => event.stopImmediatePropagation(), { capture: true, once: true });
     }
     void Promise.all(images.map(image => image.decode())).then(
-      () => {
+      async () => {
         if (!current) return;
-        failure = undefined;
         ready = true;
+        const button = retryButton;
+        if (button && document.activeElement === button) {
+          await tick();
+          if (!current) return;
+          if (ownsRetryFocus(button)) {
+            const target = focusTarget ?? element.querySelector<HTMLElement>("button:enabled") ?? element;
+            if (target === element) element.tabIndex = -1;
+            target.focus({ preventScroll: true });
+          }
+        }
+        failure = undefined;
       },
       () => { if (current) failure = attempt; },
     );
@@ -64,7 +77,7 @@
   {#key attempt}
     <div class="image" class:waiting={!ready} {@attach delayNotice}>
       {#await load() then value}
-        <div class="image" {@attach watch}>{@render children(value)}</div>
+        <div class="image" role="group" aria-label={kind} {@attach watch}>{@render children(value)}</div>
       {:catch}
         <span hidden {@attach failedLoad}></span>
       {/await}
@@ -74,7 +87,7 @@
     <div class="notice" {@attach recover}>
       <span role="alert">{kind === "portrait" ? "Portrait unavailable" : "Card unavailable"}</span>
       {#if fallback}<p>{fallback}</p>{/if}
-      <button type="button" onclick={retry}>Retry {kind}</button>
+      <button type="button" bind:this={retryButton} onclick={retry}>Retry {kind}</button>
     </div>
   {:else if !ready && delayed}
     <span class="notice" role="status">Loading {kind}…</span>

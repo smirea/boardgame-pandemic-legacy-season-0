@@ -3,9 +3,10 @@
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { getCard } from "#lib/cards/catalog.ts";
   import PencilMarks from "#lib/cards/PencilMarks.svelte";
-  import PlayingCard from "#lib/cards/PlayingCard.svelte";
-  import { loadCardStock } from "#lib/cards/print.ts";
+  import PlayingCard, { printNotice } from "#lib/cards/PlayingCard.svelte";
+  import { loadCardStock, PrintFailures } from "#lib/cards/print.ts";
   import type { Folder } from "#lib/game/surfaces.ts";
+  import { watchPrint } from "#lib/passports/prints.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import { bookGutterTextureUrl, paperTextureUrl } from "#lib/surfaces/materials.ts";
@@ -33,6 +34,7 @@
   const column = $derived(part === "last" ? columns - 1 : Math.min(part, columns - 1));
   let copy = $state<string>();
   let enlargement = $state<HTMLDialogElement>();
+  const failures = new PrintFailures();
 
   function bookmark(item: Leaf) {
     return item.id ?? (typeof item.card === "string" ? item.card : item.card?.id) ?? JSON.stringify([item.title, item.source, item.text]);
@@ -60,7 +62,7 @@
     (typeof leaf?.card === "string" ? getCard(leaf.card) : leaf?.card));
   const illustrated = $derived(card && !["legacy", "operations", "extra"].includes(card.face.kind));
   const needsStock = $derived(!!illustrated || !!leaf?.faceDown);
-  const stock = $derived(needsStock ? loadCardStock() : null);
+  const stock = $derived(needsStock ? loadCardStock(failures) : null);
   const jumps = $derived.by(() => {
     const groups = new Map<string, number>();
     for (const { item, position } of entries) {
@@ -73,6 +75,13 @@
   });
 
   $effect(() => { cursor = key; });
+
+  // The campaign scrim and the shared decision have no native dialog or main for printNotice.
+  $effect.pre(() => {
+    if (!failures.size && nextPage?.closest("article")?.querySelector(".notice :focus")) {
+      search?.focus({ preventScroll: true });
+    }
+  });
 
   function select(position: number, end = false) {
     const entry = entries[position];
@@ -156,7 +165,7 @@
 
 <div class="folder" class:manual={section === "manual"} onkeydown={keyboard} style:background-image={`url(${paperTextureUrl(palette, "manila-deep")})`}
   {@attach feedback("Field file", () => ({ title, source: leaf?.source }))}>
-  <section class="index">
+  <section data-preview class="index">
     <h2>{title}</h2>
     {#if leaves.length}
       <div class="search">
@@ -176,7 +185,7 @@
         </nav>
       {:else}
         {#if term}
-          <div class="results">
+          <div data-response class="results">
             <button type="button" aria-label="Previous match" disabled={matches.length < 2} onclick={() => step(-1)}>↑</button>
             <span role="status">{matches.length ? `Match ${match + 1} of ${matches.length}` : "No matches"}</span>
             <button type="button" aria-label="Next match" disabled={matches.length < 2} onclick={() => step(1)}>↓</button>
@@ -225,7 +234,7 @@
               {/if}
             </header>
             {#if leaf.faceDown && stock}
-              <div class="print">
+              <div data-preview class="print">
                 {#await stock then ready}
                   <PlayingCard stock={ready} reverse card={null} />
                 {/await}
@@ -241,7 +250,7 @@
               </dl>
             {:else}
               {#if illustrated && stock && card}
-                <div class="print">
+                <div data-preview class="print">
                   {#await stock then ready}
                     <button type="button" class="enlarge" aria-label={leaf.references ? "Enlarge reference card" : "Enlarge " + card.title}
                       onclick={() => enlargement?.showModal()}>
@@ -252,13 +261,19 @@
                         <PlayingCard stock={ready} {card} />
                       </button>
                     </dialog>
+                    {@render printNotice(failures, ".folder input")}
                   {/await}
                 </div>
               {/if}
-              {#if leaf.art}<img src={leaf.art} alt={leaf.title} />{/if}
-              {#if leaf.sabikChecks !== undefined}<PencilMarks count={leaf.sabikChecks} />{/if}
+              {#if leaf.art}
+                <div class="art">
+                  <img src={leaf.art} alt={leaf.title} {@attach watchPrint(failures, () => leaf.title)} />
+                  {@render printNotice(failures, ".folder input")}
+                </div>
+              {/if}
+              {#if leaf.pencilMarks !== undefined}<PencilMarks count={leaf.pencilMarks} />{/if}
               {#if leaf.mark}<strong>☒ {leaf.mark}</strong>{/if}
-              <div class="pane" class:caption={illustrated && !leaf.references}>
+              <div data-preview class="pane" class:caption={illustrated && !leaf.references}>
                 <div class="text" class:typed={section !== "manual"} {@attach measure} bind:this={textBlock}
                   style:translate={`${-column * 100}% 0`}>
                   {#each passages as { text, found, quoted, annotations }, i (i)}
@@ -330,7 +345,8 @@
   header span { color: var(--ink-stamp-soviet); margin-bottom: var(--space-1); }
   h3 { font-size: var(--font-size-display); }
   .print, .pane { min-height: 0; flex: 1; overflow: clip; }
-  .print { container-type: size; display: grid; place-items: center; grid-template-columns: minmax(0, 1fr); justify-content: center; }
+  .print { position: relative; container-type: size; display: grid; place-items: center; grid-template-columns: minmax(0, 1fr); justify-content: center; }
+  .print :global(.notice) { position: absolute; top: var(--space-2); }
   .print :global(.playing-card) { width: min(100cqw, 70cqh); }
   .reference { padding: var(--space-3); gap: var(--space-2); }
   .issued { display: flex; flex-wrap: wrap; gap: var(--space-1); }
@@ -347,8 +363,10 @@
   .reference dialog :global(canvas) { max-width: 96vw; max-height: 96vh; }
   article:not(.reference) dialog :global(.playing-card) { width: min(65vh, 90vw); }
   .caption { flex: 0 1 7.5rem; min-height: 4.5rem; }
-  img { height: 38%; object-fit: contain; transform: rotate(-2deg); }
-  .text { position: relative; height: 100%; columns: 1; column-fill: auto; column-gap: 0; white-space: pre-line; line-height: 1.38; font-size: var(--font-size-card-title); overflow-wrap: anywhere; }
+  .art { height: 38%; position: relative; display: grid; place-items: center; }
+  .art :global(.notice) { position: absolute; }
+  img { height: 100%; width: 100%; min-height: 0; object-fit: contain; transform: rotate(-2deg); }
+  .text { transition: translate var(--duration-fast) var(--ease-mechanical); position: relative; height: 100%; columns: 1; column-fill: auto; column-gap: 0; white-space: pre-line; line-height: 1.38; font-size: var(--font-size-card-title); overflow-wrap: anywhere; }
   .found { background: color-mix(in srgb, var(--signal-attention) 45%, transparent); }
   .typed { font-family: var(--font-typewriter); font-size: var(--font-size-body); }
   strong { color: var(--ink-stamp-allied); font-size: var(--font-size-overlay-title); transform: rotate(-1.5deg); }

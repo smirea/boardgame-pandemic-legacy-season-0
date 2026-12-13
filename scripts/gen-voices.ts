@@ -32,6 +32,7 @@ import { dirname, resolve } from "node:path";
 import type { AudioPeriod } from "../apps/ui/src/lib/audio/contract.ts";
 import {
   CAST_ROSTER,
+  characterPoseFor,
   type CastMember,
   type CharacterId,
   type PoseId,
@@ -413,7 +414,6 @@ const LEGACY_OVERRIDES: Record<string, BeatOverride> = {
     pacing: "showstopper",
     moodHint: "december-crisis",
     locationLabel: "LANGLEY · ONE CHANCE ONLY",
-    line: "The time has come. Steal the MEDUSA genome from PEARL, and stop Operation Lion's Tooth before those weather balloons launch. One more matter: Agent Cooper is alive, held by Sabik in San Francisco for six months. Sabik is fleeing to Soviet territory with Cooper as a hostage. Bring Sabik in, and rescue Cooper if you can. There is only one chance. Good luck.",
   },
   "legacy/12-06": {
     speaker: "narrator",
@@ -799,6 +799,7 @@ function buildCampaignPlan(): {
   // 1. Canonical cast showcase beats (preserve exact IDs in voices.generated.ts)
   for (const actor of CAST_ROSTER) {
     for (const beat of actor.beats) {
+      characterPoseFor(actor, beat.pose, beat.id);
       jobs.push({
         id: beat.id,
         speaker: actor.id,
@@ -832,8 +833,8 @@ function buildCampaignPlan(): {
 
       const voiceUrl = scheduleReading(ref, speakerPose, line, override);
 
-      if (ref === "legacy/sealed-12-02") {
-        const morrisId = "legacy-sealed-12-02-morris";
+      if (ref === "legacy/12-02" || ref === "legacy/sealed-12-02") {
+        const morrisId = `${ref.replace("/", "-")}-morris`;
         const morrisLine = cleanSpokenText(card.frontFlavor);
         const morrisVoiceUrl = voiceUrlIfExists(morrisId);
         jobs.push({
@@ -1061,6 +1062,7 @@ const BUREAUCRATIC_YEAR_KICKER_RE = /(?:·\s*1962|\b1962\s*·|\bCIA\s*·\s*1962\
 function validateStoryManifest(manifest: Record<string, StoryBeatMeta>): void {
   const issues: string[] = [];
   for (const [ref, beat] of Object.entries(manifest)) {
+    characterPoseFor(CAST_BY_ID[beat.speaker], beat.pose, ref);
     if (beat.dialogue.length === 0) issues.push(`${ref}: empty dialogue`);
     for (const label of [beat.actLabel, beat.locationLabel]) {
       if (label && BUREAUCRATIC_YEAR_KICKER_RE.test(label)) {
@@ -1068,6 +1070,7 @@ function validateStoryManifest(manifest: Record<string, StoryBeatMeta>): void {
       }
     }
     for (const line of beat.dialogue) {
+      characterPoseFor(CAST_BY_ID[line.speaker], line.pose, ref);
       if (!line.text.trim()) issues.push(`${ref}: blank dialogue line`);
       if (PHYSICAL_SETUP_LEAK_RE.test(line.text)) {
         issues.push(`${ref}: physical cardboard setup leak in "${line.text}"`);
@@ -1096,7 +1099,7 @@ export const STORY_BEAT_MANIFEST: Record<string, StoryBeatMeta> = ${JSON.stringi
 export function getStoryBeat(ref: string): StoryBeatMeta {
   const normalized = normalizeReadingRef(ref);
   const direct = STORY_BEAT_MANIFEST[normalized];
-  if (!direct) {
+  if (!direct || !Object.hasOwn(STORY_BEAT_MANIFEST, normalized)) {
     throw new Error(\`Missing story beat for ref "\${ref}" (normalized: "\${normalized}")\`);
   }
   return direct;

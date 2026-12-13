@@ -59,7 +59,7 @@ export function requiresAgreement(world: World, cmd: Command): boolean {
     case "PLAY":
       return !!exchangeOffer(cmd);
     case "DECIDE":
-      return !decisionOwner(world) && cmd.answer.t !== "create-aliases";
+      return !decisionOwner(world);
     default:
       return false;
   }

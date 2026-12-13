@@ -9,6 +9,7 @@
   import { loadPaintFonts, readPalette } from "#lib/scene/palette.ts";
   import CityMarker from "#lib/board/CityMarker.svelte";
   import type { CityStickerState } from "#lib/board/mapTexture.ts";
+  import { retryFocus } from "#lib/surfaces/retryFocus.ts";
 
   const palette = readPalette();
   function loadTray() {
@@ -17,6 +18,8 @@
   }
 
   let tray = $state.raw(loadTray());
+  let modelsSection: HTMLElement;
+  const modelFocus = retryFocus();
   const boxes = Object.keys(securityBoxes) as SecurityBox[];
   const columns = 9;
   const supply = pack.supplies;
@@ -93,7 +96,7 @@
     <a href="/debug/originals?collection=tile">Original tiles ↗</a>
     {@render viewControls()}
   </nav>
-  <section id="models">
+  <section id="models" bind:this={modelsSection} tabindex="-1" aria-label="Models">
     {#await tray.modelsReady}
       <p>Loading models…</p>
     {:then [models]}
@@ -114,7 +117,9 @@
         </div>
       </div>
 
-      <dialog bind:this={zoom} onclose={() => selected = undefined} aria-label={selected?.label}>
+      <dialog bind:this={zoom} aria-label={selected?.label} onbeforetoggle={event => {
+        if (event.newState === "closed") selected = undefined;
+      }}>
         <header>
           <strong>{selected?.label}</strong>
           {#if selected?.kind === "vehicle"}
@@ -141,7 +146,10 @@
       </dialog>
     {:catch error}
       <p role="alert">Unable to load pieces · {String(error)}
-        <button type="button" onclick={() => tray = loadTray()}>Retry loading</button>
+        <button type="button" {@attach modelFocus.restore} onclick={event => {
+          modelFocus.start(event.currentTarget, modelsSection);
+          tray = loadTray();
+        }}>Retry loading</button>
       </p>
     {/await}
   </section>

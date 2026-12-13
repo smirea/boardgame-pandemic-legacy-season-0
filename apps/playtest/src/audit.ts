@@ -1,5 +1,5 @@
 import type { Command, LogEntry, Phase, World } from "@repo/game";
-import { hasRule, pack } from "@repo/game";
+import { hasRule, isRoomDiscovered, pack } from "@repo/game";
 import { refusalCoverage, type CoverageSnapshot } from "./coverage";
 
 export type AuditState = {
@@ -224,7 +224,7 @@ export function untouchedTargetsForWorld(audit: AuditState, world: World): {
   const rooms: string[] = [];
   if (c.openedBoxes.includes("0003")) {
     for (const r of pack.sites.pearl.rooms) {
-      if (!audit.roomsEntered[r.id]) rooms.push(r.id);
+      if (isRoomDiscovered(c, r.site, r.id) && !audit.roomsEntered[r.id]) rooms.push(r.id);
     }
   }
 

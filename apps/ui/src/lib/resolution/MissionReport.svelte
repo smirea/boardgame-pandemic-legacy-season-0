@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { getsLateAttempt, pack, visibleResult, type PlayerView } from "@repo/game";
+  import { evaluateMonth, getsLateAttempt, pack, visibleResult, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { actor, quietArrival } from "#lib/motion/layout.svelte.ts";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import type { Tally } from "#lib/session/presentation.ts";
@@ -13,6 +14,7 @@
     report?: Tally;
     onadvance?: () => void;
   } = $props();
+  const restored = quietArrival();
   const campaign = $derived(view.campaign);
   const game = $derived(view.game!);
   const result = $derived(report && visibleResult(report.result));
@@ -24,7 +26,7 @@
   const training = $derived(campaign.month === 0);
 </script>
 
-<section {@attach feedback("MissionReport", () => ({ month: campaign.month, evaluation: result?.evaluation }))}>
+<section class:restored data-motion={actor("sheet", report ? "evaluation" : "mission-result")} {@attach feedback("MissionReport", () => ({ month: campaign.month, evaluation: result?.evaluation }))}>
   <PaperSheet {palette} stock="security" elevated crease tilt={-1.2}>
     <article>
       <header>
@@ -55,9 +57,24 @@
         {#if training}
           <p>Training leaves no permanent marks. Repeat this exercise or go on to January.</p>
         {:else}
+          {@const { fundingDelta } = evaluateMonth(result.failedObjectives)}
+          {@const total = result.fundingBefore + fundingDelta}
           <div class="ledger">
-            <p><RuleTerm topic="funding" text="Funding" /> <b>{result.fundingBefore === result.fundingAfter ? `unchanged at ${result.fundingAfter}` : `${result.fundingBefore} → ${result.fundingAfter}`}</b></p>
-            {#if retry}<p>{campaign.monthName} continues with a second attempt.</p>{/if}
+            <p>
+              <RuleTerm topic="funding" text="Funding" /> <b>{result.fundingBefore} {fundingDelta < 0 ? "−" : "+"} {Math.abs(fundingDelta)} = {total}</b>
+              {#if total < result.fundingAfter}
+                · minimum <b>{result.fundingAfter}</b>
+              {:else if total > result.fundingAfter}
+                · capped at <b>{result.fundingAfter}</b>
+              {/if}
+            </p>
+            {#if campaign.month === 12}
+              <p>Read the Legacy deck for your next orders.</p>
+            {:else if retry}
+              <p>Standing orders · Repeat {campaign.monthName}.</p>
+            {:else}
+              <p>Next mission · <b>{pack.monthNames[campaign.month + 1]}</b></p>
+            {/if}
             {#if report.surveillance.length}
               <p><RuleTerm topic="surveillance" symbol="surveillance" text="+1 surveillance" />{report.surveillance.length > 1 ? " each" : ""} · {report.surveillance.map((id) => pack.cityById[id].name).join(", ")}</p>
             {/if}
@@ -68,22 +85,22 @@
         {/if}
         {#if report.returned || report.retained}
           <div class="ledger">
-            {#if report.returned}<p>{report.returned} {report.returned === 1 ? "card" : "cards"} moved from Game End to the Threat discard.</p>{/if}
-            {#if report.retained}<p>{report.retained} Infection {report.retained === 1 ? "card" : "cards"} retained.</p>{/if}
+            {#if report.returned}<p>{report.returned} {report.returned === 1 ? "card" : "cards"} will move from Game End to the Threat discard.</p>{/if}
+            {#if report.retained}<p>Set aside {report.retained} Infection {report.retained === 1 ? "card" : "cards"}.</p>{/if}
           </div>
         {/if}
       {/if}
       <footer>
         <span><RuleTerm topic="incident" symbol="incident" text={`${stats.incidents} incident${stats.incidents === 1 ? "" : "s"}`} /></span>
         {#if stats.outbreaks}<span><RuleTerm topic="outbreak" symbol="medusa" text={`${stats.outbreaks} outbreak${stats.outbreaks === 1 ? "" : "s"}`} /></span>{/if}
-        <button type="button" disabled={!onadvance} onclick={onadvance}>{report ? "Continue" : "Begin debrief"} →</button>
+        <button type="button" data-briefing-step data-story-advance data-vote disabled={!onadvance} onclick={onadvance}>{report ? "Continue" : "Begin debrief"} →</button>
       </footer>
     </article>
   </PaperSheet>
 </section>
 
 <style>
-  section { width: 44rem; font-variant-numeric: tabular-nums; animation: lay 340ms var(--ease-mechanical) both; }
+  section { width: 44rem; font-variant-numeric: tabular-nums; }
   article { padding: var(--space-8) var(--space-10); display: grid; gap: var(--space-3); position: relative; font-size: var(--font-size-card-title); }
   header, h1, h2, button, b, .stamp { font-family: var(--font-display); font-weight: 700; text-transform: uppercase; line-height: 1.05; }
   header, .objectives p, footer { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); }
@@ -109,6 +126,6 @@
   @media (prefers-reduced-motion: reduce) {
     .stamp { animation-delay: 0ms; }
   }
-  @keyframes lay { from { opacity: 0; transform: translateY(3rem) rotate(5deg); } }
+  .restored .stamp { animation: none; }
   @keyframes stamp { from { opacity: 0; transform: scale(1.55) rotate(-12deg); } 65% { transform: scale(0.95) rotate(-9deg); } }
 </style>

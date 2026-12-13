@@ -71,3 +71,20 @@ test("the final instant step takes effect before a sequence releases its piece",
   playback.tick(100);
   expect(poses.card.x).toBe(0);
 });
+
+test("a new sequence holds its starting pose without momentum from a finished move", () => {
+  const poses = { card: { opacity: 1 } };
+  const playback = new Playback(poses);
+  playback.play({ name: "Put away", steps: [{ move: "card", to: { opacity: 0 }, ms: 1 }] }, "passing");
+  playback.tick(16);
+  poses.card.opacity = 1;
+  playback.play({
+    name: "Next card",
+    steps: [
+      { wait: 1000, why: "Read the new card" },
+      { move: "card", to: { opacity: 0 }, ms: 1 },
+    ],
+  }, "passing");
+  playback.tick(64);
+  expect(poses.card.opacity).toBe(1);
+});

@@ -1,4 +1,5 @@
 import { pack } from "@repo/game";
+import { getContext, setContext } from "svelte";
 import { SvelteMap } from "svelte/reactivity";
 import { loadImageAsset } from "#lib/agents/identity.svelte.ts";
 import { loadMapBase } from "#lib/board/mapBase.ts";
@@ -19,16 +20,40 @@ import {
 } from "./deckCards.ts";
 
 export class PrintFailures extends SvelteMap<() => void, string> {
+  #parent?: PrintFailures;
   #onRecovery?: () => void;
+  #onEmpty?: (list: PrintFailures) => void;
 
-  retry(onRecovery: () => void) {
+  constructor(onEmpty?: (list: PrintFailures) => void) {
+    super();
+    this.#onEmpty = onEmpty;
+  }
+
+  static forCover() {
+    const failures = new PrintFailures();
+    failures.#parent = getContext<(() => PrintFailures | undefined) | undefined>(replayCover)?.();
+    return failures;
+  }
+
+  get local() {
+    return !this.#parent;
+  }
+
+  override set(retry: () => void, label: string) {
+    this.#parent?.set(retry, label);
+    return super.set(retry, label);
+  }
+
+  retry(onRecovery?: () => void) {
     this.#onRecovery = onRecovery;
     for (const retry of this.keys()) retry();
   }
 
   override delete(retry: () => void) {
+    this.#parent?.delete(retry);
     const removed = super.delete(retry);
     if (removed && !this.size) {
+      this.#onEmpty?.(this);
       this.#onRecovery?.();
       this.#onRecovery = undefined;
     }
@@ -36,10 +61,16 @@ export class PrintFailures extends SvelteMap<() => void, string> {
   }
 }
 
+const replayCover = Symbol("replay cover prints");
+
+export function provideReplayPrints(read: () => PrintFailures | undefined) {
+  setContext(replayCover, read);
+}
+
 export class MissingArtwork extends Error {}
 
 export type CardStock = { palette: Palette } & (
-  | { mapBase: HTMLImageElement; failures?: never }
+  | { mapBase: HTMLImageElement; failures?: PrintFailures }
   | { mapBase?: never; failures: PrintFailures }
 );
 

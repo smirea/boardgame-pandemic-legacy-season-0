@@ -15,6 +15,7 @@
     align = "left",
     placement = "bottom",
     pinned = false,
+    retainOnActivation = false,
     interactive = false,
     compact = false,
     disabled = false,
@@ -30,6 +31,7 @@
     align?: "left" | "right" | "center";
     placement?: TopLayerPlacement;
     pinned?: boolean;
+    retainOnActivation?: boolean;
     interactive?: boolean;
     compact?: boolean;
     disabled?: boolean;
@@ -41,7 +43,7 @@
   let anchorEl = $state<HTMLElement | null>(null);
   let popoverEl = $state<HTMLElement | null>(null);
   let open = $state(false);
-  let suppressHover = false;
+  let suppressPreview = false;
   let openTimer: ReturnType<typeof setTimeout> | null = null;
   let closeTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -68,7 +70,7 @@
   }
 
   function dismissInspection() {
-    suppressHover = true;
+    suppressPreview = true;
     dismissAll();
   }
 
@@ -106,7 +108,7 @@
   $effect(() => {
     if (disabled) untrack(dismissAll);
     else if (pinned) {
-      suppressHover = true;
+      suppressPreview = true;
       clearPreview();
     }
   });
@@ -120,7 +122,7 @@
 
   function handleWindowKeydown(event: KeyboardEvent) {
     if ((open || openTimer) && !interactive && !pinned && (event.key === "Enter" || event.key === " ")) {
-      if (isDisabledTrigger(event.target)) return;
+      if (isDisabledTrigger(event.target) || (retainOnActivation && event.target instanceof Node && anchorEl?.contains(event.target))) return;
       dismissAll();
       return;
     }
@@ -135,7 +137,7 @@
     if (!visible && !openTimer) return;
     const target = event.target as Element | null;
     if (target && popoverEl?.contains(target)) return;
-    if (isDisabledTrigger(target) || (target && anchorEl?.contains(target) && (interactive || pinned))) return;
+    if (isDisabledTrigger(target) || (target && anchorEl?.contains(target) && (interactive || pinned || retainOnActivation))) return;
     dismissAll();
   }
 </script>
@@ -145,14 +147,16 @@
 <span
   bind:this={anchorEl}
   class="inspect-anchor"
-  onpointerenter={() => suppressHover = pinned}
+  onpointerenter={() => suppressPreview = pinned}
   onpointermove={event => {
     // A moving cover can uncover a trigger under a stationary pointer.
-    if (!suppressHover && event.pointerType !== "touch") show();
+    if (!suppressPreview && event.pointerType !== "touch") show();
   }}
   onpointerleave={scheduleClose}
   onclick={event => { if (isDisabledTrigger(event.target)) show(); }}
   onfocusin={event => {
+    // Returning to the window can restore :focus-visible after Escape.
+    if (retainOnActivation && suppressPreview && !event.relatedTarget) return;
     if (interactive || (event.target instanceof Element && event.target.matches(":focus-visible"))) show();
   }}
   onfocusout={scheduleClose}

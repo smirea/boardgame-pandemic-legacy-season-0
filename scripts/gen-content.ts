@@ -229,8 +229,17 @@ for (const rec of byId.values()) {
 const boardBlockMatch = boardMd.match(/```\n([\s\S]*?)\n```/);
 if (!boardBlockMatch) throw new Error("Could not find board city block in docs/game/board.md");
 
+const cityRows = boardBlockMatch[1]!;
+const boardText = byId.get("board")?.faces[0]?.transcription;
+if (!boardText?.startsWith(`${cityRows}\n`)) {
+  throw new Error("Board cities differ between docs/game/records/board.json and docs/game/board.md");
+}
+if (!readFileSync(join(archiveRoot, "records/board.md"), "utf8").includes(boardText)) {
+  throw new Error("Board transcription differs between board.json and board.md in docs/game/records");
+}
+
 const parsedCities: ParsedCity[] = [];
-for (const rawLine of boardBlockMatch[1]!.split("\n")) {
+for (const rawLine of cityRows.split("\n")) {
   const line = rawLine.trim();
   if (!line) continue;
   const parts = line.split("|").map((p) => p.trim());

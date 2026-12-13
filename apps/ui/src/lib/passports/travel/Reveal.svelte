@@ -24,12 +24,14 @@
   const motion = play(unveiling(untrack(() => !!world)), () => paused || inspecting, finish, undefined, () => reduced, () => writing);
   const frame = $derived(motion.pose);
   let dialog: HTMLDialogElement;
-  let origin: HTMLElement | undefined;
   let resume = $state<HTMLButtonElement>();
+
+  function dismiss() {
+    motion.dismiss({ open: 0 });
+  }
 
   function finish() {
     dialog.close();
-    if (origin?.isConnected) origin.focus({ preventScroll: true });
     onfinish();
   }
 
@@ -39,15 +41,14 @@
       return;
     }
     const surface = dialog;
-    if (!origin && document.activeElement instanceof HTMLElement) origin = document.activeElement;
     surface.showModal();
     return () => surface.close();
   });
 </script>
 
-<dialog bind:this={dialog} class:world={!!world} class:single={prints.length === 1 && !world} aria-labelledby="travel-title"
+<dialog bind:this={dialog} class:reduced class:world={!!world} class:single={prints.length === 1 && !world} aria-labelledby="travel-title"
   onkeydown={(event) => { if (event.key === "Escape") event.stopPropagation(); }}
-  oncancel={(event) => { event.preventDefault(); finish(); }}
+  oncancel={(event) => { event.preventDefault(); dismiss(); }}
   {@attach feedback("TravelReward", () => ({ city: city.id, book: visit.book, outfit: world?.item.id }))}>
   {#if world}
     <div class="cinema" style:clip-path={`inset(${(1 - frame.open) * 50}% 0)`}>
@@ -87,9 +88,9 @@
       </div>
     </div>
   {/if}
-  <footer>
-    <button type="button" onclick={finish}>Continue <span aria-hidden="true">→</span></button>
-    <button type="button" onclick={() => inspecting = true}>Inspect board</button>
+  <footer style:opacity={frame.open}>
+    <button type="button" aria-disabled={motion.dismissing} onclick={dismiss}>Continue <span aria-hidden="true">→</span></button>
+    <button type="button" aria-disabled={motion.dismissing} onclick={() => { if (!motion.dismissing) inspecting = true; }}>Inspect board</button>
   </footer>
 </dialog>
 {#if inspecting && !paused}
@@ -131,6 +132,16 @@
   }
   dialog::backdrop {
     background: color-mix(in srgb, var(--surface-desk) 68%, transparent);
+  }
+  dialog.reduced { transition: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    dialog:not(.reduced) {
+      transition: display 150ms allow-discrete, overlay 150ms allow-discrete, translate 150ms var(--ease-mechanical), opacity 150ms;
+    }
+    dialog:not(.reduced):not([open]) { translate: 0 2rem; opacity: 0; pointer-events: none; }
+    @starting-style {
+      dialog:not(.reduced)[open] { translate: 0 2rem; opacity: 0; }
+    }
   }
   .single { width: min(54rem, 72vw); }
   .single .ticket { width: 46%; }

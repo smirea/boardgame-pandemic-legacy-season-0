@@ -11,7 +11,7 @@ import {
   ensureHandLimitDecisions,
   findAsset,
   giveActionTokens,
-  giveSymptomCard,
+  giveSymptoms,
   hasCheckpoint,
   hasLiability,
   hasRule,
@@ -23,10 +23,13 @@ import {
   pushDecision,
   pushEffect,
   queueCoverLoss,
+  scratchOneCoverNow,
   revealAdjacentSecurityTokens,
+  ASSET_SLOTS,
 } from "./helpers";
 import type {
   Affiliation,
+  OccupationId,
   CardId,
   CityId,
   EventId,
@@ -37,7 +40,7 @@ import type {
   SecuritySymbol,
   TeamId,
 } from "./ids";
-import { offerCounterSurveillance, readDebrief, readLegacySetup } from "./legacy";
+import { failureDebrief, offerCounterSurveillance, readDebrief, readLegacySetup } from "./legacy";
 import {
   intensifiedCards,
   popThreatBottom,
@@ -46,8 +49,10 @@ import {
   shiftPlayerDeckCard,
 } from "./odds";
 import { nextInt, shuffle } from "./rng";
+import { peekFrame, popFrame, withFrameScope } from "./stack";
 import type {
   ActiveInfiltrationSite,
+  ActiveObjective,
   Decision,
   EffectFrame,
   Game,
@@ -106,19 +111,34 @@ export function addAgentsToCity(world: World, city: CityId, count: number): City
   return incidentCities;
 }
 
+export interface IncidentHistory {
+  lastSovietCityOnly?: boolean;
+  discardOnlyInfectionReport?: boolean;
+  lateIncidentCover?: boolean;
+  incidentPlacements?: Map<number, string>;
+  incidentDetails?: Map<number, string>;
+}
+
+export type IncidentOrder = IncidentHistory & { disclosure?: IncidentDisclosure };
+
+function hasCover(player: PlayerState): boolean {
+  return !!(player.tempAlias || (player.passport && player.activeAlias));
+}
+
 /**
  * Resolves an Incident wave (rulebook p. 14):
  * Places an Incident token in each city in `cities`, scratches cover of players there without a safehouse,
  * draws ONE bottom Threat card to Game End Area and resolves its Incident effect, looping if that triggers
  * further 4th-agent incidents.
  */
-export function resolveIncidentWave(world: World, initialCities: CityId[]): void {
+export function resolveIncidentWave(world: World, initialCities: CityId[], placed = 0, order: IncidentOrder = {}): void {
   const game = world.game!;
   let wave = [...new Set(initialCities)];
 
   while (wave.length > 0 && !game.outcome) {
     // 1. Place Incident tokens & apply local cover loss + Recognized liability
-    for (const city of wave) {
+    for (let i = placed; i < wave.length; i++) {
+      const city = wave[i]!;
       if (game.supplies.incidentOutbreakTokens <= 0) {
         endGameNow(
           world,
@@ -130,11 +150,13 @@ export function resolveIncidentWave(world: World, initialCities: CityId[]): void
       game.supplies.incidentOutbreakTokens -= 1;
       game.stats.incidents += 1;
 
+      let coverDue = false;
       const incRegion = cityDef(city).region;
       for (const seat of game.seats) {
         const p = game.players[seat];
-        if (p.infiltration) continue;
+        if (p.infiltration || !hasCover(p)) continue;
         if (p.location === city && !game.locations[city].safehouse) {
+          coverDue = true;
           queueCoverLoss(world, seat, 1, `Incident in ${cityDef(city).name}`);
         }
         // Liability: RECOGNIZED (if you are in this region, lose a cover whenever an Incident token is added to it)
@@ -143,10 +165,22 @@ export function resolveIncidentWave(world: World, initialCities: CityId[]): void
           liabilityRegion(world, seat, "recognized-region") === incRegion &&
           cityDef(p.location).region === incRegion
         ) {
+          coverDue = true;
           queueCoverLoss(world, seat, 1, `Recognized liability (Incident in ${pack.regionNames[incRegion]})`);
         }
       }
+      // The projection skips private log entries between placements, so only full replay can match by sequence.
+      const pause = order.disclosure
+        ? order.disclosure.kind === "placement" && order.disclosure.city === city
+        : order.incidentPlacements?.get(game.nextSeq) === city || (coverDue && !order.lateIncidentCover);
+      if (pause) {
+        log(game, { t: "incident-cover", city });
+        pushEffect(world, { t: "incident-wave", cities: wave, placed: i + 1 });
+        return;
+      }
     }
+    const alreadyPlaced = placed;
+    placed = 0;
 
     // 2. Draw ONE bottom Threat card (skipping Infection cards? Rulebook: bottom card of Threat deck!
     // Infection cards have no incident effect; if bottom card happens to be an infection card, place in Game End area with no effect.)
@@ -156,7 +190,11 @@ export function resolveIncidentWave(world: World, initialCities: CityId[]): void
     }
     const bottom = popThreatBottom(game)!;
     game.gameEndArea.push(bottom);
-    const incident = { t: "incident" as const, city: wave[0]!, bottomCard: bottom.id, ...(wave.length > 1 && { cities: wave }) };
+    const incident = {
+      t: "incident" as const, city: wave[0]!, bottomCard: bottom.id,
+      ...(wave.length > 1 && { cities: wave }),
+      ...(alreadyPlaced && { alreadyPlaced }),
+    };
 
     if (bottom.kind === "infection") {
       log(game, {
@@ -222,21 +260,17 @@ export function resolveIncidentWave(world: World, initialCities: CityId[]): void
         break;
       }
       case "recognized": {
-        const affectedSeats: SeatId[] = [];
-        for (const seat of game.seats) {
-          const p = game.players[seat];
-          if (p.infiltration) continue;
-          const r = cityDef(p.location).region;
-          if (eff.regions.includes(r) && !game.locations[p.location].safehouse) {
-            affectedSeats.push(seat);
-            queueCoverLoss(world, seat, 1, `Incident: ${def.incidentTitle} (${def.name})`);
-          }
-        }
-        log(game, {
-          ...incident,
-          title: def.incidentTitle,
-          detail: `${def.incidentText} (affected: ${affectedSeats.join(", ") || "none"})`,
+        const exposed = game.seats.filter(seat => {
+          const player = game.players[seat];
+          return !player.infiltration && !game.locations[player.location].safehouse &&
+            eff.regions.includes(cityDef(player.location).region);
         });
+        const describe = (seats: SeatId[]) => `${def.incidentText} (affected: ${seats.join(", ") || "none"})`;
+        // A historical recording can pause before an already burned holder's no-op loss leaves the stack.
+        const reported = order.incidentDetails?.get(game.nextSeq) === describe(exposed)
+          ? exposed : exposed.filter(seat => hasCover(game.players[seat]));
+        for (const seat of reported) queueCoverLoss(world, seat, 1, `Incident: ${def.incidentTitle} (${def.name})`);
+        log(game, { ...incident, title: def.incidentTitle, detail: describe(reported) });
         break;
       }
       case "teams-compromised": {
@@ -260,7 +294,7 @@ export function resolveIncidentWave(world: World, initialCities: CityId[]): void
             if (hasRule(world.campaign, "K") && isTeamActive(team) && game.locations.washington.pursuit) {
               game.locations.washington.pursuit = false;
               game.supplies.pursuitTokens += 1;
-              checkAndCompletePursuitObjective(world, game.active);
+              if (!order.disclosure) checkAndCompletePursuitObjective(world, game.active);
             }
           }
         }
@@ -277,11 +311,56 @@ export function resolveIncidentWave(world: World, initialCities: CityId[]): void
   }
 }
 
+export type IncidentDisclosure =
+  | { kind: "placement"; city: CityId }
+  | { kind: "empty" }
+  | { kind: "bottom"; card: string }
+  | { kind: "temporary"; seat: SeatId; source: string };
+
+// Replay only the physical part of the wave, leaving the next scratch or Pursuit reading with the conductor.
+export function revealIncident(world: World, step: IncidentDisclosure): void {
+  if (step.kind === "temporary") {
+    scratchOneCoverNow(world, step.seat, step.source);
+    return;
+  }
+  while (peekFrame(world.stack)?.t === "scratch-cover") popFrame(world.stack);
+  const frame = peekFrame(world.stack);
+  const game = world.game!;
+  const start = game.nextSeq;
+  const order = { disclosure: step };
+  withFrameScope(world.stack, () => {
+    if (frame?.t === "wait-draw-threat") drawOneThreatCard(world, order);
+    else if (frame?.t === "decide" && frame.decision.t === "escalation" && frame.decision.step === "add-agents") {
+      popFrame(world.stack);
+      advanceEscalationStep(world, frame.decision, order);
+    } else if (frame?.t === "incident-wave") {
+      popFrame(world.stack);
+      resolveIncidentWave(world, frame.cities, frame.placed, order);
+    } else throw new Error("No Incident to disclose");
+  });
+  if (step.kind === "placement") {
+    const entry = game.log.at(-1);
+    if (entry?.t !== "incident-cover" || entry.city !== step.city) throw new Error("Incident placement does not match its cover loss");
+  } else {
+    const drawn = game.log.findLast(e => e.t === "incident" && e.seq >= start);
+    if (step.kind === "empty") {
+      if (drawn || game.threatDeck.length) throw new Error("Incident expected an empty Threat deck");
+    } else if (drawn?.t !== "incident" || drawn.bottomCard !== step.card) {
+      throw new Error("Incident does not match its bottom card");
+    }
+  }
+}
+
 /** Places 1 Disease cube in `city`, or resolves Outbreak + Chain Reaction Outbreaks (Rules Y, Z, AA). */
-export function resolveDiseaseInfection(world: World, originCity: CityId): void {
+export function resolveDiseaseInfection(
+  world: World,
+  originCity: CityId,
+  report?: (effect: string) => void,
+): void {
   const game = world.game!;
   if (game.locations[originCity].diseaseCubes < 3) {
     if (game.supplies.diseaseCubes <= 0) {
+      report?.("Disease cube supply empty");
       endGameNow(
         world,
         `Needed to add a Disease cube in ${cityDef(originCity).name} but Disease cube supply is empty`,
@@ -290,6 +369,7 @@ export function resolveDiseaseInfection(world: World, originCity: CityId): void 
     }
     game.locations[originCity].diseaseCubes += 1;
     game.supplies.diseaseCubes -= 1;
+    report?.("+1 Disease cube");
     return;
   }
 
@@ -300,6 +380,7 @@ export function resolveDiseaseInfection(world: World, originCity: CityId): void 
   while (queue.length > 0 && !game.outcome) {
     const { city, chain } = queue.shift()!;
     if (game.supplies.incidentOutbreakTokens <= 0) {
+      if (!chain) report?.("Outbreak token supply empty");
       endGameNow(
         world,
         `Needed to place an Outbreak token in ${cityDef(city).name} but Incident/Outbreak supply is empty`,
@@ -309,6 +390,7 @@ export function resolveDiseaseInfection(world: World, originCity: CityId): void 
     game.locations[city].outbreaks += 1;
     game.supplies.incidentOutbreakTokens -= 1;
     game.stats.outbreaks += 1;
+    if (!chain) report?.("Outbreak");
     log(game, { t: "outbreak", city, chain });
 
     for (const neighbor of cityDef(city).connections) {
@@ -331,7 +413,7 @@ export function resolveDiseaseInfection(world: World, originCity: CityId): void 
   }
 }
 
-export function createGame(world: World, seating: SeatingInput[]): void {
+export function createGame(world: World, seating: SeatingInput[], assignedTemporaries = false): void {
   const c = world.campaign;
   const prologueRestore = c.month === 0 ? (JSON.parse(JSON.stringify(c)) as typeof c) : null;
 
@@ -363,7 +445,7 @@ export function createGame(world: World, seating: SeatingInput[]): void {
   const players = Object.fromEntries(
     seating.map(({ seat, passport }, idx): [SeatId, PlayerState] => {
       const prologueTemp =
-        c.month === 0
+        assignedTemporaries && c.month === 0
           ? pack.occupations.filter((o) => o.affiliation === "allied")[idx]!.id
           : null;
       return [
@@ -461,21 +543,21 @@ export function runLegacySetupStep(world: World, resume = false): void {
 /**
  * Runs once `setup.legacy` decisions are cleared, transitioning into `setup.threat`:
  * - Initializes Threat deck (48 shuffled city cards)
- * - Adds named Infection cards faceup to Threat discard (Rule B)
- * - Places starting-intensity Disease cubes (Rule C)
  * - Places Pursuit objective starting token
  * - Initializes Infiltration site security tokens (shared shuffled pool of 9 or 30 tokens)
  * - Default picks first `funding` unlocked Events for `setup.events`
  */
-export function prepareThreatAndBoardSetup(world: World): void {
+export function prepareThreatAndBoardSetup(world: World, earlyInfections = false): void {
   const c = world.campaign;
   const game = world.game!;
 
   // Sync supplies that might have unlocked during setup.legacy
   game.supplies.diseaseCubes = c.diseaseCubeSupplyMax;
   if (hasRule(c, "E")) game.supplies.actionTokens = pack.supplies.actionTokens;
-  if (hasRule(c, "K")) game.supplies.pursuitTokens = pack.supplies.pursuitTokens;
-  if (hasRule(c, "N")) game.supplies.checkpointTokens = pack.supplies.checkpointTokens;
+  if (hasRule(c, "K")) {
+    game.supplies.pursuitTokens = pack.supplies.pursuitTokens - Object.values(game.locations).filter(loc => loc.pursuit).length;
+  }
+  if (hasRule(c, "N")) game.supplies.checkpointTokens = pack.supplies.checkpointTokens - game.checkpoints.length;
   if (hasRule(c, "D")) game.supplies.satellites = pack.supplies.satellites;
   if (hasRule(c, "H")) game.supplies.symptoms = [...pack.symptomNames];
   game.activeRestrictions = [...c.restrictions];
@@ -491,6 +573,119 @@ export function prepareThreatAndBoardSetup(world: World): void {
   game.threatDiscard = [];
   game.openingThreatsLeft = 9;
 
+  if (earlyInfections) {
+    placeOpeningInfections(world);
+    if (game.outcome) return;
+  }
+  prepareObjectives(world);
+
+  // Default event selection equal to funding
+  const count = Math.min(c.funding, c.unlockedEvents.length);
+  game.pickedEvents = c.unlockedEvents.slice(0, count);
+}
+
+function sameSecuritySymbol(a: SecuritySymbol, b: SecuritySymbol): boolean {
+  if (a.kind === "keypad") return b.kind === a.kind && a.value === b.value;
+  if (a.kind === "region") return b.kind === a.kind && a.region === b.region;
+  return b.kind === a.kind && a.affiliation === b.affiliation;
+}
+
+// Sealed November sets up its first two objectives as they arrive. A retry restores them together.
+export function prepareObjectives(world: World): void {
+  const c = world.campaign;
+  const game = world.game!;
+  // Pursuit objectives: place starting Pursuit token (unless already completed on attempt 1)
+  for (const obj of game.objectives) {
+    if (obj.kind === "pursuit" && obj.status === "active" && obj.pursuitStartCity) {
+      if (!game.locations[obj.pursuitStartCity].pursuit && game.supplies.pursuitTokens > 0) {
+        game.locations[obj.pursuitStartCity].pursuit = true;
+        game.supplies.pursuitTokens -= 1;
+        log(game, {
+          t: "pursuit",
+          detail: `Placed starting Pursuit token in ${cityDef(obj.pursuitStartCity).name}`,
+        });
+      }
+    }
+  }
+
+  // Infiltration sites: build shared shuffled Security token pool (9 from Box 0006 + 21 from Box 0003)
+  const newSites: InfiltrationSiteId[] = [];
+  for (const obj of game.objectives) {
+    if (
+      obj.status === "active" &&
+      obj.kind === "infiltration" &&
+      obj.infiltrationSite &&
+      !game.infiltrationSites[obj.infiltrationSite] &&
+      !newSites.includes(obj.infiltrationSite)
+    ) {
+      newSites.push(obj.infiltrationSite);
+    }
+  }
+  // Once PEARL is opened (month >= 9), PEARL is always infiltrateable even if only for side rooms/Loading Dock
+  if (c.openedBoxes.includes("0003") && !game.infiltrationSites.pearl && !newSites.includes("pearl")) {
+    newSites.push("pearl");
+  }
+  if (newSites.length > 0) {
+    const rawPool: SecuritySymbol[] = [
+      ...pack.box0006Tokens,
+      ...(c.openedBoxes.includes("0003") ? pack.box0003Tokens : []),
+    ];
+    for (const site of Object.values(game.infiltrationSites)) {
+      for (const { symbol } of site.tokens) {
+        const index = rawPool.findIndex(s => sameSecuritySymbol(s, symbol));
+        if (index === -1) throw new Error("Placed Security token missing from the shared pool");
+        rawPool.splice(index, 1);
+      }
+    }
+    const tokenPool = shuffle(c.rng, rawPool);
+    let cursor = 0;
+    for (const siteId of newSites) {
+      const siteDef = pack.sites[siteId];
+      const placed: ActiveInfiltrationSite["tokens"] = [];
+      for (const edge of siteDef.edges) {
+        for (let slot = 0; slot < edge.securitySlots; slot++) {
+          const sym = tokenPool[cursor++];
+          if (!sym) throw new Error(`Security token pool exhausted while setting up ${siteId}`);
+          placed.push({
+            id: `${siteId}:${edge.id}:${slot}`,
+            edgeId: edge.id,
+            slotIndex: slot,
+            symbol: sym,
+            revealed: false,
+          });
+        }
+      }
+      game.infiltrationSites[siteId] = { site: siteId, tokens: placed };
+    }
+  }
+
+  // Sabik branch November special setup bonuses (apply whenever objective is active, including Attempt 2):
+  // sealed-11-03: immediately turn over 4 Security tokens in PEARL
+  if (
+    game.objectives.some((o) => o.cardCode === "sealed-11-03" && o.status === "active") &&
+    newSites.includes("pearl")
+  ) {
+    pushDecision(world, {
+      t: "reveal-pearl-tokens",
+      seat: game.seats[0]!,
+      remaining: 4,
+      source: "Legacy sealed-11-03 (Sabik's PEARL Intel)",
+    });
+  }
+  // sealed-11-04: immediately place 1 Checkpoint token on the board
+  if (!game.checkpoints.length && game.objectives.some((o) => o.cardCode === "sealed-11-04" && o.status === "active")) {
+    pushDecision(world, {
+      t: "place-free-checkpoint",
+      seat: game.seats[0]!,
+      source: "Legacy sealed-11-04 (Sabik's Australian Contact)",
+    });
+  }
+}
+
+function placeOpeningInfections(world: World) {
+  const { campaign: c, game } = world;
+  // Restored tables can already have the cards and starting cubes from pre-step-5 setup.
+  if (!game || game.threatDiscard.some(card => card.kind === "infection")) return;
   // Rule B: Add all named Infection cards faceup to Threat discard pile
   if (hasRule(c, "B") && c.infectionCards.length > 0) {
     for (const inf of c.infectionCards) {
@@ -530,93 +725,10 @@ export function prepareThreatAndBoardSetup(world: World): void {
       });
     }
   }
-
-  // Pursuit objectives: place starting Pursuit token (unless already completed on attempt 1)
-  for (const obj of game.objectives) {
-    if (obj.kind === "pursuit" && obj.status === "active" && obj.pursuitStartCity) {
-      if (game.supplies.pursuitTokens > 0) {
-        game.locations[obj.pursuitStartCity].pursuit = true;
-        game.supplies.pursuitTokens -= 1;
-        log(game, {
-          t: "pursuit",
-          detail: `Placed starting Pursuit token in ${cityDef(obj.pursuitStartCity).name}`,
-        });
-      }
-    }
-  }
-
-  // Infiltration sites: build shared shuffled Security token pool (9 from Box 0006 + 21 from Box 0003)
-  const activeSites: InfiltrationSiteId[] = [];
-  for (const obj of game.objectives) {
-    if (
-      obj.status === "active" &&
-      obj.kind === "infiltration" &&
-      obj.infiltrationSite &&
-      !activeSites.includes(obj.infiltrationSite)
-    ) {
-      activeSites.push(obj.infiltrationSite);
-    }
-  }
-  // Once PEARL is opened (month >= 9), PEARL is always infiltrateable even if only for side rooms/Loading Dock
-  if (c.openedBoxes.includes("0003") && !activeSites.includes("pearl")) {
-    activeSites.push("pearl");
-  }
-  if (activeSites.length > 0) {
-    const rawPool: SecuritySymbol[] = [
-      ...pack.box0006Tokens,
-      ...(c.openedBoxes.includes("0003") ? pack.box0003Tokens : []),
-    ];
-    const tokenPool = shuffle(c.rng, rawPool);
-    let cursor = 0;
-    for (const siteId of activeSites) {
-      const siteDef = pack.sites[siteId];
-      const placed: ActiveInfiltrationSite["tokens"] = [];
-      for (const edge of siteDef.edges) {
-        for (let slot = 0; slot < edge.securitySlots; slot++) {
-          const sym = tokenPool[cursor++];
-          if (!sym) throw new Error(`Security token pool exhausted while setting up ${siteId}`);
-          placed.push({
-            id: `${siteId}:${edge.id}:${slot}`,
-            edgeId: edge.id,
-            slotIndex: slot,
-            symbol: sym,
-            revealed: false,
-          });
-        }
-      }
-      game.infiltrationSites[siteId] = { site: siteId, tokens: placed };
-    }
-  }
-
-  // Sabik branch November special setup bonuses (apply whenever objective is active, including Attempt 2):
-  // sealed-11-03: immediately turn over 4 Security tokens in PEARL
-  if (
-    game.objectives.some((o) => o.cardCode === "sealed-11-03" && o.status === "active") &&
-    game.infiltrationSites.pearl
-  ) {
-    pushDecision(world, {
-      t: "reveal-pearl-tokens",
-      seat: game.seats[0]!,
-      remaining: 4,
-      source: "Legacy sealed-11-03 (Sabik's PEARL Intel)",
-    });
-  }
-  // sealed-11-04: immediately place 1 Checkpoint token on the board
-  if (game.objectives.some((o) => o.cardCode === "sealed-11-04" && o.status === "active")) {
-    pushDecision(world, {
-      t: "place-free-checkpoint",
-      seat: game.seats[0]!,
-      source: "Legacy sealed-11-04 (Sabik's Australian Contact)",
-    });
-  }
-
-  // Default event selection equal to funding
-  const count = Math.min(c.funding, c.unlockedEvents.length);
-  game.pickedEvents = c.unlockedEvents.slice(0, count);
 }
 
 /** Flips 1 of the 9 opening Threat cards (3×3 agents, 3×2 agents, 3×1 agent). */
-export function flipOpeningThreat(world: World): void {
+export function flipOpeningThreat(world: World, recordedEffect?: string): void {
   const game = world.game!;
   if (game.openingThreatsLeft <= 0 || game.outcome) return;
   const idx = 9 - game.openingThreatsLeft; // 0..8
@@ -626,14 +738,47 @@ export function flipOpeningThreat(world: World): void {
   game.openingThreatsLeft -= 1;
 
   if (card.kind === "city") {
+    const before = game.supplies.agents;
     addAgentsToCity(world, card.city, agentsToAdd);
+    const placed = before - game.supplies.agents;
+    const requested = `opening setup: +${agentsToAdd} agent(s)`;
     log(game, {
       t: "threat",
       card: card.id,
       city: card.city,
-      effect: `opening setup: +${agentsToAdd} agent(s)`,
+      effect: recordedEffect === requested ? requested : `opening setup: +${placed} agent(s)`,
     });
   }
+  if (!game.openingThreatsLeft && !game.outcome) placeOpeningInfections(world);
+}
+
+function drawTrial(world: World, objective: ActiveObjective, reserved: Set<CardId>): void {
+  if (objective.kind !== "disrupt-trial" || objective.status !== "active" || objective.trialCardIds.length) return;
+  const { trialRegion, trialCount } = objective;
+  const pool = pack.cities.filter(city => city.region === trialRegion && !reserved.has(`city:${city.id}`));
+  if (!trialRegion || !trialCount || pool.length < trialCount) throw new Error(`Invalid trial setup for ${objective.id}`);
+  const picked = shuffle(world.campaign.rng, pool).slice(0, trialCount);
+  dealTrialCities(world.game!, objective, picked.map(city => city.id));
+  for (const id of objective.trialCardIds) reserved.add(id);
+}
+
+export function dealTrialCities(game: Game, objective: ActiveObjective, cities: CityId[]): void {
+  if (objective.trialCardIds.length || cities.length !== objective.trialCount) throw new Error(`Invalid trial deal for ${objective.id}`);
+  objective.trialCardIds = cities.map(city => {
+    const id = `city:${city}`;
+    game.playerCards[id] ??= { id, kind: "city", city };
+    return id;
+  });
+  log(game, {
+    t: "note",
+    text: `Trial cities for ${objective.title}: ${cities.map(city => cityDef(city).name).join(", ")}`,
+  });
+}
+
+export function prepareTrialCities(world: World, start = 0): void {
+  if (!world.game || !world.stack.some(frame => frame.t === "setup-player-deck")) return;
+  const reserved = new Set(world.game.objectives.flatMap(o => o.trialCardIds));
+  for (const objective of world.game.objectives.slice(start)) drawTrial(world, objective, reserved);
 }
 
 /**
@@ -644,10 +789,12 @@ export function flipOpeningThreat(world: World): void {
  * - Splits remaining cards into 5 piles (smaller piles on the right), shuffles 1 Escalation into each
  * - Adds Satellite cards (Rule D) into piles starting from the right
  * - Stacks left-to-right into `playerDeck`
- * - Randomly selects starting player
- * - Auto-assigns single-alias characters' activeAlias (if a passport has >1 unburned created alias, waits in `setup.aliases`!)
+ * - Leaves temporary or multiple surviving identities for the players to choose
  */
-export function setupPlayerDeck(world: World): void {
+export function setupPlayerDeck(world: World, { assignedTemporaries, earlyFirstPlayer }: {
+  assignedTemporaries?: boolean;
+  earlyFirstPlayer?: boolean;
+} = {}): void {
   const c = world.campaign;
   const game = world.game!;
 
@@ -671,14 +818,14 @@ export function setupPlayerDeck(world: World): void {
   const availableCityCardIds: CardId[] = [];
   for (const ct of pack.cities) {
     const id = `city:${ct.id}`;
-    game.playerCards[id] = { id, kind: "city", city: ct.id };
+    game.playerCards[id] ??= { id, kind: "city", city: ct.id };
     cityCardIdByCity[ct.id] = id;
     availableCityCardIds.push(id);
   }
 
-  const removedIds = new Set<CardId>();
+  const removedIds = new Set(game.objectives.flatMap(o => o.trialCardIds));
 
-  // Set up unknown-city & disrupt-trial objectives by pulling cards out BEFORE dealing!
+  // Older recordings drew trials in objective order alongside hidden targets.
   for (const obj of game.objectives) {
     if (obj.status !== "active") continue;
     if (obj.kind === "unknown-city") {
@@ -698,20 +845,8 @@ export function setupPlayerDeck(world: World): void {
         removedIds.add(cardId);
         obj.hiddenCardId = cardId;
       }
-    } else if (obj.kind === "disrupt-trial" && obj.trialRegion && obj.trialCount) {
-      const pool = pack.cities
-        .filter((ct) => ct.region === obj.trialRegion && !removedIds.has(cityCardIdByCity[ct.id]))
-        .map((ct) => ct.id);
-      const picked = shuffle(c.rng, pool).slice(0, obj.trialCount);
-      obj.trialCardIds = picked.map((cid) => {
-        const cardId = cityCardIdByCity[cid];
-        removedIds.add(cardId);
-        return cardId;
-      });
-      log(game, {
-        t: "note",
-        text: `Trial cities for ${obj.title}: ${picked.map((cid) => cityDef(cid).name).join(", ")}`,
-      });
+    } else {
+      drawTrial(world, obj, removedIds);
     }
   }
 
@@ -794,30 +929,33 @@ export function setupPlayerDeck(world: World): void {
       satellites: pile.filter((id) => game.playerCards[id]?.kind === "satellite").length,
     }));
 
-  // Randomly select starting player (Rulebook Step 11)
-  game.active = game.seats[nextInt(c.rng, game.seats.length)]!;
-
-  // Resolve starting aliases: auto-select for Prologue or passports with <=1 unburned alias!
   game.aliasesChosen = [];
   for (const seat of game.seats) {
     const player = game.players[seat];
-    if (c.month === 0 || !player.passport) {
+    if (player.tempAlias) {
       game.aliasesChosen.push(seat);
       continue;
     }
-    const choices = createdUnburnedAliases(c, player.passport);
+    const choices = player.passport ? createdUnburnedAliases(c, player.passport) : [];
     if (choices.length === 0) {
-      // All aliases of this passport are burned -> assign an unused temporary alias
-      const avail = availableTempAliases(game);
       player.passport = null;
       player.activeAlias = null;
-      player.tempAlias = avail[0] ?? "research-assistant";
-      game.aliasesChosen.push(seat);
+      if (assignedTemporaries) {
+        player.tempAlias = availableTempAliases(game)[0]!;
+        game.aliasesChosen.push(seat);
+      }
     } else if (choices.length === 1) {
       player.activeAlias = choices[0]!;
       game.aliasesChosen.push(seat);
     }
   }
+  if (allAliasesChosen(world) || (earlyFirstPlayer && c.month !== 0)) chooseFirstPlayer(world);
+  else if (c.month !== 0) game.firstPlayerPending = true;
+}
+
+function chooseFirstPlayer(world: World): void {
+  const game = world.game!;
+  game.active = game.seats[nextInt(world.campaign.rng, game.seats.length)]!;
 }
 
 export function allAliasesChosen(world: World): boolean {
@@ -826,10 +964,25 @@ export function allAliasesChosen(world: World): boolean {
   return game.seats.every((s) => game.aliasesChosen.includes(s));
 }
 
-export function chooseStartingAlias(world: World, seat: SeatId, affiliation: Affiliation): void {
+export type StartingAlias =
+  | { affiliation: Affiliation; temporary?: never }
+  | { temporary: OccupationId | null; affiliation?: never };
+
+export function chooseStartingAlias(world: World, seat: SeatId, choice: StartingAlias): void {
   const game = world.game!;
-  game.players[seat].activeAlias = affiliation;
+  const player = game.players[seat];
+  if (choice.temporary === undefined) player.activeAlias = choice.affiliation;
+  else player.tempAlias = choice.temporary;
+  if (choice.temporary === null) {
+    game.aliasesChosen = game.aliasesChosen.filter(s => s !== seat);
+    return;
+  }
   if (!game.aliasesChosen.includes(seat)) game.aliasesChosen.push(seat);
+  // Older mid-deal campaign saves already drew the first player. Training always draws after the last claim.
+  if ((game.firstPlayerPending || world.campaign.month === 0) && allAliasesChosen(world)) {
+    delete game.firstPlayerPending;
+    chooseFirstPlayer(world);
+  }
 }
 
 export function surveillanceAtTurnStart(world: World): number {
@@ -837,6 +990,18 @@ export function surveillanceAtTurnStart(world: World): number {
   const player = game.players[game.active];
   if (player.infiltration || game.locations[player.location].safehouse) return 0;
   return effectiveSurveillance(world, player.location);
+}
+
+export const roomCoverRisks = {
+  greenhouse: [2, `Mop Up in ${pack.roomById["pearl-greenhouse"].name}`],
+  holdingCells: [3, "PEARL Holding Cells"],
+  briefingRoom: [2, "Langley Briefing Room"],
+} as const;
+
+export function surveillanceRisk(world: World): [number, string] {
+  const game = world.game!;
+  const location = game.players[game.active].location;
+  return [surveillanceAtTurnStart(world), `Surveillance in ${cityDef(location).name}`];
 }
 
 /** Step 1 of Player Turn: Check Surveillance (+ start-of-turn Plastics Technician / Dr. Robert / burned Temp Alias). */
@@ -864,8 +1029,7 @@ export function runCheckSurveillance(world: World): void {
     if (got > 0) log(game, { t: "note", text: `Dr. Robert granted ${got} Action token(s)` });
   }
 
-  const loss = surveillanceAtTurnStart(world);
-  if (loss > 0) queueCoverLoss(world, seat, loss, `Surveillance in ${cityDef(player.location).name}`);
+  queueCoverLoss(world, seat, ...surveillanceRisk(world));
 }
 
 /** Step 3 of Player Turn: Mop Up! */
@@ -893,7 +1057,7 @@ export function runMopUp(world: World): void {
     if (room === "ss-front-room" || room === "pearl-gatehouse" || room === "pearl-barracks") {
       queueCoverLoss(world, seat, 1, `Mop Up in ${pack.roomById[room].name}`);
     } else if (room === "pearl-greenhouse") {
-      queueCoverLoss(world, seat, 2, `Mop Up in ${pack.roomById[room].name}`);
+      queueCoverLoss(world, seat, ...roomCoverRisks.greenhouse);
     }
     // 3. Rule V (Get Out!): shift pawn back to Infiltration city (no Symptom cards!)
     const siteCity = pack.sites[player.infiltration.site].city;
@@ -921,9 +1085,7 @@ function triggerRelapse(world: World, when: string, deferHandLimit = false): voi
     const p = game.players[seat];
     if (!p.passport) continue;
     const count = world.campaign.passports[p.passport].chronicInfections * 2;
-    for (let i = 0; i < count; i++) {
-      giveSymptomCard(world, seat);
-    }
+    giveSymptoms(world, seat, count, "Relapse");
   }
   if (!deferHandLimit) ensureHandLimitDecisions(world);
 }
@@ -935,7 +1097,7 @@ export function revealFirstPlayerCard(world: World) {
 }
 
 // Both reveals resolve together. A Satellite in the second slot still precedes an Escalation in the first.
-export function drawTwoPlayerCards(world: World): void {
+export function drawTwoPlayerCards(world: World, earlyDiscard = false): void {
   const game = world.game!;
   const seat = game.active;
   if (game.playerDeck.length < (game.firstDraw ? 1 : 2)) {
@@ -948,7 +1110,7 @@ export function drawTwoPlayerCards(world: World): void {
   delete game.firstDraw;
 
   const satellites: RegionId[] = [];
-  let escalations = 0;
+  const escalations: CardId[] = [];
   let relapseCount = 0;
   const drawnCities: CityId[] = [];
 
@@ -958,8 +1120,8 @@ export function drawTwoPlayerCards(world: World): void {
       satellites.push(card.region);
       game.playerDiscard.push(cardId);
     } else if (card.kind === "escalation") {
-      escalations += 1;
-      game.playerDiscard.push(cardId);
+      escalations.push(cardId);
+      if (earlyDiscard) game.playerDiscard.push(cardId);
     } else if (card.kind === "relapse") {
       relapseCount += 1;
       game.playerDiscard.push(cardId);
@@ -983,7 +1145,7 @@ export function drawTwoPlayerCards(world: World): void {
 
   // Resolve Relapse if drawn (hand limit runs via the stack's `check-hand-limit` frame after any Escalations)
   for (let i = 0; i < relapseCount; i++) {
-    triggerRelapse(world, "drawn from Player deck", escalations > 0);
+    triggerRelapse(world, "drawn from Player deck", escalations.length > 0);
   }
 
   // Monitored liabilities: if you draw 2 City cards of matching affiliation at end of turn, lose 1 cover
@@ -1003,13 +1165,17 @@ export function drawTwoPlayerCards(world: World): void {
   }
 
   // Queue Escalations directly on `world.stack` above `check-hand-limit` (rulebook p. 15)
-  if (escalations > 0) {
+  if (escalations.length > 0) {
     const frames: EffectFrame[] = [];
-    for (let k = escalations; k >= 1; k--) {
+    for (let k = escalations.length; k >= 1; k--) {
       frames.push({
         t: "decide",
         decision: { t: "escalation", step: "increase", escalationsLeft: k },
       });
+    }
+    if (!earlyDiscard) {
+      game.escalationsInPlay = escalations;
+      frames.push({ t: "discard-escalations" });
     }
     pushEffect(world, ...frames);
   }
@@ -1019,6 +1185,7 @@ export function drawTwoPlayerCards(world: World): void {
 export function advanceEscalationStep(
   world: World,
   dec: Extract<Decision, { t: "escalation" }>,
+  order: IncidentOrder = {},
 ): void {
   const game = world.game!;
 
@@ -1085,7 +1252,7 @@ export function advanceEscalationStep(
         detail: `Bottom Threat card ${cityDef(bottom.city).name}: +${added} agent(s)${incidentTriggered ? " + INCIDENT" : ""}`,
       });
       if (incidentTriggered) {
-        resolveIncidentWave(world, [bottom.city]);
+        resolveIncidentWave(world, [bottom.city], 0, order);
       }
       if (!game.outcome) {
         pushDecision(world, {
@@ -1096,12 +1263,16 @@ export function advanceEscalationStep(
         });
       }
     } else {
-      log(game, {
-        t: "escalation",
-        step: "add-agents",
-        detail: `Bottom card was Infection (${cityDef(bottom.city).name}); placed in Threat discard`,
+      const city = cityDef(bottom.city).name;
+      resolveDiseaseInfection(world, bottom.city, effect => {
+        log(game, {
+          t: "escalation",
+          step: "add-agents",
+          detail: order.discardOnlyInfectionReport
+            ? `Bottom card was Infection (${city}); placed in Threat discard`
+            : `Bottom Infection · ${city} · ${effect} · Threat discard`,
+        });
       });
-      resolveDiseaseInfection(world, bottom.city);
       if (!game.outcome) {
         pushDecision(world, {
           t: "escalation",
@@ -1136,7 +1307,12 @@ export function advanceEscalationStep(
   }
 
   if (dec.step === "pursuit") {
-    resolveEscalationPursuitStep(world);
+    const spread = placeEscalationPursuit(world, order.lastSovietCityOnly);
+    if (spread?.objective.status === "failed") {
+      const { objective } = spread;
+      readDebrief(world, failureDebrief(objective, world.campaign.attempt), { objective });
+      checkAllObjectivesResolved(world);
+    }
   }
 }
 
@@ -1144,12 +1320,7 @@ export function escalationIncludesPursuit(world: World): boolean {
   return hasRule(world.campaign, "X") && !!world.game?.objectives.some((o) => o.kind === "pursuit" && o.status === "active");
 }
 
-/** Rule X: Add a Pursuit token to every city adjacent to a city already containing a Pursuit token. */
-function resolveEscalationPursuitStep(world: World): void {
-  const game = world.game!;
-  const pursuitObj = game.objectives.find((o) => o.kind === "pursuit" && o.status === "active");
-  if (!pursuitObj) return;
-
+export function pursuitSpread(game: Game) {
   const existing = pack.cities.filter((ct) => game.locations[ct.id].pursuit).map((ct) => ct.id);
   const toAdd = new Set<CityId>();
   const blocked = new Map<CityId, "checkpoint" | "active team">();
@@ -1169,20 +1340,30 @@ function resolveEscalationPursuitStep(world: World): void {
   }
   for (const city of toAdd) blocked.delete(city);
 
-  let failedReason: string | null = null;
-  const placed: CityId[] = [];
-  for (const city of toAdd) {
-    if (game.supplies.pursuitTokens <= 0) {
-      failedReason = "Needed to place a Pursuit token but supply is empty";
-      break;
-    }
+  const placed = [...toAdd].slice(0, game.supplies.pursuitTokens);
+  const soviet = placed.filter(city => cityDef(city).affiliation === "soviet");
+  return { placed, blocked, soviet, shortfall: toAdd.size - placed.length };
+}
+
+export function placeEscalationPursuit(world: World, lastSovietCityOnly = false) {
+  const game = world.game!;
+  const pursuitObj = game.objectives.find((o) => o.kind === "pursuit" && o.status === "active");
+  if (!pursuitObj) return;
+
+  const { placed, blocked, soviet, shortfall } = pursuitSpread(game);
+  for (const city of placed) {
     game.locations[city].pursuit = true;
     game.supplies.pursuitTokens -= 1;
-    placed.push(city);
-    if (cityDef(city).affiliation === "soviet") {
-      failedReason = `Pursuit token reached Soviet city ${cityDef(city).name}`;
-    }
   }
+  const reached = lastSovietCityOnly ? soviet.slice(-1) : soviet;
+  const shortage = shortfall ? "Needed to place a Pursuit token but supply is empty" : "";
+  const crossing = reached.length ? "Pursuit token reached Soviet city" : "";
+  const destinations = reached.map(c => cityDef(c).name).join(", ");
+  const arrival = reached.length > 1 ? `Pursuit tokens reached Soviet cities ${destinations}`
+    : crossing && `${crossing} ${destinations}`;
+  const failedReason = lastSovietCityOnly ? shortage || arrival : [shortage, arrival].filter(Boolean).join(" · ");
+  const spreadReason = lastSovietCityOnly ? failedReason : shortage || crossing;
+  const placements = placed.map(c => cityDef(c).name + (!lastSovietCityOnly && soviet.includes(c) ? " [Soviet]" : ""));
 
   const blockedNote =
     blocked.size > 0
@@ -1190,24 +1371,19 @@ function resolveEscalationPursuitStep(world: World): void {
       : "";
   log(game, {
     t: "pursuit",
-    detail: `Escalation Pursuit spread to: ${placed.map((c) => cityDef(c).name).join(", ") || "none"}${blockedNote}${failedReason ? ` -> FAILED (${failedReason})` : ""}`,
+    detail: `Escalation Pursuit spread to: ${placements.join(", ") || "none"}${blockedNote}${spreadReason ? ` -> FAILED (${spreadReason})` : ""}`,
   });
 
   if (failedReason) {
     pursuitObj.status = "failed";
-    const debriefNum =
-      world.campaign.attempt === 2 && pursuitObj.debriefFailAttempt2 !== undefined
-        ? pursuitObj.debriefFailAttempt2
-        : pursuitObj.debriefFail;
     log(game, {
       t: "objective",
       objective: pursuitObj.id,
       status: "failed",
       detail: `${pursuitObj.title}: ${failedReason}`,
     });
-    readDebrief(world, debriefNum, { objective: pursuitObj });
-    checkAllObjectivesResolved(world);
   }
+  return { objective: pursuitObj, placed };
 }
 
 /** Hassled liabilities: after Draw Cards, if in matching city without safehouse, discard 1 card. */
@@ -1245,7 +1421,7 @@ export function startThreatStep(world: World): void {
 }
 
 /** Flips 1 Threat/Infection card during Step 5 (Draw Threat Cards). */
-export function drawOneThreatCard(world: World): void {
+export function drawOneThreatCard(world: World, order: IncidentOrder = {}): void {
   const game = world.game!;
   if (game.threatsLeft <= 0 || game.outcome) return;
   game.threatsLeft -= 1;
@@ -1298,7 +1474,7 @@ export function drawOneThreatCard(world: World): void {
             : "+1 agent",
   });
   if (inc.length > 0) {
-    resolveIncidentWave(world, inc);
+    resolveIncidentWave(world, inc, 0, order);
   }
 }
 
@@ -1441,7 +1617,7 @@ export function enterInfiltrationRoom(
       queueCoverLoss(world, seat, 1, "Sabik's HQ Security Room");
       break;
     case "pearl-holding-cells":
-      queueCoverLoss(world, seat, 3, "PEARL Holding Cells");
+      queueCoverLoss(world, seat, ...roomCoverRisks.holdingCells);
       break;
     case "pearl-monitoring-room": {
       const unrevealed = game.infiltrationSites.pearl?.tokens.filter((t) => !t.revealed).length ?? 0;
@@ -1515,7 +1691,7 @@ export function enterInfiltrationRoom(
         alliedAlias &&
         alliedAlias.created &&
         !alliedAlias.burned &&
-        alliedAlias.assets.length < 3 &&
+        alliedAlias.assets.length < ASSET_SLOTS &&
         c.availableAssets.length > 0
       ) {
         pushDecision(world, { t: "room-choice", seat, room: "lg-armory" });

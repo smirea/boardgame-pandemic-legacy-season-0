@@ -1,4 +1,5 @@
 import {
+  appearanceFor,
   createGameSession as createEngineSession,
   createMilestoneScenario,
   createRecording,
@@ -8,9 +9,11 @@ import {
   recordGameStep,
   reject,
   SEAT_IDS,
+  signingStage,
   topDecision,
   toSave,
   viewFor,
+  type AgentAppearance,
   type AnimationCue,
   type Command,
   type EngineState,
@@ -24,7 +27,8 @@ import {
   type SeatId,
   type World,
 } from "@repo/game";
-import { buildLobbyRoomInfo, type Stroke } from "@stefan.inc/boardgame-engine";
+import { isEqual } from "es-toolkit";
+import { buildLobbyRoomInfo, tablePlayers, type Stroke } from "@stefan.inc/boardgame-engine";
 import { CursorTracker } from "@stefan.inc/boardgame-engine/browser";
 import { SvelteSketch } from "@stefan.inc/boardgame-engine/svelte";
 import {
@@ -70,6 +74,7 @@ import {
   currentRequest, heldSeats, permission, requestSeatChange, voterSeats,
   type Assignment, type Attendance, type SeatIntent,
 } from "./attendance.ts";
+import { preserveSoloReceipts, wardrobeViewer } from "./wardrobeViewer.ts";
 import { parseCampaignSave } from "./backup.ts";
 import { loadReplay } from "./replay.ts";
 import { recordedResult, replayLibrary } from "./replays.ts";
@@ -90,6 +95,10 @@ export type GameSessionOptions = {
   name?: string;
   temporary?: { library: typeof saveLibrary; replays: Map<string, GameRecording> };
 };
+
+function recordingFinished(world: World, pending: Presentation | null) {
+  return !pending && (!world.game || phaseOf(world) === "finished");
+}
 
 export type DebugApi = {
   getView: () => PlayerView | null;
@@ -112,6 +121,8 @@ type HostEnvelope = Omit<TableSnapshot, "view"> & {
   undoDepth: number;
 };
 
+export type TransitionListener = (cues: readonly AnimationCue[], view: PlayerView, previousRevision: string) => void;
+
 export interface SessionView {
   readonly readOnly?: boolean;
   readonly playbackRate: number;
@@ -131,6 +142,7 @@ export interface SessionView {
   readonly chat: readonly ChatEntry[];
   readonly attendance: Attendance | null;
   readonly ballots: Ballots;
+  readonly reserveFitters?: TableSnapshot["reserveFitters"];
   readonly revision: string;
   readonly moment: Moment | null;
   readonly notice: { text: string; at: number } | null;
@@ -138,9 +150,8 @@ export interface SessionView {
   readonly cueEpoch: number;
   readonly canManageSeats: boolean;
   readonly canUndo: boolean;
-  onTransition(listener: (cues: readonly AnimationCue[], view: PlayerView) => void): () => void;
+  onTransition(listener: TransitionListener): () => void;
   selectLocalPlayer(id: PlayerId): void;
-  optionsForSeat(seat: SeatId): readonly OptionItem[];
   advance(revision: string): void;
   withdraw(): void;
   send(command: Command): string | null;
@@ -164,6 +175,13 @@ function operativeName(seat: SeatId, names: string[]) {
 
 export function canAdvance(session: SessionView) {
   return !!session.view?.viewerSeat && !session.readOnly && (session.mode !== "join" || session.status === "connected");
+}
+
+export function approvalProgress(session: SessionView, type: "ADVANCE" | "FINISH_UPKEEP") {
+  if (session.mode === "solo" || session.readOnly || !session.view) return;
+  const voters = tablePlayers({ seats: voterSeats(session.view.table.seats, session.attendance) });
+  const agreed = voters.filter(id => session.ballots.some(b => b.type === type && b.player === id));
+  return { count: agreed.length, total: voters.length, mine: agreed.includes(session.player) };
 }
 
 export function tableConnected(session: SessionView) {
@@ -200,6 +218,7 @@ function operativeFor(
     if (world.stack.some((e) => e.t === "wait-aliases")) {
       const next = seats.find((s) => !game.aliasesChosen.includes(s.seat));
       if (next) return next.player;
+      return seats.find((s) => s.player === selected)?.player ?? seats[0]!.player;
     }
     if (game.upkeep) {
       const next = seats.find((s) => !game.upkeep!.done.includes(s.player));
@@ -219,6 +238,7 @@ export class GameSession implements SessionView {
   cursors = $state.raw<Record<string, { x: number; z: number; tool?: CursorTool }>>({});
   chat = $state.raw<ChatEntry[]>([]);
   ballots = $state.raw<Ballots>([]);
+  reserveFitters = $state.raw<TableSnapshot["reserveFitters"]>();
   attendance = $state.raw<Attendance | null>(null);
   #assignments: readonly Assignment[] = [];
   #request: Attendance["request"] = null;
@@ -262,7 +282,7 @@ export class GameSession implements SessionView {
   #drawingsTimer: ReturnType<typeof setTimeout> | null = null;
   #noticeTimer: ReturnType<typeof setTimeout> | null = null;
   #onPageHide: (() => void) | null = null;
-  #transitionListeners = new Set<(cues: readonly AnimationCue[], view: PlayerView) => void>();
+  #transitionListeners = new Set<TransitionListener>();
 
   constructor(options: GameSessionOptions) {
     this.mode = options.mode;
@@ -395,6 +415,7 @@ export class GameSession implements SessionView {
         this.errorCode = error.code;
         this.fatal =
           "The host is running a different version of the game. Reload both browsers to reconnect.";
+        if (this.mode === "join") this.#net.close();
       } else if (error.fatal) {
         this.errorCode = error.code;
         this.fatal = error.message;
@@ -471,16 +492,6 @@ export class GameSession implements SessionView {
     }
   }
 
-  optionsForSeat(seat: SeatId): readonly OptionItem[] {
-    if (this.moment || !this.view?.table.seats.some((s) => s.seat === seat && this.localPlayers.includes(s.player))) return [];
-    if (this.#engine) {
-      const world = this.#engine.state.world;
-      const player = world.table.seats.find((s) => s.seat === seat)?.player;
-      if (player) return optionsFor(world, player, this.#engine.state.undo.length);
-    }
-    return this.view?.viewerSeat === seat ? (this.view?.options ?? []) : [];
-  }
-
   advance(revision: string): void {
     if (this.#engine) {
       this.#advance(this.player, revision);
@@ -550,10 +561,10 @@ export class GameSession implements SessionView {
     if (!this.#engine || this.#presentation !== pending) return;
     pending.index++;
     if (pending.index === pending.moments.length) this.#presentation = null;
-    this.#publishEngineState(this.#engine.state, pending.cues[pending.index] ?? []);
+    this.#publishEngineState(this.#engine.state, pending.cues[pending.index] ?? [], "decision");
   }
 
-  onTransition(listener: (cues: readonly AnimationCue[], view: PlayerView) => void): () => void {
+  onTransition(listener: TransitionListener): () => void {
     this.#transitionListeners.add(listener);
     return () => this.#transitionListeners.delete(listener);
   }
@@ -567,7 +578,9 @@ export class GameSession implements SessionView {
       this.#notify("Reconnecting to host...");
       return "Not connected to host";
     }
-    this.#net.send({ t: "command", command, revision: this.revision });
+    const photo = this.view && command.type === "SIGN_PASSPORT"
+      ? appearanceFor(this.view.campaign.wardrobe, command) : undefined;
+    this.#net.send({ t: "command", command, revision: this.revision, photo });
     return null;
   }
 
@@ -686,7 +699,6 @@ export class GameSession implements SessionView {
     this.#assignments = save.assignments ?? [];
     this.#request = null;
     this.#presentation = resumePresentation(save);
-    this.#completed = null;
     const restore = (saved: GameRecording) => {
       const record = structuredClone(saved);
       if (fork || record.meta.saveId !== this.saveId) {
@@ -695,12 +707,17 @@ export class GameSession implements SessionView {
       }
       return record;
     };
-    this.#record = save.record ? restore(save.record) : null;
-    for (const saved of save.pendingReplays ?? []) {
-      const record = restore(saved);
+    const archive = (record: GameRecording) => {
       if (this.#persist) this.#pendingReplays.set(record.id, { record, world: loadReplay(record).frames.at(-1)!.world });
       this.#temporary?.replays.set(record.id, record);
-    }
+    };
+    const current = save.record ? restore(save.record) : null;
+    const finished = recordingFinished(save.world, this.#presentation);
+    this.#record = finished ? null : current;
+    this.#completed = finished ? current : null;
+    // The next lobby can already have different seats from the recording’s final frame.
+    if (this.#completed) archive(this.#completed);
+    for (const saved of save.pendingReplays ?? []) archive(restore(saved));
   }
 
   importSave(raw: unknown): void {
@@ -893,12 +910,17 @@ export class GameSession implements SessionView {
     }
   }
 
-  #applyHostCommand(cmd: Command, fromPeer: PeerId | string | null): string | null {
+  #applyHostCommand(cmd: Command, fromPeer: PeerId | string | null, photo?: AgentAppearance): string | null {
     if (!this.#engine) return "Not host";
     const { world, undo } = this.#engine.state;
     const actor = fromPeer ?? this.player;
     const denied = this.attendance && permission(world.table.seats, this.attendance, actor, cmd);
     if (denied) return this.#refuse(actor, denied);
+    if (cmd.type === "FIT" || cmd.type === "SEEN_GEAR") {
+      const viewer = wardrobeViewer(world, actor, this.attendance);
+      if (cmd.viewer !== undefined && cmd.viewer !== viewer) return this.#refuse(actor, "Invalid wardrobe viewer");
+      cmd = { ...cmd, viewer };
+    }
     if (this.attendance && exchangeOffer(cmd)) {
       const source = exchangeSource(world, cmd);
       const holder = world.table.seats.find(s => s.seat === source);
@@ -906,21 +928,29 @@ export class GameSession implements SessionView {
       cmd = { ...cmd, player: holder.player };
     }
     if (cmd.type === "TAKE_SEAT" && this.view?.phase !== "lobby") return this.#refuse(actor, "Rename an operative in the lobby");
+    const signing = topDecision(world);
     const reason = this.#presentation
       ? "Finish the current reading first"
-      : cmd.type === "DECIDE" && cmd.answer.t === "create-aliases"
-        ? "Each operative must sign their own passport"
+      : cmd.type === "DECIDE" && cmd.answer.t === "create-aliases" &&
+        (signing?.t !== "create-aliases" || signingStage(world.campaign.seating, signing.signed) !== "ready")
+        ? "Sign all four passports before filing"
         : reject(world, cmd, undo.length);
     if (reason) {
       return this.#refuse(actor, reason);
     }
-    if (cmd.type === "SIGN_PASSPORT" || cmd.type === "FIT") {
-      const decision = topDecision(world);
-      if (decision?.t === "create-aliases" && cmd.color !== nextPassport(signingOrder(world), decision.signed)) {
-        return this.#refuse(actor, "Wait for your turn to create an alias");
-      }
+    if ((cmd.type === "SIGN_PASSPORT" || cmd.type === "FIT") && signing?.t === "create-aliases") {
+      const next = nextPassport(signingOrder(world), signing.signed);
+      if (next && cmd.color !== next) return this.#refuse(actor, "Wait for your turn to create an alias");
+      if (cmd.type === "SIGN_PASSPORT") cmd = { ...cmd, fileSeated: !!next };
+    }
+    if (fromPeer && cmd.type === "SIGN_PASSPORT" && !isEqual(photo, appearanceFor(world.campaign.wardrobe, cmd))) {
+      return this.#refuse(actor, "The passport photo changed. Check it before signing again.");
     }
     if (requiresAgreement(world, cmd) && !this.#agreed({ ...cmd, player: actor })) return null;
+    if (this.mode === "solo" && cmd.type === "LEAVE") {
+      const next = preserveSoloReceipts(world, cmd.player);
+      if (next) this.#engine.replaceState({ world: next, undo });
+    }
     if (cmd.type === "FINISH_UPKEEP") {
       for (const player of new Set(world.table.seats.map((s) => s.player))) {
         if (!this.#engine.state.world.game?.upkeep?.done.includes(player)) this.#engine.dispatch({ type: "FINISH_UPKEEP", player });
@@ -948,6 +978,11 @@ export class GameSession implements SessionView {
 
     if (cmd.type === "LEAVE") this.#assignments = this.#assignments.filter((a) => a.player !== cmd.player);
     if (cmd.type === "LEAVE" || cmd.type === "JOIN" || cmd.type === "SEAT") this.#request = null;
+    if (this.mode === "host" && cmd.type === "FIT" && topDecision(after.world)?.t === "create-aliases" &&
+      !after.world.campaign.seating.some(s => s.passport === cmd.color)) {
+      const person = this.#assignments.find(a => a.player === cmd.player)?.by ?? cmd.player;
+      this.reserveFitters = { ...this.reserveFitters, [cmd.color]: roomAuthor(this, person).name };
+    }
     this.#presentation = cmd.type === "UNDO" ? null : presentTransition(before.world, after.world, cues);
     const appearance = cmd.type === "SEEN_GEAR" || cmd.type === "FIT" || cmd.type === "TAKE_SEAT";
     const ballots = !this.#presentation && (cmd.type === "BEGIN_TURN" || cmd.type === "ACTION")
@@ -959,19 +994,31 @@ export class GameSession implements SessionView {
   #snapshot(envelope: HostEnvelope, viewer: PlayerId): TableSnapshot {
     const { world, undoDepth, ...progress } = envelope;
     const id = operativeFor(world, viewer, envelope.attendance, viewer === this.player ? this.selectedLocalPlayer : viewer, envelope.moment);
-    const identity = heldSeats(world.table.seats, envelope.attendance, viewer)[0]?.player;
-    const view = viewFor(world, id, 60, undoDepth, identity ?? id);
+    const seats = heldSeats(world.table.seats, envelope.attendance, viewer);
+    const view = viewFor(world, id, 60, undoDepth, wardrobeViewer(world, viewer, envelope.attendance));
+    if (view.phase === "setup.aliases" && !envelope.moment) {
+      for (const { player, seat } of seats) {
+        if (player === id || !world.game?.players[seat]?.tempAlias) continue;
+        const release = optionsFor(world, player, undoDepth).find(({ command }) =>
+          command.type === "CHOOSE_ALIAS" && command.temporary === null);
+        if (release) view.options.push({ ...release, key: `${release.key}:${seat}` });
+      }
+    }
     return { view, ...progress };
   }
 
   #receive(snapshot: TableSnapshot): void {
     const { view, revision, moment, ballots, cues } = snapshot;
-    const changed = !!this.revision && this.revision !== revision;
+    const previousRevision = this.revision;
+    const changed = !!previousRevision && previousRevision !== revision;
+    const continuous = snapshot.previousRevision === previousRevision &&
+      (this.mode !== "join" || this.status === "connected");
     this.view = view;
     this.moment = moment;
     this.revision = revision;
     if (changed && exchangeOffer(ballots[0]) && ballots[0]?.player === this.player) this.dismissNotice();
     this.ballots = ballots;
+    this.reserveFitters = snapshot.reserveFitters;
     this.attendance = snapshot.attendance;
     this.#syncRosterFromView(view);
     const name = this.#requestedName;
@@ -981,28 +1028,31 @@ export class GameSession implements SessionView {
       if (this.#persist) LS.set({ name });
       this.#net.setName(name);
     }
-    if (changed && cues.length) {
+    if (changed && continuous) {
       this.lastCues = [...cues];
       this.cueEpoch++;
-      for (const listener of this.#transitionListeners) listener(cues, view);
+      for (const listener of this.#transitionListeners) listener(cues, view, previousRevision);
     }
   }
 
   #publishEngineState(
     state: EngineState,
     cues: readonly AnimationCue[],
-    update: "decision" | "appearance" | "room" | "exchange" = "decision",
+    update: "decision" | "appearance" | "room" | "exchange" | "restore" = "restore",
     retained: Ballots = [],
   ): void {
-    const changed = update === "decision";
+    const changed = update === "decision" || update === "restore";
     const pending = this.#presentation;
     // A command may have resolved the whole packet. Only disclose the current page to the network.
     const envelope: HostEnvelope = {
       world: pending ? disclosedWorld(pending) : state.world,
+      ...(update !== "restore" && this.reserveFitters && !pending && topDecision(state.world)?.t === "create-aliases" &&
+        { reserveFitters: this.reserveFitters }),
       undoDepth: pending ? 0 : state.undo.length,
       moment: pending?.moments[pending.index] ?? null,
       // Decline and Withdraw must expire with their exact exchange, even if no card moved.
       revision: changed || update === "exchange" ? crypto.randomUUID() : this.revision,
+      ...((update === "decision" || update === "exchange") && { previousRevision: this.revision }),
       attendance: this.#attendance(state.world),
       ballots: changed ? retained : this.ballots,
       cues,
@@ -1018,7 +1068,7 @@ export class GameSession implements SessionView {
       const recording = !!this.#record;
       if (this.#record) {
         markReading(this.#record, pending);
-        const finished = !pending && (!state.world.game || phaseOf(state.world) === "finished");
+        const finished = recordingFinished(state.world, pending);
         const result = recordedResult(this.#record, state.world);
         if (result) this.#record.meta.evaluation = result.evaluation;
         else delete this.#record.meta.evaluation;
@@ -1068,7 +1118,7 @@ export class GameSession implements SessionView {
             break;
           }
           const cmd = msg.command;
-          this.#applyHostCommand(cmd, from);
+          this.#applyHostCommand(cmd, from, msg.photo);
         }
         break;
       case "rejected":
@@ -1148,5 +1198,5 @@ export class GameSession implements SessionView {
 
 export function createReplayPlayerView(world: World): PlayerView {
   const viewer = operativeFor(world, "spectator", null);
-  return viewFor(world, viewer, 40, 0);
+  return viewFor(world, viewer, 40, 0, wardrobeViewer(world, viewer, null));
 }

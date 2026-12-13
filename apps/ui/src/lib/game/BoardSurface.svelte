@@ -1,6 +1,10 @@
 <script lang="ts">
-  import type { CityId, PlayerView, SeatId } from "@repo/game";
-  import { onDestroy, untrack } from "svelte";
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { AFFILIATIONS, pack, type CityId, type PlayerView, type SeatId } from "@repo/game";
+  import { onDestroy, onMount, untrack } from "svelte";
+  import { attachStageRaf } from "#lib/motion/stage.svelte.ts";
+  import { satelliteEffect } from "./history.ts";
+  import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { passportForSeat, seatForPassport } from "#lib/game/seatHelpers.ts";
   import type { SessionView } from "#lib/session/session.svelte.ts";
   import { BoardMotion, handSlot } from "#lib/scene/boardMotion.svelte.ts";
@@ -37,11 +41,24 @@
   });
   const motion = untrack(() => new BoardMotion(table));
   const guide = getGuide();
+  const displayedCities = $derived.by(() => {
+    const current = view.game?.cities;
+    if (!current || !motion.busy) return current;
+    const staged = { ...(motion.pendingDraw?.cities ?? motion.pendingReport?.before.game?.cities ?? current) };
+    for (const piece of motion.board.pieces) {
+      const city = staged[piece.city];
+      staged[piece.city] = {
+        ...city, agents: piece.agents ?? 0, diseaseCubes: piece.cubes ?? 0,
+        incidents: piece.incidents ?? 0, outbreaks: piece.outbreaks ?? 0,
+      };
+    }
+    return staged;
+  });
   const seats = $derived(view.game?.seats.map((id) => passportForSeat(view, id)) ?? []);
   let anchor = $state<HTMLDivElement>();
   const root = $derived(anchor?.parentElement);
   let revision: string | undefined;
-  let viewer: PlayerView["viewer"] | undefined;
+  let applied: PlayerView | undefined;
   let disconnected: PlayerView | undefined;
 
   $effect.pre(() => {
@@ -49,6 +66,77 @@
     void cityOnly;
     untrack(() => table.hover(null));
   });
+
+  export function visibleStock() {
+    return motion.stock;
+  }
+
+  export function handMotion(seat: SeatId) {
+    const flight = motion.flight;
+    const outgoing = motion.waiting.filter(move => typeof move.from === "object" && move.from.seat === seat);
+    if (flight && typeof flight.from === "object" && flight.from.seat === seat) outgoing.unshift(flight);
+    const arrivals = motion.reserved.filter(move => typeof move.to === "object" && move.to.seat === seat);
+    if (!outgoing.length && !arrivals.length) return;
+    // A later pickup of the same card cannot hide the one landing now.
+    const pending = (move: typeof outgoing[number]) => move.arrival && arrivals.includes(move.arrival);
+    const arriving = flight && arrivals.includes(flight) ? flight.id : undefined;
+    const passing = outgoing.filter(move => move.throughHand && (!pending(move) || move.arrival === flight));
+    return {
+      held: outgoing.some(move => !move.throughHand || !pending(move)),
+      arriving,
+      queued: arrivals.filter(move => move.id !== arriving).map(move => move.id),
+      passing: passing.map(move => ({ id: move.id, print: move.print, lifted: move === flight })),
+    };
+  }
+
+  export function pendingDraw() {
+    const prior = motion.pendingDraw;
+    if (!prior || !motion.pendingPair || !view.game) return prior;
+    return { ...prior, players: landedHands(prior, view.game) };
+  }
+
+  export function pendingPair() {
+    return motion.pendingPair;
+  }
+
+  export function pendingReport() {
+    const batch = motion.pendingReport;
+    if (!batch) return;
+    const { before, view } = batch;
+    if (batch.hold !== "deal") return { view: before, dealing: false, placement: motion.placement };
+    const game = before.game!;
+    const players = landedHands(game, view.game!);
+    const playerDiscard = view.game!.playerDiscard.filter(card => motion.stock.playerDiscard.some(item => item.id === card.id));
+    const visible = { ...game, players, playerDiscard, playerDeckCount: motion.stock.player };
+    return { view: { ...before, game: visible }, dealing: true };
+  }
+
+  type Game = NonNullable<PlayerView["game"]>;
+  function landedHands(game: Game, after: Game) {
+    const players = { ...game.players };
+    const owed = new Set(motion.reserved.map(flight => flight.id));
+    for (const seat of game.seats) {
+      const player = players[seat];
+      const dealt = after.players[seat];
+      const hand = dealt.hand.filter(({ id }) => !owed.has(id));
+      const cards = { ...dealt.assembly.cards };
+      for (const id of AFFILIATIONS) cards[id] = cards[id].filter(card => !owed.has(card));
+      players[seat] = { ...player, hand, assembly: { ...player.assembly, cards } };
+    }
+    return players;
+  }
+
+  export function payment() {
+    return motion.payment;
+  }
+
+  export function revealing() {
+    return motion.revealing;
+  }
+
+  export function resolving() {
+    return motion.busy;
+  }
 
   function ignore() {}
 
@@ -66,10 +154,11 @@
   $effect(() => {
     if (!root) return;
     const element = root;
-    return session.onTransition((cues, next) => {
+    return session.onTransition((cues, next, previousRevision) => {
+      const continuous = revision === previousRevision;
       revision = session.revision;
-      viewer = next.viewer;
-      if (disconnected) {
+      applied = next;
+      if (disconnected || !continuous) {
         disconnected = undefined;
         motion.restore(next);
       } else motion.accept(cues, next, element, !!session.readOnly);
@@ -87,39 +176,44 @@
       return;
     }
     const reconnect = disconnected && disconnected !== next;
-    if (!reconnect && revision === current && viewer === next.viewer && !session.readOnly) return;
+    const sameView = session.readOnly ? applied === next : applied?.viewer === next.viewer;
+    if (!reconnect && revision === current && sameView) return;
     revision = current;
-    viewer = next.viewer;
+    applied = next;
     disconnected = undefined;
-    untrack(() => reconnect ? motion.restore(next) : motion.reconcile(next, element, !!session.readOnly));
+    untrack(() => motion.restore(next));
   });
 
   $effect(() => {
     if (!root) return;
     void view;
-    const held = new Set<HTMLElement>();
-    for (const move of motion.reserved) {
-      if (typeof move.to === "string") continue;
-      const button = handSlot(root, move.to, move.id);
-      if (button) {
-        button.dataset.arriving = "";
-        held.add(button);
-      }
+    const held: HTMLElement[] = [];
+    for (const card of motion.showing) {
+      const button = handSlot(root, card.hand, card.id);
+      if (!button) continue;
+      button.dataset.showingCard = "";
+      held.push(button);
     }
-    return () => { for (const button of held) delete button.dataset.arriving; };
+    return () => { for (const button of held) delete button.dataset.showingCard; };
   });
 
+  onMount(() => attachStageRaf(motion.captions, undefined, "reading"));
+  $effect(() => {
+    motion.effects.stage.speed = session.playbackRate;
+    motion.captions.speed = session.playbackRate;
+  });
   onDestroy(() => motion.dispose());
 </script>
 
 <svelte:document onvisibilitychange={() => { if (document.hidden) motion.restore(view); }} />
-<div bind:this={anchor} class="board" aria-busy={motion.busy} inert={covered}>
+<div bind:this={anchor} class="board" aria-busy={motion.busy} inert={covered}
+  {@attach feedback("BoardSurface", () => ({ covered, cityOnly, targeting, busy: motion.busy }))}>
   <Desk
     {table} {...assets} ambient="off" boardPieces={motion.board.pieces} mapStickers={motion.board.stickers}
     showGameBox={!!view.game} openedBoxesCount={view.campaign.openedBoxes.length}
     visibleSeats={seats} satellites={motion.board.satellites} checkpoints={motion.board.checkpoints}
     explosions={motion.effects.explosions} cameraShake={motion.effects.cameraShake}
-    {cityOnly} cities={view.game?.cities} {legalCities} riskSpotlights={targets} onmonth={cityOnly ? ignore : onmonth} onthreat={inspect}
+    {cityOnly} cities={displayedCities} {legalCities} riskSpotlights={targets} onmonth={cityOnly ? ignore : onmonth} onthreat={inspect}
     oncityclick={selectCity} ondeckclick={cityOnly ? ignore : ondeck} ongameboxclick={cityOnly ? undefined : onbox}
     onpawnclick={(color) => {
       const seat = seatForPassport(view, color);
@@ -139,7 +233,28 @@
   {/if}
 </div>
 
+<div role="status">
+  {#if motion.launches.length && motion.captions.poses.launch!.opacity}
+    <div class="launch" style:opacity={motion.captions.poses.launch!.opacity}>
+      {#each motion.launches as region (region)}
+        <strong><InlineSymbol id="satellite" /> Satellite launched · {pack.regionNames[region]}</strong>
+        {satelliteEffect}
+      {/each}
+    </div>
+  {/if}
+</div>
+
 <style>
+  .launch {
+    position: absolute; z-index: var(--z-draw); left: 42%; top: 43%; translate: -50% -50%;
+    pointer-events: none; width: 22rem; padding: var(--space-3); text-align: center; text-wrap: balance;
+    background: var(--surface-manila); color: var(--ink-paper); box-shadow: var(--shadow-slip);
+    font-size: var(--font-size-body); line-height: 1.3; font-variant-numeric: tabular-nums;
+  }
+  .launch strong {
+    display: flex; justify-content: center; align-items: center; gap: var(--space-1); margin-bottom: var(--space-1);
+    font-size: var(--font-size-card-title); color: var(--ink-stamp-soviet);
+  }
   .board {
     position: absolute;
     inset: 0;
@@ -147,5 +262,5 @@
     overscroll-behavior: contain;
     touch-action: none;
   }
-  :global(button[data-arriving]) { visibility: hidden; }
+  :global([data-showing-card] > *) { visibility: hidden; }
 </style>

@@ -1,5 +1,5 @@
 import {
-  formatSecuritySymbol, isRoomDiscovered, pack, roomInstruction, roomTitle,
+  accessSwap, accessTokens, ASSET_SLOTS, formatSecuritySymbol, isRoomDiscovered, pack, passageRoom, roomInstruction, roomTitle, viewOptions,
   type CardId, type CorridorReachability, type InfiltrationEdgeDef, type InfiltrationSiteId,
   type OptionItem, type PlayerView, type RoomId,
 } from "@repo/game";
@@ -54,10 +54,7 @@ export function orderRoom(view: PlayerView, { command }: OptionItem): RoomId | u
     case "enter-infiltration": return pack.sites[a.site].entrance;
     case "exit-infiltration": return here?.room;
     case "infiltrate": return a.to;
-    case "unlock-hatchway": {
-      const edge = pack.sites.pearl.edges.find(e => e.id === a.edgeId)!;
-      return edge.a === here?.room ? edge.b : edge.a;
-    }
+    case "unlock-hatchway": return passageRoom(view, a.edgeId);
     case "complete-infiltration-objective": return view.game.objectives.find(o => o.id === a.objective)?.infiltrationRoom;
   }
 }
@@ -78,7 +75,7 @@ export function selectedRoomFor(view: PlayerView, choices?: readonly OptionItem[
 export function roomOrders(view: PlayerView, room: RoomId, via: "door" | "passage" = "door") {
   if (room === "pearl-access-panel" && view.game?.pendingTop?.t === "room-choice") return [];
   const area = roomArea(view, room);
-  return view.options.filter(option => {
+  return viewOptions(view).filter(option => {
     const id = orderRoom(view, option);
     return via === "passage" ? id === room : roomArea(view, id) === area;
   });
@@ -87,7 +84,7 @@ export function roomOrders(view: PlayerView, room: RoomId, via: "door" | "passag
 export function approachLabel(view: PlayerView, room: RoomId) {
   const name = roomLabel(view, room);
   if (known(view, room)) return name;
-  const route = view.game?.corridors.find(r => r.toRoom === room);
+  const route = view.game?.corridors.find(r => passageRoom(view, r.edgeId) === room);
   if (!route) return name;
   if (route.kind === "hatchway") return `${name} · ${route.tunnelOpen ? "Tunnel" : "Hatchway"}`;
   const tokens = view.game?.infiltrationSites.pearl?.tokens.filter(t => t.edgeId === route.edgeId);
@@ -100,11 +97,8 @@ export function selectToken(view: PlayerView, first: string, id: string) {
     if (command.type !== "DECIDE") continue;
     const { answer } = command;
     if (answer.t === "reveal-pearl-tokens" && answer.tokenId === id) return command;
-    if (answer.t !== "room-choice" || answer.choice.room !== "pearl-access-panel" || answer.choice.skip) continue;
-    const { tokenA, tokenB } = answer.choice;
-    if ((tokenA === id && tokenB === first) || (tokenB === id && tokenA === first)) return command;
   }
-  return id === first ? "" : id;
+  return accessSwap(view, first, id) ?? (id === first ? "" : id);
 }
 
 export function securityReveals(remaining: number, choices: OptionItem[]) {
@@ -115,15 +109,11 @@ export function securityReveals(remaining: number, choices: OptionItem[]) {
 }
 
 export function tokenTargets(view: PlayerView) {
-  const ids = new Set<string>();
+  const ids = new Set(accessTokens(view));
   for (const { command } of view.options) {
     if (command.type !== "DECIDE") continue;
     const answer = command.answer;
     if (answer.t === "reveal-pearl-tokens" && answer.tokenId !== null) ids.add(answer.tokenId);
-    if (answer.t === "room-choice" && answer.choice.room === "pearl-access-panel" && !answer.choice.skip) {
-      ids.add(answer.choice.tokenA);
-      ids.add(answer.choice.tokenB);
-    }
   }
   return ids;
 }
@@ -144,8 +134,13 @@ function rewardLabel(view: PlayerView, id: RoomId) {
       return `Swap · ${game.infiltrationSites.pearl!.tokens.filter(t => t.revealed).length} face up`;
     case "lg-briefing-room":
       return view.campaign.reserve.events.length ? "−2 cover · Event" : "No Events left";
-    case "lg-armory":
-      return view.campaign.availableAssets.length ? "Free Asset" : "No Assets left";
+    case "lg-armory": {
+      if (!view.campaign.availableAssets.length) return "No Assets left";
+      const passport = game.players[game.active].passport;
+      const allied = passport && view.campaign.passports[passport].aliases.allied;
+      if (!allied || !allied.created || allied.burned) return "No Allied alias";
+      return allied.assets.length >= ASSET_SLOTS ? `Allied Assets ${allied.assets.length}/${ASSET_SLOTS}` : "Free Asset";
+    }
     case "pearl-archives":
     case "pearl-directors-office": {
       const cities = game.playerDiscard.filter(c => c.card.kind === "city").length;
@@ -214,17 +209,22 @@ function cost(view: PlayerView, route: CorridorReachability) {
     if (unlock) return view.unavailableReasons["unlock-hatchway"] ?? route.reason;
     return route.reason;
   }
-  const actions = view.game?.active === view.viewerSeat ? view.options : view.observedActions;
-  const sets = actions.flatMap(({ command }) => {
+  const actions = viewOptions(view, "active");
+  let count = 0;
+  const sets = actions.flatMap(({ command, payment }) => {
     if (command.type !== "ACTION") return [];
     const a = command.action;
-    if (a.a === "unlock-hatchway" && a.edgeId === route.edgeId) return [a.cards];
+    if (a.a === "unlock-hatchway" && a.edgeId === route.edgeId) {
+      count += payment?.site?.choices ?? 1;
+      return payment?.site?.examples ?? [a.cards];
+    }
     if (a.a === "infiltrate" && a.to === route.toRoom) return [a.revealCards];
     return [];
   });
   const verb = unlock ? "Unlock · Discard" : "Reveal";
   const examples = sets.slice(0, 3).map(cards => cardNames(view, cards));
-  const detail = sets.length > 3 ? `${examples[0]} · ${sets.length - 1} alternatives` : examples.join(" or ");
+  const total = unlock ? count : sets.length;
+  const detail = total > 3 ? `${examples[0]} · ${total - 1} alternatives` : examples.join(" or ");
   return `1 action · ${verb} ${detail || cardNames(view, route.suggestedCards)}`;
 }
 
@@ -234,7 +234,7 @@ function localAction(view: PlayerView, site: InfiltrationSiteId) {
   if (game.pendingTop || view.phase !== "playing.actions" || (current && current.site !== site)) return;
   const def = pack.sites[site];
   const room = current?.room ?? def.entrance;
-  const actions = game.active === view.viewerSeat ? view.options : view.observedActions;
+  const actions = viewOptions(view, "active");
   for (const { command } of actions) {
     if (command.type !== "ACTION") continue;
     const a = command.action;
@@ -242,7 +242,7 @@ function localAction(view: PlayerView, site: InfiltrationSiteId) {
     if (a.a === "exit-infiltration") return { room, legal: true, detail: "Exit · 1 action" };
     if (a.a === "complete-infiltration-objective") {
       const alternatives = actions.filter(option => orderRoom(view, option) === room);
-      const cost = alternatives.length > 1 ? `${a.cards.length} City cards` : cardNames(view, a.cards);
+      const cost = alternatives.length > 1 || alternatives[0]?.payment?.site ? `${a.cards.length} City cards` : cardNames(view, a.cards);
       return { room, legal: true, detail: `1 action · Discard ${cost}` };
     }
   }
@@ -250,7 +250,8 @@ function localAction(view: PlayerView, site: InfiltrationSiteId) {
   const actor = game.players[game.active];
   if (!current) {
     const now = `${pack.cityById[actor.location].name} · ${actor.activeAlias ? actor.activeAlias + " alias" : "no active alias"}`;
-    return { room, legal: false, detail: `${unavailable["enter-infiltration"] ?? "Entry unavailable."} Now in ${now}.` };
+    const reason = view.entryRefusals?.[site] ?? unavailable["enter-infiltration"] ?? "Entry unavailable";
+    return { room, legal: false, detail: `${reason.replace(/\.?$/, ".")} Now in ${now}.` };
   }
   if (room === def.entrance) return { room, legal: false, detail: unavailable["exit-infiltration"] ?? "Exit unavailable." };
   const mission = game.objectives.find(o => o.infiltrationRoom === room && o.status === "active");
@@ -276,9 +277,9 @@ export function planFor(view: PlayerView, site: InfiltrationSiteId, corridors: r
   const computer = actor.passport && actor.activeAlias && view.campaign.passports[actor.passport]
     .aliases[actor.activeAlias].assets.some(a => !a.dead && a.id === "portable-computing-device");
   const paths = def.edges.map(edge => {
-    const match = !game.pendingTop && corridors.find(r => r.edgeId === edge.id && current?.site === site &&
-      ((edge.a === current.room && edge.b === r.toRoom) || (edge.b === current.room && edge.a === r.toRoom)));
-    const route = match ? routeFor(view, match) : undefined;
+    const match = !game.pendingTop && current?.site === site && corridors.find(r => r.edgeId === edge.id);
+    const visible = match && routeFor(view, match);
+    const route = visible ? { ...visible, toRoom: passageRoom(view, edge.id) } : undefined;
     const tokens = state.tokens.filter(t => t.edgeId === edge.id).sort((a, b) => a.slotIndex - b.slotIndex);
     if (tokens.length !== edge.securitySlots || tokens.some(t => t.revealed && !t.symbol)) {
       throw new Error(`Incomplete security projection on ${edge.id}`);

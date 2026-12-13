@@ -38,3 +38,24 @@ I compared the six flagged recordings with their printed readings and two local 
 The [official correction on 190](../game/records/debrief/190.md#clarifications) covers both the first paragraph and the discard instruction. The first pass fixed only the discard. The generator and the reading shown to players now apply the same corrections, including on old saves. Regenerated only the narrator's line on 190. The six revised recordings include the earlier five.
 
 Whisper medium.en transcribed the new MP3 as “active in four new cities”. In the Story index, both laptop sizes showed that line and the instruction “Move all four City cards”. The browser fetched 80,397 bytes and the meter moved. From a staged June failure in Table, Replay line fetched the same recording and Continue reached Pocket 38. An October second failure on 241 played the postgame score before grading, then defeat with the stamp and stinger at the tally. No document overflow at either size. This checked decoding, timing, output levels and words. Human listening remains open.
+
+## Evaluation and month handoff
+
+Lead recheck after `ea289a3` on the built Table at 1440×932 and 1728×1117. Used isolated saves and observed the running mixer, card flights, calendar motions and final marker poses while advancing the actual controls. No document overflow.
+
+- A successful Prologue played victory once at the report. A failed one played each objective's failure stinger at its debrief, then defeat once at the report. The Prologue now says Threat discard in new histories. The earned Prologue retained its original Step 4 text through command replay.
+- A January win crossed January once, held victory through tearing and five quickly advanced cards, then entered upkeep on Review the budget. A first failure left the month open. The failed retry crossed it once. The final pose held through the budget in each case. The current month now follows the disclosed result and the same eligibility rule that offers another attempt.
+- October's second failure went through three objective debriefs including 241 with no epilogue. The first grade stinger and score change occurred on the report. Resuming the December Sabik path with 12-06 still facedown held defeat. A quick Draw → Continue gave exactly one epilogue stinger and kept that period on the next draw.
+- Ten separate command recordings matched in the CLI. Verified 89 positions including Prologue and January at all three grades, a failed January retry, both October outcomes and a December ending. Live projection, restore and Replay agreed through the transitions. The grade was absent before the report and present from then on. None of the restores issued a second result. The larger restore sweep covered 1,107 saves and 711 recordings with only the nine deliberately damaged inputs rejected.
+
+The sound evidence measures dispatch and mixer state. It cannot establish what someone heard on a particular speaker. The scenarios were staged and did not reveal future story in the private campaign.
+
+### Fast advances and complete cue batches
+
+Used January wins and losses in the built Table and Turns at both laptop sizes. Instrumented the actual mixer's dispatch methods, with normal and reduced motion. A failed debrief went through both missed objectives, the tally and a quiet card back in quick succession. Each objective got its own failure cue. The tally dispatched defeat once and one funding clink. The report stamp sounded once if the report stayed open through the start of its stamp animation. Skipping the sheet before that point skipped that sound. Advancing left the score on defeat. The successful tally dispatched victory and the funding sound. Tearing both objectives dispatched one paper rip. These observations establish dispatch, not subjective playback quality.
+
+An isolated call to the live sequencer with a grade followed by an unknown cue threw before adding any grade to its recent lines. A single valid grade did add the expected line. The Paris draw followed immediately by Begin turn also finished its card motion and disclosed both team recalls. These probes cover interruptions without a scene replacement. A fresh load or non-adjacent replay seek still restores the requested state directly.
+
+### Retry from the mixer
+
+At 1440×932 and 1728×1117, blocked the Riviera recording in Story & Sound. Focused Retry sound and pressed Enter. Before the correction the document body took focus after failure and after success. Now a failed attempt keeps Retry sound focused. With the recording allowed, pressing Enter again removed the warning and put focus on Master. Both windows fit. This check covered the mixer. The story footer has its own recovery control.

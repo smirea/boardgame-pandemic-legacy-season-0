@@ -24,6 +24,8 @@ Give an important loss the same care as a reward. Players handle seals, peel lay
 
 Motion connects positions and decisions. Preserve a card across a draw, a pause, an interruption and its final destination. Never replace the table with a flash of final state. Shorten travel and retain the order and outcome for reduced motion. Respect reading speed, conversation and silence. No animation should make a routine turn laborious.
 
+Every player action has a visible response. Use a short press, lift or settle for small actions. When an object changes hands, track the same object from the place it leaves to the place it comes to rest. A speaker slides in when they arrive and out when they leave. Allow a dialogue panel to enter, change lines and depart without dropping the cast or the set for a frame. Preserve the outgoing picture until the incoming one can be shown. A local skip, a faster reader or a late asset must leave the current shared state intact.
+
 ## Build an instrument for iteration
 
 Use [Cards](../../../apps/ui/src/routes/debug/cards/+page.svelte) as a model for a complete collection with state controls. At the top of every system page state the few player-facing principles someone can check there. Let a reviewer find a case, reproduce it, change conditions, run it again and return to the full collection. A debug control may prepare an unusual state. The game component and interaction are the ones that ship. Keep exhaustive, spoiler-rich collections confined to debug.
@@ -37,7 +39,7 @@ Build the entire game. Use a council of Opus High, Neon XHigh and Grok High when
 The table council considered two questions about shared information and control. The lead chose the following rules in light of face-up hands, the prohibition on looking through the Threat deck without an effect and the group's ability to discuss and take notes.
 
 - **Threat cards.** When a card allows a look, the seated team shares what was learned. The person playing Forecast chooses the order. Let others look without pulling them away from the map. A Tracking Device exposes up to two cards and Forecast up to six. A short deck exposes every remaining card, and an empty deck refuses both effects. The table must resolve the entire available look and the holder must return every card when reordering. This is our interpretation of the printed counts and “Using effects,” limited to these two looks. Preserve known positions through draws, removals and Intensify until the information actually becomes stale. Use the same knowledge for odds and inspection. The log can say who looked without recording names of undrawn cities. Keep the rest of the deck hidden. An unseated spectator gets neither private faces nor their order through the odds. The group's saved recording can show its legal peeks at the correct point in time.
-- **Seats.** Disconnecting never spends a vote, costs a turn or reveals a mark. Reconnect the same person automatically. A seated person may cover an away seat or agree to a new claimant. Require consent from the connected people at the table and protect connected seats. Show a pending claim, the proposed person, and who has agreed. Count each person once. Invalidate a pending commitment when control changes, and require a fresh confirmation. Transfer the pending choice with its seat. No timeout can act for a missing person. Give the original player a way back without stealing a connected person's choice.
+- **Seats.** Disconnecting never spends a vote, costs a turn or reveals a mark. If the decision and controller are unchanged, show an answer already given alongside the person’s absence. Anyone agreeing to it must be able to read the choice. Reconnect the same person automatically. A seated person may cover an away seat or agree to a new claimant. Require consent from the connected people at the table and protect connected seats. Show a pending claim, the proposed person, and who has agreed. Count each person once. Invalidate a pending commitment when control changes, and require a fresh confirmation. Transfer the pending choice with its seat. No timeout can act for a missing person. Give the original player a way back without stealing a connected person's choice.
 
 ## Decisions from the first shared game
 
@@ -54,3 +56,25 @@ The table council considered two questions about shared information and control.
 - Use the objective to answer where, how many teams and what it costs to identify a city. Let the players pin candidate cities, with the same marks used in the dossier. Keep hidden cards indistinguishable in the data as well as in the picture.
 - Keep routine action controls steady when the last action is spent. Let keyboard focus follow the next real choice and return to the control that opened it.
 - Preserve the physical identity of a document from a proposed choice through filing and destruction. Take time to read it. Keep one shared advance available to any seated person.
+
+## When a debrief scratches several passports
+
+- Follow the scope of the reading. Debrief 192 affects the passports held in that mission. Debrief 231 also reaches the reserve. Resolve one page at a time so everyone sees the scratch before its consequence and each player chooses from the stickers still available.
+- A holder answers for every page of their passport. Use their hand for discards and their pawn’s location for regional liabilities. Put the sticker on the scratched alias even if the player was using another identity. A flame retires only the marked identity. During a mission, finish that booklet with the same hand, protection and location before discarding the hand and returning the holder to Washington once. Before a deal there is no active identity to lose. Keep the booklet and choose among its surviving pages in step 10. If none survive, choose a temporary identity.
+- A reserve passport has no hand or pawn. For a liability on an unassigned booklet, the first seat handles the sticker for the table and uses Washington as the starting location. This convention covers a case the printed instructions leave open.
+
+## Leaving training and filing unknown targets
+
+Use the same minimum of two seated players to skip training as to play it. Changing the roster cancels an unsubmitted confirmation. Keep every Prologue report in the training history. Count games, turns, incidents, outbreaks and escalations toward the campaign from January onward. The Game End cards go to the Threat discard in step 4.
+
+Acquire reveals an unknown target even on a miss. Leave it under the objective until cleanup unless a debrief explicitly moves it. That distinction matters because some abilities can take a card from the Player discard. On a timeout, 166, 149, 134 and 117 leave an unidentified target hidden. The explicit directions in 161, 193 and 195 put it in the discard face up. Keep recorded moves intact when revisiting earlier games.
+
+In step 10 each person takes a different temporary card after seeing the deal. Put all four on the table and mark the holder directly below each card. A player can exchange or return their own card while someone else is choosing. The last choice starts play. Draw the first player then. Keep temporary occupations separate from the later passport, including for a player who kept the same pawn. Use the same choice when a passport has no surviving alias at setup.
+
+## Paying a restriction and revisiting known information
+
+The rules council compared the printed components and the effects on play, saves and recordings. These are table interpretations.
+
+- [Hesitant](../../game/records/operations/i34.md) asks for an extra card of any affiliation. Only City cards have an affiliation. As with the adjacent restrictions, allow a City of any affiliation, including Soviet. Keep Events available for play. No erratum specifically names 56.
+- [Tracking Device](../../game/records/tile/c28507.md) has no once-per-turn text. During actions allow a fresh look whenever a position among the top two available cards becomes unknown, for example when quarantine removes an Infection. The reveal clears Undo. Reading a known card again through inspection costs nothing, creates no entry and leaves Undo intact.
+- [Rule U](../../game/records/tile/564211.md) places a permanent Tunnel sticker. The council differed on when it becomes final. Allow action Undo to restore the exact payment, hatchway and stock until a reveal or another commitment ends that opportunity. Unlocking alone leaves the far side sealed. Opening a dossier door under [Rule R](../../game/records/pearl/piece-5f0011.md) reveals information and ends Undo. Once committed, the Tunnel persists across games.

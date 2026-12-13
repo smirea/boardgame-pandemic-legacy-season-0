@@ -19,6 +19,7 @@
 
   type Props = {
     pose: Channels;
+    traveling?: boolean;
     seat: PassportColor;
     affiliation: Affiliation;
     palette: Palette;
@@ -37,6 +38,7 @@
   };
   let {
     pose,
+    traveling = false,
     seat,
     affiliation,
     palette,
@@ -94,9 +96,6 @@
     const x = Math.min(width - 1, Math.floor(uv.x * width));
     const y = Math.min(height - 1, Math.floor((1 - uv.y) * height));
     return data[(y * width + x) * 4 + 3]! >= 0.12 * 255;
-  }
-  function coversMap(uv?: { x: number; y: number }) {
-    return hideBase && coversPortrait(uv);
   }
   const depthMat = new MeshDepthMaterial({
     depthPacking: RGBADepthPacking,
@@ -188,7 +187,7 @@
 
 <T.Group
   position={groupPos}
-  userData={tag3D(`Pawn · ${label}`, "src/lib/scene/parts/Pawn.svelte", () => ({
+  userData={{ traveling, ...tag3D(`Pawn · ${label}`, "src/lib/scene/parts/Pawn.svelte", () => ({
     seat,
     surname: label,
     affiliation,
@@ -197,7 +196,7 @@
     selected,
     hovered: isHovered,
     vehicle: activeVehicle?.key ?? null,
-  }))}
+  })) }}
   onclick={(event) => {
     event.stopPropagation();
     onpick();
@@ -258,7 +257,7 @@
       >
         {#if standeeTex}
           <T.Mesh
-            userData={{ standeeCity: city, coversMap, feedbackMask: coversPortrait }}
+            userData={{ standeeCity: city, sharedStand: hideBase, feedbackMask: coversPortrait }}
             position.y={hideBase ? STAND.cutoutH / 2 : STAND.cutoutH / 2 - 0.0012}
             renderOrder={5}
             castShadow

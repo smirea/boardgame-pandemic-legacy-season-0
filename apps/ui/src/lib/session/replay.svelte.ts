@@ -1,17 +1,15 @@
 import {
   type AnimationCue,
   type Command,
-  type OptionItem,
   type PlayerId,
   type PlayerView,
-  type SeatId,
 } from "@repo/game";
 import type { LoadedReplay } from "./replay.ts";
 import { SvelteSketch } from "@stefan.inc/boardgame-engine/svelte";
 import type { ConnectionStatus, PeerInfo } from "@stefan.inc/game-networking";
 import { syncRosterFromView } from "#lib/game/seatHelpers.ts";
 import type { ChatEntry, CursorTool } from "./protocol.ts";
-import { createReplayPlayerView, type SessionView } from "./session.svelte.ts";
+import { createReplayPlayerView, type SessionView, type TransitionListener } from "./session.svelte.ts";
 import type { Moment } from "./presentation.ts";
 
 export class ReplaySessionView implements SessionView {
@@ -35,7 +33,7 @@ export class ReplaySessionView implements SessionView {
   moment = $state.raw<Moment | null>(null);
   readonly readOnly = true;
   playbackRate = $state(1);
-  #listeners = new Set<(cues: readonly AnimationCue[], view: PlayerView) => void>();
+  #listeners = new Set<TransitionListener>();
   readonly notice = null;
   readonly lastCues: readonly AnimationCue[] = [];
   readonly cueEpoch = 0;
@@ -44,22 +42,20 @@ export class ReplaySessionView implements SessionView {
 
   setFrame(frame: LoadedReplay["frames"][number], index: number, animate: boolean): void {
     const nextView = createReplayPlayerView(frame.world);
+    const previousRevision = this.revision;
     this.revision = `replay-${index}`;
     this.view = nextView;
     this.moment = frame.moment;
     syncRosterFromView(nextView);
-    if (animate) for (const notify of this.#listeners) notify(frame.cues, nextView);
+    if (animate) for (const notify of this.#listeners) notify(frame.cues, nextView, previousRevision);
   }
 
-  onTransition(listener: (cues: readonly AnimationCue[], view: PlayerView) => void): () => void {
+  onTransition(listener: TransitionListener): () => void {
     this.#listeners.add(listener);
     return () => { this.#listeners.delete(listener); };
   }
 
   selectLocalPlayer(): void {}
-  optionsForSeat(_seat: SeatId): readonly OptionItem[] {
-    return [];
-  }
   advance(): void {}
   withdraw(): void {}
   send(_command: Command): string | null {

@@ -1,16 +1,20 @@
 <script lang="ts">
   import { tick } from "svelte";
-  import { assetForAction, pack, withPassengers, type Command, type OptionItem, type PlayerView, type RoomId, type TeamId } from "@repo/game";
+  import { actionArrival, ASSET_SLOTS, assetForAction, pack, withPassengers, type Command, type OptionItem, type PlayerView, type RoomId, type TeamId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { agentLabel, atAgentLimit, atCubeLimit, cubeLabel, incidentWarning, outbreakWarning, surveillanceLabel } from "#lib/board/cityInfo.ts";
+  import { CITY_POS, SHEET_W } from "#lib/board/mapData.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import { SITE_LAYOUTS } from "#lib/packages/blueprints.ts";
+  import CastPortrait from "#lib/characters/CastPortrait.svelte";
+  import { storyLine } from "#lib/story/reading.ts";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import CitySpread from "./CitySpread.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
-  import { changingIdentity, decisionTitles, nameOf, orderLabel, orders, teamLabel, verb } from "./orders.ts";
-  import { matchingPayments, pickCard, type Order } from "./orderPlan.ts";
+  import { changingIdentity, decisionTitles, destination, gogglesCandidate, liabilityTarget, nameOf, orderLabel, orders, teamLabel, verb } from "./orders.ts";
+  import { pickCard, type Order } from "./orderPlan.ts";
 
   let { view, palette, order, room, onchange, onchoose, oncommit, oncancel }: {
     view: PlayerView;
@@ -38,86 +42,173 @@
   const plan = $derived(order.plan);
   const picked = $derived(order.picked);
   const first = $derived(order.choices[0]!.command);
+  // The engine supplies an arrival preview, including zero symptoms, for every pawn move.
+  const destinations = $derived(order.choices.every(item => item.symptomsOnArrival !== undefined) ? view.game!.cities : undefined);
+  const teamDestinations = $derived(plan.kind === "cities" && plan.map && order.choices.every(item => item.removesPursuit !== undefined) ? view.game!.cities : undefined);
   const action = $derived.by(() => {
     if (first.type !== "ACTION") return;
     const kind = first.action.a;
     return order.choices.every(o => o.command.type === "ACTION" && o.command.action.a === kind) ? kind : undefined;
   });
+  const offer = $derived(first.type === "DECIDE" && first.answer.t === "sabik-offer" ? storyLine("operations/76", 0) : null);
+  const roomChoice = $derived(first.type === "DECIDE" && first.answer.t === "room-choice" ? first.answer.choice.room : undefined);
+  const goggles = $derived(first.type === "DECIDE" && first.answer.t === "free-infrared-goggles");
+  const discarding = $derived(first.type === "DECIDE" && (first.answer.t === "hand-limit" || first.answer.t === "discard-card"));
   const issued = $derived(action && assetForAction(action));
+  const discard = $derived.by(() => {
+    if (plan.kind !== "cities" || (action !== "unrecorded-flight" && action !== "clinic-planner-flight")) return;
+    const cards = new Set<string>();
+    for (const { command, payment } of order.choices) {
+      if (payment) {
+        if (payment.reveal || payment.count !== 1) return;
+        for (const id of payment.pool) cards.add(id);
+      } else if (command.type === "ACTION" && command.action.a === "unrecorded-flight") {
+        cards.add(command.action.card);
+      } else return;
+    }
+    if (cards.size > 1) return "1 City card";
+    const game = view.game!;
+    const card = game.players[game.active].hand.find(item => cards.has(item.id))?.card;
+    if (card?.kind === "city") return pack.cityById[card.city].name;
+  });
   const heading = $derived.by(() => {
     if (first.type === "DECIDE" && first.answer.t === "place-free-checkpoint") return decisionTitles[first.answer.t];
     return action ? orders[action][0] : order.label;
   });
   let list = $state(false);
+  const aiming = $derived(plan.kind === "cities" && plan.map && !list && plan.cities.size > 8);
+  const flight = $derived(aiming && !!destinations);
+  const spread = $derived(
+    (plan.kind === "groups" && plan.groups.length > 8)
+    || (plan.kind === "cards" && plan.cards.size > 8)
+    || (plan.kind === "cities" && plan.cities.size > 8 && (!plan.map || list))
+  );
+  const travelPayment = $derived(!!destinations && plan.kind === "cards" && !spread);
+  const placement = $derived.by(() => {
+    if (room || spread || aiming) return;
+    const xs: number[] = [];
+    if (plan.kind === "cities") {
+      if (!plan.map) return;
+      for (const id of plan.cities.keys()) xs.push(CITY_POS[id].x);
+    } else {
+      // A chosen city stays in view through alternative costs and passenger selection.
+      const id = destination(view, first);
+      if (!id || !order.choices.every(item => destination(view, item.command) === id)) return;
+      if (travelPayment) return CITY_POS[id].x > SHEET_W / 2 ? "left" : undefined;
+      xs.push(CITY_POS[id].x);
+    }
+    if (Math.max(...xs) < SHEET_W * 0.75) return;
+    // Pacific crossings can put destinations on both edges of the map.
+    return Math.min(...xs) < SHEET_W * 0.25 ? "center" : "left";
+  });
+  const promptId = $props.id();
   let sheet: HTMLElement;
+
+  export function focusChoice() {
+    if (offer) {
+      sheet.querySelector<HTMLElement>("[data-reply], .choices .choice")?.focus({ preventScroll: true });
+      return;
+    }
+    sheet.querySelector<HTMLButtonElement>(".slip button:enabled:not(header button, footer button, .cancel)")?.focus({ preventScroll: true });
+  }
+
   $effect.pre(() => {
     void list;
     void picked;
+    void order.sabikReply;
     const before = document.activeElement;
     const first = !sheet;
     void tick().then(() => {
       if (!sheet?.isConnected) return;
       if (document.activeElement !== document.body && (!first || document.activeElement !== before)) return;
-      sheet.querySelector<HTMLButtonElement>(".slip button:enabled:not(header button, footer button, .cancel)")?.focus({ preventScroll: true });
+      focusChoice();
     });
   });
   function carry(id: TeamId) {
     const selected = order.carry;
     onchange({ ...order, carry: selected.includes(id) ? selected.filter(team => team !== id) : [...selected, id] });
   }
-
-  const spread = $derived(
-    (plan.kind === "groups" && plan.groups.length > 8)
-    || (plan.kind === "cards" && plan.cards.size > 8)
-    || (plan.kind === "cities" && plan.cities.size > 8 && (!plan.map || list))
-  );
 </script>
 
-<section bind:this={sheet} class:spread class:left={left && !spread} aria-label="Choose an order" {@attach feedback("OrderSheet", () => ({ title: order.label, count: order.choices.length }))}>
+<section bind:this={sheet} data-order-sheet class:offer={!!offer} class:spread class:goggles class:flight class:travelPayment class:routes={destinations && plan.kind === "cities" && !aiming}
+  class:temporary={first.type === "DECIDE" && first.answer.t === "pick-temp-alias"}
+  class:left={(left && !spread) || placement === "left"} class:center={placement === "center"}
+  aria-label={offer ? heading : "Choose an order"} {@attach feedback("OrderSheet", () => ({ title: order.label, count: order.choices.length }))}>
   <PaperSheet {palette} seed={9} stock="security" tilt={-0.6} elevated>
-    <div class="slip">
+    <div class="slip" class:recovery={roomChoice === "pearl-archives" || roomChoice === "pearl-directors-office"}>
       <header>
         <h2>{heading}</h2>
-        <button type="button" onclick={oncancel} aria-label="Cancel order">×</button>
+        {#if !flight}<button type="button" onclick={oncancel} aria-label="Cancel order">×</button>{/if}
       </header>
+      {#if offer}
+        <div class="terms">
+          <div class="portrait"><CastPortrait pose={offer.pose!} name={offer.actor.name} /></div>
+          <blockquote>“{offer.line.text}”</blockquote>
+        </div>
+        <p id={promptId} class="agreement">
+          <strong>The decision is permanent.</strong>
+          Everyone must agree. In a room, each player votes once and can withdraw until all votes match. On One screen, confirm once for the table.
+        </p>
+      {/if}
+      {#if goggles || discarding}
+        <p class="rule">{view.decisionOwner ? nameOf(view, view.decisionOwner) + " chooses" : "Shared decision"}</p>
+      {/if}
+      {#if first.type === "DECIDE" && first.answer.t === "choose-liability"}
+        <p class="rule">{liabilityTarget(view)}</p>
+      {/if}
       {#if issued && plan.kind !== "single"}
         <p class="rule"><RulesCopy help text={issued.text} /></p>
       {/if}
-      {#if plan.kind === "single"}
+      {#if order.sabikReply}
+        {@render confirm(order.sabikReply)}
+      {:else if plan.kind === "single"}
         {@render confirm(plan.item)}
       {:else if plan.kind === "cards"}
-        {@const { item, available } = matchingPayments(plan, picked)}
+        {@const { item, available, keypad } = plan.match(picked)}
         {@const cards = plan.cards}
         {@const cities = [...cards.keys()]}
-        {#if !item && order.choices.length === 1}
+        {#if !item && order.choices.length === 1 && !order.choices[0]!.payment?.site}
           <p>{orderLabel(view, order.choices[0]!)}</p>
         {/if}
         {#if item?.passengers?.length}
           <button class="cancel" type="button" onclick={() => onchange({ ...order, picked: [] })}>Change payment</button>
         {:else}
-          <p>{plan.prompt} · {picked.length} selected</p>
+          <p>{plan.prompt}{keypad ? ` · Keypad ${keypad.minimum}+` : ""} · {#key picked.length}<span data-response>{picked.length} selected</span>{/key}</p>
           <CitySpread {cities}
             selected={cities.filter(city => picked.includes(cards.get(city)!))}
             unavailable={new Set(cities.filter(city => !available.has(cards.get(city)!)))}
             onpick={city => onchange(pickCard(order, cards.get(city)!)!)}
-          />
+          >
+            {#snippet marker(id)}
+              {#if action === "infiltrate" || action === "unlock-hatchway" || roomChoice === "pearl-directors-office"}<span class="marker">Keypad {pack.cityById[id].keypad}</span>{/if}
+            {/snippet}
+          </CitySpread>
         {/if}
-        {#if item}{@render confirm(item)}{/if}
+        {#if item}
+          {@render confirm(item)}
+        {:else if keypad}
+          <p aria-live="polite">{keypad.target} · Keypad {keypad.total}</p>
+        {/if}
       {:else if plan.kind === "cities"}
         {@const cities = plan.cities}
-        {#if plan.map && !list && cities.size > 8}
-          <p>{plan.prompt ?? `Choose one of the ${cities.size} marked cities.`}</p>
-          <button class="choice" type="button" onclick={() => list = true}>List destinations</button>
+        {#if aiming}
+          <p id={promptId}>
+            {#if discard}<strong>Discard {discard}</strong>
+            {:else}{plan.prompt ?? `Choose one of the ${cities.size} marked cities.`}{/if}
+          </p>
+          <button class="choice" type="button" aria-describedby={promptId} onclick={() => list = true}>List destinations</button>
         {:else}
+          {#if discard}<strong>Discard {discard}</strong>{/if}
           {#if plan.prompt}<p>{plan.prompt}</p>{/if}
-          <CitySpread cities={[...cities.keys()]} onpick={(id) => onchoose(pack.cityById[id].name, cities.get(id)!)}>
+          <CitySpread cities={[...cities.keys()]} {destinations} {teamDestinations} blockedOnArrival={id => !!cities.get(id)![0]!.blockedOnArrival}
+            onpick={(id) => onchoose(pack.cityById[id].name, cities.get(id)!)}>
             {#snippet marker(id)}
               {@const item = cities.get(id)![0]!}
               {@const command = item.command}
-              {#if command.type === "DECIDE" && command.answer.t === "remove-safehouse" && view.game?.cities[id].permanentSafehouse}
+              {#if roomChoice === "pearl-archives"}
+                <span class="marker">Keypad {pack.cityById[id].keypad}</span>
+              {:else if command.type === "DECIDE" && command.answer.t === "remove-safehouse" && view.game?.cities[id].permanentSafehouse}
                 <span class="marker">Returns next setup</span>
-              {:else if item.blockedOnArrival}
-                <span class="marker">No Neutralize</span>
               {/if}
             {/snippet}
           </CitySpread>
@@ -130,7 +221,9 @@
           {#each plan.groups as group (group.choices[0]!.key)}
             {@const gear = asset(group.choices[0]!)}
             {#snippet pick()}
-              <button class="choice" type="button" onclick={() => onchoose(group.choices.length === 1 ? order.label : group.label, group.choices)}>
+              <button class="choice" type="button" aria-describedby={offer ? promptId : undefined} onclick={() => offer
+                ? onchange({ ...order, previous: order, sabikReply: group.choices[0]! })
+                : onchoose(group.choices.length === 1 && !group.choices[0]!.payment?.site ? order.label : group.label, group.choices)}>
                 {@render description(group.choices[0]!, group.label)}
               </button>
             {/snippet}
@@ -155,7 +248,21 @@
 
 {#snippet description(item: OptionItem, label: string)}
   {@const identity = changingIdentity(view, item.command)}
-  {#if identity}
+  {@const answer = item.command.type === "DECIDE" && item.command.answer}
+  {@const candidate = answer && gogglesCandidate(view, answer)}
+  {#if candidate}
+    {@const { holder, alias, cover } = candidate}
+    <strong><InlineSymbol id={alias.affiliation} labeled /> {alias.name}</strong>
+    <span class="identity">{holder} · Cover {cover}</span>
+    <span class="identity">Asset slots · {alias.assets.length} used · {ASSET_SLOTS - alias.assets.length} free</span>
+  {:else if answer && (answer.t === "hand-limit" || answer.t === "discard-card")}
+    {@const card = view.game!.players[view.decisionOwner!].hand.find(entry => entry.id === answer.card)!.card}
+    {#if card.kind === "city"}<InlineSymbol id={pack.cityById[card.city].affiliation} labeled /> {/if}{label}
+  {:else if item.command.type === "DECIDE" && item.command.answer.t === "pick-temp-alias"}
+    {@const role = pack.occupationById[item.command.answer.occupation]}
+    <strong>{role.name}</strong>
+    <span class="identity"><RulesCopy text={role.text} /></span>
+  {:else if identity}
     <strong><InlineSymbol id={identity.alias.affiliation} /> {[label, identity.occupationStatus].filter(Boolean).join(" · ")}</strong>
     <span class="identity">{identity.specialty ? identity.specialty.name + " · " : ""}Cover {identity.cover}</span>
     {#if identity.handChange}<strong class="identity">{identity.handChange}</strong>{/if}
@@ -169,18 +276,39 @@
 {#snippet confirm(item: OptionItem)}
   {@const gear = asset(item)}
   {@const selected = withPassengers(item, order.carry)}
-  <p>{@render description(item, orderLabel(view, item))}</p>
-  {#if item.blockedOnArrival}
-    <p role="status"><strong>{nameOf(view, item.blockedOnArrival.seat)}</strong> · {item.blockedOnArrival.reason}</p>
+  {#if offer}
+    <p tabindex="-1" data-reply data-response aria-describedby={promptId}>Your choice · <strong>{orderLabel(view, item)}</strong></p>
+  {:else}
+    <p>{@render description(item, orderLabel(view, item))}</p>
   {/if}
-  {#if item.symptomsOnArrival}
-    <p>Gain {item.symptomsOnArrival} {item.symptomsOnArrival === 1 ? "symptom" : "symptoms"} on arrival.</p>
+  {#if destinations}
+    {@const to = destination(view, item.command)!}
+    {@const state = destinations[to]}
+    {@const arrival = actionArrival(view, item, to)!}
+    <p class="counts">
+      <span><InlineSymbol id="agent" /> {agentLabel(state)}</span>
+      <span><InlineSymbol id="surveillance" /> {surveillanceLabel(state)}</span>
+      {#if state.diseaseCubes}<span><InlineSymbol id="medusa" /> {cubeLabel(state)}</span>{/if}
+      {#if state.contaminated}<span><InlineSymbol id="contaminated" /> Contaminated</span>{/if}
+      {#if atAgentLimit(state)}<strong>{incidentWarning}</strong>{/if}
+      {#if atCubeLimit(state)}<strong>{outbreakWarning}</strong>{/if}
+    </p>
+    {#if arrival.symptomsReturned}
+      <p>Return {arrival.symptomsReturned} {arrival.symptomsReturned === 1 ? "Symptom" : "Symptoms"} on arrival.</p>
+    {:else if arrival.requested}
+      <p>Gain {arrival.symptomsGained} {arrival.symptomsGained === 1 ? "Symptom" : "Symptoms"} on arrival.
+        {#if arrival.symptomsGained < arrival.requested}Symptom supply exhausted · short {arrival.requested - arrival.symptomsGained}.{/if}
+      </p>
+    {/if}
+  {/if}
+  {#if item.blockedOnArrival}
+    <p data-response role="status"><strong>{nameOf(view, item.blockedOnArrival.seat)}</strong> · {item.blockedOnArrival.reason}</p>
   {/if}
   {#if gear}<RulesCopy help text={gear.text} />{/if}
   {#if item.passengers?.length}
     <fieldset>
       <legend>Carry teams · {order.carry.length} of {item.passengers.length}</legend>
-      <div class="passengers">
+      <div class="passengers" data-preview>
         {#each item.passengers as id (id)}
           {@const team = view.game!.teams.find(t => t.id === id)!}
           <button class="choice" type="button" aria-pressed={order.carry.includes(id)} onclick={() => carry(id)}>
@@ -191,29 +319,60 @@
       </div>
     </fieldset>
     {#if selected.removesPursuit && item.passengerPursuit}
-      <p role="status">{item.passengerPursuit.text}</p>
+      <p data-response role="status">{item.passengerPursuit.text}</p>
     {/if}
   {/if}
-  <button type="button" class="commit" onclick={() => oncommit(selected.command)}>{verb(item.command)} →</button>
+  <button type="button" data-response class="commit" aria-describedby={offer ? promptId : undefined} onclick={() => oncommit(selected.command)}>{offer ? `Confirm · ${orderLabel(view, item)}` : verb(item.command)} →</button>
 {/snippet}
 
 <style>
   section { position: absolute; right: 17rem; top: 6rem; width: 15.75rem; z-index: var(--z-pick); }
+  section.offer { width: 36rem; }
+  .offer :focus-visible { outline-color: var(--ink-paper); }
+  .terms { display: grid; grid-template-columns: 10rem 1fr; gap: var(--space-3); align-items: center; }
+  .portrait { height: 12rem; align-self: end; }
+  blockquote { font-size: var(--font-size-body); line-height: 1.4; }
+  .agreement { border-top: 1px solid var(--border-paper); padding-top: var(--space-2); line-height: 1.35; }
+  .agreement strong { display: block; }
+  .offer .choices { grid-template-columns: repeat(2, 1fr); gap: var(--space-3); }
+  .offer .choice { text-align: center; }
   section.left { right: auto; left: 1.25rem; top: 11rem; }
+  section.travelPayment, section.temporary { width: 26rem; }
+  .travelPayment .slip { gap: var(--space-1); }
+  section.center, section.flight { right: auto; left: calc(50% - 8rem); translate: -50%; }
+  section.flight { top: 5.65rem; width: max-content; z-index: var(--z-dock); }
+  .flight .slip { display: flex; align-items: center; padding: var(--space-1) var(--space-3); }
+  .flight header { border: 0; padding: 0; }
+  .flight h2 { font-size: var(--font-size-sheet-title); }
+  .flight .choice { width: auto; }
+  .flight footer { gap: var(--space-3); }
   section.spread { right: 17rem; top: 9rem; width: calc(100% - 19rem); }
-  section { animation: open-order var(--duration-standard) var(--ease-mechanical); }
+  section { animation: open-order var(--duration-fast) var(--ease-mechanical); }
   @keyframes open-order { from { opacity: 0; transform: translate(0.75rem,-1rem) rotate(2deg); } }
   @media (prefers-reduced-motion: reduce) { section { animation: none; } }
   .slip { display: grid; gap: var(--space-3); padding: var(--space-3); }
+  .slip.recovery { --city-width: 13rem; }
+  .routes .slip { gap: var(--space-1); }
+  .spread.routes .slip { --city-width: 11.25rem; grid-template-columns: auto auto 1fr auto; align-items: center; column-gap: var(--space-4); }
+  .spread.routes header { display: contents; }
+  .spread.routes header button { grid-row: 1; grid-column: -2; }
+  .spread.routes footer { grid-column: 1 / -1; }
   header { display: flex; justify-content: space-between; gap: var(--space-2); border-bottom: 1px solid var(--border-paper); align-items: center; }
   h2 { font-family: var(--font-display); font-size: var(--font-size-overlay-title); text-transform: uppercase; font-weight: 700; line-height: 1.1; }
   button { cursor: pointer; }
   header button { font-size: var(--font-size-overlay-title); }
   .rule { font-size: var(--font-size-label); line-height: 1.3; }
-  .marker { margin-left: auto; text-align: right; font-size: var(--font-size-label); font-weight: 600; }
+  .counts { display: flex; flex-wrap: wrap; column-gap: var(--space-2); font-size: var(--font-size-label); font-variant-numeric: tabular-nums; }
+  .counts span { white-space: nowrap; }
+  .counts strong { display: block; color: var(--signal-espionage-deep); }
+  .marker { font-variant-numeric: tabular-nums; margin-left: auto; text-align: right; font-size: var(--font-size-label); font-weight: 600; }
   .identity { display: block; font-size: var(--font-size-label); font-variant-numeric: tabular-nums; margin-top: var(--space-1); }
   .choices { display: grid; gap: var(--space-1); }
   .spread .choices { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  section.goggles:not(.spread) { width: 30rem; }
+  .goggles .choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .goggles.spread .choices { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .goggles .slip { overflow-wrap: anywhere; }
   .choices :global(.inspect-anchor), .choice { width: 100%; }
   .choice, .commit { padding: var(--space-2); background: var(--surface-manila); font-weight: 500; text-align: left; line-height: 1.25; }
   .commit { background: var(--ink-stamp-allied); color: var(--ink-primary); text-align: center; }

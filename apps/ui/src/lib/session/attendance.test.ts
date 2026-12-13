@@ -1,7 +1,9 @@
 import { expect, test } from "bun:test";
-import { createGameSession, createMilestoneScenario, viewFor, type Command, type TableSeat } from "@repo/game";
+import { createGameSession, createInitialWorld, createMilestoneScenario, markSeen, viewFor, type Command, type TableSeat } from "@repo/game";
+import { peerId } from "@stefan.inc/game-networking";
 import { continuingSwap, signingOrder, vote } from "./agreement";
 import { heldSeats, permission, requestSeatChange, voterSeats, type Attendance } from "./attendance";
+import { preserveSoloReceipts, wardrobeViewer } from "./wardrobeViewer";
 
 const seats: TableSeat[] = [
   { player: "a", seat: "seat-1", name: "Anna" },
@@ -28,6 +30,32 @@ test("After a lobby seat change the host and guest use the occupied seats in ord
   const { world } = session.state;
   expect(signingOrder(world)).toEqual(["white", "green"]);
   expect(signingOrder(viewFor(world, "b"))).toEqual(["white", "green"]);
+});
+
+test("One screen keeps the same wardrobe viewer after the first seat leaves and a different browser resumes", () => {
+  const world = createInitialWorld();
+  world.table.seats = seats;
+  const viewer = wardrobeViewer(world, "a", null);
+  markSeen(world.campaign.wardrobe, viewer, ["wardrobe-parka-0"]);
+  world.table.seats = seats.slice(1);
+  expect(wardrobeViewer(world, "d", null)).toBe(viewer);
+  expect(() => peerId(viewer)).toThrow();
+});
+
+test("Removing the first seat from an older backup keeps only that viewer’s reads, even if they saw nothing", () => {
+  for (const items of [[], ["wardrobe-parka-0"]]) {
+    const world = createInitialWorld();
+    world.table.seats = seats;
+    const wardrobe = world.campaign.wardrobe;
+    markSeen(wardrobe, "b", ["wardrobe-captain-0"]);
+    if (items.length) markSeen(wardrobe, "a", items);
+    const after = preserveSoloReceipts(world, "a") ?? world;
+    after.table.seats = seats.slice(1);
+    const reads = (viewer: string) => after.campaign.wardrobe.seen.find(s => s.viewer === viewer)?.items ?? [];
+    expect(reads(wardrobeViewer(after, "b", null))).toEqual(items);
+    expect(reads(wardrobeViewer(after, "b", room))).toEqual(["wardrobe-captain-0"]);
+    expect(reads(wardrobeViewer(after, "a", room))).toEqual(items);
+  }
 });
 
 test("A spectator cannot take an absent player's turn until every connected player agrees", () => {

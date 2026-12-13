@@ -1,4 +1,4 @@
-import { needsRecordedDiscard, parseGameRecording, parseSave, recordingFrames, recoverRecordedDiscard, type World } from "@repo/game";
+import { needsRecordedDiscard, parseGameRecording, parseSave, prepareTrialCities, recordingFrames, recoverRecordedDiscard, type World } from "@repo/game";
 import { parseAssignments } from "./attendance.ts";
 import { readingPosition, resumePresentation, type CampaignSave } from "./presentation.ts";
 import { loadReplay } from "./replay.ts";
@@ -16,6 +16,7 @@ function recording(raw: unknown, source: string) {
 
 export function parseCampaignSave(raw: unknown): CampaignSave {
   const save: CampaignSave = parseSave(raw);
+  prepareTrialCities(save.world);
   const assignments = parseAssignments((raw as CampaignSave).assignments, save.world.table.seats);
   if (assignments.length) save.assignments = assignments;
   const record = (raw as CampaignSave).record;

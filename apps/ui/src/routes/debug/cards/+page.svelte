@@ -32,7 +32,7 @@
   const matches = $derived(groups.map((group) => ({
     ...group,
     cards: group.cards.filter((card) =>
-      !needle || [card.id, card.source, card.title, card.text,
+      !needle || [card.id, card.source, card.title, inspectionCopy(card, false),
         card.face.kind === "reference" && referenceStickers.map(s => s.title).join(" "),
         typeof card.back === "object" && card.back?.text, group.name,
         "city" in card.face && pack.regionNames[pack.cityById[card.face.city].region],

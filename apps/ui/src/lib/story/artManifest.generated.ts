@@ -140,11 +140,10 @@ const SYMPTOM_ALIASES: Record<string, string> = {
 
 export function getCardArtUrl(category: ArtAssetCategory, id: string): string {
   const bucket = CARD_ART_MANIFEST[category];
-  if (bucket[id]) return bucket[id];
+  if (typeof bucket?.[id] === "string" && bucket[id]) return bucket[id];
   const normalized = normalizeArtKey(id);
-  if (bucket[normalized]) return bucket[normalized];
-  if (category === "symptom" && SYMPTOM_ALIASES[normalized] && bucket[SYMPTOM_ALIASES[normalized]]) {
-    return bucket[SYMPTOM_ALIASES[normalized]];
-  }
+  if (typeof bucket?.[normalized] === "string" && bucket[normalized]) return bucket[normalized];
+  const alias = category === "symptom" && SYMPTOM_ALIASES[normalized];
+  if (typeof alias === "string" && bucket?.[alias]) return bucket[alias];
   throw new Error(`Missing card art for ${category}/${id} (normalized: ${normalized})`);
 }

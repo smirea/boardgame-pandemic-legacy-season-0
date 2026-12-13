@@ -1,9 +1,13 @@
 import { checkEvent, findEventCardInHand } from "./eventRules";
 import { pack } from "./content/pack";
+import { signingStage } from "./wardrobe";
 import {
   activeEventsInReserve,
   advanceEscalationStep,
+  type IncidentOrder,
   checkAndCompletePursuitObjective,
+  roomCoverRisks,
+  surveillanceRisk,
 } from "./flow";
 import {
   activeAliasOf,
@@ -18,12 +22,12 @@ import {
   counterIntelligenceMove,
   discardFromHand,
   discardableHandCards,
-  effectiveSurveillance,
   ensureHandLimitDecisions,
   enterCity,
   findAsset,
   formatSecuritySymbol,
   giveActionTokens,
+  pearlRewardDetail,
   handLimit,
   hasCheckpoint,
   isSymptomCard,
@@ -36,6 +40,7 @@ import {
   surveillanceMarks,
   scratchOneCoverNow,
   topDecision,
+  ASSET_SLOTS,
 } from "./helpers";
 import type {
   Affiliation,
@@ -60,6 +65,7 @@ import {
   optionalRemoval,
   openDoor,
   readDebrief,
+  takeTrialCity,
 } from "./legacy";
 import { peekThreatTop, removePlayerDeckCard, reorderThreatTop } from "./odds";
 import { popFrame } from "./stack";
@@ -462,6 +468,7 @@ export function checkDecide(world: World, seat: SeatId | null, answer: Answer): 
   if (!game) return "No game in progress";
   const top = topDecision(world);
   if (!top) return "No pending decision";
+  if (!answer || typeof answer.t !== "string") return "Missing decision answer";
   if (answer.t !== top.t) return `Expected decision '${top.t}', got '${answer.t}'`;
 
   const owner = decisionOwner(world);
@@ -476,6 +483,9 @@ export function checkDecide(world: World, seat: SeatId | null, answer: Answer): 
   switch (top.t) {
     case "create-aliases": {
       if (!seat) return "Only seated operatives can sign passports";
+      if (top.signed && Object.keys(top.signed).length && signingStage(c.seating, top.signed) !== "ready") {
+        return "Finish signing all four passports first";
+      }
       const ans = answer as Extract<Answer, { t: "create-aliases" }>;
       const validOccs = new Set(
         pack.occupations.filter((o) => o.affiliation === top.affiliation).map((o) => o.id),
@@ -499,9 +509,13 @@ export function checkDecide(world: World, seat: SeatId | null, answer: Answer): 
     }
 
     case "psych-questions": {
-      const ans = answer as Extract<Answer, { t: "psych-questions" }>;
+      if (answer.t !== "psych-questions" || Object.keys(answer).length !== 2) return "Invalid assessment";
+      const { answers } = answer;
+      if (!answers || typeof answers !== "object" || Array.isArray(answers) ||
+        Object.keys(answers).length !== top.questions.length) return "Answer exactly the questions on this form";
       for (const q of top.questions) {
-        const val = ans.answers[q.number];
+        if (!Object.hasOwn(answers, q.number)) return `Missing answer to question ${q.number}`;
+        const val = answers[q.number];
         if (q.kind === "agree-disagree") {
           if (val !== "AGREE" && val !== "DISAGREE") {
             return `Question ${q.number} requires AGREE or DISAGREE`;
@@ -582,7 +596,7 @@ export function checkDecide(world: World, seat: SeatId | null, answer: Answer): 
       if (!ans.passport || !ans.affiliation) return "Specify passport and affiliation";
       const al = c.passports[ans.passport].aliases[ans.affiliation];
       if (!al.created || al.burned) return "Alias is not active";
-      if (al.assets.length >= 3) return "Alias has no empty Asset slots";
+      if (al.assets.length >= ASSET_SLOTS) return "Alias has no empty Asset slots";
       return null;
     }
 
@@ -812,7 +826,7 @@ export function checkDecide(world: World, seat: SeatId | null, answer: Answer): 
   }
 }
 
-export function applyDecide(world: World, answer: Answer): void {
+export function applyDecide(world: World, answer: Answer, immediatePassportReturn = false, order: IncidentOrder = {}): void {
   const game = world.game!;
   const c = world.campaign;
   const top = topDecision(world)!;
@@ -1047,12 +1061,7 @@ export function applyDecide(world: World, answer: Answer): void {
         text: `${top.seat} took Temporary Alias: ${pack.occupationById[ans.occupation].name}`,
       });
       log(game, { t: "turn", turn: game.turn, seat: top.seat });
-      if (!player.infiltration && !game.locations[player.location].safehouse) {
-        const surv = effectiveSurveillance(world, player.location);
-        if (surv > 0) {
-          queueCoverLoss(world, top.seat, surv, `Surveillance in ${cityDef(player.location).name}`);
-        }
-      }
+      queueCoverLoss(world, top.seat, ...surveillanceRisk(world));
       break;
     }
 
@@ -1101,7 +1110,7 @@ export function applyDecide(world: World, answer: Answer): void {
           source: top.source,
         });
       } else {
-        scratchOneCoverNow(world, top.seat, top.source);
+        scratchOneCoverNow(world, top.seat, top.source, immediatePassportReturn);
       }
       break;
     }
@@ -1133,7 +1142,7 @@ export function applyDecide(world: World, answer: Answer): void {
 
     case "escalation":
       popFrame(world.stack);
-      advanceEscalationStep(world, top);
+      advanceEscalationStep(world, top, order);
       break;
 
     case "remove-safehouse": {
@@ -1201,24 +1210,9 @@ export function applyDecide(world: World, answer: Answer): void {
       switch (ans.choice.room) {
         case "pearl-loading-dock": {
           if (ans.choice.skip) break;
-          const trialObj = game.objectives.find(
-            (o) => o.kind === "disrupt-trial" && o.status === "active",
-          )!;
-          const targetCity = ans.choice.trialCity;
-          const idx = trialObj.trialCardIds.findIndex((id) => cityOfCard(game, id) === targetCity);
-          if (idx !== -1) {
-            const [cardId] = trialObj.trialCardIds.splice(idx, 1) as [CardId];
-            p.hand.push(cardId);
-            log(game, {
-              t: "infiltration",
-              seat,
-              site: "pearl",
-              room: "pearl-loading-dock",
-              detail: `Took ${cityDef(targetCity).name} from Disrupt Trial into hand -> Debrief 105`,
-            });
-            readDebrief(world, 105, { seat, objective: trialObj });
-            ensureHandLimitDecisions(world);
-          }
+          const objective = takeTrialCity(game, seat, ans.choice.trialCity);
+          readDebrief(world, 105, { seat, objective });
+          ensureHandLimitDecisions(world);
           break;
         }
         case "pearl-control-room": {
@@ -1292,7 +1286,7 @@ export function applyDecide(world: World, answer: Answer): void {
         }
         case "lg-briefing-room": {
           if (ans.choice.skip) break;
-          queueCoverLoss(world, seat, 2, "Langley Briefing Room");
+          queueCoverLoss(world, seat, ...roomCoverRisks.briefingRoom);
           pushEffect(world, {
             t: "grant-room-reward",
             seat,
@@ -1345,7 +1339,7 @@ export function resolveRoomReward(
         seat,
         site: "pearl",
         room: "pearl-courtyard",
-        detail: `Scratched 1 cover to take ${got} Action token(s)`,
+        detail: pearlRewardDetail("pearl-courtyard", got),
       });
       break;
     }
@@ -1364,7 +1358,7 @@ export function resolveRoomReward(
         seat,
         site: "pearl",
         room: "pearl-directors-office",
-        detail: `Scratched 1 cover to take ${drawn} City card(s) from discard`,
+        detail: pearlRewardDetail("pearl-directors-office", drawn),
       });
       ensureHandLimitDecisions(world);
       break;
@@ -1379,7 +1373,7 @@ export function resolveRoomReward(
         seat,
         site: "langley",
         room: "lg-briefing-room",
-        detail: `Scratched 2 cover to take ${pack.eventById[reward.event].name} from reserve`,
+        detail: `Took ${pack.eventById[reward.event].name} from reserve`,
       });
       ensureHandLimitDecisions(world);
       break;

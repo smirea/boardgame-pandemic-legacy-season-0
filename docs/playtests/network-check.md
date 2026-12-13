@@ -63,3 +63,48 @@ Copied the June table before turn 14 into an isolated three-browser room. Propos
 - Host at 1440×932, guests at 1728×1117. Clare declined after starting. All hands stayed as dealt, Martin kept the Event and saw who declined. No document overflow.
 
 The host rechecks the swap against the current holder and rules after Begin turn or an ordinary action without a presentation. It still issues a new revision. A different holder, missing card, seat handover, turn boundary or shared reveal needs fresh consent. The agreement test covers a counterproposal, a missing card and a transferred Event.
+
+## Production room recheck
+
+After `7d805e2`, the Bun server in production mode returned the poster HTML with status 200 for WebSocket upgrades to both `/signal` and `/signal/`. The client requests that route in every build. Enabled the same signaling handler in both server modes. A watcher on each path received a room list and ordinary requests with `?role=watch` received 426. The status route still returned `ok`.
+
+I ran `bun run start` with the production setting and then served the compiled `apps/server/dist/index.js` on loopback. Clare hosted a staged January on a 1728×1117 laptop. Martin and Nina joined from independent 1440×932 browser profiles. Martin drove to Atlanta. All three showed one move, then Undo restored four actions everywhere. On a signaling restart Clare saw “Table connected · Restoring invites”. The table stayed open. The listing came back, the host reloaded and Martin drove to New York. All three showed the one move and three actions left.
+
+Nina’s pointer at (680, 435) landed at (816, 521) for Clare. Both guests saw Clare’s G → Right → Enter ping. Two simultaneous chat messages arrived once each in every browser. Nina and Clare drew crossing lines. On Martin’s screen Erase mine cut Nina’s 210-pixel mark into two 89-pixel segments while Clare’s 207-pixel line stayed intact. Undo restored the full line. The host and a guest each reloaded and recovered both lines and the same three-action turn. No document scroll. Both guests left and the host saved and left.
+
+This exercises separate WebRTC peers and the built production handler on one machine. It does not establish public routing, cross-network reachability or TURN service. All six project checks passed with 171 tests.
+
+## Shared signaling in production
+
+On December 12 I repeated the January room on the production Bun build with the published game-networking 0.6.0. The identical room rules run on its Cloudflare and Bun adapters. The package passed its four checks and both real-browser runs of `./scripts/netcheck.ts`, 26 checks apiece. A live socket capture exposed a separate handover bug. Replacing a listed host first broadcast an empty host and published the same listing removal twice. After `0642f5d`, replacement by the same ID and takeover by a different ID both sent one successor directly, one listing update and one close to the old host. An actual departure still sent a null host.
+
+- Opened the compiled production server with Clare hosting at 1728×1117, Martin and Nina at 1440×932. Both `/signal` and `/signal/` accepted watch sockets and rejected ordinary fetches with 426. I drove to Atlanta, undid the drive and reloaded Martin. All three agreed on four remaining actions.
+- Left the relay up and took only the host page away. Both peers reported no host and kept retrying. A drive attempted while offline left the four actions intact. Reopening the host restored all three players. A second tab for Nina replaced the original and displayed the reason there. Rejoining from the original worked. Duplicating the host tab displaced the first host, which offered a backup. Closing the replacement and reloading the original restored the room.
+- I compiled the older protocol 6 client from `379ccd1`, using the corresponding archive records, against this production relay. Both an old guest at a protocol 7 host and a new guest at an old host received the version warning, Reload game and Return home. Neither opened the incompatible board.
+- With boardgame-engine 0.4.4 installed I repeated the three-player move, Undo and guest reload with the laptop sizes reversed. The same chat line appeared on all three screens. I drew a line, erased it, undid the erasure and pinged. All three showed the recovered mark and ping. No document scroll at either size.
+
+These were independent WebRTC clients on a single machine. The other Mac was unreachable during this run. No public deployment, TURN service or wide-area connection was exercised. The built host still serves its own relay and supplies an empty ICE server list.
+
+## July consent and interruptions
+
+Three connected clients on the local production relay, using isolated copies. Reversed laptop sizes at 1440×932 and 1728×1117. No document overflow. The original campaign stayed on the July result.
+
+- A request to take Khartoum raised the offered card in its holder’s hand. Only the person being asked saw the gold request and its Agree and Decline buttons. After Martin withdrew, both the focused Agree and Withdraw returned to the turn heading. Declining kept the original hand. Agreeing on a fresh request moved the card once. Martin spent the card on a safehouse and assembled the Neutral team.
+- Nina picked Neutral 1 in Khartoum and Madrid in Scramble Teams. Martin drew the first card. Before this change the choices vanished temporarily and focus went to the document. The held route now remained visible with the reason play was blocked. On drawing the second card the same team and destination returned, including keyboard focus. Repeated with only the team selected at the other size. Playing the Event updated the Madrid objective for everyone and moved the Event to discard.
+- Offered Hanoi for Toronto through Encoded Messages. Clare agreed. Martin substituted Tokyo. Both other players had to agree to the new terms. Only then did the card leave Nina’s hand. All three clients showed Tokyo with Clare and Hanoi and Toronto with Martin.
+- Both sizes kept a 361-character draft visibly unsent on Enter and labeled the closed chat button. Reopening and deleting one character allowed sending. A peer read the message. A peer withdrawing a July assessment while Agree had focus returned focus to the unanswered questionnaire. Withdrawing a finish vote in upgrades returned focus to Budget.
+
+
+## Replay steps and interrupted choices
+
+After `ef5aaa6`, exercised the rebuilt client at 1440×932 and 1728×1117 with isolated saves. In Renderer the first two Opening steps now flew Moscow and Khartoum across a busy board. Reconnect at the same index and seeking back both removed the flight immediately. Through Continue, Save and leave and Replays, the staged October recording showed its first draw in flight. Step back restored the starting hand immediately. Play went from 0/2 to 2/2 and the deck went from 60 to 58 cards at both sizes.
+
+Three profiles shared the local Bun room. Martin ended actions. Nina kept Hanoi and Madrid selected for an Encoded Messages exchange with Clare through the first draw and proposed during the second. Before the change the board stopped moving on all three clients as soon as the ballot appeared. On the repeat all three boards stayed busy past the proposal and settled after the flight. Nina withdrew. Both parties returned to turn 13.
+
+On a separate draw Nina had focused the untouched Neutral team in Khartoum for Scramble Teams. Clare had focused Play Event for One Quiet Night. Before the change both lost focus to the document body on the first card. Both now got “Finish revealing the pair first” and recovered their original controls after the second card. The unsent badge now uses dark ink (16, 29, 38) on saffron (247, 179, 69) at both sizes.
+
+Clare proposed, Nina focused Agree and Clare withdrew. Both returned to Start Prologue in the lobby, Begin debrief at the June result, File four passports after Soviet signing and The briefcase heading after Set aside. None of those proposals advanced the game. Sampled pages had no document overflow. These are controlled interactions over loopback.
+
+## Funding edits after a vote
+
+On the integrated build after `035b13e`, used July with ten funded Events. Clare proposed Shuffle and deal. Nina focused Agree to deal and Clare stayed on Withdraw. Martin removed Airlift. Previously the funding panel unmounted, the board became busy briefly and both voters ended up at the document body. With the correction, the original deal control stayed mounted and the board stayed still. Both voters regained focus on the section named “Event funding · 9 of 10 funded” in the accessibility tree. Martin retained focus on Airlift. The vote cleared. Replaced Airlift and obtained three new votes. Each seat reached its own identity choice. Repeated with the two laptop sizes exchanged. No document overflow. This was a loopback rehearsal with focus and accessible names inspected, without spoken output.

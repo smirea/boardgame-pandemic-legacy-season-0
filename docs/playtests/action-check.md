@@ -1,0 +1,41 @@
+# Orders and turn handoff · December 12, 2026
+
+**Campaign spoilers · B01 B03 C06 E03–05 · `1c26c47`.** Played all ten starting orders and the seven later orders outside sites. The three relocations moved the selected pieces. Open issues remain with focus, visible costs, partial refusals and the relocation log.
+
+## Repeat the rehearsal
+
+Build with `bun run build`, then `bun run start`. In an isolated profile open Table & Turns, three people, seed 42, Follow the action, [lab-liabilities-blocks](../../packages/game/src/playtest.ts#L1647), F8. Keep the stock start for the first turn below. For each other fork clear the liabilities on black’s three aliases, then apply only the listed changes to a fresh copy. Use the debug session’s `loadSave({version: 2, world})` without an old recording. Move London and Toronto from Agent 2 when specified. Put any named restriction in both campaign restrictions and active restrictions. Balance token supplies. These are synthetic November positions.
+
+I used the built controls for every play. **Table** below means I imported a fresh backup through Home → Continue → One screen and used Save and leave. Other cases used the same controls in debug. The document fit at both 1440×932 and 1728×1117. Widths indicate where I played each case.
+
+## Two turn sequences
+
+- **1440 · stock.** Hover Neutralize and Share intel for Authorities Watching and Cipher Decoded. Disable the North America satellite at the bugged Center. Spend a token for free. Actions went 4 → 3 → 4. Place a Washington–New York checkpoint with Rome. End actions with three left. Mop-up cleared both Washington agents, returning supply from 34 to 36. Draw Bogotá and Lima separately, then Bangkok and Kiev each gained one agent. Agent 2 began turn two in the Washington safehouse with five cards. Get treatment offered readable names for both Symptoms. Returning Difficulty Breathing kept Mild Paralysis and left three actions.
+- **1728 · without a safehouse in New York.** Move Agent 1 there, add London, Hassled Allied, an unused Suitcase Full of Money and two extra action tokens. Start at `stackForPhase("playing.surveillance")`. Begin turn → Choose → prevent the scratch. The Suitcase showed 1/3. End with four actions. Mop-up returned two tokens, leaving three, and cleared Washington. The draws took the hand to 8/7. Pick Bogotá in hand for the limit, then Lima for Hassled. Each required its own confirmation. Threats resumed with two due and six cards in hand.
+
+## Routes, cards and objectives
+
+| Width and start | Interaction and outcome |
+| --- | --- |
+| 1728 · Washington | Click Allied 2 in Atlanta, then Toronto on the map. The van moved immediately. Undo restored Atlanta. New York offered Drive or ferry, both flights, Drive team and Place checkpoint. Commercial flight warned of a Symptom and kept New York as promised. Lack of Coordination arrived. |
+| 1440 · Neutral alias, Neutral 1 and Soviet 1 beside Allied 1, Hesitant | Madrid in hand → Use card. Pick Paris, Allied 1 and Soviet 1. Change payment to Rome. Both ticks survived. Madrid and Rome left the hand, Neutral 1 stayed behind. Undo restored five cards and all three vans. Washington → Use card → Unrecorded flight → List destinations → Moscow. Took only Neutral 1 and discarded Washington. |
+| 1440 · Table, same passenger setup | Cancel Unrecorded flight. Drive to Atlanta with all three vans. Atlanta went to 2/1 Allied teams and Washington to 0/1. Gained Lack of Coordination, kept the five City cards and could not Undo. Ended with three actions left. |
+| 1440 · Soft | Washington → Use card → Share intel. Give Washington to Agent 2, discarding Paris. Take it back through Share intel, discarding Madrid. Both previews charged Agent 1. Agent 2’s hand went 5 → 6 → 5. Agent 1 kept Washington, Rome and New York with two actions left. |
+| 1728 · Table, Agent 1 in Paris with London and Toronto added | Build with Paris. Assemble Allied 3 using Washington, Rome, New York, London and Toronto. Drive to Rome. Madrid remained with one action left. |
+| 1440 · Paris, Passive, add safehouses in Atlanta, London, Tokyo, Rome and New York | Build safehouse offered eight sources. Moved Tokyo’s to Paris, paying Paris and Madrid. Eight remained on the map. |
+| 1440 · Washington, Arrogant, add London and Toronto, Allied 3 in London | Assemble team offered Allied 2 and 3. Moved 3 from London by paying everything except Washington. In a separate **Table** run, moved 2 from Atlanta and kept Toronto. Atlanta fell to 0/1 and Washington rose to 2/1. Home → Replays → Step forward showed one card at 1440. Step back at 1728 restored seven, then forward repeated the move. |
+| 1440 · all checkpoints deployed | Use the first twelve non-Washington edges in pack city and connection order, retaining pairs with first ID lexically smaller. Place checkpoint → Atlanta → move Bogotá–Havana → pay New York. Washington–Atlanta replaced that last edge. |
+| 1440 · Moscow, Evasive, add London | In Identify city, picking Washington disabled New York as a second extra. Paid Washington, London, Rome and Madrid. Prague appeared at 0/1. Paris and New York remained. |
+| 1728 · unmodified [lab-kit-occupations-events](../../packages/game/src/playtest.ts#L1213) | At Washington, the Electrician with Shortwave Radio revealed Madrid, Rome and Moscow. Paris appeared and the hand stayed at seven. |
+| 1728 · add one cube in Washington | Treat removed the cube. Neutralize twice removed one agent each. Switched to Alex Novak on the last action. All five cards stayed. Change alias showed “No actions left this turn” on inspection and Use action token remained free. |
+| 1728 · Washington, separate starts | Acquire targets completed Washington. Disrupt trial warned it would close the objective, then completed Atlanta. Each left three actions and opened its reading. Stopped there. |
+
+## Findings and limits
+
+- End actions → Enter left focus on the document in debug and on the Table. Tab went to the map. Disable satellite, Begin turn and mandatory discard transitions also lost focus in debug. The two draws, two Threats and Begin turn button kept a continuous keyboard sequence after focusing Draw first card. Get treatment and Change alias returned focus to their orders.
+- Unrecorded flight showed 47 marked destinations without naming the discard while aiming, including from the local card. At 1440 the sheet covered Japan. The list remained available and confirmation named Washington. The Table and replay log called the move from Atlanta “Assembled Allied team in Washington”. The preview specified Allied 2 and its source.
+- Repeated [partial refusals](refusal-check.md) at 1728. Give the Neutral alias Watch List and Suspected Allied Team, move Washington’s Incident to Paris and add Neutral 1 locally. Commercial flight omitted Paris and Drive team offered only Neutral 1. Neither explained the missing choices. The stock fully blocked orders above did give reasons.
+- [Recording CLI](../../scripts/recording-coverage.ts) on each embedded save verified **42/42 commands in 16 recordings**, including two Undos. All end saves matched and all 58 frames passed [invariants](../../packages/game/src/invariants.ts). Prior campaign results were outside the recordings. In separate engine probes, [reject](../../packages/game/src/engine.ts) and dispatch refused a duplicate or distant passenger, missing Hesitant payment, distant recipient, discarding the gifted card for Soft, two off-region cards, missing relocation sources, relocating the local van, drawing a Threat before discard and the wrong discarder. Each refusal left the world unchanged.
+- [Aiming](aim-check.md) and [hands](hand-check.md) cover keyboard routes and other viewers. [Effects](effect-check.md) covers powers in the engine. [Transfers](transfer-check.md) covers issuing stickers. [Threats](threat-check.md) and [Events](event-check.md) extend draw and interrupt coverage. [Rooms](room-check.md) covers site play separately. This pass did not establish remote consent, campaign reachability, every power combination or exhaustive option generation.
+
+Passed `bun run lint:ci`, `bun run lint:design`, `bun run lint:arch`, `bun run typecheck`, `bun run test` (179 passed) and `bun run build`.

@@ -1,19 +1,31 @@
 <script lang="ts">
+  import { ownsRetryFocus } from "#lib/surfaces/retryFocus.ts";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { audioSettings } from "./settings.svelte.ts";
   import { soundscape } from "./soundscape.svelte.ts";
+
+  let controls: HTMLFieldSetElement;
+  let retry = $state<HTMLButtonElement>();
+
+  $effect.pre(() => {
+    if (!soundscape.recordingsFailed && ownsRetryFocus(retry)) {
+      controls.querySelector<HTMLInputElement>("input")?.focus({ preventScroll: true });
+    }
+  });
 
   const channels = [
     ["master", "Master"], ["voice", "Speech"], ["music", "Score"], ["sfx", "Effects"],
   ] as const;
 </script>
 
-<fieldset {@attach feedback("AudioMixer")}>
+<fieldset bind:this={controls} {@attach feedback("AudioMixer")}>
   <legend>Local sound</legend>
   {#if soundscape.recordingsFailed}
     <div role="alert">
       Score and effects unavailable
-      <button type="button" onclick={() => soundscape.retryRecordings()}>Retry sound</button>
+      <button bind:this={retry} type="button" aria-disabled={soundscape.retryingRecordings} onclick={() => soundscape.retryRecordings()}>
+        {soundscape.retryingRecordings ? "Loading sound…" : "Retry sound"}
+      </button>
     </div>
   {/if}
   {#each channels as [key, label] (key)}

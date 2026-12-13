@@ -1,6 +1,6 @@
 <script lang="ts">
   import {
-    buildAnimationCues, openDoor, pack, step, viewFor,
+    buildAnimationCues, openDoor, pack, passageRoom, step, viewFor,
     type AnimationCue, type Command, type InfiltrationSiteId, type PlayerView, type RoomId, type World,
   } from "@repo/game";
   import { tick } from "svelte";
@@ -9,7 +9,7 @@
   import { decisionTitles } from "#lib/game/orders.ts";
   import { rememberTrigger } from "#lib/game/tableFocus.svelte.ts";
   import OrderSheet from "#lib/game/OrderSheet.svelte";
-  import { orderFor, type Order } from "#lib/game/orderPlan.ts";
+  import { orderFor, selectedOrder, type Order } from "#lib/game/orderPlan.ts";
   import { roomLabel, roomOrders, securityReveals, selectedRoomFor, selectToken } from "#lib/infiltration/plan.ts";
   import { loadPaintFonts, readPalette } from "#lib/scene/palette.ts";
   import { deskBackdropUrl } from "#lib/surfaces/materials.ts";
@@ -98,7 +98,8 @@
     const { world, undo } = boards[i]!;
     const result = step({ world, undo }, command);
     if (!result.ok) throw new Error(result.error);
-    const option = boards[i]!.view.options.find(o => o.command === command);
+    const { order, view } = boards[i]!;
+    const option = order ? selectedOrder(order) : view.options.find(o => o.command === command);
     apply(i, result.state.world, result.cues, result.state.undo, option?.label ?? command.type);
   }
 
@@ -225,7 +226,7 @@
               return () => listeners.delete(i);
             }}
             onroom={passive ? undefined : id => select(i, id)}
-            onedge={passive || pending ? undefined : id => select(i, corridors.find(c => c.edgeId === id)!.toRoom, "passage")}
+            onedge={passive || pending ? undefined : id => select(i, passageRoom(view, id), "passage")}
             ontoken={passive ? undefined : id => token(i, id)}
             onclose={() => change(i, { order: undefined, output: "Map requested" })}
           />
@@ -292,4 +293,5 @@
   button, select { background: var(--surface-desk); padding: var(--space-1) var(--space-2); cursor: pointer; font-size: var(--font-size-control); }
   button:hover, [aria-pressed="true"] { color: var(--signal-attention); }
   footer { min-height: 3rem; }
+  .sheet:has(> :global([aria-busy="true"])) + footer output { visibility: hidden; }
 </style>

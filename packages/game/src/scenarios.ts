@@ -13,6 +13,7 @@ export type AutoSetupOptions = {
 
 export type MilestoneId =
   | "lobby"
+  | "prologue-aliases"
   | "prologue-play"
   | "january-forge"
   | "january-play"
@@ -46,6 +47,7 @@ export type MilestoneMeta = {
 
 export const MILESTONES: readonly MilestoneMeta[] = [
   { id: "lobby", label: "Lobby (Prologue)", month: 0, summary: "3 seated agents ready to launch Prologue" },
+  { id: "prologue-aliases", label: "Prologue — Temporary aliases", month: 0, summary: "Choose after the deal. Return a card or exchange it while others decide." },
   { id: "prologue-play", label: "Prologue — Turn 1", month: 0, summary: "Active Turn 1 actions in Washington" },
   { id: "january-forge", label: "Jan — Forge Allied Passports", month: 1, summary: "Paused at Allied Passport creation" },
   { id: "january-play", label: "January — Turn 1", month: 1, summary: "Allied Passports forged, first real month" },
@@ -174,6 +176,7 @@ export function advanceThroughMonth(
 
     if (phase === "setup.aliases") {
       for (const ts of world.table.seats) {
+        if (world.game!.aliasesChosen.includes(ts.seat)) continue;
         const opts = optionsFor(world, ts.player, undo.length);
         if (opts[0]) {
           dispatchOrThrow(opts[0].command);
@@ -259,6 +262,7 @@ function advanceUntil(
     }
     if (phase === "setup.aliases") {
       for (const ts of world.table.seats) {
+        if (world.game!.aliasesChosen.includes(ts.seat)) continue;
         const opts = optionsFor(world, ts.player, undo.length);
         if (opts[0]) {
           session.dispatch(opts[0].command);
@@ -316,6 +320,7 @@ export function createMilestoneScenario(
 
   const targetMonthMap: Record<MilestoneId, number> = {
     lobby: 0,
+    "prologue-aliases": 0,
     "prologue-play": 0,
     "january-forge": 1,
     "january-play": 1,
@@ -360,6 +365,10 @@ export function createMilestoneScenario(
     advanceThroughMonth(session, { sabikChoice });
   }
 
+  if (milestone === "prologue-aliases") {
+    advanceUntil(session, phase => phase === "setup.aliases");
+    return session;
+  }
   if (milestone === "january-forge") {
     advanceUntil(session, (_p, dec) => dec?.t === "create-aliases" && dec.affiliation === "allied");
     return session;
@@ -414,6 +423,7 @@ export function createMilestoneScenario(
       }
       if (ph === "setup.aliases") {
         for (const ts of world.table.seats) {
+          if (world.game!.aliasesChosen.includes(ts.seat)) continue;
           const opts = optionsFor(world, ts.player, undo.length);
           if (opts[0]) {
             session.dispatch(opts[0].command);

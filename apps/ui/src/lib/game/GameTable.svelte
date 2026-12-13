@@ -1,10 +1,11 @@
 <script lang="ts">
   import { operations } from "#lib/files/documents.ts";
-  import { pack, type CityId, type Command, type InfiltrationSiteId, type RoomId, type ObjectiveView, type OptionItem, type SeatId, type TeamId } from "@repo/game";
+  import { pack, passageRoom, type CityId, type Command, type InfiltrationSiteId, type RoomId, type ObjectiveView, type OptionItem, type SeatId, type TeamId } from "@repo/game";
+  import { actor, liveMotion } from "#lib/motion/layout.svelte.ts";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { Scrim } from "@stefan.inc/boardgame-engine/svelte";
-  import { untrack, type Snippet } from "svelte";
-  import { rememberTrigger, tableInspection } from "./tableFocus.svelte.ts";
+  import { tick, untrack, type Snippet } from "svelte";
+  import { rememberTrigger, restoreTrigger, tableInspection } from "./tableFocus.svelte.ts";
   import { fly } from "svelte/transition";
   import { EventSelection } from "#lib/events/selection.svelte.ts";
   import EventTable from "#lib/events/EventTable.svelte";
@@ -16,28 +17,33 @@
   import { playerCard, type Card } from "#lib/cards/catalog.ts";
   import type { Folder } from "./surfaces.ts";
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
+  import { stockOf } from "#lib/scene/cardMoves.ts";
   import { Table } from "#lib/scene/table.svelte.ts";
   import { tableConnected, type SessionView } from "#lib/session/session.svelte.ts";
+  import { exchangeOffer, sameProposal } from "#lib/session/agreement.ts";
   import { askForEvent, requestsInHand } from "#lib/session/eventRequest.ts";
   import ReadingPrint from "#lib/story/ReadingPrint.svelte";
   import { readingMoments } from "#lib/session/presentation.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
+  import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
+  import { SYMBOL_BY_ID } from "#lib/symbols/symbols.ts";
   import BoardSurface from "./BoardSurface.svelte";
   import type { SwapHand } from "./VoteStrip.svelte";
+  import MissionCalendar from "./MissionCalendar.svelte";
   import FieldNotes from "./FieldNotes.svelte";
   import CitySpread from "./CitySpread.svelte";
   import Orders from "./Orders.svelte";
   import OrderSheet from "./OrderSheet.svelte";
   import PlayerHand from "./PlayerHand.svelte";
-  import { cityContext, cityFacts } from "#lib/board/cityInfo.ts";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import RuleLinks from "#lib/tutorial/RuleLinks.svelte";
   import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
   import { symbolNotes } from "#lib/tutorial/references.ts";
-  import { destination, immediate, involves, nameOf, orders } from "./orders.ts";
-  import { entryText, historyCard, visibleHistory } from "./history.ts";
-  import { orderFor, pickCard, selectedOrder, type Order } from "./orderPlan.ts";
+  import { cityCardContext, cityContext, cityFacts } from "#lib/board/cityInfo.ts";
+  import { destination, immediate, involves, nameOf, orders, pursuitWarning } from "./orders.ts";
+  import { entryText, historyCard, recalledCities, visibleHistory } from "./history.ts";
+  import { cardOrders, orderFor, pickCard, selectedOrder, stillOffered, type Order, type OrderSource } from "./orderPlan.ts";
   import { passportForSeat } from "./seatHelpers.ts";
 
   type Detail =
@@ -53,7 +59,7 @@
     marks: Snippet;
     session: SessionView;
     assets: DeskAssetBundle;
-    onmenu: () => void;
+    onmenu?: () => void;
     onfiles: (section: Folder) => void;
     onbox?: () => void;
     seatStatus?: string | null;
@@ -64,19 +70,126 @@
   } = $props();
 
   const table = new Table();
+  let board = $state<ReturnType<typeof BoardSurface>>();
+  const campaign = liveMotion();
+
+  export function revealing() {
+    return board?.revealing();
+  }
+
+  const report = $derived(board?.pendingReport());
+  export function pendingReport() {
+    return report;
+  }
+
+  export function resolving() {
+    return board?.resolving();
+  }
   $effect(() => { table.stage.speed = session.playbackRate; });
-  const view = $derived(session.view!);
+  const current = $derived(session.view!);
+  const prior = $derived(board?.pendingDraw());
+  const pair = $derived(prior && board?.pendingPair());
+  const view = $derived.by(() => {
+    const live = report?.view ?? current;
+    if (!prior || !live.game) return live;
+    if (pair) return { ...live, phase: pair.phase, decisionOwner: null, options: [], observedActions: [], game: prior };
+    const { cities, satellites, recentLog, surveillanceLoss } = prior;
+    const supplies = { ...live.game.supplies, satellites: prior.supplies.satellites };
+    return { ...live, game: { ...live.game, cities, satellites, recentLog, surveillanceLoss, supplies } };
+  });
   const game = $derived(view.game);
+  const piles = $derived(board?.visibleStock() ?? stockOf(game));
+  export function visibleView() {
+    return view;
+  }
+  export function visibleStock() {
+    return piles;
+  }
+  // Draw odds and known cards belong to the team, even as the active seat changes mid-flight.
+  let settled = $state.raw<typeof current>();
+  $effect.pre(() => {
+    if (!resolving()) settled = current;
+  });
+  const knowledge = $derived(resolving() && settled?.game &&
+    !!settled.viewerSeat === !!current.viewerSeat &&
+    settled.campaign.month === current.campaign.month && settled.campaign.attempt === current.campaign.attempt
+    ? settled : current);
+  const supplies = $derived(knowledge.game);
+
+  function sameCards(visible: readonly { id: string }[], filed: readonly { id: string }[]) {
+    return visible.length === filed.length && visible.every((card, i) => card.id === filed[i].id);
+  }
+  let blueprint = $state<ReturnType<typeof Blueprint>>();
+  const crossing = $derived.by(() => {
+    const passage = blueprint && site && !aiming ? blueprint.beforeDiscovery() : undefined;
+    // A short crossing can finish before the card that paid for it returns to the hand.
+    return passage ?? (session.moment || game?.pendingTop || session.readOnly ? board?.payment() : undefined);
+  });
+  const placing = $derived(report?.dealing === false || !!pair);
+  const reported = $derived(crossing ?? view);
+  const presenting = $derived(!crossing && (!!pair || !!session.moment || (!!board?.revealing() &&
+    (reported.phase !== "playing.actions" || !!reported.game?.pendingTop))));
+  $effect.pre(() => {
+    if (!placing) return;
+    const origin = document.activeElement;
+    if (!origin) return;
+    const card = origin.getAttribute("data-hand-card");
+    const before = untrack(() => view);
+    if (card) {
+      // A guest's confirmation closes back onto the paid card before the host replies.
+      const payment = before.game?.pendingTop;
+      if ((payment?.t !== "discard-card" && payment?.t !== "cover-mitigation") ||
+          payment.seat !== before.viewerSeat ||
+          !origin.closest(`[data-seat="${payment.seat}"]`) ||
+          untrack(() => current.game?.players[payment.seat].hand.some(item => item.id === card))) return;
+    } else if (!origin.closest("[data-orders], [data-order-sheet]")) return;
+    const restore = untrack(() => panel?.orderReturn(origin));
+    return () => {
+      void tick().then(() => {
+        const active = document.activeElement;
+        if (card && (!tableConnected(session) || !session.localPlayers.includes(before.viewer))) return;
+        if (!covered && !obscured && !detail && (active === document.body || (active === origin && origin.matches("[data-vote-return]")))) restore?.();
+      });
+    };
+  });
+  let sidebar = $state<HTMLElement>();
+  let revealReturn: Element | null = null;
+  $effect.pre(() => {
+    if (!crossing) return;
+    return () => {
+      const trigger = revealReturn;
+      revealReturn = null;
+      const origin = sidebar?.querySelector(":focus");
+      if (!origin && !trigger) return;
+      const restore = panel?.orderReturn(origin ?? null);
+      void tick().then(() => {
+        if (!sidebar?.isConnected || covered || obscured || detail) return;
+        const active = document.activeElement;
+        if (active !== document.body && active !== trigger) return;
+        if (!focusReveals() && !origin?.isConnected) restore?.();
+      });
+    };
+  });
+  const history = $derived(visibleHistory(reported));
+  const recalled = $derived(recalledCities(reported, history[0]?.t === "turn" ? history[1] : history[0]));
   const issued = $derived(operations(view));
   const viewer = $derived(view.viewerSeat ?? game?.active);
+  const perspective = $derived(view.viewer);
   const readings = $derived(view.campaign.readings
     .flatMap(entry => readingMoments(entry, view.campaign.pearlDoor41Placed))
     .filter(m => m.kind === "reading"));
   const team = $derived(game?.seats.filter((id) => id !== viewer) ?? []);
   const palette = $derived(assets.palette);
   let detail = $state.raw<Detail | null>(null);
+  $effect.pre(() => {
+    if (detail?.kind !== "card") return;
+    void aiming;
+    const displayed = untrack(() => view);
+    return () => campaign?.prepare(view === displayed);
+  });
+  const eventView = $derived(pair?.game ? { ...view, game: pair.game } : view);
   const eventSelection = $derived(detail?.kind === "card" && detail.card.face.kind === "event"
-    ? new EventSelection(() => view, detail.seat, detail.id) : null);
+    ? new EventSelection(() => eventView, detail.seat, detail.id) : null);
   const eventPlayer = $derived.by(() => {
     if (passive || !eventSelection || !eventSelection.aim.event) return;
     const holder = view.table.seats.find(s => s.seat === eventSelection.seat)?.player;
@@ -89,6 +202,12 @@
   const aiming = $derived(eventPlayer && eventSelection?.map);
   let choice = $state.raw<Order | null>(null);
   let swap = $state.raw<SwapHand>();
+  let menuButton = $state<HTMLButtonElement>();
+  let decksButton = $state<HTMLButtonElement>();
+  export function focusMenu() {
+    menuButton?.focus({ preventScroll: true });
+  }
+
   export function editSwap(hand?: SwapHand) {
     if (passive) return;
     choice = null;
@@ -102,8 +221,8 @@
   let inspectedEntry = $state<number>();
   const spreads = $derived.by(() => {
     if (detail?.kind !== "log") return [];
-    const lines = visibleHistory(view).map(entry => ({
-      seq: entry.seq, card: historyCard(view, entry), text: entryText(view, entry, true),
+    const lines = history.map(entry => ({
+      seq: entry.seq, card: historyCard(reported, entry), text: entryText(reported, entry, true),
     }));
     const pages: (typeof lines)[] = [];
     let remaining = 0;
@@ -122,9 +241,89 @@
   const focusLine = $derived(sheet.find(item => item.seq === inspectedEntry) ?? sheet.find(item => item.card));
   const print = $derived(focusLine?.card);
   const offers = $derived(view.options.filter((item) => item.command.type === "ACTION"));
-  rememberTrigger(() => !!choice);
+  const orderTrigger = rememberTrigger(() => !!choice, {
+    prefer: focusReveals,
+    fallback: () => {
+      if (!covered && !obscured && !swap) panel?.focusOrder();
+    },
+  });
   const inspection = tableInspection(() => detail?.kind, () => !!aiming);
   const choosing = $derived(!!choice || !!detail);
+  let panel = $state<ReturnType<typeof Orders>>();
+  let picker = $state<ReturnType<typeof OrderSheet>>();
+  let blueprintButton = $state<HTMLButtonElement>();
+  let pendingReturn: {
+    origin: Element;
+    submitter: Element;
+    restore: () => void;
+    command: Command;
+    revision: string;
+    epoch: number;
+    notice: SessionView["notice"];
+  } | undefined;
+
+  let submitted: { command: Command; revision: string; ballots: SessionView["ballots"] } | undefined;
+
+  function votedFor(command: Command) {
+    return session.ballots.some(vote => vote.player === session.player && sameProposal(vote, command));
+  }
+
+  function closeBallot() {
+    if (!choice) return;
+    choice = null;
+    void tick().then(() => {
+      if (!sidebar?.isConnected || covered || obscured || detail || choice || swap) return;
+      const button = sidebar.closest(".campaign")?.querySelector<HTMLElement>("[data-withdraw]:enabled");
+      restoreTrigger(button);
+    });
+  }
+
+  // A draft and its submitter can both change before the host signs the ballot.
+  $effect.pre(() => {
+    const { ballots, revision, status } = session;
+    if (!submitted) return;
+    if (status !== "connected" || revision !== submitted.revision) submitted = undefined;
+    else if (ballots !== submitted.ballots && votedFor(submitted.command)) {
+      submitted = undefined;
+      untrack(closeBallot);
+    }
+  });
+
+  $effect.pre(() => {
+    const revision = session.revision;
+    const epoch = session.cueEpoch;
+    const disconnected = session.mode === "join" && session.status !== "connected";
+    const notice = session.notice;
+    void session.ballots;
+    const request = pendingReturn;
+    if (!request) return;
+    const accepted = votedFor(request.command);
+    if (revision === request.revision && !disconnected && (!notice || notice === request.notice) && !accepted) return;
+    pendingReturn = undefined;
+    if (disconnected || epoch !== request.epoch + 1) return;
+    const active = document.activeElement;
+    if (active !== request.origin && active !== request.submitter &&
+      !(request.command.type === "PLAY" && active === document.body && request.submitter.closest("[inert]"))) return;
+    void tick().then(() => {
+      if (session.revision !== revision || covered || obscured || detail || swap) return;
+      if (document.activeElement === request.origin) {
+        if (request.command.type === "ACTION" || request.command.type === "PLAY") focusReveals();
+        return;
+      }
+      if (document.activeElement !== document.body && !document.activeElement?.closest("[inert]")) return;
+      if (picker) picker.focusChoice();
+      else if (controlsTokens && site === "pearl" && blueprint) {
+        if (!focusReveals()) blueprint.focusBlueprint();
+      } else request.restore();
+    });
+  });
+
+  function orderKey(event: KeyboardEvent) {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    if (!(event.target instanceof Element) || !event.target.closest("[data-orders], [data-order-sheet]")) return;
+    if (event.repeat || event.target === pendingReturn?.origin) event.preventDefault();
+  }
+
   $effect(() => {
     const mark = !choosing && !covered && !site && tracking;
     table.markTargets(mark ? mark.positions.filter(p => preview || !pinned?.city || p.city === pinned.city).map(p => p.city) : []);
@@ -153,7 +352,13 @@
     return new Set(options.flatMap(o => destination(view, o.command) ?? []));
   });
   const selected = $derived.by(() => {
-    if (!choice || !game) return [];
+    if (!game) return [];
+    if (!choice) {
+      const offer = exchangeOffer(session.ballots[0]);
+      if (!offer || !viewer) return [];
+      if ("a" in offer) return game.players[viewer].hand.some(item => item.id === offer.card) ? [offer.card] : [];
+      return viewer === offer.seatA ? [offer.cardA] : viewer === offer.seatB ? [offer.cardB] : [];
+    }
     const current = selectedOrder(choice);
     if (current) return game.seats.flatMap(seat => game.players[seat].hand.filter(h => involves(current, h.id)).map(h => h.id));
     if (choice.plan.kind === "cards" && choice.choices.length === 1) {
@@ -171,19 +376,50 @@
   const agent = $derived(game?.players[game.active].infiltration);
   const follow = $derived<InfiltrationSiteId | undefined>(tokenChoice ? "pearl" :
     pending?.t === "room-choice" ? pack.roomById[pending.room].site : agent?.site);
-  const focus = $derived(`${game?.turn}:${game?.active}:${follow}:${tokenChoice && view.decisionOwner === viewer}`);
+  const siteTurn = $derived(!passive && !crossing && agent && !pending && view.phase === "playing.actions" &&
+    game?.active === view.viewerSeat ? game : null);
+  $effect(() => {
+    const turn = siteTurn;
+    if (!turn) return;
+    void tick().then(() => {
+      if (!sidebar?.isConnected || covered || obscured || choosing || swap || siteTurn !== turn) return;
+      if (!document.activeElement?.matches('.blueprint :is(.room, .hit, .hatch)[aria-disabled="true"]')) return;
+      sidebar.querySelector<HTMLElement>('.row[aria-disabled="false"], .go:enabled')?.focus({ preventScroll: true });
+    });
+  });
+  const controlsTokens = $derived(tokenChoice && !passive && !!view.viewerSeat && view.decisionOwner === view.viewerSeat);
+  const focus = $derived(`${game?.turn}:${game?.active}:${follow}:${controlsTokens}`);
   let override = $state.raw<{ focus: string; site?: InfiltrationSiteId }>();
   const site = $derived(override?.focus === focus && (!override.site || sites.includes(override.site)) ? override.site : follow);
   const selectedRoom = $derived(selectedRoomFor(view, choice?.choices));
   let firstToken = $state("");
 
+  export function focusReveals() {
+    if (covered || obscured || detail || swap || !controlsTokens || pending?.t !== "reveal-pearl-tokens" || site !== "pearl" || !blueprint) return false;
+    if (crossing) revealReturn = document.activeElement;
+    else blueprint.focusBlueprint();
+    return true;
+  }
+
   function showSite(id?: InfiltrationSiteId) {
+    campaign?.prepare(true);
+    const origin = document.activeElement;
+    if (id || origin?.closest(".blueprint")) {
+      void tick().then(() => {
+        if (site !== id || covered || obscured || choosing || aiming || swap) return;
+        if (document.activeElement !== document.body && document.activeElement !== origin) return;
+        if (id) blueprint?.focusBlueprint();
+        else if (controlsTokens) panel?.focusOrder();
+        else blueprintButton?.focus({ preventScroll: true });
+      });
+    }
     detail = null;
     override = { focus, site: id };
   }
 
   function room(id: RoomId, via: "door" | "passage" = "door") {
-    choose(roomLabel(view, id), roomOrders(view, id, via));
+    const source: OrderSource = next => roomOrders(next, id, via);
+    selectOrder(roomLabel(view, id), source(view), source);
   }
 
   export function communication() {
@@ -196,13 +432,48 @@
     else commit(pick);
   }
 
+  $effect.pre(() => {
+    if (detail?.kind === "known") {
+      if (pending?.t !== "forecast" && inspection.trigger?.matches("[data-forecast]")) inspection.trigger = decksButton ?? null;
+      if (!resolving() && !supplies?.peekedThreatCards.length) detail = null;
+    }
+  });
+
+  $effect.pre(() => {
+    if (detail?.kind !== "decks") return;
+    void supplies;
+    void piles;
+    void game;
+    const surface = inspection.element;
+    const origin = document.activeElement;
+    if (!surface || !origin || !surface.contains(origin) || !origin.matches("button")) return;
+    void tick().then(() => {
+      if (!surface.isConnected || surface.inert || detail?.kind !== "decks") return;
+      if (origin.isConnected && !origin.matches(":disabled")) return;
+      if (document.activeElement !== document.body && document.activeElement !== origin) return;
+      surface.querySelector<HTMLButtonElement>("button.close")?.focus({ preventScroll: true });
+    });
+  });
+
   let lastLog: number | undefined;
   let lastAttempt: string | undefined;
-  $effect(() => {
+  let lastViewer: string | undefined;
+  let lastEpoch: number | undefined;
+  $effect.pre(() => {
     void session.revision;
+    const player = perspective;
     const hidden = covered;
+    // A held City must not tell the guest that the next card forces a decision.
+    if (!hidden && player === lastViewer && untrack(() => detail?.kind === "card") && pair) return;
     untrack(() => {
-      choice = null;
+      const continuous = player === lastViewer && lastEpoch !== undefined && session.cueEpoch === lastEpoch + 1;
+      const keepOrder = choice && !hidden && !passive && continuous &&
+        view.phase === "playing.actions" && game?.active === view.viewerSeat && !pending &&
+        session.lastCues.some(cue => cue.cue === "event-played" && cue.seat !== view.viewerSeat) &&
+        stillOffered(choice, view);
+      lastViewer = player;
+      lastEpoch = session.cueEpoch;
+      if (!keepOrder) choice = null;
       swap = undefined;
       firstToken = "";
       if (pinned) {
@@ -220,7 +491,15 @@
         && sameAttempt && latest.seat === viewer && lastLog !== undefined && latest.seq > lastLog;
       lastLog = latest?.seq;
       if (sameAttempt && !hidden && game && (eventPlayer || detail?.kind === "decks" ||
-          (detail?.kind === "known" && game.peekedThreatCards.length))) return;
+          detail?.kind === "known")) return;
+      if (detail?.kind === "card" && continuous && sameAttempt && !hidden && current.phase.startsWith("playing.")) {
+        const { seat, id, card } = detail;
+        if (current.game?.players[seat]?.hand.some(item => item.id === id)) {
+          if (card.face.kind === "city" && !peek && !current.game.pendingTop) return;
+        } else if (inspection.trigger?.matches("[data-hand-card]")) {
+          inspection.trigger = inspection.trigger.closest("[data-seat]")?.querySelector(".person") ?? null;
+        }
+      }
       if (detail?.kind === "objective" && game && !hidden) {
         const { id } = detail.objective;
         const current = game.objectives.find(o => o.id === id);
@@ -230,6 +509,7 @@
         }
       }
       if (detail?.kind === "city" && game && !hidden) return;
+      if (detail?.kind === "calendar" && sameAttempt && game && !hidden) return;
       if (detail?.kind === "log" && game && !hidden) {
         const selectedPage = inspectedEntry === undefined ? -1 : spreads.findIndex(s => s.some(e => e.seq === inspectedEntry));
         page = selectedPage >= 0 ? selectedPage : Math.max(0, Math.min(page, spreads.length - 1));
@@ -241,30 +521,50 @@
     });
   });
 
-  function choose(label: string, options: OptionItem[], fromCard?: string) {
+  function choose(label: string, options: OptionItem[], fromCard?: string, source?: OrderSource) {
     if (!options.length || passive) return;
     swap = undefined;
     pinned = undefined;
     detail = null;
-    if (options.length === 1 && immediate(options[0]!, choice?.plan.kind === "cities")) {
+    if (options.length === 1 && immediate(view, options[0]!, choice?.plan.kind === "cities")) {
       commit(options[0]!.command);
       return;
     }
-    choice = orderFor(view, label, options, choice ?? undefined, fromCard);
+    choice = orderFor(view, label, options, choice ?? undefined, fromCard, source);
     const target = orderRoom(view, options[0]!);
     if (target) showSite(pack.roomById[target].site);
   }
 
-  function begin(label: string, items: OptionItem[], id?: string) {
+  function begin(label: string, items: OptionItem[], id?: string, source?: OrderSource) {
+    if (!items.length || passive) return;
+    if (id) orderTrigger.current = inspection.takeTrigger();
+    else if (choice) orderTrigger.current = document.activeElement;
     choice = null;
-    choose(label, items, id);
+    choose(label, items, id, source);
   }
 
-  function commit(command: Command) {
+  function selectOrder(label: string, items: OptionItem[], source?: OrderSource) {
+    const current = choice?.choices;
+    if (current && items.length < current.length && items.every(item => current.some(option => option.key === item.key))) {
+      choose(label, items);
+    } else begin(label, items, undefined, source);
+  }
+
+  export function commit(command: Command) {
     if (passive) return;
+    const submitter = document.activeElement;
+    const origin = command.type === "PLAY" ? inspection.trigger ?? submitter :
+      submitter?.closest("[data-order-sheet]") ? orderTrigger.current : submitter;
+    const restore = panel?.orderReturn(origin);
+    const { cueEpoch: epoch, revision, notice, ballots } = session;
+    const collective = command.type === "DECIDE" && !view.decisionOwner;
     const problem = session.send(command);
+    pendingReturn = !problem && origin && submitter && restore
+      ? { origin, submitter, restore, command, revision, epoch, notice } : undefined;
     if (!problem) {
-      choice = null;
+      if (collective && session.mode === "join") submitted = { command, revision, ballots };
+      else if (collective && votedFor(command)) closeBallot();
+      else if (command.type !== "PLAY" || command.player === perspective) choice = null;
       if (command.type === "PLAY") detail = null;
     }
   }
@@ -279,17 +579,20 @@
       return;
     }
     if (van && !choice && !passive && game?.teams.some(t => t.id === van && t.city === id)) {
-      const drive = offers.filter(({ command: c }) => c.type === "ACTION" && c.action.a === "drive-team" && c.action.team === van);
-      if (drive.length) return begin(orders["drive-team"][0], drive);
+      const teamOrders: OrderSource = next => next.options.filter(({ command: c }) => c.type === "ACTION" && c.action.a === "drive-team" && c.action.team === van);
+      const drive = teamOrders(view);
+      if (drive.length) return begin(orders["drive-team"][0], drive, undefined, teamOrders);
     }
+    const routesTo: OrderSource = next => next.options.filter(o => o.command.type === "ACTION" && destination(next, o.command) === id);
     const routes = choice
       ? choice.plan.kind === "cities" && choice.plan.map ? choice.plan.cities.get(id) : undefined
-      : offers.filter(o => destination(view, o.command) === id);
-    if (routes?.length && !passive) choose(pack.cityById[id].name, routes);
+      : routesTo(view);
+    if (routes?.length && !passive) choose(pack.cityById[id].name, routes, undefined, routesTo);
     else detail = { kind: "city", id };
   }
 
   function card(item: Card, id: string, seat: SeatId) {
+    campaign?.prepare(true);
     if (swap?.seat === seat) {
       if (swap.cards.includes(id)) {
         swap.change(id);
@@ -308,7 +611,7 @@
     if (item.face.kind !== "event" && (pending?.t === "hand-limit" || pending?.t === "discard-card")) {
       const discard = uses(id, seat).find(o => o.command.type === "DECIDE");
       if (discard) {
-        choose(item.title, [discard]);
+        selectOrder(item.title, [discard]);
         return;
       }
     }
@@ -332,8 +635,8 @@
   }
 
   function uses(id: string, seat: SeatId) {
-    if (passive || !game?.players[seat].hand.some(c => c.id === id)) return [];
-    return view.options.filter(o => o.command.type !== "PLAY" && involves(o, id));
+    if (passive || crossing || !game?.players[seat].hand.some(c => c.id === id)) return [];
+    return cardOrders(view, id);
   }
 
   function person(seat: SeatId) {
@@ -370,40 +673,46 @@
   }
 </script>
 
-<div class="table" {@attach feedback("GameTable", () => ({ phase: view.phase, turn: game?.turn }))}>
+<div class="table" onkeydown={orderKey} {@attach feedback("GameTable", () => ({ phase: view.phase, turn: game?.turn }))}>
   {#if game && viewer && choice && !aiming}
     <div style="display: contents" inert={!!detail}>
       {#key choice.choices}
         {#key choice.plan}
-          <OrderSheet {view} {palette} room={selectedRoom} order={choice} onchange={order => choice = order} onchoose={choose} oncommit={commit} oncancel={() => choice = null} />
+          <OrderSheet bind:this={picker} {view} {palette} room={selectedRoom} order={choice} onchange={order => choice = order} onchoose={choose} oncommit={commit} oncancel={() => choice = null} />
         {/key}
       {/key}
     </div>
   {/if}
-  <BoardSurface covered={covered || obscured || ((!!site || !!detail) && !aiming)} cityOnly={!!aiming}
+  <BoardSurface bind:this={board} covered={covered || obscured || ((!!site || !!detail) && !aiming)} cityOnly={!!aiming}
     teaching={!passive && !choosing && !swap && !site && !pinned}
-    targeting={choice?.plan.kind === "cities"} {table} {assets} {session} {view} legalCities={legal} oncity={city} onperson={person} ondeck={deck} onmonth={(month) => detail = { kind: "calendar", month }} onthreat={threat} oninspect={() => detail = { kind: "decks" }} {onbox} />
+    targeting={choice?.plan.kind === "cities"} {table} {assets} {session} view={current} legalCities={legal} oncity={city} onperson={person} ondeck={deck} onmonth={(month) => detail = { kind: "calendar", month }} onthreat={threat} oninspect={() => detail = { kind: "decks" }} {onbox} />
   {@render marks()}
   {#if game && viewer}
     {#if site && !aiming}
       {#key site}
-        <div class="blueprint" inert={!!detail} transition:fly={{ x: -70, y: 36, duration: table.reduced ? 0 : 330 }}>
-          <Blueprint {view} {palette} {site} corridors={game.corridors} selected={selectedRoom} selectedToken={firstToken}
+        <div class="blueprint" inert={!!detail} data-motion={actor("sheet", "blueprint/" + site)}>
+          <Blueprint bind:this={blueprint} {view} {palette} {site} corridors={game.corridors} selected={selectedRoom} selectedToken={firstToken}
             ontransition={listener => session.onTransition(listener)} speed={session.playbackRate}
             onclose={() => showSite()}
             onroom={passive ? undefined : room}
-            onedge={passive ? undefined : id => room(game.corridors.find(r => r.edgeId === id)!.toRoom, "passage")}
+            onedge={passive ? undefined : id => room(passageRoom(view, id), "passage")}
             ontoken={passive ? undefined : token}
           />
         </div>
       {/key}
     {/if}
+    {@const status = seatStatus ?? (view.campaign.month ? `1962 · ${view.campaign.attempt === 2 ? "Retry" : "First attempt"}` : "Training")}
     <div class="top" inert={!!detail}>
       <div class="period">
-        <button class="date" type="button" onclick={onmenu}>
-          <span>{view.campaign.monthName}</span>
-          <small class:attention={!!seatStatus}>{seatStatus ?? (view.campaign.month ? `1962 · ${view.campaign.attempt === 2 ? "Retry" : "First attempt"}` : "Training")}  ☰</small>
-        </button>
+        <div class="date">
+          <button type="button" aria-label={view.campaign.monthName + " · Inspect calendar and statistics"} aria-haspopup="dialog"
+            onclick={e => { e.currentTarget.focus({ preventScroll: true }); detail = { kind: "calendar", month: view.campaign.month }; }}><span>{view.campaign.monthName}</span></button>
+          {#if onmenu}
+            <button bind:this={menuButton} type="button" aria-label={status + " · Table menu"} onclick={onmenu}><small class:attention={!!seatStatus}>{status}  ☰</small></button>
+          {:else}
+            <small>{status}</small>
+          {/if}
+        </div>
         {#if issued.length}
           <InspectSlip {palette} headline="Operations" compact disabled={choosing}>
             {#snippet trigger()}
@@ -427,24 +736,24 @@
       </div>
       <div class="team">
         {#each team as seat, i (seat)}
-          <PlayerHand {view} {requests} {seat} stock={assets} offers={swap?.seat === seat ? swap.cards : undefined} small position={team.length <= 1 ? 1 : i * 2 / (team.length - 1)} onportrait={person} oncard={card} />
+          <PlayerHand view={reported} cards={current.game!.players[seat].hand} motion={board?.handMotion(seat)} {requests} {seat} stock={assets} offers={swap?.seat === seat ? swap.cards : undefined} small position={team.length <= 1 ? 1 : i * 2 / (team.length - 1)} onportrait={person} oncard={card} />
         {/each}
       </div>
     </div>
-    <div class="right" inert={!!detail}>
-      <FieldNotes {view} {palette} {choosing} {pinned} onpreview={id => preview = id} oninspect={inspectObjective} />
-      <Orders {view} localPlayers={session.localPlayers} presenting={!!session.moment} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} {passive} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} onforecast={() => detail = { kind: "known" }} onchoose={begin} oncommand={commit} onlog={() => { inspectedEntry = undefined; page = 0; detail = { kind: "log" }; }} />
+    <div bind:this={sidebar} class="right" inert={!!detail}>
+      <FieldNotes view={reported} {recalled} {palette} {choosing} {pinned} onpreview={id => preview = id} oninspect={inspectObjective} />
+      <Orders bind:this={panel} view={reported} {history} placement={report?.placement} localPlayers={session.localPlayers} {presenting} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} passive={passive || !!crossing || !!pair} drawingPair={!!pair} resolvingDraw={report?.dealing === false} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} onforecast={() => detail = { kind: "known" }} onchoose={begin} oncommand={commit} onlog={() => { inspectedEntry = undefined; page = 0; detail = { kind: "log" }; }} />
     </div>
     <div class="bottom" inert={!!detail}>
-      <PlayerHand {view} {requests} seat={viewer} stock={assets} offers={swap?.seat === viewer ? swap.cards : undefined} {selected} onportrait={person} oncard={card} />
+      <PlayerHand view={reported} cards={current.game!.players[viewer].hand} motion={board?.handMotion(viewer)} {requests} seat={viewer} stock={assets} offers={swap?.seat === viewer ? swap.cards : undefined} {selected} onportrait={person} oncard={card} />
       <nav aria-label="Table supplies">
         {#if sites.length > 1 || (sites.length && !site)}
-          <button type="button" class:blue={!!site} onclick={() => {
+          <button bind:this={blueprintButton} type="button" class:blue={!!site} onclick={() => {
             if (sites.length > 1) detail = { kind: "sites" };
             else showSite(sites[0]);
           }}>{sites.length > 1 ? "Blueprints" : "Blueprint"}</button>
         {/if}
-        <button type="button" onclick={() => detail = { kind: "decks" }}>Decks · {game.playerDeckCount}/{game.threatDeckCount}</button>
+        <button bind:this={decksButton} type="button" onclick={() => detail = { kind: "decks" }}>Decks · {piles.player}/{piles.threat}</button>
         <button type="button" onclick={() => detail = { kind: "history" }}>Readings</button>
         <button type="button" onclick={() => onfiles("intelligence")}>Field files</button>
         {#if onbox}<button type="button" onclick={onbox}>Open box</button>{/if}
@@ -459,39 +768,41 @@
       </section>
     {:else if detail}
       <Scrim bind:element={inspection.element}
-        label={eventSelection && detail.kind === "card" ? detail.card.title : detail.kind === "known" ? "Known threats" : "Inspect the table"}
-        onclose={() => { detail = null; page = 0; }} clickaway rise>
+        label={detail.kind === "calendar" ? "Calendar and statistics" : eventSelection && detail.kind === "card" ? detail.card.title : detail.kind === "known" ? "Known threats" : "Inspect the table"}
+        onclose={() => { detail = null; page = 0; }} clickaway rise={detail.kind !== "calendar" || !table.reduced}>
       {#if eventSelection && detail.kind === "card"}
         {@const event = detail}
-        {@const holder = eventPlayer}
+        {@const holder = pair && !pair.game?.firstDraw ? undefined : eventPlayer}
         {@const offer = ask}
         {@const discard = uses(event.id, event.seat).find(o => o.command.type === "DECIDE" && (o.command.answer.t === "hand-limit" || o.command.answer.t === "discard-card"))}
         <div class="event">
           <EventTable selection={eventSelection} stock={assets} allowMap shared={session.mode !== "solo"}
             onrequest={offer ? () => session.sendChat(offer.request) : undefined} requested={offer?.sent}
             onplay={holder ? play => commit({ type: "PLAY", player: holder, play }) : undefined}
-            ondiscard={discard ? () => choose("Discard", [discard]) : undefined}
+            ondiscard={discard ? () => begin("Discard", [discard], event.id) : undefined}
             onclose={() => detail = null} />
         </div>
       {:else if detail.kind === "known"}
         <div class="known">
-          <ThreatSpread {view} stock={assets} onclose={() => detail = null} />
+          <ThreatSpread view={knowledge} stock={assets} onclose={() => detail = null} />
         </div>
       {:else}
         <article class:wide={detail.kind === "log" && !!print}>
           <PaperSheet {palette} elevated stock="manila" tilt={-0.6}>
             <div class="paper-body">
-              <button type="button" class="close" aria-label="Close inspection" onclick={() => { detail = null; page = 0; }}>×</button>
+              <button type="button" class="close" aria-label="Close inspection"
+                data-table-focus={detail.kind === "calendar" && !reported.campaign.results.some(r => r.month !== reported.campaign.month) ? "" : undefined}
+                onclick={() => { detail = null; page = 0; }}>×</button>
               {#if detail.kind === "card"}
                 {@const item = detail}
                 {@const choices = uses(item.id, item.seat)}
                 <div class="pair">
-                  <div class="print"><PlayingCard stock={assets} card={item.card} /></div>
+                  <div class="print" data-motion={actor("panel", "inspection/" + item.seat + "/" + item.id)} data-origin={actor("slot", item.seat + "/" + item.id)}><PlayingCard stock={assets} card={item.card} /></div>
                   <div>
                     <p>{nameOf(view, item.seat)}</p>
                     <h2>{item.card.title}</h2>
                     {#if item.card.face.kind === "city"}
-                      <p><RuleTerm topic="map" symbol={pack.cityById[item.card.face.city].affiliation} text={cityContext(item.card.face.city)} /></p>
+                      <p><RuleTerm topic="map" symbol={pack.cityById[item.card.face.city].affiliation} text={cityCardContext(item.card.face.city)} /></p>
                     {:else}<p><RulesCopy help text={item.card.text} /></p>{/if}
                     <RuleLinks card={item.card} />
                     {#if choices.length}
@@ -501,15 +812,27 @@
                 </div>
               {:else if detail.kind === "print"}
                 <h2>{detail.card.title}</h2>
-                <div class="public-print"><PlayingCard stock={assets} card={detail.card} /></div>
+                <div class="public-print" data-preview><PlayingCard stock={assets} card={detail.card} /></div>
                 <RuleLinks card={detail.card} />
               {:else if detail.kind === "person"}
                 {@const player = game.players[detail.seat]}
                 <div class="pair">
-                  <AgentPortrait {palette} seat={passportForSeat(view, detail.seat)} size="xl" transparent />
+                  <AgentPortrait label={nameOf(view, detail.seat)} {palette} seat={passportForSeat(view, detail.seat)} size="xl" transparent />
                   <div>
                     <h2>{nameOf(view, detail.seat)}</h2>
                     <p>{pack.cityById[player.location].name} · {player.hand.length}/{player.handLimit} cards</p>
+                    {#if player.hand.length}
+                      <ul class="inventory">
+                        {#each player.hand as { id, card } (id)}
+                          <li data-ink>
+                            <b>{playerCard(card).title}</b>
+                            {#if card.kind === "city"}
+                              <span><InlineSymbol id={pack.cityById[card.city].affiliation} /> {cityCardContext(card.city)}</span>
+                            {/if}
+                          </li>
+                        {/each}
+                      </ul>
+                    {/if}
                     {#if player.tempAlias}
                       {@const occupation = pack.occupationById[player.tempAlias]}
                       <h3>{occupation.name}</h3>
@@ -522,16 +845,28 @@
                 {@const state = game.cities[detail.id]}
                 <h2>{pack.cityById[detail.id].name}</h2>
                 <p><RuleTerm topic="map" symbol={pack.cityById[detail.id].affiliation} text={cityContext(detail.id)} /></p>
-                {#each cityFacts(state) as fact (fact.icon)}
+                {#each cityFacts(state, game.satellites.includes(pack.cityById[detail.id].region)) as fact (fact.icon)}
                   <p><RuleTerm symbol={fact.icon} text={fact.text} topic={fact.icon === "safehouse" && state.permanentSafehouse ? "permanent" : symbolNotes[fact.icon]} /></p>
                 {/each}
               {:else if detail.kind === "objective"}
-                {@const o = detail.objective}
+                {@const selectedObjective = detail.objective}
+                {@const o = reported.game?.objectives.find(item => item.id === selectedObjective.id) ?? selectedObjective}
                 <h2>{o.title}</h2>
+                {#if o.cardCode === "10-04"}<p>Objective 3 · The British exporter from the briefing.</p>{/if}
                 <p><RulesCopy text={o.description} help /></p>
                 {#if o.acquireRule}<p><strong><RulesCopy text={o.acquireRule} help /></strong></p>{/if}
                 {#if o.identify}<p><RuleTerm topic="identify" symbol="target" text="Identify city" /> · <RulesCopy text={o.identify} help /></p>{/if}
                 {#if o.hint}<p><RulesCopy text={o.hint} help /></p>{/if}
+                {#if o.kind === "pursuit" && o.status === "active"}
+                  <p class="pursuit"><InlineSymbol id="pursuit" /> {SYMBOL_BY_ID.pursuit.meaning}</p>
+                  <p>The objective fails if a token reaches a Soviet city or you need more tokens than remain in supply.</p>
+                {/if}
+                {#if o.pursuit}
+                  {@const warning = pursuitWarning(o.pursuit)}
+                  <p class="spread"><strong>{(prior ?? game).pendingTop?.t === "escalation" ? "This Escalation" : "Next Escalation"}</strong> · {o.pursuit.needed} needed · {game.supplies.pursuitTokens} in supply
+                    {#if warning}<strong> · {warning}</strong>{/if}
+                  </p>
+                {/if}
                 {#if o.status !== "active"}
                   <h3>{o.status}{o.revealedTargetCity ? " · " + pack.cityById[o.revealedTargetCity].name : ""}</h3>
                 {:else if o.positions.length}
@@ -544,7 +879,9 @@
                     <CitySpread cities={o.positions.map(p => p.city)} onpick={city => locate(o, city)}>
                       {#snippet marker(city)}
                         {@const p = o.positions.find(p => p.city === city)!}
-                        {#if p.required}
+                        {#if o.pursuit}
+                          <strong>{palette.affiliation[pack.cityById[city].affiliation].label} team</strong>
+                        {:else if p.required}
                           <strong class:ready={p.active >= p.required}>{palette.affiliation[pack.cityById[city].affiliation].label} · {p.active >= p.required ? "✓ " : ""}{p.active}/{p.required}</strong>
                         {/if}
                       {/snippet}
@@ -553,48 +890,50 @@
                   <button type="button" class="primary" onclick={() => locate(o)}>Show {o.positions.length > 1 ? "all " : ""}on map →</button>
                 {/if}
               {:else if detail.kind === "calendar"}
-                {@const month = detail.month}
-                <h2>{pack.monthNames[month]} 1962</h2>
-                {#each view.campaign.results.filter((r) => r.month === month) as result (result.attempt)}
-                  <h3>Attempt {result.attempt} · {result.evaluation}</h3>
-                  <p>{result.reason} · {result.turns} turns</p>
-                  <p>Funding {result.fundingBefore} → {result.fundingAfter}</p>
-                {:else}
-                  <p>{month === view.campaign.month ? "In progress" : "No missions recorded"}</p>
-                {/each}
-                <h3>Year to date</h3>
-                <p>{view.campaignStats.succeedingCount} succeeding · {view.campaignStats.adequateCount} adequate · {view.campaignStats.failingCount} failing</p>
-                <RuleLinks topics={["funding", "budget"]} />
+                <MissionCalendar view={reported} initialMonth={detail.month} />
               {:else if detail.kind === "sites"}
                 <h2>Blueprints</h2>
                 <RuleLinks topics={["infiltration", "security", "tunnel"]} />
-                <div class="piles">
+                <div class="piles" data-preview>
                   {#each sites as id (id)}
                     <button type="button" onclick={() => showSite(id)}>{pack.sites[id].name}</button>
                   {/each}
                   <button type="button" onclick={() => showSite()}>World map</button>
                 </div>
               {:else if detail.kind === "decks"}
-                {@const insights = game.insights}
+                {@const insights = supplies!.insights}
+                {@const known = supplies!.peekedThreatCards}
                 <h2>Field supplies</h2>
                 <RuleLinks topics={["threats", "incident", "escalation", "outbreak"]} />
                 <p>{insights.playerDeck.turnsLeft} {insights.playerDeck.turnsLeft === 1 ? 'turn' : 'turns'} of supplies · {Math.round(insights.playerDeck.escalationNextDraw * 100)}% escalation next draw</p>
                 {#if insights.playerDeck.satellitesLeft}
                   <p>{Math.round(insights.playerDeck.satelliteNextDraw * 100)}% satellite next draw</p>
                 {/if}
+                {@const risks = insights.threat.atRisk}
                 <h3>Threat level {insights.threat.level}</h3>
-                {#each insights.threat.atRisk.slice(0, 4) as risk (risk.kind + risk.city)}
-                  <p>{pack.cityById[risk.city].name} · {Math.round(risk.odds * 100)}% {risk.kind}{risk.chainCities.length ? ` → ${risk.chainCities.map((id) => pack.cityById[id].name).join(", ")}` : ""}</p>
-                {/each}
-                <h3>{game.playerDeckCount} player {game.playerDeckCount === 1 ? 'card' : 'cards'} · {game.threatDeckCount} {game.threatDeckCount === 1 ? 'threat' : 'threats'}</h3>
-                {#if game.firstDraw}<p>First draw · {playerCard(game.firstDraw.card).title}</p>{/if}
-                <div class="piles">
-                  <button type="button" onclick={() => onfiles("player")}>Player discard · {game.playerDiscard.length}</button>
-                  <button type="button" onclick={() => onfiles("threat")}>Threat discard · {game.threatDiscard.length}</button>
-                  <button type="button" onclick={() => onfiles("end")}>Game end area · {game.gameEndArea.length}</button>
+                {#if risks.length}
+                  <ul class="risks" class:columns={risks.length > 4} aria-label="Threat risks">
+                    {#each risks as risk (risk.kind + risk.city)}
+                      <li><strong>{pack.cityById[risk.city].name}</strong> · {Math.round(risk.odds * 100)}% {risk.kind}{risk.chainCities.length ? ` → ${risk.chainCities.map((id) => pack.cityById[id].name).join(", ")}` : ""}</li>
+                    {/each}
+                  </ul>
+                {/if}
+                <h3>{piles.player} player {piles.player === 1 ? 'card' : 'cards'} · {piles.threat} {piles.threat === 1 ? 'threat' : 'threats'}</h3>
+                {@const faceup = piles.first.at(-1)}
+                {#if faceup}
+                  {#if faceup.id === (prior ?? game).firstDraw?.id || faceup.print.face.kind !== "escalation"}
+                    <p>First draw · {faceup.print.title}</p>
+                  {:else}
+                    <p>{piles.first.length === 2 ? "Two Escalations" : "Escalation"} faceup</p>
+                  {/if}
+                {/if}
+                <div class="piles" data-preview>
+                  <button type="button" disabled={!sameCards(piles.playerDiscard, game.playerDiscard)} onclick={() => onfiles("player")}>Player discard · {piles.playerDiscard.length}</button>
+                  <button type="button" disabled={!sameCards(piles.threatDiscard, game.threatDiscard)} onclick={() => onfiles("threat")}>Threat discard · {piles.threatDiscard.length}</button>
+                  <button type="button" disabled={!sameCards(piles.end, game.gameEndArea)} onclick={() => onfiles("end")}>Game end area · {piles.end.length}</button>
                 </div>
-                {#if game.peekedThreatCards.length}
-                  <button type="button" class="primary" onclick={() => detail = { kind: "known" }}>Inspect {game.peekedThreatCards.length} known threats →</button>
+                {#if known.length}
+                  <button type="button" class="primary" disabled={!sameCards(known, game.peekedThreatCards)} onclick={() => detail = { kind: "known" }}>Inspect {known.length} known threat{known.length === 1 ? "" : "s"} →</button>
                 {/if}
               {:else if detail.kind === "log"}
                 <h2>Action log</h2>
@@ -602,7 +941,7 @@
                   <div class="entries">
                     {#each sheet as line (line.seq)}
                       {#if line.card}
-                        <button class="entry" type="button" aria-pressed={line === focusLine} onclick={() => inspectedEntry = line.seq}>
+                        <button class="entry" data-response type="button" aria-pressed={line === focusLine} onclick={() => inspectedEntry = line.seq}>
                           {line.text}<span aria-hidden="true"> ↗</span>
                         </button>
                       {:else}
@@ -624,7 +963,7 @@
                 {@const entry = readings.at(-1 - page)}
                 {#if entry}
                   {#key entry}
-                    <div class="stored"><ReadingPrint reading={entry.reading} line={entry.line} {palette} /></div>
+                    <div class="stored" data-preview><ReadingPrint reading={entry.reading} line={entry.line} {palette} /></div>
                   {/key}
                 {/if}
                 {@render steps(readings.length)}
@@ -650,7 +989,7 @@
 
 <style>
   .table { display: block; width: 100%; height: 100%; position: relative; isolation: isolate; overflow: hidden; font-variant-numeric: tabular-nums; }
-  .blueprint { position: absolute; z-index: 1; inset: 8.5rem 17rem 11.75rem var(--space-3); }
+  .blueprint { --z-departure: 1; position: absolute; z-index: 1; inset: 8.5rem 17rem 11.75rem var(--space-3); }
   .top, .bottom, .right { position: absolute; display: flex; pointer-events: none; }
   .top, .bottom { left: var(--space-3); right: 16.875rem; align-items: center; gap: var(--space-3); }
   .top { top: 0; height: 5.5rem; z-index: var(--z-dock); }
@@ -666,6 +1005,8 @@
   .operations b.waived { text-decoration: line-through; color: var(--ink-paper-muted); }
   .operations:hover b, .operations:focus-visible b { background: var(--signal-attention); }
   .date { display: grid; text-align: left; color: var(--surface-manila); padding: var(--space-2) var(--space-3); text-shadow: var(--shadow-slip); }
+  .date button { text-align: left; line-height: 1; }
+  .date button:has(small) { min-height: 1.5rem; }
   .date span, h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.08; text-transform: uppercase; }
   .date span { font-size: var(--font-size-display); }
   .date small { font-size: var(--font-size-label); }
@@ -675,20 +1016,29 @@
   nav { display: grid; text-align: left; margin-right: var(--space-2); gap: var(--space-1); }
   nav button { background: var(--surface-chrome); color: var(--ink-primary); padding: var(--space-1-5) var(--space-3); text-align: left; font-size: var(--font-size-label); box-shadow: var(--shadow-slip); }
   nav button.blue { background: var(--surface-blueprint-deep); color: var(--ink-blueprint); }
-  nav button:hover, .date:hover { color: var(--signal-attention); }
+  nav button:hover, .date button:hover, .date button:focus-visible { color: var(--signal-attention); }
   .piles { display: flex; gap: var(--space-2); padding: var(--space-3) 0; }
   .piles button { background: var(--ink-paper); color: var(--surface-manila); padding: var(--space-2); font-size: var(--font-size-body); }
+  .risks { margin-top: var(--space-2); }
+  .risks.columns { columns: 2; column-gap: var(--space-6); font-size: var(--font-size-body); }
+  .risks li { break-inside: avoid; padding-block: var(--space-0-5); border-top: 1px solid var(--border-paper); }
   article { width: min(48rem, 80vw); }
   footer { display: flex; align-items: center; justify-content: space-between; margin-top: var(--space-4); font-size: var(--font-size-body); }
   footer button { padding: var(--space-1) var(--space-3); border: 1px solid var(--border-paper); }
   .paper-body { position: relative; padding: var(--space-8); font-size: var(--font-size-card-title); white-space: pre-line; line-height: 1.32; overflow-wrap: anywhere; }
   h2 { font-size: var(--font-size-display); padding-right: var(--space-8); margin-bottom: var(--space-4); }
   h3 { font-size: var(--font-size-sheet-title); margin-top: var(--space-4); }
+  .pursuit { margin-block: var(--space-3); }
+  .spread { margin-top: var(--space-3); font-variant-numeric: tabular-nums; }
+  .spread strong + strong { color: var(--ink-stamp-soviet); }
   .locations { display: flex; align-items: baseline; justify-content: space-between; }
   .locations span { font-size: var(--font-size-label); }
   .targets { --city-width: 16.5rem; margin-block: var(--space-3) var(--space-5); }
   .targets strong { margin-left: auto; font-size: var(--font-size-label); font-variant-numeric: tabular-nums; }
   .targets .ready { font-weight: 800; }
+  .inventory { list-style: none; padding: 0; margin-top: var(--space-4); font-size: var(--font-size-body); }
+  .inventory li { display: flex; gap: var(--space-4); justify-content: space-between; align-items: center; padding-block: var(--space-1); border-top: 1px solid var(--border-paper); }
+  .inventory span { white-space: nowrap; }
   .pair { display: flex; align-items: center; gap: var(--space-6); }
   .aim {
     position: absolute; z-index: var(--z-pick); left: calc(50% - 8rem); top: 5.65rem; translate: -50%;
@@ -704,8 +1054,9 @@
   .known { width: min(95vw, 104rem); height: min(72vh, 44rem); }
   .stored { height: 66vh; }
   .public-print { margin: 0 auto; width: 37vh; }
+  :global(.bge-scrim[inert]) .print { visibility: hidden; }
   .print { width: 19rem; flex: none; }
-  article.wide { width: min(72rem, 92vw); }
+  article.wide, article:has(.risks.columns) { width: min(72rem, 92vw); }
   .entries { flex: 1; }
   button.entry { width: 100%; text-align: left; }
   button.entry:hover, button.entry:focus-visible { background: var(--surface-sticker); }

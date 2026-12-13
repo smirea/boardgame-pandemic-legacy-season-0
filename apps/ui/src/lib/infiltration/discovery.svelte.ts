@@ -60,11 +60,34 @@ export class Discovery {
   readonly stage = new Stage();
   flaps = $state.raw<Area[]>([]);
   #last?: Snapshot;
+  #previous = $state.raw<Snapshot>();
+  #pending = $state(false);
   #discAt = $state<Record<string, string>>({});
   #batches = new WeakMap<PlayerView, readonly AnimationCue[]>();
 
+  // Keep the sealed button as the entered room so existing trigger returns follow either half.
+  #doorOwners = new Map<number, Area["id"]>();
+
+  areaKey(area: Area) {
+    const door = pack.roomById[area.id].pearlDoor;
+    return door && (area.ids.length > 1 || (area.open && this.#doorOwners.get(door) === area.id)) ? door : area.id;
+  }
+
   accept = (cues: readonly AnimationCue[], view: PlayerView) => {
     this.#batches.set(view, cues);
+    const site = this.#last?.plan.def.id;
+    if (site === "pearl") {
+      for (const cue of cues) {
+        if (cue.cue !== "infiltration-step" || cue.site !== site) continue;
+        const flap = this.#last?.plan.areas.find(a => a.ids.length > 1 && a.ids.includes(cue.room));
+        if (flap) this.#doorOwners.set(pack.roomById[cue.room].pearlDoor!, cue.room);
+      }
+    }
+    if (site && this.#last?.view !== view && cues.some(c => ((c.cue === "infiltration-step" || c.cue === "security-token-revealed") && c.site === site) ||
+      (site === "pearl" && (c.cue === "pearl-door-opened" || c.cue === "pearl-tunnel-unlocked" || c.cue === "pearl-door41-placed")))) {
+      if (!this.presenting) this.#previous = this.#last;
+      this.#pending = true;
+    }
   };
 
   reset() {
@@ -73,6 +96,17 @@ export class Discovery {
     this.flaps = [];
     this.#discAt = {};
     this.#last = undefined;
+    this.#previous = undefined;
+    this.#pending = false;
+  }
+
+  get previous() {
+    return this.presenting ? this.#previous : undefined;
+  }
+
+  get presenting() {
+    return this.#pending || Object.values(this.stage.poses).some(pose =>
+      (pose.progress ?? 1) < 1 || !!(pose.x || pose.y || pose.lift || pose.dx || pose.dy));
   }
 
   progress(id: string) {
@@ -95,6 +129,8 @@ export class Discovery {
 
   update(sheet: HTMLElement, plan: Plan, view: PlayerView, subscribed: boolean) {
     const last = this.#last;
+    if (!this.presenting) this.#previous = last;
+    this.#pending = false;
     if (last?.view === view && last.plan.def.id === plan.def.id) return;
     const cues = this.#batches.get(view);
     this.#batches.delete(view);

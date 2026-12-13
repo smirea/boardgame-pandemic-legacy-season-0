@@ -1,32 +1,35 @@
-import type { AnimationCue, CityId, PassportColor, PlayerView } from "@repo/game";
+import { pack, retryOnCalendar, type AnimationCue, type CityId, type PassportColor, type PlayerView, type RegionId } from "@repo/game";
 import { CueSequencer, type CueRunContext } from "@stefan.inc/boardgame-engine/svelte";
+import { soundscape } from "#lib/audio/soundscape.svelte.ts";
+import { playerCard } from "#lib/cards/catalog.ts";
 import { passportForSeat } from "#lib/game/seatHelpers.ts";
 import type { Step } from "#lib/motion/sequence.ts";
-import { LiveCueSequencer } from "#lib/session/cueSequencer.svelte.ts";
-import { boardOf, samePieces, travelMode, type Board, type Game } from "./board.ts";
+import { Stage } from "#lib/motion/stage.svelte.ts";
+import { LiveCueSequencer, partitionCues } from "#lib/session/cueSequencer.svelte.ts";
+import { boardOf, samePieces, travelMode, type Board } from "./board.ts";
 import { cardMoves, stockOf, type CardMove, type Hand } from "./cardMoves.ts";
 import type { Table } from "./table.svelte.ts";
 
 export function handSlot(root: HTMLElement, hand: Hand, id: string) {
-  return root.querySelector<HTMLElement>(`[data-seat="${hand.seat}"] [data-hand-card="${CSS.escape(id)}"]`);
+  const key = CSS.escape(id);
+  return root.querySelector<HTMLElement>(`[data-seat="${hand.seat}"] :is([data-hand-card="${key}"], [data-hand-slot="${key}"])`);
 }
 
-type Flight = CardMove & { source?: DOMRect };
+export function cardAnchor(node: HTMLElement) {
+  const rect = node.getBoundingClientRect();
+  const matrix = new DOMMatrixReadOnly(getComputedStyle(node).transform);
+  return {
+    x: rect.x + rect.width / 2, y: rect.y + rect.height / 2,
+    width: node.offsetWidth * Math.hypot(matrix.a, matrix.b) * Number(node.style.scale || 1),
+    turn: Math.atan2(matrix.b, matrix.a) * 180 / Math.PI,
+  };
+}
+
+export type Placement = { kind: "incident" | "outbreak"; cities: CityId[]; bottom?: { title: string; effect: string } };
+type Flight = CardMove & { source?: ReturnType<typeof cardAnchor>; arrival?: Flight; throughHand?: boolean };
+type Kept = { id: string; hand: Hand; queued: boolean; reverseAt?: number; print: ReturnType<typeof playerCard>; source?: ReturnType<typeof cardAnchor> };
 type Modes = NonNullable<Parameters<Table["syncFromView"]>[0]["modes"]>;
-type Batch = { view: PlayerView; flights: Flight[]; spectator: boolean; modes: Modes };
-
-// A peer can receive the latest projection with only its final transition's cues.
-function missedTransition(prev: Game, game: Game, cues: readonly AnimationCue[]) {
-  const count = game.totalLogCount - prev.totalLogCount;
-  if (game.turn > prev.turn + 1 || count > game.recentLog.length) return true;
-  if (count <= 0) return false;
-  const logged = game.recentLog.slice(-count).filter(({ t }) =>
-    t === "draw" || t === "threat" || t === "turn" || t === "move" || t === "team-move" || t === "escalation");
-  const announced = cues.filter(({ cue }) =>
-    cue === "card-drawn" || cue === "threat-drawn" || cue === "turn-changed" ||
-    cue === "pawn-move" || cue === "team-move" || cue === "escalation");
-  return logged.length > announced.length;
-}
+type Batch = { hold: "shown" | "flight" | "incident" | "deal" | null; reversing: boolean; before: PlayerView; view: PlayerView; deferred: AnimationCue[]; flights: Flight[]; shown: Map<AnimationCue, Kept[]>; spectator: boolean; modes: Modes };
 
 function withToken(board: Board, city: CityId, kind: "incidents" | "outbreaks"): Board {
   const supplies = board.supplies!;
@@ -43,17 +46,47 @@ export class BoardMotion {
   board = $state.raw<Board>(boardOf(null));
   stock = $state.raw(stockOf(null));
   flight = $state.raw<Flight>();
+  placement = $state.raw<Placement>();
   reserved = $state.raw<Flight[]>([]);
+  showing = $state.raw<Kept[]>([]);
   waiting = $state.raw<Flight[]>([]);
+  readonly captions = new Stage();
+  launches = $state.raw<RegionId[]>([]);
+  #draws = $state.raw<Batch[]>([]);
+  #holds = $state.raw<Batch[]>([]);
   #last?: PlayerView;
   #queue = new CueSequencer<AnimationCue, Batch>({ reduceMotion: () => this.table.reduced });
+  #scheduled = new Set<Batch>();
+  #running?: Batch;
   #backlog = $state(0);
+
+  get revealing() {
+    return this.#holds.length > 0;
+  }
+  get pendingDraw() {
+    const draw = this.#draws[0]?.before.game;
+    const report = this.pendingReport?.before.game;
+    return report && draw && report.totalLogCount <= draw.totalLogCount ? undefined : draw;
+  }
+  get pendingPair() {
+    return this.#draws.find(batch => batch.before.phase === "playing.draw" && !batch.view.game?.firstDraw)?.before;
+  }
+  get pendingReport() {
+    return this.#holds.find(batch => batch.hold === "incident" || batch.hold === "deal");
+  }
+  get payment() {
+    const batch = this.#holds[0];
+    return batch?.hold === "shown" && batch.before.phase === "playing.actions" && !batch.before.game?.pendingTop
+      ? batch.before : undefined;
+  }
   #release?: () => void;
 
   constructor(table: Table) {
     this.table = table;
     table.stage.add("transfer", { p: 1 });
+    this.captions.add("launch", { opacity: 0 });
     table.stage.add("flight", { p: 1 });
+    table.stage.add("show", { p: 1 });
     table.stage.add("beat", { p: 1 });
   }
 
@@ -65,50 +98,69 @@ export class BoardMotion {
     return this.table.syncFromView({
       at, activeSeats: game.seats.map((id) => passportForSeat(view, id)),
       inHand: passportForSeat(view, game.active),
-      crossedMonths: Array.from({ length: 12 }, (_, i) => i + 1 < view.campaign.month),
+      crossedMonths: Array.from({ length: 12 }, (_, i) => i + 1 < view.campaign.month ||
+        view.campaign.results.some(r => r.month === i + 1 && !retryOnCalendar(r, view.campaign.readings))),
       threatSlot: game.threatLevelIndex, animate, modes,
     });
   }
 
   #cancel(keepTransfer = false) {
     this.#queue.cancel();
+    this.#scheduled.clear();
+    this.#running = undefined;
     this.#release?.();
     this.#backlog = 0;
     this.table.catchUp = 1;
     if (!keepTransfer) this.table.previousBoard = undefined;
     this.effects.reset();
     this.flight = undefined;
+    this.showing = [];
     this.reserved = [];
     this.waiting = [];
+    this.placement = undefined;
+    this.#holds = [];
+    this.#draws = [];
+    this.captions.reset();
+    this.launches = [];
+  }
+
+  // An Undo can revoke a queued action while an earlier, committed reveal is still on stage.
+  #retractQueued(view: PlayerView) {
+    const queued = [...this.#scheduled];
+    // Replay frames have no undo stack. Their log still advances and returns to the same boundary.
+    const first = queued.findLastIndex(({ before, view: next }) =>
+      (next.undoDepth > before.undoDepth || next.game!.totalLogCount > before.game!.totalLogCount) &&
+      before.undoDepth === view.undoDepth &&
+      before.game?.totalLogCount === view.game?.totalLogCount && before.game?.turn === view.game?.turn);
+    if (first < 0) return false;
+    for (const batch of queued.slice(first)) {
+      this.#scheduled.delete(batch);
+      this.#draws = this.#draws.filter(draw => draw !== batch);
+      if (batch.hold) this.#holds = this.#holds.filter(item => item !== batch);
+      this.#backlog--;
+      this.waiting = this.waiting.filter(move => !batch.flights.includes(move));
+      this.reserved = this.reserved.filter(move => !batch.flights.includes(move));
+    }
+    this.#pace();
+    this.#last = view;
+    return true;
   }
 
   restore(view: PlayerView) {
     this.#cancel();
     this.table.resetMotion();
-    for (const actor of ["transfer", "flight", "beat"]) this.table.stage.poses[actor]!.p = 1;
+    for (const actor of ["transfer", "flight", "show", "beat"]) this.table.stage.poses[actor]!.p = 1;
     this.#last = view;
     this.board = boardOf(view.game);
-    this.stock = stockOf(view.game);
+    this.stock = stockOf(view.game, view.campaign.reserve.infections);
     this.#sync(view, false);
     this.effects.syncAtmosphere(view, this.table);
     this.table.stage.tick(100_000);
   }
 
-  reconcile(view: PlayerView, root: HTMLElement, spectator: boolean) {
-    if (this.#last === view) return;
-    const old = this.#last?.game;
-    const next = view.game;
-    // Snapshots without a transition include replay seeks and reconnects, but also cue-less discards and undo.
-    if (!spectator && old && next && old.turn === next.turn && this.#last?.campaign.month === view.campaign.month &&
-        old.playerDeckCount === next.playerDeckCount && old.threatDeckCount === next.threatDeckCount &&
-        (old.actionsLeft !== next.actionsLeft || old.playerDiscard.length !== next.playerDiscard.length ||
-          old.seats.some((id) => old.players[id].hand.length !== next.players[id]?.hand.length))) {
-      this.accept([], view, root, spectator);
-    } else this.restore(view);
-  }
-
   accept(cues: readonly AnimationCue[], view: PlayerView, root: HTMLElement, spectator: boolean) {
     const before = this.#last;
+    const { overlay, sequenced } = partitionCues(cues);
     if (before === view) return;
     const prev = before?.game;
     const game = view.game;
@@ -118,45 +170,115 @@ export class BoardMotion {
       this.effects.ingest(cues, view, this.table, spectator);
       return;
     }
-    if (!before || !prev || !game || document.hidden || missedTransition(prev, game, cues) || prev.seats.join() !== game.seats.join() ||
+    if (!before || !prev || !game || document.hidden || prev.seats.join() !== game.seats.join() ||
         before.campaign.month !== view.campaign.month || before.campaign.attempt !== view.campaign.attempt) {
       this.restore(view);
       return;
     }
+    // Editing the funded set must not hide and remount the sheet while the board is stationary.
+    if (before.phase === "setup.events" && view.phase === before.phase && !cues.length) {
+      this.#last = view;
+      return;
+    }
     const modes: Modes = {};
-    let returning: { id: string; source: DOMRect } | undefined;
+    let returning: Flight | undefined;
+    const stationary = new Set<string>();
     for (const cue of cues) {
       if (cue.cue === "pawn-move") modes[passportForSeat(view, cue.seat)] = travelMode(cue);
     }
-    if (game.totalLogCount < prev.totalLogCount || (game.turn === prev.turn && game.actionsLeft > prev.actionsLeft)) {
+    const reversing = game.totalLogCount < prev.totalLogCount ||
+      (game.totalLogCount === prev.totalLogCount && game.turn === prev.turn && view.undoDepth < before.undoDepth && game.actionsLeft > prev.actionsLeft);
+    const followingReturn = reversing && (this.#running?.reversing || [...this.#scheduled].some(batch => batch.reversing));
+    if (reversing) {
+      if (!spectator && view.undoDepth < before.undoDepth) soundscape.playFoley("ui-undo");
+      if (this.#retractQueued(view)) return;
       for (const entry of prev.recentLog) {
         if (entry.t === "move" && entry.from === game.players[entry.seat].location && entry.to === prev.players[entry.seat].location) {
           modes[passportForSeat(view, entry.seat)] = travelMode(entry);
         }
       }
-      const card = root.querySelector("[data-in-flight]");
-      if (card && this.flight) returning = { id: this.flight.id, source: card.getBoundingClientRect() };
-      this.#cancel(!!this.table.previousBoard && samePieces(this.table.previousBoard, boardOf(game)));
+      if (!followingReturn) {
+        const card = root.querySelector<HTMLElement>("[data-in-flight]");
+        if (card && this.flight) returning = { ...this.flight, source: cardAnchor(card) };
+        for (const move of this.waiting) {
+          if (!move.arrival || !this.reserved.includes(move.arrival)) stationary.add(move.id);
+        }
+        for (const move of this.reserved) {
+          if (move.from === "playerDiscard" && this.stock.playerDiscard.some(c => c.id === move.id)) stationary.add(move.id);
+        }
+        const returningToHand = this.showing;
+        this.#cancel(!!this.table.previousBoard && samePieces(this.table.previousBoard, boardOf(game)));
+        this.showing = returningToHand;
+      }
     }
-    if (this.#backlog >= 12) this.restore(before);
     this.#last = view;
-    const flights = cardMoves(before, view, cues).map((move): Flight => ({
-      ...move,
-      source: returning?.id === move.id ? returning.source : typeof move.from === "object" ? handSlot(root, move.from, move.id)?.getBoundingClientRect() : undefined,
-    }));
-    this.waiting = [...this.waiting, ...flights.filter((move) => move.source && typeof move.from === "object" &&
-      !this.reserved.some((arrival) => arrival.id === move.id))];
+    const shown = new Map<AnimationCue, Kept[]>();
+    for (const cue of cues) {
+      if (cue.cue !== "cards-revealed") continue;
+      const hand = { seat: cue.seat };
+      shown.set(cue, cue.cards.map(id => {
+        const held = prev.players[cue.seat].hand.find(item => item.id === id);
+        if (!held || held.card.kind !== "city") throw new Error("Revealed City card absent from prior hand: " + id);
+        const slot = handSlot(root, hand, id);
+        return { id, hand, queued: this.busy, print: playerCard(held.card), source: slot ? cardAnchor(slot) : undefined };
+      }));
+    }
+    const flights = cardMoves(before, view, cues).filter(move => !stationary.has(move.id)).map((move): Flight => {
+      if (move.objective) {
+        const note = root.querySelector<HTMLElement>(`[data-objective="${CSS.escape(move.objective.id)}"]`);
+        if (note) {
+          const anchor = cardAnchor(note);
+          return { ...move, source: { ...anchor, width: Math.min(84, anchor.width * 0.45, note.offsetHeight * 5 / 7) } };
+        }
+      }
+      const slot = typeof move.from === "object" && handSlot(root, move.from, move.id);
+      const source = returning?.id === move.id ? returning.source : slot ? cardAnchor(slot) : undefined;
+      // A second Undo can remove the destination slot while the recovery is still in flight.
+      const hand = move.from;
+      const arrival = typeof hand === "object" ? this.reserved.findLast(other =>
+        other.id === move.id && typeof other.to === "object" && other.to.seat === hand.seat) : undefined;
+      // The layout stage and hover transitions can outlast the shared row.
+      const movingSlot = !!slot && (slot.hasAttribute("data-hand-shared") || !!slot.style.translate ||
+        !!slot.style.scale || slot.getAnimations().length > 0);
+      const measuredReturn = followingReturn && arrival === this.flight && source;
+      const throughHand = returning?.id !== move.id && (movingSlot || (!!arrival && !measuredReturn));
+      return { ...move, source, arrival, throughHand };
+    });
+    if (reversing && flights.length > 1) {
+      // The last card may still be above the discard. Return that face before lifting the stack from the top.
+      const stack = (followingReturn ? prev : this.stock).playerDiscard.map(card => card.id);
+      if (returning) stack.push(returning.id);
+      flights.sort((a, b) => stack.lastIndexOf(b.id) - stack.lastIndexOf(a.id));
+    }
+    const incident = cues.some(cue => cue.cue === "outbreak") || flights.some(move => move.cue?.cue === "incident") ||
+      pack.cities.some(({ id }) => game.cities[id].incidents > prev.cities[id].incidents);
+    this.waiting = [...this.waiting, ...flights.filter(move => typeof move.from === "object" && (move.source || move.arrival))];
     this.reserved = [...this.reserved, ...flights.filter((move) => typeof move.to === "object")];
     this.#backlog++;
     this.#pace();
-    this.#queue.enqueue(cues, { view, flights, spectator, modes }, async (items, batch, context) => {
+    const transfer = flights.some(move => move.objective || move.from === "end" ||
+      (move.from === "reserve" && move.to === "playerDiscard" && move.print.face.kind === "relapse"));
+    const deal = flights.some(move => move.deal);
+    const hold = incident ? "incident" : deal ? "deal" : transfer ? "flight" : shown.size ? "shown" : null;
+    const defer = hold !== null || this.revealing;
+    const deferred = defer ? overlay : [];
+    if (!defer && overlay.length) this.effects.ingest(overlay, view, this.table, spectator, before);
+    const next: Batch = { hold, reversing, before, view, deferred, flights, shown, spectator, modes };
+    // Mask the same log boundary for every face. A delay only for Satellites would give away the draw.
+    if (cues.some(cue => cue.cue === "card-drawn")) this.#draws = [...this.#draws, next];
+    if (hold) this.#holds = [...this.#holds, next];
+    this.#scheduled.add(next);
+    this.#queue.enqueue(sequenced, next, async (items, batch, context) => {
+      if (!this.#scheduled.delete(batch)) return;
+      this.#running = batch;
       try {
-        await this.#perform(items, batch, context);
+        await this.#perform(items, batch, context, root);
       } catch (error) {
         if (context.alive()) this.restore(this.#last!);
         throw error;
       }
       if (context.alive()) {
+        this.#running = undefined;
         this.#backlog--;
         this.#pace();
       }
@@ -172,10 +294,15 @@ export class BoardMotion {
   }
 
   // Advance on the very frame the shared desk stage lands, even at inspection speed or after a GPU stall.
-  #play(actor: "beat" | "transfer" | "flight", name: string, steps: Step[], onframe?: (p: number) => void, reverse = false) {
+  #play(actor: "beat" | "transfer" | "flight" | "show", name: string, steps: Step[], onframe?: (p: number) => void, reverse = false) {
     const table = this.table;
     if (!reverse) table.stage.poses[actor]!.p = 0;
     table.stage.play({ name, steps }, "passing");
+    return this.#landing(actor, onframe, reverse);
+  }
+
+  #landing(actor: "beat" | "transfer" | "flight" | "show", onframe?: (p: number) => void, reverse = false) {
+    const table = this.table;
     return new Promise<void>((resolve) => {
       const finish = () => {
         table.onframe = undefined;
@@ -195,26 +322,72 @@ export class BoardMotion {
     return this.#play(actor, name, [{ move: actor, to: { p: 1 }, ms, ease: "linear" }]);
   }
 
-  async #perform(cues: readonly AnimationCue[], batch: Batch, context: CueRunContext) {
+  async #perform(cues: readonly AnimationCue[], batch: Batch, context: CueRunContext, root: HTMLElement) {
     const { view, flights, spectator } = batch;
     const table = this.table;
-    const reduced = context.reduceMotion();
+    const catchingUp = this.#backlog >= 12;
+    const reduced = context.reduceMotion() || catchingUp;
     const pending = new Set(cues);
     const deliver = (cue?: AnimationCue) => {
       if (cue && pending.delete(cue)) this.effects.ingest([cue], view, table, spectator);
     };
     const board = boardOf(view.game);
-    const change = async (target: Board) => {
+    const change = async (target: Board, duration = 480) => {
       if (!reduced && !samePieces(this.board, target)) {
         table.previousBoard = this.board;
         this.board = target;
-        await this.#progress("transfer", "Move the affected pieces", 480);
+        await this.#progress("transfer", "Move the affected pieces", duration);
         if (!context.alive()) return;
         table.previousBoard = undefined;
       }
       this.board = target;
     };
 
+    if (this.showing.length) {
+      if (!reduced) {
+        const p = table.stage.poses.show!.p!;
+        // During descent the original run is already returning to the hand with the right velocity.
+        if (p > 0.5 && p < 1) await this.#landing("show");
+        else if (p <= 0.5) {
+          this.showing = this.showing.map(card => ({ ...card, reverseAt: card.reverseAt ?? p }));
+          await this.#play("show", "Return the shown cards", [
+            { move: "show", to: { p: 0 }, ms: 185, ease: "glide" },
+          ], undefined, true);
+        }
+        if (!context.alive()) return;
+      }
+      this.showing = [];
+    }
+    for (const [cue, cards] of batch.shown) {
+      deliver(cue);
+      if (catchingUp || !cards.length) continue;
+      // A payment ahead of this reveal can move the fan. Keep the accepted origin
+      // only when a later command has already removed the slot.
+      this.showing = cards.map(card => {
+        if (!card.queued && card.source) return card;
+        const slot = handSlot(root, card.hand, card.id);
+        return slot ? { ...card, source: cardAnchor(slot) } : card;
+      });
+      if (reduced) {
+        table.stage.poses.show!.p = 0.5;
+        await this.#progress("beat", "Read the shown cards", 290);
+      } else {
+        await this.#play("show", "Show the selected cards together and return them", [
+          { move: "show", to: { p: 0.5 }, ms: 215, ease: "glide" },
+          { wait: 290, why: "Read the selected faces" },
+          { move: "show", to: { p: 1 }, ms: 195, ease: "glide" },
+        ]);
+      }
+      if (!context.alive()) return;
+      this.showing = [];
+    }
+    const release = () => {
+      if (batch.hold) this.#holds = this.#holds.filter(item => item !== batch);
+      // A peer may already be on a later reading. Physical effects still belong to their own batch.
+      const overlay = batch.deferred.filter(item => item.cue !== "reading-modal" || view === this.#last);
+      if (overlay.length) this.effects.ingest(overlay, view, table, spectator, batch.before);
+    };
+    if (!batch.hold || batch.hold === "shown") release();
     if (table.previousBoard) {
       this.#sync(view, !reduced, batch.modes);
       if (!reduced) {
@@ -228,13 +401,15 @@ export class BoardMotion {
     for (const item of cues) {
       if (item.cue === "event-played" || item.cue === "escalation") deliver(item);
     }
-    if (flights.some((f) => f.deal)) {
+    if (batch.hold === "deal") {
       this.stock = { ...this.stock, player: view.game!.playerDeckCount + flights.filter((f) => f.from === "player").length };
     }
     for (const flight of flights) {
       const { from, to, cue, print } = flight;
-      if (cue?.cue === "incident") {
-        const cities = cue.cities ?? [cue.city];
+      const incidentCities = cue?.cue === "incident" ? cue.cities ?? [cue.city] : flight.placements;
+      if (incidentCities?.length) this.placement = { kind: "incident", cities: incidentCities };
+      if (flight.placements?.length) {
+        const cities = flight.placements;
         for (const delta of pending) {
           if (delta.cue !== "agents-changed" || !cities.includes(delta.city) || delta.to <= delta.from) continue;
           deliver(delta);
@@ -246,10 +421,10 @@ export class BoardMotion {
           });
           if (!context.alive()) return;
         }
-        deliver(cue);
         await change(cities.reduce((current, city) => withToken(current, city, "incidents"), this.board));
         if (!context.alive()) return;
       }
+      if (cue?.cue === "incident") deliver(cue);
       if (cue?.cue === "card-drawn") {
         pending.delete(cue);
         this.effects.ingest([{ ...cue, cards: [flight.id] }], view, table, spectator);
@@ -263,17 +438,28 @@ export class BoardMotion {
           }
         }
       }
+      if (flight.throughHand && typeof from === "object") {
+        const slot = handSlot(root, from, flight.id);
+        if (slot) flight.source = cardAnchor(slot);
+      }
       this.waiting = this.waiting.filter((move) => move !== flight);
       this.flight = flight;
+      if (from === "reserve" && to === "threatDiscard") this.stock = { ...this.stock, infections: view.campaign.reserve.infections };
       if (from === "player" || from === "threat") this.stock = { ...this.stock, [from]: Math.max(0, this.stock[from] - 1) };
       if (!flight.source && (from === "first" || from === "end" || from === "playerDiscard" || from === "threatDiscard")) {
-        this.stock = { ...this.stock, [from]: to === "threat" ? [] : this.stock[from].filter((c) => c.id !== flight.id) };
+        const lifted = new Set(flight.packet?.map(card => card.id) ?? [flight.id]);
+        this.stock = { ...this.stock, [from]: to === "threat" ? [] : this.stock[from].filter(c => !lifted.has(c.id)) };
       }
-      const reveal = !flight.deal && (from === "player" || from === "threat" || from === "reserve");
+      const reveal = !flight.deal && (from === "player" || from === "threat" || from === "reserve" || !!flight.packet);
       let focused = false;
       const focus = () => {
-        if (focused || !flight.city) return;
+        if (focused) return;
         focused = true;
+        if (cue?.cue === "incident" && incidentCities) {
+          const effect = print.face.kind === "infection" ? "No Incident effect" : cue.title;
+          this.placement = { kind: "incident", cities: incidentCities, bottom: { title: print.title, effect } };
+        }
+        if (!flight.city) return;
         if (cue) deliver(cue);
         else if (!reduced) table.pulseCity(flight.city);
       };
@@ -282,7 +468,7 @@ export class BoardMotion {
         table.stage.poses.flight!.p = 0.5;
         focus();
         table.stage.tick(100_000);
-        if (reveal) await this.#progress("beat", "Read " + print.title, readingTime);
+        if ((reveal || flight.placements?.length) && !catchingUp) await this.#progress("beat", "Read " + print.title, readingTime);
       } else {
         const steps: Step[] = [];
         if (reveal) steps.push(
@@ -294,24 +480,58 @@ export class BoardMotion {
         await this.#play("flight", "Place " + print.title, steps, (p) => { if (p >= 0.5) focus(); });
       }
       if (!context.alive()) return;
-      if (to === "first" || to === "playerDiscard" || to === "threatDiscard" || to === "end") {
-        this.stock = { ...this.stock, [to]: [...this.stock[to], { id: flight.id, print }] };
+      if (from === "end" && to === "reserve") this.stock = { ...this.stock, infections: view.campaign.reserve.infections };
+      if (to === "threat") {
+        this.stock = { ...this.stock, threat: view.game!.threatDeckCount };
+      } else if (to === "first" || to === "playerDiscard" || to === "threatDiscard" || to === "end") {
+        const pile = this.stock[to].slice();
+        // A recovered card goes back beneath the payment that is about to lift off.
+        const at = to === "playerDiscard" && batch.reversing
+          ? view.game!.playerDiscard.findIndex(card => card.id === flight.id)
+          : pile.length;
+        if (at < 0) throw new Error("Missing discard position for " + flight.id);
+        pile.splice(at, 0, ...(flight.packet ?? [{ id: flight.id, print }]));
+        this.stock = { ...this.stock, [to]: pile };
       }
       this.flight = undefined;
       this.reserved = this.reserved.filter((move) => move !== flight);
     }
-    this.stock = stockOf(view.game);
+    this.stock = stockOf(view.game, view.campaign.reserve.infections);
+    if (this.#draws[0] === batch) this.#draws = this.#draws.slice(1);
+    if (batch.hold === "flight" || batch.hold === "deal") release();
     for (const cue of pending) {
       if (cue.cue === "outbreak") {
+        this.placement = { kind: "outbreak", cities: [cue.city] };
         deliver(cue);
         await change(withToken(this.board, cue.city, "outbreaks"));
+        if (context.alive() && reduced && !catchingUp) await this.#progress("beat", "Read the Outbreak", 325);
         if (!context.alive()) return;
       }
     }
-    for (const cue of pending) if (cue.cue !== "turn-changed") deliver(cue);
+    // A single gesture can retire multiple restrictions. Keep simultaneous effects together.
+    const changes = [...pending].filter(cue => cue.cue !== "turn-changed");
+    for (const cue of changes) pending.delete(cue);
+    if (changes.length) this.effects.ingest(changes, view, table, spectator);
     const travel = this.#sync(view, !reduced, batch.modes);
+    // A cover loss or an empty deck can leave a placement with no bottom-card flight.
+    const remainingIncidents = batch.hold === "incident" ? board.pieces.flatMap((piece, i) =>
+      (piece.incidents ?? 0) > (this.board.pieces[i]?.incidents ?? 0) ? [piece.city] : []) : [];
+    if (remainingIncidents.length) this.placement = { kind: "incident", cities: remainingIncidents };
     const start = table.elapsed;
-    await change(board);
+    const recall = cues.some(item => item.cue === "team-move" && item.by === "teams-compromised");
+    const launches = changes.flatMap(item => item.cue === "satellite" && item.action === "launched" ? [item.region] : []);
+    const announce = () => {
+      if (!launches.length || catchingUp) return;
+      const caption = this.captions.poses.launch!;
+      this.launches = caption.opacity ? [...new Set([...this.launches, ...launches])] : launches;
+      caption.opacity = 1;
+      this.captions.play({ name: "Read the Satellite launch", steps: [
+        { wait: 2200, why: "Read the regional surveillance change" },
+        { move: "launch", to: { opacity: 0 }, ms: reduced ? 1 : 160, ease: "linear" },
+      ] }, "passing");
+    };
+    if (!reduced) announce();
+    await change(board, recall ? 900 : 480);
     if (!context.alive()) return;
     this.effects.syncAtmosphere(view, table);
     if (!reduced && travel > 0) {
@@ -320,7 +540,18 @@ export class BoardMotion {
       if (!context.alive()) return;
     }
     for (const cue of pending) deliver(cue);
-    if (reduced) table.stage.tick(100_000);
+    if (reduced) {
+      table.stage.tick(100_000);
+      announce();
+      if (remainingIncidents.length && !catchingUp) {
+        await this.#progress("beat", "Read the Incident", 325);
+        if (!context.alive()) return;
+      }
+    }
+    if (batch.hold === "incident") {
+      this.placement = undefined;
+      release();
+    }
   }
 
   dispose() {

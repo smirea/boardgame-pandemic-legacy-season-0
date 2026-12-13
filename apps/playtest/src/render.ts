@@ -13,7 +13,8 @@ import type {
   RestrictionId,
   SpecializationId,
 } from "@repo/game";
-import { formatSecuritySymbol, pack, PASSPORT_COLORS } from "@repo/game";
+import { printedRoom } from "./passages";
+import { ASSET_SLOTS, formatSecuritySymbol, isRoomDiscovered, pack, PASSPORT_COLORS, roomInstruction } from "@repo/game";
 
 export type ChatMessage = {
   seq: number;
@@ -147,13 +148,13 @@ export function renderStatus(
         for (const color of PASSPORT_COLORS) {
           for (const aff of ["allied", "neutral", "soviet"] as const) {
             const al = c.passports[color].aliases[aff];
-            if (al.created && !al.burned && al.assets.length >= 3) {
+            if (al.created && !al.burned && al.assets.length >= ASSET_SLOTS) {
               fullAliases.push(`${color}/${aff}`);
             }
           }
         }
         if (fullAliases.length > 0) {
-          lines.push(`  Full aliases (3/3 assets, ineligible): ${fullAliases.join(", ")}`);
+          lines.push(`  Full aliases (${ASSET_SLOTS}/${ASSET_SLOTS} assets, ineligible): ${fullAliases.join(", ")}`);
         }
       }
       if (g.pendingTop.t === "create-aliases") {
@@ -194,7 +195,7 @@ export function renderStatus(
       }
       if (obj.trialCities.length > 0) extra.push(`trials=[${obj.trialCities.join(",")}]`);
       if (obj.infiltrationSite) {
-        extra.push(`site=${obj.infiltrationSite}/${obj.infiltrationRoom} (discard ${obj.infiltrationDiscardCount}${obj.infiltrationDiscardAffiliation ? " " + obj.infiltrationDiscardAffiliation : ""})`);
+        extra.push(`site=${obj.infiltrationSite}${obj.infiltrationRoom ? `/${obj.infiltrationRoom}` : ""} (discard ${obj.infiltrationDiscardCount}${obj.infiltrationDiscardAffiliation ? " " + obj.infiltrationDiscardAffiliation : ""})`);
       }
       if (obj.hint) extra.push(`HINT: ${obj.hint}`);
       lines.push(`  [${obj.status.toUpperCase()}] ${obj.id} (${obj.cardCode}): ${obj.title}`);
@@ -356,13 +357,13 @@ export function renderStatus(
       for (const color of PASSPORT_COLORS) {
         for (const aff of ["allied", "neutral", "soviet"] as const) {
           const al = c.passports[color].aliases[aff];
-          if (al.created && !al.burned && al.assets.length >= 3) {
+          if (al.created && !al.burned && al.assets.length >= ASSET_SLOTS) {
             fullAliases.push(`${color}/${aff}`);
           }
         }
       }
       if (fullAliases.length > 0) {
-        lines.push(`Full aliases (3/3 assets, cannot add more): ${fullAliases.join(", ")}`);
+        lines.push(`Full aliases (${ASSET_SLOTS}/${ASSET_SLOTS} assets, cannot add more): ${fullAliases.join(", ")}`);
       }
       if (g.upkeep.bought.length > 0) {
         lines.push(
@@ -466,6 +467,8 @@ export function formatLogLine(e: LogEntry): string {
       return `#${e.seq} SATELLITE ${e.region}: ${e.action}`;
     case "threat":
       return `#${e.seq} THREAT ${e.city}: ${e.effect}`;
+    case "incident-cover":
+      return `#${e.seq} INCIDENT ${e.city} · Check cover`;
     case "incident":
       return `#${e.seq} INCIDENT in ${e.city} (bottom=${e.bottomCard} ${e.title}): ${e.detail}`;
     case "outbreak":
@@ -547,36 +550,32 @@ export function renderSites(view: PlayerView): string {
     const active = g.infiltrationSites[sid]!;
     lines.push(`\n## ${def.name} (${sid}) — City: ${def.city}, Required Alias: ${def.requiredAffiliation}`);
     lines.push("Rooms:");
+    const closed = new Set<string>();
     for (const r of def.rooms) {
-      const opened =
-        sid !== "pearl" ||
-        (r.pearlDoor !== undefined && view.campaign.pearlOpenedDoors.includes(r.pearlDoor));
+      if (!isRoomDiscovered(view.campaign, sid, r.id)) {
+        closed.add(printedRoom(view.campaign, r.id));
+        continue;
+      }
       const occupants = g.seats.filter(
         (s) => g.players[s].infiltration?.site === sid && g.players[s].infiltration?.room === r.id,
       );
       const doorTag = r.pearlDoor !== undefined ? ` [Door ${r.pearlDoor}]` : "";
       const occTag = occupants.length ? ` <--- PAWNS: ${occupants.join(",")}` : "";
-      if (opened) {
-        const overrideText =
-          r.id === "pearl-records-room" && view.campaign.pearlDoor41Placed
-            ? "DOOR 41 OVERRIDE: When you enter this room, reveal the City card underneath Stop Operation LION'S TOOTH!"
-            : r.text;
-        lines.push(`  - ${r.id} (${r.name}${doorTag})${occTag}: ${overrideText}`);
-      } else {
-        lines.push(`  - ${r.id} [UNOPENED PEARL Door ${r.pearlDoor}]`);
-      }
+      lines.push(`  - ${r.id} (${r.name}${doorTag})${occTag}: ${roomInstruction(r.id, view.campaign.pearlDoor41Placed)}`);
     }
+    for (const door of closed) lines.push(`  - ${door} [UNOPENED]`);
     lines.push("Connections:");
     for (const edge of def.edges) {
+      const route = `${edge.id}: ${printedRoom(view.campaign, edge.a)} <-> ${printedRoom(view.campaign, edge.b)}`;
       if (edge.hatchway) {
         const tun = view.campaign.pearlTunnels.includes(edge.id) ? "TUNNEL OPEN (1 card)" : "LOCKED HATCHWAY (sum>=10 to unlock)";
-        lines.push(`  - ${edge.id}: ${edge.a} <-> ${edge.b} [${tun}]`);
+        lines.push(`  - ${route} [${tun}]`);
       } else {
         const toks = active.tokens.filter((t) => t.edgeId === edge.id);
         const tokDesc = toks
           .map((t) => (t.revealed && t.symbol ? `${t.id}=${formatSecuritySymbol(t.symbol)}` : `${t.id}=?`))
           .join(", ");
-        lines.push(`  - ${edge.id}: ${edge.a} <-> ${edge.b} [${tokDesc}]`);
+        lines.push(`  - ${route} [${tokDesc}]`);
       }
     }
   }
@@ -619,7 +618,7 @@ export function renderFiles(view: PlayerView): string {
         .join(", ");
       const libs = al.liabilities.map((l) => `${l.id}${l.region ? `@${l.region}` : ""}`).join(", ");
       lines.push(
-        `  - ${aff}${al.burned ? " [BURNED]" : ""}: "${al.name}" | Occ: ${occ} | Spec: ${spec} | Cover: ${cover} | Assets(${al.assets.length}/3): ${assets || "none"} | Liabilities(${al.liabilities.length}/2): ${libs || "none"}`,
+        `  - ${aff}${al.burned ? " [BURNED]" : ""}: "${al.name}" | Occ: ${occ} | Spec: ${spec} | Cover: ${cover} | Assets(${al.assets.length}/${ASSET_SLOTS}): ${assets || "none"} | Liabilities(${al.liabilities.length}/2): ${libs || "none"}`,
       );
     }
   }

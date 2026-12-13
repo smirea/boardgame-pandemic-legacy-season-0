@@ -18,17 +18,22 @@
   import { provideSessionGuide } from "#lib/tutorial/guide.svelte.ts";
   import Home from "./Home.svelte";
   import Replay from "./Replay.svelte";
+  import { tableRoot } from "./tableRoot.ts";
   import SessionMenu from "./SessionMenu.svelte";
 
   let { isolated = false }: { isolated?: boolean } = $props();
   const library = untrack(() => isolated ? campaignLibrary(true) : saveLibrary);
   const player = untrack(() => isolated ? createPeerId() : undefined);
   const covers = provideCovers();
+  const mountTable = tableRoot(table);
   const localRecords = new Map<string, GameRecording>();
   let assets = $state.raw<DeskAssetBundle>();
   let session = $state.raw<GameSession>();
   let playback = $state.raw<LoadedReplay>();
-  let opening = $state(false);
+  type Entry = { id: string } | { request: ActiveGameSession; fresh: boolean; name?: string };
+  let opening = $state.raw<Entry>();
+  let returnToJoin = $state(false);
+  let stalled = $state(false);
   let menu = $state(false);
   const guide = provideSessionGuide(() => session, {
     persist: untrack(() => !isolated), suspended: () => menu,
@@ -45,30 +50,64 @@
     replaceState(active ? "/#table" : "/", {});
   }
 
-  async function open(request: ActiveGameSession, fresh: boolean, name?: string) {
-    if (opening) return;
-    if (name) lastName = name;
+  $effect(() => {
+    stalled = false;
+    if (session?.mode !== "join" || session.view || fatal || session.waitingForHost || online.current === false) return;
+    // The transport retries failed signaling and ICE silently. Allow one full negotiation.
+    const timer = setTimeout(() => stalled = true, 15_000);
+    return () => clearTimeout(timer);
+  });
+
+  function enterAlert(alert: HTMLElement) {
+    menu = false;
+    alert.querySelector("button")?.focus();
+  }
+
+  function open(request: ActiveGameSession, fresh: boolean, name?: string) {
+    return begin({ request, fresh, name });
+  }
+
+  function replay(id: string) {
+    return begin({ id });
+  }
+
+  async function begin(entry: Entry) {
+    if (closed || opening || session || playback) return;
+    returnToJoin = "request" in entry && entry.request.mode === "join";
     problem = "";
     retryOpen = undefined;
-    opening = true;
+    opening = entry;
     try {
-      const entry = request.mode === "join" || fresh ? null : await library.get(request.saveId);
-      if (!fresh && request.mode !== "join" && !entry) throw new Error("The saved campaign is missing or incompatible. Your original file has been kept.");
-      assets = await loadDeskAssets();
-      if (closed) return;
-      const game = new GameSession({
-        ...request, name, player, save: entry?.save ?? null,
+      if ("id" in entry) {
+        const record = isolated ? localRecords.get(entry.id) : await replayLibrary.get(entry.id);
+        if (opening !== entry) return;
+        const bundle = await loadDeskAssets();
+        if (opening !== entry) return;
+        playback = loadReplay(record);
+        assets = bundle;
+        return;
+      }
+      const { request, fresh, name } = entry;
+      if (name) lastName = name;
+      const saved = request.mode === "join" || fresh ? null : await library.get(request.saveId);
+      if (opening !== entry) return;
+      if (!fresh && request.mode !== "join" && !saved) throw new Error("The saved campaign is missing or incompatible. Your original file has been kept.");
+      const bundle = await loadDeskAssets();
+      if (opening !== entry) return;
+      assets = bundle;
+      session = new GameSession({
+        ...request, name, player, save: saved?.save ?? null,
         persist: !isolated, temporary: isolated ? { library, replays: localRecords } : undefined,
       });
       guide.open(request.mode === "join" ? `room/${request.room}` : `save/${request.saveId}`);
-      session = game;
       if (!isolated) writeActiveSession(request);
       route(true);
     } catch (error) {
-      problem = String(error);
-      retryOpen = () => void open(request, fresh, name);
+      if (opening !== entry) return;
+      problem = "id" in entry ? `Could not open this recording. ${String(error)}` : String(error);
+      retryOpen = () => void begin(entry);
     } finally {
-      opening = false;
+      if (opening === entry) opening = undefined;
     }
   }
 
@@ -80,27 +119,14 @@
     });
   }
 
-  async function replay(id: string) {
-    opening = true;
-    try {
-      const record = isolated ? localRecords.get(id) : await replayLibrary.get(id);
-      assets = await loadDeskAssets();
-      playback = loadReplay(record);
-    } catch (error) {
-      problem = `Could not open this recording. ${String(error)}`;
-    } finally {
-      opening = false;
-    }
-  }
-
   function close() {
+    opening = undefined;
     if (session) lastName = session.playerName;
     retryOpen = undefined;
     session?.close();
     session = undefined;
     playback = undefined;
-    soundscape.stopVoice();
-    soundscape.stopScore();
+    soundscape.endSession();
   }
 
   async function leave(force = false, retry?: string) {
@@ -118,13 +144,16 @@
     if (!isolated) writeActiveSession(null);
     invitation = retry;
     close();
-    if (retry) replaceState(`${page.url.pathname}?join=${encodeURIComponent(retry)}`, {});
+    if (retry && !isolated) replaceState(`${page.url.pathname}?join=${encodeURIComponent(retry)}`, {});
     else route(false);
   }
 
   function key(event: KeyboardEvent) {
-    if (event.key !== "Escape" || event.repeat || !menu) return;
-    covers.closeTop();
+    if (event.repeat && event.key === "Enter" && (opening || fatal || (session && !session.view))) {
+      event.preventDefault();
+      return;
+    }
+    if (event.key !== "Escape" || event.repeat || !menu || !covers.closeTop()) return;
     event.stopPropagation();
     event.preventDefault();
   }
@@ -145,9 +174,20 @@
   });
 </script>
 
+{#snippet table()}
+  {#if session && assets}
+    <div class="live" inert={menu}>
+      <Campaign {session} {assets} paused={menu} onmenu={() => menu = true} />
+    </div>
+    {#if menu}
+      <SessionMenu {session} palette={assets.palette} onclose={() => menu = false} onexit={(force) => leave(force)} />
+    {/if}
+  {/if}
+{/snippet}
+
 <div class="station">
   {#if fatal}
-    <div class="status" role="alert">
+    <div data-preview class="status" role="alert" {@attach enterAlert}>
       <p>{fatal}</p>
       {#if session && session.mode !== "join"}
         <button type="button" onclick={() => downloadJson(session!.roomTitle + ".json", session!.exportSave())}>Download backup</button>
@@ -162,43 +202,41 @@
       <button type="button" onclick={() => leave(true)}>Return home</button>
     </div>
   {:else if opening || (session && !session.view)}
-    <div class="status" role="status">
+    <div data-preview class="status" role="status">
       {#if session?.mode === "join" && online.current === false}
         <p>Offline · Waiting to reconnect to {session.room}…</p>
       {:else if session?.waitingForHost}
         <p>No host found for {session.room} on the last check. Retrying…</p>
+      {:else if stalled}
+        <p>Still trying to reach {session?.room}. The room service or the connection to the host may be unavailable.</p>
       {:else}
         <p>{session?.room ? `Connecting to ${session.room}…` : "Unfolding the map…"}</p>
       {/if}
-      {#if session}<button type="button" onclick={() => leave()}>Return home</button>{/if}
+      {#if session?.mode === "join"}
+        <button type="button" {@attach (button) => { button.focus(); }} onclick={() => leave(true, session!.room!)}>Edit room details</button>
+      {/if}
+      <button type="button" onclick={() => leave()}>Return home</button>
     </div>
   {:else if assets && playback}
     <Replay {assets} replay={playback} onexit={() => leave()} />
   {:else if session && assets}
-    <div class="live" inert={menu}>
-      <Campaign {session} {assets} paused={menu} onmenu={() => menu = true} />
-    </div>
-    {#if menu}
-      <SessionMenu {session} palette={assets.palette} onclose={() => menu = false} onexit={(force) => leave(force)} />
-    {/if}
+    <div class="surface" {@attach mountTable}></div>
     {#if !menu && (session.savingError || (session.mode !== "solo" && session.status !== "connected"))}
-      <button class="warning" type="button" onclick={() => menu = true}>
+      <button data-preview class="warning" type="button" onclick={() => menu = true}>
         {session.savingError || `${session.mode === "join" && online.current === false ? "Offline" : session.connectionLabel} · ${session.room}`}
       </button>
     {/if}
   {:else}
-    <Home {library} {isolated} {invitation} {lastName} onopen={open} {recordings} onreplay={replay} />
+    <Home {library} {isolated} {invitation} {lastName} {returnToJoin} onopen={open} {recordings} onreplay={replay} />
   {/if}
 </div>
 
 <style>
-  .station, .live { position: absolute; inset: 0; isolation: isolate; overflow: hidden; }
+  .station, .surface, .live { position: absolute; inset: 0; isolation: isolate; overflow: hidden; }
   .station { background: var(--surface-desk); }
-  .live { animation: light 400ms ease-out both; }
   .status { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--space-4); }
   .status p { max-width: 36rem; font-size: var(--font-size-sheet-title); text-align: center; overflow-wrap: anywhere; }
   button { cursor: pointer; padding: var(--space-2) var(--space-4); background: var(--surface-chrome); }
   button:hover { color: var(--signal-attention); }
   .warning { position: absolute; z-index: var(--z-menu); left: 50%; top: var(--space-3); transform: translateX(-50%); color: var(--signal-warning); }
-  @keyframes light { from { opacity: 0; } }
 </style>

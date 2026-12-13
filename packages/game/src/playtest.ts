@@ -22,6 +22,7 @@ import type {
 } from "./index";
 import {
   advanceThroughMonth,
+  ASSET_SLOTS,
   burnActiveAlias,
   createGameSession,
   enterCity,
@@ -105,7 +106,7 @@ function attachAssetSafe(
   const c = world.campaign;
   const al = c.passports[passport].aliases[affiliation];
   if (!c.seating.some(s => s.passport === passport)) return;
-  if (!al.created || al.burned || al.assets.length >= 3) throw new Error(`Cannot equip ${passport}/${affiliation} with assets`);
+  if (!al.created || al.burned || al.assets.length >= ASSET_SLOTS) throw new Error(`Cannot equip ${passport}/${affiliation} with assets`);
   if (al.assets.some((a) => a.id === asset)) return;
   const idx = c.availableAssets.indexOf(asset);
   if (idx !== -1) c.availableAssets.splice(idx, 1);
@@ -195,7 +196,7 @@ function advanceToPlayingActions(
       continue;
     }
     if (ph === "setup.aliases" && w.game) {
-      const seat = w.game.seats.find((s) => !w.game!.players[s].activeAlias);
+      const seat = w.game.seats.find((s) => !w.game!.aliasesChosen.includes(s));
       if (seat) {
         const pSpec = players[SEAT_IDS.indexOf(seat)]!;
         const desired = aliases[seat];
@@ -481,7 +482,7 @@ function atlantaTrial(g: Game): ActiveObjective {
   return {
     id: "lab-trial", cardCode: "04-03", title: "Disrupt the Atlanta trial",
     description: "Disrupt the trial with an active team in Atlanta.",
-    kind: "disrupt-trial", status: "active", targetCities: ["atlanta"],
+    kind: "disrupt-trial", status: "active", trialRegion: "north-america", targetCities: ["atlanta"],
     hiddenCardId: null, targetRevealed: true, trialCardIds: [takeCard(g, "city:atlanta")],
     eliminatedCities: [], debriefComplete: 154, debriefFail: 202,
   };
@@ -1942,6 +1943,7 @@ const scenarios: PlaytestScenario[] = [
           id: "lab-pursuit",
           cardCode: "07-04",
           title: "Stop the defector in Paris",
+          pursuitStartCity: "paris",
           description: "Remove the last Pursuit token before the defector reaches a Soviet city.",
           kind: "pursuit",
           status: "active",
@@ -2112,10 +2114,12 @@ const scenarios: PlaytestScenario[] = [
       g.objectives = [
         {
           id: "lab-jun-trial",
-          cardCode: "06-02",
+          cardCode: "06-03",
+          trialIntensity: 1,
           title: "Disrupt the Atlanta trial",
           description: "Disrupt the trial with an active team in Atlanta.",
           kind: "disrupt-trial",
+          trialRegion: "north-america",
           status: "active",
           targetCities: ["atlanta"],
           hiddenCardId: null,
@@ -2129,6 +2133,7 @@ const scenarios: PlaytestScenario[] = [
           id: "lab-jul-pursuit",
           cardCode: "07-04",
           title: "Stop the defector in Washington",
+          pursuitStartCity: "washington",
           description: "Move an active team into Washington to remove the last Pursuit token.",
           kind: "pursuit",
           status: "active",

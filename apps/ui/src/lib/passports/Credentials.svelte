@@ -4,7 +4,9 @@
   import type { Palette } from "#lib/scene/palette.ts";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
-  import { contactPhoto, fitLine, occupationPrint } from "./prints.ts";
+  import { printNotice } from "#lib/cards/PlayingCard.svelte";
+  import { PrintFailures } from "#lib/cards/print.ts";
+  import { contactPhoto, fitLine, occupationPrint, watchPrint } from "./prints.ts";
   import { assetDetails, liabilityDetails, occupationDetails } from "./identityDetails.ts";
   import { getAsset, paintContactStrike } from "./passportData.ts";
   import Impression from "./travel/Impression.svelte";
@@ -16,7 +18,7 @@
     "auth-424": "Remove 1 agent in an adjacent city once per turn.",
     "auth-405": "Discard a City card to move a team there.",
     "spy-camera": "Recover this city’s card from the discard pile.",
-    "tracking-device": "Peek at 2 Threat cards for free during actions.",
+    "tracking-device": "Peek at up to 2 Threat cards for free during actions.",
     "gunbrella": "Neutralize 1 or 2 agents here.",
     "black-book": "Discard a City card to build a safehouse there.",
     "code-book": "Identify with 1 fewer card.",
@@ -50,10 +52,25 @@
     used: readonly string[];
   } = $props();
   const { occupation: job, occupationStatus } = $derived(occupationDetails(alias.occupation, used));
+  const plate = $derived(alias.occupation === null ? null : occupationPrint(alias.occupation));
+  const failures = new PrintFailures();
+  let credentials: HTMLElement;
+  $effect.pre(() => {
+    if (!failures.size && credentials?.querySelector(".notice :focus")) {
+      credentials.focus({ preventScroll: true });
+    }
+  });
   const special = $derived(alias.specialization && pack.specializationById[alias.specialization]);
   const crowded = $derived(alias.assets.length + alias.liabilities.length >= 3);
   const threeAcross = $derived(alias.assets.length === 3);
   const wideLiability = $derived(crowded && alias.liabilities.length === 1);
+  let pinned = $state<string>();
+  function dismiss() {
+    pinned = undefined;
+  }
+  function toggle(key: string) {
+    pinned = pinned === key ? undefined : key;
+  }
   function strike(canvas: HTMLCanvasElement) {
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Cannot cross out contact");
@@ -61,11 +78,12 @@
   }
 </script>
 
-<section class:threeAcross aria-label="Credentials" {@attach feedback("PassportCredentials", () => ({ occupation: alias.occupation }))}>
-  {#if job}
-    <article>
+<section class:threeAcross aria-label="Credentials" bind:this={credentials} tabindex="-1" {@attach feedback("PassportCredentials", () => ({ occupation: alias.occupation }))}>
+  {#if plate && job}
+    {#key job.id}
+    <article data-response>
       <h2><span {@attach fitLine}>{job.name}</span></h2>
-      <img class="plate" src={occupationPrint(job.id)} alt="" />
+      <img class="plate" src={plate} alt="" {@attach watchPrint(failures, () => job.name)} />
       <p><RulesCopy help text={job.text} />
         {#if occupationStatus}<strong>{occupationStatus}</strong>{/if}
       </p>
@@ -74,39 +92,43 @@
           <feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 -5 5 0" />
         </filter>
       </svg>
-      <img class="clip" src={clip} alt="" style:filter={'url(#' + id + ') drop-shadow(0.12rem 0.2rem 0.11rem var(--surface-coffee))'} />
+      <img class="clip" src={clip} alt="" {@attach watchPrint(failures, () => "paper clip")} style:filter={'url(#' + id + ') drop-shadow(0.12rem 0.2rem 0.11rem var(--surface-coffee))'} />
     </article>
+    {/key}
   {/if}
+  {@render printNotice(failures, '[aria-label="Credentials"]')}
   {#if special}
     <p class="special"><strong>{special.name}</strong> <RulesCopy help text={special.text} /></p>
   {/if}
   {#if alias.assets.length || alias.liabilities.length || stamps.length}
-    <div class="records">
+    <div class="records" onfocusout={dismiss}>
       {#each alias.assets as item (item.id)}
         {@const { asset, city, status } = assetDetails(item, used)}
         {@const hint = isVisa(item.id) ? "Move here for 1 action." : reminders[item.id]}
-        <InspectSlip {palette} headline={city ? asset.name + " · " + city : asset.name} stamp={status || undefined} align="right" placement="top" compact>
+        <InspectSlip {palette} headline={city ? asset.name + " · " + city : asset.name} stamp={status || undefined} align="right" placement="top" compact
+          retainOnActivation pinned={pinned === item.id} disabled={!!pinned && pinned !== item.id} ondismiss={dismiss}>
           {#snippet trigger()}
-            <button type="button" class:dead={item.dead} aria-describedby={id + item.id} class:photo={asset.category === "contact"}>
+            <button type="button" class:dead={item.dead} aria-describedby={id + item.id} class:photo={asset.category === "contact"}
+              aria-pressed={pinned === item.id} onclick={() => toggle(item.id)}>
               {#if asset.category === "contact"}
-                <img src={contactPhoto(item.id)} alt="" />
+                <img src={contactPhoto(item.id)} alt="" {@attach watchPrint(failures, () => asset.name)} />
               {/if}
               <span>
                 <span hidden id={id + item.id}>{asset.text}</span>
                 <strong>{asset.name}</strong>
                 {#if city}<em>{city}</em>{/if}
                 {#if status}
-                  <em class="status">{status}</em>
+                  <em class="status" data-ink>{status}</em>
                 {:else if !threeAcross || asset.category !== "contact"}
                   <span class="hint"><RulesCopy text={hint} /></span>
                 {/if}
                 {#if asset.maxBoxes}
                   <span class="uses" aria-label={item.boxesChecked + " of " + asset.maxBoxes + " used"}>
-                    {#each Array(asset.maxBoxes) as _, n (n)}<i>{n < item.boxesChecked ? "×" : ""}</i>{/each}
+                    {#each Array(asset.maxBoxes) as _, n (n)}<i>{#if n < item.boxesChecked}<span data-ink>×</span>{/if}</i>{/each}
                   </span>
                 {/if}
               </span>
-              {#if item.dead}<canvas width="280" height="176" aria-hidden="true" {@attach strike}></canvas>{/if}
+              {#if item.dead}<canvas data-ink width="280" height="176" aria-hidden="true" {@attach strike}></canvas>{/if}
             </button>
           {/snippet}
           <RulesCopy text={asset.text} />
@@ -115,9 +137,11 @@
       {/each}
       {#each alias.liabilities as item (item.id)}
         {@const { liability, region } = liabilityDetails(item)}
-        <InspectSlip {palette} headline={region ? liability.name + " · " + region : liability.name} stamp="Liability" tone="refusal" align="right" placement="top" compact>
+        <InspectSlip {palette} headline={region ? liability.name + " · " + region : liability.name} stamp="Liability" tone="refusal" align="right" placement="top" compact
+          retainOnActivation pinned={pinned === item.id} disabled={!!pinned && pinned !== item.id} ondismiss={dismiss}>
           {#snippet trigger()}
-            <button type="button" class="liability" class:wide={wideLiability} aria-describedby={id + item.id}>
+            <button type="button" class="liability" class:wide={wideLiability} aria-describedby={id + item.id}
+              aria-pressed={pinned === item.id} onclick={() => toggle(item.id)}>
               <strong>{liability.name}{#if region}{wideLiability ? " · " : " "}<em>{region}</em>{/if}</strong>
               <span id={id + item.id} hidden={!wideLiability}><RulesCopy text={liability.text} /></span>
             </button>
@@ -221,7 +245,7 @@
     align-items: center;
     justify-content: center;
     gap: var(--space-1);
-    cursor: help;
+    cursor: pointer;
     box-shadow: 0 0.12rem 0.32rem var(--surface-ashtray);
     background: var(--surface-sticker) var(--paper);
     background-blend-mode: multiply;
@@ -230,7 +254,7 @@
     font-size: var(--font-size-body);
     line-height: 1.02;
   }
-  button:hover, button:focus-visible { outline: 0.13rem solid var(--ink-stamp-allied); translate: 0 -0.15rem; }
+  button:hover, button:focus-visible, button[aria-pressed="true"] { outline: 0.13rem solid var(--ink-stamp-allied); translate: 0 -0.15rem; }
   .hint {
     display: block;
     font-size: var(--font-size-label);

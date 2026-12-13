@@ -83,3 +83,9 @@ Ran `./scripts/recording-coverage.ts --json <save>` per embedded recording. All 
 All 23 browser snapshots matched as well (108 steps, 284 presentation positions including repeats). Keeping the longest run per branch left **15 runs, 77 steps**. Comparing commands and timestamps with the starting backups identified **34 imported and 43 new**. The imported prefixes were Annex report choice (1), Courtyard and Director’s Office (2 each), August deployment (5), third Dock visit (8), Ward (1), 0002 (1), blank tear (3), Relapse deal (10) and draw (1). Browser and controlled counts overlap.
 
 Only the interactions listed under Built were exercised in the client. Other outcomes are engine and recording evidence only, including the complete retry matrix, August trial coverage and failure, partial Dock failures, one- and two-sticker Relapse draws, Street Cleaner, Red Army Doctor, First Assistant and Holding Cells. No earned campaign, multiplayer races, audio judgment, full upgrade matrix or exhaustive layout review.
+
+## Integrated recheck of protected room rewards
+
+After `6d83f8f`, used a September table with Agent 2 as Collective Manager in PEARL and Novosibirsk in hand. At both 1440×932 and 1728×1117, accepted the Courtyard reward, chose protection, discarded Novosibirsk and received two Action tokens. Repeated in the Director’s Office with Lagos and Lima in discard. Both cards entered the hand. In both rooms the log recorded protection and the correct reward, with no false scratch or document overflow.
+
+The engine retained zero marks in both protected cases. When the same operative chose to scratch, both rewards waited for a liability and the page kept one mark. The coverage CLI verified four earlier protected commands and ten current commands including the scratch variants. Restored histories show the reward independently of its cost.

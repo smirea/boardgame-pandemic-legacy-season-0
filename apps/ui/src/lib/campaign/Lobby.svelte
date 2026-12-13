@@ -1,9 +1,12 @@
 <script lang="ts">
+  import { tick } from "svelte";
   import { PASSPORT_COLORS, SEAT_IDS, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import Briefcase from "#lib/resolution/Briefcase.svelte";
   import { controller, isPresent } from "#lib/session/attendance.ts";
+  import { actor } from "#lib/motion/layout.svelte.ts";
+  import { restoreTrigger } from "#lib/game/tableFocus.svelte.ts";
   import { passportForSeat } from "#lib/game/seatHelpers.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import { canAdvance, type SessionView } from "#lib/session/session.svelte.ts";
@@ -12,18 +15,33 @@
     session: SessionView;
     view: PlayerView;
     palette: Palette;
-    onmenu: () => void;
+    onmenu?: (event: MouseEvent & { currentTarget: HTMLButtonElement }) => void;
     onfiles: () => void;
   } = $props();
   const seats = $derived(view.table.seats);
   const month = $derived(view.campaign.monthName);
   const start = $derived(view.options.find((o) => o.command.type === "START_GAME"));
   const january = $derived(view.options.find((o) => o.command.type === "BEGIN_JANUARY"));
+  const vote = $derived(session.ballots.find(b => b.player === session.player)?.type);
+  const canVote = $derived(canAdvance(session));
   const solo = $derived(session.mode === "solo");
   const seated = $derived(!!view.viewerSeat);
   const played = $derived(view.campaign.results.some((r) => r.month === view.campaign.month));
   let skipping = $state(false);
+  let training = $state<HTMLButtonElement>();
   let copied = $state("");
+
+  $effect.pre(() => {
+    void session.revision;
+    void vote;
+    skipping = false;
+  });
+
+  async function reviewTraining(confirm: boolean) {
+    skipping = confirm;
+    await tick();
+    restoreTrigger(training);
+  }
 
   async function invite() {
     if (!session.room) return;
@@ -41,16 +59,20 @@
 <section {@attach feedback("Lobby", () => ({ month, count: seats.length, mode: session.mode }))}>
   <div class="coast"></div>
   <header class:shared={!solo}>
-    <button type="button" class="back" onclick={onmenu}>☰ &nbsp; {session.roomTitle}</button>
+    {#if onmenu}
+      <button type="button" class="back" data-lobby-menu onclick={onmenu}>☰ &nbsp; {session.roomTitle}</button>
+    {:else}
+      <span class="back">{session.roomTitle}</span>
+    {/if}
     <button type="button" onclick={onfiles}>Field files</button>
     {#if session.room}
-      <button type="button" onclick={invite}>{session.locked ? "Private room" : "Room"} · {session.room} &nbsp; {copied || "Copy invitation ↗"}</button>
+      <button type="button" onclick={invite}>{session.locked ? "Private room" : "Room"} · {session.room} &nbsp; {#key copied}<span data-response>{copied || "Copy invitation ↗"}</span>{/key}</button>
     {/if}
   </header>
   <main>
     <div class="slate">
       <p>{view.campaign.month ? `1962 · Attempt ${view.campaign.attempt}` : "Training exercise"}</p>
-      <h1>{month}</h1>
+      <h1 data-vote-return tabindex="-1">{month}</h1>
       <p>{solo ? "One screen" : "Shared table"} · {seats.length} / 4</p>
     </div>
     <div class="lineup">
@@ -60,8 +82,8 @@
         {#if person}
           {@const mine = session.localPlayers.includes(person.player)}
           {@const holder = controller(session.attendance, person.player)}
-          <article style:--color={palette.seat[color].color}>
-            <div class="portrait"><AgentPortrait {palette} seat={color} transparent size="xl" /></div>
+          <article data-motion={actor("slot", person.player)} style:--color={palette.seat[color].color}>
+            {#key color}<div data-present class="portrait"><AgentPortrait label={person.name} {palette} seat={color} transparent size="xl" /></div>{/key}
             <div class="plate">
               {#if mine}
                 <input autocomplete="off" disabled={!canAdvance(session)} aria-label={`Name for ${seat}`} value={person.name} maxlength="28"
@@ -90,8 +112,8 @@
                 {/each}
               </div>
             {/if}
-            {#if !isPresent(session.attendance, person.player)}
-              <button type="button" onclick={onmenu}>Away · Manage seats</button>
+            {#if onmenu && !isPresent(session.attendance, person.player)}
+              <button type="button" data-seat-menu onclick={onmenu}>Away · Manage seats</button>
             {:else if !solo && mine}
               <button type="button" onclick={() => session.send({ type: "LEAVE", player: person.player })}>{holder === person.player ? "Leave seat" : "Remove seat"}</button>
             {:else if holder !== person.player}
@@ -99,7 +121,7 @@
             {/if}
           </article>
         {:else if !solo || seat === SEAT_IDS.find((s) => !seats.some((person) => person.seat === s))}
-          <div class="empty">
+          <div class="empty" data-present>
             {#if seated}
               <button type="button" onclick={() => session.seatAction({ kind: "add", seat })}>
                 <span aria-hidden="true">+</span>{solo ? "Add player" : "Add operative"}
@@ -116,17 +138,23 @@
     </div>
     <footer>
       {#if skipping && january}
-        <p>Begin the permanent campaign? You can repeat training until you leave it.</p>
-        <button type="button" onclick={() => skipping = false}>Stay here</button>
-        <button type="button" class="primary" onclick={() => session.send(january!.command)}>Begin January →</button>
+        <p data-response>Begin the permanent campaign? You can repeat training until you leave it.</p>
+        <button type="button" data-briefing-step bind:this={training} onclick={() => reviewTraining(false)}>Stay here</button>
+        <button type="button" data-vote class="primary" disabled={!canVote} onclick={() => session.send(january!.command)}>Begin January →</button>
       {:else}
-        <Briefcase {view} oncommand={(cmd) => session.send(cmd)} />
+        <Briefcase {view} {session} oncommand={canVote ? cmd => session.send(cmd) : undefined} />
         {#if january}
-          <button type="button" class:primary={played} onclick={() => skipping = true}>{played ? "Continue to January" : "Skip training"}</button>
+          <button type="button" data-vote={played ? "" : undefined} bind:this={training} data-briefing-step={played ? "" : undefined} class:primary={played}
+            disabled={!canVote || vote === "BEGIN_JANUARY"} onclick={() => reviewTraining(true)}>
+            {vote === "BEGIN_JANUARY" ? "Begin January ✓" : played ? "Continue to January" : "Skip training"}
+          </button>
         {/if}
         {#if start}
-          <button type="button" class:primary={!played || !january} onclick={() => session.send(start!.command)}>{played ? "Replay" : "Start"} {month} →</button>
-        {:else}<p>{seated ? "Invite a second player to start." : "Take a seat to join the operation."}</p>{/if}
+          <button type="button" data-vote data-briefing-step class:primary={!played || !january}
+            disabled={!canVote || vote === "START_GAME"} onclick={() => session.send(start!.command)}>
+            {played ? "Replay" : "Start"} {month} {vote === "START_GAME" ? "✓" : "→"}
+          </button>
+        {:else}<p>{seated ? solo ? "Add a second player to start." : "Invite a second player to start." : "Take a seat to join the operation."}</p>{/if}
       {/if}
     </footer>
   </main>
@@ -137,9 +165,10 @@
   .coast { position: absolute; inset: 0 0 auto; height: 51%; background: url("./corniche.webp") center / cover; }
   header.shared { left: var(--space-16); }
   header { position: absolute; top: var(--space-6); left: var(--space-8); right: var(--space-8); display: flex; justify-content: space-between; }
-  button { cursor: pointer; padding: var(--space-2) var(--space-4); background: var(--surface-desk); }
-  button:hover, button:focus-visible { color: var(--signal-attention); }
-  header button { font-weight: 600; max-width: 39rem; overflow-wrap: anywhere; }
+  button, .back { padding: var(--space-2) var(--space-4); background: var(--surface-desk); }
+  button:enabled { cursor: pointer; }
+  button:enabled:hover, button:focus-visible { color: var(--signal-attention); }
+  header button, .back { font-weight: 600; max-width: 39rem; overflow-wrap: anywhere; }
   main { position: relative; display: grid; gap: var(--space-7); width: 89%; justify-self: center; padding-bottom: var(--space-24); }
   .slate { position: absolute; bottom: 100%; left: 0; width: fit-content; transform: rotate(-4deg); margin-bottom: var(--space-8); }
   .slate p { font-weight: 700; width: fit-content; text-transform: uppercase; letter-spacing: 0.12em; padding: var(--space-1) var(--space-4); background: var(--surface-desk); }
@@ -162,5 +191,5 @@
   footer { display: flex; justify-content: center; align-items: center; gap: var(--space-6); min-height: 3.5rem; }
   footer button { font-size: var(--font-size-card-title); }
   .primary { background: var(--surface-saffron); color: var(--ink-paper); font-family: var(--font-display); font-size: var(--font-size-overlay-title); font-style: italic; font-weight: 800; text-transform: uppercase; padding-inline: var(--space-10); }
-  .primary:hover { background: var(--signal-attention); color: var(--ink-paper); }
+  .primary:enabled:hover { background: var(--signal-attention); color: var(--ink-paper); }
 </style>

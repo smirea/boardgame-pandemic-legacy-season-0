@@ -5,9 +5,9 @@ import {
   parseSave,
   phaseOf,
   recordedOverrides,
+  recordingEngine,
   recordingFrames,
   replayRecording,
-  step,
   topDecision,
   violations,
   type AnimationCue,
@@ -108,6 +108,7 @@ function normalizedFrames(record: GameRecording) {
 export function inspectRecording(record: GameRecording) {
   const frames = normalizedFrames(record);
   const overrides = recordedOverrides(record.steps);
+  const engine = recordingEngine(record.steps);
   let state = createEngineState({ save: record.initial });
   const moves: Move[] = [];
   const warnings: string[] = [];
@@ -150,7 +151,7 @@ export function inspectRecording(record: GameRecording) {
         state = { ...state, world: replay.world };
         migratedUndo = state.undo.length > 0;
       } else {
-        const result = step(state, command);
+        const result = engine.step(state, command);
         if (!result.ok) throw new Error(`replay rejected ${command.type} in ${phaseOf(before)}: ${result.error}`);
         state = overrides.get(command)?.(state, result.state) ?? result.state;
         const adjusted = state.world !== result.state.world;
@@ -158,7 +159,7 @@ export function inspectRecording(record: GameRecording) {
         if (adjusted) warnings.push(state.world.campaign.readings !== result.state.world.campaign.readings
           ? `Step ${index} preserved the recorded replacement objective order.`
           : `Step ${index} preserved the original D144 checkpoint return.`);
-        cues = (adjusted ? buildAnimationCues(before, state.world) : result.cues).map(item => item.cue);
+        cues = (adjusted ? buildAnimationCues(before, state.world, command) : result.cues).map(item => item.cue);
         // Legacy gear also changes the snapshots inside the engine's private undo stack.
         if (migratedUndo && command.type === "UNDO") {
           const replay = replayRecording({ ...record, steps: record.steps.slice(0, index + 1) });

@@ -56,7 +56,9 @@ In addition, these helpers and parameterized commands are available:
 - `do draw-all-threats` — Draws all remaining Threat cards this turn one by one (stops on any decision or game end).
 - `do resolve-escalation` — Steps through an Escalation (`increase` -> `add-agents`, pausing at `intensify` if someone holds `Counter-Intelligence` so they can play it, otherwise finishing `intensify`/`pursuit`).
 - `do pick-events <ev1,ev2,...> [disc=N]` — Pick specific Event cards in `setup.events` (e.g. `do pick-events airlift,forecast,one-quiet-night disc=1`).
-- `do create-aliases <aff> <blackName>:<occ> <greenName>:<occ> <pinkName>:<occ> <whiteName>:<occ>` — Custom alias names & occupations (or use the `create-aliases:<aff>` option key for defaults).
+- `do choose-temporary:<occupation>` — Claim an available temporary alias after dealing, for example `do choose-temporary:research-assistant`. While another seat is choosing, pick a different free card or use `do return-temporary`. The last claim starts play.
+- `do sign-passport:<color>` — Sign the suggested name and occupation for your own booklet. After all seated players have signed, anyone seated may sign an unclaimed booklet. Use `do create-aliases:<aff>` once all four are signed to file the set.
+- `do create-aliases <aff> <blackName>:<occ> <greenName>:<occ> <pinkName>:<occ> <whiteName>:<occ>` — Supply a complete set of names and occupations before any individual signature, or use the `create-aliases:<aff>` option key for defaults. This is a scripted setup shortcut. Live tables require individual signatures and agreement.
 - `do psych <cardId> <q=val> [<q=val> ...]` — Answer Psych Eval questions with your team's real answers (e.g. `do psych legacy/01-05 1=AGREE 2=DISAGREE 3=AGREE`, or `5=2 6=4 7=3`).
 - `do drive-carry:<city>:<team1>[,<team2>]` — Transport Crew move carrying specific teams.
 - `do unrecorded:<city>` — Unrecorded Flight to ANY city (not just the highlighted shortcuts).
@@ -65,7 +67,7 @@ In addition, these helpers and parameterized commands are available:
 - `do assemble-team:<city1>,<city2>,... [relocate:<teamId>]` — Assemble Team with specific cards.
 - `do complete-infiltration:<objId>:<city1>,<city2>,...` — Complete an infiltration objective with specific cards.
 - `do unlock-hatchway:<edgeId>:<city1>,<city2>,...` — Unlock a PEARL hatchway with specific cards summing >= 10.
-- `do infiltrate:<roomId>[:<city1>,<city2>...]` — Infiltrate a room revealing specific City cards.
+- `do infiltrate:<passage-or-open-room>[:<city1>,<city2>...]` — Use the passage ID from `sites` (for example `p-e1`) or a discovered room ID. Reveal the listed City cards. Copy the full option key to use its exact payment.
 - `do coord-team:<teamId>:<city>` / `do coord-pawn:<seat>:<city>` — Medical Conference Coordinator move to ANY city 1-3 hops away.
 - `do clinic-fly:<cardCity>:<destCity>` — Clinic Planner flight discarding any City card.
 - `do buy:asset:<assetId>:<passport>:<aff>[:<city>]` — Buy any available Asset in upkeep (choose ANY valid city for Contacts/Visas!).

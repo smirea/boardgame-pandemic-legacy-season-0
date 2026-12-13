@@ -2,9 +2,10 @@
   import { provideGuide } from "#lib/tutorial/guide.svelte.ts";
   import { assessmentScore, createMilestoneScenario, MILESTONES, pack, viewFor, type MilestoneId, type PlayerView } from "@repo/game";
   import { referenceForSeat, referenceStickers } from "#lib/cards/catalog.ts";
+  import { rememberVote } from "#lib/game/tableFocus.svelte.ts";
   import { passportForSeat } from "#lib/game/seatHelpers.ts";
-  import PlayingCard from "#lib/cards/PlayingCard.svelte";
-  import { loadCardStock } from "#lib/cards/print.ts";
+  import PlayingCard, { printNotice } from "#lib/cards/PlayingCard.svelte";
+  import { loadCardStock, PrintFailures } from "#lib/cards/print.ts";
   import AssessmentSlip from "#lib/files/AssessmentSlip.svelte";
   import FieldFiles from "#lib/files/FieldFiles.svelte";
   import GameBox from "#lib/packages/GameBox.svelte";
@@ -19,7 +20,8 @@
   type Section = FieldFilesProps["section"];
   const palette = readPalette();
   const desk = deskBackdropUrl(palette);
-  const stock = loadCardStock();
+  const failures = new PrintFailures();
+  const stock = loadCardStock(failures);
   const sources = new Map(referenceStickers.map(({ source }) => [source.id, source]));
   const party = createMilestoneScenario("prologue-play", { seed: 42, playerCount: 4 }).state.world;
   let viewer = $state("p2");
@@ -50,6 +52,7 @@
   full.campaign.availableLiabilities = pack.liabilities.map(i => i.id);
   full.campaign.restrictions = pack.restrictions.map(i => i.id);
   full.campaign.openedDoors.push("43");
+  full.campaign.discretionaryBudgetBoxesLeft = 2;
   if (full.game) {
     full.game.pickedEvents = [];
     full.game.activeRestrictions = [];
@@ -77,10 +80,14 @@
   let tally = $state(false);
   const score = $derived(assessmentScore(view.campaign, "legacy/" + step));
   let ballot = $state.raw<FileAnswer>();
+  let workbench = $state<HTMLElement>();
+  rememberVote(() => workbench, () => ballot, false);
+  let peerCopy = $state<0 | 1 | null>(1);
+  const decision = $derived(pendingFile(view));
+  const copies = $derived(decision?.t === "file-report" ? decision.options : undefined);
   const peer = $derived.by((): FileAnswer | undefined => {
-    const decision = pendingFile(view);
     switch (decision?.t) {
-      case "file-report": return { t: decision.t, chosen: decision.options[1] };
+      case "file-report": return peerCopy === null ? undefined : { t: decision.t, chosen: decision.options[peerCopy] };
       case "psych-questions": return {
         t: decision.t,
         answers: Object.fromEntries(decision.questions.map(q => [q.number, q.kind === "agree-disagree" ? "DISAGREE" : 5])),
@@ -90,6 +97,9 @@
     }
   });
 
+  const proposals = $derived(group && peer
+    ? [{ name: view.table.seats[1]!.name, color: passportForSeat(view, view.table.seats[1]!.seat), answer: peer }] : []);
+
   function present(next: PlayerView, mode: Section, label: string) {
     view = next;
     tally = false;
@@ -97,6 +107,7 @@
     status = label;
     rejected = undefined;
     ballot = undefined;
+    peerCopy = 1;
     closed = false;
     epoch++;
   }
@@ -182,7 +193,7 @@
   }
 </script>
 
-<main>
+<main bind:this={workbench}>
   <div class="work">
     <header>
       {#each modes as mode (mode)}
@@ -191,7 +202,7 @@
       <label><input type="checkbox" bind:checked={readonly} onchange={() => epoch++} /> Read only</label>
       <output>{status}</output>
     </header>
-    <div class="desk" style:background-image={`url(${desk})`}>
+    <div class="desk" data-debug-stage="[data-file-content]" style:background-image={`url(${desk})`}>
       {#if tally && score}
         {#key epoch}<AssessmentSlip {score} {palette} />{/key}
       {:else if rejected}
@@ -201,7 +212,7 @@
         <button type="button" onclick={() => closed = false}>Reopen {section}</button>
       {:else}
         {#key epoch}
-          <FieldFiles {palette} {view} {section} {ballot} solo={!group}
+          <FieldFiles {palette} {view} {section} {ballot} {proposals} solo={!group}
             onanswer={readonly ? undefined : group ? value => ballot = value : answer} onclose={() => closed = true} />
         {/key}
       {/if}
@@ -212,13 +223,13 @@
     <p>Keep the printed order. Search only what the table knows. Open on your own card and keep every issued copy in reach.</p>
     <h2>Evaluation marks</h2>
     <p>Circle each filed answer before announcing the total. Credit only reports the group kept.</p>
-    <div class="controls">
+    <div class="controls" data-debug-fixture>
       {#each timeline.filter(entry => assessmentScore(view.campaign, "legacy/" + entry.step)) as entry (entry.step)}
         <button type="button" onclick={() => { show(entry.step); tally = true; }}>Score {entry.step}</button>
       {/each}
     </div>
     <h2>Action references · staged</h2>
-    <div class="controls">
+    <div class="controls" data-debug-fixture>
       <button type="button" onclick={() => references("spectator")}>Spectator</button>
       <button type="button" onclick={() => { opened = [...sources.keys()]; references(); }}>Open all</button>
       <button type="button" onclick={() => { opened = []; references("p2"); }}>Reset</button>
@@ -230,7 +241,8 @@
           {source.kind} {source.id}</label>
       {/each}
     </div>
-    <div class="copies">
+    {@render printNotice(failures, ".copies button")}
+    <div class="copies" data-debug-fixture>
       {#await stock then ready}
         {#each party.table.seats as seat (seat.seat)}
           {@const card = referenceForSeat(passportForSeat(staged, seat.seat), staged.campaign)}
@@ -241,17 +253,24 @@
       {/await}
     </div>
     <h2>Group decision</h2>
+    <p>Peer portraits mark proposed answers and report copies. Keep the viewer’s own marks when a peer changes or withdraws a vote.</p>
     <div class="controls">
       <label><input type="checkbox" bind:checked={group} onchange={() => ballot = undefined} /> Wait for group</label>
-      {#if group && section === "decision" && peer}
-        <button type="button" disabled={readonly} onclick={() => ballot = peer}>Agree with peer</button>
-        <button type="button" disabled={readonly || !ballot} onclick={() => ballot = undefined}>Withdraw</button>
+      {#if group && section === "decision" && (peer || copies)}
+        {#if copies}
+          {#each ([0, 1] as const) as index (index)}
+            <button type="button" aria-pressed={peerCopy === index} onclick={() => peerCopy = index}>Peer files {copies[index]}</button>
+          {/each}
+          <button type="button" disabled={peerCopy === null} onclick={() => peerCopy = null}>Peer withdraws</button>
+        {/if}
+        <button type="button" disabled={readonly || !peer} onclick={() => ballot = peer}>Agree with peer</button>
+        <button type="button" data-withdraw disabled={readonly || !ballot} onclick={() => ballot = undefined}>Withdraw</button>
         <button type="button" disabled={readonly || !ballot} onclick={() => ballot && answer(ballot)}>Group agrees</button>
       {/if}
     </div>
     <h2>Staged history · seed 42</h2>
     <p>Choose a form, then open a later entry. Unplayed forms use Agree, 3, the first copy, Airborne and We don’t know.</p>
-    <div class="controls">
+    <div class="controls" data-debug-fixture>
       <button type="button" onclick={lateFebruary}>Late February manual</button>
       <button type="button" onclick={discoveredRooms}>Manual with rooms open</button>
       <button type="button" onclick={incoming}>Receive a reading</button>
@@ -278,7 +297,7 @@
     </div>
     {#each timeline as entry (entry.step)}
       <article>
-        <button type="button" onclick={() => show(entry.step, entry.decision)}>{entry.step} · {entry.label}</button>
+        <button type="button" data-debug-fixture onclick={() => show(entry.step, entry.decision)}>{entry.step} · {entry.label}</button>
         <details>
           <summary>Source</summary>
           <p>{entry.source}</p>
@@ -289,7 +308,7 @@
       </article>
     {/each}
     <h2>Milestones · current file</h2>
-    <div class="controls">
+    <div class="controls" data-debug-fixture>
       {#each MILESTONES as item (item.id)}
         <button type="button" onclick={() => at(item.id)}>{item.id}</button>
       {/each}
@@ -308,7 +327,7 @@
     <h2>Substitute objectives</h2>
     {#each replacementObjectives.values() as { card: item } (item.number)}
       <article>
-        <button type="button" onclick={() => replacement(item.number)}>Operations {item.number}</button>
+        <button type="button" data-debug-fixture onclick={() => replacement(item.number)}>Operations {item.number}</button>
         <details><summary>Source</summary><p>{item.text}</p></details>
       </article>
     {/each}

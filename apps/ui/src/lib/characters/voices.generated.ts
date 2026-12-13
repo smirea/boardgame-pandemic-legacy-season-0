@@ -48,8 +48,8 @@ export const voiceManifest: Record<string, VoiceEntry> = {
     "src": "/voices/coop-d123.mp3",
     "speaker": "coop",
     "voiceId": "voice_z6xn36wh7yfa",
-    "hash": "a2935c16bb9a42cb",
-    "bytes": 128493
+    "hash": "ed204d108e81bf4a",
+    "bytes": 195021
   },
   "coop-prologue": {
     "src": "/voices/coop-prologue.mp3",
@@ -1364,8 +1364,15 @@ export const voiceManifest: Record<string, VoiceEntry> = {
     "src": "/voices/legacy-12-02.mp3",
     "speaker": "morris",
     "voiceId": "voice_bb4yqbaj8mf0",
-    "hash": "a756ef5d6a124759",
-    "bytes": 226989
+    "hash": "a1a26581cafad652",
+    "bytes": 266733
+  },
+  "legacy-12-02-morris": {
+    "src": "/voices/legacy-12-02-morris.mp3",
+    "speaker": "morris",
+    "voiceId": "voice_bb4yqbaj8mf0",
+    "hash": "f94d2273e37dc51b",
+    "bytes": 198189
   },
   "legacy-12-06": {
     "src": "/voices/legacy-12-06.mp3",

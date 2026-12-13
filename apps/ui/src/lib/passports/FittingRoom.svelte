@@ -2,21 +2,23 @@
   import "@fontsource/eb-garamond/latin-600.css";
   import "@fontsource/eb-garamond/latin-600-italic.css";
   import {
-    appearanceFor, fittedLook, fittingRefusal, isWearing, people, unseenGear,
-    type Booklet, type Fitting, type Person, type PlayerView, type Wardrobe,
+    appearanceFor, fittedLook, fittingRefusal, isWearing, PASSPORT_COLORS, unseenGear,
+    type Booklet, type Fitting, type FittingAccess, type PlayerView, type Wardrobe,
   } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { onMount, type Snippet } from "svelte";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
+  import { actor, quietArrival } from "#lib/motion/layout.svelte.ts";
   import { seatForPassport } from "#lib/game/seatHelpers.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import { stickerPaperTextureUrl } from "#lib/surfaces/materials.ts";
   import GearTag from "./GearTag.svelte";
-  import { cabinet, type Choice } from "./cabinet.ts";
+  import { assignmentLabel, cabinet, cabinetChoices, type Choice } from "./cabinet.ts";
   import GearSwatch from "./GearSwatch.svelte";
+  import { warmSwatch } from "./swatches.ts";
 
   let {
-    palette, wardrobe, book, viewer, disabled = false, workbench = false,
+    palette, wardrobe, book, viewer, disabled = false, access = "play",
     onfit, onseen, header, onpassport, view, sampleWearer,
   }: {
     palette: Palette;
@@ -24,7 +26,7 @@
     book: Booklet;
     viewer: string;
     disabled?: boolean;
-    workbench?: boolean;
+    access?: FittingAccess;
     onfit: (f: Fitting) => void;
     onseen: (ids: string[]) => void;
     header: Snippet;
@@ -38,10 +40,21 @@
   let tile = $state<HTMLButtonElement>();
   let closeup = $state(false);
   const look = $derived(appearanceFor(wardrobe, book));
-  const access = $derived(workbench ? "preview" : "play");
+  const workbench = $derived(access === "preview");
+  const restored = quietArrival();
   const visit = $derived(`${book.color}/${book.affiliation}/${look.baseId}`);
   const previous = { visit: "", tiles: new Set<string>() };
-  const shelves = $derived(cabinet(wardrobe, book, workbench, visit === previous.visit ? previous.tiles : undefined));
+  const shelves = $derived(cabinet(wardrobe, book, access, visit === previous.visit ? previous.tiles : undefined));
+  $effect(() => {
+    if (view && view.game?.pendingTop?.t !== "create-aliases") return;
+    for (const color of PASSPORT_COLORS) {
+      if (color === book.color) continue;
+      const choices = cabinetChoices(wardrobe, { color, affiliation: book.affiliation }, access);
+      for (const items of choices.values()) {
+        for (const item of items) warmSwatch(palette, item);
+      }
+    }
+  });
   // Keep a claim from moving another tile under the pointer. Only remember the
   // last display, so switching face or booklet starts with an available collection.
   $effect(() => {
@@ -64,7 +77,7 @@
     }
   });
   const dense = $derived(shelves.reduce((sum, row) => sum + row.lines, 0) > 6);
-  const fresh = $derived(workbench ? [] : unseenGear(wardrobe, viewer));
+  const fresh = $derived(workbench || view?.viewerSeat === null ? [] : unseenGear(wardrobe, viewer));
   const paper = $derived(stickerPaperTextureUrl(palette));
   const preview = $derived(hover && !disabled && (workbench || !hover.wearer) ? fittedLook(look, hover) : look);
   function endPreview() {
@@ -88,7 +101,10 @@
       return decision.signed[color].name;
     }
     const seat = seatForPassport(view, color);
-    return view.table.seats.find((s) => s.seat === seat)?.name ?? people[wardrobe.operatives[color].person].name;
+    const assigned = view.table.seats.find(s => s.seat === seat);
+    if (assigned) return assigned.name;
+    const reserve = PASSPORT_COLORS.filter(c => !seatForPassport(view, c));
+    return `Reserve ${reserve.indexOf(color) + 1}`;
   }
 
   function fit(choice: Choice) {
@@ -101,7 +117,6 @@
       else change.value = "none";
     }
     if (fittingRefusal(wardrobe, change, access)) return;
-    if (fresh.includes(value)) onseen([value]);
     tile = undefined;
     onfit(change);
   }
@@ -164,9 +179,9 @@
   style:--paper={`url("${paper}")`}
   {@attach feedback("FittingRoom", () => ({ ...book, slot: hover?.slot, workbench }))}
 >
-  <figure>
+  <figure data-motion={actor("mirror", book.color + "-" + book.affiliation)}>
     <button type="button" class="mirror" class:closeup aria-label="Close-up" aria-pressed={closeup} onclick={() => (closeup = !closeup)}>
-      <AgentPortrait {palette} seat={book.color} appearance={preview} poster fill />
+      <AgentPortrait label={workbench ? undefined : wearerName(book)} {palette} seat={book.color} appearance={preview} poster fill />
       <span>
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
           <circle cx="10" cy="10" r="7" /><path d="M15 15l6 6 M7 10h6" />
@@ -178,7 +193,7 @@
   <section class="case" class:dense aria-label="Shared wardrobe" {@attach feedback("SharedWardrobe")}>
     <header onfocusin={endPreview} onclickcapture={endPreview}>
       {@render header()}
-      <button type="button" class="passport" data-open-passport onclick={onpassport}>
+      <button type="button" class="passport" data-motion={actor("slot", book.color + "-" + book.affiliation)} data-open-passport onclick={onpassport}>
         <svg aria-hidden="true" viewBox="0 0 22 24" width="21" height="23" fill="none" stroke="currentColor" stroke-width="1.5">
           <rect x="2" y="1.5" width="17.5" height="21" rx="2" />
           <path d="M5 1.5v21M8.5 18h8M8 10.5h8.5" />
@@ -210,7 +225,7 @@
                   aria-disabled={taken || disabled ? true : undefined}
                   data-piece={value}
                   aria-pressed={active}
-                  aria-label={(removable ? "Remove " : "") + choice.label + (isNew ? " · New" : "") + (taken ? " · Worn by " + wearerName(taken) : "")}
+                  aria-label={(removable ? "Remove " : "") + choice.label + (isNew ? " · New" : "") + (taken ? " · " + assignmentLabel(choice) + " " + wearerName(taken) : "")}
                   aria-describedby={inspecting ? hintId : undefined}
                   tabindex={choice === anchor ? 0 : -1}
                   onpointermove={(e) => {
@@ -230,12 +245,12 @@
                   onkeydown={(e) => navigate(e, cols)}
                   onclick={() => fit(choice)}
                 >
-                  <span class="print"><GearSwatch {palette} face={slot === "baseId" ? value as Person : look.baseId} {slot} {value} /></span>
+                  <span class="print"><GearSwatch {palette} face={choice.face} {slot} {value} /></span>
                   {#if taken}
-                    <span class="taken" aria-hidden="true">Taken</span>
+                    <span class="taken" data-ink aria-hidden="true">Taken</span>
                   {/if}
                   {#if active}
-                    <b class="check" aria-hidden="true"><span>✓</span></b>
+                    <b class="check" data-response={restored && !previous.visit ? undefined : ""} aria-hidden="true"><span>✓</span></b>
                   {:else if isNew}
                     <span class="corner" aria-hidden="true"></span>
                   {/if}
@@ -275,19 +290,30 @@
     overflow: hidden;
     cursor: zoom-in;
   }
+  @property --mirror-zoom {
+    syntax: "<number>";
+    inherits: false;
+    initial-value: 0;
+  }
   .mirror :global(.agent-portrait) {
+    --full-height: min(100%, 36cqw * var(--poster-ratio));
+    --close-height: min(98cqw, 183cqh);
     position: absolute;
-    inset: 0;
-    height: 100% !important;
-    object-position: center top;
+    left: 50%;
+    top: calc((100% - var(--full-height)) * (1 - var(--mirror-zoom)) + 1.8% * var(--mirror-zoom));
+    width: auto !important;
+    height: calc(var(--full-height) * (1 - var(--mirror-zoom)) + var(--close-height) * var(--mirror-zoom)) !important;
+    aspect-ratio: auto !important;
+    translate: calc(-50% + (49% - var(--poster-center)) * var(--mirror-zoom));
     filter: drop-shadow(-0.45rem 0.55rem 0.55rem var(--border-paper));
   }
   @media (prefers-reduced-motion: no-preference) {
-    .mirror :global(.agent-portrait) { transition: height 180ms ease-out, top 180ms ease-out, object-position 180ms ease-out; }
+    .mirror :global(.agent-portrait) { transition: --mirror-zoom 180ms ease-out; }
+    .print { transition: opacity var(--duration-fast), filter var(--duration-fast); }
     .piece { transition: transform 100ms ease-out, background-color 100ms; }
   }
   .mirror.closeup { cursor: zoom-out; }
-  .mirror.closeup :global(.agent-portrait) { height: min(98cqw, 183cqh) !important; top: 1.8%; object-position: 53% top; }
+  .mirror.closeup :global(.agent-portrait) { --mirror-zoom: 1; }
   .mirror span {
     position: absolute;
     top: 4.5%;

@@ -54,8 +54,10 @@ html[data-window-inactive] [data-ambient-animation]::after {
   *,
   *::before,
   *::after {
+    animation-delay: 0ms !important;
+    transition-delay: 0ms !important;
     animation-duration: 1ms !important;
-    transition-duration: 1ms !important;
+    transition-duration: 0ms !important;
   }
 }
 
@@ -66,5 +68,47 @@ html[data-window-inactive] [data-ambient-animation]::after {
 
   :where(pre, code, kbd, samp) {
     font-family: var(--font-typewriter);
+  }
+}
+
+@layer base {
+  :where(button, a[href], input, textarea, select, summary) {
+    transition-property: color, background-color, border-color, box-shadow, filter;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-mechanical);
+  }
+
+  :where(button:enabled:not([aria-disabled="true"]), a[href], summary):active {
+    filter: brightness(0.86);
+    transition-duration: 55ms;
+  }
+
+  :where([popover="auto"], dialog) {
+    transition: opacity var(--duration-fast), translate var(--duration-fast) var(--ease-mechanical),
+      display var(--duration-fast) allow-discrete, overlay var(--duration-fast) allow-discrete;
+  }
+
+  :where([popover="auto"]:not(:popover-open), dialog:not([open])) {
+    opacity: 0;
+    translate: 0 0.35rem;
+    pointer-events: none;
+  }
+
+  @starting-style {
+    :where([popover="auto"]:popover-open, dialog[open]) {
+      opacity: 0;
+      translate: 0 0.35rem;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :where([data-running] [data-ink], [data-response], [data-running] [data-present], [data-preview]) {
+    transition: opacity 185ms var(--ease-mechanical), translate 185ms var(--ease-mechanical);
+  }
+
+  @starting-style {
+    :where([data-running] [data-ink], [data-response]) { opacity: 0.45; translate: 0 -0.16rem; }
+    :where([data-running] [data-present], [data-preview]) { opacity: 0; translate: 0 0.55rem; }
   }
 }

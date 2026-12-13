@@ -56,7 +56,7 @@ function identity(
   serials: Record<Affiliation, string>,
 ): AgentIdentity {
   function alias(aff: Affiliation): AliasRecord {
-    const { name, occupation } = defaultAliasEntries(aff)[seat];
+    const { name, occupation } = defaultAliasEntries(aff, {}, initial)[seat];
     const parts = name.split(" ");
     const surname = parts.pop()!.toUpperCase();
     const appearance = appearanceFor(initial, { color: seat, affiliation: aff });
@@ -392,13 +392,25 @@ function hairPlate(hair: Hair) {
   return canvas;
 }
 
-function coiffure(p: Paint, face: Face, hair: Hair, front: boolean) {
+function hairFit(face: Face, hair: Hair) {
   const [earX, earY] = face.ear;
   const [x, y, temple, lift = 0] = hair.seat;
   const span = temple - x;
   const width = (face.temple - earX) / span;
   const height = 1 + (face.crown - 52) / 175;
   const slope = (lift + y * height - earY - 1) / span;
+  return { earX, earY, x, y, width, height, slope };
+}
+
+function hairTop(face: Face, hair: Hair) {
+  const { earY, x, y, height, slope } = hairFit(face, hair);
+  const [left, top, width] = hair.box;
+  const highEdge = slope < 0 ? left + width : left;
+  return earY + 1 + (top - y) * height + (highEdge - x) * slope;
+}
+
+function coiffure(p: Paint, face: Face, hair: Hair, front: boolean) {
+  const { earX, earY, x, y, width, height, slope } = hairFit(face, hair);
   p.save();
   if (front) {
     const t = face.temple;
@@ -724,8 +736,14 @@ for (const item of wardrobeCatalog) {
 function accessories(p: Paint, layers: Layers) {
   const { face, earrings, glasses, mouth } = layers;
   if (layers.mark) {
+    const fullBeard = layers.beard?.design === "boxed" || layers.beard?.design === "braid";
+    const chops = layers.beard?.design === "chops";
+    const clearance = fullBeard ? 17 : layers.beard ? 15 : 13;
+    const cheek = Math.min(face.eye - 12, face.mouth.left - clearance);
+    const size = fullBeard ? .55 : layers.beard ? .65 : face.mouth.left < face.eye ? .8 : 1;
     p.save();
-    p.translate(face.eye - 9, 28);
+    p.translate(chops ? face.eye - 12 : cheek, fullBeard ? 22 : 27);
+    p.scale(size, layers.mark.design === "scar" ? size * .75 : size);
     mark(p, layers.mark);
     p.restore();
   }
@@ -738,28 +756,110 @@ function accessories(p: Paint, layers: Layers) {
   }
 }
 
-function brooches(p: Paint, { pins, tailoring }: Layers) {
-  if (!pins.length) return;
+type Outline = ReturnType<typeof measureHead>;
+const outlines = new Map<string, Outline>();
+let mask: CanvasRenderingContext2D | undefined;
+
+// Measure after fitting, tucking and tilting. The plate boxes include empty paper
+// and miss the sheared ends of long cuts. Each column gives two circle constraints.
+function measureHead(layers: Layers) {
+  const half = 180;
+  if (!mask) {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = half * 2;
+    mask = canvas.getContext("2d", { willReadFrequently: true })!;
+  }
+  mask.reset();
+  mask.translate(half, half);
+  head(mask, layers);
+  accessories(mask, layers);
+  const { data, width } = mask.getImageData(0, 0, half * 2, half * 2);
+  const edge: { x: number; y: number }[] = [];
+  let left = half, right = -half, top = half, bottom = -half;
+  for (let x = 0; x < width; x++) {
+    let first = width, last = -1;
+    for (let y = 0; y < width; y++) {
+      if (data[(y * width + x) * 4 + 3]! < 96) continue;
+      first = Math.min(first, y);
+      last = y;
+    }
+    if (last < 0) continue;
+    left = Math.min(left, x - half);
+    right = x + 1 - half;
+    top = Math.min(top, first - half);
+    bottom = Math.max(bottom, last + 1 - half);
+    edge.push({ x: x + .5 - half, y: first - half }, { x: x + .5 - half, y: last + 1 - half });
+  }
+  if (!edge.length || Math.max(-left, right, -top, bottom) >= half) throw new Error(`Invalid portrait bounds for ${layers.head.src}`);
+  return { left, right, top, bottom, edge };
+}
+
+function outline(look: AgentAppearance, layers: Layers) {
+  const key = [look.baseId, look.hair, look.hat, look.earrings, look.facialHair, look.eyewear, look.mouth, look.mark].join("/");
+  let result = outlines.get(key);
+  if (!result) {
+    result = measureHead(layers);
+    if (outlines.size >= 512) outlines.delete(outlines.keys().next().value!);
+    outlines.set(key, result);
+  }
+  return result;
+}
+
+function pilotFit(shape: Outline, x: number, y: number, scale: number, radius: number) {
+  // Move the eyes just enough to bring the most distant strand inside the rim.
+  // Opposite extremes can compete. Only reduce scale for the remaining excess.
+  const limit = radius / scale - 4;
+  let distance = 0;
+  for (let step = 0; step <= 16; step++) {
+    let far = shape.edge[0]!;
+    let squared = 0;
+    for (const point of shape.edge) {
+      const d = (point.x + x) ** 2 + (point.y + y) ** 2;
+      if (d > squared) {
+        squared = d;
+        far = point;
+      }
+    }
+    distance = Math.sqrt(squared);
+    if (distance <= limit || step === 16) break;
+    const shift = (1 - limit / distance) / (step === 0 ? 1 : 2);
+    x -= (far.x + x) * shift;
+    y -= (far.y + y) * shift;
+  }
+  return { x, y, scale: scale * Math.min(1, limit / distance) };
+}
+
+function pinLayout({ pins, tailoring }: Layers) {
   const { cx, cy, lapel, scale } = tailoring;
   const [px, py] = lapel[0]!;
   const size = lapel.length > 1
     ? pins.length === 1 ? 27 : pins.length < 4 ? 21 : 17
     : pins.length > 4 ? 21 : pins.length > 1 ? 26 : 33;
-  p.save();
-  p.translate((px - cx) * scale, (py - cy) * scale);
-  shadow(p, "d4", 1.6, 1.7);
-  for (const [i, pin] of pins.entries()) {
+  return pins.map((pin, i) => {
     const img = stock(pin);
     const ratio = size / Math.max(img.width, img.height);
-    const w = img.width * ratio;
-    const h = img.height * ratio;
     const point = lapel[i];
-    const x = point ? (point[0] - px) * scale : (px < cx ? 1 : -1) * (i % 2) * size * .88;
-    const y = point ? (point[1] - py) * scale : (Math.floor(i / 2) * 1.15 + i % 2 * .64) * size;
-    p.drawImage(img, x - w / 2, y - h / 2, w, h);
-  }
-  p.restore();
+    const x = point ? (point[0] - cx) * scale : (px - cx) * scale + (px < cx ? 1 : -1) * (i % 2) * size * .88;
+    const y = point ? (point[1] - cy) * scale : (py - cy) * scale + (Math.floor(i / 2) * 1.15 + i % 2 * .64) * size;
+    return { img, x, y, w: img.width * ratio, h: img.height * ratio };
+  });
 }
+
+export function posterFrame(appearance: AgentAppearance) {
+  const { body, tailoring } = resolveAppearanceLayers(appearance);
+  const span = stock(body).naturalWidth * tailoring.scale;
+  // Leave four units at either edge. The collar can sit well off the plate midpoint.
+  const width = Math.ceil(span + 8);
+  return { width, height: 658, offset: tailoring.cx * tailoring.scale - span / 2 };
+}
+
+type AppearanceOptions = {
+  background?: "studio" | "transparent";
+  poster?: ReturnType<typeof posterFrame>;
+  passport?: boolean;
+  pilotRadius?: number;
+  crop?: "face" | "detail" | "cheek";
+};
 
 export function paintLayeredAppearance(
   paint: Paint,
@@ -767,7 +867,23 @@ export function paintLayeredAppearance(
   appearance: AgentAppearance,
   width: number,
   height: number,
-  options: { background?: "studio" | "transparent"; poster?: boolean; crop?: "face" | "detail" | "cheek" } = {},
+  options: AppearanceOptions = {},
+) {
+  paint.save();
+  paint.beginPath();
+  paint.rect(0, 0, width, height);
+  paint.clip();
+  paintAppearanceInFrame(paint, palette, appearance, width, height, options);
+  paint.restore();
+}
+
+function paintAppearanceInFrame(
+  paint: Paint,
+  palette: Palette,
+  appearance: AgentAppearance,
+  width: number,
+  height: number,
+  options: AppearanceOptions,
 ) {
   const layers = resolveAppearanceLayers(appearance);
   const { face, cap, tailoring } = layers;
@@ -775,10 +891,6 @@ export function paintLayeredAppearance(
     void preloadAppearanceAssets(appearance).catch(reportWarmupFailure);
     return;
   }
-  paint.save();
-  paint.beginPath();
-  paint.rect(0, 0, width, height);
-  paint.clip();
   if (options.background !== "transparent") {
     const backdrop = paint.createRadialGradient(
       width * 0.27, height * 0.45, 0, width / 2, height / 2, height * 0.78,
@@ -794,15 +906,51 @@ export function paintLayeredAppearance(
   const top = headOnly ? (cap ? 138 : Math.max(88, -(layers.hair?.box[1] ?? 0) + 4)) : 134;
   const hairEnd = layers.hair ? layers.hair.box[1] + layers.hair.box[3] : 0;
   const bottom = Math.max(97, hairEnd + 4, layers.beard?.design === "braid" ? 132 : 0);
-  const collarY = eyeY + top;
-  const scale = options.crop === "cheek" ? width / 57 : headOnly
+  const pins = headOnly ? [] : pinLayout(layers);
+  const shape = options.crop === "face" || options.passport || options.pilotRadius || pins.length
+    ? outline(appearance, layers) : undefined;
+  if (shape && pins.length) {
+    let drop = 0;
+    for (const pin of pins) {
+      for (const point of shape.edge) {
+        if (Math.abs(point.x + eyeX - pin.x) <= pin.w / 2 + 2)
+          drop = Math.max(drop, point.y - eyeY + 3 - pin.y + pin.h / 2);
+      }
+    }
+    for (const pin of pins) pin.y += drop;
+  }
+  const lapelEnd = Math.max(115, ...pins.map(({ y, h }) => y + h / 2 + 5));
+  // Reclaim empty space above uncovered hair before reducing the face to fit a low pin.
+  const headroom = layers.hair ? top + hairTop(face, layers.hair) : top;
+  const lift = cap || options.poster ? 0 : Math.min(24, Math.max(0, headroom - 6), lapelEnd - 115);
+  const collarY = eyeY + top - lift;
+  const photoHeight = collarY + lapelEnd;
+  let scale = options.crop === "cheek" ? width / 57 : headOnly
     ? Math.min(width / (cap ? 252 : 232), height / (top + bottom))
     : options.poster
-      ? height / 658
+      ? height / options.poster.height
       : options.background === "transparent"
-        ? Math.min(width / 328, height / 366)
-        : Math.min(width / 240, height / (collarY + 115));
-  paint.translate(width * .5 - (headOnly ? eyeX * scale : 0), scale * collarY);
+        ? Math.min(width / 328, height / Math.max(366, photoHeight))
+        : Math.min(width / 240, height / photoHeight);
+  let x = width / 2 + (headOnly ? -eyeX : options.poster?.offset ?? 0) * scale;
+  let y = scale * collarY;
+  if (shape && options.pilotRadius) {
+    const r = options.pilotRadius;
+    const fit = pilotFit(shape, eyeX - .07 * r / scale, top - lift - .88 * r / scale, scale, r - 1.5);
+    scale = fit.scale;
+    x = (fit.x - eyeX) * scale;
+    y = (fit.y + eyeY) * scale;
+  } else if (shape && (options.crop === "face" || options.passport)) {
+    const left = Math.min(shape.left, ...pins.map(pin => pin.x - pin.w / 2 - eyeX)) - 4;
+    const right = Math.max(shape.right, ...pins.map(pin => pin.x + pin.w / 2 - eyeX)) + 4;
+    const high = shape.top - 4;
+    const low = options.passport ? eyeY + lapelEnd : shape.bottom + 4;
+    scale = Math.min(options.passport ? height / photoHeight : scale, width / (right - left), height / (low - high));
+    const center = width / 2 + (headOnly ? 0 : eyeX * scale);
+    x = Math.max(-left * scale, Math.min(center, width - right * scale)) - eyeX * scale;
+    y = Math.max(-high * scale, Math.min((top - lift) * scale, height - low * scale)) + eyeY * scale;
+  }
+  paint.translate(x, y);
   paint.scale(scale, scale);
   paint.imageSmoothingQuality = "high";
   if (!headOnly) jacket(paint, layers, appearance.baseId, eyeX);
@@ -812,8 +960,10 @@ export function paintLayeredAppearance(
   if (options.crop !== "detail") head(paint, layers);
   accessories(paint, layers);
   paint.restore();
-  if (!headOnly) brooches(paint, layers);
-  paint.restore();
+  if (pins.length) {
+    shadow(paint, "d4", 1.6, 1.7);
+    for (const { img, x, y, w, h } of pins) paint.drawImage(img, x - w / 2, y - h / 2, w, h);
+  }
 }
 
 export function paintStandeeCutout(
@@ -953,15 +1103,18 @@ export function paintPilotMedallion(
   paint.beginPath();
   paint.arc(cx, cy, innerR, 0, Math.PI * 2);
   paint.clip();
-  paint.translate(cx - innerR * 1.15, cy - innerR * 1.1);
-  paintLayeredAppearance(
+  paint.fillStyle = palette.manilaDeep;
+  paint.fill();
+  paint.translate(cx, cy);
+  paintAppearanceInFrame(
     paint,
     palette,
     appearance ?? agentRoster[seat].appearance,
     innerR * 2.3,
-    innerR * 2.85,
+    innerR * 2.7,
     {
-      background: "studio",
+      pilotRadius: innerR,
+      background: "transparent",
     },
   );
   paint.restore();

@@ -76,7 +76,7 @@ export const ALL_OBJECTIVE_KINDS = idsFor<ObjectiveKind>()([
 
 export const ALL_CUE_IDS = idsFor<AnimationCue["cue"]>()([
   "phase-change", "turn-changed", "reading-modal", "box-opened", "box-destroyed", "door-opened",
-  "pawn-move", "team-move", "card-drawn", "threat-drawn", "event-played", "symptom-changed",
+  "pawn-move", "team-move", "cards-revealed", "card-drawn", "threat-drawn", "event-played", "symptom-changed",
   "agents-changed", "cubes-changed", "safehouse-changed", "permanent-safehouse-changed",
   "surveillance-changed", "city-exposed", "city-quarantined", "city-contaminated",
   "control-center-changed", "control-center-bugged", "checkpoint-changed", "pursuit-changed",

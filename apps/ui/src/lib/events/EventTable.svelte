@@ -3,6 +3,7 @@
   import { pack, type EventChoice, type EventDraft, type Play, type SeatId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
+  import { agentLabel, atAgentLimit, atCubeLimit, cubeLabel, incidentWarning, outbreakWarning, surveillanceLabel } from "#lib/board/cityInfo.ts";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import { getCard, type Card } from "#lib/cards/catalog.ts";
   import type { CardStock } from "#lib/cards/print.ts";
@@ -30,13 +31,17 @@
     onclose: () => void;
   } = $props();
 
-  const { view, seat, cardId, aim } = $derived(selection);
+  const { view, seat, cardId, aim, tokens } = $derived(selection);
   const tokenSymbols = { diseaseCubes: "medusa", incidents: "incident", agents: "agent" } as const;
   const prefix = $props.id();
   let targets = $state<HTMLDivElement>();
+  let status = $state<HTMLDivElement>();
   const palette = $derived(stock.palette);
   const proposing = $derived(shared && aim.event === "encoded-messages");
   const owner = $derived(view.game?.players[seat]);
+  const movesPawn = $derived(aim.event === "weekend-rendezvous" || (aim.event === "airlift" &&
+    aim.groups.some(group => "choices" in group && group.choices.some(item => item.kind === "pawn" && item.selected))));
+  const movesTeam = $derived(aim.event === "scramble-teams" || (aim.event === "airlift" && !movesPawn));
   let choosingCity = $state(false);
   let inspecting = $derived.by((): Card | null => { void view; return null; });
   $effect(() => selection.refresh());
@@ -49,10 +54,25 @@
     if (selection.changed || !large) choosingCity = false;
   });
 
+  $effect.pre(() => {
+    const unavailable = !aim.groups.length && !!aim.reason;
+    const focus = document.activeElement;
+    const play = targets?.closest("section")?.querySelector<HTMLButtonElement>(".play");
+    if (!targets || !focus || !(targets.contains(focus) || focus === play || focus === status)) return;
+    void tick().then(() => {
+      if (!targets?.isConnected || (document.activeElement !== document.body &&
+        !(document.activeElement === focus && (focus === status || focus.matches(":disabled"))))) return;
+      const next = unavailable ? targets.querySelector<HTMLElement>(".held") ?? status
+        : targets.querySelector<HTMLElement>('button[aria-pressed="true"]') ??
+          targets.querySelector<HTMLElement>("button") ?? (play?.disabled ? status : play);
+      next?.focus({ preventScroll: true });
+    });
+  });
+
   async function cityList(open: boolean) {
     choosingCity = open;
     await tick();
-    const preferred = open ? 'button[aria-pressed="true"]' : ".destination";
+    const preferred = open ? 'button[aria-pressed="true"]' : ".destination:enabled";
     const first = open ? "button[aria-pressed]" : 'button:not([aria-disabled="true"])';
     (targets?.querySelector<HTMLButtonElement>(preferred) ?? targets?.querySelector<HTMLButtonElement>(first))?.focus();
   }
@@ -65,7 +85,16 @@
 </script>
 
 {#snippet portrait(id: SeatId)}
-  <span class="portrait"><AgentPortrait {palette} seat={passportForSeat(view, id)} headOnly /></span>
+  <span class="portrait"><AgentPortrait label={nameOf(view, id)} {palette} seat={passportForSeat(view, id)} headOnly /></span>
+{/snippet}
+
+{#snippet mapButton(title: string, source = false)}
+  {#if allowMap}
+    <button type="button" data-table-focus={!aim.play && (!source || !large) ? "" : undefined}
+      onclick={() => selection.showMap(title)}>
+      {source ? title : tokens ? "Choose destination" : "Choose"} on map
+    </button>
+  {/if}
 {/snippet}
 
 {#snippet pick(item: EventChoice)}
@@ -107,14 +136,15 @@
           {/if}
           {#if location}<small>{location}{destination ? " → " + destination : ""}</small>{/if}
         </span>
-        {#if item.selected}<b aria-hidden="true">✓</b>{/if}
+        {#if item.selected}<b data-response aria-hidden="true">✓</b>{/if}
       </button>
     {/snippet}
     {reason}
   </InspectSlip>
 {/snippet}
 
-<section aria-label="Event" {@attach feedback("EventTable", () => ({ seat, cardId, editable: !!onplay }))}>
+<section aria-label="Event" {@attach feedback("EventTable", () => ({ seat, cardId, editable: !!onplay }))}
+  onkeydowncapture={event => { if (event.repeat && (event.key === "Enter" || event.key === " ")) event.preventDefault(); }}>
   <svg class="defs" width="0" height="0" aria-hidden="true"><defs><RegionPatternDefs {prefix} /></defs></svg>
   <header>
     {#if owner}{@render portrait(seat)}{/if}
@@ -129,52 +159,67 @@
   <div class="work">
     {#if card}
       <aside>
-        <div class="face"><PlayingCard {stock} card={inspecting ?? card} /></div>
+        {#key inspecting ?? card}<div class="face" data-preview><PlayingCard {stock} card={inspecting ?? card} /></div>{/key}
         {#if inspecting}<strong>{inspecting.title}</strong>{/if}
         {#key inspecting ?? card}<RuleLinks card={inspecting ?? card} />{/key}
       </aside>
       <div class="targets" bind:this={targets} class:hands={groups.length > 1 && groups.every(g => "hand" in g)} style:--hands={groups.length}>
-        {#if !onplay || !groups.length}
+        {#if onplay && selection.paused}
+          <div data-preview class="rule held" tabindex="-1" role="status">
+            <h3>Event paused</h3>
+            <p>{selection.paused}</p>
+            <small>Your selection will return if the targets are still available.</small>
+          </div>
+        {:else if !onplay || !groups.length}
           <div class="rule"><RulesCopy help text={card.text} /></div>
         {:else}
           {#each groups as group, i (i)}
             {#if "cities" in group}
               <div class="row">
                 <h3>{group.title}</h3>
-                {#if allowMap && group.cities.length}
-                  <button type="button" data-table-focus={!aim.play ? "" : undefined} onclick={() => selection.showMap(group.title)}>Choose on map</button>
-                {/if}
+                {#if group.cities.length}{@render mapButton(group.title)}{/if}
                 {#if showCities && aim.groups.length > 1}
                   <button type="button" onclick={() => cityList(false)}>Back</button>
                 {/if}
               </div>
-              <CitySpread cities={group.cities} selected={group.selected} onpick={(city) => choose(group.pick(city))} />
+              <CitySpread cities={group.cities} selected={group.selected} destinations={movesPawn ? view.game!.cities : undefined}
+                teamDestinations={movesTeam ? view.game!.cities : undefined}
+                onpick={(city) => choose(group.pick(city))} />
             {:else}
               {@const kind = group.choices[0]?.kind}
               {@const printed = kind === "threat" || kind === "restriction"}
               {@const count = group.choices.length}
               {@const columns = kind === "restriction" ? 5 : Math.min(7, Math.ceil(Math.sqrt(count * 2.4)))}
               <div class:hand={!!group.hand} class:collection={printed}>
-                {#if group.hand}
+                {#if kind === "token" && tokens}
+                  <div class="row">
+                    <h3>{group.title}</h3>
+                    {@render mapButton(tokens.title, true)}
+                  </div>
+                {:else if group.hand}
                   <h3>{@render portrait(group.hand)}{nameOf(view, group.hand)}</h3>
                 {:else}
                   <h3>{group.title}</h3>
                 {/if}
                 <div class="pieces" class:printed class:dense={kind === "threat" && count > 35} class:tokens={kind === "token"}
                   style:--columns={columns} style:--rows={Math.ceil(count / columns)}>
-                  {#each group.choices as item, j (j)}
+                  {#each group.choices as item, j (item.kind === "token" ? item.token.city + "/" + item.token.index : j)}
                     {@render pick(item)}
                   {/each}
                 </div>
               </div>
             {/if}
           {/each}
-          {#if !showCities && large && "cities" in large}
+          {#if !showCities && (large || (tokens && aim.event === "diversion"))}
             <div class="row">
-              <button class="destination" type="button" onclick={() => cityList(true)}>
-                {large.title} → {large.selected ? pack.cityById[large.selected].name : "Choose city"}
+              <button class="destination" type="button" disabled={!large} onclick={() => cityList(true)}>
+                {#if large && "cities" in large}
+                  {large.title} → {large.selected ? pack.cityById[large.selected].name : "Choose city"}
+                {:else}
+                  Choose destination
+                {/if}
               </button>
-              {#if allowMap}<button type="button" data-table-focus={!aim.play ? "" : undefined} onclick={() => selection.showMap(large.title)}>Choose on map</button>{/if}
+              {#if large}{@render mapButton(large.title)}{/if}
             </div>
           {/if}
         {/if}
@@ -182,7 +227,7 @@
     {/if}
   </div>
   <footer>
-    <div aria-live="polite">
+    <div bind:this={status} tabindex="-1" aria-live="polite">
       {#if onplay && card}<small>{proposing ? "Each player can change their card before agreeing." : "Discard Event · No action"}</small>{/if}
       {#if !onplay}
         {#if requested}Asked in room chat. The card stays with {nameOf(view, seat)}.
@@ -191,8 +236,29 @@
         {#if !aim.groups.length && aim.reason} · {readable(view, aim.reason)}{/if}
       {:else if selection.changed}
         The target changed. Choose again.
+      {:else if tokens}
+        {#key tokens.status}<span data-response>{tokens.status}</span>{/key}
+        {#if aim.reason && !aim.groups.some(g => g.title === aim.reason)} · {readable(view, aim.reason)}{/if}
       {:else if aim.play}
         {summary(view, aim.play)}
+        {#if !showCities && aim.arrivals && (aim.play.e === "airlift" || aim.play.e === "weekend-rendezvous")}
+          {@const state = view.game!.cities[aim.play.to]}
+          {@const warnings = [atAgentLimit(state) && incidentWarning, atCubeLimit(state) && outbreakWarning].filter(Boolean).join(" ")}
+          <small>{[agentLabel(state), surveillanceLabel(state), state.diseaseCubes && cubeLabel(state), state.contaminated && "Contaminated", warnings].filter(Boolean).join(" · ")}</small>
+          {#each aim.arrivals as arrival (arrival.seat)}
+            {#if arrival.symptomsReturned || arrival.requested}
+              <small>
+                {#if aim.play.e === "weekend-rendezvous"}{nameOf(view, arrival.seat)} · {/if}
+                {#if arrival.symptomsReturned}
+                  Return {arrival.symptomsReturned} {arrival.symptomsReturned === 1 ? "Symptom" : "Symptoms"} on arrival.
+                {:else}
+                  Gain {arrival.symptomsGained} {arrival.symptomsGained === 1 ? "Symptom" : "Symptoms"} on arrival.
+                  {#if arrival.symptomsGained < arrival.requested}Symptom supply exhausted · short {arrival.requested - arrival.symptomsGained}.{/if}
+                {/if}
+              </small>
+            {/if}
+          {/each}
+        {/if}
         {#if aim.pursuit}<small>{aim.pursuit}</small>{/if}
       {:else if aim.reason}
         {readable(view, aim.reason)}
@@ -229,6 +295,9 @@
   h3 { font-size: var(--font-size-sheet-title); margin-bottom: var(--space-2); }
   small { display: block; font-size: var(--font-size-label); font-weight: 400; }
   footer small { color: var(--signal-attention); }
+  footer span { display: inline-block; }
+  .row h3 { margin-bottom: 0; }
+  .row:has(+ .tokens) { margin-bottom: var(--space-2); }
   .work { display: grid; grid-template-columns: minmax(0, 25%) minmax(0, 1fr); gap: var(--space-5); }
   aside { display: grid; align-content: center; justify-items: center; container-type: size; gap: var(--space-2); }
   .face { width: min(100%, 62cqh); transform: rotate(-2deg); }
@@ -250,7 +319,7 @@
   .pick[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--signal-attention); }
   button:disabled, button[aria-disabled="true"] { opacity: 0.58; cursor: default; }
   .tokens { gap: var(--space-1); }
-  .tokens .pick { padding-block: var(--space-1); }
+  .tokens .pick { padding-block: var(--space-1); padding-right: var(--space-5); }
   .collection { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   .printed { flex: 1; min-height: 0; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows), minmax(0, 1fr)); }
   .picture {
