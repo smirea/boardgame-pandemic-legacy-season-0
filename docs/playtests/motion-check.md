@@ -76,3 +76,27 @@ At each size staged January with all objectives complete. Began debrief, inspect
 ### Integrated orders and refunds
 
 Reopened a two-seat January budget in the built game at both sizes. Chose Tracking Device, selected Dr. Carter and placed the asset. The receipt moved from x=904 to 1,034 at 1440 and from 1,083 to 1,241 at 1728. Refund moved the outgoing receipt to x=178 and 213 respectively across 15 inert frames at each size. Both budgets returned to two unspent points. In the mixed-refusal rehearsal, checked the two order slips, opened Drive team with focus on Atlanta, escaped and inspected London directly in hand. The incoming print expanded from the card to 308 pixels wide at 1440 and 370 at 1728. Use card opened the order sheet. The document fit each viewport.
+
+## From payment to briefing
+
+Lab 9, seed 42, three seats. From Greenhouse selected Holding Cells, Moscow and Spend 1 action. At 1440×932 Moscow rose from y=748 at width 117 to y=494 at width 171. The face was readable above the plan. It returned through y=736 at width 124 before the scratch appeared at 650 ms. At 1728×1117 with reduced motion it stayed still at y=592 at width 205 until the scratch appeared. Inspect board and Return to passport left no extra cards.
+
+Imported a backup from after the first scratch into a temporary Campaign. It opened directly on the result. Advanced and saved to the isolated replay library. At 1728×1117 stepped forward, back during the lift, then forward twice quickly. Back cleared the lift without a briefing. The double step showed Moscow once and went directly to the second stop after the card returned. At 1440×932 with reduced motion Step forward held the card at y=465 until 283 ms, then showed the first scratch. Inspected and returned to the same step.
+
+## Interrupted readings and Inspect board
+
+Two temporary Campaign windows started the Prologue. At 1728×1117 inspected the board while the 1440×932 player continued past the first dialogue. Across 44 frames the hidden cover stayed at zero opacity and no departing content appeared. Reversed roles and drew the next Legacy card. All 46 frames on the smaller screen stayed clear. Return to briefing revealed the new card with Show back, Read print and Continue.
+
+In Story & Sound delayed card decoding on sealed 12-02. At 1440×932 Show card retained the 486 px transcript through the loading notice. Released decode and pressed Read print with the incoming card still edge-on. The same 486 px sheet reversed from a projected 285 px to its full width. At 1728×1117 delayed the second line, then switched to Read print during the turn. The card retained its full 583 px layout through a 42° rotation. One transcript remained. Rejoin during delayed decode cleared the old face and showed the new one at rest once ready.
+
+## Deliveries and travel
+
+In Box at 1440×932 pressed the Santiago Control Center and the Bug in order. Each recorded a single completion. Lifted the lid, unsealed 0004, tracked pursuit tokens through (152,216) and (35,440) to (34,443), then pressed the stickers. The checkpoints followed to the next row. The task recorded one completion. This checkout uses the keyboard and click path, without the lead's subsequent direct pull changes.
+
+At 1728×1117 played a regional reward. The stamp compressed at 64% ink. The case arrived tilted, then opened. Inspect board and Return to reward left the lid open and the reward held. Continue moved the case back down before it left. At 1440×932 escaped during the passport poster, caught the shutter at a 21% inset and saw the dialog leave. With reduced motion Continue removed the open case immediately.
+
+### Integrated interruptions
+
+- In three separate windows opened the first shared reading. Two players chose Inspect board and a third pressed Continue. Across 186 frames at 1440 and 187 at 1728, the briefing stayed transparent, with zero outgoing copies over the map. Both returned at the next draw. After that draw, rapidly switched between the card and Read print four times. Turning sheets retained layout widths of 1,040 and 1,248 pixels while their projected widths changed. Neither window retained a departing sheet.
+- In the built game, Greenhouse → Holding Cells with Moscow at 1440 took 36 sampled frames, growing from 117 to 180 pixels wide and back. The last card frame was at 751 ms, before the first scratch prompt at 794 ms. At 1728 with reduced motion, Moscow stayed put across 12 visible frames and cleared at 355 ms before the 397 ms prompt. No frame had both. Recheck focus and the disclosure of routes and log entries separately.
+- On a staged crowded December board one city short of a regional reward, drove from Los Angeles to Atlanta and pressed Escape during the opening. At 1440 the case reached opacity 0.22, then eased down to zero. At 1728 it reached 0.23. Neither jumped open. Undo returned to the board with keyboard focus on Undo. No overflow at either size.

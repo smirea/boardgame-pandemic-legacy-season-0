@@ -46,7 +46,9 @@
   const covers = provideCovers();
   const view = $derived(session.view!);
   const palette = $derived(assets.palette);
-  const moment = $derived(session.moment);
+  const revealing = $derived(!!desk?.revealing());
+  const awaitingPayment = $derived(revealing && !!session.moment);
+  const moment = $derived(revealing ? undefined : session.moment);
   const decision = $derived(view.game?.pendingTop);
   $effect.pre(() => {
     const hint = moment?.kind === "reading" && storyLine(moment.reading.ref, moment.line)?.beat.moodHint;
@@ -83,14 +85,14 @@
     folder = section;
   }
   let booklets = $state<PassportColor>();
-  const settling = $derived((view.phase === "setup.events" || view.phase === "over" ||
+  const settling = $derived(awaitingPayment || (view.phase === "setup.events" || view.phase === "over" ||
     (moment?.kind === "ready" && moment.destination === "upkeep")) && desk?.resolving());
   const surfaces = {
     draw: "briefing", reading: "briefing", handling: "briefing", ready: "briefing",
     scratch: "briefing", mark: "briefing", tally: "tally", annual: "annual",
   } as const satisfies Record<Moment["kind"], "briefing" | "tally" | "annual">;
   const stage = $derived.by(() => {
-    if (moment?.kind === "ready" && settling) return null;
+    if (awaitingPayment || (moment?.kind === "ready" && settling)) return null;
     if (moment) return surfaces[moment.kind];
     if (inventory) return "inventory";
     if (booklets && view.game) return "passports";
@@ -103,12 +105,12 @@
     if (view.phase === "lobby" || view.phase === "setup.events" || view.phase === "setup.aliases") return view.phase;
     return null;
   });
-  const moving = campaignMotion(() => session, () => root, () => stage, () => soundscape.prefersReduced);
+  let aside = $state(false);
+  const moving = campaignMotion(() => session, () => root, () => [stage, aside], () => soundscape.prefersReduced);
   const travel = trackTravel(() => session);
   let reviewing = $state(false);
   const vote = $derived(stage === "forge" ? reviewing : session.ballots.length > 0 || moment?.kind === "ready" || stage === "briefcase" || stage === "decision" ||
     (!moment && !decision && (view.phase === "lobby" || view.phase === "setup.events" || view.phase === "over" || view.phase === "upkeep")));
-  let aside = $state(false);
   let back = $state<HTMLButtonElement>();
   rememberTrigger(() => aside, { returnButton: () => back });
   rememberTrigger(() => !!booklets || inventory);
@@ -218,7 +220,7 @@
     {/snippet}
   </TableTalk>
   {#if stage}
-    <div class="cover" class:aside inert={aside || !!folder}>
+    <div class="cover" data-motion-hidden={aside ? "" : undefined} class:aside inert={aside || !!folder}>
       {#key stage}
         <div class="surface" inert={session.readOnly && !moment && !inventory && !booklets && stage !== "finished"}>
           {#if stage === "tally" || stage === "annual" || stage === "over" || stage === "finished" || stage === "upkeep"}
@@ -276,7 +278,7 @@
   {/if}
   {#if travel.current}
     {#key travel.current}
-      <TravelNotice visit={travel.current} {palette} paused={paused || stage !== null || inspecting} busy={travel.busy} focusMenu={() => desk?.focusMenu()} onfinish={travel.advance} />
+      <TravelNotice visit={travel.current} {palette} paused={paused || revealing || stage !== null || inspecting} busy={travel.busy} focusMenu={() => desk?.focusMenu()} onfinish={travel.advance} />
     {/key}
   {/if}
   {#if session.notice}

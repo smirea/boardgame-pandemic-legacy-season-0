@@ -62,6 +62,12 @@ export class BoardMotion {
   #last?: PlayerView;
   #queue = new CueSequencer<AnimationCue, Batch>({ reduceMotion: () => this.table.reduced });
   #backlog = $state(0);
+  #pendingShows = $state(0);
+  #afterShow?: () => void;
+
+  get revealing() {
+    return this.#pendingShows > 0;
+  }
   #release?: () => void;
 
   constructor(table: Table) {
@@ -90,6 +96,8 @@ export class BoardMotion {
     this.#queue.cancel();
     this.#release?.();
     this.#backlog = 0;
+    this.#pendingShows = 0;
+    this.#afterShow = undefined;
     this.table.catchUp = 1;
     if (!keepTransfer) this.table.previousBoard = undefined;
     this.effects.reset();
@@ -177,8 +185,11 @@ export class BoardMotion {
     this.reserved = [...this.reserved, ...flights.filter((move) => typeof move.to === "object")];
     this.#backlog++;
     this.#pace();
-    // A shared page can advance again before a previous card flight has landed.
-    if (overlay.length) this.effects.ingest(overlay, view, this.table, spectator);
+    if (shown.size) this.#pendingShows++;
+    // Only the latest shared page may sound when the payer's cards land.
+    const present = overlay.length ? () => this.effects.ingest(overlay, view, this.table, spectator) : undefined;
+    if (this.revealing) this.#afterShow = present;
+    else present?.();
     this.#queue.enqueue(sequenced, { view, flights, shown, spectator, modes }, async (items, batch, context) => {
       try {
         await this.#perform(items, batch, context);
@@ -273,6 +284,11 @@ export class BoardMotion {
       }
       if (!context.alive()) return;
       this.showing = [];
+    }
+    if (batch.shown.size && --this.#pendingShows === 0) {
+      const present = this.#afterShow;
+      this.#afterShow = undefined;
+      present?.();
     }
     if (table.previousBoard) {
       this.#sync(view, !reduced, batch.modes);

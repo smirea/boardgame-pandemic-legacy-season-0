@@ -21,26 +21,47 @@ const directions = {
 };
 
 type Role = keyof typeof directions;
-type Frame = { node: HTMLElement; role: Role; rect: DOMRect; opacity: number; accent: string };
+type Frame = { node: HTMLElement; role: Role; rect: DOMRect; opacity: number; accent: string; pose: typeof rest; cover?: ReturnType<typeof bookCover> };
 type Options = { skipInitial?: boolean; reduced?: () => boolean; speed?: () => number; quiet?: () => boolean };
 
 export function actor(role: Role, identity: string | number) {
   return role + "/" + identity;
 }
 
-function measure(root: HTMLElement) {
+function restingBounds(node: HTMLElement, pose?: typeof rest) {
+  const bounds = node.getBoundingClientRect();
+  if (!pose) return bounds;
+  // A leaf at ninety degrees has zero projected width. Keep its full face and its rotation separate.
+  return new DOMRect(
+    bounds.x + (bounds.width - node.offsetWidth) / 2 - pose.x,
+    bounds.y + (bounds.height - node.offsetHeight) / 2 - pose.y,
+    node.offsetWidth, node.offsetHeight,
+  );
+}
+
+function paint(node: HTMLElement, pose: Channels) {
+  node.style.translate = pose.x + "px " + pose.y + "px";
+  node.style.rotate = pose.flip ? "y " + pose.flip + "deg" : pose.turn + "deg";
+  node.style.scale = String(pose.scale);
+  if (!node.dataset.motion?.startsWith("slot/")) node.style.opacity = String(pose.opacity);
+}
+
+function measure(root: HTMLElement, active = new Map<HTMLElement, typeof rest>()) {
   const frames = new Map<string, Frame>();
   for (const node of root.querySelectorAll<HTMLElement>("[data-motion]")) {
-    if (node.closest("[data-departing]") || node.closest("[data-choreography]") !== root) continue;
+    if (node.closest("[data-departing], [data-motion-hidden], [data-pending-print]") || node.closest("[data-choreography]") !== root) continue;
     const key = node.dataset.motion!;
     const role = key.split("/", 1)[0] as Role;
     if (!Object.hasOwn(directions, role)) throw new Error("Unknown motion role " + role);
     if (frames.has(key)) throw new Error("Duplicate motion actor " + key);
-    const rect = node.getBoundingClientRect();
+    const pose = active.get(node);
+    const rect = restingBounds(node, pose);
     if (!rect.width || !rect.height) continue;
     const style = getComputedStyle(node);
     if (style.visibility === "hidden") continue;
-    frames.set(key, { node, role, rect, opacity: Number(style.opacity), accent: style.getPropertyValue("--accent") });
+    const opacity = Number(style.opacity);
+    const cover = role === "book" ? bookCover(root, key, rect) : undefined;
+    frames.set(key, { node, role, rect, cover, opacity, pose: pose ?? { ...rest, opacity }, accent: style.getPropertyValue("--accent") });
   }
   return frames;
 }
@@ -101,7 +122,16 @@ class Layout {
   #detach = attachStageRaf(this.stage, () => this.#paint());
   #next = 0;
   #retired = new Set<string>();
-  #targets = new WeakMap<HTMLElement, { key: string; width: number; height: number; left: number; top: number }>();
+  #targets = new WeakMap<HTMLElement, { key: string; rect: DOMRect }>();
+  #held?: { key: string; frame: Frame; copy: HTMLElement };
+
+  capture(root: HTMLElement) {
+    const active = new Map<HTMLElement, typeof rest>();
+    for (const [id, node] of this.#nodes) {
+      if (!node.hasAttribute("data-departing")) active.set(node, { ...this.stage.poses[id] } as typeof rest);
+    }
+    return measure(root, active);
+  }
 
   #paint() {
     for (const key of this.#retired) {
@@ -119,10 +149,7 @@ class Layout {
         continue;
       }
       if (!node.isConnected) continue;
-      node.style.translate = pose.x + "px " + pose.y + "px";
-      node.style.rotate = pose.flip ? "y " + pose.flip + "deg" : pose.turn + "deg";
-      node.style.scale = String(pose.scale);
-      if (!node.dataset.motion?.startsWith("slot/")) node.style.opacity = String(pose.opacity);
+      paint(node, pose);
     }
   }
 
@@ -137,40 +164,72 @@ class Layout {
 
   reconcile(root: HTMLElement, before: Map<string, Frame>) {
     // Measure the resting layout without a previous run's transform. Both reads happen before paint.
+    for (const node of this.#nodes.values()) if (!node.hasAttribute("data-departing")) release(node);
+    const after = measure(root);
     for (const [id, node] of this.#nodes) {
       if (node.hasAttribute("data-departing")) continue;
       const target = this.#targets.get(node);
-      if (target && node.isConnected && node.dataset.motion === target.key &&
-        node.offsetWidth === target.width && node.offsetHeight === target.height &&
-        node.offsetLeft === target.left && node.offsetTop === target.top) continue;
-      release(node);
+      const next = target && after.get(target.key);
+      if (target && next?.node === node && target.rect.width === next.rect.width && target.rect.height === next.rect.height &&
+          target.rect.left === next.rect.left && target.rect.top === next.rect.top) continue;
       this.#nodes.delete(id);
       this.#retired.add(id);
     }
-    const after = measure(root);
+    const pending = root.querySelector<HTMLElement>("[data-pending-print]:not([data-motion-hidden] *)");
+    if (this.#held && (!pending || this.#held.copy.parentElement !== pending)) {
+      before.set(this.#held.key, this.#held.frame);
+      this.#held.copy.remove();
+      this.#held = undefined;
+    }
+    // A second step can arrive while only the outgoing side is still visible.
+    for (const [key, frame] of before) {
+      if (Math.abs(frame.pose.flip) < 90 || after.has(key)) continue;
+      for (const [id, node] of this.#nodes) {
+        const role = node.dataset.departing;
+        if (role !== "deck" && role !== "leaf" && role !== "paper") continue;
+        const pose = { ...this.stage.poses[id] } as typeof rest;
+        if (!pose.flip || Math.abs(pose.flip) >= 90) continue;
+        const rect = restingBounds(node, pose);
+        before.delete(key);
+        before.set(node.dataset.departingKey!, { ...frame, role, rect, pose, node, opacity: pose.opacity });
+        this.#nodes.delete(id);
+        this.#retired.add(id);
+        node.remove();
+        break;
+      }
+    }
     const deck = [...before.values()].find(frame => frame.role === "deck");
     const print = [...after.values()].find(frame => frame.role === "paper" || frame.role === "leaf");
-    const leaf = [...before.values()].find(frame => frame.role === "leaf");
-    const source = deck ?? (print?.role === "leaf" && leaf?.node !== print.node ? leaf : undefined);
+    const leaf = [...before.values()].find(frame => frame.role === "leaf" || frame.role === "paper");
+    const source = deck ?? (leaf?.node !== print?.node && (leaf?.role === "leaf" || print?.role === "leaf") ? leaf : undefined);
     const turning = source && print && !before.has(print.node.dataset.motion!);
+    const lift = source ? Math.round(140 * (1 - Math.min(1, Math.abs(source.pose.flip) / 90))) : 0;
     for (const [key, frame] of before) {
       if (after.has(key) || frame.opacity === 0 || frame.role === "slot") continue;
       const { origin, return: fallback } = frame.node.dataset;
       if (frame.role === "panel" && !origin) continue;
       const home = (origin && after.get(origin)) || (fallback && after.get(fallback));
       if (frame.role === "receipt" && !home) continue;
+      if (pending && (frame === leaf || frame === deck)) {
+        const copy = departing(pending, frame, key);
+        copy.style.zIndex = "0";
+        paint(copy, frame.pose);
+        this.#held = { key, frame, copy };
+        continue;
+      }
+      if (Math.abs(frame.pose.flip) >= 90) continue;
       const copy = departing(root, frame, key);
       if (home) {
-        this.#move(copy, "Return " + frame.role, { ...rest, opacity: frame.opacity },
+        this.#move(copy, "Return " + frame.role, frame.pose,
           { ...rest, ...difference(home.rect, frame.rect), opacity: 0, turn: 3 }, 230);
-      } else if (frame.role === "book") {
-        this.#move(copy, "Close the passport", { ...rest, opacity: frame.opacity }, bookCover(root, key, frame.rect), 235);
+      } else if (frame.cover) {
+        this.#move(copy, "Close the passport", frame.pose, frame.cover, 235);
       } else if (turning && frame === source) {
         const delta = difference(print.rect, frame.rect);
-        this.#move(copy, "Lift the visible face", { ...rest, opacity: frame.opacity },
-          { ...rest, x: delta.x / 2, y: delta.y / 2 - 18, scale: (1 + delta.scale) / 2, flip: -90 }, 140);
+        this.#move(copy, "Lift the visible face", frame.pose,
+          { ...rest, x: delta.x / 2, y: delta.y / 2 - 18, scale: (1 + delta.scale) / 2, flip: frame.pose.flip > 0 ? 90 : -90 }, lift);
       } else {
-        this.#move(copy, "Withdraw " + frame.role, { ...rest, opacity: frame.opacity },
+        this.#move(copy, "Withdraw " + frame.role, frame.pose,
           offset(frame, true), frame.role === "portrait" ? 220 : 145);
       }
     }
@@ -180,7 +239,9 @@ class Layout {
       if (!previous) {
         for (const [id, copy] of this.#nodes) {
           if (copy.dataset.departingKey !== key) continue;
-          previous = { ...frame, rect: copy.getBoundingClientRect(), opacity: Number(getComputedStyle(copy).opacity) };
+          const pose = { ...this.stage.poses[id] } as typeof rest;
+          const rect = restingBounds(copy, pose);
+          previous = { ...frame, rect, opacity: pose.opacity, pose };
           this.#nodes.delete(id);
           this.#retired.add(id);
           copy.remove();
@@ -189,17 +250,19 @@ class Layout {
       }
       if ([...this.#nodes.values()].includes(node)) continue;
       if (role === "slot" && !previous) continue;
-      this.#targets.set(node, { key, width: node.offsetWidth, height: node.offsetHeight, left: node.offsetLeft, top: node.offsetTop });
-      if (turning && frame === print) {
+      this.#targets.set(node, { key, rect });
+      if (turning && frame === print && !previous) {
         const delta = difference(source.rect, rect);
         this.#move(node, "Turn to the newly issued face",
-          { ...rest, x: delta.x / 2, y: delta.y / 2 - 18, scale: (1 + delta.scale) / 2, flip: 90 }, rest, 195, 140);
+          { ...rest, x: delta.x / 2, y: delta.y / 2 - 18, scale: (1 + delta.scale) / 2, flip: 90 }, rest, 195, lift);
       } else if (previous) {
         if (role === "panel") continue;
         const delta = difference(previous.rect, rect);
-        if (Math.abs(delta.x) + Math.abs(delta.y) < 1 && Math.abs(delta.scale - 1) < 0.005 && (role === "slot" || previous.opacity === 1)) continue;
-        this.#move(node, "Reposition " + role,
-          { ...rest, ...delta, opacity: previous.opacity }, rest, 195);
+        const pose = previous.pose;
+        const from = { ...pose, x: pose.x + delta.x, y: pose.y + delta.y, scale: pose.scale * delta.scale };
+        if (Math.abs(from.x) + Math.abs(from.y) < 1 && Math.abs(from.scale - 1) < 0.005 &&
+            !from.turn && !from.flip && (role === "slot" || previous.opacity === 1)) continue;
+        this.#move(node, "Reposition " + role, from, rest, 195);
       } else {
         const origin = (node.dataset.previewOrigin && before.get(node.dataset.previewOrigin)) ||
           (node.dataset.origin && before.get(node.dataset.origin));
@@ -208,8 +271,8 @@ class Layout {
           continue;
         }
         if (role === "receipt") continue;
-        if (role === "book") {
-          this.#move(node, "Open the passport", bookCover(root, key, rect), rest, directions.book.ms);
+        if (frame.cover) {
+          this.#move(node, "Open the passport", frame.cover, rest, directions.book.ms);
           continue;
         }
         const replacing = !!root.querySelector(`[data-departing="${role}"]`);
@@ -221,6 +284,8 @@ class Layout {
   }
 
   clear() {
+    this.#held?.copy.remove();
+    this.#held = undefined;
     this.stage.reset();
     for (const node of this.#nodes.values()) {
       if (node.hasAttribute("data-departing")) node.remove();
@@ -256,12 +321,14 @@ export function watchLayout(root: () => HTMLElement | undefined, change: () => u
     untrack(() => {
       pending = true;
       const initial = first;
-      const before = initial ? new Map<string, Frame>() : measure(element);
+      const hidden = element.querySelector("[data-motion-hidden]");
+      const before = initial ? new Map<string, Frame>() : layout.capture(element);
       first = false;
       void tick().then(() => {
         pending = false;
         if (!active || !element.isConnected) return;
-        if ((initial && options.skipInitial) || document.hidden || options.reduced?.() || prefersReducedMotion() || (!local && options.quiet?.())) layout.clear();
+        if (hidden || element.querySelector("[data-motion-hidden]") || document.hidden ||
+            (initial && options.skipInitial) || options.reduced?.() || prefersReducedMotion() || (!local && options.quiet?.())) layout.clear();
         else layout.reconcile(element, before);
       });
     });

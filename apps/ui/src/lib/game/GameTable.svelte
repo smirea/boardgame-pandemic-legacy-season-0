@@ -67,6 +67,10 @@
   let board = $state<ReturnType<typeof BoardSurface>>();
   const campaign = liveMotion();
 
+  export function revealing() {
+    return board?.revealing();
+  }
+
   export function resolving() {
     return board?.resolving();
   }

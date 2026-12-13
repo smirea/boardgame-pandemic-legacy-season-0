@@ -45,15 +45,17 @@
 
 <div class="briefing" {@attach feedback("Briefing", () => ({ kind: moment.kind }))}>
   {#if moment.kind === "draw"}
-    <button type="button" class="deck" data-motion={actor("deck", moment.source)} class:ops={moment.source === "operations"} style:background-image={`url(${paperTextureUrl(palette, "security")})`} disabled={!step} onclick={step}>
-      <svg viewBox="0 0 250 350" preserveAspectRatio="none" aria-hidden="true">
-        <circle cx="166" cy="120" r="70" fill="var(--surface-saffron)" />
-        <path d="M-5 176 L130 -5 H176 L-5 250 Z M50 355 L255 50 V355 Z" fill="var(--surface-desk)" />
-      </svg>
-      <span class="band">1962</span>
-      <strong>{moment.source === "legacy" ? "Legacy" : "Operations"}</strong>
-      <span class="edge">{step ? "Draw card ↗" : "Waiting for draw"}</span>
-    </button>
+    <div class="stack" data-motion={actor("deck", moment.source)}>
+      <button type="button" class="deck" class:ops={moment.source === "operations"} style:background-image={`url(${paperTextureUrl(palette, "security")})`} disabled={!step} onclick={step}>
+        <svg viewBox="0 0 250 350" preserveAspectRatio="none" aria-hidden="true">
+          <circle cx="166" cy="120" r="70" fill="var(--surface-saffron)" />
+          <path d="M-5 176 L130 -5 H176 L-5 250 Z M50 355 L255 50 V355 Z" fill="var(--surface-desk)" />
+        </svg>
+        <span class="band">1962</span>
+        <strong>{moment.source === "legacy" ? "Legacy" : "Operations"}</strong>
+        <span class="edge">{step ? "Draw card ↗" : "Waiting for draw"}</span>
+      </button>
+    </div>
   {:else if moment.kind === "handling"}
     <GameBox {view} {palette} task={moment.task} step={moment.step} oncomplete={step} />
   {:else if moment.kind === "reading"}
@@ -107,8 +109,9 @@
 <style>
   .briefing { position: absolute; inset: 0; display: grid; place-items: center; }
   button:enabled { cursor: pointer; }
+  .stack { width: 18rem; }
   .deck {
-    width: 18rem; aspect-ratio: 5/7; position: relative; border-radius: 0.7rem;
+    width: 100%; aspect-ratio: 5/7; position: relative; border-radius: 0.7rem;
     background-color: var(--surface-vermilion); background-size: cover; background-blend-mode: multiply; overflow: hidden;
     border: 0.45rem solid var(--surface-sticker); color: var(--surface-sticker); transform: rotate(-5deg);
     box-shadow: 0 0.25rem var(--surface-manila-deep), 0 0.4rem var(--surface-security-paper), 0 0.65rem var(--surface-manila-deep), 0 1rem var(--surface-security-paper), 0 1.15rem var(--surface-manila-deep), var(--shadow-document);

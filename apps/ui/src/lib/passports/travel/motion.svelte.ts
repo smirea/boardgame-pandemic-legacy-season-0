@@ -75,6 +75,7 @@ export function play<T extends Channels>(
 ) {
   const { timeline, still, close, pose } = sequence;
   let time = $state(0);
+  let dismissal = $state.raw<ReturnType<typeof compile>>();
   let marker = 0;
   let hidden = $state(document.hidden);
   const reduce = $derived(reduceMotion() || prefersReducedMotion.current);
@@ -85,7 +86,9 @@ export function play<T extends Channels>(
   });
   $effect(() => {
     if (paused() || hidden || hold()) return;
+    const run = dismissal ?? timeline;
     if (reduce) {
+      if (dismissal) return finish();
       const start = Math.max(still, untrack(() => time));
       if (!marker) sound(timeline === visa.timeline ? "impact" : "deal");
       marker = timeline.markers.length;
@@ -101,17 +104,28 @@ export function play<T extends Channels>(
       const elapsed = Math.min(100, now - last);
       last = now;
       time += elapsed * (fast() ? (time >= still ? 3 : 1.4) : 1);
-      while (marker < timeline.markers.length && timeline.markers[marker]!.at <= time) {
-        sound(timeline.markers[marker++]!.name);
+      while (marker < run.markers.length && run.markers[marker]!.at <= time) {
+        sound(run.markers[marker++]!.name);
       }
-      if (time >= timeline.duration) finish();
+      if (time >= run.duration) finish();
       else id = requestAnimationFrame(frame);
     }
     let id = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(id);
   });
   return {
-    get pose() { return pose(reduce ? still : time); },
+    get dismissing() { return !!dismissal; },
+    dismiss(to: Partial<T>) {
+      if (dismissal) return;
+      if (reduce) return finish();
+      dismissal = compile({
+        name: "Put away the reward",
+        steps: [{ move: "frame", to: to as Channels, ms: 165, ease: "glide" }],
+      }, { frame: pose(time) });
+      marker = 0;
+      time = 0;
+    },
+    get pose() { return dismissal ? sample(dismissal, time).frame as T : pose(reduce ? still : time); },
     get hidden() { return hidden || paused(); },
   };
 }

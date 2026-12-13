@@ -50,6 +50,10 @@
     return motion.pendingReports[0]?.before;
   }
 
+  export function revealing() {
+    return motion.revealing;
+  }
+
   export function resolving() {
     return motion.busy;
   }

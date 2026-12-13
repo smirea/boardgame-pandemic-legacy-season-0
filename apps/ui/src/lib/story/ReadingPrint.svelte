@@ -35,7 +35,7 @@
 <script lang="ts">
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { actor } from "#lib/motion/layout.svelte.ts";
-  import { getContext } from "svelte";
+  import { getContext, untrack } from "svelte";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import HeldCard from "#lib/cards/HeldCard.svelte";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
@@ -59,7 +59,7 @@
     portraitInPrint?: boolean;
     captionInPrint?: boolean;
   } = $props();
-  const prepare = getContext<(() => void) | undefined>("prepareReading");
+  const prepare = getContext<((local?: boolean) => void) | undefined>("prepareReading");
   const caption = $derived(current?.line.voiceUrl ? current.line.text : undefined);
   const ref = $derived(normalizeReadingRef(reading.ref));
   const moment = $derived(`${reading.id}/${ref}/${line}`);
@@ -111,6 +111,9 @@
   });
   const passages = $derived((fields?.intro ?? body).split(/("[^"]*"|“[^”]*”)/g));
   let ready = $state(false);
+  $effect.pre(() => {
+    if (ready) untrack(() => prepare?.(localTranscript !== undefined));
+  });
   let columns = $state(1);
   const pages = $derived(inserts?.length ?? columns);
 
@@ -150,7 +153,7 @@
   }
 
   function turn() {
-    if (transcript) prepare?.();
+    if (transcript) prepare?.(true);
     flipped = !flipped;
     page = 0;
     columns = 1;
@@ -158,7 +161,7 @@
   }
 
   function togglePrint() {
-    prepare?.();
+    prepare?.(true);
     if (!transcript && !sides[1]) flipped = false;
     localTranscript = !transcript;
     soundscape.playFoley("paper-slide");
@@ -177,7 +180,7 @@
 <div class="evidence" class:filing={!!eventNote} class:archived={current === undefined} class:plain={!print && pages === 1}
   {@attach feedback("ReadingPrint", () => ({ ref, line }))}>
   {#key print && !transcript ? (splitBriefing(ref) ? line : "card") : inserts ? page : text}
-  <div class="object" data-motion={prepare ? actor(leaf ? "leaf" : "paper", `${reading.id}/${ref}/${transcript}/${inserts ? page : side}/${ref === "debrief/123" ? line : 0}`) : undefined}>
+  <div class="object" data-pending-print={prepare && print && !transcript && !ready ? "" : undefined} data-motion={prepare ? actor(leaf ? "leaf" : "paper", `${reading.id}/${ref}/${transcript}/${inserts ? page : side}/${ref === "debrief/123" ? line : 0}`) : undefined}>
     {#if print && !transcript}
       {#if text}
         <p class="sr-only">{text}
@@ -259,7 +262,8 @@
   .archived { padding-top: var(--space-12); }
   .plain { grid-template-rows: minmax(0, 1fr); gap: 0; }
   .plain nav { display: none; }
-  .object { display: grid; place-items: center; container-type: size; }
+  .object { position: relative; display: grid; place-items: center; container-type: size; }
+  .object :global(.art .notice) { position: relative; z-index: 1; }
   .card { width: max-content; transform: rotate(-1deg); perspective: 80rem; }
   /* Let the visible scan size HeldCard. The two sides can have opposite orientations. */
   .card :global(.playing-card) { aspect-ratio: auto; width: max-content; }
