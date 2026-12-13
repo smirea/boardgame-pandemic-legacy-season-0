@@ -148,9 +148,10 @@
     return asset.needsCity ? { ...order, city } : order;
   });
 
-  // A ballot can deliver a fresh view of the same receipt. Only invalidate drafts on an actual change.
-  const revision = $derived(JSON.stringify([view.viewer, ledger.budget, ledger.bought]));
-  let viewer: string | undefined;
+  // Covering an earlier seat changes the acting operative, but the same person keeps the draft.
+  const draftOwner = $derived(session.attendance ? !!view.viewerSeat : view.viewer);
+  const revision = $derived(JSON.stringify([draftOwner, ledger.budget, ledger.bought]));
+  let previousOwner: string | boolean | undefined;
   let submitted: { index: number; order: Purchase } | undefined;
   $effect.pre(() => {
     void revision;
@@ -164,8 +165,8 @@
       if (recipientIndex >= 0) aliasPage = Math.floor(recipientIndex / aliasSize);
       else if (aliasPage * aliasSize >= recipients.length) aliasPage = 0;
       const invalidTarget = (recipient && recipientIndex < 0) || (location && !city);
-      if (bought || viewer !== view.viewer || invalidTarget || !selected?.orders.length) reset();
-      viewer = view.viewer;
+      if (bought || previousOwner !== draftOwner || invalidTarget || !selected?.orders.length) reset();
+      previousOwner = draftOwner;
       if (focused) void focusAfterChange();
     });
   });
