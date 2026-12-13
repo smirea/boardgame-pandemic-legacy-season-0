@@ -1,7 +1,7 @@
 import { piledSpecialOdds } from "@stefan.inc/boardgame-engine";
 import { pack } from "./content/pack";
 import { resolveDiseaseInfection } from "./flow";
-import { cityOfCard } from "./helpers";
+import { cityOfCard, phaseOf } from "./helpers";
 import type { Affiliation, CardId, CityId, RegionId } from "./ids";
 import { PASSPORT_COLORS } from "./ids";
 import type { FinalScoreBreakdown } from "./legacy";
@@ -299,7 +299,7 @@ export function drawsUntilEscalationCertain(piles: readonly PlayerDeckPile[]): n
   let draws = 0;
   for (const pile of piles) {
     draws += pile.size;
-    if (pile.escalations > 0) return draws;
+    if (pile.escalations > 0) return draws - pile.escalations + 1;
   }
   return null;
 }
@@ -382,15 +382,21 @@ export function computeGameInsights(world: World, audience: "team" | "spectator"
     }
   }
 
+  // Increase counts resolved steps. A drawn Escalation can still be face up or already filed on older deals.
+  let escalationsDrawn = game.escalationsInPlay?.length ?? 0;
+  if (game.firstDraw && game.playerCards[game.firstDraw]?.kind === "escalation") escalationsDrawn += 1;
   let satellitesDrawn = 0;
   for (const id of game.playerDiscard) {
-    if (game.playerCards[id]?.kind === "satellite") satellitesDrawn += 1;
+    const kind = game.playerCards[id]?.kind;
+    if (kind === "satellite") satellitesDrawn += 1;
+    if (kind === "escalation") escalationsDrawn += 1;
   }
 
   const level = pack.threatTrack[game.threatLevelIndex]!;
   const nextLevel =
     pack.threatTrack[Math.min(pack.threatTrack.length - 1, game.threatLevelIndex + 1)]!;
   const drawsRemaining =
+    phaseOf(world) === "setup.threat" ? game.openingThreatsLeft :
     game.threatsLeft > 0 ? game.threatsLeft : game.skipThreat ? 0 : level;
   const strata = audience === "team" ? threatStrata(game) : [];
 
@@ -454,7 +460,7 @@ export function computeGameInsights(world: World, audience: "team" | "spectator"
       count: game.playerDeck.length,
       turnsLeft: Math.floor((game.playerDeck.length + (game.firstDraw ? 1 : 0)) / 2),
       escalationsLeft: byKind.escalation,
-      escalationsDrawn: game.stats.escalations,
+      escalationsDrawn,
       escalationNextDraw: escalationOdds(piles, Math.min(game.firstDraw ? 1 : 2, game.playerDeck.length)),
       escalationWithin,
       escalationWithinTurns: escalationWithin === null ? null : Math.ceil((escalationWithin + (game.firstDraw ? 1 : 0)) / 2),

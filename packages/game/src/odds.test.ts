@@ -10,7 +10,8 @@ import {
   threatStrata,
 } from "./odds";
 import { exposeCity } from "./legacy";
-import { createMilestoneScenario } from "./scenarios";
+import { advanceEscalationStep, drawTwoPlayerCards, revealFirstPlayerCard } from "./flow";
+import { createMilestoneScenario, createSeatedCampaign } from "./scenarios";
 import { viewFor } from "./view";
 
 describe("game telemetry and probability rules", () => {
@@ -52,7 +53,40 @@ describe("game telemetry and probability rules", () => {
     ).toBe(0);
   });
 
-  test("Player deck Escalation certainty equals the sum of piles through the first pile holding an Escalation", () => {
+  test("Opening Threat odds cover exactly the flips left before the deal", () => {
+    const session = createSeatedCampaign(3, 42);
+    session.dispatch({ type: "START_GAME", player: "p1" });
+    for (let left = 9; left > 0; left--) {
+      const world = session.state.world;
+      const threat = viewFor(world, "p1").game!.insights.threat;
+      expect(threat.drawsRemaining).toBe(left);
+      expect(threat.cityOdds[world.game!.threatDeck[0]!.city]).toBeCloseTo(left / threat.count);
+      session.dispatch({ type: "FLIP_OPENING_THREAT", player: "p1" });
+    }
+    const after = viewFor(session.state.world, "p1").game!.insights.threat;
+    expect(after.drawsRemaining).toBe(after.level);
+  });
+
+  test("Each revealed Escalation counts once through both increases and legacy early discard", () => {
+    for (const earlyDiscard of [false, true]) {
+      const world = toSave(createMilestoneScenario("january-play", { playerCount: 2, seed: 42 })).world;
+      const game = world.game!;
+      game.playerDeckPiles = [];
+      game.playerDeck.sort((a, b) => Number(game.playerCards[b]!.kind === "escalation") - Number(game.playerCards[a]!.kind === "escalation"));
+      const tally = () => viewFor(world, "p1").game!.insights.playerDeck;
+      revealFirstPlayerCard(world);
+      expect(tally()).toMatchObject({ escalationsDrawn: 1, escalationsLeft: 4 });
+      drawTwoPlayerCards(world, earlyDiscard);
+      expect(tally()).toMatchObject({ escalationsDrawn: 2, escalationsLeft: 3 });
+      for (const escalationsLeft of [2, 1]) {
+        advanceEscalationStep(world, { t: "escalation", step: "increase", escalationsLeft });
+        expect(tally().escalationsDrawn).toBe(2);
+      }
+    }
+  });
+
+  test("An Escalation is certain after the last possible non-Escalation in the first pile containing one", () => {
+    expect(drawsUntilEscalationCertain([{ size: 48, escalations: 5, satellites: 0 }])).toBe(44);
     const piles = [
       { size: 4, escalations: 0, satellites: 0 },
       { size: 6, escalations: 1, satellites: 1 },

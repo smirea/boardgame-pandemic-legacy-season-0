@@ -3,7 +3,7 @@
   import { pack, type PlayerView } from "@repo/game";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { SYMBOL_BY_ID } from "#lib/symbols/symbols.ts";
-  import { deckTally, percent, type ThreatEntry, type VisibleStock } from "./tally.ts";
+  import { deckTally, drawWindow, percent, type ThreatEntry, type VisibleStock } from "./tally.ts";
 
   type Game = NonNullable<PlayerView["game"]>;
   type Pile = "player" | "threat" | "end";
@@ -74,7 +74,7 @@
         <dt>Escalation next draw</dt>
         <dd>{percent(tally.player.escalation.next)}</dd>
         {#if tally.player.escalation.within}
-          <dt>Escalation certain within</dt>
+          <dt>Escalation guaranteed within</dt>
           <dd>{cards(tally.player.escalation.within)}</dd>
         {/if}
         {#if tally.player.escalation.drawn + tally.player.escalation.left}
@@ -128,7 +128,7 @@
           {#if layer.ordered}
             {#if layer.taken}<em>{layer.taken === layer.entries.length ? "Drawn next" : `First ${layer.taken} drawn next`}</em>{/if}
           {:else if layer.odds > 0 && tally.threat.draws}
-            <em>{percent(layer.odds)} each among the next {tally.threat.draws}</em>
+            <em>{percent(layer.odds)} each {drawWindow(tally.threat.draws)}</em>
           {/if}
           <b>{layer.entries.length}</b>
         </h4>

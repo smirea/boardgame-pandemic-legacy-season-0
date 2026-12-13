@@ -144,6 +144,8 @@ export function deckTally(game: Game, stock: VisibleStock): DeckTally {
 
 export const percent = (odds: number) => odds > 0 && odds < 0.01 ? "<1%" : `${Math.round(odds * 100)}%`;
 
+export const drawWindow = (draws: number) => draws === 1 ? "on the next draw" : `among the next ${draws} draws`;
+
 function ordinal(n: number) {
   const teens = n % 100 > 10 && n % 100 < 14;
   return `${n}${(!teens && ["th", "st", "nd", "rd"][n % 10]) || "th"}`;
@@ -170,7 +172,7 @@ export function cityCardFacts(game: Game, stock: VisibleStock, city: CityId, nam
     for (const layer of layers) {
       const index = layer.entries.findIndex(mine);
       if (index < 0) continue;
-      const among = `${percent(layer.odds)} among the next ${draws} drawn`;
+      const among = `${percent(layer.odds)} ${drawWindow(draws)}`;
       facts.push({
         label,
         text: layer.ordered ? `Threat deck · ${ordinal(index + 1)} from the top`
