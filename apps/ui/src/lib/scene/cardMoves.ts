@@ -7,7 +7,7 @@ export const PILES = {
   player: { x: 655, y: 808, turn: -3 },
   playerDiscard: { x: 759, y: 808, turn: 2 },
   first: { x: 870, y: 819, turn: -2 },
-  threat: { x: 1000, y: 808, turn: -3 },
+  threat: { x: 1101, y: 808, turn: -3 },
   threatDiscard: { x: 1205, y: 808, turn: 2 },
   end: { x: 112, y: 792, turn: 0 },
   reserve: { ...RESERVE, turn: 0 },

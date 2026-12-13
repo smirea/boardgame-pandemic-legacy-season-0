@@ -7,7 +7,7 @@
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import type { CardStock } from "#lib/cards/print.ts";
   import { percent, type DeckTally, type SupplyItem } from "#lib/cards/tally.ts";
-  import { pxToRem, remToPx } from "#lib/design/tokens.ts";
+  import { pxToRem } from "#lib/design/tokens.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import IncidentTrack from "./IncidentTrack.svelte";
@@ -286,7 +286,7 @@
     {@const playerEmpty = item.key === "player" && tally?.player.turnsLeft === 0}
     {#snippet pileButton()}
       <button
-        type="button" class="pile" class:prompted={!!activePrompt} class:empty={back && !item.count} class:risk={threatRisk}
+        type="button" class="pile" class:prompted={!!activePrompt} class:empty={back && !item.count} class:risk={threatRisk || playerEmpty}
         disabled={!activePrompt && (item.key === "player" ? drawingPlayer : item.key === "threat" && drawingThreat)}
         data-deck-action={activePrompt ? "" : undefined}
         data-ping={item.ping}
@@ -309,9 +309,7 @@
         {#if item.count}
           <span aria-hidden="true"><PlayingCard stock={assets} card={print} reverse={back} thumbnail /></span>
         {/if}
-        {#if back}
-          <span class="deck-count" class:risk={threatRisk} class:hot={playerEmpty} aria-hidden="true">{count ?? item.count}</span>
-        {:else if item.key === "end"}
+        {#if item.key === "end"}
           <span class="end-label">Game end{countLabel}</span>
         {/if}
       </button>
@@ -368,14 +366,12 @@
 
 {#if deckPrompt && !flight && stock[deckPrompt.pile] > 0 && hoveredPile !== deckPrompt.pile}
   {@const pose = pile(deckPrompt.pile)}
-  {@const offset = deckPrompt.pile === "threat" ? remToPx(3) : 0}
   <div
     class="deck-prompt"
     aria-hidden="true"
     data-ambient-animation
-    style:left={pxToRem(pose.x + offset)}
+    style:left={pxToRem(pose.x)}
     style:top={pxToRem(pose.y - pose.width * 0.7)}
-    style:--arrow-shift={pxToRem(-offset)}
   >
     <span>{deckPrompt.label}</span>
   </div>
@@ -570,15 +566,6 @@
   }
   .pile { transition: box-shadow var(--duration-fast), translate var(--duration-fast); }
   .deck-pile { z-index: 1; }
-  .deck-count {
-    position: absolute; right: var(--space-1); bottom: var(--space-1);
-    padding: var(--space-0-5) var(--space-1); background: var(--surface-manila); color: var(--ink-paper);
-    box-shadow: var(--shadow-slip); font-size: var(--font-size-label); font-weight: 700;
-    font-variant-numeric: tabular-nums; line-height: 1.15;
-  }
-  .deck-count.risk, .deck-count.hot {
-    background: var(--ink-stamp-soviet); color: var(--surface-manila);
-  }
   .ping-anchor { position: absolute; pointer-events: none; }
   .pile.prompted { outline: 2px solid var(--signal-attention); outline-offset: 3px; }
   .pile:hover, .pile:focus-visible { outline: 2px solid var(--signal-attention); outline-offset: 3px; }
@@ -604,7 +591,7 @@
   .deck-prompt::after {
     content: "";
     position: absolute;
-    left: calc(50% + var(--arrow-shift, 0rem));
+    left: 50%;
     top: 100%;
     translate: -50% 0;
     border-width: 0.375rem 0.375rem 0 0.375rem;
