@@ -20,7 +20,8 @@
   import { restoreTrigger } from "./tableFocus.svelte.ts";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import OperativeProfile from "./OperativeProfile.svelte";
-  import { nameOf } from "./orders.ts";
+  import { turnActions } from "./history.ts";
+  import { nameOf, orders } from "./orders.ts";
   import { passportForSeat } from "./seatHelpers.ts";
 
   let { view, seat, cards, stock, requests, motion, small = false, spreadUp = false, position = 0, selected = [], offers, onportrait, oncard }: {
@@ -56,6 +57,9 @@
   const color = $derived(passportForSeat(view, seat));
   const operative = $derived(agentRoster[color]);
   const active = $derived(game.active === seat);
+  const remaining = $derived(active && view.phase === "playing.actions" ? game.actionsLeft : null);
+  const last = $derived(turnActions(view, seat).at(-1));
+  const actionLabel = $derived(last && Object.hasOwn(orders, last.action) ? orders[last.action as keyof typeof orders][0] : undefined);
   const name = $derived(nameOf(view, seat));
   const cityName = $derived(pack.cityById[owner.location].name);
   const turn = $derived((game.seats.indexOf(seat) - game.seats.indexOf(game.active) + game.seats.length) % game.seats.length);
@@ -135,6 +139,7 @@
     ? `${owner.actionTokens} Action token${owner.actionTokens === 1 ? "" : "s"}` : null);
   const description = $derived([
     ...groups.map(id => `${owner.assembly.cards[id].length} ${stock.palette.affiliation[id].label} City cards`),
+    remaining !== null && `${remaining} actions left`, actionLabel,
     cityName, tokens, duty && (active ? duty : `${duty} in turn order`),
     `${owner.hand.length} of ${owner.handLimit} cards`, status && `${status} alias`,
     cover && `Cover: ${cover.coverScratched} of ${cover.coverTrackLength} marks scratched`,
@@ -211,6 +216,12 @@
       <button class="person" type="button" {@attach !small ? guide?.mark("passport") : undefined} onclick={() => onportrait(seat)} aria-label={`Inspect ${name}`} aria-describedby={handId}>
         <span class="portrait">
           <AgentPortrait label={name} palette={stock.palette} seat={color} transparent fill />
+          {#if remaining !== null}
+            <span class="actions" aria-hidden="true">
+              {#key remaining}<b data-ink>{remaining}</b>{/key}
+              <InlineSymbol id="action" />
+            </span>
+          {/if}
           {#if tokens}
             <span class="coins" class:empty={!owner.actionTokens} aria-hidden="true">
               <InlineSymbol id="action-token" />{#key owner.actionTokens}<span data-ink>{owner.actionTokens}</span>{/key}
@@ -220,7 +231,11 @@
         <span class="identity">
           <strong class:long={name.length > 10}>{name}</strong>
           {#key cityName}<span data-ink>{cityName}</span>{/key}
-          {#if !small && !owner.needsTempAlias}<span class="role">{operative.trade}</span>{/if}
+          {#if !small && last && actionLabel}
+            {#key last.seq}<span class="last" data-ink>{actionLabel}</span>{/key}
+          {:else if !small && !owner.needsTempAlias}
+            <span class="role">{operative.trade}</span>
+          {/if}
           <span class="count">
             {#if duty}{#key duty}<b data-ink class:next={turn === 1}>{duty}</b>{/key}{/if}
             {#key owner.hand.length}<span data-ink>{owner.hand.length}/{owner.handLimit}</span>{/key}
@@ -243,6 +258,9 @@
             </span>
           {/if}
         </span>
+        {#if small && last && actionLabel}
+          {#key last.seq}<span class="last" data-ink>{actionLabel}</span>{/key}
+        {/if}
       </button>
     {/snippet}
     <div class="preview"><OperativeProfile {view} {seat} palette={stock.palette} /></div>
@@ -324,6 +342,19 @@
     transition: translate var(--duration-standard) var(--ease-mechanical);
   }
   .preview { width: min(44rem, 72vw); height: min(36rem, 64vh); }
+  .actions, .last {
+    display: flex; align-items: center; gap: var(--space-1);
+    padding: var(--space-0-5) var(--space-1-5); background: var(--surface-chrome);
+    color: var(--signal-attention); font-size: var(--font-size-body); box-shadow: var(--shadow-slip);
+  }
+  .actions { position: absolute; top: var(--space-2); left: 0; }
+  .small .actions { top: 0; left: -1.25rem; font-size: var(--font-size-label); }
+  .last {
+    width: fit-content; max-width: 100%;
+    font-size: var(--font-size-label); line-height: 1.15; color: var(--ink-primary);
+    border-left: 0.2rem solid var(--color); pointer-events: none;
+  }
+  .small .last { position: absolute; top: 100%; left: 0; }
   .coins {
     display: inline-flex; align-items: center; gap: var(--space-0-5);
     position: absolute; right: var(--space-1); bottom: 0;
