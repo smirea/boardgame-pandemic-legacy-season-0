@@ -1,5 +1,5 @@
 import { pack, type CityId } from "@repo/game";
-import { CITY_POS, CITY_RADIUS, ROUTE_LINES, SIGN_FACE, cityLabel, cityStickers, EDGE_SIGNS, MAP_FRAME, type SheetPoint } from "#lib/board/mapData.ts";
+import { CITY_POS, CITY_RADIUS, REGION_LABELS, ROUTE_LINES, SIGN_FACE, cityLabel, cityStickers, EDGE_SIGNS, MAP_FRAME, type SheetPoint } from "#lib/board/mapData.ts";
 import { CAMPAIGN_MONTHS, MONTH_TRACK, monthTileCenter, standOffset, THREAT_RATES, THREAT_TRACK } from "./layout.ts";
 import type { BoardCityPieces } from "./parts/BoardPieces.svelte";
 
@@ -32,6 +32,10 @@ for (const { a, edge, points } of ROUTE_LINES) {
   crossings.push(crossing(CITY_POS[a], points[0]!, 4));
   for (let i = 1; i < points.length; i++) crossings.push(crossing(points[i - 1]!, points[i]!, 4));
 }
+for (const { id, box } of REGION_LABELS) {
+  if (id !== "pacific-rim") continue;
+  print.push({ x: box.x + box.width / 2, y: box.y + box.height / 2, halfW: box.width / 2, halfH: box.height / 2, printed: true });
+}
 const months = (CAMPAIGN_MONTHS.length - 1) / 2;
 const threatSpan = (THREAT_RATES.length - 1) * THREAT_TRACK.pitch;
 print.push(
@@ -42,7 +46,7 @@ print.push(
 const offsets: Offset[] = [
   [38, 0], [46, 0], [51, -6], [48, 4], [54, 1], [59, 1], [75, -4],
   [30, -26], [49, -25], [41, -35], [53, -34], [33, -49], [57, -48],
-  [55, 22], [52, 51], [32, 61], [43, -70],
+  [49, -32], [76, 26], [55, 22], [52, 51], [32, 61], [43, -70],
 ];
 const slots: Offset[] = [[0, -34], [-12, -30], [12, -30], [0, 58], [0, -56], [0, -68], [0, 70]];
 for (const [x, y] of offsets) slots.push([-x, y], [x, y]);
@@ -52,7 +56,7 @@ for (const x of [-56, -48, -44, -40, -24, 0, 24, 40, 44, 48, 56]) {
 
 const parking = [...slots];
 for (let x = -64; x <= 64; x += 4) {
-  for (let y = -64; y <= 64; y += 4) {
+  for (let y = -64; y <= 64; y += 2) {
     if (Math.abs(x) >= 44 || Math.abs(y) >= 34) parking.push([x, y]);
   }
 }
@@ -98,19 +102,17 @@ export function tokenLayout(pieces: readonly BoardCityPieces[]) {
       for (const overlaps of crossings) if (overlaps(x, y, halfW, halfH)) continue candidate;
       const distances = centers.map(row => Math.hypot(dx, dy + row));
       for (const other of taken) {
-        // A van can overhang the outer ink while its roof and hit center stay clear.
-        const inset = van && other.city ? 3 : 0;
-        const w = halfW + other.halfW - inset - Math.abs(other.x - x);
-        const h = halfH + other.halfH - inset - Math.abs(other.y - y);
+        const w = halfW + other.halfW - Math.abs(other.x - x);
+        const h = halfH + other.halfH - Math.abs(other.y - y);
         if (w > 0 && h > 0) {
-          if (other.printed && kind) continue candidate;
+          if (other.printed && (kind || !other.city)) continue candidate;
           score += w * h * (other.weight ?? 1);
         }
         if (other.city && other.city !== city) {
           for (let i = 0; i < centers.length; i++) {
             const distSq = (other.x - x) ** 2 + (other.y - y - centers[i]!) ** 2;
             const distance = distances[i]!;
-            if (van && distSq < (distance + 4) ** 2) continue candidate;
+            if (distSq < (distance + (van ? 4 : 0)) ** 2) continue candidate;
             const clearance = distance + 16;
             if (distSq < clearance ** 2) score += proximityWeight * (clearance - Math.sqrt(distSq));
           }

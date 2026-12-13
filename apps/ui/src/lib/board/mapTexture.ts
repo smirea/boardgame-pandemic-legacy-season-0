@@ -192,7 +192,7 @@ export function paintCityMarker(
   paint.lineWidth=sticker?.contaminated || sticker?.target ? 4 : 2;
   paint.strokeStyle=rim;
   paint.stroke();
-  medallion(paint,affiliation.icon,cx,cy,13,{disc:palette.medallion,glyph:affiliation.color,rim:palette.margin});
+  medallion(paint,affiliation.icon,cx,cy,12,{disc:palette.medallion,glyph:affiliation.color,rim:palette.margin});
   if(sticker?.eliminated){
     paint.beginPath();
     paint.moveTo(cx-14,cy-14);paint.lineTo(cx+14,cy+14);

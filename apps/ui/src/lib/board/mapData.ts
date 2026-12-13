@@ -137,7 +137,7 @@ if (undrawn.length > 0) {
   throw new Error(`The measured board draws no route for: ${[...new Set(undrawn)].join(", ")}`);
 }
 
-export const CITY_RADIUS = 22;
+export const CITY_RADIUS = 19;
 export const SIGN_FACE = { size: 20, stroke: 3.6, spacing: 0.15 };
 
 export type EdgeSign = {
@@ -210,13 +210,13 @@ export const REGION_BORDERS: readonly (readonly SheetPoint[])[] = board.regionBo
 
 export function labelOffset(id: CityId) {
   switch (id) {
+    case "san-francisco": return -62;
     case "new-york":
-    case "san-francisco":
     case "pyongyang":
     case "tokyo":
     case "baghdad": return -56;
     case "delhi": return -33;
-    default: return 30;
+    default: return CITY_RADIUS + 15;
   }
 }
 

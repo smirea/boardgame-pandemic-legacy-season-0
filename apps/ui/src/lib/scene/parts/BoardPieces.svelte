@@ -3,7 +3,7 @@
   import { T, useTask, useThrelte } from "@threlte/core";
   import { untrack } from "svelte";
   import { DoubleSide } from "three";
-  import { CITY_POS, labelOffset, type SheetPoint } from "#lib/board/mapData.ts";
+  import { CITY_POS, CITY_RADIUS, labelOffset, type SheetPoint } from "#lib/board/mapData.ts";
   import { miniatures, type MiniatureId } from "#lib/pieces/inventory.ts";
   import { RESERVE } from "../board.ts";
   import type { Table } from "../table.svelte.ts";
@@ -285,6 +285,7 @@
     });
   });
 
+  const ringRadius = (CITY_RADIUS + 1) * SHEET_SCALE;
   const renderedLegalRings = $derived.by(() => {
     if (!legalCities || legalCities.size === 0) return [];
     const list: { city: CityId; pos: [number, number, number] }[] = [];
@@ -297,7 +298,7 @@
 
   const renderedSpotlights = $derived.by(() =>
     riskSpotlights.map((sp) => {
-      const s = sheetToDesk({ x: CITY_POS[sp.city].x, y: CITY_POS[sp.city].y + 2 });
+      const s = sheetToDesk(CITY_POS[sp.city]);
       return {
         ...sp,
         pos: [s.x, s.y + 0.0032, s.z] as [number, number, number],
@@ -355,10 +356,10 @@
     }}
   >
     <T.Mesh position.z={-0.0001}>
-      <T.RingGeometry args={[0.011, 0.016, 42]} />
+      <T.RingGeometry args={[ringRadius, ringRadius + 0.004, 42]} />
       <T.MeshBasicMaterial color={palette.ink} toneMapped={false}/>
     </T.Mesh>
-    <T.RingGeometry args={[0.012, 0.0148, 42]} />
+    <T.RingGeometry args={[ringRadius + 0.0008, ringRadius + 0.0032, 42]} />
     <T.MeshBasicMaterial
       color={palette.attention}
       transparent
@@ -375,7 +376,7 @@
   <T.Mesh position={sp.pos} rotation.x={-Math.PI / 2}>
     {#if sp.kind === "target"}
       <T.Mesh position.z={-0.0001}>
-        <T.RingGeometry args={[0.0114, 0.016, 48, 1, start, 1.5 * Math.PI]} />
+        <T.RingGeometry args={[ringRadius, ringRadius + 0.004, 48, 1, start, 1.5 * Math.PI]} />
         <T.MeshBasicMaterial color={palette.ink} opacity={sp.pct} transparent depthWrite={false} toneMapped={false} />
       </T.Mesh>
       {#each [-1, 1] as side (side)}
@@ -384,9 +385,9 @@
           <T.MeshBasicMaterial color={palette.ink} opacity={sp.pct} transparent depthWrite={false} toneMapped={false} />
         </T.Mesh>
       {/each}
-      <T.RingGeometry args={[0.0125, 0.0148, 48, 1, start, 1.5 * Math.PI]} />
+      <T.RingGeometry args={[ringRadius + 0.0008, ringRadius + 0.0032, 48, 1, start, 1.5 * Math.PI]} />
     {:else}
-      <T.RingGeometry args={[0.013, 0.015, 48]} />
+      <T.RingGeometry args={[ringRadius + 0.0008, ringRadius + 0.0028, 48]} />
     {/if}
     <T.MeshBasicMaterial
       color={sp.kind === "outbreak"
