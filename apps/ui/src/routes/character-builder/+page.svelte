@@ -5,7 +5,9 @@
   import CharacterBuilder, { type ForgeMilestone } from "#lib/passports/CharacterBuilder.svelte";
   import { loadPaintFonts, readPalette, type Palette } from "#lib/scene/palette.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
+  import { provideGuide } from "#lib/tutorial/guide.svelte.ts";
 
+  provideGuide(undefined, { persist: true });
   let draft = $state(0);
   let palette = $state<Palette>();
   let milestone = $state<ForgeMilestone>("january-allied");

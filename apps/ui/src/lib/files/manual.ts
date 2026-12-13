@@ -69,7 +69,10 @@ function indexManual() {
       const rule = line.slice(1) as RuleId;
       const item = pack.ruleByLetter[rule];
       if (!item) throw new Error(`Missing manual sticker ${rule}`);
-      sections.push({ title: item.title, source: `Page ${page} · Rule ${rule}`, text: print(item.text), rule });
+      const text = rule === "F"
+        ? "Place an Exposed City sticker on each affected city.\n\nThe city’s name appears on a blank Infection card. The card goes into the Game End area."
+        : print(item.text);
+      sections.push({ title: item.title, source: `Page ${page} · Rule ${rule}`, text, rule });
     } else if (line.startsWith("<!--")) {
       throw new Error(`Unexpected manual marker ${line}`);
     } else body.push(line);

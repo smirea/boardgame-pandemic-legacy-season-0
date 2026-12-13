@@ -69,7 +69,7 @@ The table council considered two questions about shared information and control.
 
 ## Leaving training and filing unknown targets
 
-Use the same minimum of two seated players to skip training as to play it. Changing the roster cancels an unsubmitted confirmation. Keep every Prologue report in the training history. Count games, turns, incidents, outbreaks and escalations toward the campaign from January onward. The Game End cards go to the Threat discard in step 4.
+Use the same minimum of two seated players to skip training as to play it. Play Prologue or Replay Prologue and Start January are direct votes. A new roster clears the ballot. Choosing January brings everyone to the January lobby. Begin briefing starts the first mission. Keep every Prologue report in the training history. Count games, turns, incidents, outbreaks and escalations toward the campaign from January onward. The Game End cards go to the Threat discard in step 4.
 
 Acquire reveals an unknown target even on a miss. Leave it under the objective until cleanup unless a debrief explicitly moves it. That distinction matters because some abilities can take a card from the Player discard. On a timeout, 166, 149, 134 and 117 leave an unidentified target hidden. The explicit directions in 161, 193 and 195 put it in the discard face up. Keep recorded moves intact when revisiting earlier games.
 

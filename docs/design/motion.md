@@ -1,18 +1,18 @@
 # Motion at the table
 
-Contains campaign spoilers. Paths start at [lib](../../apps/ui/src/lib/). The first survey at `139bca0` counted 388 bindings in 64 components. With the [shared standee targets](../playtests/shared-stand-aim.md), City card orders and table shortcuts, the count is **486 declarative input bindings in 72 of 125 Svelte files**. This is a count of inputs. Several can act on the same object, and shared events can move it without local input.
+Contains campaign spoilers. Paths start at [lib](../../apps/ui/src/lib/). The first survey at `139bca0` counted 388 bindings in 64 components. With direct lobby votes and inspection on the physical decks, the count is **462 declarative input bindings in 71 of 124 Svelte files**. This is a count of inputs. Several can act on the same object, and shared events can move it without local input.
 
-Count the compiled Svelte syntax tree of 122 library files, the two entry routes and their root layout. Walk the template fragments, including snippets. Count the click, key, pointer, capture, focus, form, drag and popover handlers and value or group bindings on elements, window, document and body. Include lost pointer capture. Count Threlte input separately. Do not count a callback passed between two app components again. This gives 457 DOM bindings plus 23 on `T.Group` and 6 on `T.Mesh`. Programmatic listeners and debug-only switches sit outside this number.
+Count the compiled Svelte syntax tree of 121 library files, the two entry routes and their root layout. Walk the template fragments, including snippets. Count the click, key, pointer, capture, focus, form, drag and popover handlers and value or group bindings on elements, window, document and body. Include lost pointer capture. Count Threlte input separately. Do not count a callback passed between two app components again. This gives 433 DOM bindings plus 23 on `T.Group` and 6 on `T.Mesh`. Programmatic listeners and debug-only switches sit outside this number.
 
 | Area | Files with bindings | Bindings |
 | --- | ---: | ---: |
-| Entry routes and campaign | 11 | 98 |
-| Table, board scene and pieces | 22 | 131 |
-| Cards, Events and sites | 7 | 35 |
+| Entry routes and campaign | 11 | 96 |
+| Table, board scene and pieces | 22 | 120 |
+| Cards, Events and sites | 7 | 34 |
 | Files, packages and story | 10 | 77 |
 | Tutorial | 4 | 19 |
 | Passports and travel | 9 | 59 |
-| Communication, symbols and audio | 5 | 42 |
+| Communication, symbols and audio | 4 | 32 |
 | Resolution | 4 | 25 |
 
 The ledger below groups the bindings by what the player does and includes changes with no input on this client. The engine vocabulary at this checkpoint has 27 commands, 43 actions, 17 Events, 26 answer tags and 56 cues with the public reveal contract in `ab25a6e`. The conductor shows eight moment kinds. Old draw positions still count toward recorded cursors. A command can have several destinations. A cue can have none on a restore.
@@ -109,10 +109,10 @@ Hold [the next Event window](../playtests/satellite-launch.md#the-second-card-an
 | Owner | Gestures or changes | Path | Check |
 | --- | --- | --- | --- |
 | scene/DeskScene, parts/FoldedMap, CardMesh, Pawn, SharedStandBase, SurveillanceEyeToken, GameBox3D, MonthTrack, ThreatTrack | Hover, focus, select pawn, city, token, card, box, month or track | Aligned target to emphasis and inspection, release to prior camera. Co-located V-trimmed standees straighten and fan horizontally across the widened shared stand with a hover bridge behind them; the name callout projects above the hovered crown with clear padding. A [passing portrait](../playtests/traveler-aim.md) yields to city aim through landing. | Keep · Renderer |
-| scene/parts/BoardPieces, boardMotion | pawn-move, team-move, passengers | City or supply to same traveler at new city. Preserve grouping on Undo. [Turn the launch](../playtests/ferry-return.md) from its present heading through just the bends it crossed. A retry keeps the remaining route until landing or restoration. | Keep · Pieces |
+| scene/parts/BoardPieces, boardMotion | pawn-move, team-move, passengers | City or supply to same traveler at new city. Preserve grouping on Undo. With Teams Compromised, name the return to Washington on the Incident slip when the matching bottom card turns over. [Turn the launch](../playtests/ferry-return.md) from its present heading through just the bends it crossed. A retry keeps the remaining route until landing or restoration. | Keep · Pieces |
 | scene/parts/BoardPieces, boardMotion | agents-changed, cubes-changed, safehouse-changed, permanent-safehouse-changed, surveillance-changed, checkpoint-changed | Supply or previous city/edge to new position or reserve; individual Agent pawns move into city formations without numbered badges | Keep · Pieces |
 | scene/parts/BoardPieces, boardMotion | city-quarantined, city-contaminated, pursuit-changed, pursuit-spread, satellite | Region, city or supply to affected locations in causal order. [On a launch](../playtests/satellite-launch.md), hold regional effects and history through the Player draw. At landing show the region and surveillance cap with the token for 2.2 seconds. The next transfer can interrupt. Restore or seek clears it. | Keep · Pieces |
-| game/Orders, FieldNotes, scene/CityAim | identify-target-city, acquire-targets, disrupt-trial, target-revealed, objective-resolved | Candidate to confirmed city, objective to visible outcome | Wired · Table |
+| game/Orders, FieldNotes, scene/CityAim | identify-target-city, acquire-targets, disrupt-trial, target-revealed, objective-resolved | Candidate to confirmed city, objective to visible outcome. Hold team counts and readiness on the note, in its detail and on the map until the van lands, including on Undo. | Wired · Table |
 | infiltration/Blueprint, pieces/SecurityToken | enter-infiltration, infiltrate, exit-infiltration, infiltration-step, room-choice, reveal-pearl-tokens, security-token-revealed | Map to site, room to room, deal, flip, peek, swap, reset, return to map. On [entry](../playtests/site-continuation.md#entering-from-the-room-passage-or-hand), wait for the pawn to land before focusing a required token. Leave the flipped token focused. For a [room choice](../playtests/paired-door-focus.md#returning-from-the-reading), preserve the entered room through Continue, even if the choice is already enabled when the flap clears. From a [corridor or hatch](../playtests/passage-return.md) prefer the occupied room, or Choose when looking at the map. | Wired · Infiltration |
 | infiltration/Blueprint | complete-infiltration-objective, unlock-hatchway, pearl-door-opened, pearl-tunnel-unlocked, pearl-door41-placed | Locked edge to open path, reveal authorized overlay and reward | Wired · Infiltration |
 | resolution/Briefcase | door14-briefcase, RESOLVE_DOOR_14, defer, open, destroy, place-counter-surveillance, Retry photo | Case to chosen outcome to city or budget. Retain the [local mark](../playtests/briefcase-ballot.md#the-same-voter-with-another-seat) when the person takes another seat. Keep a sent proposal locked through close and reopen until the host replies or the table changes. The [photograph](../playtests/briefcase-recovery.md) returns in its old frame without losing the decision | Wired · Resolution |

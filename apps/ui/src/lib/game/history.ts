@@ -31,6 +31,14 @@ type Recall = { team: TeamId; from: CityId };
 type Relocation = Recall & { to: CityId };
 type HistoryLine = LogEntry & { passengers?: string[]; recalls?: Recall[]; relocation?: Relocation };
 
+export function recallRoute(view: PlayerView, bottomCard: string) {
+  const moves = visibleHistory(view).find(line => line.t === "incident" && line.bottomCard === bottomCard)?.recalls;
+  if (!moves?.length) return;
+  if (moves.length > 1) return `${moves.length} teams recalled to Washington`;
+  const move = moves[0]!;
+  return `${teamLabel(move.team)} · ${pack.cityById[move.from].name} → Washington`;
+}
+
 export function recalledCities(view: PlayerView, line?: HistoryLine) {
   const cities = new Map<CityId, number>();
   if (!line?.recalls || !view.game) return cities;

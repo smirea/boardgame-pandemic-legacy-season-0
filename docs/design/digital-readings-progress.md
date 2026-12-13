@@ -428,6 +428,8 @@ Each spoken line was reviewed separately. The engine and GameBox handle doors, s
 
 ### 2D. Box and door lines · ten written
 
+The Rule F insert at door F uses the Field manual text. Place the city sticker first. The name then appears on the Infection card and the card goes to Game End. The original printed order stays in Originals.
+
 | Line Ref | Speaker / Pose | Voice ID | Verdict | Rev | Impl | Preserve / Cut / Edit / Digital Replacement |
 | --- | --- | --- | --- | :---: | :---: | --- |
 | `box/0001#0` | `coop/warm` | `WRITTEN` | `KEEP` | [x] | [x] | Preserve Coop's March doctors/treatment monologue. `GameBox` & `PackageInsert` handle physical contents. |

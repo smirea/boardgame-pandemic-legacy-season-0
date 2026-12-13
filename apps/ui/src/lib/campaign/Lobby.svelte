@@ -27,6 +27,8 @@
   const solo = $derived(session.mode === "solo");
   const seated = $derived(!!view.viewerSeat);
   const played = $derived(view.campaign.results.some((r) => r.month === view.campaign.month));
+  const startLabel = $derived(view.campaign.month === 1 && !played ? "Begin briefing"
+    : `${played ? "Replay" : january ? "Play" : "Start"} ${month}`);
   let copied = $state("");
 
   async function invite() {
@@ -134,7 +136,7 @@
       {#if start}
         <button type="button" data-ping="lobby:start" data-vote data-briefing-step={!played || !january ? "" : undefined} class:primary={!played || !january}
           disabled={!canVote || vote === "START_GAME"} onclick={() => session.send(start!.command)}>
-          {played ? "Replay" : january ? "Play" : "Start"} {month} {vote === "START_GAME" ? "✓" : "→"}
+          {startLabel} {vote === "START_GAME" ? "✓" : "→"}
         </button>
       {:else}<p>{seated ? solo ? "Add a second player to start." : "Invite a second player to start." : "Take a seat to join the operation."}</p>{/if}
       {#if january}

@@ -196,8 +196,13 @@
       });
     };
   });
-  const history = $derived(visibleHistory(reported));
-  const recalled = $derived(recalledCities(reported, history[0]?.t === "turn" ? history[1] : history[0]));
+  const notes = $derived.by(() => {
+    const teams = reported.game?.teams;
+    if (!teams || crossing || knowledge !== settled) return reported;
+    return knowledge.game?.teams.some(team => teams.find(t => t.id === team.id)?.city !== team.city) ? knowledge : reported;
+  });
+  const history = $derived(visibleHistory(notes));
+  const recalled = $derived(recalledCities(notes, history[0]?.t === "turn" ? history[1] : history[0]));
   const issued = $derived(operations(view));
   const viewer = $derived(view.viewerSeat ?? game?.active);
   // A delayed pair can switch seats between session revisions. Measure before either fan changes.
@@ -236,7 +241,7 @@
 
   let preview = $state<string>();
   let pinned = $state.raw<{ id: string; city?: CityId }>();
-  const tracking = $derived(game?.objectives.find(o => o.status === "active" && o.id === (preview ?? pinned?.id)));
+  const tracking = $derived(notes.game?.objectives.find(o => o.status === "active" && o.id === (preview ?? pinned?.id)));
   let page = $state(0);
   const offers = $derived(view.options.filter((item) => item.command.type === "ACTION"));
   const orderTrigger = rememberTrigger(() => !!choice, {
@@ -828,7 +833,7 @@
       </div>
     </div>
     <div bind:this={sidebar} class="right" inert={!!detail}>
-      <FieldNotes view={reported} {recalled} {palette} {choosing} {presenting} {pinned} onpreview={id => preview = id} oninspect={inspectObjective} />
+      <FieldNotes view={notes} {recalled} {palette} {choosing} {presenting} {pinned} onpreview={id => preview = id} oninspect={inspectObjective} />
       <Orders bind:this={panel} view={reported} placement={report?.placement} localPlayers={session.localPlayers} {presenting} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} passive={ordersPassive} {deckPrompt} drawingPair={!!pair} resolvingDraw={report?.dealing === false} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} onforecast={() => detail = { kind: "known" }} onchoose={begin} oncommand={commit} />
       <nav aria-label="Table supplies">
         {#if sites.length > 1 || (sites.length && !site)}
@@ -953,8 +958,8 @@
                 {/each}
               {:else if detail.kind === "objective"}
                 {@const selectedObjective = detail.objective}
-                {@const o = reported.game?.objectives.find(item => item.id === selectedObjective.id) ?? selectedObjective}
-                {@const ready = presenting ? undefined : readyOrder(reported, o)}
+                {@const o = notes.game?.objectives.find(item => item.id === selectedObjective.id) ?? selectedObjective}
+                {@const ready = presenting ? undefined : readyOrder(notes, o)}
                 <h2 data-ping={`objective:${o.id}`}>{o.title}</h2>
                 {#if ready}<p><strong>Use {ready} to complete this objective.</strong></p>{/if}
                 {#if o.cardCode === "10-04"}<p>Objective 3 · The British exporter from the briefing.</p>{/if}

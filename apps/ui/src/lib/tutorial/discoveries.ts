@@ -180,10 +180,10 @@ export const discoveries = {
   },
   exposure: {
     title: "Exposed cities", symbol: "exposed", requires: "F",
-    figure: steps(["exposed", "Mark the city"], ["medusa", "Name its card"]),
+    figure: steps(["exposed", "Mark the city"], ["medusa", "Card filed"]),
     points: [
       "An exposure leaves a sticker on the city and creates a matching Infection card.",
-      "Set the card aside in the Game End area for now.",
+      "The card stays in the Game End area for now.",
     ],
   },
   infection: {

@@ -2,6 +2,7 @@ import { pack, retryOnCalendar, type AnimationCue, type CityId, type PassportCol
 import { CueSequencer, type CueRunContext } from "@stefan.inc/boardgame-engine/svelte";
 import { soundscape } from "#lib/audio/soundscape.svelte.ts";
 import { playerCard } from "#lib/cards/catalog.ts";
+import { recallRoute } from "#lib/game/history.ts";
 import { passportForSeat } from "#lib/game/seatHelpers.ts";
 import type { Step } from "#lib/motion/sequence.ts";
 import { Stage } from "#lib/motion/stage.svelte.ts";
@@ -25,7 +26,7 @@ export function cardAnchor(node: HTMLElement) {
   };
 }
 
-export type Placement = { kind: "incident" | "outbreak"; cities: CityId[]; bottom?: { title: string; effect: string } };
+export type Placement = { kind: "incident" | "outbreak"; cities: CityId[]; bottom?: { title: string; effect: string; recall?: string } };
 type Flight = CardMove & { source?: ReturnType<typeof cardAnchor>; arrival?: Flight; throughHand?: boolean };
 type Kept = { id: string; hand: Hand; queued: boolean; reverseAt?: number; print: ReturnType<typeof playerCard>; source?: ReturnType<typeof cardAnchor> };
 type Modes = NonNullable<Parameters<Table["syncFromView"]>[0]["modes"]>;
@@ -523,7 +524,8 @@ export class BoardMotion {
         if (batch.hold === "threat" && from === "threat" && !flight.spread) release();
         if (cue?.cue === "incident") {
           const effect = print.face.kind === "infection" ? "No Incident effect" : cue.title;
-          this.placement = { kind: "incident", cities: cue.cities ?? [cue.city], bottom: { title: print.title, effect } };
+          const recall = recallRoute(view, cue.bottomCard);
+          this.placement = { kind: "incident", cities: cue.cities ?? [cue.city], bottom: { title: print.title, effect, recall } };
         }
         if (!flight.city) return;
         if (cue) deliver(cue);

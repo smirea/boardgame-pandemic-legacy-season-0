@@ -126,6 +126,9 @@
         </button>
       {/snippet}
       {#if ready}<p><strong>Use {ready} to complete this objective.</strong></p>{/if}
+      {#if lost.length}
+        <p>Teams Compromised · {lost.map(p => pack.cityById[p.city].name).join(", ")} → Washington</p>
+      {/if}
       <p>{o.description}</p>
       {#if o.kind === "pursuit"}<p>{SYMBOL_BY_ID.pursuit.meaning}</p>{/if}
       {#if warning}<p>{warning}</p>{/if}

@@ -206,3 +206,19 @@ The earlier review traced part of the control path. The parent Campaign also set
 ### March start on a copy
 
 I copied the earned lobby to three separate test profiles and used the local signaling service on build `3b2e58be` plus the map preview. The private originals stayed in the lobby. Clare hosted at 1728×1117. Martin and Nina joined at 1440×932. All three voted to start March. The table named Clare as Narration Master and only her screen offered Continue. Both guests pressed Space. The line stayed in place. I reloaded the host, who retained the role and same reading. When Clare clicked Continue, all three saw the lid of the box. Both guests saw Observing. I exercised one selection and recovery.
+
+### Arriving and being recalled
+
+I used separate copies in Table & Turns and One screen at 1440×932 and 1728×1117 after `6adf5aa1`. Full animations, no document scroll. The January position was staged. The February positions came from the 204-command recording, with no changes to the private table.
+
+- January turn one. With Neutral 1 in São Paulo, drive Neutral 2 from Lima to Santiago. Before this change [Ready preceded the van](early-portraits-and-objectives.md#prologue-and-january--coverage-versus-completion). The action count now goes from four to three while Santiago still says 0/1. In One screen the first sample with 1/1 and Ready came 431 and 429 ms after the action count changed. Undo returned to four actions and then 0/1 without Ready. In Table I repeated the drive and inspected the objective. It offered Acquire targets.
+- February turn ten. Restore before command 129 and draw a Threat. Novosibirsk had an Incident. Atlanta showed Sleeper Cells Activate. No van appeared in the report yet. São Paulo turned up at about 8.7 seconds in One screen. The slip showed “Soviet 1 · Cairo → Washington” beneath Teams Compromised until about 11.5 seconds. After landing, the trial said Cairo uncovered. Hovering the objective recalled the route. This chain moved one van.
+- February command 187. Resume Debrief 174 at Rule F. The original scan still explains a physical copy. The insert now asks players to place the sticker and explains the automatic card. On a previous run through One screen with that text, pressing the Johannesburg sticker brought the named Infection card into view after 465 and 462 ms. The first offer to tear the two unused cards followed at 1224 and 1223 ms. I repeated the insert, sticker and two-card count in Table.
+
+### Two votes and the physical decks
+
+On the build after `6adf5aa1`, the first vote in a new private room split between Nina for Prologue and Clare for January. They each saw their choice checked and the other marked as different. Nina withdrew and changed her vote. With Martin’s vote all three reached January, no ballots carried over, and Begin briefing was the only start button. When everyone voted again, Martin alone could advance Coop’s line. In a fresh One screen campaign with two seats, Start January led to Begin briefing, then to the five-line introduction at both laptop sizes.
+
+In a staged March position at both sizes each physical deck opened the same tally, 53 Player and 39 Threat cards. Clicking March on the Month track opened the stats for four past attempts. Clicking the physical box opened the dossiers. The gap between adjacent month tiles is not a tile. Field files → Field manual → “Marking exposed” found the revised Rule F on page 10. No extra deck or box button appeared in the supplies row.
+
+The standalone Character builder used to show Share Intel on Research Assistant even when tutorials were off. On the build after `c06cef27`, use New campaign, switch tutorials off, close the sheet, then Character builder → Passport → Change occupation. Hovering Research Assistant kept the slip closed. Enabling tutorials again restored the explanation on hover. I checked both settings at 1440×932 and 1728×1117.

@@ -206,6 +206,7 @@
           <div data-ink>
             <p>Bottom card · {placement.bottom.title}</p>
             <strong class="effect">{placement.bottom.effect}</strong>
+            {#if placement.bottom.recall}<p>{placement.bottom.recall}</p>{/if}
           </div>
         {/if}
       </div>
