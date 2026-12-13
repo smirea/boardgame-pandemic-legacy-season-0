@@ -22,3 +22,9 @@ I restarted preview with the updated build on the same port. The former v14 gues
 A fresh observer joined each room. Both guests reloaded. Across all six screens the offer named Door 2, one action and Santiago. The token labels used Entrance and Door 2. I found no Gatehouse, Courtyard or Laboratory in the exposed control labels before the move. Each guest selected Door 2 and pressed Enter to spend one action. Both observers saw the reading without Continue. A host advanced one room and a guest advanced the other. All six showed Gatehouse, one entry in the log for entering it and three actions left. Reloading both hosts preserved the position and action count. Document dimensions matched both laptop viewports before and after the move.
 
 No controls or motion changed. All three root lints, typecheck, 219 tests and build passed. This covers local WebRTC and visible labels. See the [projection checks](closed-room-check.md) for serialized views. No live campaign, public relay, WAN or packet inspection.
+
+## Integrated room check
+
+Used the v14 client built from `44a89b22` against `50d56c62`, with one shared loopback signal server. On a 1440×932 v14 host, an incompatible updated 1728×1117 guest saw Reload game and Return home, no board. Repeating Reload game left all three absent seats available to the host. I covered the active guest and saw “Martin · Played by you” while the warning remained open. A v14 guest against the updated host still required Return home to release the seat. That handler belongs to the older code.
+
+On a fresh join with matching clients the 1728×1117 host and two 1440×932 guests showed three people and one away. At the Clinical Trial Room the active guest paid for Door 11 by showing Lagos. The room name was absent from all three blueprints until entry. Continue put focus on Manufacturing Facility with Martin and one Action token on all three. No document overflow.
