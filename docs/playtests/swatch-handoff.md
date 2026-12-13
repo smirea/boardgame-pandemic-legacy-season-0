@@ -33,3 +33,11 @@ The last column gives the final sample, with the editor gone, the mirror at x 0 
 Input delta **0**. The editor still returns toward `slot/seat/black`. The mirror moves from the left into `mirror/green-allied`. The passport opener stays at `slot/green-allied`. Drawings settle in their existing `data-piece` buttons. Warming uses the same available choices as a fresh cabinet and the same face, slot, value and loose flag as painting. It neither sends a command nor changes seen markers. A new attachment clears a retained tile before waiting and only the current attachment can paint it. A failed drawing uses the existing recovery control. Reduced motion and restored mounts skip the opacity transition.
 
 All six root checks passed with 194 tests. The other portrait findings are separate.
+
+## Switching away from a failed drawing
+
+Neon found a flash on the reused Bordeaux canvas. I reproduced it on `ae4c4dad` at both sizes in Wardrobe. Block the female Bordeaux WebP, choose Frank, then June, then Frank again. The cached 320×320 drawing returned at 45% opacity at 13 ms and took until 184 ms to reach full opacity. Clearing the failure notice had briefly exposed the previous drawing’s waiting state.
+
+Only the attachment that finishes loading now fades in. A failure or a change of attachment clears its motion state before the shared recovery control updates. With the request blocked, the same canvas returned at full opacity on every sample from 9–341 ms at 1440×932 and 12–344 ms at 1728×1117. The entire canvas matched Frank’s original print. Enter on Retry while blocked retained focus. Unblocking and retrying returned focus to June.
+
+I also switched away while the request was still pending. Frank returned at full opacity. Back on June, releasing the request took the tile through 45%, 62%, 84% and full opacity at both sizes. No unhandled rejection appeared. In a fresh One screen run, all 77 tiles were ready and fully opaque at the first samples of 119 and 105 ms respectively. The outgoing editor was still present, Agent 2 had focus and neither document scrolled. All six checks passed again with 194 tests.

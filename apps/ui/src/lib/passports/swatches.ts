@@ -83,7 +83,6 @@ export function swatch(palette: Palette, face: Person, slot: Slot, value: string
       canvas.height = Math.round(item.height * scale);
       ctx.imageSmoothingQuality = "high";
       ctx.drawImage(item, 0, 0, canvas.width, canvas.height);
-      delete canvas.dataset.waiting;
     }
     const load = () => drawing(palette, face, slot, value, loose);
     const item = load();
@@ -97,7 +96,23 @@ export function swatch(palette: Palette, face: Person, slot: Slot, value: string
       ctx.arc(x, 24, 2, 0, 2 * Math.PI);
       ctx.fill();
     }
-    canvas.dataset.waiting = "";
-    return loadDrawing(canvas, palette, () => Promise.resolve(load()), paint);
+    canvas.dataset.swatch = "waiting";
+    let mounted = true;
+    const stop = loadDrawing(canvas, palette, async () => {
+      try {
+        return await load();
+      } catch (error) {
+        if (mounted) delete canvas.dataset.swatch;
+        throw error;
+      }
+    }, image => {
+      paint(image);
+      canvas.dataset.swatch = "arrived";
+    });
+    return () => {
+      mounted = false;
+      delete canvas.dataset.swatch;
+      stop();
+    };
   };
 }

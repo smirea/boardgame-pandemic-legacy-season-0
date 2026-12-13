@@ -21,7 +21,7 @@
 <style>
   canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
   @media (prefers-reduced-motion: no-preference) {
-    canvas:not(.restored, [data-waiting]) { transition: opacity var(--duration-fast); }
-    canvas:not(.restored, [data-missing-art]):global([data-waiting]) { opacity: 0.45; }
+    canvas:not(.restored):global([data-swatch="waiting"]) { opacity: 0.45; }
+    canvas:not(.restored):global([data-swatch="arrived"]) { transition: opacity var(--duration-fast); }
   }
 </style>
