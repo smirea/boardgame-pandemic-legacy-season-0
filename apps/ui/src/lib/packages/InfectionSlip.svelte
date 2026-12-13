@@ -1,6 +1,6 @@
 <script lang="ts">
   import ArchivePrint from "#lib/ArchivePrint.svelte";
-  import { getCard, infection, originalSide } from "#lib/cards/catalog.ts";
+  import { getCard, infection, infectionSource, originalSide } from "#lib/cards/catalog.ts";
   import type { PackageTask } from "#lib/game/surfaces.ts";
 
   let { task, written = false }: {
@@ -8,14 +8,9 @@
     written?: boolean;
   } = $props();
 
-  // A blank has no city. Use the first original print of each stock, without exposing the later Outbreak rules.
-  const blanks = ["legacy/02-06", "legacy/06-09", "legacy/08-05", "legacy/09-06"];
-  const card = $derived.by(() => {
-    if ("city" in task) return infection(task.city, task.intensity);
-    const id = blanks[task.intensity];
-    if (!id) throw new Error(`Missing blank Infection print for intensity ${task.intensity}`);
-    return getCard(id);
-  });
+  const card = $derived("city" in task
+    ? infection(task.city, task.intensity)
+    : getCard(infectionSource(task.intensity, task.trialMonth)));
   const front = $derived(originalSide(card, false));
   const name = $derived(written && "city" in task ? card.title : "");
 </script>

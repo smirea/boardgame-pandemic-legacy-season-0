@@ -99,18 +99,25 @@ const threats = pack.cities.map(({ id, name, incidentTitle, incidentText }) => {
 });
 
 const legacyRecords = Object.values(pack.legacyArchive);
-const blanks = new Map<number, PrintRecord>();
-for (const item of legacyRecords) {
-  if (!/^(?:INFECTION|STARTING INTENSITY)\b/.test(item.front)) continue;
-  const level = Number(/STARTING INTENSITY\s+(\d+)/.exec(item.front)?.[1] ?? 0);
-  if (!blanks.has(level)) blanks.set(level, record(item.id));
+const blanks = pack.legacyDrawOrder.flatMap(id => {
+  const { front, code } = pack.legacyArchive[id]!;
+  if (!/^(?:INFECTION|STARTING INTENSITY)\b/.test(front)) return [];
+  const intensity = Number(/STARTING INTENSITY\s+(\d+)/.exec(front)?.[1] ?? 0);
+  return [{ id, intensity, month: Number(code.slice(0, 2)) }];
+});
+export const intensities = [...new Set(blanks.map(b => b.intensity))].sort((a, b) => a - b);
+
+// The campaign tracks the batch, not which interchangeable copy received each name.
+export function infectionSource(intensity: number, trialMonth?: number) {
+  const blank = blanks.find(b => b.intensity === intensity && (trialMonth === undefined || b.month === trialMonth));
+  if (!blank) throw new Error(`Missing Infection print for intensity ${intensity}, trial ${trialMonth ?? "unspecified"}`);
+  return blank.id;
 }
-export const intensities = [...blanks.keys()].sort((a, b) => a - b);
 
 export function infection(city: CityId, intensity: number): Card {
-  const blank = blanks.get(intensity);
-  if (!blank) throw new Error(`Missing Infection print for intensity ${intensity}`);
-  const { name } = pack.cityById[city];
+  const { name, region } = pack.cityById[city];
+  const trialMonth = intensity === 0 ? (region === "south-america" ? 4 : 2) : undefined;
+  const blank = record(infectionSource(intensity, trialMonth));
   return {
     id: `infection/${city}`,
     title: name,

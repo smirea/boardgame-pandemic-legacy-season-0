@@ -74,7 +74,7 @@ export type AnimationCue =
   | {
       cue: "card-destroyed"; ref: string; title: string;
       infection?: { city: CityId; intensity: number };
-      blanks?: { count: number; intensity: number };
+      blanks?: { count: number; intensity: number; trialMonth: number };
       objectives?: { cards: string[]; beforeReading?: number };
     }
   | { cue: "intel-filed"; id: string; title: string }
@@ -209,7 +209,7 @@ export function buildAnimationCues(before: World, after: World, command?: Comman
       cues.push({
         cue: "card-destroyed", ref: "infection/blanks",
         title: `${count} unused Infection card${count === 1 ? "" : "s"}`,
-        blanks: { count, intensity: trial.trialIntensity ?? 0 },
+        blanks: { count, intensity: trial.trialIntensity ?? 0, trialMonth: before.campaign.month },
       });
     }
   }
