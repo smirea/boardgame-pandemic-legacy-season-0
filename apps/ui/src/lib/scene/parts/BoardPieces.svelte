@@ -142,7 +142,7 @@
   type Placement = {
     key: string;
     id: MiniatureId;
-    spot: ReturnType<typeof sheetToDesk>;
+    spot: ReturnType<typeof sheetToDesk> & { size?: number };
     rotation: number;
     scale?: number;
     cubeCount?: number;
@@ -153,17 +153,15 @@
 
   function placements(pieces: Props["pieces"], satellites: NonNullable<Props["satellites"]>, checkpoints: NonNullable<Props["checkpoints"]>) {
     const result: Placement[] = [];
-    function place(id: MiniatureId, location: string, at: SheetPoint, rotation = 0, lift = 0, index = 0, identity?: { key?: string; team?: TeamId; cubeCount?: number }) {
+    function place(id: MiniatureId, location: string, at: SheetPoint & { size?: number }, rotation = 0, lift = 0, index = 0, identity?: { key?: string; team?: TeamId; cubeCount?: number }) {
       const key = identity?.key ?? [location, id, index].join(":");
       const spot = sheetToDesk(at);
       const city = Object.hasOwn(CITY_POS, location) ? location as CityId : undefined;
-      result.push({ id, location, city, ...identity, rotation, key, spot: { ...spot, y: spot.y + lift } });
+      result.push({ id, location, city, ...identity, rotation, key, spot: { ...spot, size: at.size, y: spot.y + lift } });
     }
 
     const { slot, parkVans, safehouse: houseSpot } = tokenLayout(pieces);
-    // With equal fleets, fit the house that also has a printed sticker before its neighbors.
-    const byFleet = pieces.toSorted((a, b) => (b.vans?.length ?? 0) - (a.vans?.length ?? 0) ||
-      (a.vans?.length ? Number(b.safehouse === "permanent") - Number(a.safehouse === "permanent") : 0));
+    const byFleet = pieces.toSorted((a, b) => (b.vans?.length ?? 0) - (a.vans?.length ?? 0));
     for (const { city, vans, teamIds } of byFleet) {
       if (!vans?.length) continue;
       const parking = parkVans(city, vans.length);
@@ -279,7 +277,9 @@
       const t = u * u * (3 - 2 * u);
       const height = Math.sin(t * Math.PI) * Math.min(0.092, 0.012 + distance * 0.15);
       const scale = returning ? Math.min(1, (1 - t) * 5) : from === supply ? Math.min(1, t * 5) : 1;
+      const size = from.size ?? to.size ?? 1;
       return { ...piece, scale, spot: {
+        size: size + ((to.size ?? size) - size) * t,
         x: from.x + (to.x - from.x) * t,
         y: from.y + (to.y - from.y) * t + height,
         z: from.z + (to.z - from.z) * t,
@@ -321,7 +321,7 @@
   <T.Group
     position={[spot.x, spot.y + tokenLift(key), spot.z]}
     rotation.y={piece.rotation}
-    scale={tokenZoom(key) * (piece.scale ?? 1) * (miniatures[id].kind === "van" ? 0.9 : 1)}
+    scale={tokenZoom(key) * (spot.size ?? 1) * (piece.scale ?? 1) * (miniatures[id].kind === "van" ? 0.9 : 1)}
     userData={{ boardTarget: !!piece.city && piece.scale === undefined, ...tag3D(miniatures[id].label + " · " + piece.location, "src/lib/scene/parts/Miniature.svelte", () => ({
       id, location: piece.location,
       ...(piece.cubeCount ? { cubeCount: piece.cubeCount } : {}),
