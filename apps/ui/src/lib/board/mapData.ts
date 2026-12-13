@@ -159,9 +159,9 @@ export const EDGE_SIGNS: readonly EdgeSign[] = board.edgeRoutes.map((stub) => {
   const layout: Record<string, Pick<EdgeSign, "at" | "angle" | "align"> & { paired?: boolean }> = {
     "san-francisco|tokyo": { at: { x: leftAnchor, y: 86 }, angle: 0, align: "left", paired: true },
     "san-francisco|saigon": { at: { x: leftAnchor, y: 108 }, angle: 0, align: "left", paired: true },
-    "los-angeles|sydney": { at: { x: leftAnchor + 3, y: 441 }, angle: 0, align: "left" },
-    "tokyo|san-francisco": { at: { x: rightAnchor - 4, y: 153 }, angle: 0, align: "right", paired: true },
-    "saigon|san-francisco": { at: { x: 1516, y: 406 }, angle: stub.label.angle, align: "center" },
+    "los-angeles|sydney": { at: { x: leftAnchor + 3, y: 446 }, angle: 0, align: "left" },
+    "tokyo|san-francisco": { at: { x: rightAnchor - 4, y: 158 }, angle: 0, align: "right", paired: true },
+    "saigon|san-francisco": { at: { x: 1513, y: 412 }, angle: stub.label.angle, align: "center" },
     "sydney|los-angeles": { at: { x: rightAnchor - 36, y: 838 }, angle: 0, align: "right", paired: true },
   };
   const placed = layout[routeKey];

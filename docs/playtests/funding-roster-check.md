@@ -1,6 +1,6 @@
 # Changing players and funding between games
 
-December 13 · H08, D03, E01 and V04, partial · built `f7d33066`. **Open finding** in the list of recordings. The deals and the recordings themselves agreed with the saved positions.
+December 13 · H08, D03, E01 and V04, partial · built `f7d33066`. **[Recording roster corrected](replay-roster-check.md)** after this rehearsal. The deals and the recordings themselves agreed with the saved positions.
 
 ## A completed recording takes the next roster's names
 

@@ -135,7 +135,7 @@ function regionNames(paint: Paint, palette: Palette) {
 
 function edgeSigns(paint: Paint, palette: Palette) {
   paint.save();
-  paint.font = `700 12px ${palette.font.display}`;
+  paint.font = `700 20px ${palette.font.display}`;
   spaced(paint, 0.15);
   paint.textBaseline = "middle";
   for (const sign of EDGE_SIGNS) {
