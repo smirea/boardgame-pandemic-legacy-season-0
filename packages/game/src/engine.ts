@@ -51,7 +51,6 @@ import {
   hasPendingWork,
   phaseOf,
   pushEffect,
-  pushReading,
   resolveOneCoverScratch,
   resolvePassportLoss,
   returnBurnedPassport,
@@ -190,20 +189,12 @@ function hasPostEndFrame(stack: readonly EffectFrame[]): boolean {
 }
 
 export function createInitialWorld(seed = 1): World {
-  const world: World = {
+  return {
     campaign: newCampaign(seed),
     game: null,
     table: { seats: [] },
     stack: [{ t: "lobby" }],
   };
-  pushReading(
-    world,
-    "system",
-    "campaign/intro",
-    "Situation Room Briefing",
-    "You are medical graduates recruited to investigate a dangerous new Soviet bioweapon codenamed Project MEDUSA. Prologue starts first (non-permanent training mission), followed by January through December.",
-  );
-  return world;
 }
 
 /** Builds the canonical Effect Stack for a given coarse phase (used for v1 save migration and test staging). */

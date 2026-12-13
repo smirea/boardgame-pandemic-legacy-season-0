@@ -152,7 +152,8 @@ describe("cast and story asset contracts", () => {
 
     expect(() => getStoryBeat("legacy/00-02")).toThrow();
     expect(() => getStoryBeat("debrief/157")).toThrow();
-    expect(() => getStoryBeat("campaign/intro")).toThrow();
+    expect(() => getStoryBeat("prologue-end")).toThrow();
+    expect(getStoryBeat("campaign/intro").dialogue).toHaveLength(5);
     expect(() => getStoryBeat("pearl/door-1")).toThrow();
     expect(() => getStoryBeat("legacy/99-99")).toThrow();
     expect(() => debriefEntry(999)).toThrow();

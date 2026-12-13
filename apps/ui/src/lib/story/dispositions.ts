@@ -307,7 +307,7 @@ const PEARL_DOOR_DISPOSITIONS: Readonly<Record<string, ReadingDisposition>> = Ob
 );
 
 const ENGINE_SPECIAL_DISPOSITIONS: Readonly<Record<string, ReadingDisposition>> = {
-  "campaign/intro": "auto-handled",
+  "campaign/intro": "story",
   "prologue-end": "auto-handled",
 };
 

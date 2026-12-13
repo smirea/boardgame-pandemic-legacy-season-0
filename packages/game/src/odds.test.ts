@@ -105,15 +105,16 @@ describe("game telemetry and probability rules", () => {
     expect(chain()).toEqual(["london"]);
   });
 
-  test("Lobby readings emit reading-modal cues even before a game exists, and old saves normalize strata cleanly", () => {
+  test("Lobby saves round-trip cleanly before any game exists, and played saves expose insights", () => {
     const session = createGameSession({ seed: 9 });
     const save = toSave(session);
     const parsed = parseSave(save);
-    expect(parsed.world.campaign.readings.length).toBeGreaterThan(0);
+    expect(parsed.world.campaign.readings).toEqual([]);
 
     const played = createMilestoneScenario("january-upkeep", { playerCount: 2, seed: 5 });
     const view = viewFor(played.state.world, "p1");
     expect(view.phase).toBe("upkeep");
+    expect(view.campaign.readings.length).toBeGreaterThan(0);
     expect(view.campaignStats.monthGames).toBe(1);
     expect(computeGameInsights(played.state.world)).not.toBeNull();
   });

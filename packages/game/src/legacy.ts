@@ -1596,11 +1596,29 @@ function presentLegacyCard(world: World, cardId: string): void {
   pushReading(world, "legacy", card.id, `Legacy Card ${card.code}`, parts.join("\n\n"));
 }
 
+const CAMPAIGN_INTRO_TEXT = [
+  "YOU WERE CHOSEN TO SERVE. YOU WERE WILLING TO LEAD.",
+  "December, 1961.",
+  "An unremarkable job description: \"Graduating medical students needed for government program.\" You quickly discovered that \"government program\" meant the CIA. They believed it easier to teach a doctor how to be a spy than the other way around, and you were quickly swept into months of training at \"Camp Swampy.\"",
+  "Meanwhile, a fanatical research group within the Soviet Union has been developing bioweapons in a bid to end the Cold War and destroy the West. Having failed to weaponize their C0dA virus project, they recently made a breakthrough with a different pathogen they call MEDUSA.",
+  "Your training has ended, and it is time to take the field.",
+  "MISSION BRIEFING",
+  "Welcome agents, glad to see you made it through Swampy. I'm your Collection Management Officer: your handler, basically. John Cooper's the name, but you can call me 'Coop.' There's a lot to talk about, so I'm gonna dive right in.",
+  "Analytics are telling us that the Reds are cookin' up something big: a top-secret plague they call 'Project MEDUSA.' Now their research ain't complete yet, but if they manage to weaponize and deploy it, I'm told the death toll could be in the tens of millions.",
+  "I get it; we're droppin' you in the deep end, but your medical training gives you the edge here, and this is what we call a time of great need. Gather intel on the MEDUSA plague: samples, research notes, whatever you can find. We gotta know what it does, where they're makin' it, and how they plan to spread it.",
+  "Got a related job as well: locate Agent Charles Sabik, one of our best. The Reds caught him in Siberia last year, and sadly we could not extract him. Good news is he managed to get loose, but he hasn't made contact yet. We gotta find out: did he escape, or did they let him go? Is he workin' for the Reds now? Did he learn anything about MEDUSA while he was inside? Find him, talk to him, and bring him home if you can. Just be careful; he's ruthless, smart as hell, and twice as dangerous.",
+  "Last thing I have is a bit of fair warning. The CIA is a peerless organization dedicated to the defense of this country, but a well-oiled machine it is not. There's procedures, committees, meetings, approvals, and a helluva lot of paperwork, especially for junior agents like yourselves.",
+  "All that said, don't worry too much about the red tape; your buddy Coop will keep the worst of it off your back. You focus on MEDUSA and Sabik. No problem for Swampy's top of '61, am I right?",
+].join("\n\n");
+
 /**
  * Advances and resolves the Legacy deck for the current month's setup (or when resuming from a PAUSE).
  * Adds newly revealed objectives onto `world.game.objectives` and queues any interactive setup decisions.
  */
 export function readLegacySetup(world: World, resume = false): void {
+  if (!resume && !world.campaign.readings.some((r) => r.ref === "campaign/intro")) {
+    pushReading(world, "system", "campaign/intro", "Mission Briefing", CAMPAIGN_INTRO_TEXT);
+  }
   if (!resume && restoreSetup(world)) return;
   readLegacyCard(world, "setup");
 }

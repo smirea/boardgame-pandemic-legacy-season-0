@@ -116,6 +116,47 @@ export const STORY_BEAT_MANIFEST: Record<string, StoryBeatMeta> = {
       }
     ]
   },
+  "campaign/intro": {
+    "ref": "campaign/intro",
+    "speaker": "coop",
+    "pose": "warm",
+    "pacing": "showstopper",
+    "voiceUrl": "/voices/campaign-intro-0.mp3",
+    "moodHint": "prologue",
+    "locationLabel": "LANGLEY · MISSION BRIEFING",
+    "actLabel": "PROLOGUE",
+    "dialogue": [
+      {
+        "speaker": "narrator",
+        "text": "December, 1961.\n\nAn unremarkable job description: \"Graduating medical students needed for government program.\" You quickly discovered that \"government program\" meant the CIA. They believed it easier to teach a doctor how to be a spy than the other way around, and you were quickly swept into months of training at \"Camp Swampy.\"\n\nMeanwhile, a fanatical research group within the Soviet Union has been developing bioweapons in a bid to end the Cold War and destroy the West. Having failed to weaponize their C0dA virus project, they recently made a breakthrough with a different pathogen they call MEDUSA.\n\nYour training has ended, and it is time to take the field.",
+        "voiceUrl": "/voices/campaign-intro-0.mp3"
+      },
+      {
+        "speaker": "coop",
+        "pose": "warm",
+        "text": "Welcome agents, glad to see you made it through Swampy. I'm your Collection Management Officer: your handler, basically. John Cooper's the name, but you can call me 'Coop.' There's a lot to talk about, so I'm gonna dive right in.",
+        "voiceUrl": "/voices/campaign-intro-1.mp3"
+      },
+      {
+        "speaker": "coop",
+        "pose": "commanding",
+        "text": "Analytics are telling us that the Reds are cookin' up something big: a top-secret plague they call 'Project MEDUSA.' Now their research ain't complete yet, but if they manage to weaponize and deploy it, I'm told the death toll could be in the tens of millions.\n\nI get it; we're droppin' you in the deep end, but your medical training gives you the edge here, and this is what we call a time of great need. Gather intel on the MEDUSA plague: samples, research notes, whatever you can find. We gotta know what it does, where they're makin' it, and how they plan to spread it.",
+        "voiceUrl": "/voices/campaign-intro-2.mp3"
+      },
+      {
+        "speaker": "coop",
+        "pose": "grim",
+        "text": "Got a related job as well: locate Agent Charles Sabik, one of our best. The Reds caught him in Siberia last year, and sadly we could not extract him. Good news is he managed to get loose, but he hasn't made contact yet. We gotta find out: did he escape, or did they let him go? Is he workin' for the Reds now? Did he learn anything about MEDUSA while he was inside? Find him, talk to him, and bring him home if you can. Just be careful; he's ruthless, smart as hell, and twice as dangerous.",
+        "voiceUrl": "/voices/campaign-intro-3.mp3"
+      },
+      {
+        "speaker": "coop",
+        "pose": "warm",
+        "text": "Last thing I have is a bit of fair warning. The CIA is a peerless organization dedicated to the defense of this country, but a well-oiled machine it is not. There's procedures, committees, meetings, approvals, and a helluva lot of paperwork, especially for junior agents like yourselves.\n\nAll that said, don't worry too much about the red tape; your buddy Coop will keep the worst of it off your back. You focus on MEDUSA and Sabik. No problem for Swampy's top of '61, am I right?",
+        "voiceUrl": "/voices/campaign-intro-4.mp3"
+      }
+    ]
+  },
   "debrief/100": {
     "ref": "debrief/100",
     "speaker": "narrator",

@@ -123,6 +123,10 @@ test("an interrupted recording ends at the shared reading and hides later cards 
 test("resuming a retired draw opens the briefing while its recording stays before the reveal", () => {
   const engine = createGameSession({ seed: 8 });
   for (const name of ["Alice", "Ben"]) engine.dispatch({ type: "JOIN", name, player: name });
+  // Pre-change v5 saves already carried campaign/intro before the first START_GAME.
+  const prior = structuredClone(engine.state.world);
+  pushReading(prior, "system", "campaign/intro", "Situation Room Briefing", "Intro");
+  engine.replaceState({ world: prior, undo: [] });
   const before = engine.state.world;
   const record = createRecording(toSave(before));
   const start = { type: "START_GAME", player: "Alice" } as const;
@@ -137,6 +141,52 @@ test("resuming a retired draw opens the briefing while its recording stays befor
   const replay = loadReplay(saved.record);
   expect(replay.frames.every((frame) => frame.moment === null)).toBe(true);
   expect(replay.frames.at(-1)?.world.campaign.readings).toEqual(before.campaign.readings);
+});
+
+test("the opening campaign briefing plays once on the first mission whether starting Prologue or skipping to January", () => {
+  const prologue = createGameSession({ seed: 12 });
+  for (const name of ["Alice", "Ben"]) prologue.dispatch({ type: "JOIN", name, player: name });
+  const beforePrologue = prologue.state.world;
+  prologue.dispatch({ type: "START_GAME", player: "Alice" });
+  const firstPrologue = presentTransition(beforePrologue, prologue.state.world)!;
+  expect(firstPrologue.moments.filter((m) => m.kind === "reading").map((m) => `${m.reading.ref}#${m.line}`)).toEqual([
+    "campaign/intro#0",
+    "campaign/intro#1",
+    "campaign/intro#2",
+    "campaign/intro#3",
+    "campaign/intro#4",
+    "legacy/00-01#0",
+    "legacy/00-05#0",
+  ]);
+
+  advanceThroughMonth(prologue);
+  const beforeReplay = prologue.state.world;
+  prologue.dispatch({ type: "START_GAME", player: "Alice" });
+  expect(presentTransition(beforeReplay, prologue.state.world)?.moments.some((m) => m.kind === "reading")).toBe(false);
+
+  advanceThroughMonth(prologue);
+  prologue.dispatch({ type: "BEGIN_JANUARY", player: "Alice" });
+  const beforeJanuaryAfterPrologue = prologue.state.world;
+  prologue.dispatch({ type: "START_GAME", player: "Alice" });
+  const januaryAfterPrologue = presentTransition(beforeJanuaryAfterPrologue, prologue.state.world)!;
+  expect(januaryAfterPrologue.moments.filter((m) => m.kind === "reading").map((m) => `${m.reading.ref}#${m.line}`)).toEqual([
+    "legacy/01-01#0",
+  ]);
+
+  const skipped = createGameSession({ seed: 12 });
+  for (const name of ["Alice", "Ben"]) skipped.dispatch({ type: "JOIN", name, player: name });
+  skipped.dispatch({ type: "BEGIN_JANUARY", player: "Alice" });
+  const beforeSkippedJan = skipped.state.world;
+  skipped.dispatch({ type: "START_GAME", player: "Alice" });
+  const skippedJan = presentTransition(beforeSkippedJan, skipped.state.world)!;
+  expect(skippedJan.moments.filter((m) => m.kind === "reading").map((m) => `${m.reading.ref}#${m.line}`)).toEqual([
+    "campaign/intro#0",
+    "campaign/intro#1",
+    "campaign/intro#2",
+    "campaign/intro#3",
+    "campaign/intro#4",
+    "legacy/01-01#0",
+  ]);
 });
 
 test("a shared reading with a delayed reveal never sends the other side before its turn", () => {

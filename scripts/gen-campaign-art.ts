@@ -33,7 +33,7 @@ type ArtSpec = {
   category: ArtAssetCategory;
   id: string;
   outRel: string; // path relative to apps/ui/static, e.g. "/art/cards/event-forecast.webp"
-  aspect: "4:3" | "16:9" | "1:1";
+  aspect: "4:3" | "3:4" | "16:9" | "1:1";
   maxSize: number;
   quality: number;
   existing?: boolean;
@@ -813,6 +813,16 @@ export const ART_SPECS: readonly ArtSpec[] = [
     maxSize: 1024,
     quality: 88,
     prompt: `Solemn, triumphant 1962 Cold War epilogue scene inside the Langley Situation Room at dawn after December's final crisis: golden first light slanting through venetian blinds across a folded world map dotted with pins, three worn leather diplomatic passports stacked beside a sealed Personnel Folder, a heavy brass CIA seal stamp, and a quiet radio reel. ${STYLE_STORY}`,
+  },
+  {
+    category: "story",
+    id: "sabik-1960-photo",
+    outRel: "/art/story/sabik-1960-photo.webp",
+    aspect: "3:4",
+    maxSize: 768,
+    quality: 88,
+    existing: true,
+    prompt: "",
   },
 ];
 

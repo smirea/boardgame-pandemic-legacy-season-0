@@ -119,7 +119,8 @@ export const CARD_ART_MANIFEST: CardArtManifest = {
     "05-01-langley-raid": "/art/story/05-01-langley-raid.webp",
     "09-01-pearl-false-bottom": "/art/story/09-01-pearl-false-bottom.webp",
     "11-01-sabik-note": "/art/story/11-01-sabik-note.webp",
-    "12-08-annual-review": "/art/story/12-08-annual-review.webp"
+    "12-08-annual-review": "/art/story/12-08-annual-review.webp",
+    "sabik-1960-photo": "/art/story/sabik-1960-photo.webp"
   }
 };
 

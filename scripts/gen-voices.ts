@@ -776,6 +776,66 @@ const DOOR_OVERRIDES: Record<string, BeatOverride> = {
   },
 };
 
+const CAMPAIGN_INTRO_LINES: readonly (SpeakerPose & {
+  id: string;
+  text: string;
+  direction: string;
+  pronounce?: (text: string) => string;
+})[] = [
+  {
+    id: "campaign-intro-0",
+    speaker: "narrator",
+    text: [
+      "December, 1961.",
+      "An unremarkable job description: \"Graduating medical students needed for government program.\" You quickly discovered that \"government program\" meant the CIA. They believed it easier to teach a doctor how to be a spy than the other way around, and you were quickly swept into months of training at \"Camp Swampy.\"",
+      "Meanwhile, a fanatical research group within the Soviet Union has been developing bioweapons in a bid to end the Cold War and destroy the West. Having failed to weaponize their C0dA virus project, they recently made a breakthrough with a different pathogen they call MEDUSA.",
+      "Your training has ended, and it is time to take the field.",
+    ].join("\n\n"),
+    direction: defaultDirection("narrator"),
+    pronounce: (text) => cleanSpokenText(text),
+  },
+  {
+    id: "campaign-intro-1",
+    speaker: "coop",
+    pose: "warm",
+    text: "Welcome agents, glad to see you made it through Swampy. I'm your Collection Management Officer: your handler, basically. John Cooper's the name, but you can call me 'Coop.' There's a lot to talk about, so I'm gonna dive right in.",
+    direction:
+      "brisk gravelly mentor energy, welcoming dry conspiratorial warmth snapping quickly with sharp consonants, upbeat desk-chief introduction, zero slow drawl",
+  },
+  {
+    id: "campaign-intro-2",
+    speaker: "coop",
+    pose: "commanding",
+    text: [
+      "Analytics are telling us that the Reds are cookin' up something big: a top-secret plague they call 'Project MEDUSA.' Now their research ain't complete yet, but if they manage to weaponize and deploy it, I'm told the death toll could be in the tens of millions.",
+      "I get it; we're droppin' you in the deep end, but your medical training gives you the edge here, and this is what we call a time of great need. Gather intel on the MEDUSA plague: samples, research notes, whatever you can find. We gotta know what it does, where they're makin' it, and how they plan to spread it.",
+    ].join("\n\n"),
+    direction:
+      "fast rapid-fire staccato newsroom-editor bark, urgent commanding gravelly desk-chief authority, clipped hard consonants, zero slow drawl",
+    pronounce: (text) => cleanSpokenText(text),
+  },
+  {
+    id: "campaign-intro-3",
+    speaker: "coop",
+    pose: "grim",
+    text: "Got a related job as well: locate Agent Charles Sabik, one of our best. The Reds caught him in Siberia last year, and sadly we could not extract him. Good news is he managed to get loose, but he hasn't made contact yet. We gotta find out: did he escape, or did they let him go? Is he workin' for the Reds now? Did he learn anything about MEDUSA while he was inside? Find him, talk to him, and bring him home if you can. Just be careful; he's ruthless, smart as hell, and twice as dangerous.",
+    direction:
+      "brisk sober gravelly desk-chief warning, serious urgent cadence with a brief quiet dip on 'sadly we could not extract him' before snapping sharp and intense on 'ruthless, smart as hell, and twice as dangerous', zero slow drawl; pronounce 'Sabik' as 'SAH-bik'",
+  },
+  {
+    id: "campaign-intro-4",
+    speaker: "coop",
+    pose: "warm",
+    text: [
+      "Last thing I have is a bit of fair warning. The CIA is a peerless organization dedicated to the defense of this country, but a well-oiled machine it is not. There's procedures, committees, meetings, approvals, and a helluva lot of paperwork, especially for junior agents like yourselves.",
+      "All that said, don't worry too much about the red tape; your buddy Coop will keep the worst of it off your back. You focus on MEDUSA and Sabik. No problem for Swampy's top of '61, am I right?",
+    ].join("\n\n"),
+    direction:
+      "brisk gravelly mentor energy, sardonic dry amusement about CIA red tape warming into hearty conspiratorial confidence on 'your buddy Coop' and an upbeat snappy punch on 'Swampy's top of 61, am I right?', zero slow drawl; pronounce 'Sabik' as 'SAH-bik'",
+    pronounce: (text) => cleanSpokenText(text),
+  },
+];
+
 function buildCampaignPlan(): {
   jobs: SynthesisJob[];
   storyManifest: Record<string, StoryBeatMeta>;
@@ -988,6 +1048,34 @@ function buildCampaignPlan(): {
         locationLabel: override.locationLabel ?? `DOSSIER DOOR ${doorId}`,
         ...(override.actLabel ? { actLabel: override.actLabel } : {}),
         dialogue: [{ ...speakerPose, text: line, ...(voiceUrl ? { voiceUrl } : {}) }],
+      };
+      continue;
+    }
+
+    if (ref === "campaign/intro") {
+      const dialogue = CAMPAIGN_INTRO_LINES.map((entry) => {
+        const spokenLine = entry.pronounce?.(entry.text) ?? cleanSpokenText(entry.text);
+        jobs.push({
+          id: entry.id,
+          speaker: entry.speaker,
+          line: spokenLine,
+          direction: entry.direction,
+        });
+        const voiceUrl = voiceUrlIfExists(entry.id);
+        const actor = speakerPoseOf(entry, { speaker: "narrator" });
+        return { ...actor, text: entry.text, ...(voiceUrl ? { voiceUrl } : {}) };
+      });
+      const leadVoice = dialogue[0]?.voiceUrl;
+      storyManifest[ref] = {
+        ref,
+        speaker: "coop",
+        pose: "warm",
+        pacing: "showstopper",
+        ...(leadVoice ? { voiceUrl: leadVoice } : {}),
+        moodHint: "prologue",
+        locationLabel: "LANGLEY · MISSION BRIEFING",
+        actLabel: "PROLOGUE",
+        dialogue,
       };
       continue;
     }

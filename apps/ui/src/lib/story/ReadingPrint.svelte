@@ -31,6 +31,7 @@
   import type { Palette } from "#lib/scene/palette.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import PackageInsert from "./PackageInsert.svelte";
+  import StoryArt from "./StoryArt.svelte";
   import { packagePrint } from "./inserts.ts";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import { dialogue } from "#lib/tutorial/dialogue.ts";
@@ -142,7 +143,7 @@
 
   $effect.pre(() => {
     const quoted = passages.filter(p => p.quoted).map(p => p.text).join("");
-    captionInPrint = !!caption && pages === 1 && !inserts &&
+    captionInPrint = !!caption && pages === 1 && !inserts && !copy?.photo &&
       (words(text).includes(words(caption)) || words(quoted).includes(words(caption)));
   });
 
@@ -219,22 +220,36 @@
       </PaperSheet>
     {:else}
       <PaperSheet {palette} elevated crease stock={reading.kind === "debrief" ? "security" : "manila"}>
-        <article class:briefing={!!legacy && !!caption} class:edited={!!copy}>
-          <h2>{heading ?? readingTitle(reading)}{#if heading && !legacy}<small>{reading.title}</small>{/if}</h2>
-          <div class="mask">
-            {#key text}
-              <div class="copy" {@attach measure} style:transform={`translateX(${-100 * page}%)`}>
-                {#if copy}
-                  {#if copy.quote}<RulesCopy text={copy.quote} {mentions} help quoted />{/if}
-                  {#if copy.detail}<p class:result={!!copy.quote}><RulesCopy text={copy.detail} help /></p>{/if}
-                {:else}
-                  {#each passages as passage, index (index)}
-                    <RulesCopy text={passage.text} help quoted={passage.quoted} annotations={passage.annotations} />
-                  {/each}
-                {/if}
+        <article class:briefing={!!legacy && !!caption} class:edited={!!copy} class:dossier={!!copy?.photo}>
+          <h2>{heading ?? readingTitle(reading)}{#if copy?.subtitle}<small>{copy.subtitle}</small>{:else if heading && !legacy}<small>{reading.title}</small>{/if}</h2>
+          {#if copy?.photo}
+            <figure class="file-photo">
+              <div class="snapshot">
+                <svg class="clip" viewBox="0 0 36 84" aria-hidden="true">
+                  <path d="M12 64V22a8 8 0 0 1 16 0v44a12 12 0 0 1-24 0V28" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" />
+                </svg>
+                <StoryArt kind="card" load={() => copy.photo!.src}>
+                  {#snippet children(src)}<img {src} alt={copy.photo!.caption} />{/snippet}
+                </StoryArt>
               </div>
-            {/key}
-          </div>
+              <figcaption>{copy.photo.caption}</figcaption>
+            </figure>
+          {:else}
+            <div class="mask">
+              {#key text}
+                <div class="copy" {@attach measure} style:transform={`translateX(${-100 * page}%)`}>
+                  {#if copy}
+                    {#if copy.quote}<RulesCopy text={copy.quote} {mentions} help quoted />{/if}
+                    {#if copy.detail}<p class:result={!!copy.quote}><RulesCopy text={copy.detail} help /></p>{/if}
+                  {:else}
+                    {#each passages as passage, index (index)}
+                      <RulesCopy text={passage.text} help quoted={passage.quoted} annotations={passage.annotations} />
+                    {/each}
+                  {/if}
+                </div>
+              {/key}
+            </div>
+          {/if}
         </article>
       </PaperSheet>
     {/if}
@@ -270,9 +285,15 @@
   .annotations { display: grid; align-content: center; gap: var(--space-3); }
   .annotations :global(.terms) { padding: var(--space-3); background: var(--surface-desk); }
   article { display: grid; grid-template-rows: auto minmax(0, 1fr); padding: var(--space-6); width: min(96cqw, 43rem); min-height: min(95cqh, 24rem); max-height: min(95cqh, 39rem); }
-  h2 { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); font-family: var(--font-display); text-transform: uppercase; font-size: var(--font-size-overlay-title);
+  h2 { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); font-family: var(--font-display); text-transform: uppercase; font-size: var(--font-size-overlay-title); white-space: pre-line; line-height: 1.15;
     border-bottom: double var(--ink-stamp-soviet); padding-bottom: var(--space-2); margin-bottom: var(--space-4); }
   small { font-size: var(--font-size-label); font-family: var(--font-typewriter); white-space: nowrap; }
+  .dossier { width: min(92cqw, 31rem); }
+  .file-photo { display: grid; justify-items: center; align-content: center; gap: var(--space-4); padding-block: var(--space-2); }
+  .snapshot { position: relative; width: min(100%, 19rem); aspect-ratio: 3 / 4; padding: var(--space-2); background: var(--surface-sticker); box-shadow: var(--shadow-document); transform: rotate(-1.5deg); }
+  .snapshot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .clip { position: absolute; top: -1.1rem; right: 1.25rem; width: 1.65rem; height: 3.8rem; color: var(--ink-paper-muted); transform: rotate(12deg); pointer-events: none; z-index: 1; }
+  .file-photo figcaption { font-family: var(--font-typewriter); font-style: italic; font-size: var(--font-size-body); color: var(--ink-paper); text-align: center; }
   .area { grid-template-rows: none; align-content: start; min-height: 0; font-size: var(--font-size-card-title); line-height: 1.4; }
   .area small { color: var(--ink-stamp-soviet); font-weight: 700; }
   .area h3 { font-family: var(--font-display); font-size: var(--font-size-sheet-title); font-weight: 700; text-transform: uppercase; line-height: 1.1; }

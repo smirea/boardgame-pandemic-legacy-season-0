@@ -37,6 +37,41 @@ export const designedVoices: Record<string, DesignedVoiceEntry> = {
 };
 
 export const voiceManifest: Record<string, VoiceEntry> = {
+  "campaign-intro-0": {
+    "src": "/voices/campaign-intro-0.mp3",
+    "speaker": "narrator",
+    "voiceId": "voice_kyagkjc0c0ud",
+    "hash": "67ca5a46fa7abaf4",
+    "bytes": 387981
+  },
+  "campaign-intro-1": {
+    "src": "/voices/campaign-intro-1.mp3",
+    "speaker": "coop",
+    "voiceId": "voice_z6xn36wh7yfa",
+    "hash": "9165cc6c0653c4d9",
+    "bytes": 113805
+  },
+  "campaign-intro-2": {
+    "src": "/voices/campaign-intro-2.mp3",
+    "speaker": "coop",
+    "voiceId": "voice_z6xn36wh7yfa",
+    "hash": "23967d582131bebb",
+    "bytes": 293229
+  },
+  "campaign-intro-3": {
+    "src": "/voices/campaign-intro-3.mp3",
+    "speaker": "coop",
+    "voiceId": "voice_z6xn36wh7yfa",
+    "hash": "d4014c761733186c",
+    "bytes": 298989
+  },
+  "campaign-intro-4": {
+    "src": "/voices/campaign-intro-4.mp3",
+    "speaker": "coop",
+    "voiceId": "voice_z6xn36wh7yfa",
+    "hash": "4423b4f63fe1aa4a",
+    "bytes": 301293
+  },
   "coop-budget": {
     "src": "/voices/coop-budget.mp3",
     "speaker": "coop",

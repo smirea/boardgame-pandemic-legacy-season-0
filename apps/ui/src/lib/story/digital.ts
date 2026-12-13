@@ -1,4 +1,5 @@
 import { opsObjectiveTemplate, pack, readingForPlayers, type ReadingEntry } from "@repo/game";
+import { getCardArtUrl } from "./artManifest.generated.ts";
 import { getReadingDisposition, normalizeReadingRef } from "./dispositions.ts";
 import { getStoryBeat } from "./storyManifest.generated.ts";
 
@@ -117,7 +118,14 @@ function debriefDetail(ref: string) {
   return clue ? `Intelligence · ${datedClues.get(clue.targetId)}` : consequences[ref];
 }
 
-type BriefingCopy = { title?: string; quote?: string; detail?: string; conversation?: boolean };
+type BriefingCopy = {
+  title?: string;
+  subtitle?: string;
+  quote?: string;
+  detail?: string;
+  photo?: { src: string; caption: string };
+  conversation?: boolean;
+};
 
 export function briefingCopy(entry: ReadingEntry, line: number): BriefingCopy | undefined {
   const ref = normalizeReadingRef(entry.ref);
@@ -128,6 +136,27 @@ export function briefingCopy(entry: ReadingEntry, line: number): BriefingCopy | 
     if (ref === "legacy/09-11") return { title, detail: "Now in the player discard pile. On a draw or deal, each operative takes two Symptoms for every Chronic Infection on their passport." };
     if (title) return { title, detail: "Your team’s answers determine the result. Restrictions carry over from one mission to the next." };
     return;
+  }
+  if (ref === "campaign/intro") {
+    const spoken = getStoryBeat(ref).dialogue[line]!;
+    if (line === 0) {
+      return {
+        title: "You were chosen to serve.\nYou were willing to lead.",
+        subtitle: "Mission briefing",
+        quote: spoken.text,
+      };
+    }
+    if (line === 3) {
+      return {
+        title: "Agent Charles Sabik",
+        subtitle: "Personnel file",
+        photo: {
+          src: getCardArtUrl("story", "sabik-1960-photo"),
+          caption: "File photo: Charles Sabik, circa March 1960",
+        },
+      };
+    }
+    return { quote: spoken.text, conversation: true };
   }
   if (entry.kind !== "debrief" && entry.kind !== "legacy" && entry.kind !== "operations") return;
   if (getReadingDisposition(ref) !== "story") return;

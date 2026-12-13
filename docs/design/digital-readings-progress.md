@@ -32,7 +32,7 @@ Every record in `docs/game/records/legacy/` and `pack.legacyArchive`, audited on
 
 | Stable Ref | Verdict | F / B | Rev | Impl | Preserve / Cut / Digital Replacement |
 | --- | --- | --- | :---: | :---: | --- |
-| `legacy/00-01` | `TRIM` | SKIP / KEEP | [x] | [x] | Cut F (`PART 1 / Read page 3 aloud`). Keep B Coop briefing (`legacy-00-01`) with tutorial phrase anchors. |
+| `legacy/00-01` | `TRIM` | SKIP / KEEP | [x] | [x] | Cut F (`PART 1 / Read page 3 aloud`) — Page 3 now opens directly as `campaign/intro` before the first mission (`00-01` or skipped `01-01`). Keep B Coop briefing (`legacy-00-01`) with tutorial phrase anchors. |
 | `legacy/00-02` | `SKIP` | SKIP / — | [x] | [x] | Cut F (`Draw next 2 cards`, debrief & board-reference reminders). App deals objectives and auto-triggers debriefs. |
 | `legacy/00-03` | `ACT` | ACT / ACT | [x] | [x] | Cut F shuffling prose. Engine auto-picks hidden Europe city & adds Prologue Obj 1 to Objectives rail. |
 | `legacy/00-04` | `ACT` | ACT / ACT | [x] | [x] | Cut F flip prose. Engine adds Prologue Obj 2 (Novosibirsk) directly to Objectives rail. |
@@ -189,10 +189,15 @@ Every record in `docs/game/records/legacy/` and `pack.legacyArchive`, audited on
 
 The original 221 references had 212 voiced and 11 written lines. The five removed entries remain below so their replacements can be traced.
 
-### 2A. Original Legacy lines · 50 voiced and one written across 50 readings
+### 2A. Opening briefing & Original Legacy lines · 55 voiced and one written across 51 readings
 
 | Line Ref | Speaker / Pose | Voice ID | Verdict | Rev | Impl | Preserve / Cut / Edit / Digital Replacement |
 | --- | --- | --- | --- | :---: | :---: | --- |
+| `campaign/intro#0` | `narrator` | `campaign-intro-0` | `KEEP` | [x] | [x] | Rulebook p. 3 December 1961 preamble (*You were chosen to serve. You were willing to lead.*) on manila sheet + Nagra III Archive Tape. Delivered once on the first mission (`Prologue` or skipped `January`). |
+| `campaign/intro#1` | `coop/warm` | `campaign-intro-1` | `KEEP` | [x] | [x] | Rulebook p. 3 Coop introduction (*Welcome agents, glad to see you made it through Swampy...*). |
+| `campaign/intro#2` | `coop/commanding` | `campaign-intro-2` | `KEEP` | [x] | [x] | Rulebook p. 3 Project MEDUSA threat & medical training mission (*Analytics are telling us... time of great need.*). |
+| `campaign/intro#3` | `coop/grim` | `campaign-intro-3` | `KEEP` | [x] | [x] | Rulebook p. 3 Agent Charles Sabik warning paired with his pre-capture March 1960 personnel file photo (`sabik-1960-photo.webp`). |
+| `campaign/intro#4` | `coop/warm` | `campaign-intro-4` | `KEEP` | [x] | [x] | Rulebook p. 3 CIA red-tape warning & Coop sign-off (*your buddy Coop... Swampy's top of '61*). Hands straight into `legacy/00-01` or `legacy/01-01`. |
 | `legacy/00-01#0` | `coop/commanding` | `legacy-00-01` | `KEEP` | [x] | [x] | Preserve Prologue briefing verbatim. Carries tutorial phrase anchors (`008-tutorials.md`). |
 | `legacy/00-05#0` | `coop/warm` | `legacy-00-05` | `KEEP` | [x] | [x] | Preserve Coop's Notes intro (`gen-voices.ts` already condenses front+back cleanly). Auto-file notes. |
 | `legacy/01-01#0` | `coop/warm` | `legacy-01-01` | `KEEP` | [x] | [x] | Preserve Coop's single short quote. Immediately hand to `CharacterBuilder` in seat order, then auto-advance to `01-02`. |

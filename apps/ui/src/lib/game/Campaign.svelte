@@ -63,8 +63,8 @@
     // A deferred briefcase can produce readings and setup decisions before the first Legacy face.
     const { readings, results, month, attempt } = view.campaign;
     const opening = view.phase === "lobby" || view.phase === "setup.legacy";
-    const briefing = opening && (moment?.kind === "ready" || (moment?.kind === "reading" && moment.reading.kind === "legacy")
-      || (attempt === 1 && readings.some(r => r.kind === "legacy" && r.month === month && r.gameIndex === results.length)));
+    const briefing = opening && (moment?.kind === "ready" || (moment?.kind === "reading" && (moment.reading.kind === "legacy" || moment.reading.ref === "campaign/intro"))
+      || (attempt === 1 && readings.some(r => (r.kind === "legacy" || r.ref === "campaign/intro") && r.month === month && r.gameIndex === results.length)));
     const reading = moment?.kind === "reading" ? moment.reading
       : briefing && moment && moment.kind !== "ready" ? readings.at(-1) : undefined;
     const hint = reading && storyLine(reading.ref, moment?.kind === "reading" ? moment.line : 0)?.beat.moodHint;

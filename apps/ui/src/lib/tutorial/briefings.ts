@@ -2,6 +2,11 @@ import type { Dialogue } from "./dialogue.ts";
 
 // Seconds in the supplied recording. Phrases also anchor the printed wording and silent reading.
 export const briefings: Dialogue = {
+  "campaign/intro": [],
+  "campaign/intro#1": [],
+  "campaign/intro#2": [],
+  "campaign/intro#3": [],
+  "campaign/intro#4": [],
   "legacy/00-01": [
     { phrase: "somewhere in Europe", topic: "identify", at: 7.9 },
     { phrase: "Soviet agents", topic: "agents", at: 14.74 },
