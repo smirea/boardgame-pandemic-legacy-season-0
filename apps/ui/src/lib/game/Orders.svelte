@@ -31,6 +31,7 @@
     onforecast: () => void;
     onlog: () => void;
   } = $props();
+  const alternatives = new Intl.ListFormat("en", { type: "disjunction" });
   const palette = $derived(stock.palette);
   const game = $derived(view.game!);
   const active = $derived(game.players[game.active]);
@@ -143,10 +144,18 @@
               {:else}
                 <p>{free ? "Free action" : "One action"}</p>
                 {@const item = row.choices[0]!}
-                {@const count = row.choices.reduce((n, option) => n + (option.payment?.site?.choices ?? 1), 0)}
-                <p>{count > 1 && row.choices.length === 1 ? "Example · " : ""}{actionHint(view, row.kind, row.choices)}</p>
-                {#if item.payment?.instruction}<p>{readable(view, item.payment.instruction)}</p>{/if}
-                {#if count > 1}<p>{count} choices</p>{/if}
+                {#if row.kind === "create-checkpoint" && item.payment}
+                  <p>{item.payment.instruction}</p>
+                  {#if view.viewerSeat}
+                    <p><strong>{alternatives.format(item.payment.pool.map(id => readable(view, id)))}</strong></p>
+                  {/if}
+                  {#if item.moveCheckpoint}<p>Move an existing checkpoint.</p>{/if}
+                {:else}
+                  {@const count = row.choices.reduce((n, option) => n + (option.payment?.site?.choices ?? 1), 0)}
+                  <p>{count > 1 && row.choices.length === 1 ? "Example · " : ""}{actionHint(view, row.kind, row.choices)}</p>
+                  {#if item.payment?.instruction}<p>{readable(view, item.payment.instruction)}</p>{/if}
+                  {#if count > 1}<p>{count} choices</p>{/if}
+                {/if}
               {/if}
               {#if row.kind === "assemble-team"}
                 <div class="assembly">

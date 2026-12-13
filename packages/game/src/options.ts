@@ -1,7 +1,7 @@
 import { combinations, comparePayments, hatchwaySummary, officeOffer, siteOffer, siteSelection } from "./siteOffers";
 import { canPreparePassport, defaultAliasEntries, signingStage } from "./wardrobe";
 import { assetStacks, placementCities } from "./legacy";
-import { actionCost, assemblyRequirements, cardsByAffiliation, intelExchanges, neutralizeRestriction, priceText, type Action } from "./actions";
+import { actionCost, assemblyRequirements, cardsByAffiliation, checkpointRequirements, intelExchanges, neutralizeRestriction, priceText, type Action } from "./actions";
 import { pack } from "./content/pack";
 import { activeEventsInReserve } from "./flow";
 import {
@@ -1382,11 +1382,12 @@ function addActionOptions(
     pushAct(`change-alias:${aff}`, `Change Alias to ${aff}`, { a: "change-alias", affiliation: aff });
   }
   if (matchingAffCards.length && hasRule(world.campaign, "N")) {
+    const { price } = checkpointRequirements(world, seat);
     for (const neighbor of locDef.connections) {
       priced(`checkpoint:${neighbor}`, `Create checkpoint · ${locDef.name} ↔ ${cityDef(neighbor).name}`, {
         a: "create-checkpoint", neighbor,
         ...(game.supplies.checkpointTokens <= 0 && { relocateFrom: game.checkpoints[0] }),
-      }, { pool: matchingAffCards, count: 1 });
+      }, { pool: matchingAffCards, count: 1, instruction: price });
     }
   }
   for (const id of p.hand) {
