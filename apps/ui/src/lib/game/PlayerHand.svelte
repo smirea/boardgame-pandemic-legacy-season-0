@@ -5,7 +5,7 @@
 <script lang="ts">
   import { AFFILIATIONS, pack, type PlayerView, type SeatId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { tick, untrack, type Snippet } from "svelte";
+  import { untrack, type Snippet } from "svelte";
   import { actor, liveMotion } from "#lib/motion/layout.svelte.ts";
   import { cityCardContext } from "#lib/board/cityInfo.ts";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
@@ -16,7 +16,6 @@
   import type { CardStock } from "#lib/cards/print.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
-  import { restoreTrigger } from "./tableFocus.svelte.ts";
   import { prefersReducedMotion } from "svelte/motion";
   import { scale } from "svelte/transition";
   import { claimActiveSlip, releaseActiveSlip } from "#lib/surfaces/portal.ts";
@@ -91,24 +90,11 @@
     for (const move of motion?.passing ?? []) if (!ids.includes(move.id)) ids.push(move.id);
     return ids;
   });
-  let movingFocus: Element | null = null;
   let layout = $state.raw<{ seat: SeatId; ids: string[]; moving: boolean }>();
   $effect.pre(() => {
     const previous = untrack(() => layout);
     const held = !!motion?.held;
-    if (previous?.moving) {
-      const focus = handRoot.querySelector("[data-hand-card]:focus");
-      // Moving the retained keyed button in the DOM blurs it before the fan settles.
-      if (focus) {
-        movingFocus = focus;
-        void tick().then(() => {
-          movingFocus = null;
-          restoreTrigger(focus);
-          if (document.activeElement !== focus) closeStack();
-        });
-      }
-      campaign?.prepare();
-    }
+    if (previous?.moving) campaign?.prepare();
     layout = { seat, ids: held && previous?.seat === seat ? previous.ids : row, moving: !!motion };
   });
 
@@ -145,19 +131,13 @@
   ].filter(Boolean).join(". "));
 
   const browsing = $derived(small && lastStack === handId && hand.length > 0);
-  let keyboard = $state(false);
   let dismissed = $state<string>();
-  let keyboardCard = $state<string>();
 
   function followHandPointer(event: PointerEvent) {
     if (!actions || (!event.movementX && !event.movementY)) return;
     if (dismissed && !(event.target instanceof Element && handRoot.contains(event.target) && event.target.closest(".held-card.dismissed"))) {
       dismissed = undefined;
     }
-    if (!keyboardCard) return;
-    const focus = document.activeElement;
-    if (focus instanceof HTMLElement && handRoot.contains(focus) &&
-        !focus.closest(".held-card")?.contains(event.target as Node)) focus.blur();
   }
 
   function dismissActions(event: KeyboardEvent) {
@@ -166,7 +146,6 @@
     const card = menu?.previousElementSibling;
     if (!(card instanceof HTMLElement)) return;
     event.preventDefault();
-    if (menu?.contains(document.activeElement)) card.focus({ preventScroll: true });
     dismissed = card.dataset.handCard;
   }
 
@@ -177,7 +156,6 @@
   let profile = $state<"open" | "closing" | "closed">("closed");
   const expanded = $derived(profile === "open");
   let closing: ReturnType<typeof setTimeout> | undefined;
-  let restoring = $state(false);
   let pointerInside = false;
 
   function inspect() {
@@ -205,24 +183,8 @@
   function activate() {
     person.focus({ preventScroll: true });
     dismiss();
-    restoring = true;
     onportrait(seat);
   }
-
-  $effect(() => {
-    if (!restoring) return;
-    // The cover restores focus on the next tick unless another tool kept it.
-    const finish = async () => {
-      await tick();
-      if (!person.closest("[inert]")) restoring = false;
-    };
-    const observer = new MutationObserver(finish);
-    for (let parent = person.parentElement; parent; parent = parent.parentElement) {
-      observer.observe(parent, { attributeFilter: ["inert"] });
-    }
-    void finish();
-    return () => observer.disconnect();
-  });
 
   $effect(() => {
     if (profile === "closed") return;
@@ -254,35 +216,21 @@
         event.clientY >= stack.top && event.clientY <= stack.bottom) browse(event);
   }
 
-  function browse(event: FocusEvent | PointerEvent) {
+  function browse(event: PointerEvent) {
     pointerInside = false;
     if (profile !== "closed") dismiss();
-    if (!small) {
-      if (actions && event instanceof FocusEvent && event.target instanceof HTMLElement) {
-        dismissed = undefined;
-        keyboardCard = event.target.matches(":focus-visible")
-          ? event.target.closest(".held-card")?.querySelector<HTMLElement>(".card")?.dataset.handCard : undefined;
-      }
-      return;
-    }
-    if (event instanceof PointerEvent && (!browsing || event.target === event.currentTarget)) {
+    if (!small) return;
+    if (!browsing || event.target === event.currentTarget) {
       const y = towardFan(event.clientY);
       departureY = browsing && departureY !== undefined ? Math.min(departureY, y) : y;
     } else {
       departureY = undefined;
     }
     lastStack = handId;
-    keyboard = event.type === "focusin";
   }
 
   function closeStack() {
     if (lastStack === handId) lastStack = undefined;
-  }
-
-  function leaveStack(event: FocusEvent & { currentTarget: HTMLElement }) {
-    if (event.target === movingFocus && !event.relatedTarget) return;
-    if (!small && event.target instanceof Element && !(event.relatedTarget instanceof Node && event.target.closest(".held-card")?.contains(event.relatedTarget))) keyboardCard = undefined;
-    if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) closeStack();
   }
 
   function trackStack(cards: HTMLElement) {
@@ -319,7 +267,7 @@
 <svelte:window onkeydown={dismissActions} onpointermove={followHandPointer} />
 
 <section bind:this={handRoot}
-  class:small class:spreadUp class:active class:browsing class:keyboard data-seat={seat}
+  class:small class:spreadUp class:active class:browsing data-seat={seat}
   data-ping-fallback={`seat:${seat}`}
   style:--color={stock.palette.seat[color].color}
   style:--count={Math.max(1, fanPlan.count)}
@@ -330,11 +278,7 @@
   <span hidden id={handId}>{description}</span>
   <div class="profile-slot" class:previewing={profile !== "closed"} data-ping={`seat:${seat}`} onpointerleave={leaveProfile} onpointermove={followProfile}>
     <button bind:this={person} class="person" class:targeted type="button" {@attach !small ? guide?.mark("passport") : undefined}
-      onfocus={(event) => {
-        if (!restoring && event.currentTarget.matches(":focus-visible")) inspect();
-        restoring = false;
-      }}
-      onblur={dismiss} onclick={activate}
+      onclick={activate}
       aria-label={`${targeted ? "Choose" : "Inspect"} ${name}`} aria-describedby={expanded ? handId + "-profile" : handId}>
       <span class="portrait">
         <AgentPortrait label={name} palette={stock.palette} seat={color} transparent fill />
@@ -397,7 +341,7 @@
     {/if}
   </div>
   {#if fanPlan.slots.length}
-    <div class="cards" inert={!row.length} {@attach small && row.length ? trackStack : undefined} onpointermove={browse} onfocusin={browse} onfocusout={leaveStack}>
+    <div class="cards" inert={!row.length} {@attach small && row.length ? trackStack : undefined} onpointermove={browse}>
       <div class="fan" class:holding={!!motion} class:separate={fanPlan.separate}
         data-ping-group={small && !browsing && row.length ? row.map((id) => `card:${id}`).join(" ") : undefined}>
         {#each fanPlan.slots as { id, item, passing, share }, i (id)}
@@ -415,7 +359,7 @@
           {:else if !item}
             <span class="card vacancy" aria-hidden="true"></span>
           {:else}
-            <div class="held-card" class:aimed={keyboardCard === item.id} class:dismissed={item.id === dismissed}>
+            <div class="held-card" class:dismissed={item.id === dismissed}>
               <button
                 style:anchor-name={actions ? `--${handId}-card-${i}` : undefined}
                 type="button" class="card" data-motion={actor("slot", seat + "/" + item.id)} data-hand-card={item.id}
@@ -584,7 +528,7 @@
     display: none; top: 0; left: 50%; translate: -50% 0; width: max-content; min-width: 100%; max-width: 8rem;
     padding: var(--space-0-5) var(--space-1); box-shadow: var(--shadow-slip);
   }
-  .browsing:not(.keyboard) .card:hover, .browsing.keyboard .card:focus {
+  .browsing .card:hover {
     z-index: var(--z-hover); outline: 2px solid var(--signal-attention);
     .title { display: block; }
     .loading { display: none; }
@@ -598,10 +542,9 @@
       position: absolute; bottom: anchor(top); left: anchor(center); translate: -50% 0.0625rem;
       z-index: var(--z-hover); width: max-content;
     }
-    .held-card.aimed:not(.dismissed) .card-actions,
-    .fan:not(:has(.aimed)) .held-card:not(.dismissed):hover .card-actions { display: block; }
+    .held-card:not(.dismissed):hover .card-actions { display: block; }
   }
-  section:not(.small) .fan:not(.holding) .card:is(:hover, :focus-visible, :has(+ .card-actions:is(:hover, :focus-within))) { flex-grow: 1.5; max-width: 10.5rem; transform: none; }
+  section:not(.small) .fan:not(.holding) .card:is(:hover, :has(+ .card-actions:hover)) { flex-grow: 1.5; max-width: 10.5rem; transform: none; }
   .small { gap: var(--space-1); position: relative; }
   .browsing { z-index: var(--z-hover); }
   .small .portrait { width: 4.125rem; }

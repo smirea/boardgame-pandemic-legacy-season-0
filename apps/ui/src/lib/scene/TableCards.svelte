@@ -205,13 +205,14 @@
     const scope = root.closest<HTMLElement>(".campaign") ?? root;
     const retry = () => scope.querySelector<HTMLButtonElement>(".print-retry button");
 
-    $effect(() => {
-      if (stock[pile].at(-1)?.id === id) return;
-      if (document.activeElement === face) {
-        const target = trigger.isConnected ? trigger : root.querySelector<HTMLButtonElement>("button.pile");
-        target?.focus({ preventScroll: true });
-      }
+    function close() {
+      const target = document.activeElement;
+      if (target instanceof HTMLElement && (target === trigger || target === face || target === retry())) target.blur();
       inspecting = undefined;
+    }
+
+    $effect(() => {
+      if (stock[pile].at(-1)?.id !== id) close();
     });
 
     // Retry is outside the board, so a remote cover can make the pile inert without blurring it.
@@ -231,8 +232,7 @@
       if (event.defaultPrevented || (event.target !== trigger && event.target !== face && event.target !== retry())) return;
       if (event.key === "Escape") {
         event.preventDefault();
-        trigger.focus({ preventScroll: true });
-        inspecting = undefined;
+        close();
       }
     }
 
@@ -282,7 +282,10 @@
         onclick={(event) => {
           if (item.key === "threat") onriskhover?.(false);
           if (back) item.click();
-          else inspecting = inspecting?.pile === item.key ? undefined : { card: print, id: stock[item.key].at(-1)!.id, pile: item.key, trigger: event.currentTarget };
+          else if (inspecting?.pile === item.key) {
+            inspecting = undefined;
+            event.currentTarget.blur();
+          } else inspecting = { card: print, id: stock[item.key].at(-1)!.id, pile: item.key, trigger: event.currentTarget };
         }}
         {@attach feedback("Table pile", () => ({ pile: item.key, count: item.count }))}
       >

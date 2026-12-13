@@ -5,17 +5,8 @@
   import { tableInspection } from "#lib/game/tableFocus.svelte.ts";
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
 
-  let { live, railSelector, onclose }: { live?: HTMLElement; railSelector?: string; onclose: () => void } = $props();
-  const inspection = tableInspection(() => true, undefined, {
-    prefer: () => {
-      if (!railSelector) return false;
-      const opener = live?.querySelector<HTMLElement>(`nav[aria-label='Table talk'] > button${railSelector}:enabled:not([inert] *)`);
-      // A disconnect or a new cover may retire the tools while the map layer stays mounted.
-      const next = opener ?? live?.querySelector<HTMLElement>('[data-deck-action]:enabled:not([inert] *), [data-vote-return]:not([inert] *)');
-      next?.focus({ preventScroll: true });
-      return true;
-    },
-  });
+  let { onclose }: { onclose: () => void } = $props();
+  const inspection = tableInspection(() => true);
 
   export function refocus() {
     void tick().then(() => inspection.element?.focus({ preventScroll: true }));

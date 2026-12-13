@@ -10,6 +10,7 @@
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import { getCard } from "#lib/cards/catalog.ts";
+  import { cardTopics } from "#lib/tutorial/cards.ts";
   import RuleLinks from "#lib/tutorial/RuleLinks.svelte";
   import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
@@ -122,7 +123,7 @@
               {@const card = getCard(`event/${event}`)}
               <div class="reward" data-ping={`event:${event}`}>
                 <PlayingCard stock={assets} {card} />
-                <RuleLinks {card} />
+                <RuleLinks topics={cardTopics(card, false).filter(topic => topic !== "events")} />
               </div>
             {/each}
           </div>

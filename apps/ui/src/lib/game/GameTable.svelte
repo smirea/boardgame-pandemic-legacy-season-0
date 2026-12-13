@@ -196,11 +196,7 @@
       });
     };
   });
-  const notes = $derived.by(() => {
-    const teams = reported.game?.teams;
-    if (!teams || crossing || knowledge !== settled) return reported;
-    return knowledge.game?.teams.some(team => teams.find(t => t.id === team.id)?.city !== team.city) ? knowledge : reported;
-  });
+  const notes = $derived(!crossing && board?.movingTeam() ? knowledge : reported);
   const history = $derived(visibleHistory(notes));
   const recalled = $derived(recalledCities(notes, history[0]?.t === "turn" ? history[1] : history[0]));
   const issued = $derived(operations(view));
@@ -879,7 +875,7 @@
     </div>
     <div bind:this={sidebar} class="right" inert={!!detail}>
       <FieldNotes view={notes} {recalled} {palette} {choosing} {presenting} {pinned} onpreview={id => preview = id} oninspect={inspectObjective} />
-      <Orders bind:this={panel} view={reported} placement={report?.placement} localPlayers={session.localPlayers} {presenting} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} passive={ordersPassive} {deckPrompt} drawingPair={!!pair} resolvingDraw={report?.dealing === false} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} {reopen} onchoose={begin} oncommand={commit} />
+      <Orders bind:this={panel} view={reported} cleanup={board?.cleanupPacket()} placement={report?.placement} localPlayers={session.localPlayers} {presenting} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} passive={ordersPassive} {deckPrompt} drawingPair={!!pair} resolvingDraw={report?.dealing === false} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} {reopen} onchoose={begin} oncommand={commit} />
       <nav aria-label="Table supplies">
         {#if sites.length > 1 || (sites.length && !site)}
           <button bind:this={blueprintButton} type="button" class:blue={!!site} data-ping="hud:blueprints" onclick={() => {

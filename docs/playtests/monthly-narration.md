@@ -6,7 +6,7 @@ I used [BrowserHarness](../../scripts/interaction-harness.ts) with disposable Ch
 
 ## Listener controls
 
-**Open defect.** In another Prologue timeout the guest led. The host had no Continue on 166 or 150, then saw a disabled Continue on the mission report at both widths. Space left the report in place. The guest’s Continue was enabled. [MissionReport](../../apps/ui/src/lib/resolution/MissionReport.svelte) renders the button even without a handler. Hide the listener’s advance on the tally while preserving the earlier Begin debrief vote.
+**Finding before the [report correction](table-controls.md#reading-and-buying-upgrades).** In another Prologue timeout the guest led. The host had no Continue on 166 or 150, then saw a disabled Continue on the mission report at both widths. Space left the report in place. The guest’s Continue was enabled. [MissionReport](../../apps/ui/src/lib/resolution/MissionReport.svelte) renders the button even without a handler. The correction hides the listener’s advance on the tally and keeps the earlier Begin debrief vote.
 
 In Story & Sound on 00-01, One screen and Narration Master offered Continue. Listener named Jo and omitted Continue. Read only also omitted Continue. With Jo (you), pressing Continue registered Advance received. On Box 0004 I turned to shared page two as master and switched to Listener. At both sizes the listener had no Turn page. Previous opened page one privately. Return to shared page restored page two and the shared counter stayed at two of four.
 

@@ -222,3 +222,23 @@ On the build after `6adf5aa1`, the first vote in a new private room split betwee
 In a staged March position at both sizes each physical deck opened the same tally, 53 Player and 39 Threat cards. Clicking March on the Month track opened the stats for four past attempts. Clicking the physical box opened the dossiers. The gap between adjacent month tiles is not a tile. Field files → Field manual → “Marking exposed” found the revised Rule F on page 10. No extra deck or box button appeared in the supplies row.
 
 The standalone Character builder used to show Share Intel on Research Assistant even when tutorials were off. On the build after `c06cef27`, use New campaign, switch tutorials off, close the sheet, then Character builder → Passport → Change occupation. Hovering Research Assistant kept the slip closed. Enabling tutorials again restored the explanation on hover. I checked both settings at 1440×932 and 1728×1117.
+
+### March attempt one
+
+Jo was Narration Master. Opening Box 0001 introduced Treat, six disease cubes, contamination, Infection cards and outbreak faces. Agree on question four gave a score of two. Debrief 143 issued Oversight Required. The operative using Acquire Targets must be in Washington.
+
+The three kept seven Events and swapped Cover of Darkness for Scramble Teams. Kit's Kiev safehouse and reusable Spy Camera helped muster two Soviet teams for Prague. Clara lost one cover in Kiev, clear, leaving nine. A neutral van cleared Bangkok. The Allied team crossed from Los Angeles to Sydney. With no Incident tokens left Jo checked the odds for Osaka and saw a 50% Incident risk.
+
+Morgan acquired both targets from Washington. The Prague recovery on Charles Bridge included CIA briefings, alias information and Soviet satellite plans for July (114). In Sydney a harbor plant was producing hydrogen (205). Both objectives were complete on turn 18. Johannesburg had two disease cubes. Seven Incidents, 17 full turns in March, 61 full turns so far. The rotations were Morgan at 45 and 54, Jo at 48 and 57 and Kit at 51 and 60. The host saved the 218-command position before debrief at Jo 1053, Kit 933 and Morgan 1153.
+
+- On the room build the narrator had to clear Kit's own scratch. All three called it out. On the [newer build](monthly-narration.md), the person holding the passport handles the result too.
+- Kit 706 and Jo 807 saw the title, instruction and tag run together on Operations 50. All three needed to coordinate changes to the shared Event selection. A change reset an existing vote without identifying the edit.
+- Jo 976 and 1008 found the Game End label close to Santiago. Morgan 1054 expected Tracking Device's two-card peek and counted five Incident cards. Check the distinction between predictions and the peek before changing the rule.
+
+### March report and the handoff to April
+
+The team voted to debrief. Succeeding took Event funding from seven to six. San Francisco, Santiago, London, Algiers and Tokyo gained surveillance. Eight cards moved to the Threat discard. Jo tore both objectives after agreement. Morgan missed the tear and some of the handling as Jo advanced. Coop granted three uses of the discretionary budget. Pocket A explained Restrictions, 13 held Gunbrella and Black Book and One Quiet Night joined the Events.
+
+All agreed to review and finish upgrades. Jo put a permanent safehouse in Kiev for three and Black Book on Julian beside Code 424 for one. All four points were spent. Jo 1102, Kit 957 and Morgan 1190 all stopped in the April lobby with no votes to start. Jo and Kit both noticed “March briefing” on the postgame dialogue. Kit saw “Ready” repeated in the vote result.
+
+Replayed all four attempts and the separate one-command move from training to January. The 175 + 1, 232, 204 and 224 commands reproduced each saved lobby exactly. On the built client over `065c4861` I imported a copy of the April lobby through Continue at both sizes. Both opened April attempt one with three seats. Personnel showed the March evaluation score of two and the Washington condition. I left the original campaign at the lobby.

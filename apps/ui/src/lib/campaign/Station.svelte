@@ -40,7 +40,6 @@
   let menu = $state(false);
   let shortcuts = $state(false);
   let shortcutSheet = $state<ReturnType<typeof Shortcuts>>();
-  let railSelector = $state<string>();
   const guide = provideSessionGuide(() => session, {
     persist: untrack(() => !isolated), suspended: () => menu || shortcuts,
   });
@@ -226,23 +225,11 @@
     event.preventDefault();
   }
 
-  function railTrigger() {
-    const focus = document.activeElement;
-    const button = focus?.matches("[role=application]") && live?.contains(focus)
-      ? live.querySelector("[data-tool][aria-pressed=true]")
-      : focus?.closest("nav[aria-label='Table talk'] > button");
-    const key = button?.getAttribute("aria-keyshortcuts");
-    if (key) return `[aria-keyshortcuts="${CSS.escape(key)}"]`;
-    const label = button?.getAttribute("aria-label");
-    return label ? `[aria-label="${CSS.escape(label)}"]` : undefined;
-  }
-
   function toggleShortcuts() {
     if (!shortcuts) {
       live?.querySelector<HTMLElement>("[data-table-modal]:popover-open")?.hidePopover();
       // Reversing the scrim's outro resumes the same inspection and its original trigger.
       if (shortcutSheet) shortcutSheet.refocus();
-      else railSelector = railTrigger();
     }
     shortcuts = !shortcuts;
   }
@@ -287,7 +274,7 @@
         onclose={() => menu = false} onexit={(force) => leave(force)} />
     {/if}
     {#if shortcuts}
-      <Shortcuts bind:this={shortcutSheet} {live} {railSelector} onclose={() => shortcuts = false} />
+      <Shortcuts bind:this={shortcutSheet} onclose={() => shortcuts = false} />
     {/if}
   {/if}
 {/snippet}

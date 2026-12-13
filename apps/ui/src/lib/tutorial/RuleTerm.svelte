@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { CityId } from "@repo/game";
   import { untrack } from "svelte";
   import { readPalette } from "#lib/scene/palette.ts";
   import FieldSymbol from "./FieldSymbol.svelte";
@@ -9,7 +10,8 @@
   import RuleCard from "./RuleCard.svelte";
   import { notes, type FieldNote, type Topic } from "./topics.ts";
 
-  let { topic, text, symbol, mention }: {
+  let { topic, text, symbol, mention, beside, city }: {
+    beside?: HTMLElement; city?: CityId;
     mention?: Mention; topic?: Topic; text: string; symbol?: FieldNote["symbol"];
   } = $props();
   const guide = getGuide();
@@ -39,12 +41,15 @@
   }
   function dismiss() {
     pinned = open = false;
+    trigger?.blur();
     if (topic) reading?.leave(id);
   }
   function activate() {
     if (!topic) return;
-    if (reading) reading.select(topic, id);
-    else if (pinned) dismiss();
+    if (reading) {
+      reading.select(topic, id);
+      trigger?.blur();
+    } else if (pinned) dismiss();
     else pinned = open = true;
   }
 
@@ -62,10 +67,10 @@
   onblur={dismiss} onclick={activate}
 ><FieldSymbol symbol={symbol ?? notes[topic].symbol} {text} />&nbsp;{text}</button>{#if open && !reading}
   <div class="tip" role="tooltip" {id}
-    {@attach anchoredTopLayer(() => trigger, { placement: "top", align: "center" })}
+    {@attach anchoredTopLayer(() => beside ?? trigger, { placement: beside ? "left" : "top", align: "center" })}
     {@attach claim}
   >
-    <RuleCard {topic} palette={readPalette()} />
+    <RuleCard {topic} {city} palette={readPalette()} />
   </div>
 {/if}
 {:else if symbol}<FieldSymbol {symbol} {text} /> {text}{:else}{text}{/if}
@@ -75,6 +80,6 @@
     text-align: inherit; text-transform: inherit; cursor: help; line-height: inherit; font-weight: 600; text-decoration: underline;
     text-decoration-style: dotted; text-decoration-thickness: 0.08em; text-underline-offset: 0.16em; }
   .term.active { background: var(--surface-saffron); color: var(--ink-paper); text-decoration: none; }
-  .tip { position: fixed; width: 29rem; border: 0; padding: 0; margin: 0; z-index: var(--z-tooltip);
+  .tip { position: fixed; width: var(--rule-tip-width, 29rem); border: 0; padding: 0; margin: 0; z-index: var(--z-tooltip);
     pointer-events: none; background: transparent; overflow: visible; }
 </style>

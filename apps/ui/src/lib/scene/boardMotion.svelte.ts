@@ -61,6 +61,7 @@ export class BoardMotion {
   #draws = $state.raw<Batch[]>([]);
   #holds = $state.raw<Batch[]>([]);
   #last?: PlayerView;
+  #landed = $state.raw<PlayerView>();
   #queue = new CueSequencer<AnimationCue, Batch>({ reduceMotion: () => this.table.reduced });
   #scheduled = new Set<Batch>();
   #running?: Batch;
@@ -73,7 +74,13 @@ export class BoardMotion {
     return this.#holds.length > 0;
   }
   get lastSettled() {
-    return this.busy ? (this.#running ?? this.#scheduled.values().next().value)?.before : undefined;
+    return this.busy ? this.#landed : undefined;
+  }
+  get movingTeam() {
+    if (!this.busy) return false;
+    const moves = ({ before, view }: Batch) => before.game!.teams.some(team =>
+      view.game!.teams.find(next => next.id === team.id)?.city !== team.city);
+    return !!(this.#running && moves(this.#running)) || [...this.#scheduled].some(moves);
   }
   get pendingDraw() {
     const draw = this.#draws[0]?.before.game;
@@ -167,7 +174,7 @@ export class BoardMotion {
     this.#cancel();
     this.table.resetMotion();
     for (const actor of ["transfer", "flight", "show", "beat"]) this.table.stage.poses[actor]!.p = 1;
-    this.#last = view;
+    this.#last = this.#landed = view;
     this.board = boardOf(view.game);
     this.stock = stockOf(view.game, view.campaign.reserve.infections);
     this.#sync(view, false);
@@ -197,6 +204,7 @@ export class BoardMotion {
     // Editing the funded set must not hide and remount the sheet while the board is stationary.
     if (before.phase === "setup.events" && view.phase === before.phase && !cues.length) {
       this.#last = view;
+      if (!this.busy) this.#landed = view;
       return;
     }
     const modes: Modes = {};
@@ -303,6 +311,8 @@ export class BoardMotion {
         throw error;
       }
       if (context.alive()) {
+        // A cancelled trip never earns its destination, even when Undo starts there in the command history.
+        this.#landed = batch.view;
         this.#running = undefined;
         this.#backlog--;
         this.#pace();

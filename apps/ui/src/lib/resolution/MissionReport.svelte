@@ -24,10 +24,11 @@
   const accomplished = $derived(complete > 0 && complete === game.objectives.length);
   const reason = $derived(result?.reason ?? game.outcome?.reason);
   const stats = $derived(result ?? game.stats);
+  let beside: HTMLElement;
   const training = $derived(campaign.month === 0);
 </script>
 
-<section class:restored data-motion={actor("sheet", report ? "evaluation" : "mission-result")} {@attach feedback("MissionReport", () => ({ month: campaign.month, evaluation: result?.evaluation }))}>
+<section bind:this={beside} class:restored data-motion={actor("sheet", report ? "evaluation" : "mission-result")} {@attach feedback("MissionReport", () => ({ month: campaign.month, evaluation: result?.evaluation }))}>
   <PaperSheet {palette} stock="security" elevated crease tilt={-1.2}>
     <article>
       <header>
@@ -62,7 +63,7 @@
           {@const total = result.fundingBefore + fundingDelta}
           <div class="ledger" data-ping="report:ledger">
             <p>
-              <RuleTerm topic="funding" text="Event funding" /> · <b class="sum">{result.fundingBefore} {fundingDelta < 0 ? "−" : "+"} {Math.abs(fundingDelta)} = {total}</b>
+              <RuleTerm {beside} topic="funding" text="Event funding" /> · <b class="sum">{result.fundingBefore} {fundingDelta < 0 ? "−" : "+"} {Math.abs(fundingDelta)} = {total}</b>
               {#if total < result.fundingAfter}
                 · minimum <b>{result.fundingAfter}</b>
               {:else if total > result.fundingAfter}
@@ -77,10 +78,10 @@
               <p>Next mission · <b>{pack.monthNames[campaign.month + 1]}</b></p>
             {/if}
             {#if report.surveillance.length}
-              <p><RuleTerm topic="surveillance" symbol="surveillance" text="+1 surveillance" />{report.surveillance.length > 1 ? " each" : ""} · {report.surveillance.map((id) => pack.cityById[id].name).join(", ")}</p>
+              <p><RuleTerm {beside} topic="surveillance" city={report.surveillance[0]} symbol="surveillance" text="+1 surveillance" />{report.surveillance.length > 1 ? " each" : ""} · {report.surveillance.map((id) => pack.cityById[id].name).join(", ")}</p>
             {/if}
             {#if report.contamination.length}
-              <p><RuleTerm topic="contamination" symbol="medusa" text="Contaminated" /> · {report.contamination.map((id) => pack.cityById[id].name).join(", ")}</p>
+              <p><RuleTerm {beside} topic="contamination" city={report.contamination[0]} symbol="medusa" text="Contaminated" /> · {report.contamination.map((id) => pack.cityById[id].name).join(", ")}</p>
             {/if}
           </div>
         {/if}
@@ -92,18 +93,25 @@
         {/if}
       {/if}
       <footer>
-        <span><RuleTerm topic="incident" symbol="incident" text={`${stats.incidents} incident${stats.incidents === 1 ? "" : "s"}`} /></span>
-        {#if stats.outbreaks}<span><RuleTerm topic="outbreak" symbol="medusa" text={`${stats.outbreaks} outbreak${stats.outbreaks === 1 ? "" : "s"}`} /></span>{/if}
-        <button type="button" data-briefing-step data-story-advance data-vote disabled={!onadvance} onclick={onadvance}>
-          {report ? "Continue →" : voted ? "Voted to debrief ✓" : "Begin debrief →"}
-        </button>
+        <span><RuleTerm {beside} topic="incident" symbol="incident" text={`${stats.incidents} incident${stats.incidents === 1 ? "" : "s"}`} /></span>
+        {#if stats.outbreaks}<span><RuleTerm {beside} topic="outbreak" symbol="medusa" text={`${stats.outbreaks} outbreak${stats.outbreaks === 1 ? "" : "s"}`} /></span>{/if}
+        {#if !report || onadvance}
+          <button type="button" data-briefing-step data-story-advance data-vote disabled={!onadvance} onclick={onadvance}>
+            {report ? "Continue →" : voted ? "Voted to debrief ✓" : "Begin debrief →"}
+          </button>
+        {/if}
       </footer>
     </article>
   </PaperSheet>
 </section>
 
 <style>
-  section { width: 44rem; font-variant-numeric: tabular-nums; }
+  section {
+    --report-width: 44rem;
+    --rule-tip-width: min(29rem, (100vw - var(--report-width)) / 2 - var(--space-8));
+    width: var(--report-width);
+    font-variant-numeric: tabular-nums;
+  }
   article { padding: var(--space-8) var(--space-10); display: grid; gap: var(--space-3); position: relative; font-size: var(--font-size-card-title); }
   header, h1, h2, button, b, .stamp { font-family: var(--font-display); font-weight: 700; text-transform: uppercase; line-height: 1.05; }
   header, .objectives p, footer { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); }

@@ -20,8 +20,9 @@
   import type { DeckPrompt } from "#lib/scene/cardMoves.ts";
   import { restoreTrigger } from "./tableFocus.svelte.ts";
 
-  let { view, placement, drawingPair, resolvingDraw, localPlayers, stock, oncard, oninspect, passive, presenting, choosing, deckPrompt = null, firstToken, viewingTokens, onsecurity, onchoose, oncommand, reopen }: {
+  let { view, cleanup, placement, drawingPair, resolvingDraw, localPlayers, stock, oncard, oninspect, passive, presenting, choosing, deckPrompt = null, firstToken, viewingTokens, onsecurity, onchoose, oncommand, reopen }: {
     view: PlayerView;
+    cleanup?: { count: number; reserve: boolean };
     placement?: Placement;
     drawingPair: boolean;
     resolvingDraw: boolean;
@@ -47,9 +48,9 @@
   const active = $derived(game.players[game.active]);
   const here = $derived(pack.cityById[active.location]);
   const finished = $derived(view.phase === "finished");
-  const lead = $derived(finished ? null : view.phase.startsWith("setup.") || game.pendingTop ? view.decisionOwner : game.active);
-  const heading = $derived(finished ? "Campaign complete" : lead ? nameOf(view, lead) : "Together");
-  const phaseLabel = $derived(view.phase.startsWith("setup.") ? "Setup" : view.phase === "postgame" ? "Debrief"
+  const lead = $derived(finished || cleanup ? null : view.phase.startsWith("setup.") || game.pendingTop ? view.decisionOwner : game.active);
+  const heading = $derived(finished ? "Campaign complete" : cleanup ? "Game End" : lead ? nameOf(view, lead) : "Together");
+  const phaseLabel = $derived(cleanup ? "Debrief" : view.phase.startsWith("setup.") ? "Setup" : view.phase === "postgame" ? "Debrief"
     : view.phase === "upkeep" ? "Upgrades" : finished ? pack.monthNames[view.campaign.month] : `Turn ${game.turn}`);
   const resolvingThreats = $derived(view.phase === "playing.threat" || view.phase === "playing.surveillance" || game.pendingTop?.t === "escalation");
   const losses = $derived(resolvingThreats ? compromisedSafehouses(view) : []);
@@ -71,7 +72,8 @@
   const rows = $derived(actionRows(view));
   const crowded = $derived(rows.length > 17);
   const mine = $derived(!passive && view.viewerSeat === game.active);
-  const undo = $derived(!passive && (mine ? view.options : view.observedActions)
+  const undo = $derived(!passive && !drawingPair && !resolvingDraw && !placement && !cleanup && !finished &&
+    !(presenting && (game.pendingTop || game.escalationsInPlay?.length)) && (mine ? view.options : view.observedActions)
     .find(o => o.command.type === "UNDO" && localPlayers.includes(o.command.player))?.command);
   const end = $derived(view.options.find((item) => item.command.type === "END_ACTIONS"));
   const next = $derived(view.options.find((item) => ["BEGIN_TURN", "DRAW_PLAYER_CARDS", "DRAW_THREAT", "FLIP_OPENING_THREAT"].includes(item.command.type)));
@@ -167,7 +169,7 @@
   );
   const showSheet = $derived(Boolean(
     (outbreak && !placement) || (losses.length && !placement) || placement || drawingPair || resolvingDraw
-    || finished || (presenting && (passive || game.pendingTop || game.escalationsInPlay?.length))
+    || cleanup || finished || (presenting && (passive || game.pendingTop || game.escalationsInPlay?.length))
     || (view.phase === "playing.actions" && !game.pendingTop) || view.phase === "playing.surveillance" || game.pendingTop || showDraw || undo,
   ));
 </script>
@@ -217,6 +219,13 @@
       </div>
     {:else if drawingPair || resolvingDraw}
       <div class="task" role="status" data-present><h2>{drawingPair ? "Revealing the pair" : "Resolving the draw"}</h2></div>
+    {:else if cleanup}
+      {#key cleanup}
+        <div class="task" data-present>
+          <h2 data-ink>{cleanup.count} {cleanup.reserve ? "Infection " : ""}{cleanup.count === 1 ? "card" : "cards"}</h2>
+          <p>Returning to {cleanup.reserve ? "the reserve" : "the Threat discard"}</p>
+        </div>
+      {/key}
     {:else if finished}
       <div class="task" role="status" data-present>
         {#key presenting}<h2 data-ink>{presenting ? "Returning the last cards" : "Annual review"}</h2>{/key}
@@ -410,10 +419,10 @@
       <footer>
         <button type="button" data-ping="action:undo" aria-keyshortcuts="Z" aria-disabled={!undo} onclick={() => { if (undo) oncommand(undo); }}>↶ Undo</button>
         {#if end && mine && !game.pendingTop}
-          {@const cleanup = !active.infiltration && endMopUp(view)}
+          {@const mopUp = endMopUp(view)}
           <button class="go" data-ping="action:end-actions" class:leaving={active.infiltration !== null} type="button" aria-keyshortcuts={game.actionsLeft ? undefined : "Space"} onclick={() => game.actionsLeft ? onchoose("End actions", [end]) : oncommand(end.command)}>
             End actions →
-            {#if cleanup}<br /><span class="mop">{cleanup}</span>{/if}
+            {#if mopUp}<br /><span class="mop">{mopUp}</span>{/if}
             {#if active.infiltration}
               {#each mopUpReturn(active.infiltration) as line (line)}<br />{line}{/each}
             {/if}

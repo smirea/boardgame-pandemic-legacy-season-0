@@ -173,6 +173,16 @@
     return motion.lastSettled;
   }
 
+  export function movingTeam() {
+    return motion.movingTeam;
+  }
+
+  export function cleanupPacket() {
+    const flight = motion.flight;
+    if (flight?.from !== "end" || !flight.packet) return;
+    return { count: flight.packet.length, reserve: flight.to === "reserve" };
+  }
+
   export function resolving() {
     return motion.busy;
   }
