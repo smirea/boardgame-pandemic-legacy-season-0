@@ -94,9 +94,9 @@
       {/each}
     </svg>
 
-    {#each plan.areas as area (area.id)}
+    {#each plan.areas as area (motion.areaKey(area))}
       {@const { target, unlock } = area}
-      {@const flap = motion.flaps.find(f => f.id === area.id && motion.progress(f.id) < 0.5)}
+      {@const flap = motion.flaps.find(f => f.ids.includes(area.id) && motion.progress(f.id) < 0.5)}
       {@const details = presenting ? [] : area.details}
       {@const current = active && area.seats.includes(active)}
       {@const prior = motion.previous?.plan.areas.find(a => a.id === area.id)}
