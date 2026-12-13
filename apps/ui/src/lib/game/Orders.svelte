@@ -50,8 +50,9 @@
   const phaseLabel = $derived(view.phase.startsWith("setup.") ? "Setup" : view.phase === "postgame" ? "Debrief"
     : view.phase === "upkeep" ? "Upgrades" : finished ? pack.monthNames[view.campaign.month] : `Turn ${game.turn}`);
   const alert = $derived(supplyWarning(view));
+  const tokenWarning = $derived(alert?.includes("Incident"));
   const riskCount = $derived.by(() => {
-    if (!alert?.includes("Incident") || presenting || resolvingDraw || placement) return 0;
+    if (!tokenWarning || presenting || resolvingDraw || placement) return 0;
     return new Set(game.insights.threat.atRisk.map(risk => risk.city)).size;
   });
   const resolvingThreats = $derived(view.phase === "playing.threat" || view.phase === "playing.surveillance" || game.pendingTop?.t === "escalation");
@@ -82,6 +83,7 @@
   const log = $derived.by(() => {
     if (game.pendingTop || view.phase !== "playing.actions") return history.slice(0, history[0]?.recalls ? 1 : 3);
     if (history[0]?.t === "turn" && history[1]?.recalls) return [history[1]];
+    if (crowded && tokenWarning) return history.slice(0, 1);
     const count = rows.length + (alert ? 1 : 0);
     const lines = crowded ? 2 : count > 15 ? 3 : count > 12 ? 5 : 8;
     let remaining = lines;
@@ -396,6 +398,9 @@
   aside > :global(.paper-sheet) { display: flex; flex-direction: column; min-height: 0; }
   header, .tally, footer, .alert, .history { flex: none; }
   .crowded header, .crowded .tally, .crowded footer, .crowded .history { padding-block: var(--space-1); }
+  .crowded .alert, .crowded .tally { padding-block: var(--space-0-5); }
+  .crowded .order { min-height: 1.125rem; }
+  .crowded .row { line-height: 1.15; }
   h2.long { font-size: var(--font-size-card-title); }
   header, footer, .tally, .row, .history strong { display: flex; align-items: center; }
   header, footer { justify-content: space-between; padding: var(--space-2) var(--space-3); }
@@ -427,6 +432,7 @@
   .loss strong, .effect { color: var(--ink-stamp-soviet); }
   .alert { text-wrap: balance; background: var(--ink-stamp-soviet); color: var(--surface-manila); font-weight: 700; line-height: 1.17; padding: var(--space-1-5) var(--space-3); }
   .alert span { display: block; font-weight: 500; }
+  :global(.table:has(> .board[aria-busy="true"])) .alert span { display: none; }
   .print { width: 6rem; justify-self: center; box-shadow: var(--shadow-slip); transform: rotate(-2deg); transition: transform var(--duration-fast); }
   .print:hover, .print:focus-visible { transform: rotate(0) scale(1.06); }
   .intercept { text-align: left; color: var(--ink-stamp-soviet); font-weight: 600; }
