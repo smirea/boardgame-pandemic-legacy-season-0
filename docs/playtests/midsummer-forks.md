@@ -61,3 +61,11 @@ Used `createGameSession`, `optionsFor` and `recordGameStep` for each staged bran
 The second row includes three June loss stops, three August loss stops, two June ninth flips, two Bug results, six occupation results, three HQ stops and two shared return stops. Counts overlap and include imported commands. Restoration checks compare the projection with itself after loading. They cannot establish that its timing is right.
 
 Passed `bun run lint:ci`, `bun run lint:design`, `bun run lint:arch`, `bun run typecheck`, `bun run test` (194 passed) and `bun run build`. The loss-to-retry bridge through the replacements and upkeep is command evidence. These are selected built interactions on controlled starts. Natural reachability, voice accuracy, every animation frame, independent seated votes and a full campaign remain outside this check.
+
+## Integrated retirements and Center focus
+
+I reproduced the inspection and Enter sequence on `43c13166`. Sabik's blueprint still opened on 111 and 215. As the target card flew, focus went to the Orders heading. The base became inert under the sticker and the browser moved focus to the body.
+
+In the corrected builds, on the first June and August losses from the reproduction above, a saved position and replay both showed four trial City cards in Player discard and four Infections in Game End by 183 and 142. The last City was East Berlin in June and Novosibirsk in August. Each site was still available while reading its instruction. Escape on the next debrief showed no Blueprint control. Reloading there kept the sites retired.
+
+Rechecked in built Table and then One screen at both sizes. In One screen I inspected before and after retirement. Enter on 111 or 215 moved the target to discard and focused the loose Control Center at about 1.05 s. Enter pressed it onto Hanoi or Atlanta and reached Continue on the tally. Document size matched the viewport. Staged on local copies. The [shared D206 return](summer-check.md) and the [recording list](replay-library.md) have separate checks.

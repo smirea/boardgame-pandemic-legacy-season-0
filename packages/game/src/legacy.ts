@@ -761,10 +761,44 @@ export function moveUnknownTargetCard(game: Game, obj: ActiveObjective, toSeat: 
   }
 }
 
-function clearPursuitAndCheckpoints(world: World, includePursuit: boolean): void {
+export function debriefReturns(ref: string) {
+  switch (ref) {
+    case "debrief/146":
+    case "debrief/141":
+    case "debrief/101":
+    case "debrief/188":
+      return "checkpoints";
+    case "debrief/202":
+    case "debrief/148":
+    case "debrief/112":
+    case "debrief/172":
+    case "debrief/137":
+    case "debrief/164":
+    case "debrief/179":
+      return "pursuit-and-checkpoints";
+    case "debrief/104": return { site: "sabik-safehouse", retire: false } as const;
+    case "debrief/183": return { site: "sabik-safehouse", retire: true } as const;
+    case "debrief/123": return { site: "sabik-hq", retire: false } as const;
+    case "debrief/142": return { site: "sabik-hq", retire: true } as const;
+  }
+}
+
+export function returnDebriefPieces(world: World, ref: string): void {
   const game = world.game;
-  if (!game) return;
-  if (includePursuit) {
+  const pieces = debriefReturns(ref);
+  if (!game || !pieces) return;
+  if (typeof pieces === "object") {
+    const { site, retire } = pieces;
+    if (retire) delete game.infiltrationSites[site];
+    for (const seat of game.seats) {
+      const player = game.players[seat];
+      if (player.infiltration?.site !== site) continue;
+      player.infiltration = null;
+      player.location = pack.sites[site].city;
+    }
+    return;
+  }
+  if (pieces === "pursuit-and-checkpoints") {
     for (const loc of Object.values(game.locations)) {
       if (loc.pursuit) {
         loc.pursuit = false;
@@ -885,7 +919,9 @@ function scratchPassports(world: World, colors: readonly PassportColor[], source
 export function readDebrief(world: World, num: number, ctx: DebriefContext = {}): void {
   const entry = pack.debriefArchive[num];
   if (!entry) throw new Error(`Missing debrief entry ${num}`);
-  pushReading(world, "debrief", `debrief/${num}`, `Debrief ${num}`, entry.fullText);
+  const ref = `debrief/${num}`;
+  pushReading(world, "debrief", ref, `Debrief ${num}`, entry.fullText);
+  returnDebriefPieces(world, ref);
 
   const c = world.campaign;
   const game = world.game;
@@ -1034,13 +1070,6 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
       break;
     case 213: // Waterborne -> 0
       break;
-    case 146: // May Obj 1 complete (Pursuit)
-      clearPursuitAndCheckpoints(world, false);
-      break;
-    case 202:
-    case 148:
-      clearPursuitAndCheckpoints(world, true);
-      break;
     case 223:
       if (game) pushEffect(world, { t: "may-reports" });
       else readMayReports(world);
@@ -1086,27 +1115,8 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
       }
       pushEffect(world, { t: "june-trial", objective: obj?.id, disrupted: ctx.disruptedCities ?? [] });
       break;
-    case 104: // Jun Obj 2 complete (Sabik's Safehouse): return pawn to Mexico City + Ops 79 to Intel
-      if (game) {
-        for (const s of game.seats) {
-          if (game.players[s].infiltration?.site === "sabik-safehouse") {
-            game.players[s].infiltration = null;
-            game.players[s].location = "mexico-city";
-          }
-        }
-      }
+    case 104:
       addIntelCard(world, 79);
-      break;
-    case 183:
-      if (game) {
-        delete game.infiltrationSites["sabik-safehouse"];
-        for (const s of game.seats) {
-          if (game.players[s].infiltration?.site === "sabik-safehouse") {
-            game.players[s].infiltration = null;
-            game.players[s].location = "mexico-city";
-          }
-        }
-      }
       break;
     case 192:
       if (game) scratchPassports(world, game.seats.flatMap(s => game.players[s].passport ?? []), "Debrief 192");
@@ -1148,7 +1158,6 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
 
     // --- July ---
     case 141: // Jul Obj 1 complete: remove all Checkpoints + remove 2 agents from board
-      clearPursuitAndCheckpoints(world, false);
       if (game && seat && Object.values(game.locations).some((l) => l.agents > 0)) {
         pushDecision(world, {
           t: "remove-agents-board",
@@ -1157,9 +1166,6 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
           source: "Debrief 141 (Stop Defector)",
         });
       }
-      break;
-    case 112:
-      clearPursuitAndCheckpoints(world, true);
       break;
     case 232:
       break;
@@ -1196,15 +1202,7 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
     case 100: // Aug Obj 1 failed
       if (obj) finalizeDisruptTrial(world, obj, [], 2);
       break;
-    case 123: // Aug Obj 2 complete (Sabik's HQ): return pawn to Leningrad + file Ops 64 or 65
-      if (game) {
-        for (const s of game.seats) {
-          if (game.players[s].infiltration?.site === "sabik-hq") {
-            game.players[s].infiltration = null;
-            game.players[s].location = "leningrad";
-          }
-        }
-      }
+    case 123:
       readOperationsCard(world, 64);
       readOperationsCard(world, 65);
       if (game) {
@@ -1213,17 +1211,6 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
           options: [64, 65],
           prompt: "Decide which August Sabik's HQ Field Report (Operations 64 or 65) to file with the CIA; the other is destroyed.",
         });
-      }
-      break;
-    case 142:
-      if (game) {
-        delete game.infiltrationSites["sabik-hq"];
-        for (const s of game.seats) {
-          if (game.players[s].infiltration?.site === "sabik-hq") {
-            game.players[s].infiltration = null;
-            game.players[s].location = "leningrad";
-          }
-        }
       }
       break;
     case 151: // Aug Obj 3 complete: Control Center + Bug in NA, card to hand, Ops 82 to Intel
@@ -1345,7 +1332,6 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
       break;
     case 101: {
       // Oct Obj 3 complete (Pursuit): turn up to 2 Security tokens faceup in PEARL + remove all Checkpoints
-      clearPursuitAndCheckpoints(world, false);
       const pearlSite = game?.infiltrationSites.pearl;
       const unrevealed = pearlSite?.tokens.filter((t) => !t.revealed).length ?? 0;
       if (game && seat && unrevealed > 0) {
@@ -1358,9 +1344,6 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
       }
       break;
     }
-    case 172:
-      clearPursuitAndCheckpoints(world, true);
-      break;
     case 241:
       // Second-half Pursuit fail prints "No further information."
       break;
@@ -1399,7 +1382,6 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
       if (obj && seat) finalizeUnknownTargetCard(world, obj, seat);
       break;
     case 188: // Nov Pursuit complete: give 1 Action token + remove all Checkpoints
-      clearPursuitAndCheckpoints(world, false);
       if (game && game.supplies.actionTokens > 0) {
         pushDecision(world, {
           t: "distribute-action-tokens",
@@ -1407,9 +1389,6 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
           source: "Debrief 188 (Learn About MEDUSA Deployment Plan)",
         });
       }
-      break;
-    case 137: // Nov Pursuit failed
-      clearPursuitAndCheckpoints(world, true);
       break;
     case 226: // Nov Sabik Obj 3 complete (Langley Cold Storage): "No further information" (pawn exits manually or at Mop Up)
       break;
@@ -1457,7 +1436,6 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
       break;
     case 164: {
       // Talk Sabik down -> if Steal MEDUSA Genome incomplete, reveal up to 4 PEARL security tokens + clear Pursuit/Checkpoints
-      clearPursuitAndCheckpoints(world, true);
       const genomeIncomplete = game?.objectives.some(
         (o) => (o.cardCode === "12-03" || o.cardCode === "sealed-12-03") && o.status === "active",
       );
@@ -1473,9 +1451,6 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
       }
       break;
     }
-    case 179:
-      clearPursuitAndCheckpoints(world, true);
-      break;
     case 155: {
       // Stop Operation LION'S TOOTH complete: if not all objectives complete, distribute 2 Action tokens; card to hand
       if (obj && seat) finalizeUnknownTargetCard(world, obj, seat);

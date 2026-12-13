@@ -143,7 +143,7 @@
     if (aside || inventory) back?.focus({ preventScroll: true });
   });
   const covered = $derived(stage !== null && !aside);
-  const briefing = $derived(!session.readOnly && (report?.dealing || (awaitingReveal && !!decision && !placingIncident) ||
+  const briefing = $derived(!session.readOnly && (report?.dealing || (awaitingReveal && (!!session.moment || (!!decision && !placingIncident))) ||
     stage === "briefing" || stage === "tally" ||
     stage === "annual" || stage === "over" || stage === "finished" || stage === "setup.events" || stage === "setup.aliases" ||
     stage === "forge" || stage === "decision" || stage === "forecast" || stage === "lobby"));

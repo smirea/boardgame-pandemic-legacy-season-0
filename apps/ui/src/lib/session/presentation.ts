@@ -11,6 +11,7 @@ import {
   clearRestrictions,
   computeFinalScoreBreakdown,
   dealTrialCities,
+  debriefReturns,
   discardFromHand,
   discardTrialCards,
   discardableHandCards,
@@ -34,6 +35,7 @@ import {
   readingForPlayers,
   replaceLegacyDeck,
   returnBurnedPassport,
+  returnDebriefPieces,
   revealIncident,
   seatGame,
   stackForPhase,
@@ -509,6 +511,13 @@ export function presentTransition(
       if (loadingDockSticker(entry, entries)) {
         for (const cue of queue) if (cue.cue === "chronic-infection-added") signal(cue);
       }
+      const pieces = debriefReturns(entry.ref);
+      if (pieces === "checkpoints" || pieces === "pursuit-and-checkpoints") {
+        for (const cue of queue) {
+          if (cue.cue === "checkpoint-changed" && !cue.present) signal(cue);
+          if (pieces === "pursuit-and-checkpoints" && cue.cue === "pursuit-changed" && !cue.present) signal(cue);
+        }
+      }
       markCity(entry);
       if (score) {
         for (const cue of queue) if (cue.cue === "personnel-filed" && cue.id === entry.ref) signal(cue);
@@ -650,6 +659,7 @@ export function disclosedWorld(pending: Presentation, index = pending.index): Wo
       campaign.nextReadingId = entry.id + 1;
       if (campaign.legacyOrder[campaign.legacyIndex] === entry.ref) campaign.legacyIndex++;
       if (entry.kind === "legacy") issueLegacySupply(campaign, entry.ref);
+      if (entry.kind === "debrief") returnDebriefPieces(world, entry.ref);
       const cities = pending.objectiveDraws?.[entry.id];
       if (cities) {
         if (!world.game) {

@@ -675,6 +675,47 @@ test("a new shared booklet page resumes in place while a v4 cursor still opens t
   expect(older.moments[older.index]).toMatchObject({ kind: "reading", reading: { ref: "debrief/149" } });
 });
 
+test("the next debrief shows only the Pursuit and Checkpoint returns already ordered, including after a save", () => {
+  const before = toSave(createMilestoneScenario("may-morris", { playerCount: 3, seed: 42 })).world;
+  before.game!.checkpoints.push(["washington", "atlanta"]);
+  before.game!.supplies.checkpointTokens--;
+  for (const number of [148, 146, 241]) {
+    const after = structuredClone(before);
+    readDebrief(after, number);
+    readDebrief(after, 159);
+    const pending = presentTransition(before, after)!;
+    const index = pending.moments.findIndex(m => m.kind === "reading" && m.reading.ref === "debrief/159");
+    const saved = parseCampaignSave(saveCampaign(after, { ...pending, index }));
+    const resumed = resumePresentation(saved)!;
+    const prior = disclosedWorld(resumed, index - 1).game!;
+    expect(prior.checkpoints).toHaveLength(1);
+    expect(prior.locations.johannesburg.pursuit).toBe(true);
+    const game = disclosedWorld(resumed).game!;
+    expect(game.checkpoints).toHaveLength(number === 241 ? 1 : 0);
+    expect(game.supplies.checkpointTokens).toBe(number === 241 ? 11 : 12);
+    expect(game.locations.johannesburg.pursuit).toBe(number !== 148);
+    expect(game.supplies.pursuitTokens).toBe(number === 148 ? 12 : 11);
+  }
+});
+
+test("putting a site in reserve sends its occupants back to the city before the next debrief", () => {
+  const before = toSave(createMilestoneScenario("june-infiltration", { playerCount: 3, seed: 42 })).world;
+  const seat = before.game!.active;
+  const player = before.game!.players[seat];
+  player.location = "mexico-city";
+  player.infiltration = { site: "sabik-safehouse", room: pack.sites["sabik-safehouse"].entrance };
+  const after = structuredClone(before);
+  readDebrief(after, 183);
+  readDebrief(after, 159);
+  const pending = presentTransition(before, after)!;
+  const index = pending.moments.findIndex(m => m.kind === "reading" && m.reading.ref === "debrief/159");
+  expect(disclosedWorld(pending, index - 1).game!.players[seat].infiltration?.site).toBe("sabik-safehouse");
+  const game = disclosedWorld(pending, index).game!;
+  expect(game.infiltrationSites["sabik-safehouse"]).toBeUndefined();
+  expect(game.players[seat].infiltration).toBeNull();
+  expect(game.players[seat].location).toBe("mexico-city");
+});
+
 test("a Control Center and its Bug become public only after their respective presses, including after restore", () => {
   const before = toSave(createMilestoneScenario("april-play", { seed: 42 })).world;
   const after = structuredClone(before);
