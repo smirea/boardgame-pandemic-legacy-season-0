@@ -75,10 +75,12 @@
   let tally = $state(false);
   const score = $derived(assessmentScore(view.campaign, "legacy/" + step));
   let ballot = $state.raw<FileAnswer>();
+  let peerCopy = $state<0 | 1 | null>(1);
+  const decision = $derived(pendingFile(view));
+  const copies = $derived(decision?.t === "file-report" ? decision.options : undefined);
   const peer = $derived.by((): FileAnswer | undefined => {
-    const decision = pendingFile(view);
     switch (decision?.t) {
-      case "file-report": return { t: decision.t, chosen: decision.options[1] };
+      case "file-report": return peerCopy === null ? undefined : { t: decision.t, chosen: decision.options[peerCopy] };
       case "psych-questions": return {
         t: decision.t,
         answers: Object.fromEntries(decision.questions.map(q => [q.number, q.kind === "agree-disagree" ? "DISAGREE" : 5])),
@@ -98,6 +100,7 @@
     status = label;
     rejected = undefined;
     ballot = undefined;
+    peerCopy = 1;
     closed = false;
     epoch++;
   }
@@ -242,11 +245,17 @@
       {/await}
     </div>
     <h2>Group decision</h2>
-    <p>Peer portraits mark proposed answers. Keep the viewer’s own marks until they agree or submit another choice.</p>
+    <p>Peer portraits mark proposed answers and report copies. Keep the viewer’s own marks when a peer changes or withdraws a vote.</p>
     <div class="controls">
       <label><input type="checkbox" bind:checked={group} onchange={() => ballot = undefined} /> Wait for group</label>
-      {#if group && section === "decision" && peer}
-        <button type="button" disabled={readonly} onclick={() => ballot = peer}>Agree with peer</button>
+      {#if group && section === "decision" && (peer || copies)}
+        {#if copies}
+          {#each ([0, 1] as const) as index (index)}
+            <button type="button" aria-pressed={peerCopy === index} onclick={() => peerCopy = index}>Peer files {copies[index]}</button>
+          {/each}
+          <button type="button" disabled={peerCopy === null} onclick={() => peerCopy = null}>Peer withdraws</button>
+        {/if}
+        <button type="button" disabled={readonly || !peer} onclick={() => ballot = peer}>Agree with peer</button>
         <button type="button" disabled={readonly || !ballot} onclick={() => ballot = undefined}>Withdraw</button>
         <button type="button" disabled={readonly || !ballot} onclick={() => ballot && answer(ballot)}>Group agrees</button>
       {/if}

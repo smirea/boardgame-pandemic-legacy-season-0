@@ -9,7 +9,7 @@
   import { storyLine } from "#lib/story/reading.ts";
   import AliasChoice from "#lib/campaign/AliasChoice.svelte";
   import ThreatSpread from "#lib/cards/ThreatSpread.svelte";
-  import { canRequest, isPresent, voterSeats } from "#lib/session/attendance.ts";
+  import { canRequest, isPresent } from "#lib/session/attendance.ts";
   import Booklets, { wardrobeControls } from "#lib/campaign/Booklets.svelte";
   import Briefing from "#lib/campaign/Briefing.svelte";
   import Funding from "#lib/campaign/Funding.svelte";
@@ -26,7 +26,7 @@
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
   import type { Moment } from "#lib/session/presentation.ts";
   import type { Proposal } from "#lib/session/agreement.ts";
-  import { canAdvance, type SessionView } from "#lib/session/session.svelte.ts";
+  import { canAdvance, roomAuthor, type SessionView } from "#lib/session/session.svelte.ts";
   import TableTalk from "#lib/communication/TableTalk.svelte";
   import GameTable from "./GameTable.svelte";
   import { rememberTrigger, tableInspection } from "./tableFocus.svelte.ts";
@@ -65,11 +65,10 @@
   const proposals = $derived.by(() => {
     const form = pendingFile(view);
     if (!form || !session.ballots.length) return [];
-    const seats = voterSeats(view.table.seats, session.attendance);
     return session.ballots.flatMap(b => {
       if (b.player === session.player || b.type !== "DECIDE" || b.answer.t !== form.t) return [];
-      const seat = seats.find(s => s.player === b.player);
-      return seat ? [{ name: seat.name, color: passportForSeat(view, seat.seat), answer: b.answer }] : [];
+      const { name, seat } = roomAuthor(session, b.player);
+      return seat ? [{ name, color: passportForSeat(view, seat), answer: b.answer }] : [];
     });
   });
   const seatStatus = $derived.by(() => {

@@ -4,7 +4,7 @@
   import { passportForSeat } from "#lib/game/seatHelpers.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import { canRequest, isPresent, voterSeats } from "#lib/session/attendance.ts";
-  import type { SessionView } from "#lib/session/session.svelte.ts";
+  import { roomAuthor, type SessionView } from "#lib/session/session.svelte.ts";
 
   let { session, palette }: { session: SessionView; palette: Palette } = $props();
   const view = $derived(session.view!);
@@ -45,11 +45,11 @@
       <p>Current game votes will reset.</p>
       <div class="voters">
         {#each request.voters as voter (voter)}
-          {@const person = people.find((p) => p.player === voter)}
-          {@const color = person && passportForSeat(view, person.seat)}
+          {@const person = roomAuthor(session, voter)}
+          {@const color = person.seat && passportForSeat(view, person.seat)}
           <span style:--color={color && palette.seat[color].color}>
-            {#if color}<AgentPortrait label={person?.name} {palette} seat={color} size="xs" transparent />{/if}
-            {person?.name ?? room.present.find((p) => p.id === voter)?.name}
+            {#if color}<AgentPortrait label={person.name} {palette} seat={color} size="xs" transparent />{/if}
+            {person.name}
             {#key request.vote.votes[voter]}<b data-response>{request.vote.votes[voter] === "yes" ? "✓" : "…"}</b>{/key}
           </span>
         {/each}

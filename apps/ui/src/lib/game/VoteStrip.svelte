@@ -6,13 +6,13 @@
 <script lang="ts">
   import { exchangeRefusal, findEventCardInHand, pack, type PlayerView } from "@repo/game";
   import { summary as eventSummary } from "#lib/events/labels.ts";
-  import { tableVoters } from "@stefan.inc/boardgame-engine";
+  import { tablePlayers } from "@stefan.inc/boardgame-engine";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import type { Palette } from "#lib/scene/palette.ts";
   import { voterSeats } from "#lib/session/attendance.ts";
   import { exchangeOffer, exchangeSource, participants, sameProposal, type Proposal } from "#lib/session/agreement.ts";
-  import { canAdvance, type SessionView } from "#lib/session/session.svelte.ts";
+  import { canAdvance, roomAuthor, type SessionView } from "#lib/session/session.svelte.ts";
   import { reports } from "#lib/files/documents.ts";
   import { decisionLabel, exchangeLabel, nameOf } from "./orders.ts";
   import { passportForSeat } from "./seatHelpers.ts";
@@ -49,9 +49,12 @@
         } };
       });
   });
-  const people = $derived(tableVoters({ seats }, {
-    colorOfSeat: (s) => palette.seat[passportForSeat(view, s)].color,
-    hasVoted: (id) => session.ballots.some((b) => b.player === id),
+  const people = $derived(tablePlayers({ seats }).map(player => {
+    const { name, seat } = roomAuthor(session, player);
+    if (!seat) throw new Error("Missing seat for voter " + player);
+    const color = passportForSeat(view, seat);
+    const ballot = session.ballots.find(b => b.player === player);
+    return { player, name, color, ballot };
   }));
 
   const reply = $derived(exchange && eligible && !mine && onagree && pending
@@ -112,12 +115,11 @@
       </div>
     {/if}
     {#each people as person (person.player)}
-      {@const seat = seats.find((s) => s.player === person.player)!.seat}
       {@const away = session.attendance && !session.attendance.present.some((p) => p.id === person.player)}
-      {@const ballot = session.ballots.find((b) => b.player === person.player)}
+      {@const ballot = person.ballot}
       {@const label = ballot && summary(ballot)}
-      <div class:voted={person.voted} class:differs={mine && ballot && !sameProposal(mine, ballot)} style:--color={person.color}>
-        <span><AgentPortrait label={person.name} {palette} seat={passportForSeat(view, seat)} size="xs" transparent /></span>
+      <div class:voted={!!ballot} class:differs={mine && ballot && !sameProposal(mine, ballot)} style:--color={palette.seat[person.color].color}>
+        <span><AgentPortrait label={person.name} {palette} seat={person.color} size="xs" transparent /></span>
         {#key away ? "away" : label}<p data-response><strong>{person.name}</strong><br />{away ? "Away" : ballot ? `✓ ${label}` : "Waiting"}</p>{/key}
         {#if eligible && ballot && person.player === session.player}
           <button type="button" data-withdraw onclick={() => session.withdraw()}>Withdraw</button>

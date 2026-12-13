@@ -59,9 +59,18 @@
     <h2>Which report goes to the CIA?</h2>
     <div class="copies">
       {#each decision.options as number (number)}
+        {@const peers = proposals.filter(p => p.answer.t === "file-report" && p.answer.chosen === number)}
+        {@const id = form + "-" + number}
         <button type="button" class="copy" disabled={!editable} aria-pressed={number === selected}
+          aria-describedby={peers.length ? id : undefined}
           onclick={() => draft = { t: "file-report", chosen: number }}>
           <FieldReport {palette} {number} stamp={selected ? number === selected ? "File" : "Destroy" : editable ? "Select" : undefined} />
+          {#if peers.length}
+            <span class="endorsement">
+              <span class="proposed" aria-hidden="true">Proposed</span>
+              {@render people(peers, id)}
+            </span>
+          {/if}
         </button>
       {/each}
     </div>
@@ -154,7 +163,7 @@
   label:has(:disabled) { cursor: default; }
   .box { margin-top: var(--space-3); font-size: var(--font-size-card-title); }
   input { appearance: none; border: 1px solid; border-radius: 50%; width: 1.35rem; height: 1.35rem; cursor: inherit; position: relative; }
-  .box .proposers { position: static; transform: none; }
+  .box .proposers, .endorsement .proposers { position: static; transform: none; }
   .proposed { margin-left: auto; font-family: var(--font-typewriter); font-size: var(--font-size-label); font-weight: 400; }
   .box input { border-radius: 0; }
   input:checked::before, input:checked::after {
@@ -164,7 +173,11 @@
   input:checked::after { transform: rotate(-52deg); height: 107%; bottom: -10%; }
   label:has(:checked), label:hover { color: var(--ink-stamp-allied); }
   .copies { display: grid; width: min(100%, 55rem); grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
-  .copy { display: grid; transform: rotate(-1.25deg); }
+  .copy { position: relative; display: grid; transform: rotate(-1.25deg); }
+  .endorsement {
+    position: absolute; left: var(--space-6); bottom: var(--space-6); display: flex;
+    align-items: center; gap: var(--space-2); color: var(--ink-paper);
+  }
   .copy + .copy { transform: rotate(1.25deg); }
   .copy:not(:disabled):hover, .copy[aria-pressed=true] { outline: 0.2rem solid var(--signal-attention); }
   footer { background: var(--surface-desk); padding: var(--space-2) var(--space-3); box-shadow: var(--shadow-slip); }
