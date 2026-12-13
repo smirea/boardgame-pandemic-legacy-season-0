@@ -52,14 +52,12 @@ import {
   wireSnapshot,
   type TableSnapshot,
   type WireSnapshot,
-  CHAT_LIMIT, type ChatEntry, type EventRequest,
   type CursorTool,
   type Msg,
   type PeerFeedbackMarkAck,
   type PeerFeedbackSnapshot,
   type Presence,
 } from "./protocol.ts";
-import { requestMessage } from "./eventRequest.ts";
 import { settled } from "#lib/packages/handling.ts";
 import { nextPassport, requiresAgreement, signingOrder, vote, type Ballots, type Proposal } from "./agreement.ts";
 import {
@@ -134,7 +132,6 @@ export type DebugApi = {
   legalOptions: (seat?: SeatId) => OptionItem[];
   stepBot: (count?: number) => number;
   exportRecord: () => GameRecording | null;
-  chat: (text: string) => void;
 };
 
 type HostEnvelope = Omit<TableSnapshot, "view"> & {
@@ -160,7 +157,6 @@ export interface SessionView {
   readonly peers: readonly PeerInfo[];
   readonly cursors: Record<string, { x: number; z: number; tool?: CursorTool }>;
   readonly sketch: SvelteSketch;
-  readonly chat: readonly ChatEntry[];
   readonly attendance: Attendance | null;
   readonly ballots: Ballots;
   readonly revision: string;
@@ -178,7 +174,6 @@ export interface SessionView {
   send(command: Command): string | null;
   sendAsActive(build: (player: PlayerId) => Command): string | null;
   dismissNotice(): void;
-  sendChat(input: string | EventRequest): void;
   pointer(point: { x: number; z: number; tool?: CursorTool } | null): void;
   seatAction(intent: SeatIntent): void;
   renameSeat(playerId: PlayerId, name: string): void;
@@ -266,7 +261,6 @@ export class GameSession implements SessionView {
   status = $state<ConnectionStatus>("connecting");
   peers = $state.raw<PeerInfo[]>([]);
   cursors = $state.raw<Record<string, { x: number; z: number; tool?: CursorTool }>>({});
-  chat = $state.raw<ChatEntry[]>([]);
   ballots = $state.raw<Ballots>([]);
   attendance = $state.raw<Attendance | null>(null);
   #assignments: readonly Assignment[] = [];
@@ -660,25 +654,6 @@ export class GameSession implements SessionView {
     return this.send(build(this.activeLocalPlayer));
   }
 
-  sendChat(input: string | EventRequest): void {
-    if (!tableConnected(this)) return;
-    const content = typeof input === "string" ? { text: input.trim() } : requestMessage(this, this.player, input);
-    if (!content?.text || content.text.length > CHAT_LIMIT) return;
-    const entry: ChatEntry = {
-      id: crypto.randomUUID(),
-      from: this.player,
-      ...roomAuthor(this, this.player),
-      ...content,
-      at: Date.now(),
-    };
-    if (!entry.request || this.#host) this.#receiveChat(entry);
-    this.#net.send({ t: "chat", entry });
-  }
-
-  #receiveChat(entry: ChatEntry) {
-    this.chat = [...this.chat.slice(-80), entry];
-  }
-
   dismissNotice(): void {
     if (this.#noticeTimer) {
       clearTimeout(this.#noticeTimer);
@@ -982,7 +957,6 @@ export class GameSession implements SessionView {
         return stepped;
       },
       exportRecord: () => this.exportRecord(),
-      chat: (text) => this.sendChat(text),
     };
   }
 
@@ -1353,20 +1327,6 @@ export class GameSession implements SessionView {
         this.saveId = msg.saveId;
         this.roomTitle = msg.title;
         break;
-      case "chat": {
-        if (this.#host && msg.entry.from !== from) break;
-        if (this.chat.some((e) => e.id === msg.entry.id)) break;
-        const request = msg.entry.request;
-        const content = request && this.#host ? requestMessage(this, from, request) : msg.entry;
-        if (!content) {
-          this.#refuse(from, "That Event request is no longer available.");
-          break;
-        }
-        const entry = this.#host ? { ...msg.entry, ...content, ...roomAuthor(this, from) } : msg.entry;
-        this.#receiveChat(entry);
-        this.#host?.send({ t: "chat", entry }, request ? undefined : { except: from });
-        break;
-      }
       case "draw-ask":
         if (this.#host) {
           this.#host.send({ t: "sketch", message: { t: "draw-clear" } }, from);

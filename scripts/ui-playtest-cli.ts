@@ -71,7 +71,7 @@ function describe(screen: Screen) {
 function table(browser: BrowserHarness) {
   return browser.evaluate<Stamp | null>(`(() => {
     if (location.pathname !== "/") return null;
-    const header = document.querySelector('.live [data-orders] header [data-mission], .live [aria-label="Active orders and action log"] header span');
+    const header = document.querySelector('.live [data-orders] header [data-mission]');
     if (!header || header.closest("[inert]")) return null;
     const match = /^Turn (\\d+)$/.exec(header.innerText.trim());
     const game = header.dataset.mission || document.querySelector('.live .date')?.innerText.replace(/\\s+/g, " ").trim();

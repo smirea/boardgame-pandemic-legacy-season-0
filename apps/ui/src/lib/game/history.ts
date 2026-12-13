@@ -228,12 +228,9 @@ function recordedInfection(id: string) {
   return pack.cities.find(c => city === `inf-${c.id}`)?.id;
 }
 
-export function historyCard(view: PlayerView, entry: LogEntry) {
-  if (entry.t === "escalation") return getCard("player/escalation");
-  if (entry.t === "event") return getCard(`event/${entry.event}`);
-  if (entry.t !== "incident" && entry.t !== "threat") return;
+function incidentCard(view: PlayerView, entry: Extract<HistoryLine, { t: "incident" }>) {
   if (entry.infection) return threatCard(entry.infection);
-  const id = entry.t === "incident" ? entry.bottomCard : entry.card;
+  const id = entry.bottomCard;
   const game = view.game!;
   const face = game.gameEndArea.find(c => c.id === id) ?? game.threatDiscard.find(c => c.id === id);
   if (face) return threatCard(face);
@@ -245,7 +242,7 @@ export function historyCard(view: PlayerView, entry: LogEntry) {
 
 function incidentText(view: PlayerView, entry: Extract<HistoryLine, { t: "incident" }>, detail: boolean) {
   const trigger = (entry.cities ?? [entry.city]).map(id => pack.cityById[id].name).join(" + ");
-  const bottom = historyCard(view, entry)?.face;
+  const bottom = incidentCard(view, entry)?.face;
   const city = bottom && "city" in bottom ? bottom.city : recordedInfection(entry.bottomCard);
   const card = city && pack.cityById[city];
   const title = entry.title.toLowerCase().replace(/\b\w/g, capitalize);

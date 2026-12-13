@@ -13,7 +13,6 @@
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import { playerCard, type Card } from "#lib/cards/catalog.ts";
   import { NO_MARKS } from "#lib/cards/cityCard.ts";
-  import type { ChatEntry } from "#lib/session/protocol.ts";
   import type { CardStock } from "#lib/cards/print.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
@@ -26,7 +25,7 @@
   import { nameOf, orders } from "./orders.ts";
   import { passportForSeat } from "./seatHelpers.ts";
 
-  let { view, seat, cards, stock, requests, motion, small = false, choosing = false, targeted = false, spreadUp = false, position = 0, selected = [], actions, onportrait, oncard }: {
+  let { view, seat, cards, stock, motion, small = false, choosing = false, targeted = false, spreadUp = false, position = 0, selected = [], actions, onportrait, oncard }: {
     view: PlayerView;
     cards?: NonNullable<PlayerView["game"]>["players"][SeatId]["hand"];
     seat: SeatId;
@@ -41,7 +40,6 @@
     choosing?: boolean;
     targeted?: boolean;
     spreadUp?: boolean;
-    requests?: ReadonlyMap<string, ChatEntry>;
     position?: number;
     selected?: readonly string[];
     actions?: Snippet<[string, SeatId]>;
@@ -405,17 +403,16 @@
           {:else if !item}
             <span class="card vacancy" aria-hidden="true"></span>
           {:else}
-            {@const request = requests?.get(item.id)}
             <div class="held-card" class:aimed={keyboardCard === item.id} class:dismissed={item.id === dismissed}>
               <button
                 style:anchor-name={actions ? `--${handId}-card-${i}` : undefined}
                 type="button" class="card" data-motion={actor("slot", seat + "/" + item.id)} data-hand-card={item.id}
                 data-ping={!small || browsing ? `card:${item.id}` : undefined}
-                class:requested={!!request && !arriving} class:chosen={selected.includes(item.id)}
+                class:chosen={selected.includes(item.id)}
                 data-hand-shared={share < 1 || fanPlan.separate ? "" : undefined} data-arriving={arriving ? "" : undefined} inert={arriving}
                 style:--share={share}
                 aria-label={`${item.card.title} · ${name}${item.marks.locked ? " · Cannot discard" : ""}`}
-                aria-describedby={item.card.face.kind === "city" || request ? `${handId}-${i}` : undefined}
+                aria-describedby={item.card.face.kind === "city" ? `${handId}-${i}` : undefined}
                 style:--tilt={tilt} style:--rise={rise}
                 onclick={() => oncard(item.card, item.id, seat)}
               >
@@ -440,12 +437,6 @@
                 {/if}
                 {#if browsing}
                   <span class="title" aria-hidden="true">{item.card.title}</span>
-                {/if}
-                {#if request}
-                  <span class="request" role="status" id={`${handId}-${i}`}>
-                    <span class="sr-only">{request.name} asks for {item.card.title}.</span>
-                    <span aria-hidden="true">{small ? "Play?" : request.name + " asks"}</span>
-                  </span>
                 {/if}
               </button>
               {#if actions && !motion && item.card.face.kind === "city"}
@@ -587,18 +578,6 @@
     .loading { display: none; }
   }
   .held-card:last-child .title { left: auto; right: 0; translate: none; }
-  .requested { outline: 0.15rem solid var(--signal-attention); }
-  .request {
-    position: absolute; left: 50%; translate: -50% 0; bottom: 100%; width: max-content; max-width: 100%;
-    padding: var(--space-1); background: var(--surface-saffron); color: var(--ink-paper);
-    font-size: var(--font-size-label); font-weight: 700; line-height: 1.1; overflow-wrap: anywhere;
-    box-shadow: var(--shadow-slip);
-    @media (prefers-reduced-motion: no-preference) {
-      animation: ask var(--duration-standard) var(--ease-mechanical);
-    }
-  }
-  @keyframes ask { from { opacity: 0; transform: translateY(50%); } }
-  .small .request { top: 100%; bottom: auto; max-width: none; }
   .fan:not(.holding) .card.chosen { top: -0.6rem; }
   .held-card { display: contents; }
   .card-actions { display: none; }

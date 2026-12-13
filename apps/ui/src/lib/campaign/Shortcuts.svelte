@@ -44,7 +44,6 @@
         { keys: ["G"], label: "Ping the map or element at your pointer" },
         { keys: ["D"], label: "Draw on the map" },
         { keys: ["E"], label: "Erase your own marks" },
-        { keys: ["/"], label: "Open room chat in a shared room" },
       ],
     },
     {

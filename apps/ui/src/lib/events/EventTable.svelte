@@ -19,14 +19,12 @@
   import { label, printFor, summary } from "./labels.ts";
   import type { EventSelection } from "./selection.svelte.ts";
 
-  let { selection, stock, allowMap = false, onplay, ondiscard, onrequest, requested = false, onclose }: {
+  let { selection, stock, allowMap = false, onplay, ondiscard, onclose }: {
     selection: EventSelection;
     stock: CardStock;
     allowMap?: boolean;
     onplay?: (play: Play) => void;
     ondiscard?: () => void;
-    onrequest?: () => void;
-    requested?: boolean;
     onclose: () => void;
   } = $props();
 
@@ -258,9 +256,7 @@
     <div bind:this={status} tabindex="-1" aria-live="polite">
       {#if onplay && card}<small>Discard Event · No action</small>{/if}
       {#if !onplay}
-        {#if requested}Asked in room chat. The card stays with {nameOf(view, seat)}.
-        {:else if onrequest}Only the holder can play this Event.
-        {:else}Inspection only{/if}
+        Inspection only
         {#if !aim.groups.length && aim.reason} · {readable(view, aim.reason)}{/if}
       {:else if selection.changed}
         The target changed. Choose again.
@@ -292,11 +288,6 @@
         {readable(view, aim.reason)}
       {/if}
     </div>
-    {#if onrequest && card}
-      <button type="button" class="play" aria-disabled={requested} onclick={() => !requested && onrequest?.()}>
-        {requested ? "Request sent" : `Ask ${nameOf(view, seat)} to play`}
-      </button>
-    {/if}
     {#if ondiscard}<button type="button" onclick={ondiscard}>Discard without playing</button>{/if}
     {#if onplay && card}
       {#if selection.picked || selection.changed}<button type="button" onclick={() => choose({})}>Clear</button>{/if}

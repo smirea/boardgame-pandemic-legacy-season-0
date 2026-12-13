@@ -8,7 +8,7 @@ import type { LoadedReplay } from "./replay.ts";
 import { SvelteSketch } from "@stefan.inc/boardgame-engine/svelte";
 import type { ConnectionStatus, PeerInfo } from "@stefan.inc/game-networking";
 import { syncRosterFromView } from "#lib/game/seatHelpers.ts";
-import type { ChatEntry, CursorTool } from "./protocol.ts";
+import type { CursorTool } from "./protocol.ts";
 import { createReplayPlayerView, type SessionView, type TransitionListener } from "./session.svelte.ts";
 import type { Moment } from "./presentation.ts";
 
@@ -26,7 +26,6 @@ export class ReplaySessionView implements SessionView {
   readonly peers: readonly PeerInfo[] = [];
   readonly cursors: Record<string, { x: number; z: number; tool?: CursorTool }> = {};
   readonly sketch = new SvelteSketch({ self: "spectator", send: () => {} });
-  readonly chat: readonly ChatEntry[] = [];
   readonly attendance = null;
   readonly narrationMaster = null;
   readonly ballots = [];
@@ -66,7 +65,6 @@ export class ReplaySessionView implements SessionView {
     return "Spectator replay mode is read-only";
   }
   dismissNotice(): void {}
-  sendChat(): void {}
   pointer(): void {}
   seatAction(): void {}
   renameSeat(): void {}

@@ -140,7 +140,6 @@
     z-index: var(--z-show);
   }
   :global(nav:has([role="log"])) ~ :is(aside, .recovery) {
-    /* Leave the incoming book clear of the chat panel and raised hand cards. */
     left: 33rem;
     bottom: 16.5rem;
   }

@@ -405,7 +405,7 @@
     </div>
   {/if}
   <TableTalk {session} {palette} surface={communication?.surface} hidden={inspecting}
-    writing={!covered && !!communication?.writing} sequence={covered}>
+    writing={!covered && !!communication?.writing}>
     {#snippet children(marks)}
       <div class="base" data-ping-fallback="hud:board" data-ping-no-feedback inert={covered || !!folder || !!guide?.handbook}>
         <GameTable bind:this={desk} {marks} {session} assets={tableAssets} {covered} obscured={paused || !!folder || !!guide?.handbook} onmenu={onmenu && openSeats} {onfiles} {seatStatus} onbox={stage && !inventory ? undefined : () => inventory = true} onpassport={stage ? undefined : (seat) => booklets = passportForSeat(view, seat)} passive={settling || stage !== null || session.readOnly} />

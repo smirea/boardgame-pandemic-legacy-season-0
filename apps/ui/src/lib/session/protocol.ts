@@ -27,25 +27,6 @@ export type PeerFeedbackMarkAck = {
   log: LogEntry[];
 };
 
-export const CHAT_LIMIT = 360;
-
-export type EventRequest = {
-  holder: SeatId;
-  card: string;
-  mission: string;
-  turn: number;
-};
-
-export type ChatEntry = {
-  request?: EventRequest;
-  seat?: SeatId;
-  id: string;
-  from: string;
-  name: string;
-  text: string;
-  at: number;
-};
-
 export type Presence = null | {
   x: number;
   z: number;
@@ -69,7 +50,6 @@ export type Msg =
   | { t: "advance" | "withdraw"; revision: string }
   | { t: "rejected"; reason: string; drawRevision?: string }
   | { t: "save-meta"; saveId: string; title: string }
-  | { t: "chat"; entry: ChatEntry }
   | { t: "draw-ask" }
   | { t: "sketch"; message: SketchMsg }
   | { t: "feedback-mark"; id: string; revision: string }
@@ -170,26 +150,6 @@ export function parseMsg(raw: unknown): Msg {
         throw new Error("Invalid save-meta");
       }
       return { t: "save-meta", saveId: obj.saveId, title: obj.title };
-    case "chat": {
-      const entry = obj.entry as Record<string, unknown> | undefined;
-      if (
-        !entry ||
-        typeof entry.id !== "string" ||
-        typeof entry.from !== "string" ||
-        typeof entry.name !== "string" ||
-        typeof entry.text !== "string" || !entry.text.trim() || entry.text.length > CHAT_LIMIT ||
-        (entry.seat !== undefined && !SEAT_IDS.includes(entry.seat as SeatId)) ||
-        typeof entry.at !== "number"
-      ) {
-        throw new Error("Invalid chat entry");
-      }
-      const request = entry.request as EventRequest | undefined;
-      if (request !== undefined && (!request || !SEAT_IDS.includes(request.holder) ||
-        typeof request.card !== "string" || typeof request.mission !== "string" || !Number.isSafeInteger(request.turn))) {
-        throw new Error("Invalid Event request");
-      }
-      return { t: "chat", entry: entry as unknown as ChatEntry };
-    }
     case "draw-ask":
       return { t: "draw-ask" };
     case "sketch":

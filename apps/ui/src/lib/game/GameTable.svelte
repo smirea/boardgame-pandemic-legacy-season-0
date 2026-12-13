@@ -14,7 +14,7 @@
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import DeckTally from "#lib/cards/DeckTally.svelte";
   import ThreatSpread from "#lib/cards/ThreatSpread.svelte";
-  import { certainWithinLabel, cityCardFacts, cityHoverFacts, deckTally, percent, supplyReserve } from "#lib/cards/tally.ts";
+  import { cityCardFacts, cityHoverFacts, deckTally, supplyReserve } from "#lib/cards/tally.ts";
   import type { MiniatureId } from "#lib/pieces/inventory.ts";
   import type { BoardRiskSpotlight } from "#lib/scene/parts/BoardPieces.svelte";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
@@ -25,7 +25,6 @@
   import { Table } from "#lib/scene/table.svelte.ts";
   import { tableConnected, type SessionView } from "#lib/session/session.svelte.ts";
   import { sameProposal } from "#lib/session/agreement.ts";
-  import { askForEvent, requestsInHand } from "#lib/session/eventRequest.ts";
   import ReadingPrint from "#lib/story/ReadingPrint.svelte";
   import { readingMoments } from "#lib/session/presentation.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
@@ -46,7 +45,7 @@
   import { symbolNotes } from "#lib/tutorial/references.ts";
   import { cityCardContext, cityContext, cityFacts } from "#lib/board/cityInfo.ts";
   import { destination, directTrips, immediate, involves, nameOf, orders, pursuitWarning, readyOrder, routeHint, teamLabel } from "./orders.ts";
-  import { entryText, historyCard, recalledCities, visibleHistory } from "./history.ts";
+  import { recalledCities, visibleHistory } from "./history.ts";
   import { cardOrders, orderFor, pickCard, pieceChoices, selectedOrder, stillOffered, type Order, type OrderSource } from "./orderPlan.ts";
   import { passportForSeat } from "./seatHelpers.ts";
 
@@ -57,7 +56,7 @@
     | { kind: "city"; id: CityId }
     | { kind: "objective"; objective: ObjectiveView }
     | { kind: "calendar"; month: number }
-    | { kind: "sites" | "log" | "decks" | "history" | "known" };
+    | { kind: "sites" | "decks" | "history" | "known" };
 
   let { session, assets, marks, onmenu, onfiles, onbox, onpassport, seatStatus, passive = false, covered = false, obscured = false }: {
     marks: Snippet;
@@ -136,16 +135,14 @@
   const hoverTelemetry = $derived(
     supplies ? (id: CityId) => cityHoverFacts(supplies, id, seat => nameOf(knowledge, seat)) : undefined,
   );
-  let riskPillHover = $state(false);
-  let decksHover = $state(false);
+  let riskHover = $state(false);
   $effect(() => {
     if (choosing || covered || obscured || !!site || !risks.length) {
-      riskPillHover = false;
-      decksHover = false;
+      riskHover = false;
     }
   });
   const riskSpotlights = $derived.by<BoardRiskSpotlight[]>(() => {
-    if ((!riskPillHover && !decksHover) || choosing || covered || obscured || !!site) return [];
+    if (!riskHover || choosing || covered || obscured || !!site) return [];
     return risks.map(r => ({ city: r.city, pct: Math.round(r.odds * 100), kind: r.kind }));
   });
   let blueprint = $state<ReturnType<typeof Blueprint>>();
@@ -230,14 +227,9 @@
     const holder = view.table.seats.find(s => s.seat === eventSelection.seat)?.player;
     return holder && session.localPlayers.includes(holder) ? holder : undefined;
   });
-  let reviewed = $state.raw<string[]>([]);
-  const requests = $derived(requestsInHand(session, reviewed));
-  const ask = $derived(!passive && !eventPlayer && eventSelection && tableConnected(session)
-    ? askForEvent(session, session.player, eventSelection.seat, eventSelection.cardId) : undefined);
   const aiming = $derived(eventPlayer && eventSelection?.map);
   let choice = $state.raw<Order | null>(null);
   let menuButton = $state<HTMLButtonElement>();
-  let decksButton = $state<HTMLButtonElement>();
   export function focusMenu() {
     menuButton?.focus({ preventScroll: true });
   }
@@ -246,28 +238,6 @@
   let pinned = $state.raw<{ id: string; city?: CityId }>();
   const tracking = $derived(game?.objectives.find(o => o.status === "active" && o.id === (preview ?? pinned?.id)));
   let page = $state(0);
-  let inspectedEntry = $state<number>();
-  const spreads = $derived.by(() => {
-    if (detail?.kind !== "log") return [];
-    const lines = history.map(entry => ({
-      seq: entry.seq, card: historyCard(reported, entry), text: entryText(reported, entry, true),
-    }));
-    const pages: (typeof lines)[] = [];
-    let remaining = 0;
-    for (const line of lines) {
-      const space = 1 + Math.ceil(line.text.length / 55);
-      if (space > remaining) {
-        pages.push([]);
-        remaining = 25;
-      }
-      pages.at(-1)!.push(line);
-      remaining -= space;
-    }
-    return pages;
-  });
-  const sheet = $derived(spreads[page] ?? []);
-  const focusLine = $derived(sheet.find(item => item.seq === inspectedEntry) ?? sheet.find(item => item.card));
-  const print = $derived(focusLine?.card);
   const offers = $derived(view.options.filter((item) => item.command.type === "ACTION"));
   const orderTrigger = rememberTrigger(() => !!choice, {
     prefer: focusReveals,
@@ -463,7 +433,7 @@
   $effect.pre(() => {
     if (detail?.kind === "known") {
       if ((pending?.t !== "forecast" || !pending.cards.length) && inspection.trigger?.matches("[data-forecast]")) {
-        inspection.trigger = decksButton ?? null;
+        inspection.trigger = sidebar?.parentElement?.querySelector<HTMLButtonElement>('[data-ping="deck:threat"]') ?? null;
       }
       if (!resolving() && !supplies?.peekedThreatCards.length) detail = null;
     }
@@ -545,13 +515,7 @@
       }
       if (detail?.kind === "city" && game && !hidden) return;
       if (detail?.kind === "calendar" && sameAttempt && game && !hidden) return;
-      if (detail?.kind === "log" && game && !hidden) {
-        const selectedPage = inspectedEntry === undefined ? -1 : spreads.findIndex(s => s.some(e => e.seq === inspectedEntry));
-        page = selectedPage >= 0 ? selectedPage : Math.max(0, Math.min(page, spreads.length - 1));
-        return;
-      }
       detail = peek && !passive && game?.peekedThreatCards.length ? { kind: "known" } : null;
-      inspectedEntry = undefined;
       page = 0;
     });
   });
@@ -642,8 +606,6 @@
 
   function card(item: Card, id: string, seat: SeatId) {
     campaign?.prepare(true);
-    const request = requests.get(id);
-    if (request && item.face.kind === "event") reviewed = [...reviewed.slice(-80), request.id];
     if (choice?.plan.kind === "cards") {
       const changed = pickCard(choice, id);
       if (changed) choice = changed;
@@ -746,13 +708,13 @@
 
   function deck() {
     const next = view.options.find((o) => o.command.type === "DRAW_PLAYER_CARDS");
-    if (next && !passive) commit(next.command);
+    if (next && deckPrompt?.pile === "player" && !choosing) commit(next.command);
     else detail = { kind: "decks" };
   }
 
   function threat() {
     const next = view.options.find((o) => o.command.type === "DRAW_THREAT" || o.command.type === "FLIP_OPENING_THREAT");
-    if (next && !passive) commit(next.command);
+    if (next && deckPrompt?.pile === "threat" && !choosing) commit(next.command);
     else detail = { kind: "decks" };
   }
 
@@ -810,7 +772,7 @@
     deckPrompt={choosing ? null : deckPrompt}
     resumeOrders={!passive && !choosing && !site && !pinned ? () => panel?.focusOrder() : undefined}
     targeting={choice?.plan.kind === "cities"} {table} {assets} {session} view={current} legalCities={legal}
-    {cityHint} cityTelemetry={hoverTelemetry} {reserveItems} {risks} {riskSpotlights} onriskhover={active => riskPillHover = active}
+    {cityHint} cityTelemetry={hoverTelemetry} tally={quickTally} {reserveItems} {risks} {riskSpotlights} onriskhover={active => riskHover = active}
     oncity={city} onperson={person} ondeck={deck} onmonth={(month) => detail = { kind: "calendar", month }} onthreat={threat} oninspect={() => detail = { kind: "decks" }} {onbox} />
   {@render marks()}
   {#if game && viewer}
@@ -836,7 +798,7 @@
               {#if seatStatus}<span>{seatStatus}</span>{/if}☰
             </button>
           {/if}
-          {#if !session.readOnly}<span class="tools-gap" class:online={session.mode !== "solo"} aria-hidden="true"></span>{/if}
+          {#if !session.readOnly}<span class="tools-gap" aria-hidden="true"></span>{/if}
         </div>
         {#if issued.length}
           <InspectSlip {palette} headline="Operations" compact disabled={choosing}>
@@ -861,7 +823,7 @@
       </div>
       <div class="team">
         {#each team as seat, i (seat)}
-          <PlayerHand {choosing} view={reported} cards={current.game!.players[seat].hand} motion={board?.handMotion(seat)} {requests} {seat} targeted={targets?.has(seat)} stock={assets} small position={team.length <= 1 ? 1 : i * 2 / (team.length - 1)} onportrait={person} oncard={card} />
+          <PlayerHand {choosing} view={reported} cards={current.game!.players[seat].hand} motion={board?.handMotion(seat)} {seat} targeted={targets?.has(seat)} stock={assets} small position={team.length <= 1 ? 1 : i * 2 / (team.length - 1)} onportrait={person} oncard={card} />
         {/each}
       </div>
     </div>
@@ -875,61 +837,14 @@
             else showSite(sites[0]);
           }}>{sites.length > 1 ? "Blueprints" : "Blueprint"}</button>
         {/if}
-        <div class="split">
-          <InspectSlip {palette} headline="Deck telemetry" align="right" placement="left" compact disabled={choosing || !quickTally}>
-            {#snippet trigger()}
-              <button
-                bind:this={decksButton}
-                type="button"
-                data-ping="hud:decks"
-                class:risk={risks.length > 0}
-                onpointerenter={() => decksHover = true}
-                onpointerleave={() => decksHover = false}
-                onfocus={e => { if (e.currentTarget.matches(":focus-visible")) decksHover = true; }}
-                onblur={() => decksHover = false}
-                onclick={() => { decksHover = false; detail = { kind: "decks" }; }}
-              >Decks · {supplies!.playerDeckCount}/{supplies!.threatDeckCount}</button>
-            {/snippet}
-            {#if quickTally}
-              {@const esc = quickTally.player.escalation}
-              {@const top = quickTally.threat.layers[0]}
-              <div class="deck-slip">
-                <p>Turns left · <strong class:hot={quickTally.player.turnsLeft === 0}>{quickTally.player.turnsLeft}</strong></p>
-                <p>
-                  Escalation · <strong class:hot={esc.hot}>{percent(esc.next)}</strong>{#if esc.within}{" "}({certainWithinLabel(esc.within, esc.withinTurns)}){/if}
-                </p>
-                {#if quickTally.player.satellite?.left}
-                  <p>Satellite next · <strong>{percent(quickTally.player.satellite.next)}</strong></p>
-                {/if}
-                <p>
-                  Threat level <strong>{supplies!.insights.threat.level}</strong>{#if top?.ordered}{" "}· Next: {top.entries.slice(0, quickTally.threat.draws || 2).map(e => e.name).join(", ")}{:else if quickTally.threat.layers.length > 1 && top}{" "}· Top {top.entries.length} ({percent(top.odds)} each){/if}
-                </p>
-                {#if risks.length}
-                  <ul class="slip-risks">
-                    {#each risks.slice(0, 5) as risk (risk.kind + risk.city)}
-                      <li><InlineSymbol id={risk.kind} /><span><strong>{pack.cityById[risk.city].name}</strong> · {percent(risk.odds)} {risk.kind}</span></li>
-                    {/each}
-                  </ul>
-                  {#if risks.length > 5}<p class="slip-more">+{risks.length - 5} more at risk</p>{/if}
-                {/if}
-              </div>
-            {/if}
-          </InspectSlip>
-          {#if onbox}<button type="button" data-ping="hud:box" onclick={onbox}>Open box</button>{/if}
-        </div>
-        <div class="split">
-          <button type="button" data-ping="hud:readings" onclick={() => detail = { kind: "history" }}>Readings</button>
-          {#if guide}<button type="button" data-field-guide data-ping="hud:guide" onclick={() => guide.showHandbook(view.campaign.month >= 1 ? "characters" : "concepts")}>Field guide</button>{/if}
-        </div>
-        <div class="split">
-          <button type="button" data-ping="hud:files" onclick={() => onfiles("intelligence")}>Field files</button>
-          <button type="button" data-ping="hud:log" onclick={() => { inspectedEntry = undefined; page = 0; detail = { kind: "log" }; }}>Action log</button>
-        </div>
+        <button type="button" data-ping="hud:readings" onclick={() => detail = { kind: "history" }}>Readings</button>
+        {#if guide}<button type="button" data-field-guide data-ping="hud:guide" onclick={() => guide.showHandbook(view.campaign.month >= 1 ? "characters" : "concepts")}>Field guide</button>{/if}
+        <button type="button" data-ping="hud:files" onclick={() => onfiles("intelligence")}>Field files</button>
       </nav>
     </div>
     <div class="bottom" inert={!!detail}>
       <PlayerHand {choosing} actions={mapReady && !detail && viewer === game.active ? handActions : undefined}
-        view={reported} cards={current.game!.players[viewer].hand} motion={board?.handMotion(viewer)} {requests} seat={viewer} stock={assets} {selected} onportrait={person} oncard={card} />
+        view={reported} cards={current.game!.players[viewer].hand} motion={board?.handMotion(viewer)} seat={viewer} stock={assets} {selected} onportrait={person} oncard={card} />
     </div>
     {#if aiming && detail?.kind === "card"}
       <section class="aim" aria-label="Event destination" transition:fly={{ y: -8, duration: table.reduced ? 0 : 170 }}>
@@ -945,28 +860,26 @@
       {#if eventSelection && detail.kind === "card"}
         {@const event = detail}
         {@const holder = pair && !pair.game?.firstDraw ? undefined : eventPlayer}
-        {@const offer = ask}
         {@const discard = uses(event.id, event.seat).find(o => o.command.type === "DECIDE" && (o.command.answer.t === "hand-limit" || o.command.answer.t === "discard-card"))}
         <div class="event">
           <EventTable selection={eventSelection} stock={assets} allowMap
-            onrequest={offer ? () => session.sendChat(offer.request) : undefined} requested={offer?.sent}
             onplay={holder ? play => commit({ type: "PLAY", player: holder, play }) : undefined}
             ondiscard={discard ? () => begin("Discard", [discard], event.id) : undefined}
             onclose={() => detail = null} />
         </div>
       {:else if detail.kind === "known"}
-        <div class="known" data-ping-fallback="hud:decks" data-ping-no-feedback>
+        <div class="known" data-ping-fallback="deck:threat" data-ping-no-feedback>
           <ThreatSpread view={knowledge} stock={assets} onclose={() => detail = null} />
         </div>
       {:else}
-        <article class:wide={detail.kind === "decks" || (detail.kind === "log" && !!print)}
+        <article class:wide={detail.kind === "decks"}
           data-ping-no-feedback
           data-ping-fallback={
             detail.kind === "card" || detail.kind === "person" ? `seat:${detail.seat}`
             : detail.kind === "objective" ? `objective:${detail.objective.id}`
-            : detail.kind === "decks" ? "hud:decks"
+            : detail.kind === "decks" ? "deck:player"
             : detail.kind === "sites" ? "hud:blueprints"
-            : detail.kind === "log" || detail.kind === "calendar" ? "hud:log"
+            : detail.kind === "calendar" ? "hud:orders"
             : detail.kind === "history" ? "hud:readings"
             : undefined
           }>
@@ -975,13 +888,6 @@
               <button type="button" class="close" aria-label="Close inspection"
                 data-table-focus={detail.kind === "calendar" && !reported.campaign.results.some(r => r.month !== reported.campaign.month) ? "" : undefined}
                 onclick={() => { detail = null; page = 0; }}>×</button>
-              {#if detail.kind === "calendar" || detail.kind === "log"}
-                {@const log = detail.kind === "log"}
-                <button type="button" class="record-switch"
-                  onclick={() => detail = log ? { kind: "calendar", month: reported.campaign.month } : { kind: "log" }}>
-                  {log ? "Calendar & statistics →" : "← Action log"}
-                </button>
-              {/if}
               {#if detail.kind === "card"}
                 {@const item = detail}
                 {@const choices = uses(item.id, item.seat)}
@@ -1105,30 +1011,6 @@
                 <h2>Field supplies</h2>
                 <RuleLinks topics={["threats", "incident", "escalation", "outbreak"]} />
                 <DeckTally campaign={knowledge.campaign} game={supplies!} stock={piles} live={game} {onfiles} onknown={() => detail = { kind: "known" }} />
-              {:else if detail.kind === "log"}
-                <h2>Action log</h2>
-                <div class="pair" in:fly={{ x: -12, duration: 165 }}>
-                  <div class="entries">
-                    {#each sheet as line (line.seq)}
-                      {#if line.card}
-                        <button class="entry" data-response data-ping={`log:${line.seq}`} type="button" aria-pressed={line === focusLine} onclick={() => inspectedEntry = line.seq}>
-                          {line.text}<span aria-hidden="true"> ↗</span>
-                        </button>
-                      {:else}
-                        <p class="entry" data-ping={`log:${line.seq}`}>{line.text}</p>
-                      {/if}
-                    {/each}
-                  </div>
-                  {#if print}
-                    {#key print.id}
-                      <div class="print" data-ping={`card:${print.id}`} in:fly={{ x: 12, y: -4, duration: table.reduced ? 0 : 165 }}>
-                        <PlayingCard stock={assets} card={print} />
-                        <RuleLinks card={print} />
-                      </div>
-                    {/key}
-                  {/if}
-                </div>
-                {@render steps(spreads.length)}
               {:else}
                 {@const entry = readings.at(-1 - page)}
                 {#if entry}
@@ -1150,9 +1032,9 @@
 {#snippet steps(total: number)}
   {#if total > 1}
     <footer>
-      <button type="button" disabled={!page} onclick={() => { inspectedEntry = undefined; page--; }}>← Newer</button>
+      <button type="button" disabled={!page} onclick={() => { page--; }}>← Newer</button>
       <span>{page + 1} / {total}</span>
-      <button type="button" disabled={page + 1 >= total} onclick={() => { inspectedEntry = undefined; page++; }}>Older →</button>
+      <button type="button" disabled={page + 1 >= total} onclick={() => { page++; }}>Older →</button>
     </footer>
   {/if}
 {/snippet}
@@ -1185,7 +1067,6 @@
   .menu:hover, .menu:focus-visible { color: var(--signal-attention); }
   .menu.attention:hover, .menu.attention:focus-visible { color: var(--ink-paper); background: var(--surface-manila); }
   .tools-gap { width: 10.25rem; height: 2.5rem; pointer-events: none; }
-  .tools-gap.online { width: 15rem; }
   .operations { display: flex; align-items: center; gap: var(--space-1); font-size: var(--font-size-label); font-weight: 700; text-transform: uppercase; }
   .operations b { background: var(--surface-manila); box-shadow: var(--shadow-slip); color: var(--ink-stamp-soviet); padding-inline: var(--space-1); font-family: var(--font-typewriter); }
   .operations b.waived { text-decoration: line-through; color: var(--ink-paper-muted); }
@@ -1193,19 +1074,11 @@
   h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.08; text-transform: uppercase; }
   button { cursor: pointer; }
   button:disabled { opacity: 0.5; cursor: default; }
-  .right > nav { display: grid; text-align: left; gap: var(--space-1); flex: none; }
-  .right > nav .split { display: flex; gap: var(--space-1); }
-  .right > nav .split button { flex: 1; white-space: nowrap; }
-  .right > nav .split :global(.inspect-anchor) { flex: 1; min-width: 0; display: flex; }
+  .right > nav { display: grid; grid-template-columns: repeat(2, 1fr); text-align: left; gap: var(--space-1); flex: none; }
+  .right > nav button:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
   .right > nav button { background: var(--surface-chrome); color: var(--ink-primary); padding: var(--space-1-5) var(--space-2); text-align: left; font-size: var(--font-size-label); box-shadow: var(--shadow-slip); }
   .right > nav button.blue { background: var(--surface-blueprint-deep); color: var(--ink-blueprint); }
-  .right > nav button.risk { border-left: 0.25rem solid var(--signal-espionage); }
   .right > nav button:hover, .right > nav button:focus-visible { color: var(--signal-attention); }
-  .deck-slip { display: grid; gap: var(--space-0-5); font-size: var(--font-size-label); font-variant-numeric: tabular-nums; }
-  .deck-slip .hot { color: var(--ink-stamp-soviet); }
-  .slip-risks { display: grid; gap: var(--space-0-5); margin-top: var(--space-1); padding-top: var(--space-1); border-top: 1px solid var(--border-paper); }
-  .slip-risks li { display: flex; align-items: baseline; gap: var(--space-1); }
-  .slip-more { color: var(--ink-paper-muted); }
   .piles { display: flex; gap: var(--space-2); padding: var(--space-3) 0; }
   .piles button { background: var(--ink-paper); color: var(--surface-manila); padding: var(--space-2); font-size: var(--font-size-body); }
   article { width: min(48rem, 80vw); }
@@ -1244,18 +1117,6 @@
   .print { width: 19rem; flex: none; }
   article.wide { width: min(72rem, 92vw); }
   .filed { font-size: var(--font-size-body); }
-  .entries { flex: 1; }
-  button.entry { width: 100%; text-align: left; }
-  button.entry:hover, button.entry:focus-visible { background: var(--surface-sticker); }
-  button.entry[aria-pressed="true"] { color: var(--ink-stamp-allied); font-weight: 600; }
-  button.entry span { color: var(--ink-stamp-soviet); margin-left: var(--space-1); }
-  .record-switch {
-    position: absolute; top: var(--space-8); right: var(--space-16); z-index: 1;
-    padding: var(--space-1) var(--space-2); font-size: var(--font-size-body); font-weight: 700;
-    color: var(--ink-stamp-allied); border: 1px solid currentColor;
-  }
-  .record-switch:hover, .record-switch:focus-visible { color: var(--ink-primary); background: var(--ink-stamp-allied); }
-  .entry { border-top: 1px solid var(--border-paper); font-size: var(--font-size-body); padding: var(--space-1-5) 0; }
   .close { position: absolute; right: var(--space-4); top: var(--space-2); font-size: var(--font-size-display); }
   .shortcuts { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-block: var(--space-3); }
   .shortcuts .primary { display: flex; gap: var(--space-2); align-items: center; margin: 0; font-size: var(--font-size-body); }

@@ -12,16 +12,14 @@
   import { roomAuthor, tableConnected, type SessionView } from "#lib/session/session.svelte.ts";
   import MapInk from "./MapInk.svelte";
   import { PING_DOM_OPTIONS, PING_VIEW_OPTIONS, targetsForElement } from "./ping.ts";
-  import RoomChat, { chatParts, messageCount } from "./RoomChat.svelte";
 
-  let { session, palette, surface, hidden, children, writing = true, sequence = false }: {
+  let { session, palette, surface, hidden, children, writing = true }: {
     children?: Snippet<[Snippet]>;
     session: SessionView;
     palette: Palette;
     surface: Table["surface"];
     hidden: boolean;
     writing?: boolean;
-    sequence?: boolean;
   } = $props();
 
   const guide = getGuide();
@@ -40,28 +38,6 @@
   let layer: HTMLDivElement;
   let scope: HTMLDivElement;
   let rail = $state<HTMLElement>();
-  let chatButton = $state<HTMLButtonElement>();
-  let roomChat = $state<ReturnType<typeof RoomChat>>();
-  let chat = $state(false);
-  let draft = $state("");
-  const unsent = $derived(!chat && !!draft.trim());
-  let seen = $state.raw(new Set<string>());
-  const messages = $derived(session.chat.flatMap(chatParts));
-  const unread = $derived(messages.filter(m => m.entry.from !== session.player && !seen.has(m.id)));
-  const count = $derived(messageCount(unread));
-  const latest = $derived(unread.at(-1)?.entry);
-  const notice = $derived(!chat && latest
-    ? `${count} unread ${count === 1 ? "message" : "messages"}, latest from ${latest.name}. Press / to read`
-    : "");
-  const closing = $derived(session.moment?.kind === "annual" ||
-    (session.moment?.kind === "reading" && /^legacy\/(sealed-)?12-08$/.test(session.moment.reading.ref)) ||
-    (!!session.moment && session.view?.campaign.finalScore != null));
-  const report = $derived(closing || (sequence && (session.moment?.kind === "tally" ||
-    (session.view?.phase === "over" && !session.moment))));
-  const finalSurface = $derived(session.view?.phase === "finished" && !session.moment
-    ? sequence ? "review" : "board"
-    : null);
-  let arrival = $state<string>();
   let ping = $state(false);
   let point = $state.raw<Point2D | null>(null);
   let pointer: { x: number; y: number } | null = null;
@@ -239,7 +215,6 @@
       if (!canPing) return;
       if (active === "ping") return putAway();
       cancel();
-      chat = false;
       ping = true;
       if (keys && enabled) {
         keyboard = true;
@@ -251,7 +226,6 @@
     if (!enabled || (tool === "eraser" && !own)) return;
     if (active === tool) return putAway();
     cancel();
-    chat = false;
     if (tool === "pen") tools.holdPen();
     else tools.toggleEraser();
     if (keys) {
@@ -330,18 +304,10 @@
     if (!p || event.pointerType !== "mouse") indicate(null);
   }
 
-  function toggleChat() {
-    cancel();
-    arrival = undefined;
-    chat = !chat;
-    if (!chat) chatButton?.focus();
-  }
-
   function key(event: KeyboardEvent) {
     if (!canPing || event.defaultPrevented || event.isComposing || event.metaKey || event.ctrlKey || event.altKey) return;
-    if (event.key === "Escape" && (chat || active || before)) {
-      if (chat) toggleChat();
-      else putAway();
+    if (event.key === "Escape" && (active || before)) {
+      putAway();
     } else if (isTyping(event)) return;
     else if (event.target === layer && active && capture === null && (event.key.startsWith("Arrow") || event.key === " " || event.key === "Enter")) {
       keyboard = true;
@@ -373,7 +339,6 @@
       } else if (visible && !isModalOpen()) {
         const choice = buttons.find((b) => b.tool !== "ping" && b.key === event.key.toUpperCase());
         if (choice && enabled) select(choice.tool, true);
-        else if (event.key === "/" && online) toggleChat();
         else return;
       } else return;
     }
@@ -392,38 +357,14 @@
     cancel();
     clearSuppression();
     pointer = null;
-    arrival = undefined;
-    chat = false;
   }
 
-  $effect.pre(() => {
-    if (!report && !finalSurface) return;
-    if (untrack(() => rail?.querySelector("section:focus-within"))) chatButton?.focus({ preventScroll: true });
-    chat = false;
-  });
-  $effect.pre(() => {
-    const last = session.chat.at(-1);
-    arrival = untrack(() => visible && chatButton && !chat && !document.hidden) ? last?.id : undefined;
-  });
-  $effect(() => {
-    if (chat) roomChat?.focusDraft();
-  });
-  $effect(() => {
-    if (!chat || !visible || !roomChat || !count) return;
-    const page = roomChat.page();
-    if (!page.some(m => unread.includes(m))) return;
-    const frame = requestAnimationFrame(() => {
-      if (!document.hidden) seen = new Set(messages.filter(m => seen.has(m.id) || page.includes(m)).map(m => m.id));
-    });
-    return () => cancelAnimationFrame(frame);
-  });
   $effect(() => {
     if (!canPing) untrack(suspend);
     else {
       void sequence;
       void enabled;
       untrack(cancel);
-      if (!visible) { arrival = undefined; chat = false; }
     }
   });
   $effect(() => {
@@ -489,23 +430,6 @@
 {/if}
 {#if canPing}
   <nav class:sequence class:inspection={!visible} bind:this={rail} aria-label="Table talk" {@attach guide?.mark("tools")} {@attach feedback("TableTalk", () => ({ tool: active }))}>
-    {#if visible && online}
-      <button type="button" class="chat" bind:this={chatButton}
-        aria-label={["Room chat", unsent && "unsent draft", notice].filter(Boolean).join(", ")}
-        aria-keyshortcuts="/" aria-expanded={chat} class:unread={!!notice} onclick={toggleChat}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v13H9l-5 4v-4H3zM7 9h10M7 13h6" /></svg>
-        {#key notice && latest?.id}
-          <b aria-hidden="true" data-response={notice && arrival === latest?.id ? "" : undefined}>
-            {#if sequence && notice && !unsent}<small>Chat /</small>{/if}
-            {#if notice}{count} new{:else if !unsent}Chat{/if}
-            {#if unsent}<em>Draft</em>{/if}
-          </b>
-        {/key}
-        <kbd aria-hidden="true">/</kbd>
-      </button>
-      <span aria-hidden="true">{unsent ? "Chat · Unsent draft" : "Chat"} <kbd>/</kbd></span>
-      <div class="sr-only" role="status">{notice ? `Room chat, ${notice}` : ""}</div>
-    {/if}
     {#each enabled ? buttons : [buttons[0]] as item (item.tool)}
       <button type="button" data-tool={item.tool} aria-label={item.label} aria-keyshortcuts={item.key}
         aria-pressed={active === item.tool} disabled={item.tool === "eraser" && !own}
@@ -516,13 +440,10 @@
       <span aria-hidden="true">{item.label} <kbd>{item.key}</kbd></span>
     {/each}
     {#if enabled}
-    <button type="button" aria-label="Undo last mark" disabled={!canUndo} onclick={undoMark}>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 10l6 6M3 10h11a6 6 0 0 1 6 6v3" /></svg>
-    </button>
-    <span aria-hidden="true">Undo mark</span>
-    {/if}
-    {#if chat}
-      <RoomChat bind:this={roomChat} {report} finished={finalSurface === "review"} {session} {palette} {messages} {unread} bind:draft onclose={toggleChat} />
+      <button type="button" aria-label="Undo last mark" disabled={!canUndo} onclick={undoMark}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 10l6 6M3 10h11a6 6 0 0 1 6 6v3" /></svg>
+      </button>
+      <span aria-hidden="true">Undo mark</span>
     {/if}
   </nav>
 {/if}
@@ -536,8 +457,7 @@
   }
   .signals:popover-open nav { pointer-events: auto; }
   nav.sequence { flex-direction: column; }
-  .signals:has(nav.sequence .chat) ~ :global(.attendance) { left: var(--space-16); }
-  :global(.campaign:has(> .cover :is([data-lobby-menu], .paperwork))) nav.sequence:not(:has(.chat), .inspection) { top: var(--space-16); }
+  :global(.campaign:has(> .cover :is([data-lobby-menu], .paperwork))) nav.sequence:not(.inspection) { top: var(--space-16); }
   .scope:has(:global(section.aim)) + .signals nav.inspection { display: none; }
   .sequence button { width: 2.75rem; }
   .sequence button ~ button { border-left: none; border-top: 1px solid var(--border-strong); }
@@ -550,7 +470,7 @@
     position: absolute; top: var(--space-2); left: 3.625rem; z-index: var(--z-hud); display: flex;
     background: var(--surface-chrome); box-shadow: var(--shadow-slip); color: var(--surface-manila);
   }
-  nav.sequence { top: var(--space-3); left: var(--space-3); z-index: var(--z-menu); --chat-top: 7.875rem; }
+  nav.sequence { top: var(--space-3); left: var(--space-3); z-index: var(--z-menu); }
   nav.inspection { top: var(--space-2); left: var(--space-2); z-index: var(--z-ping); }
   @media (prefers-reduced-motion: no-preference) {
     nav { transition: top var(--duration-standard) var(--ease-mechanical), left var(--duration-standard) var(--ease-mechanical); }
@@ -558,20 +478,12 @@
   button { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; position: relative; cursor: pointer; }
   button ~ button { border-left: 1px solid var(--border-strong); }
   button:disabled { opacity: 0.5; cursor: default; }
-  button:enabled:not(.unread, [aria-pressed="true"], [aria-expanded="true"]):is(:hover, :focus-visible) { color: var(--signal-attention); }
-  button[aria-pressed="true"], button[aria-expanded="true"] { background: var(--surface-saffron); color: var(--ink-paper); }
+  button:enabled:not([aria-pressed="true"]):is(:hover, :focus-visible) { color: var(--signal-attention); }
+  button[aria-pressed="true"] { background: var(--surface-saffron); color: var(--ink-paper); }
   button[aria-pressed="true"] svg { stroke-width: 2.5; }
-  .chat { font-size: var(--font-size-label); font-variant-numeric: tabular-nums; line-height: 1.1; }
-  nav:not(.sequence) .chat { width: 4.75rem; display: flex; justify-content: space-evenly; }
-  .chat :is(em, small) { display: block; font-style: normal; font-size: inherit; }
-  .chat:has(em) { color: var(--signal-attention); }
-  .chat.unread { background: var(--signal-attention); color: var(--ink-paper); }
-  .sequence .chat :is(kbd, b), .sequence .chat:is(.unread, :has(em)) svg { display: none; }
-  .sequence .chat:is(.unread, :has(em)) b { display: block; font-family: var(--font-display); }
-  .chat kbd { color: inherit; margin: 0; }
   svg { width: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
   span { display: none; position: absolute; top: 100%; left: 0; white-space: nowrap; padding: var(--space-1) var(--space-2); font-size: var(--font-size-label); background: var(--ink-paper); color: var(--surface-manila); pointer-events: none; }
-  nav:not(:has(section)) button:hover + span,
-  nav:not(:has(section, button:hover)) button:focus-visible + span { display: block; }
+  button:hover + span,
+  nav:not(:has(button:hover)) button:focus-visible + span { display: block; }
   kbd { color: var(--signal-attention); margin-left: var(--space-1); }
 </style>

@@ -24,7 +24,7 @@
 
   function dismiss(event: KeyboardEvent) {
     if (event.key !== "Escape" || !reader?.active || event.defaultPrevented || hasActiveSlip()) return;
-    if (isModalOpen("[data-room-chat]:not([inert]), [data-table-modal]:popover-open")) return;
+    if (isModalOpen("[data-table-modal]:popover-open")) return;
     event.preventDefault();
     close();
   }

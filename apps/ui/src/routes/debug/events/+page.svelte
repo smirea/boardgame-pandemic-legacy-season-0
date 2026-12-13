@@ -19,7 +19,6 @@
   let timing = $state<Window>("Actions");
   let crowded = $state(false);
   let mode = $state<"Holder" | "Teammate" | "Observer">("Holder");
-  let requested = $state(false);
   let closed = $state(false);
   let result = $state.raw<World>();
   let revision = $state(0);
@@ -49,7 +48,6 @@
   function reset(id: EventId = event) {
     event = id;
     closed = false;
-    requested = false;
     staged = undefined;
     result = undefined;
     revision++;
@@ -121,7 +119,7 @@
       {:else}
         {#key revision}
           <EventTable {selection} {stock} onplay={mode === "Holder" ? play : undefined}
-            onrequest={mode === "Teammate" ? () => requested = true : undefined} {requested} onclose={() => closed = true} />
+            onclose={() => closed = true} />
         {/key}
       {/if}
       <footer>

@@ -3,7 +3,7 @@
   import { AFFILIATIONS, pack, type AtRiskCity, type CityId, type PlayerView, type SeatId } from "@repo/game";
   import { onDestroy, onMount, untrack } from "svelte";
   import { attachStageRaf } from "#lib/motion/stage.svelte.ts";
-  import type { HoverCardFact, SupplyItem } from "#lib/cards/tally.ts";
+  import type { DeckTally, HoverCardFact, SupplyItem } from "#lib/cards/tally.ts";
   import { satelliteEffect } from "./history.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { passportForSeat, seatForPassport } from "#lib/game/seatHelpers.ts";
@@ -35,6 +35,7 @@
     legalCities,
     cityHint,
     cityTelemetry,
+    tally,
     reserveItems,
     risks,
     riskSpotlights,
@@ -60,6 +61,7 @@
     legalCities: ReadonlySet<CityId>;
     cityHint?: (city: CityId) => string | undefined;
     cityTelemetry?: (city: CityId) => readonly HoverCardFact[];
+    tally?: DeckTally | null;
     reserveItems?: readonly SupplyItem[];
     risks?: readonly AtRiskCity[];
     riskSpotlights?: readonly BoardRiskSpotlight[];
@@ -262,7 +264,7 @@
   />
   {#if root && table.surface && view.game}
     <div style="display: contents" inert={cityOnly}>
-      <TableCards {root} {motion} {assets} deckPrompt={covered || cityOnly ? null : deckPrompt} {reserveItems} {risks} slipDisabled={choosing || covered || cityOnly} {onriskhover} {ondeck} {onthreat} oninspect={inspect} />
+      <TableCards {root} {motion} {assets} deckPrompt={covered || cityOnly ? null : deckPrompt} {tally} {reserveItems} {risks} slipDisabled={choosing || covered || cityOnly} {onriskhover} {ondeck} {onthreat} oninspect={inspect} />
     </div>
   {/if}
   {#if guide && !session.readOnly}

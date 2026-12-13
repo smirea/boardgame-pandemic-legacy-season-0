@@ -228,10 +228,6 @@
 
   function railTrigger() {
     const focus = document.activeElement;
-    const heading = focus === document.body || focus?.matches("[role=region][tabindex='-1']");
-    if (focus?.closest("[data-room-chat]") || (heading && live?.querySelector("[data-room-chat]:not([inert])"))) {
-      return "[aria-keyshortcuts='/']";
-    }
     const button = focus?.matches("[role=application]") && live?.contains(focus)
       ? live.querySelector("[data-tool][aria-pressed=true]")
       : focus?.closest("nav[aria-label='Table talk'] > button");
@@ -253,8 +249,7 @@
 
   // Space and Z press the control on screen that declares them, so it stays the only path to its command.
   const keys = createTabletopKeyHandler({
-    // Orders still allow map aiming, and TableTalk owns Escape and / while chat is open.
-    modalSelector: `${DEFAULT_MODAL_SELECTOR}, [data-order-sheet], [data-room-chat]:not([inert])`,
+    modalSelector: `${DEFAULT_MODAL_SELECTOR}, [data-order-sheet]`,
     onToggleHotkeys: toggleShortcuts,
     onUndo: () => pressShortcut(live!, "Z"),
     onAdvance: () => pressShortcut(live!, "Space"),

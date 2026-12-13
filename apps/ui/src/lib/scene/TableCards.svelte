@@ -5,7 +5,7 @@
   import { groups, threatResult, type Card } from "#lib/cards/catalog.ts";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import type { CardStock } from "#lib/cards/print.ts";
-  import { percent, type SupplyItem } from "#lib/cards/tally.ts";
+  import { certainWithinLabel, percent, type DeckTally, type SupplyItem } from "#lib/cards/tally.ts";
   import { pxToRem, remToPx } from "#lib/design/tokens.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
@@ -14,11 +14,12 @@
   import { cardAnchor, handSlot, type BoardMotion } from "./boardMotion.svelte.ts";
   import { PILES, type DeckPrompt, type Destination, type Pile } from "./cardMoves.ts";
 
-  let { motion, assets, root, deckPrompt = null, reserveItems, risks, slipDisabled = false, onriskhover, ondeck, onthreat, oninspect }: {
+  let { motion, assets, root, deckPrompt = null, tally, reserveItems, risks, slipDisabled = false, onriskhover, ondeck, onthreat, oninspect }: {
     motion: BoardMotion;
     assets: CardStock;
     root: HTMLElement;
     deckPrompt?: DeckPrompt | null;
+    tally?: DeckTally | null;
     reserveItems?: readonly SupplyItem[];
     risks?: readonly AtRiskCity[];
     slipDisabled?: boolean;
@@ -29,6 +30,15 @@
   } = $props();
 
   const riskCityCount = $derived(risks ? new Set(risks.map(r => r.city)).size : 0);
+
+  const riskEvents = {
+    onpointerenter: () => onriskhover?.(true),
+    onpointerleave: () => onriskhover?.(false),
+    onfocusin: (event: FocusEvent) => {
+      if (event.target instanceof Element && event.target.matches(":focus-visible")) onriskhover?.(true);
+    },
+    onfocusout: () => onriskhover?.(false),
+  };
 
   let hoveredPile = $state<Pile | null>(null);
   $effect(() => {
@@ -249,29 +259,67 @@
     {@const pose = item.key === "threatDiscard" && spread.length ? discardSlot(spread.length - 1) : pile(item.key)}
     {#snippet pileButton()}
       <button
-        type="button" class="pile" class:stock={back} class:prompted={!!activePrompt}
+        type="button" class="pile" class:prompted={!!activePrompt}
         disabled={!activePrompt && (item.key === "player" ? drawingPlayer : item.key === "threat" && drawingThreat)}
         data-deck-action={activePrompt ? "" : undefined}
         data-ping={item.ping}
         data-ping-group={"topId" in item && item.topId ? `card:${item.topId}` : undefined}
         aria-keyshortcuts={activePrompt ? "Space" : undefined}
         aria-label={item.label + " · " + (back ? count ?? item.count : print.title + kind) + (countLabel ? countLabel + " cards" : "") + (activePrompt ? " · " + activePrompt.label : "")}
-        style={item.key === "end" ? undefined : position(pose)} style:--depth={Math.min(9, Math.ceil(item.count / 5)) + "px"}
+        style={back || item.key === "end" ? undefined : position(pose)} style:--depth={Math.min(9, Math.ceil(item.count / 5)) + "px"}
         onpointerenter={() => hoveredPile = item.key}
         onpointerleave={() => { if (hoveredPile === item.key) hoveredPile = null; }}
         onclick={(event) => {
+          if (item.key === "threat") onriskhover?.(false);
           if (back) item.click();
           else inspecting = inspecting?.pile === item.key ? undefined : { card: print, id: stock[item.key].at(-1)!.id, pile: item.key, trigger: event.currentTarget };
         }}
         {@attach feedback("Table pile", () => ({ pile: item.key, count: item.count }))}
       >
         <span aria-hidden="true"><PlayingCard stock={assets} card={print} reverse={back} thumbnail /></span>
-        {#if item.key === "end"}
+        {#if back}
+          <span class="deck-count" aria-hidden="true">{item.count}</span>
+        {:else if item.key === "end"}
           <span class="end-label">Game end{countLabel}</span>
         {/if}
       </button>
     {/snippet}
-    {#if item.key === "end"}
+    {#if back}
+      <div class="deck-pile" style={position(pose)} {...item.key === "threat" && riskEvents}>
+        <InspectSlip palette={assets.palette} headline={item.label} placement="top" compact
+          disabled={slipDisabled || !!inspecting || !tally || !!activePrompt || !!flight} trigger={pileButton}>
+          {#if tally}
+            <div class="deck-slip">
+              {#if item.key === "player"}
+                {@const esc = tally.player.escalation}
+                <p>Turns left · <strong class:hot={tally.player.turnsLeft === 0}>{tally.player.turnsLeft}</strong></p>
+                <p>Escalation · <strong class:hot={esc.hot}>{percent(esc.next)}</strong>{#if esc.within}{" "}({certainWithinLabel(esc.within, esc.withinTurns)}){/if}</p>
+                {#if tally.player.satellite?.left}
+                  <p>Satellite next · <strong>{percent(tally.player.satellite.next)}</strong></p>
+                {/if}
+              {:else}
+                {@const top = tally.threat.layers[0]}
+                <p>Threat level <strong>{tally.threat.track.find(step => step.current)?.level}</strong> · {tally.threat.draws} to draw</p>
+                {#if top?.ordered}
+                  <p>Next · {top.entries.slice(0, tally.threat.draws || 2).map(e => e.name).join(", ")}</p>
+                {:else if top}
+                  <p>Top {top.entries.length} · {percent(top.odds)} each</p>
+                {/if}
+                {#if risks?.length}
+                  <ul class="slip-risks">
+                    {#each risks.slice(0, 5) as risk (risk.kind + risk.city)}
+                      <li><InlineSymbol id={risk.kind} /><span><strong>{pack.cityById[risk.city].name}</strong> · {percent(risk.odds)} {risk.kind}</span></li>
+                    {/each}
+                  </ul>
+                  {#if risks.length > 5}<p>+{risks.length - 5} more at risk</p>{/if}
+                {/if}
+              {/if}
+              <p class="slip-more">Click to inspect decks</p>
+            </div>
+          {/if}
+        </InspectSlip>
+      </div>
+    {:else if item.key === "end"}
       <div class="end-pile" style={position(pose)}>
         <InspectSlip palette={assets.palette} headline={item.label} placement="top" compact
           disabled={slipDisabled || !!inspecting} trigger={pileButton}>
@@ -335,10 +383,7 @@
             class="risk-pill"
             type="button"
             aria-label={`${riskCityCount} ${riskCityCount === 1 ? "city" : "cities"} at risk · Open Field supplies`}
-            onpointerenter={() => onriskhover?.(true)}
-            onpointerleave={() => onriskhover?.(false)}
-            onfocus={e => { if (e.currentTarget.matches(":focus-visible")) onriskhover?.(true); }}
-            onblur={() => onriskhover?.(false)}
+            {...riskEvents}
             onclick={() => { onriskhover?.(false); oninspect?.(); }}
           >
             <InlineSymbol id={risks.some(r => r.kind === "outbreak") ? "outbreak" : "incident"} />
@@ -447,8 +492,8 @@
   .pile {
     cursor: pointer; border-radius: 4%; background: var(--surface-manila); box-shadow: 0 var(--depth) var(--surface-manila-deep), var(--shadow-lifted);
   }
-  .end-pile { position: absolute; display: grid; }
-  .end-pile .pile { position: relative; width: 100%; }
+  .deck-pile, .end-pile { position: absolute; display: grid; }
+  .deck-pile .pile, .end-pile .pile { position: relative; width: 100%; }
   .end-label {
     position: absolute; left: calc(100% + var(--space-1-5)); top: 50%; translate: 0 -50%;
     padding: var(--space-1) var(--space-1); white-space: nowrap;
@@ -457,7 +502,15 @@
     text-transform: uppercase; letter-spacing: 0.04em;
   }
   .pile { transition: box-shadow var(--duration-fast), translate var(--duration-fast); }
-  .pile.stock { z-index: 1; }
+  .deck-pile { z-index: 1; }
+  .deck-count {
+    position: absolute; right: var(--space-1); bottom: var(--space-1);
+    padding: var(--space-0-5) var(--space-1); background: var(--surface-manila); color: var(--ink-paper);
+    box-shadow: var(--shadow-slip); font-size: var(--font-size-label); font-weight: 700;
+    font-variant-numeric: tabular-nums; line-height: 1.15;
+  }
+  .deck-slip { display: grid; gap: var(--space-0-5); font-size: var(--font-size-label); font-variant-numeric: tabular-nums; }
+  .deck-slip .hot { color: var(--ink-stamp-soviet); }
   .pile.prompted { outline: 2px solid var(--signal-attention); outline-offset: 3px; }
   .pile:hover, .pile:focus-visible { outline: 2px solid var(--signal-attention); outline-offset: 3px; }
   .deck-prompt {

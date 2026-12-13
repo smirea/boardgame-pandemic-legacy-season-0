@@ -73,7 +73,7 @@ export const DEBUG_ENDPOINTS = [
   },
   {
     slug: "campaign", kind: "subsystem", status: "in-progress", title: "Campaign",
-    principles: ["Use isolated saves and rooms.", "Share chat and mark the same city from both seats.", "Resume at the last shared step."],
+    principles: ["Use isolated saves and rooms.", "Ping and mark the same city from both seats.", "Resume at the last shared step."],
   },
 ] as const satisfies readonly Section[];
 
