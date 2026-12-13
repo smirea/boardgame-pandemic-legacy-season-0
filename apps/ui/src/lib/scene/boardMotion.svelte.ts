@@ -29,7 +29,7 @@ export type Placement = { kind: "incident" | "outbreak"; cities: CityId[]; botto
 type Flight = CardMove & { source?: ReturnType<typeof cardAnchor>; arrival?: Flight; throughHand?: boolean };
 type Kept = { id: string; hand: Hand; queued: boolean; reverseAt?: number; print: ReturnType<typeof playerCard>; source?: ReturnType<typeof cardAnchor> };
 type Modes = NonNullable<Parameters<Table["syncFromView"]>[0]["modes"]>;
-type Batch = { hold: "shown" | "flight" | "incident" | "deal" | null; reversing: boolean; before: PlayerView; view: PlayerView; deferred: AnimationCue[]; flights: Flight[]; shown: Map<AnimationCue, Kept[]>; spectator: boolean; modes: Modes };
+type Batch = { hold: "shown" | "flight" | "threat" | "incident" | "deal" | null; reversing: boolean; before: PlayerView; view: PlayerView; deferred: AnimationCue[]; flights: Flight[]; shown: Map<AnimationCue, Kept[]>; spectator: boolean; modes: Modes };
 
 function withToken(board: Board, city: CityId, kind: "incidents" | "outbreaks"): Board {
   const supplies = board.supplies!;
@@ -72,7 +72,7 @@ export class BoardMotion {
     return this.#draws.find(batch => batch.before.phase === "playing.draw" && !batch.view.game?.firstDraw);
   }
   get pendingReport() {
-    return this.#holds.find(batch => batch.hold === "incident" || batch.hold === "deal");
+    return this.#holds.find(batch => batch.hold === "incident" || batch.hold === "threat" || batch.hold === "deal");
   }
   get payment() {
     const batch = this.#holds[0];
@@ -251,7 +251,9 @@ export class BoardMotion {
       if (returning) stack.push(returning.id);
       flights.sort((a, b) => stack.lastIndexOf(b.id) - stack.lastIndexOf(a.id));
     }
-    const incident = cues.some(cue => cue.cue === "outbreak") || flights.some(move => move.cue?.cue === "incident") ||
+    // A shortage ends the game without a token to animate. Its Threat still needs to turn over.
+    const incident = (view.phase === "over" && flights.some(move => move.from === "threat")) ||
+      cues.some(cue => cue.cue === "outbreak") || flights.some(move => move.cue?.cue === "incident") ||
       pack.cities.some(({ id }) => game.cities[id].incidents > prev.cities[id].incidents);
     this.waiting = [...this.waiting, ...flights.filter(move => typeof move.from === "object" && (move.source || move.arrival))];
     this.reserved = [...this.reserved, ...flights.filter((move) => typeof move.to === "object")];
@@ -260,7 +262,8 @@ export class BoardMotion {
     const transfer = flights.some(move => move.objective || move.from === "end" ||
       (move.from === "reserve" && move.to === "playerDiscard" && move.print.face.kind === "relapse"));
     const deal = flights.some(move => move.deal);
-    const hold = incident ? "incident" : deal ? "deal" : transfer ? "flight" : shown.size ? "shown" : null;
+    const threat = before.phase === "playing.threat" && flights.some(move => move.from === "threat");
+    const hold = incident ? "incident" : threat ? "threat" : deal ? "deal" : transfer ? "flight" : shown.size ? "shown" : null;
     const defer = hold !== null || this.revealing;
     const deferred = defer ? overlay : [];
     if (!defer && overlay.length) this.effects.ingest(overlay, view, this.table, spectator, before);
@@ -456,6 +459,7 @@ export class BoardMotion {
       const focus = () => {
         if (focused) return;
         focused = true;
+        if (batch.hold === "threat" && from === "threat") release();
         if (cue?.cue === "incident" && incidentCities) {
           const effect = print.face.kind === "infection" ? "No Incident effect" : cue.title;
           this.placement = { kind: "incident", cities: incidentCities, bottom: { title: print.title, effect } };

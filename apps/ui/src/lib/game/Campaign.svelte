@@ -107,7 +107,7 @@
     if (!origin) return;
     void tick().then(() => {
       if (paused || inspecting || !root?.isConnected) return;
-      if (origin.isConnected) return restoreTrigger(origin);
+      if (origin.isConnected && !origin.closest("[inert]")) return restoreTrigger(origin);
       if (!covered) {
         restoreTrigger(null, { prefer: () => {
           desk?.focusMenu();
@@ -174,7 +174,7 @@
   });
   const covered = $derived(stage !== null && !aside);
   const briefing = $derived(!session.readOnly && (report?.dealing || (awaitingReveal && (!!session.moment || (!!decision && !placingIncident))) ||
-    stage === "briefing" || stage === "tally" ||
+    stage === "briefing" || stage === "tally" || stage === "upkeep" ||
     stage === "annual" || stage === "over" || stage === "finished" || stage === "setup.events" || stage === "setup.aliases" ||
     stage === "forge" || stage === "decision" || stage === "forecast" || stage === "lobby"));
   function nextOrder() {
@@ -348,14 +348,14 @@
       {/if}
       {#if aside && !view.game}<button type="button" onclick={() => onfiles("intelligence")}>Field files</button>{/if}
       <button bind:this={back} type="button" onclick={() => { if (inventory) inventory = false; else aside = !aside; }}>{inventory ? "Close box" : aside ? `Return to ${returnTo}` : "Inspect board"} · Esc</button>
-      {#if onmenu && !aside && stage !== "finished"}<button type="button" onclick={onmenu} aria-label="Table menu">☰</button>{/if}
+      {#if onmenu && !aside && stage !== "finished"}<button type="button" onclick={openSeats} aria-label="Table menu">☰</button>{/if}
     </div>
   {/if}
   <TableTalk {session} {palette} surface={communication?.surface} hidden={inspecting}
     writing={!covered && !!communication?.writing} sequence={covered}>
     {#snippet children(marks)}
       <div class="base" inert={covered || !!folder}>
-        <GameTable bind:this={desk} {marks} {session} assets={tableAssets} {covered} obscured={paused || !!folder} {onmenu} {onfiles} {seatStatus} onbox={stage && !inventory ? undefined : () => inventory = true} onpassport={stage ? undefined : (seat) => booklets = passportForSeat(view, seat)} passive={settling || stage !== null || session.readOnly} />
+        <GameTable bind:this={desk} {marks} {session} assets={tableAssets} {covered} obscured={paused || !!folder} onmenu={onmenu && openSeats} {onfiles} {seatStatus} onbox={stage && !inventory ? undefined : () => inventory = true} onpassport={stage ? undefined : (seat) => booklets = passportForSeat(view, seat)} passive={settling || stage !== null || session.readOnly} />
       </div>
     {/snippet}
   </TableTalk>
