@@ -45,7 +45,7 @@
     {#if onmenu}
       <button type="button" class="back" onclick={onmenu}>☰ &nbsp; {session.roomTitle}</button>
     {:else}
-      <strong>{session.roomTitle}</strong>
+      <span class="back">{session.roomTitle}</span>
     {/if}
     <button type="button" onclick={onfiles}>Field files</button>
     {#if session.room}
@@ -142,9 +142,10 @@
   .coast { position: absolute; inset: 0 0 auto; height: 51%; background: url("./corniche.webp") center / cover; }
   header.shared { left: var(--space-16); }
   header { position: absolute; top: var(--space-6); left: var(--space-8); right: var(--space-8); display: flex; justify-content: space-between; }
-  button { cursor: pointer; padding: var(--space-2) var(--space-4); background: var(--surface-desk); }
+  button, .back { padding: var(--space-2) var(--space-4); background: var(--surface-desk); }
+  button { cursor: pointer; }
   button:hover, button:focus-visible { color: var(--signal-attention); }
-  header button { font-weight: 600; max-width: 39rem; overflow-wrap: anywhere; }
+  header button, .back { font-weight: 600; max-width: 39rem; overflow-wrap: anywhere; }
   main { position: relative; display: grid; gap: var(--space-7); width: 89%; justify-self: center; padding-bottom: var(--space-24); }
   .slate { position: absolute; bottom: 100%; left: 0; width: fit-content; transform: rotate(-4deg); margin-bottom: var(--space-8); }
   .slate p { font-weight: 700; width: fit-content; text-transform: uppercase; letter-spacing: 0.12em; padding: var(--space-1) var(--space-4); background: var(--surface-desk); }

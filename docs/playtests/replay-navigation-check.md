@@ -30,3 +30,7 @@ At 1728 I also closed from inside board inspection, paused playback on the openi
 The shared transport routes End, Step forward and slider input through the same callback. Replay identifies the forward button by its existing `data-testid` on click capture. The shared control must keep that identifier until it exposes the input kind directly. Keyboard Right outside native inputs still steps. Play and forward steps use the existing motion path. Jumps discard the pending sequence and restore the destination.
 
 All six root checks passed, including 185 tests. Temporary logic checks covered all nine training starts, direct entry to actions and a cap before the November answer. This covers synthetic history and local menu behavior. It does not establish remote recovery, speaker output or every intermediate animation.
+
+## Replay lobby after review
+
+Neon XHigh found the replay title shared the player nameplate style. At both sizes I reproduced a transparent title nearly the width of the header and a two-line Field files label. After giving the static title the header styling, I replayed seed 4 training without the extra Forecast commands in Campaign debug and from the poster. At 0/83 and 83/83, Replay Archive and Field files each fit on one line with cream text on the dark desk background. The title measured 141px at 1440 and 169px at 1728. Close replay returned to the poster. The live lobby title still opened the menu at both sizes. All six root checks passed again with 185 tests.
