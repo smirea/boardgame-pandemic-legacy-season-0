@@ -262,6 +262,8 @@ export function tokenLayout(pieces: readonly BoardCityPieces[]) {
             // Compact rim wedge: two inner pawns hug the rim, third nestles behind them for narrow side gaps.
             { offsets: [{ r: 26, da: -0.36, rot: -0.2 }, { r: 26, da: 0.36, rot: 0.2 }, { r: 36, da: 0, rot: 0.04 }], penalty: 18 },
             { offsets: [{ r: 31.5, da: -0.56, rot: -0.24 }, { r: 31.5, da: 0, rot: 0.04 }, { r: 31.5, da: 0.56, rot: 0.22 }], penalty: 240 },
+            // Outer rim wedge for tight coastal gaps where an edge route clips the inner rim.
+            { offsets: [{ r: 30.5, da: -0.3, rot: -0.2 }, { r: 30.5, da: 0.3, rot: 0.2 }, { r: 41, da: 0, rot: 0.04 }], penalty: 260 },
             { offsets: [{ r: 36.5, da: -0.5, rot: -0.24 }, { r: 36.5, da: 0, rot: 0.04 }, { r: 36.5, da: 0.5, rot: 0.22 }], penalty: 520 },
           ];
 

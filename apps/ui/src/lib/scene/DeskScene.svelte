@@ -464,18 +464,25 @@
     }, 240);
   }
 
+  let hoveredSeatCity: CityId | null = null;
+
   function handleSeatHover(seat: PassportColor, over: boolean) {
-    const city = table.at[seat];
+    const city = over ? table.at[seat] : (hoveredSeat === seat ? hoveredSeatCity : null) ?? table.at[seat];
     const inShared = seatsOnSharedStand.has(seat);
-    if (over || table.hovered === city) table.hover(over ? city : null);
     if (over) {
+      hoveredSeatCity = city;
+      table.hover(city);
       clearGroupTimer();
       hoveredSeat = seat;
       hoveredGroup = sharedCityStands.find(group => group.seats.includes(seat));
       invalidate();
       return;
     }
-    if (hoveredSeat === seat) hoveredSeat = null;
+    if (table.hovered === city) table.hover(null);
+    if (hoveredSeat === seat) {
+      hoveredSeat = null;
+      hoveredSeatCity = null;
+    }
     if (inShared && hoveredGroupCity === city) scheduleGroupLeave(city);
     invalidate();
   }

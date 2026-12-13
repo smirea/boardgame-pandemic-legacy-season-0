@@ -159,14 +159,14 @@ const standOffsets: Partial<Record<CityId, SheetPoint | "west" | "east">> = {
   bogota: "west",
   "buenos-aires": { x: -37, y: -31 },
   lima: { x: 0, y: -29 },
-  "east-berlin": { x: -20, y: -31 },
-  istanbul: { x: 58, y: -20 },
+  "east-berlin": { x: -38, y: -20 },
+  istanbul: { x: 52, y: -14 },
   kiev: { x: 20, y: -31 },
   leningrad: "west",
   madrid: { x: -12, y: -31 },
   paris: "west",
   prague: { x: -7, y: -29 },
-  rome: { x: -46, y: 5 },
+  rome: { x: 39, y: -12 },
   warsaw: { x: 0, y: -28 },
   algiers: "west",
   cairo: "west",
@@ -178,14 +178,14 @@ const standOffsets: Partial<Record<CityId, SheetPoint | "west" | "east">> = {
   bombay: north,
   calcutta: north,
   delhi: "west",
-  hanoi: { x: -10, y: -29 },
+  hanoi: { x: 38, y: -12 },
   karachi: north,
   novosibirsk: { x: 8, y: -30 },
   peking: north,
   pyongyang: { x: 10, y: 65 },
   riyadh: "west",
   saigon: "west",
-  shanghai: { x: -48, y: 3 },
+  shanghai: { x: -49, y: 3 },
   jakarta: { x: 39, y: -30 },
   osaka: "west",
   sydney: { x: -44, y: -30 },
@@ -195,9 +195,9 @@ const standOffsets: Partial<Record<CityId, SheetPoint | "west" | "east">> = {
 // Keep the inside edge of a side stand near its city as more players join.
 const compactFan = [
   { reach: 36, spread: 1 },
-  { reach: 47, spread: 0.73 },
-  { reach: 51, spread: 0.58 },
-  { reach: 54, spread: 0.48 },
+  { reach: 44, spread: 0.66 },
+  { reach: 47, spread: 0.5 },
+  { reach: 49, spread: 0.4 },
 ];
 
 export function standAnchor(city: CityId, count: number) {
@@ -205,7 +205,7 @@ export function standAnchor(city: CityId, count: number) {
   const placement = standOffsets[city];
   if (!placement) return { x: at.x, y: at.y - 33, scale: 1, spread: 1 };
 
-  const { reach, spread } = compactFan[count - 1]!;
+  const { reach, spread } = compactFan[Math.max(0, Math.min(compactFan.length - 1, count - 1))]!;
   const offset = typeof placement === "string"
     ? { x: placement === "west" ? -reach : reach, y: 0 }
     : placement;
