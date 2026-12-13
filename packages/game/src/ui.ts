@@ -48,7 +48,7 @@ export function shortestCityPath(
 
 export type CorridorReachability = {
   edgeId: string;
-  toRoom: RoomId;
+  toRoom?: RoomId;
   kind: "security" | "hatchway";
   legal: boolean;
   reason: string | null;
@@ -62,7 +62,7 @@ export function infiltrationReachability(
   seat: SeatId,
   undoDepth = 0,
   offers?: readonly OptionItem[],
-): CorridorReachability[] {
+): (CorridorReachability & { toRoom: RoomId })[] {
   const game = world.game;
   if (!game) return [];
   const playerState = game.players[seat];

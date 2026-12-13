@@ -1,5 +1,5 @@
 import {
-  aliasHandLimit, assetForAction, decemberChoices, intelTransfer, isFreeAction, isRestrictionActive, pack, safehouseRemovalLabel, type RestrictionId,
+  aliasHandLimit, assetForAction, decemberChoices, intelTransfer, isFreeAction, isRestrictionActive, pack, safehouseRemovalLabel, viewOptions, type RestrictionId,
   type Action, type Answer, type IntelAction, type EventId, type CityId, type Command, type Decision, type OptionItem, type ObjectiveView, type PlayerView, type SeatId, type ThreatCard,
 } from "@repo/game";
 import { identityDetails } from "#lib/passports/identityDetails.ts";
@@ -204,7 +204,7 @@ const affectedOrder: Record<RestrictionId, Kind> = {
 };
 
 export function actionRows(view: PlayerView) {
-  const options = view.game?.active === view.viewerSeat ? view.options : view.observedActions;
+  const options = viewOptions(view, "active");
   return (Object.keys(orders) as Kind[]).flatMap((kind) => {
     const choices = options.filter((o) => o.command.type === "ACTION" && o.command.action.a === kind);
     const reason = view.unavailableReasons[kind];

@@ -1,5 +1,5 @@
 import {
-  accessSwap, accessTokens, formatSecuritySymbol, isRoomDiscovered, pack, roomInstruction, roomTitle,
+  accessSwap, accessTokens, formatSecuritySymbol, isRoomDiscovered, pack, passageRoom, roomInstruction, roomTitle, viewOptions,
   type CardId, type CorridorReachability, type InfiltrationEdgeDef, type InfiltrationSiteId,
   type OptionItem, type PlayerView, type RoomId,
 } from "@repo/game";
@@ -54,10 +54,7 @@ export function orderRoom(view: PlayerView, { command }: OptionItem): RoomId | u
     case "enter-infiltration": return pack.sites[a.site].entrance;
     case "exit-infiltration": return here?.room;
     case "infiltrate": return a.to;
-    case "unlock-hatchway": {
-      const edge = pack.sites.pearl.edges.find(e => e.id === a.edgeId)!;
-      return edge.a === here?.room ? edge.b : edge.a;
-    }
+    case "unlock-hatchway": return passageRoom(view, a.edgeId);
     case "complete-infiltration-objective": return view.game.objectives.find(o => o.id === a.objective)?.infiltrationRoom;
   }
 }
@@ -78,7 +75,7 @@ export function selectedRoomFor(view: PlayerView, choices?: readonly OptionItem[
 export function roomOrders(view: PlayerView, room: RoomId, via: "door" | "passage" = "door") {
   if (room === "pearl-access-panel" && view.game?.pendingTop?.t === "room-choice") return [];
   const area = roomArea(view, room);
-  return view.options.filter(option => {
+  return viewOptions(view).filter(option => {
     const id = orderRoom(view, option);
     return via === "passage" ? id === room : roomArea(view, id) === area;
   });
@@ -87,7 +84,7 @@ export function roomOrders(view: PlayerView, room: RoomId, via: "door" | "passag
 export function approachLabel(view: PlayerView, room: RoomId) {
   const name = roomLabel(view, room);
   if (known(view, room)) return name;
-  const route = view.game?.corridors.find(r => r.toRoom === room);
+  const route = view.game?.corridors.find(r => passageRoom(view, r.edgeId) === room);
   if (!route) return name;
   if (route.kind === "hatchway") return `${name} · ${route.tunnelOpen ? "Tunnel" : "Hatchway"}`;
   const tokens = view.game?.infiltrationSites.pearl?.tokens.filter(t => t.edgeId === route.edgeId);
@@ -212,7 +209,7 @@ function cost(view: PlayerView, route: CorridorReachability) {
     if (unlock) return view.unavailableReasons["unlock-hatchway"] ?? route.reason;
     return route.reason;
   }
-  const actions = view.game?.active === view.viewerSeat ? view.options : view.observedActions;
+  const actions = viewOptions(view, "active");
   let count = 0;
   const sets = actions.flatMap(({ command, payment }) => {
     if (command.type !== "ACTION") return [];
@@ -237,7 +234,7 @@ function localAction(view: PlayerView, site: InfiltrationSiteId) {
   if (game.pendingTop || view.phase !== "playing.actions" || (current && current.site !== site)) return;
   const def = pack.sites[site];
   const room = current?.room ?? def.entrance;
-  const actions = game.active === view.viewerSeat ? view.options : view.observedActions;
+  const actions = viewOptions(view, "active");
   for (const { command } of actions) {
     if (command.type !== "ACTION") continue;
     const a = command.action;
@@ -280,9 +277,9 @@ export function planFor(view: PlayerView, site: InfiltrationSiteId, corridors: r
   const computer = actor.passport && actor.activeAlias && view.campaign.passports[actor.passport]
     .aliases[actor.activeAlias].assets.some(a => !a.dead && a.id === "portable-computing-device");
   const paths = def.edges.map(edge => {
-    const match = !game.pendingTop && corridors.find(r => r.edgeId === edge.id && current?.site === site &&
-      ((edge.a === current.room && edge.b === r.toRoom) || (edge.b === current.room && edge.a === r.toRoom)));
-    const route = match ? routeFor(view, match) : undefined;
+    const match = !game.pendingTop && current?.site === site && corridors.find(r => r.edgeId === edge.id);
+    const visible = match && routeFor(view, match);
+    const route = visible ? { ...visible, toRoom: passageRoom(view, edge.id) } : undefined;
     const tokens = state.tokens.filter(t => t.edgeId === edge.id).sort((a, b) => a.slotIndex - b.slotIndex);
     if (tokens.length !== edge.securitySlots || tokens.some(t => t.revealed && !t.symbol)) {
       throw new Error(`Incomplete security projection on ${edge.id}`);

@@ -12,6 +12,9 @@ import {
   objectiveCities,
   usesAcquireTargets,
   isRestrictionActive,
+  isRoomDiscovered,
+  edgesOfRoom,
+  otherRoom,
   objectiveTeamCount,
   handLimit,
   hasCheckpoint,
@@ -30,6 +33,7 @@ import {
 import type {
   Affiliation,
   AssetId,
+  CardId,
   CityId,
   InfiltrationSiteId,
   PassportColor,
@@ -248,6 +252,7 @@ export type PlayerView = {
     >;
     objectives: ObjectiveView[];
     corridors: CorridorReachability[];
+    crossings?: Crossing[];
     infiltrationSites: Partial<Record<InfiltrationSiteId, { site: InfiltrationSiteId; tokens: PublicTokenView[] }>>;
     pendingTop: Decision | null;
     pendingCount: number;
@@ -570,6 +575,39 @@ function publicEntry(campaign: Campaign, entry: LogEntry): LogEntry {
   return { ...entry, detail };
 }
 
+type Crossing = {
+  index: number;
+  edgeId: string;
+  player: PlayerId;
+  revealCards: CardId[];
+  key: string;
+  label: string;
+};
+
+export function passageRoom(view: PlayerView, edgeId: string) {
+  const game = view.game;
+  const here = game?.players[game.active].infiltration;
+  const edge = here && edgesOfRoom(here.site, here.room).find(e => e.id === edgeId);
+  if (!here || !edge) throw new Error(`Missing passage ${edgeId} at the active room`);
+  return otherRoom(edge, here.room);
+}
+
+/** Only the active seat's list carries crossings. Other viewers can inspect those orders separately. */
+export function viewOptions(view: PlayerView, source: "viewer" | "active" = "viewer"): OptionItem[] {
+  const game = view.game;
+  if (source === "viewer" && game?.active !== view.viewerSeat) return view.options;
+  const options = game?.active === view.viewerSeat ? view.options : view.observedActions;
+  if (!game?.crossings) return options;
+  const result = options.slice();
+  for (const { index, edgeId, player, revealCards, key, label } of game.crossings) {
+    result.splice(index, 0, {
+      key, label, category: "action",
+      command: { type: "ACTION", player, action: { a: "infiltrate", to: passageRoom(view, edgeId), revealCards } },
+    });
+  }
+  return result;
+}
+
 /** Projects the full World into a player-safe view (hiding unrevealed decks, unrevealed tokens, and unrevealed target cities). */
 export function viewFor(
   world: World,
@@ -597,7 +635,21 @@ export function viewFor(
     viewOffers(world, activePlayer, undoDepth).filter((o) => o.command.type === "ACTION" || o.command.type === "UNDO");
 
   const orders = activePlayer === viewer ? options : observedActions;
-  const corridors = g && acting ? infiltrationReachability(world, g.active, undoDepth, orders) : [];
+  const routes = g && acting ? infiltrationReachability(world, g.active, undoDepth, orders) : [];
+  const closed = new Map<RoomId, string>();
+  const corridors = routes.map(({ toRoom, ...route }) => {
+    if (isRoomDiscovered(c, pack.roomById[toRoom].site, toRoom)) return { ...route, toRoom };
+    closed.set(toRoom, route.edgeId);
+    return route;
+  });
+  const crossings: Crossing[] = [];
+  const publicOrders = closed.size ? orders.filter(({ command, key, label }, index) => {
+    if (command.type !== "ACTION" || command.action.a !== "infiltrate") return true;
+    const edgeId = closed.get(command.action.to);
+    if (!edgeId) return true;
+    crossings.push({ index, edgeId, player: command.player, revealCards: command.action.revealCards, key, label });
+    return false;
+  }) : orders;
   return {
     phase,
     stack: stackSummary(world),
@@ -607,8 +659,8 @@ export function viewFor(
     canUndo: phase === "playing.actions" && undoDepth > 0 && viewerSeat !== null && g?.active === viewerSeat,
     undoDepth,
     decisionOwner: decisionOwner(world),
-    options,
-    observedActions,
+    options: activePlayer === viewer ? publicOrders : options,
+    observedActions: activePlayer === viewer ? [] : publicOrders,
     ...orderRefusals(world, activePlayer, orders, corridors, undoDepth),
     campaignStats: computeCampaignStats(world),
     campaign: {
@@ -785,7 +837,8 @@ export function viewFor(
               ...(spread && { pursuit: { needed: spread.placed.length + spread.shortfall, soviet: spread.soviet, shortfall: spread.shortfall } }),
               eliminatedCities: o.eliminatedCities,
               infiltrationSite: o.infiltrationSite,
-              infiltrationRoom: o.infiltrationRoom,
+              infiltrationRoom: o.infiltrationRoom && isRoomDiscovered(c, pack.roomById[o.infiltrationRoom].site, o.infiltrationRoom)
+                ? o.infiltrationRoom : undefined,
               infiltrationDiscardCount: o.infiltrationDiscardCount,
               infiltrationDiscardAffiliation: o.infiltrationDiscardAffiliation,
               region: o.region,
@@ -793,6 +846,7 @@ export function viewFor(
             };
           }),
           corridors,
+          ...(crossings.length && { crossings }),
           infiltrationSites: Object.fromEntries(
             Object.entries(g.infiltrationSites).map(([siteId, site]) => [
               siteId,

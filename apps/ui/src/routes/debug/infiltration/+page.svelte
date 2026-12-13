@@ -1,6 +1,6 @@
 <script lang="ts">
   import {
-    buildAnimationCues, openDoor, pack, step, viewFor,
+    buildAnimationCues, openDoor, pack, passageRoom, step, viewFor,
     type AnimationCue, type Command, type InfiltrationSiteId, type PlayerView, type RoomId, type World,
   } from "@repo/game";
   import { tick } from "svelte";
@@ -226,7 +226,7 @@
               return () => listeners.delete(i);
             }}
             onroom={passive ? undefined : id => select(i, id)}
-            onedge={passive || pending ? undefined : id => select(i, corridors.find(c => c.edgeId === id)!.toRoom, "passage")}
+            onedge={passive || pending ? undefined : id => select(i, passageRoom(view, id), "passage")}
             ontoken={passive ? undefined : id => token(i, id)}
             onclose={() => change(i, { order: undefined, output: "Map requested" })}
           />

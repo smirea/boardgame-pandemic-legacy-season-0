@@ -1,4 +1,4 @@
-import { checkpointOptions, pack, paymentOptions, siteSelection, type CardId, type CityId, type OptionItem, type PlayerView, type TeamId } from "@repo/game";
+import { checkpointOptions, pack, paymentOptions, siteSelection, viewOptions, type CardId, type CityId, type OptionItem, type PlayerView, type TeamId } from "@repo/game";
 import { isEqual } from "es-toolkit";
 import { approachLabel, orderRoom } from "#lib/infiltration/plan.ts";
 import { destination, flightPrompt, involves, nameOf, orderLabel, orders, readable, teamLabel } from "./orders.ts";
@@ -173,12 +173,12 @@ function planFor(view: PlayerView, choices: OptionItem[]): Plan {
 }
 
 export function cardOrders(view: PlayerView, id: CardId) {
-  return view.options.filter(item => item.command.type !== "PLAY" && involves(item, id));
+  return viewOptions(view).filter(item => item.command.type !== "PLAY" && involves(item, id));
 }
 
 function actionSource(choices: OptionItem[]): OrderSource {
   const kinds = new Set(choices.flatMap(({ command }) => command.type === "ACTION" ? [command.action.a] : []));
-  return view => view.options.filter(({ command }) => command.type === "ACTION" && kinds.has(command.action.a));
+  return view => viewOptions(view).filter(({ command }) => command.type === "ACTION" && kinds.has(command.action.a));
 }
 
 export function orderFor(view: PlayerView, label: string, choices: OptionItem[], previous?: Order, fromCard = previous?.fromCard, origin?: OrderSource): Order {

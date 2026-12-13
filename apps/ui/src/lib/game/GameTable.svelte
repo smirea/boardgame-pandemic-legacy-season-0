@@ -1,6 +1,6 @@
 <script lang="ts">
   import { operations } from "#lib/files/documents.ts";
-  import { pack, type CityId, type Command, type InfiltrationSiteId, type RoomId, type ObjectiveView, type OptionItem, type SeatId, type TeamId } from "@repo/game";
+  import { pack, passageRoom, type CityId, type Command, type InfiltrationSiteId, type RoomId, type ObjectiveView, type OptionItem, type SeatId, type TeamId } from "@repo/game";
   import { actor, liveMotion } from "#lib/motion/layout.svelte.ts";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { Scrim } from "@stefan.inc/boardgame-engine/svelte";
@@ -585,7 +585,7 @@
             ontransition={listener => session.onTransition(listener)} speed={session.playbackRate}
             onclose={() => showSite()}
             onroom={passive ? undefined : room}
-            onedge={passive ? undefined : id => room(game.corridors.find(r => r.edgeId === id)!.toRoom, "passage")}
+            onedge={passive ? undefined : id => room(passageRoom(view, id), "passage")}
             ontoken={passive ? undefined : token}
           />
         </div>

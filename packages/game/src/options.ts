@@ -1185,7 +1185,7 @@ function addActionOptions(
         const count = edge.hatchway ? 1 : edge.securitySlots;
         for (const revealCards of selections(handCityCards, Math.min(1, count), count)) {
           pushAct(
-            `infiltrate:${dest}:${revealCards.join(",")}`,
+            `infiltrate:${compactSites ? edge.id : dest}:${revealCards.join(",")}`,
             `${edge.hatchway ? "Tunnel" : "Infiltrate"} to ${title}${revealCards.length ? " · Reveal " + names(revealCards) : ""}`,
             { a: "infiltrate", to: dest, revealCards },
           );
@@ -1724,6 +1724,7 @@ export function offersFor(world: World, player: PlayerId, undoDepth = 0): Option
   return collectOffers(world, player, undoDepth, false);
 }
 
+/** Host-side compact commands. Only viewFor projects closed destinations onto printed edges. */
 export function viewOffers(world: World, player: PlayerId, undoDepth: number): OptionItem[] {
   return collectOffers(world, player, undoDepth, true);
 }
