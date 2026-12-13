@@ -86,6 +86,17 @@
   const view = $derived(report?.view ?? current);
   const game = $derived(view.game);
   const piles = $derived(board?.visibleStock() ?? stockOf(game));
+  // Updated draw odds can identify a card before it has even left the deck.
+  let settled = $state.raw<typeof current>();
+  $effect.pre(() => {
+    if (!resolving()) settled = current;
+  });
+  const supplies = $derived(resolving() && settled?.viewer === current.viewer &&
+    settled.viewerSeat === current.viewerSeat ? settled.game ?? game : game);
+
+  function sameCards(visible: readonly { id: string }[], filed: readonly { id: string }[]) {
+    return visible.length === filed.length && visible.every((card, i) => card.id === filed[i].id);
+  }
   let blueprint = $state<ReturnType<typeof Blueprint>>();
   const crossing = $derived.by(() => blueprint && site && !aiming ? blueprint.beforeDiscovery() : undefined);
   const placing = $derived(report?.dealing === false);
@@ -789,7 +800,8 @@
                   <button type="button" onclick={() => showSite()}>World map</button>
                 </div>
               {:else if detail.kind === "decks"}
-                {@const insights = game.insights}
+                {@const insights = supplies!.insights}
+                {@const known = supplies!.peekedThreatCards}
                 <h2>Field supplies</h2>
                 <p>{insights.playerDeck.turnsLeft} {insights.playerDeck.turnsLeft === 1 ? 'turn' : 'turns'} of supplies · {Math.round(insights.playerDeck.escalationNextDraw * 100)}% escalation next draw</p>
                 {#if insights.playerDeck.satellitesLeft}
@@ -809,12 +821,12 @@
                   {/if}
                 {/if}
                 <div class="piles" data-preview>
-                  <button type="button" onclick={() => onfiles("player")}>Player discard · {piles.playerDiscard.length}</button>
-                  <button type="button" onclick={() => onfiles("threat")}>Threat discard · {piles.threatDiscard.length}</button>
-                  <button type="button" onclick={() => onfiles("end")}>Game end area · {piles.end.length}</button>
+                  <button type="button" disabled={!sameCards(piles.playerDiscard, game.playerDiscard)} onclick={() => onfiles("player")}>Player discard · {piles.playerDiscard.length}</button>
+                  <button type="button" disabled={!sameCards(piles.threatDiscard, game.threatDiscard)} onclick={() => onfiles("threat")}>Threat discard · {piles.threatDiscard.length}</button>
+                  <button type="button" disabled={!sameCards(piles.end, game.gameEndArea)} onclick={() => onfiles("end")}>Game end area · {piles.end.length}</button>
                 </div>
-                {#if game.peekedThreatCards.length}
-                  <button type="button" class="primary" onclick={() => detail = { kind: "known" }}>Inspect {game.peekedThreatCards.length} known threat{game.peekedThreatCards.length === 1 ? "" : "s"} →</button>
+                {#if known.length}
+                  <button type="button" class="primary" disabled={!sameCards(known, game.peekedThreatCards)} onclick={() => detail = { kind: "known" }}>Inspect {known.length} known threat{known.length === 1 ? "" : "s"} →</button>
                 {/if}
               {:else if detail.kind === "log"}
                 <h2>Action log</h2>
