@@ -85,7 +85,7 @@
     if (drag || !oncomplete || done || submitted || !event.isPrimary || event.button !== 0) return;
     armed = false;
     event.currentTarget.setPointerCapture(event.pointerId);
-    drag = { id: event.pointerId, y: event.clientY, distance: event.currentTarget.offsetHeight * 0.55 };
+    drag = { id: event.pointerId, y: event.clientY, distance: event.currentTarget.offsetHeight * (task.item === "objectives" ? 0.5 : 0.55) };
   }
 
   function move(event: PointerEvent) {

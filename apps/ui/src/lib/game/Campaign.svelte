@@ -145,7 +145,7 @@
     void session.revision;
     void session.status;
     const focus = document.activeElement;
-    if (focus === document.body || focus?.closest(".base[inert], [data-scratch-status], .cover .surface [data-vote-return], .cover [data-briefing-step]:disabled")) {
+    if (focus === document.body || focus?.closest(".base[inert]") || focus?.matches("[data-scratch-status], .cover .surface [data-vote-return], .cover [data-briefing-step]:disabled")) {
       const target = root.querySelector<HTMLElement>(".cover .advance, [data-scratch]:enabled, [data-scratch-next]:enabled, [data-briefing-step]:enabled:not([hidden] *)") ??
         root.querySelector<HTMLElement>("[data-scratch-status], .cover .surface [data-vote-return]");
       target?.focus({ preventScroll: true });

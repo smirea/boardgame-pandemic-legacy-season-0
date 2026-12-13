@@ -101,7 +101,7 @@
     <article data-motion={actor("paper", moment.destination)}>
       <PaperSheet {palette} stock="manila" tilt={-1} crease elevated>
         <div class="ready">
-          <h1>{view.campaign.monthName}</h1>
+          <h1 tabindex="-1" data-vote-return>{view.campaign.monthName}</h1>
           <p>{setup ? "Briefing complete" : "Debrief complete"}</p>
           {#if setup && form?.t === "psych-questions" && view.campaign.personnelFile.some(entry => entry.id === form.cardId)}
             <section class="filed" aria-label="Filed answers">

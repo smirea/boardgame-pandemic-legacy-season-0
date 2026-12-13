@@ -1,15 +1,15 @@
 # Motion at the table
 
-Contains campaign spoilers. Paths start at [lib](../../apps/ui/src/lib/). The first survey at `139bca0` counted 388 bindings in 64 components. The integration after `b37fa3b6` has **408 declarative input bindings in 65 of 108 Svelte files**. This is a count of inputs. Several can act on the same object, and shared events can move it without local input.
+Contains campaign spoilers. Paths start at [lib](../../apps/ui/src/lib/). The first survey at `139bca0` counted 388 bindings in 64 components. The integration through `a0ab3d6b` has **409 declarative input bindings in 65 of 108 Svelte files**. This is a count of inputs. Several can act on the same object, and shared events can move it without local input.
 
-Count the compiled Svelte syntax tree of 105 library files, the two entry routes and their root layout. Walk the template fragments, including snippets. Count the click, key, pointer, capture, focus, form, drag and popover handlers and value or group bindings on elements, window, document and body. Include lost pointer capture. Count Threlte input separately. Do not count a callback passed between two app components again. This gives 381 DOM bindings plus 23 on `T.Group` and 4 on `T.Mesh`. Programmatic listeners and debug-only switches sit outside this number.
+Count the compiled Svelte syntax tree of 105 library files, the two entry routes and their root layout. Walk the template fragments, including snippets. Count the click, key, pointer, capture, focus, form, drag and popover handlers and value or group bindings on elements, window, document and body. Include lost pointer capture. Count Threlte input separately. Do not count a callback passed between two app components again. This gives 382 DOM bindings plus 23 on `T.Group` and 4 on `T.Mesh`. Programmatic listeners and debug-only switches sit outside this number.
 
 | Area | Files with bindings | Bindings |
 | --- | ---: | ---: |
 | Entry routes and campaign | 11 | 76 |
 | Table, board scene and pieces | 21 | 110 |
 | Cards, Events and sites | 6 | 31 |
-| Files, packages and story | 10 | 77 |
+| Files, packages and story | 10 | 78 |
 | Passports and travel | 8 | 51 |
 | Communication, symbols and audio | 5 | 39 |
 | Resolution | 4 | 24 |
@@ -162,3 +162,9 @@ Use a different inspection key for each seat and card. Capture the visible face 
 The receipt list includes every purchase key even while the budget is covered. An off-page receipt has a hidden marker. Measure all keys for membership and only visible nodes for geometry. A purchase or refund changes membership. Use the refund index for a known removal. Where a remote frame cannot identify which of two identical copies left, prefer the visible match. Paging, opening an editor or returning from one only changes visibility. Give a reopened editor the receipt key as its origin. In PassportDesk a shared scratch or result can arrive without a local scratch handler. Check the campaign motion state on those arrivals and explicitly prepare a private booklet choice.
 
 GameTable presents each blueprint as one keyed sheet. The sheet retires beneath any campaign cover. Only a visible blueprint can hold the log, orders and hands on the preceding view. Keep a room’s Action token out of both the portrait and its accessible description until the crossing lands. Closing it releases that view immediately, even during a crossing.
+
+### Door 47 and the next task
+
+Keep `slot/entrance-47` on the same print from the blue back through the manifest and reading. The enclosing `slot/entrance-sheet` withdraws with its contents but never fades in over them. A failed scan exposes Retry. Use the disclosed room piece on later visits, with only the stickers issued so far. [Transfer measurements](../playtests/entrance-card-check.md#integrated-transfer) cover the handoff.
+
+The objective stack tears after a half-height pull. Short and cancelled pulls settle on the same stack. Preview another on a city upgrade opens the existing city spread directly. Escape returns to the placement slip. [Built checks](../playtests/seaside.md#august-on-the-way-out) include both gestures.

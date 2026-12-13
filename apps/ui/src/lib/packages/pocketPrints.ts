@@ -16,7 +16,13 @@ function record(id: string) {
 }
 
 export const entranceCover = printedSide(record("door/47"), "front").url;
-export const { url: entranceFace, text: entranceText } = printedSide(record(pack.pearlDoors[1]!.recordId), "front");
+export const { url: entranceFace, text: entranceText } = areaPrint(1);
+
+export function areaPrint(number: number) {
+  const door = pack.pearlDoors[number];
+  if (!door) throw new Error(`Missing PEARL area ${number}`);
+  return printedSide(record(door.recordId), "front");
+}
 
 export function inserts(id: DoorId) {
   const labels = record(`door/${id}`).edges

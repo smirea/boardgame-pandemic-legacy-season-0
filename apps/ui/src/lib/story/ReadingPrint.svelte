@@ -35,6 +35,8 @@
 <script lang="ts">
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { actor } from "#lib/motion/layout.svelte.ts";
+  import ArchivePrint from "#lib/ArchivePrint.svelte";
+  import { areaPrint, inserts as pocketStickers } from "#lib/packages/pocketPrints.ts";
   import { getContext, untrack } from "svelte";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import HeldCard from "#lib/cards/HeldCard.svelte";
@@ -103,6 +105,17 @@
   const body = $derived(heading ? text.slice(heading.length).trimStart() : text);
   const fields = $derived(printedFields(ref, reverse, body));
   const side = $derived(splitBriefing(ref) ? line : transcript ? Number(reverse) : 0);
+  const entrance = $derived(!!inserts && ref === "door/47");
+  const area = $derived.by(() => {
+    if (reading.kind !== "room") return;
+    const number = Number(ref.replace(/^pearl\/door-/, ""));
+    const rooms = reading.text.split("\n\n").map(part => {
+      const [title, ...lines] = part.split("\n");
+      return { title, instruction: lines.join("\n") };
+    });
+    const overlay = number === 8 && rooms.some(r => r.title?.endsWith(" · DOOR 41")) ? pocketStickers("41")[0] : undefined;
+    return { number, rooms, overlay, src: areaPrint(number).url };
+  });
   const leaf = $derived(!!inserts || splitBriefing(ref) || (transcript && !!print));
   const eventNote = $derived.by(() => {
     if (!legacy) return;
@@ -187,8 +200,34 @@
 <div class="evidence" class:filing={!!eventNote} class:archived={current === undefined} class:plain={!print && pages === 1}
   {@attach feedback("ReadingPrint", () => ({ ref, line }))}>
   {#key print && !transcript ? (splitBriefing(ref) ? line : "card") : inserts ? page : text}
-  <div class="object" data-pending-print={prepare && print && !transcript && !ready ? "" : undefined} data-motion={prepare ? actor(leaf ? "leaf" : "paper", `${reading.id}/${ref}/${transcript}/${inserts ? page : side}/${ref === "debrief/123" ? line : 0}`) : undefined}>
-    {#if print && !transcript}
+  <div class="object"
+    data-pending-print={prepare && (area || (print && !transcript)) && !ready ? "" : undefined}
+    data-withdrawal={entrance ? "" : undefined}
+    data-motion={prepare ? entrance ? actor("slot", "entrance-sheet") :
+      actor(leaf ? "leaf" : "paper", `${reading.id}/${ref}/${transcript}/${inserts ? page : side}/${ref === "debrief/123" ? line : 0}`) : undefined}>
+    {#if area}
+      <StoryArt kind="card" load={() => area!} bind:ready fallback={reading.text}>
+        {#snippet children(piece)}
+          <PaperSheet {palette} elevated crease>
+            <div class="area">
+              <figure aria-hidden="true">
+                <ArchivePrint src={piece.src} label="" />
+                {#if piece.overlay}
+                  <div class="overlay"><ArchivePrint src={piece.overlay} label="" /></div>
+                {/if}
+              </figure>
+              <section>
+                <small>PEARL · Area {piece.number}</small>
+                {#each piece.rooms as room (room.title)}
+                  <h2>{room.title}</h2>
+                  <p><RulesCopy text={room.instruction} /></p>
+                {/each}
+              </section>
+            </div>
+          </PaperSheet>
+        {/snippet}
+      </StoryArt>
+    {:else if print && !transcript}
       {#if text}
         <p class="sr-only">{text}
           {#if fields?.boxes}{fields.boxes} empty boxes.{:else if fields?.choices}All choices unmarked.{/if}
@@ -283,6 +322,16 @@
   h2 { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); font-family: var(--font-display); text-transform: uppercase; font-size: var(--font-size-overlay-title);
     border-bottom: double var(--ink-stamp-soviet); padding-bottom: var(--space-2); margin-bottom: var(--space-4); }
   small { font-size: var(--font-size-label); font-family: var(--font-typewriter); white-space: nowrap; }
+  .area { width: min(94cqw, 48rem); display: grid; align-items: center; grid-template-columns: 39% minmax(0, 1fr);
+    gap: var(--space-6); padding: var(--space-6); font-size: var(--font-size-card-title); line-height: 1.4; }
+  .area figure { margin: 0; justify-self: center; width: max-content; max-width: 100%;
+    position: relative; box-shadow: var(--shadow-slip); transform: rotate(-2deg); }
+  .area figure > :global(img) { width: auto; height: auto; max-width: 100%; max-height: min(24rem, 74cqh); }
+  .area .overlay { position: absolute; inset: 0 3% 51% 4%; }
+  .area .overlay :global(img) { object-fit: fill; }
+  .area small { color: var(--ink-stamp-soviet); font-weight: 700; text-transform: uppercase; }
+  .area h2 { margin: var(--space-2) 0; line-height: 1.1; }
+  .area p + h2 { margin-top: var(--space-5); }
   .mask { overflow: clip; }
   .briefing .copy { font-size: var(--font-size-sheet-title); }
   .marks, ul { break-inside: avoid; margin-top: var(--space-2); }

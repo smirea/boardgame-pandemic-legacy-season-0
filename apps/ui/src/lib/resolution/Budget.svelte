@@ -183,11 +183,12 @@
     });
   }
 
-  function choose(item: Article, keyboard: boolean) {
+  function choose(item: Article, keyboard: boolean, another = false) {
     reset();
     wanted = item.name;
     confirm = false;
-    if (keyboard) void tick().then(() => sheet.querySelector<HTMLButtonElement>(".place button:enabled")?.focus());
+    if (another && !asset && item.cities.length) showCities(true);
+    else if (keyboard) void tick().then(() => sheet.querySelector<HTMLButtonElement>(".place button:enabled")?.focus());
     soundscape.playFoley("paper-slide");
   }
 
@@ -285,7 +286,7 @@
                 {#if view.viewerSeat}
                   <p>{available ? "Choose another upgrade or finish." : "Finish upgrades or refund a purchase."}</p>
                   {#if selected.orders.length}
-                    <button type="button" class="another" onclick={event => choose(selected, !event.detail)}>Preview another →</button>
+                    <button type="button" class="another" onclick={event => choose(selected, !event.detail, true)}>Preview another →</button>
                   {/if}
                 {/if}
               </div>
@@ -322,7 +323,7 @@
     {/key}
   </div>
   <div class="receipt">
-    <PaperSheet {palette} tilt={1.5} stock="manila" seed={18} elevated coffeeRing>
+    <PaperSheet {palette} tilt={1.5} stock="manila" seed={18} elevated>
       <div class="sheet">
         <header>
           <h2 tabindex="-1" data-vote-return>Budget</h2>

@@ -81,7 +81,13 @@ function boxPrint(id: BoxId, text: string, archived: boolean): Insert[] {
       .replace("the one with the 🌐", "the one with the neutral medallion")
       .replace("Add the Contamination stickers", `Add the ${pack.supplies.contaminationStickers} Contamination stickers`);
   });
-  const first: Insert = { title, steps };
+  const first: Insert = id === "0003" && !archived ? {
+    title,
+    slips: [
+      { title: "Security tokens", mark: `+${pack.box0003Tokens.length} in supply`, text: "When you infiltrate, you may now have to match a region or an affiliation." },
+      { title: "Door 47", mark: "PEARL dossier", text: "Open this door next." },
+    ],
+  } : { title, steps };
   const leaves: Insert[] = [first];
   if (archived) leaves.unshift({ title, quote: intro });
 

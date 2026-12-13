@@ -42,3 +42,9 @@ Neon identified three timing defects on `dec1dc4d`. Reproduced all three in Chro
 - Held the reading scan decode for 120 ms. The previous backing disappeared with the image still at 41% opacity. With the correction the last waiting frame kept the backing, then the first frame without it showed the image at 100% in both windows. The separate parent translation above is still visible on this branch. Both readings ended with zero document overflow.
 
 All six checks passed again, including 193 tests.
+
+## Integrated transfer
+
+On `a0ab3d6b` with the reading wrapper changed, the static `slot/entrance-sheet` lets `slot/entrance-47` carry the face without a second rise or fade. I used copies of September's opening in Table & Turns and One screen at 1440×932 and 1728×1117. I also stepped from 17 to 18 in a short replay ending at the reading.
+
+Enter on the sealed card turned its blue back edge on, from 207 to 10 pixels wide on the smaller screen and 249 to 12 on the larger one around 340 ms. Its face settled at 208 and 250 pixels wide on the manifest. After Put away, the face stayed opaque from the first new frame. I sampled the moving rectangle at (756, 333, 208), (734, 322, 199), (697, 305, 184) before it settled at x 640. At the larger size those (left, top, width) samples were (907, 399, 250), (880, 386, 238), (836, 364, 220) and the final x was 768. The paper no longer fades out the moving print.
