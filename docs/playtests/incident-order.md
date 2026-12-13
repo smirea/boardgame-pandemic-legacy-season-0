@@ -75,3 +75,16 @@ Reconstruction now retained the historical stack and matched the full exported w
 I could not reproduce the reported loss of a token in the two specified endings. In the same seed use only Paris above Cairo and put a token and three agents each in London, Madrid and Prague. Paris has three agents. London holds Agent 1 with Discard next. Sleeper Cells pauses on London. After import of that pause and payment, Madrid and Paris both reached two tokens before Prague ran out. For the other ending omit Prague, use one draw, put Agent 2 with Followed in empty Tokyo and distribute the other agents until the supply is empty. The next failure was the Tokyo placement. In both versions the real decision returned `over` directly. There was no pending presentation to hide the placements. Begin debrief was a separate command starting with both Madrid tokens.
 
 In Table & Turns both windows displayed four new Incidents, the correct cause and Begin debrief. I checked Madrid's two tokens in the disclosed state at the opening debrief and in the Tokyo tally. These are synthetic stress cases. Neither establishes normal campaign reachability.
+
+## An Incident without a bottom card
+
+After `69b19156`, inspected a built four-seat Atlanta draw interrupted by a passport scratch and a copy of December with just Riyadh left in the Threat deck. In both, the accepted Incident lacked a bottom-card transfer to carry the status. Orders previously displayed only Turn paused. It now says Resolving the draw during the first flight, then names the Incident while its token lands.
+
+| Path | Resolving draw | City appears | Handoff |
+| --- | ---: | ---: | --- |
+| Table, 1440, Atlanta | 42 ms | 1,305 ms | scratch 4 at 1,801 ms |
+| Table, 1728, Riyadh | 60 ms | 1,308 ms | Martin at 1,796 ms |
+| One screen, 1440, Riyadh, reduced | 65 ms | 305 ms | Martin at 649 ms |
+| One screen, 1728, Atlanta, reduced | 41 ms | 292 ms | scratch 4 at 657 ms |
+
+Times are relative to each recording start, immediately before the draw. In a three-seat local room all clients named Riyadh for about 485 ms on the empty deck before Martin could Begin turn. Repeated with the full four-Incident chain at the other host width. All three showed the cause through Atlanta, Manila, Khartoum and Leningrad, handing off after about 10.8 s. No additional bottom card or duplicate token. These were private copies. No new controls, inputs or cues.

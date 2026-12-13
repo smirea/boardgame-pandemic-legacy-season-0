@@ -4,6 +4,7 @@ import { soundscape } from "#lib/audio/soundscape.svelte.ts";
 import { playerCard } from "#lib/cards/catalog.ts";
 import { passportForSeat } from "#lib/game/seatHelpers.ts";
 import type { Step } from "#lib/motion/sequence.ts";
+import { Stage } from "#lib/motion/stage.svelte.ts";
 import { LiveCueSequencer, partitionCues } from "#lib/session/cueSequencer.svelte.ts";
 import { boardOf, samePieces, travelMode, type Board } from "./board.ts";
 import { cardMoves, stockOf, type CardMove, type Hand } from "./cardMoves.ts";
@@ -49,6 +50,7 @@ export class BoardMotion {
   reserved = $state.raw<Flight[]>([]);
   showing = $state.raw<Kept[]>([]);
   waiting = $state.raw<Flight[]>([]);
+  readonly captions = new Stage();
   launches = $state.raw<RegionId[]>([]);
   #draws = $state.raw<Batch[]>([]);
   #holds = $state.raw<Batch[]>([]);
@@ -67,7 +69,7 @@ export class BoardMotion {
     return report && draw && report.totalLogCount <= draw.totalLogCount ? undefined : draw;
   }
   get pendingPair() {
-    return this.#draws.find(batch => batch.before.game?.firstDraw)?.before.game;
+    return this.#draws.find(batch => batch.before.phase === "playing.draw" && !batch.view.game?.firstDraw)?.before;
   }
   get pendingReport() {
     return this.#holds.find(batch => batch.hold === "incident" || batch.hold === "deal");
@@ -82,7 +84,7 @@ export class BoardMotion {
   constructor(table: Table) {
     this.table = table;
     table.stage.add("transfer", { p: 1 });
-    table.stage.add("launch", { opacity: 0 });
+    this.captions.add("launch", { opacity: 0 });
     table.stage.add("flight", { p: 1 });
     table.stage.add("show", { p: 1 });
     table.stage.add("beat", { p: 1 });
@@ -118,6 +120,7 @@ export class BoardMotion {
     this.placement = undefined;
     this.#holds = [];
     this.#draws = [];
+    this.captions.reset();
     this.launches = [];
   }
 
@@ -324,7 +327,6 @@ export class BoardMotion {
     const table = this.table;
     const catchingUp = this.#backlog >= 12;
     const reduced = context.reduceMotion() || catchingUp;
-    this.launches = [];
     const pending = new Set(cues);
     const deliver = (cue?: AnimationCue) => {
       if (cue && pending.delete(cue)) this.effects.ingest([cue], view, table, spectator);
@@ -511,14 +513,19 @@ export class BoardMotion {
     for (const cue of changes) pending.delete(cue);
     if (changes.length) this.effects.ingest(changes, view, table, spectator);
     const travel = this.#sync(view, !reduced, batch.modes);
+    // A cover loss or an empty deck can leave a placement with no bottom-card flight.
+    const remainingIncidents = batch.hold === "incident" ? board.pieces.flatMap((piece, i) =>
+      (piece.incidents ?? 0) > (this.board.pieces[i]?.incidents ?? 0) ? [piece.city] : []) : [];
+    if (remainingIncidents.length) this.placement = { kind: "incident", cities: remainingIncidents };
     const start = table.elapsed;
     const recall = cues.some(item => item.cue === "team-move" && item.by === "teams-compromised");
     const launches = changes.flatMap(item => item.cue === "satellite" && item.action === "launched" ? [item.region] : []);
     const announce = () => {
       if (!launches.length || catchingUp) return;
-      this.launches = launches;
-      table.stage.poses.launch!.opacity = 1;
-      table.stage.play({ name: "Read the Satellite launch", steps: [
+      const caption = this.captions.poses.launch!;
+      this.launches = caption.opacity ? [...new Set([...this.launches, ...launches])] : launches;
+      caption.opacity = 1;
+      this.captions.play({ name: "Read the Satellite launch", steps: [
         { wait: 2200, why: "Read the regional surveillance change" },
         { move: "launch", to: { opacity: 0 }, ms: reduced ? 1 : 160, ease: "linear" },
       ] }, "passing");
@@ -536,6 +543,10 @@ export class BoardMotion {
     if (reduced) {
       table.stage.tick(100_000);
       announce();
+      if (remainingIncidents.length && !catchingUp) {
+        await this.#progress("beat", "Read the Incident", 325);
+        if (!context.alive()) return;
+      }
     }
     if (batch.hold === "incident") {
       this.placement = undefined;

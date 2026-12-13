@@ -84,9 +84,15 @@
   $effect(() => { table.stage.speed = session.playbackRate; });
   const current = $derived(session.view!);
   const prior = $derived(board?.pendingDraw());
+  const pair = $derived(prior && board?.pendingPair());
   const view = $derived.by(() => {
     const live = report?.view ?? current;
     if (!prior || !live.game) return live;
+    // Keep the hand slots for the incoming cards, without giving away the next decision.
+    if (pair) return {
+      ...live, phase: pair.phase, decisionOwner: null, options: [], observedActions: [],
+      game: { ...prior, players: live.game.players },
+    };
     const { cities, satellites, recentLog, surveillanceLoss } = prior;
     const supplies = { ...live.game.supplies, satellites: prior.supplies.satellites };
     return { ...live, game: { ...live.game, cities, satellites, recentLog, surveillanceLoss, supplies } };
@@ -119,11 +125,9 @@
     // A short crossing can finish before the card that paid for it returns to the hand.
     return passage ?? (session.moment || game?.pendingTop || session.readOnly ? board?.payment() : undefined);
   });
-  const drawingEscalation = $derived(!!prior && game?.pendingTop?.t === "escalation");
-  const drawingBeforeTurn = $derived(!!prior && view.phase === "playing.surveillance");
-  const placing = $derived(report?.dealing === false || drawingEscalation || drawingBeforeTurn);
+  const placing = $derived(report?.dealing === false || !!pair);
   const reported = $derived(crossing ?? view);
-  const presenting = $derived(!crossing && (drawingEscalation || drawingBeforeTurn || !!session.moment || (!!board?.revealing() &&
+  const presenting = $derived(!crossing && (!!pair || !!session.moment || (!!board?.revealing() &&
     (reported.phase !== "playing.actions" || !!reported.game?.pendingTop))));
   $effect.pre(() => {
     if (!placing) return;
@@ -183,11 +187,7 @@
     const displayed = untrack(() => view);
     return () => campaign?.prepare(view === displayed);
   });
-  const eventView = $derived.by(() => {
-    if (!drawingEscalation) return view;
-    const pair = board?.pendingPair() ?? prior;
-    return { ...view, game: pair! };
-  });
+  const eventView = $derived(pair?.game ? { ...view, game: pair.game } : view);
   const eventSelection = $derived(detail?.kind === "card" && detail.card.face.kind === "event"
     ? new EventSelection(() => eventView, detail.seat, detail.id) : null);
   const eventPlayer = $derived.by(() => {
@@ -718,7 +718,7 @@
     </div>
     <div bind:this={sidebar} class="right" inert={!!detail}>
       <FieldNotes view={reported} {recalled} {palette} {choosing} {pinned} onpreview={id => preview = id} oninspect={inspectObjective} />
-      <Orders bind:this={panel} view={reported} {history} placement={report?.placement} localPlayers={session.localPlayers} {presenting} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} passive={passive || !!crossing || drawingBeforeTurn} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} onforecast={() => detail = { kind: "known" }} onchoose={begin} oncommand={commit} onlog={() => { inspectedEntry = undefined; page = 0; detail = { kind: "log" }; }} />
+      <Orders bind:this={panel} view={reported} {history} placement={report?.placement} localPlayers={session.localPlayers} {presenting} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} passive={passive || !!crossing || !!pair} drawingPair={!!pair} resolvingDraw={report?.dealing === false} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} onforecast={() => detail = { kind: "known" }} onchoose={begin} oncommand={commit} onlog={() => { inspectedEntry = undefined; page = 0; detail = { kind: "log" }; }} />
     </div>
     <div class="bottom" inert={!!detail}>
       <PlayerHand view={reported} cards={current.game!.players[viewer].hand} motion={board?.handMotion(viewer)} {requests} seat={viewer} stock={assets} offers={swap?.seat === viewer ? swap.cards : undefined} {selected} onportrait={person} oncard={card} />
@@ -748,7 +748,7 @@
         onclose={() => { detail = null; page = 0; }} clickaway rise={detail.kind !== "calendar" || !table.reduced}>
       {#if eventSelection && detail.kind === "card"}
         {@const event = detail}
-        {@const holder = eventPlayer}
+        {@const holder = pair && !pair.game?.firstDraw ? undefined : eventPlayer}
         {@const offer = ask}
         {@const discard = uses(event.id, event.seat).find(o => o.command.type === "DECIDE" && (o.command.answer.t === "hand-limit" || o.command.answer.t === "discard-card"))}
         <div class="event">

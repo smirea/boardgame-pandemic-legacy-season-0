@@ -1,6 +1,8 @@
 <script lang="ts">
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { AFFILIATIONS, pack, type CityId, type PlayerView, type SeatId } from "@repo/game";
-  import { onDestroy, untrack } from "svelte";
+  import { onDestroy, onMount, untrack } from "svelte";
+  import { attachStageRaf } from "#lib/motion/stage.svelte.ts";
   import { satelliteEffect } from "./history.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { passportForSeat, seatForPassport } from "#lib/game/seatHelpers.ts";
@@ -183,12 +185,17 @@
     return () => { for (const button of held) delete button.dataset.showingCard; };
   });
 
-  $effect(() => { motion.effects.stage.speed = session.playbackRate; });
+  onMount(() => attachStageRaf(motion.captions, undefined, "reading"));
+  $effect(() => {
+    motion.effects.stage.speed = session.playbackRate;
+    motion.captions.speed = session.playbackRate;
+  });
   onDestroy(() => motion.dispose());
 </script>
 
 <svelte:document onvisibilitychange={() => { if (document.hidden) motion.restore(view); }} />
-<div bind:this={anchor} class="board" aria-busy={motion.busy} inert={covered}>
+<div bind:this={anchor} class="board" aria-busy={motion.busy} inert={covered}
+  {@attach feedback("BoardSurface", () => ({ covered, cityOnly, targeting, busy: motion.busy }))}>
   <Desk
     {table} {...assets} ambient="off" boardPieces={motion.board.pieces} mapStickers={motion.board.stickers}
     showGameBox={!!view.game} openedBoxesCount={view.campaign.openedBoxes.length}
@@ -212,8 +219,8 @@
 </div>
 
 <div role="status">
-  {#if motion.launches.length && table.stage.poses.launch!.opacity}
-    <div class="launch" style:opacity={table.stage.poses.launch!.opacity}>
+  {#if motion.launches.length && motion.captions.poses.launch!.opacity}
+    <div class="launch" style:opacity={motion.captions.poses.launch!.opacity}>
       {#each motion.launches as region (region)}
         <strong><InlineSymbol id="satellite" /> Satellite launched · {pack.regionNames[region]}</strong>
         {satelliteEffect}

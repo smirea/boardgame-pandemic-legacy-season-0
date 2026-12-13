@@ -14,10 +14,12 @@
   import { compromisedSafehouses, entryText, type visibleHistory } from "./history.ts";
   import { restoreTrigger } from "./tableFocus.svelte.ts";
 
-  let { view, history, placement, localPlayers, stock, oncard, oninspect, passive, presenting, choosing, firstToken, viewingTokens, onsecurity, onchoose, oncommand, onforecast, onlog }: {
+  let { view, history, placement, drawingPair, resolvingDraw, localPlayers, stock, oncard, oninspect, passive, presenting, choosing, firstToken, viewingTokens, onsecurity, onchoose, oncommand, onforecast, onlog }: {
     view: PlayerView;
     history: ReturnType<typeof visibleHistory>;
     placement?: Placement;
+    drawingPair: boolean;
+    resolvingDraw: boolean;
     localPlayers: readonly PlayerId[];
     passive: boolean;
     presenting: boolean;
@@ -152,6 +154,8 @@
           </div>
         {/if}
       </div>
+    {:else if drawingPair || resolvingDraw}
+      <div class="task" role="status" data-present><h2>{drawingPair ? "Revealing the pair" : "Resolving the draw"}</h2></div>
     {:else if finished}
       <div class="task" role="status" data-present>
         {#key presenting}<h2 data-ink>{presenting ? "Returning the last cards" : "Annual review"}</h2>{/key}

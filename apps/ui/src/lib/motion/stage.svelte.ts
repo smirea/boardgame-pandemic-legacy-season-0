@@ -94,13 +94,13 @@ export class Stage {
 }
 
 /** Connects a 2D/DOM Stage to a self-stopping requestAnimationFrame loop (0 idle frames at rest; respects reduced motion). */
-export function attachStageRaf(stage: Stage, render?: () => void): () => void {
+export function attachStageRaf(stage: Stage, render?: () => void, timing: "motion" | "reading" = "motion"): () => void {
   let rafId = 0;
   let lastTick = 0;
 
   const wake = () => {
     if (typeof window === "undefined") return;
-    if (prefersReducedMotion()) {
+    if (timing === "motion" && prefersReducedMotion()) {
       stage.tick(100_000);
       render?.();
       return;
