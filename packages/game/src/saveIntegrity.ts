@@ -1,6 +1,6 @@
 import { pack } from "./content/pack";
 import { allAliasesChosen } from "./flow";
-import { framePhases, phaseOf } from "./helpers";
+import { framePhases, phaseOf, topDecision } from "./helpers";
 import { PASSPORT_COLORS, SEAT_IDS } from "./ids";
 import type { ActiveObjective, Campaign, Decision, Game, PlayerCard, Table, ThreatCard, World } from "./state";
 import { signatureRefusal, validateWardrobe } from "./wardrobe";
@@ -222,7 +222,8 @@ function checkGame(g: Game, table: Table, prior?: Game | null) {
   }
 }
 
-export function validateSavedWorld({ table, stack, campaign, game }: World, previous?: World) {
+export function validateSavedWorld(world: World, previous?: World) {
+  const { table, stack, campaign, game } = world;
   if (!Array.isArray(stack) || !stack.length || stack.some(f => typeof f?.t !== "string" ||
     !Object.hasOwn(framePhases, f.t))) invalid("invalid effect stack");
   if (!Array.isArray(table?.seats) || table.seats.some(s =>
@@ -235,10 +236,10 @@ export function validateSavedWorld({ table, stack, campaign, game }: World, prev
     return;
   }
   checkGame(game, table, previous?.game);
-  const phase = phaseOf({ table, stack, campaign, game });
+  const phase = phaseOf(world);
   if (phase === "lobby" || stack.some(f => f.t === "lobby")) invalid("missing mission phase");
   if (game.firstPlayerPending !== undefined && (game.firstPlayerPending !== true || phase !== "setup.aliases" ||
-    campaign.month === 0 || allAliasesChosen({ table, stack, campaign, game }))) {
+    campaign.month === 0 || allAliasesChosen(world))) {
     invalid("unexpected first player draw");
   }
   if (phase === "upkeep" && !game.upkeep) invalid("missing upgrade budget");
@@ -249,17 +250,25 @@ export function validateSavedWorld({ table, stack, campaign, game }: World, prev
     (result.evaluation !== null && !["SUCCEEDING", "ADEQUATE", "FAILING"].includes(result.evaluation)))) {
     invalid("invalid mission result");
   }
+  const waves = stack.filter(frame => frame.t === "incident-wave");
+  const wave = waves[0];
+  if (wave) {
+    const choice = topDecision(world)?.t;
+    const placement = game.log.findLast(entry => entry.t === "incident-cover" || entry.t === "incident" ||
+      entry.t === "threat" || entry.t === "escalation" || entry.t === "turn");
+    if (waves.length !== 1 || (phase !== "playing.threat" && phase !== "playing.draw") ||
+      (choice !== "cover-mitigation" && choice !== "discard-card" && choice !== "choose-liability") ||
+      !cities(wave.cities) || new Set(wave.cities).size !== wave.cities.length ||
+      !Number.isInteger(wave.placed) || wave.placed < 1 || wave.placed > wave.cities.length ||
+      placement?.t !== "incident-cover" || placement.city !== wave.cities[wave.placed - 1] ||
+      wave.cities.slice(0, wave.placed).some(city => !game.locations[city].incidents)) invalid("invalid Incident wave");
+  }
   for (const frame of stack) {
     if (frame.t === "decide" && !validDecision(frame.decision, game)) invalid("invalid pending decision");
     if (frame.t === "june-trial" && !cities(frame.disrupted)) invalid("invalid trial");
     if (frame.t === "clear-end-area" && (!cities(frame.surveillance) || !cities(frame.contamination))) {
       invalid("invalid cleanup");
     }
-    if (frame.t === "incident-wave" && ((phase !== "playing.threat" && phase !== "playing.draw") ||
-      !cities(frame.cities) || new Set(frame.cities).size !== frame.cities.length ||
-      game.log.findLast(entry => entry.t === "incident-cover")?.city !== frame.cities[frame.placed - 1] ||
-      !Number.isInteger(frame.placed) || frame.placed < 1 || frame.placed > frame.cities.length ||
-      frame.cities.slice(0, frame.placed).some(city => !game.locations[city].incidents))) invalid("invalid Incident wave");
     if (frame.t === "scratch-cover" && (!game.seats.includes(frame.seat) || !Number.isInteger(frame.more))) {
       invalid("invalid cover loss");
     }

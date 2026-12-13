@@ -248,6 +248,30 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     expect(violations(final)).toEqual([]);
   });
 
+  test("a save can resume one Incident wave only while its cover decision is still pending", () => {
+    const world = stagePhase(createMilestoneScenario("prologue-play", { playerCount: 2, seed: 42 }).state.world, "playing.threat");
+    const game = world.game!;
+    game.threatsLeft = 2;
+    const city = game.threatDeck[0]!.city;
+    game.supplies.agents -= 3 - game.locations[city].agents;
+    game.locations[city].agents = 3;
+    for (const seat of game.seats) game.players[seat].location = city;
+    const session = createGameSession({ world });
+    send(session, { type: "DRAW_THREAT", player: "p1" });
+    const resumed = createGameSession(parseSave(toSave(session)));
+    send(resumed, { type: "DECIDE", player: "p1", answer: { t: "discard-card", card: game.players["seat-1"].hand[0]! } });
+    const pending = toSave(resumed);
+    const wave = pending.world.stack.find(f => f.t === "incident-wave")!;
+    const bare = structuredClone(pending);
+    bare.world.stack.pop();
+    const duplicate = structuredClone(pending);
+    duplicate.world.stack.splice(-1, 0, wave);
+    send(resumed, { type: "DECIDE", player: "p2", answer: { t: "discard-card", card: game.players["seat-2"].hand[0]! } });
+    const stale = toSave(resumed);
+    stale.world.stack = pending.world.stack;
+    for (const invalid of [bare, duplicate, stale]) expect(() => parseSave(invalid)).toThrow();
+  });
+
   test("chain-reaction outbreaks do not cause a city to outbreak twice from one infection card", () => {
     const session = startPlayingGame(12);
     const world = structuredClone(session.state.world);
