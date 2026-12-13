@@ -8,7 +8,7 @@
   const reader = getReading();
   if (!reader) throw new Error("A field note needs a reading or a printed face");
 
-  let panel: HTMLElement | undefined;
+  let panel = $state<HTMLElement>();
 
   function close() {
     if (panel?.contains(document.activeElement)) {

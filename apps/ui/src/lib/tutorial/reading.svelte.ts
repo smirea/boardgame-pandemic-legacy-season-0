@@ -82,6 +82,7 @@ export function provideReading(source: () => Line) {
     get entries() { return entries; },
     get topics() { return topics; },
     get active() { return active; },
+    get selection() { return picked?.anchor; },
     get description() { return `tutorial-${moment}`; },
     highlighted(topic: Topic | undefined, anchor: string, mention?: Mention) {
       if (!active || active !== topic) return false;

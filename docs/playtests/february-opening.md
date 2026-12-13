@@ -31,3 +31,9 @@ At 1440×932 with reduced motion, focus Quarantine under Operations 85 and press
 Checked ordinary and reduced motion at 1440×932 and 1728×1117 across separate runs. Sampled document overflow was zero on both axes. Reduced motion restored 174 on reload and reset the armed tear. Partial Replay steps 10–14 showed a blank, Khartoum filed, intact blanks, destruction and the turn. Saving and leaving at 174 stopped Replay at 1/1. Inspect board → Field files → Game end area showed nothing filed. Returning kept 174. Voice requests on the two One screen branches followed 174 → 191 → March Coop and 169 → 149 → 163. Checked controls and captions without measuring speaker output or word timing. The retry stopped at its first turn. March followed the separate partial win.
 
 All six root checks passed, including 231 tests.
+
+## Return to the selected Quarantine term
+
+Integrated recheck on December 13. An earlier focus repair stopped Close from dropping to the document body. On `689f933e`, Shift+Tab from the selected Quarantine term still passed through Teams and Acquire targets, silently pinning that last term when focus entered the note. Close returned to Acquire targets instead.
+
+Use the February failure branch and the replacement Operations 85 card. Focus Quarantine, press Enter and Shift+Tab three times to Close. Enter now returns to Quarantine. Passing over the other links can still preview them. Close in March's first Infection guide returned to the phrase “plague flareups.” Checked Table & Turns and One screen at both laptop sizes, including with the Field guide integrated. No document overflow or new input binding. The prior shared run and its original observations above remain separate.

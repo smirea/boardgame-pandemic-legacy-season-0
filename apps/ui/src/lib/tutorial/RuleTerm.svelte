@@ -42,7 +42,7 @@
     if (topic) reading?.leave(id);
   }
   function blur(event: FocusEvent) {
-    if (topic && reading && event.relatedTarget instanceof Element &&
+    if (topic && reading && !reading.selection && event.relatedTarget instanceof Element &&
       document.getElementById(reading.description)?.contains(event.relatedTarget)) {
       reading.select(topic, id);
     } else dismiss();
