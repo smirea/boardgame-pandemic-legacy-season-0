@@ -239,7 +239,7 @@
         {#if aim.reason && !aim.groups.some(g => g.title === aim.reason)} · {readable(view, aim.reason)}{/if}
       {:else if aim.play}
         {summary(view, aim.play)}
-        {#if aim.arrival && aim.play.e === "airlift" && aim.play.target.kind === "pawn"}
+        {#if !showCities && aim.arrival && aim.play.e === "airlift" && aim.play.target.kind === "pawn"}
           {@const state = view.game!.cities[aim.play.to]}
           <small>{[agentLabel(state), surveillanceLabel(state), state.diseaseCubes && cubeLabel(state), state.contaminated && "Contaminated", atAgentLimit(state) && incidentWarning].filter(Boolean).join(" · ")}</small>
           {#if aim.arrival.clearsSymptoms}

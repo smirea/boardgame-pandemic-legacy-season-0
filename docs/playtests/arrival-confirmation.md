@@ -17,3 +17,9 @@ In the occupation and Event lab swap Agent 1’s Scramble Teams for Airlift in t
 [Motion inventory](../design/motion.md) delta is zero interaction bindings and zero cues. Existing card selection, map aim and confirmation update text in place. Cancel clears the draft without moving pieces. Payment sends cards from hand to discard, Undo restores them, and Airlift carries the pawn and selected teams from their city to the destination. No new animation or restoration path. Arrival uses the same engine calculation on public facts without adding a network field or disclosing the next Symptom.
 
 All six project checks passed, including 219 tests. Keyboard and pointer checks used Chrome. No screen reader or network interruption rehearsal.
+
+## Reopening the list after selection
+
+Neon found a collision in the Events workbench. In the default October example, choose Airlift → Agent 1 → Los Angeles and reopen Fly to. The last row extended 6.1px and 7.5px into the footer at the two sizes. Restored the confirmation-only guard so the grid shows city hazards while choosing and the footer shows the arrival effect once the list closes.
+
+After rebuilding, Toronto, Warsaw and Washington cleared the footer by 11.4px and 13.5px. Hit testing one pixel above each bottom edge reached its own button. Clicking there on Washington showed three cubes and one Symptom. In One screen at each size, reopened after Los Angeles, selected New York with Enter and played the Event. The confirmation showed Contaminated and one Symptom, then Agent 1 arrived with Difficulty Breathing. No document scroll. All six checks passed again.
