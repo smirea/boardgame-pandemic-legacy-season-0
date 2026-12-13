@@ -150,7 +150,11 @@ function addRule(campaign: Campaign, rule: RuleId): void {
   if (!campaign.rules.includes(rule)) campaign.rules.push(rule);
 }
 
-export function issueLegacyEvent(campaign: Campaign, ref: string) {
+export function issueLegacySupply(campaign: Campaign, ref: string) {
+  if (ref === "legacy/03-07") {
+    campaign.discretionaryBudgetBoxesLeft = 3;
+    return true;
+  }
   const event = pack.events.find(item => item.unlockedBy !== "start" && item.unlockedBy === ref);
   if (!event) return false;
   if (!campaign.unlockedEvents.includes(event.id)) campaign.unlockedEvents.push(event.id);
@@ -2206,7 +2210,7 @@ function applyLegacyCard(world: World, cardId: string): boolean {
   const c = world.campaign;
   const game = world.game;
 
-  if (issueLegacyEvent(c, cardId)) return false;
+  if (issueLegacySupply(c, cardId)) return false;
   switch (cardId) {
     // --- Prologue ---
     case "legacy/00-01":
@@ -2296,9 +2300,6 @@ function applyLegacyCard(world: World, cardId: string): boolean {
       // Scheduled on the stack right behind 03-04 so Q4 is answered before Evaluation 1 runs.
       if (game) pushEffect(world, { t: "eval-psych", which: 1 });
       else evaluatePsych1(world);
-      return false;
-    case "legacy/03-07":
-      c.discretionaryBudgetBoxesLeft = 3;
       return false;
     case "legacy/03-08":
       openDoor(world, "A");

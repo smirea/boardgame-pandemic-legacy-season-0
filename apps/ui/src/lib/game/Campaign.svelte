@@ -129,7 +129,7 @@
   });
   const covered = $derived(stage !== null && !aside);
   const briefing = $derived(!session.readOnly && (stage === "briefing" || stage === "tally" ||
-    stage === "annual" || stage === "over" || stage === "finished"));
+    stage === "annual" || stage === "over" || stage === "finished" || stage === "setup.aliases"));
   const beforeBriefing = rememberTrigger(() => briefing, { fallback: () => {
     if (covered || paused || inspecting) return;
     const target = root?.querySelector<HTMLElement>("[data-orders] .go:enabled, [data-orders] [data-decision]:enabled") ??
@@ -141,10 +141,11 @@
     if (beforeBriefing.current?.matches("[data-orders] [data-vote-return]")) beforeBriefing.current = null;
     void moment;
     void session.revision;
+    void session.status;
     const focus = document.activeElement;
     if (focus === document.body || focus?.closest(".base[inert], [data-scratch-status]")) {
       const target = root.querySelector<HTMLElement>(".cover .advance, [data-scratch]:enabled, [data-scratch-next]:enabled, [data-briefing-step]:enabled") ??
-        root.querySelector<HTMLElement>("[data-scratch-status]");
+        root.querySelector<HTMLElement>("[data-scratch-status], .cover .surface [data-vote-return]");
       target?.focus({ preventScroll: true });
     }
   });

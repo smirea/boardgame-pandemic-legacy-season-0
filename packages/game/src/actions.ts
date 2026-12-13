@@ -657,7 +657,7 @@ export function checkAction(world: World, seat: SeatId, action: Action): string 
       if (loc !== siteDef.city) return `Must be in ${cityDef(siteDef.city).name} to enter ${siteDef.name}`;
       const alias = activeAliasOf(world, seat);
       if (!alias || alias.affiliation !== siteDef.requiredAffiliation) {
-        return `Must use a ${siteDef.requiredAffiliation} alias to enter ${siteDef.name}`;
+        return `Use ${siteDef.requiredAffiliation === "allied" ? "an" : "a"} ${affiliationLabel(siteDef.requiredAffiliation)} alias to enter ${siteDef.name}`;
       }
       return null;
     }

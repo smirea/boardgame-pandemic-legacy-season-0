@@ -47,7 +47,7 @@ export type PackageTask =
   | { kind: "destroy"; item: "objectives"; cards: string[]; label: string }
   | { kind: "destroy"; item: "blanks"; count: number; intensity: number; label: string }
   | { kind: "destroy"; item: "box-0005" | "legacy-deck"; label: string }
-  | { kind: "destroy"; item: "card"; ref: string; label: string };
+  | { kind: "destroy"; item: "card"; ref: string; label: string; budgetMarks?: number };
 
 export type GameBoxProps = {
   view: PlayerView;

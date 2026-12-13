@@ -23,3 +23,13 @@ At the two-seat March milestone, staged the first objective complete and two Sov
 Two boundaries need the lead’s shared presentation change. On this base the draw immediately after Coop still lacks the issued card. In the final-box replay, End then Step back pauses at Destroyed (4/5) and Reserve still matches the card until 5/5. Recheck both boundaries after integration, including the partial May tear so it keeps its original marks.
 
 The existing Files interaction takes the indexed record to the open page and back. The bookmark and `data-card` stay `legacy/03-07`. Pencil strokes change in place. The shared reading and tear own the transitions into and out of Reserve.
+
+## Shared reading and tear after integration
+
+Rechecked the two boundaries above with the Reserve change at `d9cba8f8` and the shared presentation change. These runs used staged two-person games at 1440×932 and 1728×1117. They did not use the ongoing campaign.
+
+- Files → Full reserve → search `03-07` yielded one match, one marked box in the heading and one pencil stroke on the reverse. The full collection also listed it.
+- In One screen, continued Coop’s last line of 03-07. During the following draw, Inspect board → Field files → Reserve found `03-07` with zero of three checked. The card is issued at the end of the reading.
+- In the recording of April’s final box, stepped back from End to Destroyed, then inspected Reserve. The torn pieces retained all three strokes but search yielded no matches. One more step back to the intact card restored the match and all three checks. This short recording showed 3/4 and 2/4.
+- At the May retirement with two unused boxes, Enter tore the card with one check. Each clipped copy retained the same single stroke during Destroyed. Pressing Enter again during the tear did not start the following draw. Focus reached Draw card when the receipt cleared. Neither document scrolled.
+- Checked the saved presentation positions of the three staged runs against replay and resumption. The three command recordings verified through the CLI. The logic regression pins both sides of the reading and tear. A receipt no longer has to own the card to show what was written on it.

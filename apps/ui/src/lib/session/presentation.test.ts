@@ -18,6 +18,7 @@ import {
   queueCoverLoss,
   resolveOneCoverScratch,
   readDebrief,
+  readLegacyPause,
   recordGameStep,
   stackForPhase,
   topDecision,
@@ -374,6 +375,24 @@ function failedTrials(month: "february-play" | "june-infiltration" | "september-
   engine.dispatch(command);
   return { before, after: engine.state.world, command };
 }
+
+test("the discretionary budget belongs to the reserve from the end of its reading until its card is torn", () => {
+  const before = toSave(createMilestoneScenario("march-medusa", { seed: 42, playerCount: 2 })).world;
+  const issued = structuredClone(before);
+  readLegacyPause(issued, "legacy/03-07");
+  readLegacyPause(issued);
+  const arrival = presentTransition(before, issued)!;
+  const lastLine = arrival.moments.findLastIndex(m => m.kind === "reading" && m.reading.ref === "legacy/03-07");
+  expect(disclosedWorld(arrival, lastLine).campaign.discretionaryBudgetBoxesLeft).toBeNull();
+  expect(disclosedWorld(arrival, lastLine + 1).campaign.discretionaryBudgetBoxesLeft).toBe(3);
+
+  const spent = structuredClone(issued);
+  spent.campaign.discretionaryBudgetBoxesLeft = null;
+  const removal = presentTransition(issued, spent)!;
+  const tear = removal.moments.findIndex(m => m.kind === "handling" && m.step === "destroy");
+  expect(disclosedWorld(removal, tear).campaign.discretionaryBudgetBoxesLeft).toBe(3);
+  expect(disclosedWorld(removal, tear + 1).campaign.discretionaryBudgetBoxesLeft).toBeNull();
+});
 
 test("restoring a timed-out mission discards the target only after a debrief that orders it", () => {
   for (const [id, explicit] of [["january-play", true], ["february-play", false]] as const) {

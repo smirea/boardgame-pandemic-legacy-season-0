@@ -24,8 +24,7 @@
     if (task.ref === "operations/81") return { card: task.ref, count: 3 } as const;
     if (task.ref !== "legacy/03-07") return;
     const remaining = view.campaign.discretionaryBudgetBoxesLeft;
-    const spent = view.phase.startsWith("setup.") ? view.game?.discretionaryCheckedThisGame ?? 0 : 0;
-    return { card: task.ref, count: remaining === null ? 3 : 3 - remaining + spent } as const;
+    return { card: task.ref, count: task.budgetMarks ?? 3 - (remaining ?? 0) } as const;
   });
   const insert = $derived(face?.insert && packagePrint(face.insert, true)?.[0]);
   const stack = $derived.by(() => {

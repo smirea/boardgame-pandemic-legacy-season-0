@@ -203,6 +203,7 @@
       if (session.revision !== revision || covered || obscured || detail || swap) return;
       if (document.activeElement !== document.body && !document.activeElement?.closest("[inert]")) return;
       if (picker) picker.focusChoice();
+      else if (controlsTokens && site === "pearl" && blueprint) blueprint.focusBlueprint();
       else request.restore();
     });
   });

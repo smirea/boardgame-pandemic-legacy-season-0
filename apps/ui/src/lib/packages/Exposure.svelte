@@ -186,7 +186,7 @@
           <div class="backing" aria-hidden="true" style:background-image={`url(${paperTextureUrl(palette, "margin")})`}
             style:left={backing.x + "%"} style:top={backing.y + "%"}></div>
         {/if}
-        <button type="button" bind:this={handle} class="sticker" class:peeling={removing && (drag?.moved || done)} hidden={placed && !removing} disabled={!oncomplete || done}
+        <button type="button" bind:this={handle} class="sticker" data-briefing-step={active ? "" : undefined} class:peeling={removing && (drag?.moved || done)} hidden={placed && !removing} disabled={!oncomplete || done}
           aria-label={removing ? `Peel the Exposed City sticker from ${city.name}` : `Press ${task.kind === "expose" ? "exposure" : title} sticker on ${destination}${intensity}`}
           aria-disabled={!active}
           style:width={print.width + "%"} style:left={at.x + "%"} style:top={at.y + "%"}
@@ -216,7 +216,7 @@
       {/if}
     </p>
   {:else if failed}
-    <p role="alert">Couldn’t load the map for {city.name}. <button type="button" bind:this={retryMap} onclick={() => load(true)}>Retry map</button></p>
+    <p role="alert">Couldn’t load the map for {city.name}. <button type="button" bind:this={retryMap} data-briefing-step onclick={() => load(true)}>Retry map</button></p>
   {:else}
     <p role="status">Loading map for {city.name}…</p>
   {/if}

@@ -49,6 +49,7 @@
   full.campaign.availableLiabilities = pack.liabilities.map(i => i.id);
   full.campaign.restrictions = pack.restrictions.map(i => i.id);
   full.campaign.openedDoors.push("43");
+  full.campaign.discretionaryBudgetBoxesLeft = 2;
   if (full.game) {
     full.game.pickedEvents = [];
     full.game.activeRestrictions = [];

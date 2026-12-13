@@ -20,7 +20,7 @@ import {
   isCoverPip,
   issueBox,
   issueDoor,
-  issueLegacyEvent,
+  issueLegacySupply,
   issueRestriction,
   pack,
   phaseOf,
@@ -318,6 +318,12 @@ export function presentTransition(
       : cue.infection ? { kind: "destroy", item: "infection", ...cue.infection, label: cue.title }
       : cue.blanks ? { kind: "destroy", item: "blanks", ...cue.blanks, label: cue.title }
       : { kind: "destroy", item: "card", ref: cue.ref, label: cue.title };
+    if (task.item === "card" && task.ref === "legacy/03-07") {
+      const remaining = before.campaign.discretionaryBudgetBoxesLeft;
+      if (remaining === null) throw new Error("The discretionary budget has already been discarded");
+      const pending = phaseOf(before) === "setup.events" ? before.game!.discretionaryCheckedThisGame : 0;
+      task.budgetMarks = 3 - remaining + pending;
+    }
     tear(task, [cue]);
   }
 
@@ -531,7 +537,7 @@ export function disclosedWorld(pending: Presentation, index = pending.index): Wo
       campaign.readings.push(entry);
       campaign.nextReadingId = entry.id + 1;
       if (campaign.legacyOrder[campaign.legacyIndex] === entry.ref) campaign.legacyIndex++;
-      if (entry.kind === "legacy") issueLegacyEvent(campaign, entry.ref);
+      if (entry.kind === "legacy") issueLegacySupply(campaign, entry.ref);
       const target = pending.targetDiscards?.[entry.id];
       if (target) {
         const objective = world.game?.objectives.find(o => o.id === target);
@@ -590,10 +596,8 @@ export function disclosedWorld(pending: Presentation, index = pending.index): Wo
         if (task.kind === "box") issueBox(world, task.id);
         if (task.kind === "door") issueDoor(world, task.id);
       }
-      if (moment.step === "destroyed" && task.kind === "destroy" && task.item === "card" && task.ref === "legacy/03-07") {
-        campaign.discretionaryBudgetBoxesLeft = null;
-      }
       if (moment.step === "destroy" && task.kind === "destroy") {
+        if (task.item === "card" && task.ref === "legacy/03-07") campaign.discretionaryBudgetBoxesLeft = null;
         if (task.item === "card" && task.ref.startsWith("operations/")) {
           const number = Number(task.ref.slice("operations/".length));
           if (number === 81) campaign.helpFromSabikBoxesLeft = null;
