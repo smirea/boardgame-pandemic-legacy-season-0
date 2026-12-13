@@ -28,6 +28,8 @@
   const affiliation = $derived(alias.affiliation);
   const appearance = $derived(appearanceFor(wardrobe, { color, affiliation }));
   const parts = $derived(alias.name.trim().split(/\s+/));
+  let photoWidth = $state(0);
+  let photoHeight = $state(0);
   let inspecting = $state(false);
 </script>
 
@@ -38,7 +40,10 @@
         {#snippet trigger()}
           <button class="portrait" type="button" aria-label="Inspect outfit"
             onclick={() => inspecting = !inspecting} onblur={() => inspecting = false}>
-            <span aria-hidden="true"><AgentPortrait {palette} seat={color} {appearance} {affiliation} fill /></span>
+            <span aria-hidden="true" bind:clientWidth={photoWidth} bind:clientHeight={photoHeight}>
+              <AgentPortrait {palette} seat={color} {appearance} {affiliation} fill
+                photoRatio={photoWidth && photoHeight ? photoWidth / photoHeight : undefined} />
+            </span>
             <img class="seal" class:left={sealOnLeft(appearance)} src={affiliation === "allied" ? diplomatic : seal} alt="" />
           </button>
         {/snippet}
@@ -103,7 +108,7 @@
   }
   figure :global(.inspect-anchor), .portrait, .portrait > span { display: block; width: 100%; height: 100%; }
   .portrait { cursor: zoom-in; }
-  .portrait :global(canvas.agent-portrait) { height: 100%; object-fit: cover; object-position: top; filter: sepia(12%); }
+  .portrait :global(canvas.agent-portrait) { height: 100%; filter: sepia(12%); }
   .outfit {
     display: grid;
     grid-template-columns: 12rem 1fr;

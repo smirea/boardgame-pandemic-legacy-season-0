@@ -167,6 +167,7 @@
     thumbnail?: boolean;
     headOnly?: boolean;
     fill?: boolean;
+    photoRatio?: number;
     transparent?: boolean;
     class?: string;
   };
@@ -179,6 +180,7 @@
     label,
     size = "xl",
     fill = false,
+    photoRatio,
     poster = false,
     thumbnail = false,
     headOnly = false,
@@ -205,12 +207,13 @@
     const background = headOnly || poster || transparent ? "transparent" : "studio";
     const colors = palette;
     const full = poster;
+    const ratio = photoRatio;
 
     function paint() {
       if (!canvas) return;
       const frame = full ? posterFrame(look) : undefined;
       const width = frame?.width ?? photoWidth;
-      const height = frame?.height ?? (headOnly ? 235 : Math.round(width / PORTRAIT_ASPECT_RATIO));
+      const height = frame?.height ?? (headOnly ? 235 : Math.round(width / (ratio ?? PORTRAIT_ASPECT_RATIO)));
       if (frame) {
         canvas.style.setProperty("--poster-ratio", String(height / width));
         canvas.style.setProperty("--poster-center", (50 + frame.offset / width * 100) + "%");
@@ -221,7 +224,7 @@
       const ctx = canvas.getContext("2d");
       if (!ctx) throw new Error("Cannot paint operative portrait");
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      paintLayeredAppearance(ctx, colors, look, width, height, { poster: frame, background, crop });
+      paintLayeredAppearance(ctx, colors, look, width, height, { poster: frame, background, crop, passport: !!ratio });
     }
 
     if (untrack(() => areAppearanceAssetsLoaded(look))) return paint();
