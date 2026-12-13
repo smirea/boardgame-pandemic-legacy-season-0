@@ -71,3 +71,9 @@ After `1c26c47`, used the built game in three private profiles on loopback. Nina
 Repeated with Martin at 1440×932 and 1728×1117. He could now return one, then the other and claim different cards for both seats. Clare had neither Return and took the last seat’s choice to start turn one. No document overflow.
 
 The two timing cases used the same staged November deal. The current game used no first-player draw until the last choice. The old mid-deal save kept the draw already made. The projected setup hid that draw. Both produced the identical turn-one world and random state after the same three choices. In Table & Turns at both laptop sizes I loaded the last pending choice, inspected the board (“Together · Setup”), returned and chose Alex Novak. Only then did the board identify Agent 3 for turn one. The recording CLI verified 28 commands across five controlled backups, including the previous November deal and the new one. All 192 scenario, seat and seed combinations still opened. These rehearsals did not change the ongoing campaign.
+
+### Who can see the first player
+
+At both laptop sizes, opened a staged April backup using the earlier deal. Agent 2 had the Shortwave Radio and was due to start. Before Agent 3 chose Robin Cruz, the board said Together and Setup. Europe’s objective gave no price or safehouse exception. Returning to the aliases, taking Robin and reopening the objective showed Agent 2 and the option to use any safehouse. No document scroll.
+
+Changing only the hidden starting seat among all three candidates left the complete projection identical for each player and a spectator. A backup requesting another draw with everyone already chosen was refused. All 192 scenario, seat and seed combinations passed. The isolated import sweep reopened 1,957 saves and 13 separate recordings.

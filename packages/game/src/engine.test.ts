@@ -98,10 +98,30 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     const before = deal.state.world.campaign.rng;
     send(deal, { type: "CHOOSE_ALIAS", player: "p2", temporary: "clinic-planner" });
     expect(deal.state.world.campaign.rng).toEqual(before);
+    const invalid = toSave(deal);
+    invalid.world.game!.aliasesChosen = [...invalid.world.game!.seats];
+    expect(() => parseSave(invalid)).toThrow();
     const resume = createGameSession({ world: parseSave(toSave(deal)).world });
     send(resume, { type: "CHOOSE_ALIAS", player: "p1", temporary: "research-assistant" });
     expect(phaseOf(resume.state.world)).toBe("playing.surveillance");
     expect(resume.state.world.campaign.rng).not.toEqual(before);
+  });
+
+  test("a saved first player stays private until the last alias is chosen", () => {
+    const save = toSave(createMilestoneScenario("april-play", { playerCount: 3, seed: 42 }));
+    const game = save.world.game!;
+    save.world.stack = stackForPhase("setup.aliases");
+    game.aliasesChosen = ["seat-1", "seat-2"];
+    save.world.campaign.passports.green.aliases.allied.assets.push({
+      id: "shortwave-radio", city: null, boxesChecked: 0, dead: false,
+    });
+
+    const visible = () => viewFor(parseSave(save).world, "p3").game!;
+    game.active = "seat-1";
+    const projected = visible();
+    game.active = "seat-2";
+    expect(visible().objectives).toEqual(projected.objectives);
+    expect(visible().active).toBe(projected.active);
   });
 
   test("one seat cannot permanently skip training before the table can start", () => {

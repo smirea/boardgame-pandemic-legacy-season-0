@@ -546,7 +546,7 @@ export function viewFor(
           active: phase === "setup.aliases" ? g.seats[0]! : g.active,
           turn: g.turn,
           actionsLeft: g.actionsLeft,
-          surveillanceLoss: surveillanceAtTurnStart(world),
+          surveillanceLoss: phase === "playing.surveillance" ? surveillanceAtTurnStart(world) : 0,
           escalationIncludesPursuit: escalationIncludesPursuit(world),
           threatLevel: pack.threatTrack[g.threatLevelIndex]!,
           threatLevelIndex: g.threatLevelIndex,
@@ -620,7 +620,7 @@ export function viewFor(
             const required = o.kind === "infiltration" || o.kind === "pursuit" ? null : objectiveTeamCount(o);
             const spread = o.kind === "pursuit" && o.status === "active" && cities.length > 0 && hasRule(c, "K") && hasRule(c, "X")
               ? pursuitSpread(g) : undefined;
-            const search = o.status === "active" && o.kind === "unknown-city" && !o.targetRevealed && !o.noIdentifyAction && o.unknownRegion
+            const search = phase !== "setup.aliases" && o.status === "active" && o.kind === "unknown-city" && !o.targetRevealed && !o.noIdentifyAction && o.unknownRegion
               ? identifyRequirements(world, g.active, o.unknownRegion) : undefined;
             return {
               id: o.id,

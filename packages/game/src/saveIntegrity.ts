@@ -1,4 +1,5 @@
 import { pack } from "./content/pack";
+import { allAliasesChosen } from "./flow";
 import { framePhases, phaseOf } from "./helpers";
 import { PASSPORT_COLORS, SEAT_IDS } from "./ids";
 import type { ActiveObjective, Campaign, Decision, Game, PlayerCard, Table, ThreatCard, World } from "./state";
@@ -236,7 +237,8 @@ export function validateSavedWorld({ table, stack, campaign, game }: World, prev
   checkGame(game, table, previous?.game);
   const phase = phaseOf({ table, stack, campaign, game });
   if (phase === "lobby" || stack.some(f => f.t === "lobby")) invalid("missing mission phase");
-  if (game.firstPlayerPending !== undefined && (game.firstPlayerPending !== true || phase !== "setup.aliases")) {
+  if (game.firstPlayerPending !== undefined && (game.firstPlayerPending !== true || phase !== "setup.aliases" ||
+    campaign.month === 0 || allAliasesChosen({ table, stack, campaign, game }))) {
     invalid("unexpected first player draw");
   }
   if (phase === "upkeep" && !game.upkeep) invalid("missing upgrade budget");
