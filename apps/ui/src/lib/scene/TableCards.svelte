@@ -289,11 +289,11 @@
   {@const margin = remToPx(7.5)}
   {@const clampedX = Math.max(margin, Math.min(surface.width - margin, pose.x))}
   <div
-    class="deck-prompt" class:below={!!laid}
+    class="deck-prompt"
     aria-hidden="true"
     data-ambient-animation
     style:left={pxToRem(clampedX)}
-    style:top={pxToRem(laid ? laid.y + laid.width * 0.7 : pose.y - pose.width * 0.7)}
+    style:top={pxToRem(laid ? laid.y - laid.width * 0.7 : pose.y - pose.width * 0.7)}
     style:--arrow-shift={pxToRem(pose.x - clampedX)}
   >
     <span>{deckPrompt.label}</span>
@@ -482,8 +482,6 @@
     border-style: solid;
     border-color: var(--ink-paper) transparent transparent transparent;
   }
-  .deck-prompt.below { transform: translate(-50%, var(--space-3)); }
-  .below::after { top: auto; bottom: 100%; rotate: 180deg; }
   @media (prefers-reduced-motion: no-preference) {
     .deck-prompt {
       animation: deck-bounce 1.25s ease-in-out infinite;
