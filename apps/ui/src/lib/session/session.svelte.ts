@@ -304,6 +304,7 @@ export class GameSession implements SessionView {
   #name: string;
   #requestedName: string | null = null;
   #drawRevision?: string;
+  #acceptedTurnStart?: { revision: string; peer: PeerId; player: PlayerId };
   readonly #cursors = new CursorTracker();
   readonly #unsubCursors: () => void;
   readonly #sketch: SvelteSketch;
@@ -1132,7 +1133,7 @@ export class GameSession implements SessionView {
     }
   }
 
-  #applyHostCommand(cmd: Command, fromPeer: PeerId | string | null, photo?: AgentAppearance): string | null {
+  #applyHostCommand(cmd: Command, fromPeer: PeerId | null, photo?: AgentAppearance): string | null {
     if (!this.#engine) return "Not host";
     const { world, undo } = this.#engine.state;
     const actor = fromPeer ?? this.player;
@@ -1170,7 +1171,11 @@ export class GameSession implements SessionView {
         if (!this.#engine.state.world.game?.upkeep?.done.includes(player)) this.#engine.dispatch({ type: "FINISH_UPKEEP", player });
       }
     } else {
-      this.#engine.dispatch(cmd);
+      const revision = this.revision;
+      const result = this.#engine.dispatch(cmd);
+      if (result.ok && cmd.type === "BEGIN_TURN") {
+        this.#acceptedTurnStart = fromPeer ? { revision, peer: fromPeer, player: cmd.player } : undefined;
+      }
     }
     return null;
   }
@@ -1332,6 +1337,12 @@ export class GameSession implements SessionView {
       case "command":
         if (this.#host) {
           if (msg.revision !== this.revision && msg.command.type !== "JOIN") {
+            const start = this.#acceptedTurnStart;
+            if (
+              msg.command.type === "BEGIN_TURN" && start && start.revision === msg.revision &&
+              start.peer === from && start.player === msg.command.player &&
+              this.view && this.attendance && !permission(this.view.table.seats, this.attendance, from, msg.command)
+            ) break;
             this.#refuse(from, "The table has moved on. Choose again.", isDraw(msg.command) ? msg.revision : undefined);
             break;
           }
