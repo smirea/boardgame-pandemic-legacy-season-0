@@ -10,8 +10,12 @@
   import type { Palette } from "#lib/scene/palette.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import { bookGutterTextureUrl, paperTextureUrl } from "#lib/surfaces/materials.ts";
-  import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
+  import { getGuide } from "#lib/tutorial/guide.svelte.ts";
+  import { symbolNotes } from "#lib/tutorial/references.ts";
+  import RuleLinks from "#lib/tutorial/RuleLinks.svelte";
+  import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
+  import { filePassages } from "#lib/tutorial/terms.ts";
   import type { Leaf } from "./documents.ts";
 
   let { title, leaves, palette, section }: {
@@ -28,10 +32,8 @@
   let part = $state<number | "last">(0);
   let columns = $state(1);
   const column = $derived(part === "last" ? columns - 1 : Math.min(part, columns - 1));
-  let transcript = $state<string>();
   let copy = $state<string>();
   let enlargement = $state<HTMLDialogElement>();
-  let flip = $state<HTMLButtonElement>();
   const failures = new PrintFailures();
 
   function bookmark(item: Leaf) {
@@ -49,25 +51,17 @@
     entries.find(entry => entry.key === cursor) ?? entries[0]);
   const index = $derived(current?.position ?? 0);
   const leaf = $derived(current?.item);
+  const guide = getGuide();
   const symbols = $derived(section === "manual" && leaf && !["Page 01", "Page 02", "Page 03"].includes(leaf.source));
-  const passages = $derived.by(() => {
-    if (!leaf) return [];
-    const body = leaf.text.toLowerCase();
-    let offset = 0;
-    return leaf.text.split(/(?<=\n|[.!?,;] )/).map(text => {
-      const begin = offset;
-      offset += text.length;
-      const found = term && body.slice(begin, offset + term.length - 1).includes(term);
-      return { text, found };
-    });
-  });
+  const passages = $derived(leaf ? filePassages(leaf.text, leaf.readingRefs ?? [], term) : []);
   const key = $derived(current?.key);
   const match = $derived(matches.findIndex(entry => entry.position === index));
   const start = $derived(term ? Math.max(0, Math.min(match - 2, matches.length - pageSize)) :
     Math.floor(index / pageSize) * pageSize);
   const card = $derived(leaf?.references?.find(item => item.card.id === copy)?.card ??
     (typeof leaf?.card === "string" ? getCard(leaf.card) : leaf?.card));
-  const needsStock = $derived(!!card || !!leaf?.faceDown);
+  const illustrated = $derived(card && !["legacy", "operations", "extra"].includes(card.face.kind));
+  const needsStock = $derived(!!illustrated || !!leaf?.faceDown);
   const stock = $derived(needsStock ? loadCardStock(failures) : null);
   const jumps = $derived.by(() => {
     const groups = new Map<string, number>();
@@ -85,7 +79,7 @@
   // The campaign scrim and the shared decision have no native dialog or main for printNotice.
   $effect.pre(() => {
     if (!failures.size && nextPage?.closest("article")?.querySelector(".notice :focus")) {
-      (flip ?? search)?.focus({ preventScroll: true });
+      search?.focus({ preventScroll: true });
     }
   });
 
@@ -95,7 +89,6 @@
     jumping = false;
     cursor = entry.key;
     part = end ? "last" : 0;
-    if (entry.item.references) transcript = term && entry.item.text.toLowerCase().includes(term) ? entry.key : undefined;
     if (term) void tick().then(() => {
       const hit = textBlock?.querySelector<HTMLElement>(".found");
       if (hit && textBlock?.clientWidth) part = Math.floor(hit.offsetLeft / textBlock.clientWidth);
@@ -154,13 +147,19 @@
   }
 
   function measure(node: HTMLElement) {
+    void guide?.enabled;
     const observer = new ResizeObserver(() => {
       if (node.clientWidth) {
         columns = Math.round(node.scrollWidth / node.clientWidth);
       }
     });
     observer.observe(node);
-    return () => { observer.disconnect(); columns = 1; };
+    function followFocus(event: FocusEvent) {
+      if (event.target instanceof HTMLElement && columns > 1)
+        part = Math.min(columns - 1, Math.floor(event.target.offsetLeft / node.clientWidth));
+    }
+    node.addEventListener("focusin", followFocus);
+    return () => { observer.disconnect(); node.removeEventListener("focusin", followFocus); columns = 1; };
   }
 </script>
 
@@ -217,16 +216,11 @@
         <article class:reference={!!leaf.references}>
           {#key key}
             <header aria-live="polite">
-              {#if leaf.card}
-                <button bind:this={flip} type="button" class="flip" onclick={() => transcript = transcript === key ? undefined : key}>
-                  {transcript === key ? "View card" : "Read text"}
-                </button>
-              {/if}
               {#if leaf.references}
                 <div class="issued" role="group" aria-label="Issued reference cards">
                   {#each leaf.references as item (item.card.id)}
                     <button type="button" aria-label={`${item.owner} · ${item.card.title}`} aria-pressed={item.card.id === card?.id}
-                      onclick={() => { copy = item.card.id; transcript = undefined; }}>
+                      onclick={() => copy = item.card.id}>
                       {#if item.card.face.kind === "reference"}
                         <i style:background={palette.seat[item.card.face.seat].color}></i>
                       {/if}
@@ -239,32 +233,7 @@
                 <h3>{leaf.title}</h3>
               {/if}
             </header>
-            {#if card && stock && transcript !== key}
-              <div data-preview class="print" class:landscape={card.face.kind === "operations" && !leaf.pencilMarks}>
-                {#await stock then ready}
-                  {#if leaf.references}
-                    <button type="button" class="enlarge" aria-label="Enlarge reference card" onclick={() => enlargement?.showModal()}>
-                      <PlayingCard stock={ready} {card} />
-                    </button>
-                    <dialog bind:this={enlargement} aria-label="Action reference">
-                      <button type="button" aria-label="Close enlargement" onclick={() => enlargement?.close()}>
-                        <PlayingCard stock={ready} {card} />
-                      </button>
-                    </dialog>
-                  {:else if leaf.pencilMarks}
-                    <div class="checked-card">
-                      <PlayingCard stock={ready} {card} reverse={leaf.pencilMarks.card === "legacy/03-07"} />
-                      {#if !failures.size}
-                        <PencilMarks {...leaf.pencilMarks} />
-                      {/if}
-                    </div>
-                  {:else}
-                    <PlayingCard stock={ready} {card} />
-                  {/if}
-                  {@render printNotice(failures, ".folder .flip")}
-                {/await}
-              </div>
-            {:else if leaf.faceDown && stock}
+            {#if leaf.faceDown && stock}
               <div data-preview class="print">
                 {#await stock then ready}
                   <PlayingCard stock={ready} reverse card={null} />
@@ -274,27 +243,45 @@
               <dl>
                 {#each leaf.stock as item (item.name)}
                   <div>
-                    <dt><InlineSymbol id={item.symbol} /> {item.name}</dt>
+                    <dt><RuleTerm topic={symbolNotes[item.symbol]} symbol={item.symbol} text={item.name} /></dt>
                     <dd>{item.count}</dd>
                   </div>
                 {/each}
               </dl>
             {:else}
+              {#if illustrated && stock && card}
+                <div data-preview class="print">
+                  {#await stock then ready}
+                    <button type="button" class="enlarge" aria-label={leaf.references ? "Enlarge reference card" : "Enlarge " + card.title}
+                      onclick={() => enlargement?.showModal()}>
+                      <PlayingCard stock={ready} {card} />
+                    </button>
+                    <dialog bind:this={enlargement} aria-label={leaf.references ? "Action reference" : card.title}>
+                      <button type="button" aria-label="Close enlargement" onclick={() => enlargement?.close()}>
+                        <PlayingCard stock={ready} {card} />
+                      </button>
+                    </dialog>
+                    {@render printNotice(failures, ".folder input")}
+                  {/await}
+                </div>
+              {/if}
               {#if leaf.art}
                 <div class="art">
                   <img src={leaf.art} alt={leaf.title} {@attach watchPrint(failures, () => leaf.title)} />
                   {@render printNotice(failures, ".folder input")}
                 </div>
               {/if}
+              {#if leaf.pencilMarks !== undefined}<PencilMarks count={leaf.pencilMarks} />{/if}
               {#if leaf.mark}<strong>☒ {leaf.mark}</strong>{/if}
-              <div data-preview class="pane">
+              <div data-preview class="pane" class:caption={illustrated && !leaf.references}>
                 <div class="text" class:typed={section !== "manual"} {@attach measure} bind:this={textBlock}
                   style:translate={`${-column * 100}% 0`}>
-                  {#each passages as { text, found }, i (i)}
-                    <span class:found>{#if symbols}<RulesCopy {text} />{:else}{text}{/if}</span>
+                  {#each passages as { text, found, quoted, annotations }, i (i)}
+                    <span class:found>{#if quoted || symbols || (guide?.enabled && (card || leaf.readingRefs || leaf.art))}<RulesCopy {text} {quoted} {annotations} help />{:else}{text}{/if}</span>
                   {/each}
                 </div>
               </div>
+              {#if card}{#key card.id}<RuleLinks {card} />{/key}{/if}
               {#if leaf.links}
                 <div class="links">
                   {#each leaf.links as url (url)}
@@ -361,7 +348,6 @@
   .print { position: relative; container-type: size; display: grid; place-items: center; grid-template-columns: minmax(0, 1fr); justify-content: center; }
   .print :global(.notice) { position: absolute; top: var(--space-2); }
   .print :global(.playing-card) { width: min(100cqw, 70cqh); }
-  .checked-card { position: relative; display: grid; }
   .reference { padding: var(--space-3); gap: var(--space-2); }
   .issued { display: flex; flex-wrap: wrap; gap: var(--space-1); }
   .issued button { display: flex; max-width: 100%; overflow-wrap: anywhere; align-items: center; gap: var(--space-1); padding: 0 var(--space-2); font-weight: 600; }
@@ -375,8 +361,8 @@
   dialog::backdrop { background: color-mix(in srgb, var(--surface-desk) 85%, transparent); }
   dialog button { display: block; cursor: zoom-out; outline-offset: -0.25rem; }
   .reference dialog :global(canvas) { max-width: 96vw; max-height: 96vh; }
-  .landscape :global(.playing-card) { width: min(98cqw, 135cqh); aspect-ratio: 1022 / 725; transform: rotate(-1deg); }
-  .flip { float: right; color: var(--ink-stamp-allied); font-weight: 600; padding: 0 var(--space-2); text-decoration: underline; }
+  article:not(.reference) dialog :global(.playing-card) { width: min(65vh, 90vw); }
+  .caption { flex: 0 1 7.5rem; min-height: 4.5rem; }
   .art { height: 38%; position: relative; display: grid; place-items: center; }
   .art :global(.notice) { position: absolute; }
   img { height: 100%; width: 100%; min-height: 0; object-fit: contain; transform: rotate(-2deg); }

@@ -1,12 +1,14 @@
 import { assetStacks, BRIEFCASE_BONUS, BRIEFCASE_STICKERS, pack, type BoxId, type DoorId, type PlayerView } from "@repo/game";
 import { getCardArtUrl } from "#lib/story/artManifest.generated.ts";
-import { entranceFace, inserts, labelsFor } from "./pocketPrints.ts";
-import { boxPiece, parcelPrint, type ParcelPiece } from "./parcelPieces.ts";
+import { inserts, labelsFor } from "./pocketPrints.ts";
+import { boxPiece, type ParcelPiece } from "./parcelPieces.ts";
 import type { PackageTask } from "#lib/game/surfaces.ts";
 import {
   BOX_METADATA, contentsOf, DOSSIER_FOLIOS, rulePiece, TRAY_BOX_IDS,
   type BoxSlotState, type PackagePiece,
 } from "./packageData.ts";
+
+export const entranceArt = getCardArtUrl("story", "09-01-pearl-false-bottom");
 
 export type Opening = Extract<PackageTask, { kind: "box" | "door" }>;
 export type Destruction = Extract<PackageTask, { kind: "destroy" }>;
@@ -40,7 +42,7 @@ function pocket(id: DoorId): ParcelPiece[] {
   const liabilities = pack.liabilities.filter((item) => item.unlockedBy === id);
   if (liabilities.length) return liabilities.map(({ name }) => ({
     kind: "sticker", label: name, mark: id, to: "liabilities",
-    sample: { kind: "strip", src: parcelPrint(`Door ${id}`, name) },
+    sample: { kind: "label", text: name },
   }));
   if (id === "44") {
     const sheet = inserts(id);
@@ -53,7 +55,7 @@ function pocket(id: DoorId): ParcelPiece[] {
   }
   switch (id) {
     case "A": case "C": case "F": case "G": case "H": case "J": case "L": case "O": case "S": case "T": case "U":
-      return [{ ...rulePiece(id), art: inserts(id)[0] }];
+      return [rulePiece(id)];
     case "14":
       return [{ kind: "briefcase", label: "New Zealand briefcase", mark: id, to: "desk", art: "/art/packages/nz-briefcase.webp" }];
     case "19":
@@ -64,11 +66,11 @@ function pocket(id: DoorId): ParcelPiece[] {
         { kind: "sticker", label: `${BRIEFCASE_STICKERS} counter surveillance stickers`, mark: id, to: "board", stickers: inserts(id) },
       ];
     case "29": case "40":
-      return [{ kind: "sticker", label: id === "29" ? "Disease cubes" : "Contamination", mark: id, to: "board", art: inserts(id)[0] }];
+      return [{ kind: "sticker", label: id === "29" ? "Disease cubes" : "Contamination", mark: id, to: "board", stickers: [{ symbol: id === "29" ? "medusa" : "contaminated" }] }];
     case "41":
-      return [{ kind: "sticker", label: "Records Room overlay", mark: id, to: "records", art: inserts(id)[0] }];
+      return [{ kind: "sticker", label: "Records Room overlay", mark: id, to: "records" }];
     case "47":
-      return [{ kind: "plan", label: "PEARL entrance", mark: id, to: "entrance", art: entranceFace }];
+      return [{ kind: "plan", label: "PEARL entrance", mark: id, to: "entrance", art: entranceArt }];
     default:
       throw new Error(`Missing dossier contents for ${id}`);
   }

@@ -33,32 +33,24 @@
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { cityCardContext } from "#lib/board/cityInfo.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
-  import ArchivePrint from "#lib/ArchivePrint.svelte";
-  import { originalSide, type Card } from "./catalog.ts";
+  import { backingFor, type Card } from "./catalog.ts";
   import { NO_MARKS, type CardMarks } from "./cityCard.ts";
-  import { MissingArtwork, printCard, scan, type CardStock } from "./print.ts";
+  import { MissingArtwork, printCard, type CardStock } from "./print.ts";
 
   let {
-    stock, card, marks = NO_MARKS, reverse = false, thumbnail = false, original = false,
+    stock, card, marks = NO_MARKS, reverse = false, thumbnail = false,
   }: {
     stock: CardStock;
     marks?: CardMarks;
     thumbnail?: boolean | "gallery";
-    original?: boolean;
   } & ({ card: Card; reverse?: boolean } | { card: null; reverse: true }) = $props();
 
-  const src = $derived(card && (original ? originalSide(card, reverse).url : scan(card, reverse)));
-  const backing = $derived.by(() => {
-    if (!card || (reverse && card.back === "player")) return "Player";
-    if (!reverse) return;
-    if (card.face.kind === "threat" || card.face.kind === "infection") return "Threat";
-    if (card.face.kind === "alias") return "Temporary alias";
-  });
+  const backing = $derived(backingFor(card, reverse));
   const id = $derived(backing ? `back/${backing.toLowerCase().replace(" ", "-")}` : card!.id);
   const label = $derived.by(() => {
     if (backing) return `${backing} card · face down`;
     const { title, face } = card!;
-    if (reverse || original) return `${title} · ${reverse ? "reverse" : "original"}`;
+    if (reverse) return `${title} · reverse`;
     if (face.kind === "infection") return `${title} · Infection · Starting intensity ${face.intensity}`;
     if (face.kind === "reference") return [title, ...face.stickers.map(s => s.title)].join(" · ");
     if (face.kind !== "city") return `${title} · ${face.kind}`;
@@ -84,25 +76,8 @@
     const { failures } = stock;
     if (!failures) return;
     void id;
-    void src;
     return () => failures.delete(retry);
   });
-
-  function watchScan(element: HTMLElement) {
-    const { failures } = stock;
-    if (!failures) return;
-    let current = true;
-    // Catch ArchivePrint's error at the image, including late events after a turn.
-    const image = element.querySelector("img")!;
-    image.addEventListener("load", () => {
-      if (current) failures.delete(retry);
-    }, { once: true });
-    image.addEventListener("error", event => {
-      event.stopImmediatePropagation();
-      if (current) failures.set(retry, "archive scans");
-    }, { capture: true, once: true });
-    return () => { current = false; };
-  }
 
   function paint(element: HTMLElement) {
     let current = true;
@@ -138,18 +113,12 @@
   role="img"
   aria-label={missing ? `${label} · Image unavailable` : label}
   {@attach thumbnail === "gallery" ? observeThumbnail : undefined}
-  {@attach feedback("PlayingCard", () => ({ id, reverse, original, marks: reverse || original ? undefined : marks }))}
+  {@attach feedback("PlayingCard", () => ({ id, reverse, marks: reverse ? undefined : marks }))}
 >
   {#key attempt}
-    {#if src}
-      {#key src}
-        <span class="scan" {@attach watchScan}><ArchivePrint {src} {label} lazy={!!thumbnail && !attempt} /></span>
-      {/key}
-    {:else}
-      {#key id}
-        <span class="print" {@attach paint}></span>
-      {/key}
-    {/if}
+    {#key id}
+      <span class="print" {@attach paint}></span>
+    {/key}
   {/key}
   {#if missing}
     <span class="unavailable">
@@ -186,8 +155,7 @@
     cursor: pointer;
   }
   .notice button:hover { color: var(--signal-attention); }
-  .scan { display: contents; }
-  .missing .scan, .missing .print { display: none; }
+  .missing .print { display: none; }
   :global([data-hand-card]) > .playing-card:has(+ :global(.loading)) .unavailable { display: none; }
   .missing { container-type: inline-size; }
   .unavailable {
@@ -233,6 +201,6 @@
   .wide { aspect-ratio: auto; }
   .wide.missing { aspect-ratio: 2000 / 1569; }
   .print, .print :global(canvas) { display: block; width: 100%; height: 100%; }
-  .wide .print, .wide :global(canvas), .wide :global(img) { height: auto; }
+  .wide .print, .wide :global(canvas) { height: auto; }
   .playing-card:not(.wide):global([data-distant]) > :global(*) { display: none; }
 </style>

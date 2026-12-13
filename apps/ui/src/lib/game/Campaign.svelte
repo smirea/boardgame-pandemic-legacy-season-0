@@ -35,6 +35,7 @@
   import { rememberTrigger, rememberVote, restoreTrigger, tableInspection } from "./tableFocus.svelte.ts";
   import VoteStrip from "./VoteStrip.svelte";
   import { passportForSeat } from "./seatHelpers.ts";
+  import { signingOrder } from "#lib/session/agreement.ts";
 
   let { session, assets: shared, onmenu, paused = false }: {
     paused?: boolean;
@@ -117,7 +118,7 @@
       }
       const target = root.querySelector(".attendance") ??
         root.querySelector('.peek [aria-label="Table menu"], .cover [data-lobby-menu]') ??
-        root.querySelector('.cover :is([data-briefing-step]:enabled, [data-open-passport], [aria-current="page"], [aria-label="Passports"] .close, [data-review])') ??
+        root.querySelector('.cover :is([data-briefing-step]:enabled, [data-open-passport], [data-turn], [aria-label="Passports"] .close, [data-review])') ??
         root.querySelector(".cover [data-vote-return]");
       restoreTrigger(target);
     });
@@ -135,7 +136,7 @@
     return settling;
   }
   const surfaces = {
-    draw: "briefing", trials: "briefing", reading: "briefing", handling: "briefing", ready: "briefing",
+    trials: "briefing", reading: "briefing", handling: "briefing", ready: "briefing",
     scratch: "briefing", mark: "briefing", tally: "tally", annual: "annual",
   } as const satisfies Record<Moment["kind"], "briefing" | "tally" | "annual">;
   const stage = $derived.by(() => {
@@ -366,7 +367,7 @@
           {#if stage === "tally" || stage === "annual" || stage === "over" || stage === "finished" || stage === "upkeep"}
             <Resolution {session} {palette} {onmenu} />
           {:else if moment}
-            <Briefing {session} {assets} {moment} />
+            <Briefing {session} {assets} {moment} paused={paused || aside || inspecting} />
           {:else if inventory}
             <GameBox {view} {palette} task={{ kind: "inventory" }} />
           {:else if stage === "passports" && booklets}
@@ -388,7 +389,7 @@
           {:else if decision?.t === "create-aliases"}
             <CharacterBuilder {palette} live={{
               session, decision,
-              seats: view.table.seats.map((s) => passportForSeat(view, s.seat)),
+              seats: signingOrder(view),
               onstepaside: () => aside = true,
               onreview: visible => reviewing = visible,
             }} />

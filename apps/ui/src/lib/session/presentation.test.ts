@@ -60,7 +60,7 @@ test("saving between quarantine steps preserves the Exposed City sticker until t
   expect(removed.campaign.infectionCards).toEqual(after.campaign.infectionCards);
 });
 
-test("the shared trial draw becomes public after its instructions and survives a suspended briefing without opening Threats", () => {
+test("the shared trial draw stays hidden until its cities are dealt and survives a suspended briefing without opening Threats", () => {
   const session = createMilestoneScenario("january-upkeep", { playerCount: 2, seed: 42 });
   advanceThroughMonth(session);
   if (session.state.world.campaign.month === 1) advanceThroughMonth(session);
@@ -69,10 +69,10 @@ test("the shared trial draw becomes public after its instructions and survives a
   const after = session.state.world;
   const trial = after.game!.objectives.find(o => o.kind === "disrupt-trial")!;
   const pending = presentTransition(before, after)!;
-  const instruction = pending.moments.findLastIndex(m => m.kind === "reading" && m.reading.ref === "legacy/" + trial.cardCode);
-  expect(instruction).toBeGreaterThan(-1);
-  expect(disclosedWorld(pending, instruction).game?.playerCards[trial.trialCardIds[0]!]).toBeUndefined();
-  const resume = resumePresentation(parseCampaignSave(saveCampaign(after, { ...pending, index: instruction + 1 })))!;
+  const deal = pending.moments.findIndex(m => m.kind === "trials");
+  expect(deal).toBeGreaterThan(0);
+  expect(disclosedWorld(pending, deal - 1).game?.playerCards[trial.trialCardIds[0]!]).toBeUndefined();
+  const resume = resumePresentation(parseCampaignSave(saveCampaign(after, { ...pending, index: deal })))!;
   const publicGame = viewFor(disclosedWorld(resume), "p2").game;
   expect(publicGame?.objectives.find(o => o.id === trial.id)?.trialCities).toEqual(objectiveCities(after, trial));
   expect(publicGame?.threatDeckCount).toBe(0);
@@ -120,6 +120,25 @@ test("an interrupted recording ends at the shared reading and hides later cards 
   expect(complete.frames.at(-1)?.world.game?.openingThreatsLeft).toBe(9);
 });
 
+test("resuming a retired draw opens the briefing while its recording stays before the reveal", () => {
+  const engine = createGameSession({ seed: 8 });
+  for (const name of ["Alice", "Ben"]) engine.dispatch({ type: "JOIN", name, player: name });
+  const before = engine.state.world;
+  const record = createRecording(toSave(before));
+  const start = { type: "START_GAME", player: "Alice" } as const;
+  engine.dispatch(start);
+  const after = engine.state.world;
+  recordGameStep(record, before, after, start);
+  const draw = { version: 5, index: 0 } as const;
+  record.meta.reading = { step: 1, ...draw };
+  const saved = parseCampaignSave({ ...toSave(after), presentation: { before: toSave(before), ...draw }, record });
+  const resumed = resumePresentation(saved)!;
+  expect(resumed.moments[resumed.index]).toMatchObject({ kind: "reading", reading: { ref: "legacy/00-01" } });
+  const replay = loadReplay(saved.record);
+  expect(replay.frames.every((frame) => frame.moment === null)).toBe(true);
+  expect(replay.frames.at(-1)?.world.campaign.readings).toEqual(before.campaign.readings);
+});
+
 test("a shared reading with a delayed reveal never sends the other side before its turn", () => {
   for (const ref of ["legacy/sealed-12-02", "legacy/12-02"]) {
     const before = createGameSession().state.world;
@@ -135,12 +154,12 @@ test("a shared reading with a delayed reveal never sends the other side before i
 test("older December saves keep the next unread card after the briefing gained a second side", () => {
   const before = createGameSession().state.world;
   const after = structuredClone(before);
-  for (const ref of ["legacy/12-02", "legacy/12-03"]) {
+  for (const ref of ["legacy/12-02", "legacy/12-06"]) {
     const card = pack.legacyArchive[ref]!;
     pushReading(after, "legacy", card.id, "", `[FRONT]\n${card.front}\n\n[BACK]\n${card.back}`);
   }
-  const pending = resumePresentation({ ...toSave(after), presentation: { before: toSave(before), index: 3, version: 7 } })!;
-  expect(pending.moments[pending.index]).toMatchObject({ kind: "reading", reading: { ref: "legacy/12-03" } });
+  const pending = resumePresentation({ ...toSave(after), presentation: { before: toSave(before), index: 2, version: 7 } })!;
+  expect(pending.moments[pending.index]).toMatchObject({ kind: "reading", reading: { ref: "legacy/12-06" }, line: 0 });
   const restored = resumePresentation(saveCampaign(after, pending))!;
   expect(restored.moments[restored.index]).toEqual(pending.moments[pending.index]);
 });
@@ -404,13 +423,14 @@ test("a new rule can be consulted as soon as the group has filed its sticker and
   expect(at(issued).openedDoors).toContain("F");
 });
 
-test("the April intelligence card is filed after its reading and can be consulted during trial cleanup", () => {
+test("April intelligence stays sealed through the debrief and is filed when trial cleanup begins", () => {
   const { before, engine } = disruptFirstSite("april-play");
   const sequence = presentTransition(before, engine.state.world)!;
-  const reading = sequence.moments.findIndex(m => m.kind === "reading" && m.reading.ref === "operations/78");
+  const reading = sequence.moments.findIndex(m => m.kind === "reading" && m.reading.ref === "debrief/224");
+  const cleanup = sequence.moments.findIndex(m => m.kind === "handling" && m.task.kind === "expose");
   const hasCard = (i: number) => viewFor(disclosedWorld(sequence, i), "p2").campaign.intelFile.some(c => c.id === "operations/78");
   expect(hasCard(reading)).toBe(false);
-  expect(hasCard(reading + 1)).toBe(true);
+  expect(hasCard(cleanup)).toBe(true);
 });
 
 test("June waits for the optional Symptom return before issuing the new cards and exposing the remaining sites", () => {
@@ -547,7 +567,7 @@ test("restoring a timed-out mission discards the target only after a debrief tha
   }
 });
 
-test("the report publishes the grade, then the Legacy check returns Game End cards before the budget vote", () => {
+test("the report publishes the grade with Game End cards still out, and they return before the budget vote", () => {
   const before = toSave(createMilestoneScenario("january-play", { seed: 42, playerCount: 3 })).world;
   const card = before.game!.threatDiscard.pop()!;
   before.game!.gameEndArea.push(card);
@@ -558,7 +578,7 @@ test("the report publishes the grade, then the Legacy check returns Game End car
   const pending = presentTransition(before, engine.state.world)!;
   const report = pending.moments.findIndex(m => m.kind === "tally");
   expect(disclosedWorld(pending, report - 1).game!.outcome!.evaluation).toBeNull();
-  const during = disclosedWorld(pending, report + 1);
+  const during = disclosedWorld(pending, report);
   expect(during.game!.outcome!.evaluation).toBe("FAILING");
   expect(during.game!.gameEndArea).toEqual([card]);
   const ready = disclosedWorld(pending, pending.moments.findIndex(m => m.kind === "ready"));

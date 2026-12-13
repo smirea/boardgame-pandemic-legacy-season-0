@@ -51,6 +51,7 @@ class SoundscapeEngine {
   auditioningBeatId = $state<string | null>(null);
   voicePlaying = $state(false);
   voiceLoading = $state(false);
+  voiceSeconds = $state(0);
   recordingsFailed = $state(false);
   retryingRecordings = $state(false);
   lastFoley = $state<FoleyCue | null>(null);
@@ -407,6 +408,9 @@ class SoundscapeEngine {
     buffering(true);
     audio.onwaiting = () => buffering(true);
     audio.onplaying = () => buffering(false);
+    audio.ontimeupdate = () => {
+      if (this.#voice === audio) this.voiceSeconds = audio.currentTime;
+    };
     this.#runMeter();
     const done = () => {
       if (this.#voice !== audio) return;
@@ -430,6 +434,7 @@ class SoundscapeEngine {
     if (this.#voice) {
       const audio = this.#voice;
       audio.onwaiting = audio.onplaying = null;
+      audio.ontimeupdate = null;
       audio.onended = audio.onpause = null;
       audio.onerror = null;
       try {
@@ -444,6 +449,7 @@ class SoundscapeEngine {
     this.#voice = null;
     this.#voiceSource = null;
     this.voicePlaying = false;
+    this.voiceSeconds = 0;
     this.voiceLoading = false;
     this.#voiceDuck = 1;
     this.#applyDuck();

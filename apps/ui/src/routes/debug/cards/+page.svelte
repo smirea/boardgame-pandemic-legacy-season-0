@@ -1,11 +1,14 @@
 <script lang="ts">
   import { createMilestoneScenario, effectiveSurveillance, pack, PASSPORT_COLORS, type CityId, type PassportColor } from "@repo/game";
   import PlayingCard, { printNotice } from "#lib/cards/PlayingCard.svelte";
-  import { groups, infection, inspectionCopy, intensities, markReference, originalSide, referenceStickers, type Card } from "#lib/cards/catalog.ts";
+  import { groups, infection, inspectionCopy, intensities, markReference, referenceStickers, type Card } from "#lib/cards/catalog.ts";
   import { NO_MARKS, type CardMarks } from "#lib/cards/cityCard.ts";
   import { loadCardStock, PrintFailures } from "#lib/cards/print.ts";
   import { isEditableTarget } from "#lib/debug/keys.ts";
+  import { provideGuide } from "#lib/tutorial/guide.svelte.ts";
+  import RuleLinks from "#lib/tutorial/RuleLinks.svelte";
 
+  provideGuide();
   const failures = new PrintFailures();
   const assets = loadCardStock(failures);
   const marks = {
@@ -17,7 +20,6 @@
   let query = $state("");
   let picked = $state("");
   let reverse = $state(false);
-  let original = $state(false);
   let stickers = $state<string[]>([]);
   let pin = $state<PassportColor>("green");
   let flags = $state<(keyof CardMarks)[]>([]);
@@ -42,7 +44,7 @@
   const selected = $derived(cards.find((item) => item.id === picked) ?? cards[0]);
   const active = $derived(picked && visible.find((group) => group.cards.includes(selected!))?.id);
   const item = $derived(selected && updated(selected));
-  const text = $derived(item && (original ? originalSide(item, reverse).text : inspectionCopy(item, reverse)));
+  const text = $derived(item && inspectionCopy(item, reverse));
 
   function updated(card: Card) {
     if (card.face.kind === "reference") return markReference(card, referenceStickers.filter(s => stickers.includes(s.title)));
@@ -74,7 +76,6 @@
   function select(id: string) {
     picked = id;
     reverse = false;
-    original = false;
     details?.scrollTo(0, 0);
   }
 
@@ -95,9 +96,7 @@
 {#snippet controls()}
   <div class="tools">
     <button type="button" disabled={!item?.back} onclick={() => reverse = !reverse}>{reverse ? "Show front" : "Show back"} (F)</button>
-    {#if item && !("url" in item.face)}
-      <button type="button" aria-pressed={original} onclick={() => original = !original}>{original ? "Table card" : "Original print"}</button>
-    {/if}
+    {#if item}<a href={`/debug/originals?id=${encodeURIComponent(item.source)}`}>Original ↗</a>{/if}
     {#if item?.copies && item.copies > 1}<span>{item.copies} copies</span>{/if}
   </div>
 {/snippet}
@@ -147,12 +146,10 @@
       <aside bind:this={details}>
         {@render controls()}
         <button type="button" class="focus" class:wide={item.face.kind === "reference"} aria-label="Enlarge card" onclick={() => inspector?.showModal()}>
-          <PlayingCard {stock} card={item} marks={stateOf(item)} {reverse} {original} />
+          <PlayingCard {stock} card={item} marks={stateOf(item)} {reverse} />
         </button>
         <h2>{item.title}</h2>
-        {#if original}
-          <small>{item.face.kind === "infection" ? "Blank stock · " : ""}{item.source}</small>
-        {:else if item.face.kind === "reference"}
+        {#if item.face.kind === "reference"}
           <fieldset>
             <legend>Reference stickers</legend>
             {#each referenceStickers as sticker (sticker.title)}
@@ -179,17 +176,18 @@
             </select>
           </label>
         {/if}
+        {#key item.id + reverse}<RuleLinks card={item} {reverse} />{/key}
         <p>{text}</p>
-        {#if !original}<small>{item.source}</small>{/if}
+        <small>{item.source}</small>
       </aside>
       <dialog bind:this={inspector} aria-label="Card inspection">
-        <div class="closeup" class:wide={!original && item.face.kind === "reference"}>
-          <PlayingCard {stock} card={item} marks={stateOf(item)} {reverse} {original} />
+        <div class="closeup" class:wide={item.face.kind === "reference"}>
+          <PlayingCard {stock} card={item} marks={stateOf(item)} {reverse} />
           <div>
             {@render printNotice(failures, ".tools button:enabled, p[tabindex]")}
             {@render controls()}
             <h2>{item.title}</h2>
-            {#key text}<p tabindex="0">{text}</p>{/key}
+            {#key text}<RuleLinks card={item} {reverse} /><p tabindex="0">{text}</p>{/key}
             <button type="button" onclick={() => inspector?.close()}>Close</button>
           </div>
         </div>
@@ -216,7 +214,7 @@
   }
   button:enabled, label, select, input[type="checkbox"] { cursor: pointer; }
   button:disabled { opacity: 0.45; }
-  button:enabled:hover { color: var(--signal-attention); }
+  a, button:enabled:hover { color: var(--signal-attention); }
   h2 { font-size: var(--font-size-sheet-title); font-weight: 600; }
   .gallery { padding: var(--space-4) var(--space-5) var(--space-10); }
   section { scroll-margin-top: var(--space-3); }
@@ -254,9 +252,6 @@
   .closeup { display: grid; align-items: start; gap: var(--space-6); grid-template-columns: 62vh 22rem; }
   .closeup.wide { grid-template-columns: min(54vw, 72vh) 22rem; }
   .closeup:has(:global(.wide.missing)) { grid-template-columns: 64vw 22rem; }
-  .closeup:has(:global(.playing-card:not(.missing) img)) { grid-template-columns: max-content 22rem; }
-  .closeup :global(.playing-card:has(img):not(.missing)) { aspect-ratio: auto; width: max-content; }
-  .closeup :global(img) { width: auto; height: auto; max-width: 64vw; max-height: 87vh; }
   .closeup > div { display: flex; flex-direction: column; gap: var(--space-4); max-height: 87vh; }
   .closeup > div > :not(p) { flex: none; }
   .closeup p { overflow: auto; }

@@ -1,3 +1,4 @@
+import type { PocketSticker } from "#lib/packages/pocketPrints.ts";
 import { BOX_GRANTS, pack } from "@repo/game";
 import type { BoxId, DoorId, RuleId } from "@repo/game";
 import { getCardArtUrl } from "#lib/story/artManifest.generated.ts";
@@ -35,7 +36,7 @@ export type PackagePiece = {
   mark: string;
   to: Destination;
   art?: string;
-  stickers?: string[];
+  stickers?: PocketSticker[];
 };
 
 const supply = pack.supplies;

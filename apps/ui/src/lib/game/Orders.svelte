@@ -10,6 +10,9 @@
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
+  import { getGuide } from "#lib/tutorial/guide.svelte.ts";
+  import { decisionNotes } from "#lib/tutorial/references.ts";
+  import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
   import { actionHint, actionRows, decisionTitles, escalationStep, liabilityTarget, nameOf, readable, supplyWarning, teamLabel } from "./orders.ts";
   import { compromisedSafehouses, entryText, type visibleHistory } from "./history.ts";
   import { restoreTrigger } from "./tableFocus.svelte.ts";
@@ -37,6 +40,7 @@
   } = $props();
   const alternatives = new Intl.ListFormat("en", { type: "disjunction" });
   const palette = $derived(stock.palette);
+  const guide = getGuide();
   const game = $derived(view.game!);
   const active = $derived(game.players[game.active]);
   const here = $derived(pack.cityById[active.location]);
@@ -164,7 +168,7 @@
     {:else if presenting && (passive || game.pendingTop || game.escalationsInPlay?.length)}
       <div class="task" data-present><h2>Turn paused</h2></div>
     {:else if view.phase === "playing.actions" && !game.pendingTop}
-      <div class="tally" data-present>
+      <div class="tally" data-present {@attach guide?.mark("actions")}>
         {#key game.actionsLeft}<strong data-ink>{game.actionsLeft} {game.actionsLeft === 1 ? "action" : "actions"}</strong>{/key}
         {#each Array(game.actionsLeft) as _, i (i)}<InlineSymbol id="action" />{/each}
       </div>
@@ -241,7 +245,7 @@
       {@const effect = escalationStep(game, game.pendingTop)}
       {@const resolve = decisions.find(o => o.command.type === "DECIDE" && o.command.answer.t === "escalation")}
       <div class="task" data-present>
-        <h2>Escalation{#if game.escalationsInPlay?.length === 2} · {3 - game.pendingTop.escalationsLeft} of 2{/if}</h2>
+        <h2><RuleTerm topic={decisionNotes.escalation} text={decisionTitles.escalation} />{#if game.escalationsInPlay?.length === 2} · {3 - game.pendingTop.escalationsLeft} of 2{/if}</h2>
         <button class="print" type="button" aria-label="Inspect Escalation" onclick={() => oninspect(escalation)}>
           <PlayingCard {stock} card={escalation} thumbnail />
         </button>
@@ -265,7 +269,7 @@
         : pending.t === "distribute-action-tokens" ? `${decisionTitles[pending.t]} · ${pending.remaining} left`
         : decisionTitles[pending.t]}
       <div class="task" data-present>
-        <h2>{title}</h2>
+        <h2><RuleTerm topic={decisionNotes[pending.t]} text={title} /></h2>
         {#if pending.t === "choose-liability"}
           <strong>{liabilityTarget(view)}</strong>
         {/if}

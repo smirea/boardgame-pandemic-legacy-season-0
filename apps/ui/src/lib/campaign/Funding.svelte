@@ -1,11 +1,13 @@
 <script lang="ts">
   import { maxPickableEvents, pack, type EventId, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import { fundingNote } from "#lib/game/history.ts";
   import TrialCities from "./TrialCities.svelte";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import { getCard } from "#lib/cards/catalog.ts";
+  import RuleLinks from "#lib/tutorial/RuleLinks.svelte";
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
   import { canAdvance, type SessionView } from "#lib/session/session.svelte.ts";
 
@@ -54,17 +56,18 @@
     </div>
   </div>
   <aside>
-    <h1>Event funding</h1>
+    <h1><RuleTerm topic="funding" text="Event funding" /></h1>
     {#if award}<p>{award}</p>{/if}
     {#if focus}
-      {#key focus}<div class="preview" data-preview><PlayingCard stock={assets} card={getCard(`event/${focus}`)} /></div>{/key}
+      {@const card = getCard(`event/${focus}`)}
+      {#key focus}<div class="preview" data-preview><PlayingCard stock={assets} {card} /></div><RuleLinks {card} />{/key}
       {#key chosen.length}<p data-ink>{chosen.length} of {limit} funded</p>{/key}
     {/if}
     <footer>
       {#if campaign.discretionaryBudgetBoxesLeft}
         <div>
           <button type="button" aria-label="Return budget box" disabled={!editable || !boxes || chosen.length > maxPickableEvents(campaign, boxes - 1)} onclick={() => update(chosen, boxes - 1)}>−</button>
-          <span>Discretionary · {boxes}/{campaign.discretionaryBudgetBoxesLeft}</span>
+          <span><RuleTerm topic="discretionary" text="Discretionary" /> · {boxes}/{campaign.discretionaryBudgetBoxesLeft}</span>
           <button type="button" aria-label="Spend budget box" disabled={!editable || boxes === campaign.discretionaryBudgetBoxesLeft || limit === events.length} onclick={() => update(chosen, boxes + 1)}>+</button>
         </div>
       {/if}

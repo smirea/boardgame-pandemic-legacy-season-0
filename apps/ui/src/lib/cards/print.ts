@@ -4,9 +4,11 @@ import { SvelteMap } from "svelte/reactivity";
 import { loadImageAsset } from "#lib/agents/identity.svelte.ts";
 import { loadMapBase } from "#lib/board/mapBase.ts";
 import { loadPaintFonts, readPalette, type Palette } from "#lib/scene/palette.ts";
-import type { Card } from "./catalog.ts";
+import { backingFor, type Card } from "./catalog.ts";
 import { paintCardBack, paintCityCard, type CardMarks } from "./cityCard.ts";
 import {
+  paintDeckBack,
+  paintDocumentCard,
   paintEscalationCard,
   paintEventCard,
   paintInfectionCard,
@@ -74,21 +76,13 @@ export type CardStock = { palette: Palette } & (
 
 export async function loadCardStock(failures?: PrintFailures): Promise<CardStock> {
   const palette = readPalette();
-  // Indexes can show scans and other painted faces while the map is unavailable.
+  // Indexes can show other painted faces while the map is unavailable.
   if (failures) {
     await loadPaintFonts(palette);
     return { palette, failures };
   }
   const [mapBase] = await Promise.all([loadMapBase(), loadPaintFonts(palette)]);
   return { palette, mapBase };
-}
-
-export function scan(card: Card, reverse: boolean) {
-  if (reverse) {
-    if (!card.back) throw new Error(`No back for ${card.id}`);
-    return card.back === "player" ? undefined : card.back.url;
-  }
-  return "url" in card.face ? card.face.url : undefined;
 }
 
 export async function printCard(
@@ -98,7 +92,9 @@ export async function printCard(
   marks: CardMarks,
   resolution: number,
 ) {
-  if (reverse) return paintCardBack(palette, resolution);
+  const backing = backingFor(card, reverse);
+  if (backing === "Player") return paintCardBack(palette, resolution);
+  if (backing) return paintDeckBack(palette, backing, resolution);
   if (!card) throw new Error("Cannot print the face of a hidden card");
   const { face, title, text } = card;
 
@@ -155,6 +151,7 @@ export async function printCard(
     case "extra":
     case "legacy":
     case "operations":
-      throw new Error(`Use the printed face for ${card.id}`);
+      return paintDocumentCard(palette, title,
+        reverse && card.back && card.back !== "player" ? card.back.text : text, { resolution });
   }
 }

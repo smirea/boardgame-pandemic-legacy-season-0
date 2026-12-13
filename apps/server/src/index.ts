@@ -2,6 +2,7 @@ import { resolve, sep } from "node:path";
 import type { StatusResponse } from "@repo/shared";
 import { createBunSignal, type BunSignalData } from "@stefan.inc/game-networking/bun";
 import { config } from "./config";
+import { originals, rulebook } from "./originals";
 
 const uiBuildPath = new URL("../../ui/build/", import.meta.url);
 const mediaRootPath = resolve(new URL("../../../docs/game/media/", import.meta.url).pathname);
@@ -13,6 +14,8 @@ const server = Bun.serve<BunSignalData>({
   port: config.port,
   websocket: signal.websocket,
   routes: {
+    "/api/debug/originals": originals,
+    "/api/debug/rulebook.pdf": () => new Response(Bun.file(rulebook)),
     "/signal": signal.fetch,
     "/signal/": signal.fetch,
     "/api/status": () =>

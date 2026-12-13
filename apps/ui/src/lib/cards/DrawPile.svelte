@@ -91,8 +91,6 @@
   }
   .slot:has(> span) { border: 1px dashed var(--border-strong); }
   .stock, .slide { width: 100%; display: block; }
-  .piles :global(.playing-card:has(img):not(.missing)) { aspect-ratio: auto; }
-  .piles :global(img) { height: auto; }
   .stock {
     border-radius: inherit;
     background: var(--surface-manila);

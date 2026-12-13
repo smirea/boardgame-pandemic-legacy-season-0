@@ -16,6 +16,7 @@
   import { campaignLibrary, saveLibrary } from "#lib/session/saves.ts";
   import { GameSession } from "#lib/session/session.svelte.ts";
   import { readActiveSession, writeActiveSession, type ActiveGameSession } from "#lib/session/stored.ts";
+  import { provideSessionGuide } from "#lib/tutorial/guide.svelte.ts";
   import Home from "./Home.svelte";
   import Replay from "./Replay.svelte";
   import { tableRoot } from "./tableRoot.ts";
@@ -37,6 +38,9 @@
   let stalled = $state(false);
   let menu = $state(false);
   let shortcuts = $state(false);
+  const guide = provideSessionGuide(() => session, {
+    persist: untrack(() => !isolated), suspended: () => menu || shortcuts,
+  });
   let live = $state<HTMLElement>();
   let problem = $state("");
   let retryOpen = $state<() => void>();
@@ -101,6 +105,7 @@
         ...request, name, player, save: saved?.save ?? null,
         persist: !isolated, temporary: isolated ? { library, replays: localRecords } : undefined,
       });
+      guide.open(request.mode === "join" ? `room/${request.room}` : `save/${request.saveId}`);
       if (!isolated) writeActiveSession(request);
       route(true);
     } catch (error) {

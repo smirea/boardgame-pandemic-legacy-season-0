@@ -8,6 +8,7 @@
   import { drawPiles, inspectionCopy, stacks, type CardGroup } from "#lib/cards/catalog.ts";
   import { loadCardStock, PrintFailures } from "#lib/cards/print.ts";
   import { isEditableTarget } from "#lib/debug/keys.ts";
+  import { provideGuide } from "#lib/tutorial/guide.svelte.ts";
 
   const failures = new PrintFailures();
   const assets = loadCardStock(failures);
@@ -30,6 +31,7 @@
   let world = $state.raw<World>();
   let viewer = $state("p1");
   const view = $derived(world && viewFor(world, viewer));
+  provideGuide(() => view?.campaign);
   const paused = $derived(!!view?.game?.pendingTop || !!view?.game?.outcome);
 
   async function reset(kind: Parameters<typeof spreadScenario>[0]) {

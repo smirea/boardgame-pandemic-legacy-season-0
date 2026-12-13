@@ -1,20 +1,21 @@
 # Motion at the table
 
-Contains campaign spoilers. Paths start at [lib](../../apps/ui/src/lib/). The first survey at `139bca0` counted 388 bindings in 64 components. After `b1036ad4` the temporary identity inspection brings the count to **421 declarative input bindings in 67 of 111 Svelte files**. This is a count of inputs. Several can act on the same object, and shared events can move it without local input.
+Contains campaign spoilers. Paths start at [lib](../../apps/ui/src/lib/). The first survey at `139bca0` counted 388 bindings in 64 components. With the tutorial, keyboard shortcuts and the new passport leaves the count is **432 declarative input bindings in 70 of 119 Svelte files**. This is a count of inputs. Several can act on the same object, and shared events can move it without local input.
 
-Count the compiled Svelte syntax tree of 108 library files, the two entry routes and their root layout. Walk the template fragments, including snippets. Count the click, key, pointer, capture, focus, form, drag and popover handlers and value or group bindings on elements, window, document and body. Include lost pointer capture. Count Threlte input separately. Do not count a callback passed between two app components again. This gives 394 DOM bindings plus 23 on `T.Group` and 4 on `T.Mesh`. Programmatic listeners and debug-only switches sit outside this number.
+Count the compiled Svelte syntax tree of 116 library files, the two entry routes and their root layout. Walk the template fragments, including snippets. Count the click, key, pointer, capture, focus, form, drag and popover handlers and value or group bindings on elements, window, document and body. Include lost pointer capture. Count Threlte input separately. Do not count a callback passed between two app components again. This gives 405 DOM bindings plus 23 on `T.Group` and 4 on `T.Mesh`. Programmatic listeners and debug-only switches sit outside this number.
 
 | Area | Files with bindings | Bindings |
 | --- | ---: | ---: |
-| Entry routes and campaign | 11 | 79 |
+| Entry routes and campaign | 11 | 83 |
 | Table, board scene and pieces | 22 | 112 |
 | Cards, Events and sites | 6 | 31 |
-| Files, packages and story | 10 | 78 |
-| Passports and travel | 9 | 56 |
+| Files, packages and story | 10 | 75 |
+| Tutorial | 3 | 13 |
+| Passports and travel | 9 | 53 |
 | Communication, symbols and audio | 5 | 40 |
 | Resolution | 4 | 25 |
 
-The ledger below groups the bindings by what the player does and includes changes with no input on this client. The engine vocabulary at this checkpoint has 27 commands, 43 actions, 17 Events, 26 answer tags and 56 cues with the public reveal contract in `ab25a6e`. The conductor adds nine moment kinds. A command can have several destinations. A cue can have none on a restore.
+The ledger below groups the bindings by what the player does and includes changes with no input on this client. The engine vocabulary at this checkpoint has 27 commands, 43 actions, 17 Events, 26 answer tags and 56 cues with the public reveal contract in `ab25a6e`. The conductor shows eight moment kinds. Old draw positions still count toward recorded cursors. A command can have several destinations. A cue can have none on a restore.
 
 Table pile inspection uses the actual discard ID. Keep it enlarged across Retry images and return focus to the pile if a replacement card arrives. For a shared reward, keep the remaining count on Orders and the slip until everyone agrees. Reserve scratches name the shared action. A Forecast cover takes focus on the first available reorder choice. The bottom card supplies the Incident effect. After it lands, keep a lost safehouse in the orders column through the remaining draws.
 
@@ -36,6 +37,8 @@ Each row names the owner and the trigger, then the source, path and resting dest
 | --- | --- | --- | --- |
 | routes/+page, campaign/Station, Home | New, continue, save list and paging, single screen, host, join by listing/code/password, Refresh list, Edit room details, import, replay, Retry opening, builder, back | Refresh the folder in place. Reopen from the right with the code retained, or retry the same reel. Cancel a superseded request before moving on | Wired · Home |
 | campaign/SessionMenu, Seats | Menu, Escape, resume, copy invite, save/export, leave, recovery and errors | Table edge to private menu and back to trigger. If the seat request is gone, follow its replacement or the current menu, even if setup finished during the fade. Within the menu, follow a disappearing control to the request text or the updated player. | Wired · Sessions |
+| campaign/Station, SessionMenu, Shortcuts | ?, Keyboard shortcuts, Escape, Close, Space, Z | Raise a private sheet from the edge, pause the table behind it, then return to the opener. The menu stays underneath when it opened the sheet. Leaving or replacement removes both immediately. Space and Z activate the visible step and Undo through their existing buttons. A focused live control keeps Space | Wired · [Opening](../playtests/opening-priority.md) |
+| tutorial/TableLesson, RuleTerm, NotePanel | Start and menu tutorial preferences, hover or focus, select, previous, next, close, skip, Escape | Anchor the tip to the highlighted object on the map, or a note above the dialogue. Follow the spoken phrase until a player chooses a term. Leave with its source. Never change the shared reading, draw or vote from a tip | Wired · [Tutorial](../playtests/tutorial-check.md) |
 | campaign/Lobby, Seats | JOIN, LEAVE, SEAT, TAKE_SEAT, rename, claim, consent, cover, return, disconnect, ASSIGN_PASSPORT | Open seat to portrait and booklet, request to voter to new owner. The next start arrives with the lobby. A submitted choice changes to a check in its own slot until withdrawal | Wired · Lobby |
 | game/VoteStrip, Campaign | Propose, compare, edit, agree, reject, retract, stale ballot, BEGIN_JANUARY, START_GAME | Person to ready mark, withdrawn mark back to neutral, commitment to briefing. A guest’s shared draft yields to the recorded ballot on acknowledgment. The briefcase mark follows that vote and clears on withdrawal. | Wired · Table |
 | campaign/Replay, Station | Play, pause, speed, step, rewind, seek, exit | Recording to same surfaces. Autoplay waits for the table to release a withheld screen, then gives Mission Ended the same reading time as the tally. Pause and manual seeks remain immediate. Discontinuity clears pending runs. Replay seeks and [room replacement](../playtests/room-retirement.md#integrated-replacement) unmount the old table before showing its successor. A recoverable disconnect leaves the table mounted. | Wired · Replay |
@@ -48,7 +51,7 @@ Each row names the owner and the trigger, then the source, path and resting dest
 
 | Owner | Gestures or changes | Path | Check |
 | --- | --- | --- | --- |
-| campaign/Briefing, story/ReadingPrint | draw, reading-modal, Legacy or Operations | Deck top to oriented reading, front/back, setup/objective, transcript and return | Wired · Story |
+| campaign/Briefing, story/ReadingPrint, tutorial/NotePanel | reading-modal, Legacy or Operations, term hover, focus or select, Esc | The engine draws. A reading arrives as `paper` or `leaf` keyed by reading, side or shared page and spoken line, so a new voiced line turns its own sheet. Front/back, setup/objective and return. A note opens above the dialogue on its spoken cue or from its term and closes with the line. | Wired · Story |
 | story/StoryScene, characters/CastPortrait, StoryArt | reading, next line, next speaker, narration, tape, memo, portrait decode/error/retry | Keep same set and cast, slide departed cast out and new cast in, change dialogue on desk | Wired · Story |
 | story/ReadingPrint, PackageInsert | Letter, insert, clipped photo, private previous/next, shared sheet, return to shared page | Turn a local leaf before advancing the table, retain the shared cursor and focus on the same transport | Wired · Story |
 | campaign/Briefing, files/AssessmentSlip | Assessment, continue, ready, setup or upkeep vote | Reading to graded slip to signed handoff, leave without replaying the grade | Wired · Story |
@@ -176,6 +179,6 @@ GameTable presents each blueprint as one keyed sheet. The sheet retires beneath 
 
 ### Door 47 and the next task
 
-Keep `slot/entrance-47` on the same print from the blue back through the manifest and reading. The enclosing `slot/entrance-sheet` withdraws with its contents but never fades in over them. A failed scan exposes Retry. Use the disclosed room piece on later visits, with only the stickers issued so far. [Transfer measurements](../playtests/entrance-card-check.md#integrated-transfer) cover the handoff.
+Keep `slot/entrance-47` on the same illustrated card from the blue back through the manifest and reading. The enclosing `slot/entrance-sheet` withdraws with its contents but never fades in over them. The card carries no source scan. A failed lid, folio or delivery image exposes Retry. Use the disclosed room piece on later visits, with only the stickers issued so far. [Transfer measurements](../playtests/entrance-card-check.md#integrated-transfer) cover the handoff.
 
 The objective stack tears after a half-height pull. Short and cancelled pulls settle on the same stack. Preview another on a city upgrade opens the existing city spread directly. Escape returns to the placement slip. [Built checks](../playtests/seaside.md#august-on-the-way-out) include both gestures.

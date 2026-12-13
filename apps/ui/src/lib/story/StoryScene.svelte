@@ -16,11 +16,16 @@
   import type { StorySceneProps } from "#lib/game/surfaces.ts";
   import { actor, liveMotion, watchLayout } from "#lib/motion/layout.svelte.ts";
   import { deskBackdropUrl } from "#lib/surfaces/materials.ts";
+  import { provideReading } from "#lib/tutorial/reading.svelte.ts";
+  import { ruleTerms } from "#lib/tutorial/terms.ts";
+  import NotePanel from "#lib/tutorial/NotePanel.svelte";
+  import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import ReadingPrint from "./ReadingPrint.svelte";
   import { sheetCount } from "./boxPlan.ts";
   import { storyLine } from "./reading.ts";
+  import { briefingCopy, nextAction } from "./digital.ts";
 
-  let { reading, line, sheet, assessment, speed = 1, onadvance, autoplayVoice = true, restored = false }: StorySceneProps & { restored?: boolean } = $props();
+  let { reading, line, sheet, assessment, speed = 1, onadvance, autoplayVoice = true, paused = false, restored = false }: StorySceneProps & { restored?: boolean } = $props();
   const palette = sharedPalette ??= readPalette();
   const current = $derived(storyLine(reading.ref, line));
   const documentKey = $derived(`${reading.id}/${reading.ref}`);
@@ -38,13 +43,28 @@
     previousSheet = sheet;
   });
   const portrait = $derived(current?.pose && !current.memo ? current.pose : undefined);
+  const copy = $derived(current && briefingCopy(reading, line));
+  const conversation = $derived(!!portrait && !assessment && !!copy?.conversation);
+  const related = $derived(copy?.detail ? ruleTerms(copy.detail).map(term => term.topic) : []);
   const recorded = $derived(!portrait && !!current?.line.voiceUrl);
-  let portraitInPrint = $state(false);
   let captionInPrint = $state(false);
-  const solo = $derived(!assessment && (!portrait || portraitInPrint));
+  const printed = $derived(!conversation && captionInPrint);
+  let openMixer = $state<HTMLElement>();
+  const covered = $derived(paused || !!openMixer);
+  const campaign = liveMotion();
+  // Autoplay runs before the tutorial reader samples the player, so a voiced line waits for its spoken cue.
+  $effect(() => {
+    const moment = id;
+    if (autoplayVoice && !restored) untrack(() => { if (!sheet && soundscape.unlocked && (campaign?.moving() ?? true)) replay(); });
+    return () => {
+      if (soundscape.auditioningBeatId === moment) soundscape.stopVoice();
+    };
+  });
+  const reader = provideReading(() => ({ id, ref: reading.ref, line, voiceUrl: current?.line.voiceUrl, paused: covered, related }));
+  const annotated = $derived(reader.entries.length > 0);
+  const solo = $derived(!assessment && !annotated && !portrait);
   const speaking = $derived(soundscape.auditioningBeatId === id);
   const voiceFailed = $derived(current?.line.voiceUrl === soundscape.voiceError);
-  const campaign = liveMotion();
   let scene = $state<HTMLElement>();
   type Picture = { speaker: CharacterId; name: string; pose: CharacterPose; written: boolean; ready: boolean };
   let pictures = $state<Picture[]>([]);
@@ -54,9 +74,8 @@
     const pose = portrait;
     const speaker = current;
     const replace = restored || (campaign && !campaign.moving());
-    const visible = !portraitInPrint;
     untrack(() => {
-      if (!pose || !speaker || !visible) {
+      if (!pose || !speaker) {
         pictures = [];
         return;
       }
@@ -69,7 +88,7 @@
     });
   });
 
-  const change = () => [position, incoming?.ready, portraitInPrint, captionInPrint, page];
+  const change = () => [position, incoming?.ready, conversation, annotated, captionInPrint, page];
   const prepare = campaign?.prepare ?? watchLayout(() => scene, change, {
     frame: () => position, speed: () => speed, reduced: () => soundscape.prefersReduced, quiet: () => restored,
   });
@@ -82,7 +101,6 @@
   }
   const mixer = $props.id();
   const covers = useCovers();
-  let openMixer = $state<HTMLElement>();
   let retry = $state<HTMLButtonElement>();
   let sound: HTMLButtonElement;
 
@@ -126,64 +144,69 @@
   function replay() {
     if (current?.line.voiceUrl) soundscape.playStoryVoice(current.actor.id, id, current.line.voiceUrl);
   }
-
-  $effect(() => {
-    const moment = id;
-    if (autoplayVoice && !restored) untrack(() => { if (!sheet && soundscape.unlocked && (campaign?.moving() ?? true)) replay(); });
-    return () => {
-      if (soundscape.auditioningBeatId === moment) soundscape.stopVoice();
-    };
-  });
 </script>
+
+{#snippet cast()}
+  {#if incoming}
+    <div class="cast">
+      {#each onStage as picture (picture.pose.src)}
+        {@const waiting = picture !== incoming}
+        <div class="picture" class:posed={picture.ready} class:explaining={annotated} class:written={picture.written} data-speaker={picture.speaker}
+          class:standby={waiting && picture.speaker !== incoming.speaker} aria-hidden={waiting || undefined} inert={waiting}
+          data-motion={picture.ready ? actor("portrait", picture.speaker) : undefined}>
+          <CastPortrait pose={picture.pose} name={picture.name} bind:ready={picture.ready} />
+        </div>
+      {/each}
+    </div>
+  {/if}
+{/snippet}
 
 <section
   bind:this={scene} data-choreography={campaign ? undefined : ""}
-  class="scene" class:solo class:reduced={soundscape.prefersReduced} data-speaker={current?.actor.id}
+  class="scene" class:conversation class:solo class:reduced={soundscape.prefersReduced} data-speaker={current?.actor.id}
   aria-label={reading.title} style:background-image={`url(${deskBackdropUrl(palette)})`}
   {@attach feedback("StoryScene", () => ({ ref: reading.ref, line }))}
 >
-  <div class="print">
-    {#key documentKey}
-      <ReadingPrint bind:this={paper} {reading} {line} {sheet} bind:page {palette} {current} bind:captionInPrint bind:portraitInPrint />
-    {/key}
-  </div>
-  <div class="stage" class:scoring={assessment && portrait && !portraitInPrint}>
+  {#if conversation}
+    {@render cast()}
+  {:else}
+    <div class="print">
+      {#key `${documentKey}/${!current && !assessment}`}
+        <ReadingPrint bind:this={paper} {reading} {line} {sheet} bind:page {palette} {current} introduce={!current && !assessment} paused={covered} bind:captionInPrint />
+      {/key}
+    </div>
+  {/if}
+  <div class="stage" class:scoring={assessment && portrait}>
     {#if assessment}
       <div class="tally" data-motion={actor("sheet", assessment.which)}>
         {#key assessment.which}<AssessmentSlip score={assessment} {palette} {speed} animate={!soundscape.prefersReduced && (campaign?.moving() ?? true)} />{/key}
       </div>
     {/if}
-    {#if incoming}
-      <div class="cast">
-        {#each onStage as picture (picture.pose.src)}
-          {@const waiting = picture !== incoming}
-          <div class="picture" class:posed={picture.ready} class:written={picture.written} data-speaker={picture.speaker}
-            class:standby={waiting && picture.speaker !== incoming.speaker} aria-hidden={waiting || undefined} inert={waiting}
-            data-motion={picture.ready ? actor("portrait", picture.speaker) : undefined}>
-            <CastPortrait pose={picture.pose} name={picture.name} bind:ready={picture.ready} />
-          </div>
-        {/each}
+    {#if !conversation}{@render cast()}{/if}
+    {#if current && (portrait || recorded || annotated)}
+      <div class="dialogue">
+        <NotePanel {palette} above />
+        {#key id}
+        <article data-motion={actor("dialogue", id)} aria-live="polite" aria-atomic="true">
+          {#if recorded}
+            <div class="tape" class:rolling={speaking && !soundscape.voiceLoading && !soundscape.prefersReduced} aria-hidden="true">
+              {#each [0, 1] as reel (reel)}
+                <div class="reel" data-ambient-animation>
+                  {#each [0, 120, 240] as angle (angle)}<i style:transform={`rotate(${angle}deg)`}></i>{/each}
+                </div>
+              {/each}
+            </div>
+          {/if}
+          <h2>
+            {current.actor.name}
+            {#if current.medium}<small>{current.medium}</small>{/if}
+          </h2>
+          <p class:sr-only={printed} class:long={current.line.text.length > 350}>
+            {#if printed}{current.line.text}{:else}<RulesCopy text={current.line.text} help quoted />{/if}
+          </p>
+        </article>
+        {/key}
       </div>
-    {/if}
-    {#if current && (portrait || recorded)}
-      {#key id}
-      <article data-motion={actor("dialogue", id)} aria-live="polite" aria-atomic="true">
-        {#if recorded}
-          <div class="tape" class:rolling={speaking && !soundscape.voiceLoading && !soundscape.prefersReduced} aria-hidden="true">
-            {#each [0, 1] as reel (reel)}
-              <div class="reel" data-ambient-animation>
-                {#each [0, 120, 240] as angle (angle)}<i style:transform={`rotate(${angle}deg)`}></i>{/each}
-              </div>
-            {/each}
-          </div>
-        {/if}
-        <h2>
-          {current.actor.name}
-          {#if current.medium}<small>{current.medium}</small>{/if}
-        </h2>
-        <p class:sr-only={captionInPrint} class:long={current.line.text.length > 350}>{current.line.text}</p>
-      </article>
-      {/key}
     {/if}
     <footer data-motion={actor("panel", "transport")}>
       {#if current?.line.voiceUrl}
@@ -212,7 +235,7 @@
             else pressedFor = advanceKey;
           }}
           onclick={advance}>
-          {reviewing ? "Return to shared page" : moreSheets || localPage ? "Turn page" : current && line + 1 < current.beat.dialogue.length ? "Next line" : "Continue"} →
+          {reviewing ? "Return to shared page" : moreSheets || localPage ? "Turn page" : current && line + 1 < current.beat.dialogue.length ? "Next line" : nextAction(reading.ref)} →
         </button>
       {/if}
     </footer>
@@ -233,13 +256,22 @@
     clip-path: polygon(66% 0,100% 0,100% 100%,42% 100%); opacity: 0.62; transition: opacity var(--duration-standard) var(--ease-mechanical);
   }
   .scene.solo::before { opacity: 0; }
+  .conversation { grid-template-columns: minmax(0, 39%) minmax(0, 1fr); gap: 0; padding: var(--space-10); }
+  .conversation .picture { margin-top: var(--space-6); }
+  .conversation .stage { align-self: end; padding-bottom: var(--space-6); max-width: 55rem; }
+  .conversation article { padding: var(--space-6) var(--space-8); }
+  .conversation footer { padding: 0 var(--space-8) var(--space-6); }
+  .conversation p { white-space: pre-line; }
   .print, .cast, .picture { min-height: 0; min-width: 0; }
   .stage { display: grid; grid-template-rows: minmax(0, 1fr) auto auto; min-height: 0; }
+  .dialogue { grid-row: 2; position: relative; }
+  .stage footer { grid-row: 3; }
   .tally { display: grid; align-items: center; justify-content: center; }
   .scoring { grid-template-columns: max-content minmax(0, 1fr); column-gap: var(--space-4); }
-  .scoring article, .scoring footer { grid-column: 1 / -1; }
+  .scoring .dialogue, .scoring footer { grid-column: 1 / -1; }
   .cast { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
   .picture { grid-area: 1 / 1; position: relative; isolation: isolate; margin-top: var(--space-8); display: grid; place-items: center; grid-template-rows: minmax(0, 1fr); container-type: size; }
+  .picture.explaining { margin-top: var(--space-3); }
   .picture.standby { filter: saturate(0.4) brightness(0.65); transition: filter var(--duration-standard) var(--ease-mechanical); }
   .picture :global(.image) { transition: none; }
   .picture :global(.notice) { place-self: end center; margin-bottom: var(--space-4); }

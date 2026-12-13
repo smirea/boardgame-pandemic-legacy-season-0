@@ -178,7 +178,7 @@
     opacity: 0;
     transition: opacity var(--duration-fast);
   }
-  .held:hover .edit, .edit:focus-within, .edit:has([role="alert"]) { opacity: 1; }
+  .held:hover .edit, .edit:focus-within, .edit:has(:global([role="alert"])) { opacity: 1; }
   .corner {
     --peel: 2.9rem;
     position: absolute;

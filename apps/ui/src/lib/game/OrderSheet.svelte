@@ -167,7 +167,7 @@
         <p class="rule">{liabilityTarget(view)}</p>
       {/if}
       {#if issued && plan.kind !== "single"}
-        <p class="rule"><RulesCopy text={issued.text} /></p>
+        <p class="rule"><RulesCopy help text={issued.text} /></p>
       {/if}
       {#if order.sabikReply}
         {@render confirm(order.sabikReply)}
@@ -332,7 +332,7 @@
   {#if item.blockedOnArrival}
     <p data-response role="status"><strong>{nameOf(view, item.blockedOnArrival.seat)}</strong> · {item.blockedOnArrival.reason}</p>
   {/if}
-  {#if gear}<RulesCopy text={gear.text} />{/if}
+  {#if gear}<RulesCopy help text={gear.text} />{/if}
   {#if item.passengers?.length}
     <fieldset>
       <legend>Carry teams · {order.carry.length} of {item.passengers.length}</legend>

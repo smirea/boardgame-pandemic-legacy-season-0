@@ -2,9 +2,9 @@
   import { onMount } from "svelte";
   import { ownsRetryFocus } from "#lib/surfaces/retryFocus.ts";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { printFace } from "#lib/board/paint.ts";
+  import { paintDocumentCard } from "#lib/cards/deckCards.ts";
   import PencilMarks from "#lib/cards/PencilMarks.svelte";
-  import ArchivePrint from "#lib/ArchivePrint.svelte";
-  import { getCard, originalSide } from "#lib/cards/catalog.ts";
   import FieldReport from "#lib/files/FieldReport.svelte";
   import { disclosedLoss } from "#lib/files/documents.ts";
   import type { GameBoxProps } from "#lib/game/surfaces.ts";
@@ -21,31 +21,29 @@
     done: boolean;
   } = $props();
   const face = $derived(task.item === "card" ? disclosedLoss(view.campaign, task.ref) : null);
-  const print = $derived(face?.card ? originalSide(face.card, face.reverse).url : undefined);
-  const marks = $derived.by(() => {
-    if (!print || task.item !== "card") return;
-    if (task.ref === "operations/81") return { card: task.ref, count: 3 } as const;
+  const budgetMarks = $derived.by(() => {
+    if (!face?.card || task.item !== "card") return;
+    if (task.ref === "operations/81") return 3;
     if (task.ref !== "legacy/03-07") return;
     const remaining = view.campaign.discretionaryBudgetBoxesLeft;
-    return { card: task.ref, count: task.budgetMarks ?? 3 - (remaining ?? 0) } as const;
+    return task.budgetMarks ?? 3 - (remaining ?? 0);
   });
+  const print = $derived(face?.card && task.item === "card" ? paintDocumentCard(palette, task.label, face.text, { withMarks: budgetMarks !== undefined }) : undefined);
   const insert = $derived(face?.insert && packagePrint(face.insert, true)?.[0]);
   const stack = $derived.by(() => {
+    function stackCard(id: string, title: string, text: string) {
+      return { id, label: title, text: `${title}. ${text}`, print: paintDocumentCard(palette, title, text, { landscape: true }) };
+    }
     if (task.item === "objectives") return task.cards.map(code => {
       const objective = view.game?.objectives.find(o => o.cardCode === code);
       if (!objective) throw new Error(`Unissued objective ${code}`);
-      const replacement = code.startsWith("ops-");
-      const ref = replacement ? `operations/${code.slice(4)}` : `legacy/${code}`;
-      const card = replacement ? disclosedLoss(view.campaign, ref)?.card : getCard(ref);
-      if (!card) throw new Error(`Missing objective ${code}`);
-      const side = originalSide(card, !replacement);
-      return { label: objective.title, text: side.text, src: side.url };
+      return stackCard(code, objective.title, objective.description);
     });
     if (task.item !== "restrictions") return [];
     return task.cards.map(number => {
       const loss = disclosedLoss(view.campaign, `operations/${number}`);
       if (!loss?.card) throw new Error(`No issued restriction at Operations ${number}`);
-      return { label: `Operations ${number}`, text: loss.text, src: originalSide(loss.card, false).url };
+      return stackCard(loss.card.id, loss.card.title, loss.text);
     });
   });
   const label = $derived(task.item === "objectives" && stack.length === 1 ? stack[0]!.label : task.label);
@@ -62,9 +60,9 @@
     report: "This report will be destroyed permanently.",
     card: "This card will be destroyed permanently.",
   });
-  const scanned = $derived(!!print || !!insert?.illustration || !!stack.length || task.item === "blanks" || task.item === "infection");
+  const illustrated = $derived(!!insert?.illustration);
   let decoded = $state(false);
-  const ready = $derived(!scanned || decoded);
+  const ready = $derived(!illustrated || decoded);
   let drag = $state<{ id: number; y: number; distance: number }>();
   let progress = $state(0);
   let armed = $state(false);
@@ -116,7 +114,7 @@
 
   let heading = $state<HTMLHeadingElement>()!;
   onMount(() => {
-    if (scanned && oncomplete && document.activeElement === document.body) heading.focus({ preventScroll: true });
+    if (illustrated && oncomplete && document.activeElement === document.body) heading.focus({ preventScroll: true });
   });
   $effect(() => {
     if (decoded && oncomplete && ownsRetryFocus(heading)) handle?.focus({ preventScroll: true });
@@ -147,7 +145,7 @@
 
 {#snippet object()}
   <button type="button" class="object" data-briefing-step bind:this={handle} class:blanks={task.item === "blanks" || task.item === "infection"} class:deck={task.item === "legacy-deck"}
-    class:stack={!!stack.length} style:--behind={stack.length - 1} style:--offset={task.item === "objectives" ? "26cqw" : "12.5cqw"} class:report={!!face?.report} class:award={!!insert} class:print={!!print} class:crush class:done style:--pull={done ? 1 : progress}
+    class:stack={!!stack.length} style:--behind={stack.length - 1} class:report={!!face?.report} class:award={!!insert} class:print={!!print} class:crush class:done style:--pull={done ? 1 : progress}
     disabled={!ready || done || !oncomplete} aria-disabled={!ready || submitted || done || !oncomplete}
     aria-label={`${verb} ${label}${"intensity" in task && task.intensity ? " · Starting intensity " + task.intensity : ""}`}
     aria-describedby={face || stack.length ? "handling loss-text" : "handling"}
@@ -166,9 +164,9 @@
           {:else if task.item === "infection"}
             <span class="blank" style:--depth={0}><InfectionSlip {task} written /></span>
           {:else if stack.length}
-            {#each stack as card, i (card.src)}
+            {#each stack as card, i (card.id)}
               <span class="order" style:--tilt={i % 2 === 0 ? -1 : 1}>
-                <ArchivePrint src={card.src} label={card.label} />
+                <canvas {@attach printFace(card.print)}></canvas>
               </span>
             {/each}
           {:else if face?.report}
@@ -178,8 +176,8 @@
               <PackageInsert outerManagedIllustration sheet={insert} source={face.insert.title} />
             </span>
           {:else if print}
-            <ArchivePrint src={print} label={task.label} />
-            {#if marks?.count}<PencilMarks {...marks} />{/if}
+            <canvas {@attach printFace(print)}></canvas>
+            {#if budgetMarks !== undefined}<span class="checks"><PencilMarks count={budgetMarks} /></span>{/if}
           {:else}
             <strong style:background-image={`url(${stock})`}>{task.label}</strong>
           {/if}
@@ -192,7 +190,7 @@
 <section aria-label="Permanent loss" {@attach feedback("Destruction", () => ({ item: task.item }))}>
   <h2 bind:this={heading} tabindex="-1" class:objective={task.item === "objectives"}>{label}</h2>
   <p>{warning[face?.report ? "report" : task.item]}</p>
-  {#if scanned}
+  {#if illustrated}
     <div class="scan">
       <StoryArt kind="card" load={() => label} bind:ready={decoded} focusTarget={oncomplete && !done ? handle : heading}>
         {@render object()}
@@ -202,7 +200,7 @@
     {@render object()}
   {/if}
   {#if face || stack.length}
-    <span hidden id="loss-text">{face?.text ?? stack.map(card => card.text).join(" ")}{marks ? ` ${marks.count} of 3 boxes checked.` : ""}</span>
+    <span hidden id="loss-text">{face?.text ?? stack.map(card => card.text).join(" ")}{budgetMarks !== undefined ? ` ${budgetMarks} of 3 boxes checked.` : ""}</span>
   {/if}
   <p id="handling" aria-live="polite">
     {#if done}
@@ -249,9 +247,11 @@
   .insert { container-type: inline-size; background-size: cover; color: var(--ink-paper); text-align: left; }
   .report { width: 27rem; aspect-ratio: auto; }
   .print { width: min(24rem, 42cqh); aspect-ratio: 725 / 1022; }
+  canvas { display: block; width: 100%; height: 100%; }
+  .checks { position: absolute; left: 7%; bottom: 5%; width: 38%; }
   .blanks { width: min(30rem, 58cqh); aspect-ratio: 1022 / 725; }
   .stack { width: min(29rem, 46cqh, 72cqw); aspect-ratio: auto; container-type: inline-size; }
-  .stack > span { grid-template-rows: repeat(var(--behind), var(--offset)) auto; }
+  .stack > span:has(.order + .order) { grid-template-rows: repeat(var(--behind), 16cqw) auto; }
   .order {
     width: 96%;
     aspect-ratio: 1022 / 725;
@@ -267,6 +267,7 @@
   .metal { display: block; transform-origin: bottom; transform: scaleY(calc(1 - var(--pull) * 0.65)) skewX(calc(var(--pull) * -12deg)); }
   .done .metal { transform: scaleY(0.6) rotate(-8deg); }
   .left, .right {
+    position: relative;
     grid-area: 1 / 1;
     display: grid;
     pointer-events: none;

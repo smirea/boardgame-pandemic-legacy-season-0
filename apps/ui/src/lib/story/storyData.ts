@@ -235,18 +235,17 @@ export type StoryHighlight = {
   act: "Act I" | "Act II" | "Act III";
   label: string;
   month: string;
-  scanPath?: string;
 };
 
 export const DEBRIEF_HIGHLIGHTS: readonly StoryHighlight[] = [
   { number: 210, act: "Act I", label: "D210 · Bunker Warning", month: "JANUARY" },
-  { number: 123, act: "Act II", label: "D123 · Coop's 1961 Memo", month: "AUGUST", scanPath: "media/original/1899e986649ab2fd7288283a9a4a74b9a14ae7ee.jpg" },
-  { number: 182, act: "Act II", label: "D182 · PEARL COdA Log", month: "SEPTEMBER", scanPath: "media/original/78cef06989636e23edd6cfe2d015183c21e52899.jpg" },
+  { number: 123, act: "Act II", label: "D123 · Coop's 1961 Memo", month: "AUGUST" },
+  { number: 182, act: "Act II", label: "D182 · PEARL COdA Log", month: "SEPTEMBER" },
   { number: 105, act: "Act II", label: "D105 · Loading Dock", month: "SEPTEMBER" },
-  { number: 180, act: "Act III", label: "D180 · No Cure for Anyone", month: "OCTOBER", scanPath: "media/original/317178ebc71d05f231bf28b126f8094049bc8078.jpg" },
+  { number: 180, act: "Act III", label: "D180 · No Cure for Anyone", month: "OCTOBER" },
   { number: 242, act: "Act III", label: "D242 · Accept Sabik", month: "NOVEMBER" },
   { number: 139, act: "Act III", label: "D139 · Decline Sabik", month: "NOVEMBER" },
-  { number: 181, act: "Act III", label: "D181 · Syringe Standoff", month: "DECEMBER", scanPath: "media/original/78cef06989636e23edd6cfe2d015183c21e52899.jpg" },
+  { number: 181, act: "Act III", label: "D181 · Syringe Standoff", month: "DECEMBER" },
 ];
 
 export const ALL_DEBRIEF_NUMBERS: readonly number[] = Object.keys(pack.debriefArchive)

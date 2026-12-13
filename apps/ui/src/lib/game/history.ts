@@ -3,6 +3,7 @@ import {
   type PlayerView, type RegionId, type TeamId,
 } from "@repo/game";
 import { getCard, infection, threatCard, threatResult } from "#lib/cards/catalog.ts";
+import { needsReading } from "#lib/story/digital.ts";
 import { nameOf, readable, teamLabel, threatNames } from "./orders.ts";
 import { seatForPassport } from "./seatHelpers.ts";
 
@@ -45,6 +46,7 @@ export function visibleHistory(view: PlayerView) {
   const entries = (view.game?.recentLog ?? []).filter((entry, i, log) => {
     const prior = log[i - 1];
     if (entry.t === "phase") return false;
+    if (entry.t === "reading") return needsReading(entry);
     if (entry.t === "event") event = entry.event;
     if (entry.t === "action" || entry.t === "turn") event = undefined;
     if (entry.t === "move" || entry.t === "team-move") {

@@ -59,7 +59,7 @@ import {
 } from "./protocol.ts";
 import { requestMessage } from "./eventRequest.ts";
 import { settled } from "#lib/packages/handling.ts";
-import { continuingSwap, exchangeOffer, exchangeSource, participants, requiresAgreement, sameProposal, vote, type Ballots, type Proposal } from "./agreement.ts";
+import { continuingSwap, exchangeOffer, exchangeSource, nextPassport, participants, requiresAgreement, sameProposal, signingOrder, vote, type Ballots, type Proposal } from "./agreement.ts";
 import {
   disclosedWorld,
   markReading,
@@ -940,6 +940,10 @@ export class GameSession implements SessionView {
     if (reason) {
       return this.#refuse(actor, reason);
     }
+    if ((cmd.type === "SIGN_PASSPORT" || cmd.type === "FIT") && signing?.t === "create-aliases") {
+      const next = nextPassport(signingOrder(world), signing.signed);
+      if (next && cmd.color !== next) return this.#refuse(actor, "Wait for your turn to create an alias");
+    }
     if (fromPeer && cmd.type === "SIGN_PASSPORT" && !isEqual(photo, appearanceFor(world.campaign.wardrobe, cmd))) {
       return this.#refuse(actor, "The passport photo changed. Check it before signing again.");
     }
@@ -979,7 +983,8 @@ export class GameSession implements SessionView {
     const appearance = cmd.type === "SEEN_GEAR" || cmd.type === "FIT" || cmd.type === "TAKE_SEAT";
     const ballots = !this.#presentation && (cmd.type === "BEGIN_TURN" || cmd.type === "ACTION")
       ? continuingSwap(before.world, after.world, this.ballots) : [];
-    this.#publishEngineState(after, this.#presentation ? this.#presentation.cues[0] ?? [] : cues, appearance ? "appearance" : "decision", ballots);
+    const shown = this.#presentation ? this.#presentation.cues[0] ?? [] : cues.filter(c => c.cue !== "reading-modal");
+    this.#publishEngineState(after, shown, appearance ? "appearance" : "decision", ballots);
   }
 
   #snapshot(envelope: HostEnvelope, viewer: PlayerId): TableSnapshot {

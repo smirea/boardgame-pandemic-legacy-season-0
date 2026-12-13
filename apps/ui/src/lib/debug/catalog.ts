@@ -8,6 +8,10 @@ type Section = {
 
 export const DEBUG_ENDPOINTS = [
   {
+    slug: "originals", kind: "subsystem", status: "ready", title: "Originals",
+    principles: ["Full archive · spoilers.", "Search the print and its description.", "Inspect every face outside the campaign."],
+  },
+  {
     slug: "cards", kind: "subsystem", status: "ready", title: "Cards",
     principles: ["Keep every family in view together.", "Turn the same card over.", "Fit markings without covering rules."],
   },
@@ -52,8 +56,12 @@ export const DEBUG_ENDPOINTS = [
     principles: ["Pair color with shape.", "Explain symbols on focus or hover.", "Keep marks distinct at reading size."],
   },
   {
+    slug: "tutorials", kind: "subsystem", status: "ready", title: "Tutorials",
+    principles: ["Show the rule beside the object.", "Follow the speaker. Keep every term inspectable.", "Help is local and never advances play."],
+  },
+  {
     slug: "story", kind: "subsystem", status: "ready", title: "Story & Sound",
-    principles: ["Show only the current evidence.", "Keep the voice and caption together.", "Turn booklet pages together. Revisit earlier pages privately."],
+    principles: ["Show only the current evidence.", "Match the voice and caption. Follow the line with the action.", "Turn booklet pages together. Revisit earlier pages privately."],
   },
   {
     slug: "renderer", kind: "subsystem", status: "ready", title: "Renderer",

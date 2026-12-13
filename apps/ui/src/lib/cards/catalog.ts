@@ -42,22 +42,30 @@ type Face =
   | { kind: "satellite"; region: RegionId; art: string }
   | { kind: "alias"; affiliation: Affiliation; ability: string; cover: string }
   | { kind: "reference"; seat: PassportColor; stickers: readonly ReferenceSticker[] }
-  | { kind: "legacy" | "operations" | "extra"; url: string };
+  | { kind: "legacy" | "operations" | "extra" };
 
 export type Card = {
   id: string;
   title: string;
   text: string;
   face: Face;
-  back: "player" | { url: string; text: string } | null;
+  back: "player" | { text: string } | null;
   source: string;
   copies: number;
 };
 
 export type CardGroup = { id: string; name: string; cards: readonly Card[] };
 
-export function originalSide(card: Card, reverse: boolean) {
-  return print(record(card.source), reverse ? "back" : "front");
+export function backingFor(card: Card | null, reverse: boolean) {
+  if (!reverse) return;
+  if (!card || card.back === "player") return "Player";
+  if (!card.back) throw new Error(`No back for ${card.id}`);
+  if (card.face.kind === "alias") return "Temporary alias";
+  if (card.face.kind === "threat" || card.face.kind === "infection") return "Threat";
+  if (card.back.text) return;
+  if (/^(EVENT|RELAPSE)\b/.test(card.text)) return "Player";
+  if (/^(INFECTION|STARTING INTENSITY)\b/.test(card.text)) return "Threat";
+  return "Legacy";
 }
 
 export function inspectionCopy(card: Card, reverse: boolean) {
@@ -191,7 +199,7 @@ const relapse = legacyRecords
 
 function archived(id: string, kind: "legacy" | "operations", title: string): Card {
   const entry = record(id);
-  return card(id, entry, title, { kind, url: print(entry, "front").url }, print(entry, "back"));
+  return card(id, entry, title, { kind }, print(entry, "back"));
 }
 
 function legacy(id: string) {
@@ -314,7 +322,7 @@ const extras = entries
       ? "Mod introduction"
       : `Escalation · cell ${entry.id.split("/").at(-1)}`;
     const back = entry.faces.some((side) => side.id === "back") ? print(entry, "back") : null;
-    return card(entry.id, entry, title, { kind: "extra", url: print(entry, "front").url }, back);
+    return card(entry.id, entry, title, { kind: "extra" }, back);
   });
 
 const legacyGroups: CardGroup[] = [];
@@ -354,8 +362,8 @@ for (const group of groups) {
   for (const item of group.cards) {
     if (index.has(item.id)) throw new Error(`Duplicate card ${item.id}`);
     index.set(item.id, item);
-    originalSide(item, false);
-    if (item.back) originalSide(item, true);
+    print(record(item.source), "front");
+    if (item.back) print(record(item.source), "back");
     if (item.id === item.source) sources.add(item.source);
   }
 }

@@ -284,6 +284,7 @@ const LEGACY_OVERRIDES: Record<string, BeatOverride> = {
     pacing: "routine",
     moodHint: "act2-paranoia",
     locationLabel: "LANGLEY · EVALUATION",
+    line: "To facilitate your continued development as junior agents, we have additional questions for you. Ensure that all members agree upon your responses.",
   },
   "legacy/06-01": {
     speaker: "morris",
@@ -398,14 +399,7 @@ const LEGACY_OVERRIDES: Record<string, BeatOverride> = {
     pacing: "setpiece",
     moodHint: "act3-schism",
     locationLabel: "LANGLEY · OPERATION LION'S TOOTH",
-    line: "Operation Lion's Tooth — that's the Soviet deployment plan for MEDUSA. A Soviet spy posing as a businessman in Sydney has the details. Find him. Second, infiltrate PEARL Compound and sabotage their manufacturing equipment. Finally, Sabik's allies are abandoning him — find one. One more thing.",
-  },
-  "legacy/11-07": {
-    speaker: "narrator",
-    pacing: "setpiece",
-    moodHint: "act3-schism",
-    locationLabel: "BOX 0005 DISPOSAL",
-    line: "Open Door 28. Then destroy 0005 without opening it.",
+    line: "Operation Lion's Tooth — that's the Soviet deployment plan for MEDUSA. A Soviet spy posing as a businessman in Sydney has the details. Find him. Second, infiltrate PEARL Compound and sabotage their manufacturing equipment. Finally, Sabik's allies are abandoning him — find one.",
   },
   "legacy/12-01": {
     speaker: "morris",
@@ -427,20 +421,6 @@ const LEGACY_OVERRIDES: Record<string, BeatOverride> = {
     moodHint: "epilogue",
     locationLabel: "DECEMBER · STAND DOWN",
     line: "December 1962. The operation has concluded. Stand down all field teams — the campaign is over.",
-  },
-  "legacy/12-07": {
-    speaker: "narrator",
-    pacing: "showstopper",
-    moodHint: "epilogue",
-    locationLabel: "ARCHIVE · EPILOGUE",
-    line: "At last. Compile the final mission record and open the closing debrief.",
-  },
-  "legacy/12-08": {
-    speaker: "narrator",
-    pacing: "showstopper",
-    moodHint: "epilogue",
-    locationLabel: "LANGLEY · ANNUAL REVIEW",
-    line: "Annual Review, December 1962. Tally your operational score and file the final CIA evaluation.",
   },
   "legacy/sealed-11-01": {
     speaker: "morris",
@@ -505,20 +485,6 @@ const LEGACY_OVERRIDES: Record<string, BeatOverride> = {
     moodHint: "epilogue",
     locationLabel: "DECEMBER · STAND DOWN",
     line: "December 1962. The operation has concluded. It's over.",
-  },
-  "legacy/sealed-12-07": {
-    speaker: "narrator",
-    pacing: "showstopper",
-    moodHint: "epilogue",
-    locationLabel: "ARCHIVE · EPILOGUE",
-    line: "At last. Compile the final mission record and open the closing debrief.",
-  },
-  "legacy/sealed-12-08": {
-    speaker: "narrator",
-    pacing: "showstopper",
-    moodHint: "epilogue",
-    locationLabel: "LANGLEY · ANNUAL REVIEW",
-    line: "Annual Review, December 1962. Tally your operational score and file the final CIA evaluation.",
   },
 };
 
@@ -707,7 +673,7 @@ const OPS_OVERRIDES: Record<number, BeatOverride> = {
     pacing: "beat",
     moodHint: "act2-paranoia",
     locationLabel: "FREIGHT BILL · LENINGRAD",
-    line: "Original Freight Bill, June 1962. Destination: Leningrad. Charges prepaid. Description of goods: Ragweed spores. Cross-reference Debrief 104.",
+    line: "Original Freight Bill, June 1962. Destination: Leningrad. Charges prepaid. Description of goods: Ragweed spores.",
   },
   81: {
     speaker: "sabik",

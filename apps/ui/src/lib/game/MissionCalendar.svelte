@@ -1,5 +1,6 @@
 <script lang="ts">
   import { pack, type PlayerView } from "@repo/game";
+  import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
 
   let { view, initialMonth }: { view: PlayerView; initialMonth: number } = $props();
@@ -58,7 +59,7 @@
               {month ? `Attempt ${result.attempt}` : "Training 1"}
             {/if}
             · {result.evaluation}
-            {#if month}<span class="funding">Funding {result.fundingBefore} → {result.fundingAfter}</span>{/if}
+            {#if month}<span class="funding"><RuleTerm topic="funding" text="Funding" /> {result.fundingBefore} → {result.fundingAfter}</span>{/if}
           </h3>
           {#key training}
             <div data-response={!month && results.length > 1 ? "" : undefined}>

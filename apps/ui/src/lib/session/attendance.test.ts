@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
-import { createInitialWorld, createMilestoneScenario, markSeen, type Command, type TableSeat } from "@repo/game";
+import { createGameSession, createInitialWorld, createMilestoneScenario, markSeen, viewFor, type Command, type TableSeat } from "@repo/game";
 import { peerId } from "@stefan.inc/game-networking";
-import { continuingSwap, vote } from "./agreement";
+import { continuingSwap, signingOrder, vote } from "./agreement";
 import { heldSeats, permission, requestSeatChange, voterSeats, type Attendance } from "./attendance";
 import { preserveSoloReceipts, wardrobeViewer } from "./wardrobeViewer";
 
@@ -17,6 +17,20 @@ const room: Attendance = {
   request: null,
 };
 const action: Command = { type: "DRAW_THREAT", player: "c" };
+
+test("After a lobby seat change the host and guest use the occupied seats in order for passport signatures", () => {
+  const session = createGameSession({ seed: 20 });
+  session.dispatch({ type: "JOIN", player: "a", name: "Anna" });
+  session.dispatch({ type: "SEAT", player: "a", seat: "seat-3" });
+  session.dispatch({ type: "JOIN", player: "b", name: "Bruno", seat: "seat-1" });
+  session.dispatch({ type: "ASSIGN_PASSPORT", player: "b", seat: "seat-1", passport: "white" });
+  session.dispatch({ type: "ASSIGN_PASSPORT", player: "a", seat: "seat-3", passport: "green" });
+  session.dispatch({ type: "BEGIN_JANUARY", player: "a" });
+  session.dispatch({ type: "START_GAME", player: "a" });
+  const { world } = session.state;
+  expect(signingOrder(world)).toEqual(["white", "green"]);
+  expect(signingOrder(viewFor(world, "b"))).toEqual(["white", "green"]);
+});
 
 test("One screen keeps the same wardrobe viewer after the first seat leaves and a different browser resumes", () => {
   const world = createInitialWorld();

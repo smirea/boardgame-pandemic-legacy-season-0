@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { provideGuide } from "#lib/tutorial/guide.svelte.ts";
   import {
     AFFILIATIONS, PASSPORT_COLORS, applyFitting, booklets, markSeen, pack,
     type Affiliation, type Command, type EngineState, type PassportColor, type Wardrobe,
@@ -31,6 +32,7 @@
   const loss = $derived(scene === "Mitigation" ? mitigation(color, affiliation) : undefined);
   let result = $state.raw<typeof source>();
   const view = $derived(result ?? loss?.view ?? example(source, scene, color, affiliation, last));
+  provideGuide(() => view.campaign);
   const scratch = $derived.by(() => {
     const pending = loss;
     if (pending && !result) {

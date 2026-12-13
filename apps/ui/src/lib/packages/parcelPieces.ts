@@ -1,24 +1,18 @@
-import { pack, PASSPORT_COLORS, type AssetId, type BoxId, type DoorId } from "@repo/game";
+import { pack, PASSPORT_COLORS, type AssetId, type BoxId } from "@repo/game";
 import type { MiniatureId, SecurityBox } from "#lib/pieces/inventory.ts";
-import { printGroups } from "#lib/pieces/prints.ts";
 import { boxPlan } from "#lib/story/boxPlan.ts";
+import type { AnySymbolId } from "#lib/symbols/symbols.ts";
 import type { PackagePiece } from "./packageData.ts";
 
 export type Sample =
   | { kind: "miniature"; id: MiniatureId }
   | { kind: "security"; box: SecurityBox }
-  | { kind: "strip" | "disc"; src: string }
+  | { kind: "seal"; symbol: AnySymbolId }
+  | { kind: "label"; text: string; symbol?: AnySymbolId }
   | { kind: "satellite-cards" }
   | { kind: "sealed" };
 
 export type ParcelPiece = PackagePiece & { sample?: Sample; asset?: AssetId };
-
-export function parcelPrint(source: `Box ${BoxId}` | `Door ${DoorId}`, name: string) {
-  const title = name.split(" (")[0]!.toUpperCase();
-  const print = printGroups.find(group => group.title === source)?.prints.find(piece => piece.label.toUpperCase() === title);
-  if (!print) throw new Error(`Missing ${source} print for ${name}`);
-  return print.url;
-}
 
 export function boxPiece(id: BoxId, piece: PackagePiece): ParcelPiece {
   const miniature = (name: MiniatureId): ParcelPiece => ({ ...piece, sample: { kind: "miniature", id: name } });
@@ -40,15 +34,13 @@ export function boxPiece(id: BoxId, piece: PackagePiece): ParcelPiece {
   if (piece.to === "incidents") {
     return { ...miniature("outbreak"), label: `${pack.supplies.incidentOutbreakTokens} outbreak faces` };
   }
-  if (piece.to === "reserve") {
-    return { ...piece, sample: { kind: "disc", src: parcelPrint(`Box ${id}`, "Contamination") } };
-  }
+  if (piece.to === "reserve") return { ...piece, sample: { kind: "seal", symbol: "contaminated" } };
   if (piece.to === "passports") {
     const { affiliation } = boxPlan(id);
     const batch = (piece.kind === "pass" ? pack.occupations : pack.specializations).filter(item => item.affiliation === affiliation);
-    if (!batch.length) throw new Error(`No passport stickers in ${id}`);
+    if (!affiliation || !batch.length) throw new Error(`No passport stickers in ${id}`);
     const count = piece.kind === "pass" ? batch.length : PASSPORT_COLORS.length;
-    return { ...piece, label: `${count} × ${piece.label}`, sample: { kind: "strip", src: parcelPrint(`Box ${id}`, batch[0]!.name) } };
+    return { ...piece, label: `${count} × ${piece.label}`, sample: { kind: "label", text: batch[0]!.name, symbol: affiliation } };
   }
   return piece;
 }

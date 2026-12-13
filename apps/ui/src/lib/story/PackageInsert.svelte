@@ -1,21 +1,26 @@
-<script lang="ts" module>
-  export { blankBoxes };
-</script>
-
 <script lang="ts">
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { hasContext } from "svelte";
+  import Illustration from "#lib/Illustration.svelte";
   import { actor } from "#lib/motion/layout.svelte.ts";
-  import { entranceFace } from "#lib/packages/pocketPrints.ts";
-  import ArchivePrint from "#lib/ArchivePrint.svelte";
+  import StickerStrip from "#lib/packages/StickerStrip.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
+  import { getGuide } from "#lib/tutorial/guide.svelte.ts";
+  import { ruleNotes } from "#lib/tutorial/references.ts";
+  import type { Mention } from "#lib/tutorial/dialogue.ts";
+  import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
+  import { notes } from "#lib/tutorial/topics.ts";
   import type { Insert } from "./inserts.ts";
   import StoryArt from "./StoryArt.svelte";
 
-  const reading = hasContext("prepareReading");
-  let entranceReady = $state(false);
-  let { sheet, source, outerManagedIllustration = false }: { sheet: Insert; source: string; outerManagedIllustration?: boolean } = $props();
+  let { sheet, source, mentions, entrance = false, outerManagedIllustration = false }: {
+    sheet: Insert;
+    source: string;
+    mentions?: readonly Mention[];
+    entrance?: boolean;
+    outerManagedIllustration?: boolean;
+  } = $props();
+  const guide = getGuide();
 </script>
 
 {#snippet blankBoxes(count: number)}
@@ -26,18 +31,22 @@
 
 {#snippet print(url: string)}
   {#if outerManagedIllustration}
-    <ArchivePrint src={url} label="" />
+    <Illustration src={url} label="" />
   {:else}
     <StoryArt kind="card" load={() => url}>
-      {#snippet children(src)}<ArchivePrint {src} label="" />{/snippet}
+      {#snippet children(src)}<Illustration {src} label="" />{/snippet}
     </StoryArt>
   {/if}
 {/snippet}
 
 {#snippet copy(text: string)}
-  {#each text.split(/(Cover Occupation|Deep Cover|Counter Surveillance)/gi) as part, i (i)}
-    {#if i % 2}{part}{:else}<RulesCopy text={part} />{/if}
-  {/each}
+  {#if guide?.enabled}
+    <RulesCopy {text} help />
+  {:else}
+    {#each text.split(/(Cover Occupation|Deep Cover|Counter Surveillance)/gi) as part, i (i)}
+      {#if i % 2}{part}{:else}<RulesCopy text={part} />{/if}
+    {/each}
+  {/if}
 {/snippet}
 
 <article {@attach feedback("PackageInsert", () => ({ source, title: sheet.title }))}>
@@ -48,48 +57,33 @@
   {#if sheet.quote}
     <div class="lead">
       {#if sheet.illustration}<div class="photo">{@render print(sheet.illustration)}</div>{/if}
-      <p>{sheet.quote}</p>
+      <p><RulesCopy text={sheet.quote} help quoted {mentions} /></p>
     </div>
   {:else if sheet.illustration}
-    {#if sheet.illustration === entranceFace && reading}
-      <!-- Keep the issued print on the stock while StoryArt decodes the reading. -->
-      <div class="plan entrance" data-motion={actor("slot", "entrance-47")}
-        style:background-image={entranceReady ? undefined : `url(${entranceFace})`}>
-        <StoryArt kind="card" load={() => entranceFace} bind:ready={entranceReady}>
-          {#snippet children(src)}<ArchivePrint {src} label="" />{/snippet}
-        </StoryArt>
-      </div>
-    {:else}
-      <div class="plan">{@render print(sheet.illustration)}</div>
-    {/if}
-  {/if}
-  {#if sheet.steps}
-    <h3>Right now</h3>
-    <ol>
-      {#each sheet.steps as step, index (index)}
-        <li>{@render copy(step)}</li>
-      {/each}
-    </ol>
+    <div class="plan" class:entrance data-motion={entrance ? actor("slot", "entrance-47") : undefined}>
+      {@render print(sheet.illustration)}
+    </div>
   {/if}
   {#if sheet.stickers}
-    <StoryArt kind="card" load={() => sheet.stickers}>
-      {#snippet children(stickers)}
-        <div class="strip">
-          {#each stickers ?? [] as src, index (index)}<div><ArchivePrint {src} label="" /></div>{/each}
-        </div>
-      {/snippet}
-    </StoryArt>
+    <StickerStrip stickers={sheet.stickers} />
   {/if}
   {#each sheet.slips ?? [] as slip, index (index)}
+    {@const topic = slip.rule && ruleNotes[slip.rule]}
     <section class:illustrated={!!slip.art}>
       {#if slip.art}<div class="photo">{@render print(slip.art)}</div>{/if}
       <div>
         <div class="label">
-          <h3>{#if slip.icon}<InlineSymbol id={slip.icon} />{/if}{slip.title}</h3>
+          <h3>
+            {#if topic && guide?.allows(topic)}
+              <RuleTerm {topic} symbol={slip.icon ?? notes[topic].symbol} text={slip.title} />
+            {:else}
+              {#if slip.icon}<InlineSymbol id={slip.icon} />{/if}{slip.title}
+            {/if}
+          </h3>
           {#if slip.mark}<small>{slip.mark}</small>{/if}
           {#if slip.cost !== undefined}<b>Cost {slip.cost}{slip.each ? " each" : ""}</b>{/if}
         </div>
-        {#each slip.text.split("\n\n") as paragraph, i (i)}
+        {#each slip.text.split("\n\n").filter(Boolean) as paragraph, i (i)}
           {#if paragraph === "Discovering new areas of PEARL" || paragraph === "Hatchways"}
             <h4>{paragraph}</h4>
           {:else}
@@ -124,7 +118,7 @@
   h3 { display: flex; gap: var(--space-1); align-items: center; font-size: var(--font-size-sheet-title); }
   h4 { font-weight: 700; margin-top: var(--space-2); color: var(--ink-stamp-allied); }
   small { font-size: var(--font-size-label); font-family: var(--font-typewriter); font-weight: 700; text-transform: uppercase; }
-  header small, article > h3 { color: var(--ink-stamp-soviet); }
+  header small { color: var(--ink-stamp-soviet); }
   .lead, .illustrated { display: flex; align-items: center; gap: var(--space-4); }
   .lead { font-weight: 600; font-size: var(--font-size-overlay-title); line-height: 1.25; font-family: var(--font-print); }
   .lead p { white-space: pre-line; }
@@ -135,16 +129,11 @@
   .entrance {
     margin-inline: auto;
     aspect-ratio: 5 / 7;
-    background: var(--surface-blueprint-deep) center / contain no-repeat;
+    background: var(--surface-blueprint-deep);
     box-shadow: var(--shadow-slip);
     border: 0.3rem solid var(--surface-sticker);
   }
   .entrance :global(.image) { transition: none; }
-  .strip { display: flex; gap: var(--space-2); justify-content: center; mix-blend-mode: multiply; }
-  .strip div { width: 2.75rem; height: 2.75rem; }
-  ol { padding-left: var(--space-6); list-style: decimal; }
-  li { padding-left: var(--space-1); margin-top: var(--space-2); }
-  li::marker { font-weight: 700; color: var(--ink-stamp-soviet); }
   section {
     background: var(--surface-sticker); border-left: 0.25rem solid var(--ink-stamp-allied); box-shadow: var(--shadow-slip);
     padding: var(--space-3) var(--space-4); margin-top: var(--space-3);

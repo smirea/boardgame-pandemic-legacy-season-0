@@ -4,6 +4,9 @@ A design directive records a player experience the project owner has chosen. Rea
 
 | ID | Scope | Reference |
 | --- | --- | --- |
+| [010 · Digital readings](010-digital-readings.md) | Keep story, discoveries and decisions. Automate printed logistics and pass the passport creator in seat order. | [Card and voice audit](../digital-readings-progress.md) |
+| [009 · Originals](009-originals.md) | Searchable source images, text and descriptions in debug. Illustrated objects and readable documents in play. | [Originals](../../../apps/ui/src/routes/debug/originals/+page.svelte) |
+| [008 · Teach at the table](008-tutorials.md) | Optional setup tours, spoken introductions and inspectable terms on revealed material | [Tutorials](../../../apps/ui/src/routes/debug/tutorials/+page.svelte) |
 | [007 · Discover the game together](007-rebuild.md) | Playable campaign, debug-first workflow, physical discovery, illustrated players, shared rituals and continuous motion | [Implementation brief](../../../AGENTS.md) |
 | [006 · Character builder and wardrobe](006-fitting-room.md) | Cast, fit, mixable pieces, hair rewards and availability | [Illustration notes](../operative-art.md) |
 | [005 · UI reset](005-reset.md) | Retained starting point, shared components and complete debug indexes. Supersedes earlier screen layouts. | [Design rules](../../../AGENTS.md) |

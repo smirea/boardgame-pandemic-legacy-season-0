@@ -1,9 +1,10 @@
 <script lang="ts">
+  import { provideGuide } from "#lib/tutorial/guide.svelte.ts";
   import { setPackageRate } from "#lib/packages/motion.svelte.ts";
   import { labelsFor } from "#lib/packages/pocketPrints.ts";
   import { createMilestoneScenario, pack, parseSave, toSave, type World, type Command, openDoor, readOperationsCard, viewFor, type MilestoneId, type PlayerView } from "@repo/game";
   import type { PackageTask } from "#lib/game/surfaces.ts";
-  import { infection, inspectionCopy, intensities, originalSide } from "#lib/cards/catalog.ts";
+  import { infection, inspectionCopy, intensities } from "#lib/cards/catalog.ts";
   import GameBox from "#lib/packages/GameBox.svelte";
   import { handlingSteps, objectiveLoss, restrictionLoss, settled, type HandlingStep } from "#lib/packages/handling.ts";
   import { boxes, contents, disclosed, doors, origin, type Destruction, type Opening } from "#lib/packages/openings.ts";
@@ -53,6 +54,7 @@
   }
 
   let view = $state.raw(projection());
+  provideGuide(() => view.campaign);
   let scenario = $state.raw<FundingCase>();
   let world: World;
   let restored = $state(0);
@@ -312,8 +314,8 @@
     {#if task.kind === "expose"}
       {@const card = infection(task.city, task.intensity)}
       <details>
-        <summary>Infection · original and rules</summary>
-        <p>{originalSide(card, false).text}</p>
+        <summary>Infection rules</summary>
+        <a href={`/debug/originals?id=${encodeURIComponent(card.source)}`}>Original stock ↗</a>
         <p>{inspectionCopy(card, false)}</p>
       </details>
     {/if}

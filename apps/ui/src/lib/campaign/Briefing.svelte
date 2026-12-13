@@ -2,14 +2,16 @@
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { latestAssessment } from "#lib/files/documents.ts";
   import { actor } from "#lib/motion/layout.svelte.ts";
-  import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import { setPackageRate } from "#lib/packages/motion.svelte.ts";
   import GameBox from "#lib/packages/GameBox.svelte";
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
   import type { Moment } from "#lib/session/presentation.ts";
   import { approvalProgress, canAdvance, type SessionView } from "#lib/session/session.svelte.ts";
-  import { paperTextureUrl } from "#lib/surfaces/materials.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
+  import PlayingCard from "#lib/cards/PlayingCard.svelte";
+  import { getCard } from "#lib/cards/catalog.ts";
+  import RuleLinks from "#lib/tutorial/RuleLinks.svelte";
+  import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
   import { coverMeanings } from "#lib/passports/passportData.ts";
   import PassportDesk from "#lib/passports/PassportDesk.svelte";
   import TrialCities from "./TrialCities.svelte";
@@ -18,7 +20,8 @@
   import { describe } from "#lib/game/history.ts";
   import { seatForPassport } from "#lib/game/seatHelpers.ts";
 
-  let { session, assets, moment }: {
+  let { session, assets, moment, paused = false }: {
+    paused?: boolean;
     session: SessionView;
     assets: DeskAssetBundle;
     moment: Moment;
@@ -40,36 +43,24 @@
         if (requested === advance) return;
         requested = advance;
       }
-      if (moment.kind === "draw") soundscape.playFoley("card-deal");
       session.advance(revision);
     };
   }
 </script>
 
 <div class="briefing" {@attach feedback("Briefing", () => ({ kind: moment.kind }))}>
-  {#if moment.kind === "draw"}
-    <div class="stack" data-motion={actor("deck", moment.source)}>
-      <button type="button" class="deck" data-briefing-step data-story-advance class:ops={moment.source === "operations"} style:background-image={`url(${paperTextureUrl(palette, "security")})`} disabled={!step} onclick={step}>
-        <svg viewBox="0 0 250 350" preserveAspectRatio="none" aria-hidden="true">
-          <circle cx="166" cy="120" r="70" fill="var(--surface-saffron)" />
-          <path d="M-5 176 L130 -5 H176 L-5 250 Z M50 355 L255 50 V355 Z" fill="var(--surface-desk)" />
-        </svg>
-        <span class="band">1962</span>
-        <strong>{moment.source === "legacy" ? "Legacy" : "Operations"}</strong>
-        <span class="edge">{step ? "Draw card ↗" : "Waiting for draw"}</span>
-      </button>
-    </div>
-  {:else if moment.kind === "trials"}
+  {#if moment.kind === "trials"}
     {@const cities = view.game!.objectives.flatMap(objective => objective.trialCities)}
     <div class="spread">
       <TrialCities {cities} {assets} deal />
+      <RuleLinks topics={["trial", "teams"]} />
       <button type="button" class="go" data-motion={actor("dialogue", "trial-continue")} data-briefing-step
         disabled={!step} onclick={step}>Continue →</button>
     </div>
   {:else if moment.kind === "handling"}
     <GameBox {view} {palette} task={moment.task} step={moment.step} oncomplete={step} />
   {:else if moment.kind === "reading"}
-    <StoryScene reading={moment.reading} line={moment.line} sheet={moment.sheet} assessment={moment.assessment}
+    <StoryScene reading={moment.reading} line={moment.line} sheet={moment.sheet} assessment={moment.assessment} {paused}
       speed={session.playbackRate} onadvance={step} autoplayVoice={!session.readOnly} />
   {:else if moment.kind === "scratch" || moment.kind === "mark"}
     {@const seat = seatForPassport(view, moment.color)}
@@ -108,7 +99,21 @@
   {:else if moment.kind === "ready"}
     {@const setup = moment.destination === "setup"}
     {@const answers = setup ? latestAssessment(view.campaign) : []}
-    <article data-motion={actor("paper", moment.destination)}>
+    <article data-motion={actor("paper", moment.destination)} class:awards={!!moment.events?.length}>
+      {#if moment.events?.length}
+        <section aria-label="New Events">
+          <h2>New <RuleTerm topic="funding" text="Events" /></h2>
+          <div class="events">
+            {#each moment.events as event (event)}
+              {@const card = getCard(`event/${event}`)}
+              <div class="reward">
+                <PlayingCard stock={assets} {card} />
+                <RuleLinks {card} />
+              </div>
+            {/each}
+          </div>
+        </section>
+      {/if}
       <PaperSheet {palette} stock="manila" tilt={-1} crease elevated>
         <div class="ready">
           <h1 tabindex="-1" data-vote-return>{view.campaign.monthName}</h1>
@@ -140,22 +145,14 @@
   .briefing { position: absolute; inset: 0; display: grid; place-items: center; }
   button:enabled { cursor: pointer; }
   .spread { display: grid; justify-items: center; gap: var(--space-10); }
-  .stack { width: 18rem; }
-  .deck {
-    width: 100%; aspect-ratio: 5/7; position: relative; border-radius: 0.7rem;
-    background-color: var(--surface-vermilion); background-size: cover; background-blend-mode: multiply; overflow: hidden;
-    border: 0.45rem solid var(--surface-sticker); color: var(--surface-sticker); transform: rotate(-5deg);
-    box-shadow: 0 0.25rem var(--surface-manila-deep), 0 0.4rem var(--surface-security-paper), 0 0.65rem var(--surface-manila-deep), 0 1rem var(--surface-security-paper), 0 1.15rem var(--surface-manila-deep), var(--shadow-document);
-    transition: transform 300ms var(--ease-mechanical);
-  }
-  svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .ops { background-color: var(--surface-lagoon); }
-  .deck:enabled:hover { transform: rotate(-2deg) translateY(-0.5rem); }
-  .deck strong { display: inline-block; transform: skewY(-8deg); text-transform: uppercase; font-family: var(--font-display); font-size: var(--font-size-hero); font-style: italic; font-weight: 800; line-height: 1; padding: var(--space-1) var(--space-4); background: var(--surface-desk); }
-  .band, .edge { position: absolute; font-weight: 700; }
-  .band { top: var(--space-4); left: var(--space-4); letter-spacing: 0.2em; }
-  .edge { bottom: var(--space-6); right: var(--space-6); color: var(--surface-saffron); font-size: var(--font-size-card-title); }
   article { width: 30rem; }
+  .awards { width: auto; display: grid; justify-items: center; gap: var(--space-6); }
+  .awards .ready { width: 30rem; padding: var(--space-5); gap: var(--space-2); }
+  .awards h1 { font-size: var(--font-size-hero); }
+  .awards h2 { margin-bottom: var(--space-3); font-weight: 700; font-size: var(--font-size-display); font-family: var(--font-display); color: var(--ink-primary); text-align: center; }
+  .events { display: flex; align-items: start; justify-content: center; gap: var(--space-5); }
+  .reward { width: 17rem; display: grid; gap: var(--space-2); justify-items: center; }
+  .reward :global(.playing-card) { width: 100%; }
   .ready { padding: var(--space-10); display: grid; justify-items: center; gap: var(--space-4); }
   .ready p { font-family: var(--font-typewriter); }
   .count { font-size: var(--font-size-label); font-variant-numeric: tabular-nums; }

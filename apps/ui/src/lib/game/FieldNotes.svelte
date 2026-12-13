@@ -7,6 +7,9 @@
   import { SYMBOL_BY_ID } from "#lib/symbols/symbols.ts";
   import { pursuitWarning } from "./orders.ts";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
+  import { getGuide } from "#lib/tutorial/guide.svelte.ts";
+
+  const guide = getGuide();
 
   let { view, recalled, palette, choosing, pinned, onpreview, oninspect }: {
     view: PlayerView;
@@ -57,7 +60,7 @@
   }
 </script>
 
-<nav aria-label="Objectives" {@attach feedback("FieldNotes", () => ({ month: view.campaign.month }))}>
+<nav aria-label="Objectives" {@attach guide?.mark("objectives")} {@attach feedback("FieldNotes", () => ({ month: view.campaign.month }))}>
   {#each view.game?.objectives ?? [] as o, i (o.id)}
     {@const marked = pinned?.id === o.id}
     {@const target = o.status === "active" && marked && pinned?.city ? o.positions.find(p => p.city === pinned?.city) : undefined}

@@ -130,10 +130,10 @@ const AUTO_TERM_RULES: readonly [RegExp, AnySymbolId][] = [
 const COMBINED_AUTO_RE =
   /\b(Debrief\s+\d{3}|D\d{3}|Allied|Neutral|Soviet|Disease cubes?|Incident tokens?|Action tokens?|Satellites?|Surveillance|safehouses?|agents?|cover)\b/gi;
 
-function autoAnnotateText(text: string): RulesSegment[] {
+function autoAnnotateText(text: string, symbols: boolean): RulesSegment[] {
   const out: RulesSegment[] = [];
   let cursor = 0;
-  for (const match of text.matchAll(COMBINED_AUTO_RE)) {
+  for (const match of text.matchAll(symbols ? COMBINED_AUTO_RE : /\b(?:Debrief\s+\d{3}|D\d{3})\b/gi)) {
     const start = match.index ?? 0;
     const raw = match[0];
     if (/^agents?$/i.test(raw)) {
@@ -172,9 +172,9 @@ function autoAnnotateText(text: string): RulesSegment[] {
  * When raw `@repo/game` rules prose contains no explicit `{...}` tokens, automatically pairs
  * canonical game nouns with their universal inline symbology glyphs.
  */
-export function parseRulesCopy(source: string): RulesSegment[] {
+export function parseRulesCopy(source: string, symbols = true): RulesSegment[] {
   if (!source.includes("{")) {
-    return autoAnnotateText(source);
+    return autoAnnotateText(source, symbols);
   }
   const out: RulesSegment[] = [];
   let cursor = 0;

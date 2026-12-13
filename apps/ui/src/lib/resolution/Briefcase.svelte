@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Command, PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
   import { tick } from "svelte";
   import type { SessionView } from "#lib/session/session.svelte.ts";
   import { PrintFailures } from "#lib/cards/print.ts";
@@ -196,7 +197,7 @@
     <div class="slip" data-present={initial ? "" : undefined} data-preview={!initial ? "" : undefined}>
       <PaperSheet palette={paper} stock="manila" tilt={2} crease elevated>
         <div class="sheet">
-          <h1 {@attach enter} data-vote-return tabindex="-1">The briefcase</h1>
+          <h1 {@attach enter} data-vote-return tabindex="-1"><RuleTerm topic="briefcase" text="The briefcase" /></h1>
           {#if choices.length}
             <fieldset disabled={!oncommand || !!accepted || !!sending}>
               <legend>{initial ? "What do you do?" : "Still sealed. What do you do?"}</legend>

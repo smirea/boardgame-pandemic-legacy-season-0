@@ -36,6 +36,10 @@
   import Orders from "./Orders.svelte";
   import OrderSheet from "./OrderSheet.svelte";
   import PlayerHand from "./PlayerHand.svelte";
+  import RulesCopy from "#lib/symbols/RulesCopy.svelte";
+  import RuleLinks from "#lib/tutorial/RuleLinks.svelte";
+  import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
+  import { symbolNotes } from "#lib/tutorial/references.ts";
   import { cityCardContext, cityContext, cityFacts } from "#lib/board/cityInfo.ts";
   import { destination, immediate, involves, nameOf, orders, pursuitWarning } from "./orders.ts";
   import { entryText, historyCard, recalledCities, visibleHistory } from "./history.ts";
@@ -690,7 +694,9 @@
       {/key}
     </div>
   {/if}
-  <BoardSurface bind:this={board} covered={covered || obscured || ((!!site || !!detail) && !aiming)} cityOnly={!!aiming} targeting={choice?.plan.kind === "cities"} {table} {assets} {session} view={current} legalCities={legal} oncity={city} onperson={person} ondeck={deck} onmonth={(month) => detail = { kind: "calendar", month }} onthreat={threat} oninspect={() => detail = { kind: "decks" }} {onbox} />
+  <BoardSurface bind:this={board} covered={covered || obscured || ((!!site || !!detail) && !aiming)} cityOnly={!!aiming}
+    teaching={!passive && !choosing && !swap && !site && !pinned}
+    targeting={choice?.plan.kind === "cities"} {table} {assets} {session} view={current} legalCities={legal} oncity={city} onperson={person} ondeck={deck} onmonth={(month) => detail = { kind: "calendar", month }} onthreat={threat} oninspect={() => detail = { kind: "decks" }} {onbox} />
   {@render marks()}
   {#if game && viewer}
     {#if site && !aiming}
@@ -807,8 +813,9 @@
                     <p>{nameOf(view, item.seat)}</p>
                     <h2>{item.card.title}</h2>
                     {#if item.card.face.kind === "city"}
-                      <p><InlineSymbol id={pack.cityById[item.card.face.city].affiliation} /> {cityCardContext(item.card.face.city)}</p>
-                    {:else}<p>{item.card.text}</p>{/if}
+                      <p><RuleTerm topic="map" symbol={pack.cityById[item.card.face.city].affiliation} text={cityCardContext(item.card.face.city)} /></p>
+                    {:else}<p><RulesCopy help text={item.card.text} /></p>{/if}
+                    <RuleLinks card={item.card} />
                     {#if choices.length}
                       <button class="primary" type="button" onclick={() => begin(item.card.title, choices, item.id)}>Use card →</button>
                     {/if}
@@ -817,6 +824,7 @@
               {:else if detail.kind === "print"}
                 <h2>{detail.card.title}</h2>
                 <div class="public-print" data-preview><PlayingCard stock={assets} card={detail.card} /></div>
+                <RuleLinks card={detail.card} />
               {:else if detail.kind === "person"}
                 {@const player = game.players[detail.seat]}
                 <div class="pair">
@@ -839,26 +847,27 @@
                     {#if player.tempAlias}
                       {@const occupation = pack.occupationById[player.tempAlias]}
                       <h3>{occupation.name}</h3>
-                      <p>{occupation.text}</p>
+                      <p><RulesCopy help text={occupation.text} /></p>
                     {/if}
+                    <RuleLinks topics={player.tempAlias ? ["temporary", "hand"] : ["alias", "cover", "hand"]} />
                   </div>
                 </div>
               {:else if detail.kind === "city"}
                 {@const state = game.cities[detail.id]}
                 <h2>{pack.cityById[detail.id].name}</h2>
-                <p><InlineSymbol id={pack.cityById[detail.id].affiliation} /> {cityContext(detail.id)}</p>
+                <p><RuleTerm topic="map" symbol={pack.cityById[detail.id].affiliation} text={cityContext(detail.id)} /></p>
                 {#each cityFacts(state, game.satellites.includes(pack.cityById[detail.id].region)) as fact (fact.icon)}
-                  <p><InlineSymbol id={fact.icon} /> {fact.text}</p>
+                  <p><RuleTerm symbol={fact.icon} text={fact.text} topic={fact.icon === "safehouse" && state.permanentSafehouse ? "permanent" : symbolNotes[fact.icon]} /></p>
                 {/each}
               {:else if detail.kind === "objective"}
                 {@const selectedObjective = detail.objective}
                 {@const o = reported.game?.objectives.find(item => item.id === selectedObjective.id) ?? selectedObjective}
                 <h2>{o.title}</h2>
                 {#if o.cardCode === "10-04"}<p>Objective 3 · The British exporter from the briefing.</p>{/if}
-                <p>{o.description}</p>
-                {#if o.acquireRule}<p><strong>{o.acquireRule}</strong></p>{/if}
-                {#if o.identify}<p><strong>Identify city</strong> · {o.identify}</p>{/if}
-                {#if o.hint}<p>{o.hint}</p>{/if}
+                <p><RulesCopy text={o.description} help /></p>
+                {#if o.acquireRule}<p><strong><RulesCopy text={o.acquireRule} help /></strong></p>{/if}
+                {#if o.identify}<p><RuleTerm topic="identify" symbol="target" text="Identify city" /> · <RulesCopy text={o.identify} help /></p>{/if}
+                {#if o.hint}<p><RulesCopy text={o.hint} help /></p>{/if}
                 {#if o.kind === "pursuit" && o.status === "active"}
                   <p class="pursuit"><InlineSymbol id="pursuit" /> {SYMBOL_BY_ID.pursuit.meaning}</p>
                   <p>The objective fails if a token reaches a Soviet city or you need more tokens than remain in supply.</p>
@@ -895,6 +904,7 @@
                 <MissionCalendar view={reported} initialMonth={detail.month} />
               {:else if detail.kind === "sites"}
                 <h2>Blueprints</h2>
+                <RuleLinks topics={["infiltration", "security", "tunnel"]} />
                 <div class="piles" data-preview>
                   {#each sites as id (id)}
                     <button type="button" onclick={() => showSite(id)}>{pack.sites[id].name}</button>
@@ -905,6 +915,7 @@
                 {@const insights = supplies!.insights}
                 {@const known = supplies!.peekedThreatCards}
                 <h2>Field supplies</h2>
+                <RuleLinks topics={["threats", "incident", "escalation", "outbreak"]} />
                 <p>{insights.playerDeck.turnsLeft} {insights.playerDeck.turnsLeft === 1 ? 'turn' : 'turns'} of supplies · {Math.round(insights.playerDeck.escalationNextDraw * 100)}% escalation next draw</p>
                 {#if insights.playerDeck.satellitesLeft}
                   <p>{Math.round(insights.playerDeck.satelliteNextDraw * 100)}% satellite next draw</p>
@@ -951,7 +962,10 @@
                   </div>
                   {#if print}
                     {#key print.id}
-                      <div class="print" in:fly={{ x: 12, y: -4, duration: table.reduced ? 0 : 165 }}><PlayingCard stock={assets} card={print} /></div>
+                      <div class="print" in:fly={{ x: 12, y: -4, duration: table.reduced ? 0 : 165 }}>
+                        <PlayingCard stock={assets} card={print} />
+                        <RuleLinks card={print} />
+                      </div>
                     {/key}
                   {/if}
                 </div>

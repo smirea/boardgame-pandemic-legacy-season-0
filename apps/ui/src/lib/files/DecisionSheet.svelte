@@ -1,5 +1,6 @@
 <script lang="ts">
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
   import type { FieldFilesProps, FileAnswer } from "#lib/game/surfaces.ts";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
@@ -82,7 +83,7 @@
         </div>
         <span class="caption">Legacy {legacy(decision.cardId).code}</span>
         {#if decision.t === "psych-questions"}
-          <h2>Personnel assessment</h2>
+          <h2><RuleTerm topic="assessment" text="Personnel assessment" /></h2>
           <p>Decide as a group. Mark one answer per question.</p>
           {#each decision.questions as q (q.number)}
             <fieldset disabled={!editable}>

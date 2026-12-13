@@ -2,9 +2,8 @@
   import { createMilestoneScenario, readingForPlayers, type ReadingEntry } from "@repo/game";
   import { REPLAY_SPEEDS } from "@stefan.inc/boardgame-engine";
   import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
-  import { onMount, tick } from "svelte";
-  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import ArchivePrint from "#lib/ArchivePrint.svelte";
+  import { onMount } from "svelte";
+  import { goto } from "$app/navigation";
   import { printedSide } from "#lib/archive.ts";
   import debriefIndex from "../../../../../../docs/game/records/debrief/index.json";
   import AudioMixer from "#lib/audio/AudioMixer.svelte";
@@ -15,19 +14,17 @@
   import { CAST_ROSTER } from "#lib/characters/cast.ts";
   import { readPalette } from "#lib/scene/palette.ts";
   import ReadingPrint from "#lib/story/ReadingPrint.svelte";
-  import StoryArt from "#lib/story/StoryArt.svelte";
   import StoryScene from "#lib/story/StoryScene.svelte";
   import { getReadingDisposition, normalizeReadingRef } from "#lib/story/dispositions.ts";
   import { sheetCount } from "#lib/story/boxPlan.ts";
   import { storyLine } from "#lib/story/reading.ts";
+  import { provideGuide } from "#lib/tutorial/guide.svelte.ts";
   import { catalog, extras, lines, readings } from "./readings.ts";
 
   const sections = ["legacy", "operations", "debrief", "box", "door", "room", "system", "rule", "cast", "sound", "recordings"] as const;
   const periods = Object.keys(PERIOD_SCORES) as AudioPeriod[];
   let browser = $state<HTMLElement>();
-  let sheet = $state<HTMLDialogElement>();
-  let closeSheet = $state<HTMLButtonElement>();
-  let inspecting = $state(false);
+  const originalIndex = `/debug/originals?id=${encodeURIComponent(debriefIndex.id)}`;
   const index = printedSide(debriefIndex, "front");
   let query = $state("");
   let history = $state.raw<readonly ReadingEntry[]>([]);
@@ -42,6 +39,7 @@
   let door41 = $state(false);
   const shown = $derived(readingForPlayers(reading, line, door41));
   const palette = readPalette();
+  provideGuide();
   let autoplayVoice = $state(true);
   let complete = $state(false);
   let hold = $state(false);
@@ -57,13 +55,6 @@
 
   function jump(id: string) {
     browser?.querySelector(`[data-jump="${id}"]`)?.scrollIntoView({ block: "start" });
-  }
-
-  async function inspectIndex() {
-    jump(debriefIndex.id);
-    inspecting = true;
-    await tick();
-    sheet?.showModal();
   }
 
   function show(entry: ReadingEntry, index = 0, sequence: readonly ReadingEntry[] = []) {
@@ -121,7 +112,7 @@
       <form onsubmit={(event) => {
         event.preventDefault();
         const first = matches.find((entry) => entry.ref === normalizeReadingRef(query)) ?? matches[0];
-        if (matchIndex && (!first || term === debriefIndex.id)) inspectIndex();
+        if (matchIndex && (!first || term === debriefIndex.id)) void goto(originalIndex);
         else if (first) {
           jump(first.ref);
           if (getReadingDisposition(first.ref) !== "decoy") show(first);
@@ -141,7 +132,7 @@
         <h2 data-jump={kind}>{kind} · {items.length}</h2>
         {#if kind === "debrief"}
           <div data-jump={debriefIndex.id}>
-            <button type="button" aria-haspopup="dialog" onclick={inspectIndex}><b>{debriefIndex.id}</b> Index sheet</button>
+            <a href={originalIndex}><b>{debriefIndex.id}</b> Original index sheet ↗</a>
           </div>
         {/if}
         {#each items as item (item.ref)}
@@ -266,32 +257,8 @@
   </div>
 </main>
 
-<dialog bind:this={sheet} aria-label="Debrief index sheet" onbeforetoggle={event => {
-  if (event.newState === "closed") inspecting = false;
-}}>
-  {#if inspecting}
-    <div class="sheet" {@attach feedback("DebriefIndex", () => ({ id: debriefIndex.id }))}>
-      <StoryArt kind="card" load={() => index.url} focusTarget={closeSheet}>
-        {#snippet children(src)}<ArchivePrint {src} label="Original debrief book index" />{/snippet}
-      </StoryArt>
-      <div class="transcript">
-        <header>
-          <strong>{debriefIndex.id}</strong>
-          <button type="button" bind:this={closeSheet} onclick={() => sheet?.close()}>Close</button>
-        </header>
-        <p tabindex="0">{index.text}</p>
-      </div>
-    </div>
-  {/if}
-</dialog>
-
 <style>
-  dialog { margin: auto; padding: var(--space-4); background: var(--surface-desk); color: var(--ink-primary); }
-  dialog::backdrop { background: var(--signal-attention-halo); }
-  .sheet { display: grid; height: 88vh; grid-template-columns: 59vh 20rem; grid-template-rows: minmax(0, 1fr); gap: var(--space-4); }
-  .transcript { display: grid; grid-template-rows: auto minmax(0, 1fr); }
-  .transcript header { justify-content: space-between; }
-  .transcript p { white-space: pre-line; overflow: auto; font-variant-numeric: tabular-nums; }
+  .browser a { display: block; padding: var(--space-2) var(--space-3); color: var(--signal-attention); font-size: var(--font-size-label); }
   main { display: grid; grid-template-columns: 21rem minmax(0, 1fr); height: 100%; font-size: var(--font-size-body); }
   aside, .bench { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
   .filed { place-self: center; width: 44rem; height: 66vh; }

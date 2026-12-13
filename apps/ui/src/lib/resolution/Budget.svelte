@@ -1,6 +1,7 @@
 <script lang="ts">
   import { ASSET_SLOTS, briefcaseAward, pack, type BoughtEntry, type CityId, type Command, type PlayerView, type Purchase } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
   import { isEqual } from "es-toolkit";
   import { tick, untrack } from "svelte";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
@@ -321,7 +322,7 @@
               {:else if !asset}
                 <span class="symbol"><InlineSymbol id={selected.id === "permanent-safehouse" ? "safehouse" : "surveillance"} /></span>
               {/if}
-              <div><h2>{selected.name}</h2><p><RulesCopy text={selected.text} /></p></div>
+              <div><h2>{selected.name}</h2><p><RulesCopy help text={selected.text} /></p></div>
             </div>
             {#if failures.local}{@render printNotice(failures, '.catalog nav [aria-pressed="true"]')}{/if}
             {#if placed}
@@ -378,7 +379,7 @@
     <PaperSheet {palette} tilt={1.5} stock="manila" seed={18} elevated>
       <div class="sheet">
         <header>
-          <h2 tabindex="-1" data-vote-return>Budget</h2>
+          <h2 tabindex="-1" data-vote-return><RuleTerm topic="budget" text="Budget" /></h2>
           {#if award}<small>Includes {award} from the briefcase</small>{/if}
           <b>{ledger.budget}</b>
         </header>

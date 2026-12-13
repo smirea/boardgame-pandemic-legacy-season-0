@@ -3,6 +3,7 @@ import { getCard, infection, playerCard, type Card } from "#lib/cards/catalog.ts
 import type { Stock } from "#lib/scene/cardMoves.ts";
 import type { FileAnswer } from "#lib/game/surfaces.ts";
 import type { AnySymbolId } from "#lib/symbols/symbols.ts";
+import { filedDebrief, intelligenceClue, replacementObjectives, retiredCardCopy } from "#lib/story/digital.ts";
 import { getCardArtUrl } from "#lib/story/artManifest.generated.ts";
 import { intelligencePrint } from "#lib/cards/intelligence.ts";
 
@@ -14,11 +15,12 @@ export type Leaf = {
   source: string;
   text: string;
   card?: string | Card;
+  readingRefs?: string[];
   references?: { card: Card; owner: string }[];
   faceDown?: boolean;
   art?: string;
   mark?: string;
-  pencilMarks?: { card: "operations/81" | "legacy/03-07"; count: number };
+  pencilMarks?: number;
   links?: readonly string[];
   stock?: { name: string; count: number; symbol: AnySymbolId }[];
 };
@@ -71,12 +73,12 @@ export function disclosedLoss(campaign: Campaign, ref: string) {
       legacy(r.ref).edges.some(edge => edge.type === "adds" && edge.targetId === item.id));
     if (!faceUp && (reading?.kind !== "operations" || reading.text !== item.text)) return null;
     if (item.text.startsWith("FIELD REPORT\n")) return { report: item.number, text: item.text };
-    return { card: getCard(item.id), reverse: false, text: item.text };
+    return { card: getCard(item.id), reverse: false, text: retiredCardCopy(ref, item.text) };
   }
   if (ref === "legacy/03-07" || ref === "legacy/05-06") {
     const { back } = legacy(ref);
     if (reading?.kind !== "legacy" || !reading.text.includes(back)) return null;
-    return { card: getCard(ref), reverse: true, text: back };
+    return { card: getCard(ref), reverse: true, text: retiredCardCopy(ref, back) };
   }
   if (ref === "legacy/09-11") {
     const { back } = legacy("legacy/09-10");
@@ -95,7 +97,7 @@ function debrief(c: Campaign, ref: string) {
     c.readings.some(r => r.ref === "operations/" + opsNumber) &&
     edges.some(edge => edge.targetId === operation(opsNumber).id)
   ).map(item => `${item.name}\n${item.text}`);
-  return [entry.title, entry.text, ...effects].join("\n\n");
+  return [entry.title, filedDebrief(entry), ...effects].join("\n\n");
 }
 
 export function intelligence(c: Campaign): Leaf[] {
@@ -108,16 +110,16 @@ export function intelligence(c: Campaign): Leaf[] {
         pack.debriefArchive[Number(r.ref.split("/")[1])]?.edges.some(e => e.targetId === item.id));
       const source = from ? `${title} · ${from.title}` : title;
       if (text.startsWith("FIELD REPORT")) return {
-        order, title: text.split("\n")[1]!, source, text: text.split("\n").slice(2).join("\n").trim(),
+        order, title: text.split("\n")[1]!, source, readingRefs: [id], text: text.split("\n").slice(2).join("\n").trim(),
       };
-      const face = intelligencePrint(id, text);
-      return { order, title, source: from?.title ?? "Intelligence", card: item.id,
-        text: from ? face + "\n\n" + from.text : face };
+      const detail = item.number === 79 ? text.slice(text.indexOf("2. DESTINATION")) : intelligenceClue(item.number);
+      return { order, title, source: from?.title ?? "Intelligence", card: item.id, readingRefs: from ? [id, from.ref] : [id],
+        text: [intelligencePrint(id, detail), from && filedDebrief(from)].filter(Boolean).join("\n\n") };
     }
     const mark = id === "legacy/04-01" && c.transmissionMethod ? reports["transmission-report"][c.transmissionMethod] :
       id === "legacy/08-10" && c.deploymentReport ? reports["deployment-report"][c.deploymentReport] : undefined;
     const card = legacy(id);
-    return { order, title, source: `Legacy ${card.code}`, text: mark ? card.backFlavor : text, mark };
+    return { order, title, source: `Legacy ${card.code}`, readingRefs: [id], text: mark || id === "legacy/00-05" ? card.backFlavor : text, mark };
   });
   for (const r of c.readings) {
     if (!["legacy/05-06", "legacy/06-01", "legacy/12-01", "legacy/sealed-12-01"].includes(r.ref)) continue;
@@ -127,7 +129,7 @@ export function intelligence(c: Campaign): Leaf[] {
     const may = c.intelFile.find(item => ["operations/62", "operations/63"].includes(item.id));
     const title = r.ref === "legacy/06-01" ? `May · ${may?.title ?? "No report"}`
       : r.ref === "legacy/05-06" ? "Transmission · Follow-up" : "Deployment · Follow-up";
-    leaves.push({ order: r.id, title, source: `Legacy ${card.code}`, text: debrief(c, found.targetId) });
+    leaves.push({ order: r.id, title, source: `Legacy ${card.code}`, readingRefs: [found.targetId], text: debrief(c, found.targetId) });
   }
   return leaves.sort((a, b) => a.order - b.order);
 }
@@ -195,7 +197,8 @@ export function operations({ game, campaign }: PlayerView): Operation[] {
     cards.push({
       id: item.id, card: item.id, number: item.number, source: "Operations 81",
       title: `Help from Sabik · ${left} ${left === 1 ? "use" : "uses"} left`,
-      text: item.text, pencilMarks: { card: "operations/81", count: 3 - left }, usesLeft: left,
+      text: [item.flavor, retiredCardCopy("operations/81", item.text)].join("\n\n"), readingRefs: ["operations/81"],
+      pencilMarks: 3 - left, usesLeft: left,
     });
   }
   return cards;
@@ -214,10 +217,10 @@ export function reserve({ campaign: c, game, phase }: PlayerView, infections = c
     const card = "legacy/03-07";
     const pending = phase === "setup.events" ? game!.discretionaryCheckedThisGame : 0;
     const count = 3 - c.discretionaryBudgetBoxesLeft + pending;
-    const { code, back } = legacy(card);
+    const { code, backFlavor, back } = legacy(card);
     leaves.push({
       card, title: `Discretionary Budget · ${count} of 3 checked`, source: `Legacy ${code}`,
-      text: back, pencilMarks: { card, count },
+      text: [backFlavor, retiredCardCopy(card, back)].join("\n\n"), readingRefs: [card], pencilMarks: count,
     });
   }
   if (c.door14State === "ignored") {
@@ -245,9 +248,10 @@ export function reserve({ campaign: c, game, phase }: PlayerView, infections = c
 
   if ((phase === "lobby" && c.attempt === 2) || ((phase === "postgame" || phase === "upkeep") && c.attempt === 1)) {
     for (const r of c.readings) {
-      if (r.kind !== "operations" || r.month !== c.month || !/OBJECTIVE \dA/.test(r.text)) continue;
-      const item = operation(Number(r.ref.split("/")[1]));
-      leaves.unshift({ title: r.title, source: "Replacement objective", text: r.text, card: item.id });
+      const replacement = replacementObjectives.get(r.ref);
+      if (!replacement || r.month !== c.month) continue;
+      const { card, objective } = replacement;
+      leaves.unshift({ title: objective.title, source: "Replacement objective", text: objective.description, card: card.id });
     }
   }
   for (const { city, startingIntensity } of infections) {

@@ -508,7 +508,7 @@ function replaceFailedObjective(world: World, id: string, number: number) {
   retry[index] = opsObjectiveTemplate(number);
 }
 
-function opsObjectiveTemplate(num: number): ActiveObjectiveTemplate {
+export function opsObjectiveTemplate(num: number): ActiveObjectiveTemplate {
   switch (num) {
     case 66:
       return {

@@ -6,12 +6,10 @@
   import { actor, liveMotion, watchLayout } from "#lib/motion/layout.svelte.ts";
   import { ownsRetryFocus } from "#lib/surfaces/retryFocus.ts";
   import { paperTextureUrl, valiseFeltTextureUrl } from "#lib/surfaces/materials.ts";
-  import { PrintFailures } from "#lib/cards/print.ts";
-  import ParcelPrint from "./ParcelPrint.svelte";
-  import ArchivePrint from "#lib/ArchivePrint.svelte";
+  import Illustration from "#lib/Illustration.svelte";
   import { DOOR_PRINTED_CUE, DOSSIER_FOLIOS, TRAY_BOX_IDS } from "./packageData.ts";
   import { disclosed, origin, slotState, type Opening } from "./openings.ts";
-  import { entranceCover, labelsFor } from "./pocketPrints.ts";
+  import { labelsFor } from "./pocketPrints.ts";
   import { openingPull } from "./openingPull.ts";
   import { packageRate, type EntranceGrip } from "./motion.svelte.ts";
   import DepositBox from "./DepositBox.svelte";
@@ -34,7 +32,6 @@
   const past = $derived(current && disclosed(campaign, current));
   const revealed = $derived(current && (past || opened) ? current : undefined);
   const entrance = $derived(revealed?.kind === "door" && revealed.id === "47");
-  const backFailures = new PrintFailures();
   let grip = $state.raw<EntranceGrip>();
   const transfer = $derived(revealed && labelsFor(revealed).length > 0);
   const closed = $derived(target?.kind === "box" && !past && layer === "lid");
@@ -142,14 +139,6 @@
     desk?.querySelector<HTMLButtonElement>("[data-finish]")?.focus({ preventScroll: true });
   }
 
-  function retryCard(button: HTMLButtonElement) {
-    backFailures.retry(() => {
-      if (desk && ownsRetryFocus(button)) {
-        (desk.querySelector<HTMLButtonElement>('[data-door="47"]:enabled') ?? desk).focus({ preventScroll: true });
-      }
-    });
-  }
-
   async function finish() {
     if (inventory) {
       inspection = undefined;
@@ -191,11 +180,7 @@
     data-briefing-step={id === "47" && !inventory ? "" : undefined}
     data-return={source?.getAttribute("data-door") === id ? "" : undefined} data-door={id}
     onclick={(event) => open(event.currentTarget, item)}>
-    {#if id === "47"}
-      <ParcelPrint src={entranceCover} failures={backFailures} fallback="47" />
-    {:else}
-      <strong>{id}</strong>
-    {/if}
+    <strong>{id}</strong>
     {#if DOOR_PRINTED_CUE[id] && !empty}<span>{DOOR_PRINTED_CUE[id]}</span>{/if}
   </button>
 {/snippet}
@@ -256,9 +241,6 @@
       {#if (!revealed && current?.kind === "door" && current.id === "47") || (!current && campaign.openedDoors.includes("47"))}
         <div class="entrance">
           {@render pocket("47")}
-          {#if backFailures.size}
-            <button class="retry" type="button" onclick={event => retryCard(event.currentTarget)}>Retry card image</button>
-          {/if}
         </div>
       {/if}
     </div>
@@ -276,7 +258,7 @@
           {#if !ready}<strong>{failed ? "Image unavailable" : "Loading image…"}</strong>{/if}
           {#key attempt}
             <span class:printed={ready} class:late={bareCover} {@attach decodeCover}>
-              <ArchivePrint src={showTray ? "/art/packages/game-box-lid.webp" : "/art/packages/dossier-folio.webp"} label="" />
+              <Illustration src={showTray ? "/art/packages/game-box-lid.webp" : "/art/packages/dossier-folio.webp"} label="" />
             </span>
           {/key}
         </button>
@@ -447,9 +429,8 @@
     color: var(--ink-blueprint);
   }
   .entrance .pocket::after { display: none; }
-  .entrance .pocket { place-content: stretch; }
+  .entrance .pocket strong { font-size: var(--font-size-display); }
   .entrance .pocket:enabled:is(:hover,:focus-visible) { transform: none; box-shadow: var(--shadow-lifted); }
-  .entrance .retry { white-space: nowrap; }
   .browse .entrance { position: absolute; right: 2%; top: 3%; transform: rotate(4deg); }
   .browse .entrance .pocket { width: 6.5rem; }
   @keyframes unlatch { from { transform: perspective(30rem) rotateX(-65deg); } }

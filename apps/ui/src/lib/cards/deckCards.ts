@@ -145,12 +145,89 @@ function fitCopy(
 ) {
   for (let size = largest; size >= 7; size -= 0.5) {
     paint.font = font.replace("%", String(size));
-    const lines = wrapLines(paint, text, width);
+    const lines = text.split(/\n+/).flatMap(line => wrapLines(paint, line, width));
     if (lines.length * (size + 2) > height) continue;
     lines.forEach((line, index) => paint.fillText(line, x, y + index * (size + 2), width));
     return;
   }
   throw new Error(`Text exceeds the card's print area: ${text}`);
+}
+
+export function paintDeckBack(
+  palette: Palette, kind: "Threat" | "Temporary alias" | "Legacy", resolution: number,
+) {
+  const { width, height } = CARD;
+  const { canvas, context: paint } = makeCanvas(width, height, resolution);
+  const ink = kind === "Threat" ? palette.stampDeep : kind === "Legacy" ? palette.ink : palette.classifiedDeep;
+  paint.fillStyle = ink;
+  paint.fillRect(0, 0, width, height);
+  paint.strokeStyle = palette.margin;
+  paint.lineWidth = 4;
+  roundedRect(paint, 10, 10, width - 20, height - 20, 10);
+  paint.stroke();
+  paint.save();
+  paint.clip();
+  paint.translate(width / 2, height / 2);
+  paint.globalAlpha = 0.48;
+  paint.lineWidth = 1.1;
+  for (let i = 0; i < 36; i++) {
+    paint.rotate(Math.PI / 18);
+    paint.beginPath();
+    paint.moveTo(0, 90);
+    paint.lineTo(14, 225);
+    paint.stroke();
+  }
+  paint.globalAlpha = 1;
+  for (const r of [79, 84]) {
+    paint.beginPath();
+    paint.arc(0, 0, r, 0, Math.PI * 2);
+    paint.stroke();
+  }
+  if (kind === "Threat") drawAgentBadge(paint, palette, 0, 0, 66);
+  else if (kind === "Temporary alias") drawSurveillanceEye(paint, palette, 0, 0, 52, palette.margin);
+  else affiliationGlyph(paint, "compass-star", 0, 0, 60, palette.margin);
+  paint.textAlign = "center";
+  paint.textBaseline = "middle";
+  paint.font = `800 24px ${palette.font.display}`;
+  spaced(paint, 2.4);
+  for (let i = 0; i < 2; i++) {
+    paint.rotate(Math.PI);
+    paint.fillStyle = ink;
+    paint.fillRect(-114, 95, 228, 46);
+    paint.fillStyle = palette.margin;
+    paint.fillText(kind.toUpperCase(), 0, 118, 204);
+  }
+  paint.restore();
+  paperGrain(paint, width, height, 63, 0.22);
+  return canvas;
+}
+
+export function paintDocumentCard(
+  palette: Palette, title: string, text: string,
+  { resolution = 3, landscape = false, withMarks = false }: { resolution?: number; landscape?: boolean; withMarks?: boolean } = {},
+) {
+  const width = landscape ? CARD.height : CARD.width;
+  const height = landscape ? CARD.width : CARD.height;
+  const { canvas, context: paint } = makeCanvas(width, height, resolution);
+  const ink = title.startsWith("Operations") ? palette.stampInk.allied : palette.ink;
+  paint.fillStyle = palette.margin;
+  paint.fillRect(0, 0, width, height);
+  paint.strokeStyle = ink;
+  paint.lineWidth = 1.5;
+  paint.strokeRect(9, 9, width - 18, height - 18);
+  paint.fillStyle = ink;
+  paint.fillRect(9, 9, width - 18, 38);
+  paint.font = `800 18px ${palette.font.display}`;
+  paint.textBaseline = "middle";
+  paint.fillStyle = palette.margin;
+  paint.fillText(title.toUpperCase(), 18, 29, width - 36);
+  paint.fillStyle = palette.stampInk.soviet;
+  paint.fillRect(9, 49, width - 18, 3);
+  paint.fillStyle = palette.ink;
+  paint.textBaseline = "top";
+  fitCopy(paint, text, `600 %px ${palette.font.ui}`, 19, 65, width - 38, height - (withMarks ? 121 : 84), 19);
+  paperGrain(paint, width, height, 57, 0.2);
+  return canvas;
 }
 
 function drawAgentBadge(paint: Paint, palette: Palette, cx: number, cy: number, radius: number) {
@@ -1044,18 +1121,32 @@ export function paintReferenceCard(
     paint.fillText(sub, x + 31, y + 21, colW - 36);
   });
 
-  stickers.forEach(({ title, text }, index) => {
+  stickers.forEach((sticker, index) => {
     const x = 16 + (index % 2) * (colW + 8);
     const y = 261 + Math.floor(index / 2) * stickerPitch;
-    roundedRect(paint, x, y, colW, stickerPitch - 5, 3);
-    paint.fillStyle = palette.manila;
-    paint.fill();
-    paint.fillStyle = palette.ink;
-    paint.font = `800 11.5px ${palette.font.display}`;
-    paint.fillText(title, x + 6, y + 4, colW - 12);
-    fitCopy(paint, text, `500 %px ${palette.font.ui}`, x + 6, y + 18, colW - 12, 38, 10);
+    drawReferenceLabel(paint, palette, sticker, x, y);
   });
 
   paperGrain(paint, W, H, 191, 0.26);
+  return canvas;
+}
+
+type Label = Pick<ReferenceSticker, "title" | "text">;
+
+function drawReferenceLabel(paint: Paint, palette: Palette, { title, text }: Label, x: number, y: number) {
+  roundedRect(paint, x, y, 198, 58, 3);
+  paint.fillStyle = palette.manila;
+  paint.fill();
+  paint.fillStyle = palette.ink;
+  paint.textBaseline = "top";
+  paint.font = `800 11.5px ${palette.font.display}`;
+  paint.fillText(title, x + 6, y + 4, 186);
+  fitCopy(paint, text, `500 %px ${palette.font.ui}`, x + 6, y + 18, 186, 38, 10);
+}
+
+export function paintReferenceLabel(palette: Palette, label: Label) {
+  const { canvas, context } = makeCanvas(198, 58, 3);
+  drawReferenceLabel(context, palette, label, 0, 0);
+  paperGrain(context, 198, 58, 191, 0.26);
   return canvas;
 }

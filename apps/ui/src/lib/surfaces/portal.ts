@@ -105,6 +105,10 @@ let activeSlip: {
   observer?: MutationObserver;
 } | null = null;
 
+export function hasActiveSlip() {
+  return activeSlip !== null;
+}
+
 function escapeInspection(event: KeyboardEvent) {
   if (!activeSlip || event.key !== "Escape" || event.defaultPrevented) return;
   const { popover, dismiss } = activeSlip;

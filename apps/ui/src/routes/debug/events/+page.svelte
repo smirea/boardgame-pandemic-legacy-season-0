@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { provideGuide } from "#lib/tutorial/guide.svelte.ts";
   import { pack, viewFor, type EventId, type Play, type SeatId, type World } from "@repo/game";
   import { getCard } from "#lib/cards/catalog.ts";
   import PlayingCard, { printNotice } from "#lib/cards/PlayingCard.svelte";
@@ -28,6 +29,7 @@
   const viewer = $derived(mode === "Observer" ? "observer"
     : world.table.seats.find(s => (s.seat === holder) === (mode === "Holder"))!.player);
   const view = $derived(viewFor(result ?? world, viewer));
+  provideGuide(() => view.campaign);
   const game = $derived(view.game!);
   const cardId = $derived("event:" + event);
   const selection = $derived.by(() => {

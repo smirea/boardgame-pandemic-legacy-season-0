@@ -28,6 +28,7 @@
   import { seatForPassport } from "#lib/game/seatHelpers.ts";
   import { rememberVote } from "#lib/game/tableFocus.svelte.ts";
   import type { Palette } from "#lib/scene/palette.ts";
+  import { nextPassport } from "#lib/session/agreement.ts";
   import { canAdvance, type SessionView } from "#lib/session/session.svelte.ts";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import { areAppearanceAssetsLoaded } from "#lib/agents/identity.svelte.ts";
@@ -88,10 +89,11 @@
   const file = $derived(view?.options.find(o => o.command.type === "DECIDE" && o.command.answer.t === "create-aliases"));
   const voted = $derived(session?.ballots.some(b => b.player === session.player));
   const drafts = $state<Record<string, { name: string; occupation: OccupationId }>>({});
-  let focus = $state<PassportColor>();
+  const turn = $derived(workbench ? undefined : nextPassport(participants, signed));
+  let focus = $state<{ turn: PassportColor | undefined; color: PassportColor }>();
   const mine = $derived(view?.campaign.seating.find((s) => s.seat === view?.viewerSeat)?.passport);
   const firstPending = $derived(seats.find(s => !signed[s] && canHandle(s)));
-  const seat = $derived(focus && seats.some(s => s === focus) ? focus : (firstPending ?? mine ?? seats[0]!));
+  const seat = $derived(focus && focus.turn === turn && seats.includes(focus.color) ? focus.color : (turn ?? firstPending ?? mine ?? seats[0]!));
   function wearer(color: PassportColor) {
     return view?.table.seats.find((s) => s.seat === seatForPassport(view, color));
   }
@@ -100,10 +102,11 @@
   }
 
   const player = $derived(wearer(seat)?.player);
-  const key = $derived(seat + "-" + affiliation);
-  let submitting = $state.raw<{ key: string; revision: string; notice: SessionView["notice"] }>();
   const canParticipate = $derived(!session || canAdvance(session));
-  const ownsDraft = $derived(!signed[seat] && canHandle(seat) && canParticipate);
+  const signingHere = $derived(!!turn && canHandle(turn) && canParticipate);
+  const key = $derived(seat + "-" + affiliation);
+  let submitting = $state.raw<{ key: string; color: PassportColor; revision: string; notice: SessionView["notice"] }>();
+  const ownsDraft = $derived(!signed[seat] && (!turn || seat === turn) && canHandle(seat) && canParticipate);
   // The pen finishes the name before the command leaves, so the last signature is seen before the set is filed.
   let inking = $state<string>();
   const pen = new Stage();
@@ -150,8 +153,8 @@
   let jobButton = $state<HTMLButtonElement>();
   let signButton = $state<HTMLButtonElement>();
   let builder = $state<HTMLElement>();
-  let opened = $state<string>();
-  const inspecting = $derived(opened === key);
+  let opened = $state<{ key: string; turn: PassportColor | undefined }>();
+  const inspecting = $derived(opened?.key === key && opened.turn === turn);
   const campaign = liveMotion();
   watchLayout(() => builder, () => [key, inspecting, review], {
     skipInitial: quietArrival(),
@@ -194,17 +197,18 @@
   }
 
   function nextSigner() {
-    return seats.find(s => s !== seat && !signed[s] && canHandle(s));
+    return turn ? undefined : seats.find(s => s !== seat && !signed[s] && canHandle(s));
   }
 
   // On a guest, send only queues the command. A competing signature may reach the host first.
   $effect(() => {
     if (!submitting || !session) return;
-    if (submitting.key === key && signed[seat]) {
-      const attempt = drafts[key];
-      if (attempt?.name.trim() === name && attempt.occupation === occupation) {
+    const signature = signed[submitting.color];
+    if (signature) {
+      const attempt = drafts[submitting.key];
+      if (attempt?.name.trim() === signature.name && attempt.occupation === signature.occupation) {
         soundscape.playFoley("stamp-thump");
-        advance(nextSigner());
+        advance(submitting.key === key ? nextSigner() : undefined);
       }
     } else {
       const notice = session.notice !== submitting.notice ? session.notice : null;
@@ -256,23 +260,22 @@
         return;
       }
       if (live.session.mode === "join") {
-        submitting = { key, revision: live.session.revision, notice: live.session.notice };
+        submitting = { key, color: seat, revision: live.session.revision, notice: live.session.notice };
         return;
       }
       soundscape.playFoley("stamp-thump");
       advance(next);
     } else if (!live) {
-      sampleSignatures[affiliation][seat] = { name: name.trim(), occupation };
-      wardrobe.operatives[seat].fixed = true;
-      advance(nextSigner());
+      const color = seat;
+      sampleSignatures[affiliation][color] = { name: name.trim(), occupation };
+      wardrobe.operatives[color].fixed = true;
+      if (!workbench) advance(undefined);
     }
   }
 
   function advance(next: PassportColor | undefined) {
-    if (next || live) {
-      opened = undefined;
-      focus = next;
-    }
+    opened = undefined;
+    focus = next && { turn, color: next };
     void tick().then(focusDesk);
   }
 
@@ -340,7 +343,7 @@
           {#each PASSPORT_COLORS.filter(color => signed[color]) as color (color)}
             {@const entry = signed[color]!}
             <button type="button" data-review={color} data-motion={actor("slot", color + "-" + affiliation)} style:--stripe={`var(--seat-${color})`}
-              onclick={() => { focus = color; opened = color + "-" + affiliation; }}>
+              onclick={() => { focus = { turn, color }; opened = { key: color + "-" + affiliation, turn }; }}>
               <span>{wearer(color)?.name ?? "Reserve"}</span>
               <AgentPortrait label={entry.name} {palette} seat={color} {affiliation} transparent size="xl" />
               <strong>{entry.name}</strong>
@@ -364,7 +367,7 @@
         book={here}
         {access}
         disabled={!workbench && !canEdit}
-        onpassport={() => { focus = seat; opened = key; }}
+        onpassport={() => { focus = { turn, color: seat }; opened = { key, turn }; }}
         {view}
         {sampleWearer}
         onfit={(f) => {
@@ -387,8 +390,9 @@
                 data-briefing-step={live && seat === color ? "" : undefined}
                 type="button"
                 aria-pressed={seat === color}
+                aria-current={turn === color ? "step" : undefined}
                 aria-label={workbench ? `Select ${color} operative` : undefined}
-                onclick={() => (focus = color)}
+                onclick={() => (focus = { turn, color })}
               >
                 <i class:light={color === "white" || color === "pink"} style:background={`var(--seat-${color})`}>
                   {#if signed[color]}<span data-ink aria-label="Signed">✓</span>{/if}
@@ -415,6 +419,19 @@
       </FittingRoom>
     {/if}
   {/key}
+  {#if turn && !inspecting}
+    {@const who = wearer(turn)?.name || defaults[turn].name}
+    <div class="signing" role="status">
+      <span>{seats.indexOf(turn) + 1} / {seats.length}</span>
+      {#if seat !== turn}
+        <button type="button" onclick={() => focus = undefined}>Return to {who} →</button>
+      {:else if signingHere}
+        <div><strong>{who}</strong>Choose a look, then open Passport to sign.</div>
+      {:else}
+        <div>Waiting for <strong>{who}</strong></div>
+      {/if}
+    </div>
+  {/if}
 </main>
 
 {#snippet aliasField()}
@@ -510,6 +527,35 @@
 
 <style>
   main { position: relative; overflow: clip; width: 100%; height: 100%; min-height: 0; }
+  .signing {
+    position: absolute;
+    bottom: 4.6%;
+    left: 2.85%;
+    max-width: 30%;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    background: var(--surface-manila);
+    color: var(--surface-coffee);
+    box-shadow: var(--shadow-document);
+    font-size: var(--font-size-body);
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+  .signing span {
+    border-right: 1px solid var(--border-strong);
+    padding-right: var(--space-3);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .signing strong, .signing button, .signing span {
+    display: block;
+    font-family: var(--font-print);
+    font-size: var(--font-size-card-title);
+    font-weight: 600;
+  }
+  .signing button { text-decoration: underline; }
   button:enabled { cursor: pointer; }
   .review { height: 100%; display: grid; align-content: center; justify-items: center; gap: var(--space-8); padding-bottom: var(--space-16); }
   .review h2 {

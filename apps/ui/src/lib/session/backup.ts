@@ -1,6 +1,6 @@
 import { needsRecordedDiscard, parseGameRecording, parseSave, prepareTrialCities, recordingFrames, recoverRecordedDiscard, type World } from "@repo/game";
 import { parseAssignments } from "./attendance.ts";
-import { presentTransition, readingIndex, readingPosition, type CampaignSave } from "./presentation.ts";
+import { readingPosition, resumePresentation, type CampaignSave } from "./presentation.ts";
 import { loadReplay } from "./replay.ts";
 
 function recording(raw: unknown, source: string) {
@@ -45,8 +45,7 @@ export function parseCampaignSave(raw: unknown): CampaignSave {
   const before = parseSave(cursor.before);
   const previous = history?.at(-2);
   if (previous) before.world = recoverRecordedDiscard(before.world, previous);
-  const pending = presentTransition(before.world, save.world, undefined, cursor);
-  const index = readingIndex(pending?.moments ?? [], cursor);
-  if (!pending?.moments[index]) throw new Error("This reading is missing from the saved transition");
-  return { ...save, presentation: { before, ...readingPosition(index, pending.version) } };
+  const pending = resumePresentation({ ...save, presentation: { before, index: cursor.index, version: cursor.version } });
+  if (pending) save.presentation = { before, ...readingPosition(pending) };
+  return save;
 }

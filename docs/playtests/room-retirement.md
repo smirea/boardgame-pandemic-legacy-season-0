@@ -58,3 +58,9 @@ Neon cleared the score and drawing changes at `8c569ef0` and identified two addi
 Before correction, the old tab made two more object store puts after replacement. Download backup moved from presentation index 2 to 3 after the timer fired and Chrome reported “Session is closed”.
 
 At 1440×932 and 1728×1117 with reduced motion, the corrected host stayed at two total puts. Both downloads kept index 2 across the extended deadline, with no page error. The replacement alone moved from the torn card to Quarantine · Cairo and retained it after Return home on the old tab and reload on the new one. Neither page overflowed. A terminal error cancels the pending advance. Replacement also stops queued campaign and replay work at each asynchronous boundary. Writes already submitted to storage can finish. This exercise held a campaign completion, not a replay archive.
+
+## January with protocol 16
+
+In the combined build at `11f17db4`, Clare hosted a January room with Martin and Nina at the two laptop sizes. Replacing a host and a guest on the same respective profiles took the old tabs from 15 canvases to zero. Focus landed on Download backup for the host and Try this room again for the guest. In the retired tabs, previously nonzero audio peaks (0.0169 host, 0.0354 guest) fell to zero. This measured the Web Audio signal with device output muted.
+
+After a peer drew a new stroke in the live room the host’s local drawing record grew from 253 to 1,526 characters. Choosing Return home on the displaced host left the new value byte-for-byte intact.
