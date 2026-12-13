@@ -9,7 +9,7 @@
   import type { Table } from "#lib/scene/table.svelte.ts";
   import { tableConnected, type SessionView } from "#lib/session/session.svelte.ts";
   import MapInk from "./MapInk.svelte";
-  import RoomChat from "./RoomChat.svelte";
+  import RoomChat, { chatParts, messageCount } from "./RoomChat.svelte";
 
   let { session, palette, surface, hidden, children, writing = true, sequence = false }: {
     children?: Snippet<[Snippet]>;
@@ -40,10 +40,12 @@
   let draft = $state("");
   const unsent = $derived(!chat && !!draft.trim());
   let seen = $state.raw(new Set<string>());
-  const unread = $derived(session.chat.filter(m => m.from !== session.player && !seen.has(m.id)));
-  const latest = $derived(unread.at(-1));
+  const messages = $derived(session.chat.flatMap(chatParts));
+  const unread = $derived(messages.filter(m => m.entry.from !== session.player && !seen.has(m.id)));
+  const count = $derived(messageCount(unread));
+  const latest = $derived(unread.at(-1)?.entry);
   const notice = $derived(!chat && latest
-    ? `${unread.length} unread ${unread.length === 1 ? "message" : "messages"}, latest from ${latest.name}. Press / to read`
+    ? `${count} unread ${count === 1 ? "message" : "messages"}, latest from ${latest.name}. Press / to read`
     : "");
   const closing = $derived(session.moment?.kind === "annual" ||
     (session.moment?.kind === "reading" && /^legacy\/(sealed-)?12-08$/.test(session.moment.reading.ref)) ||
@@ -258,11 +260,11 @@
     if (chat) roomChat?.focusDraft();
   });
   $effect(() => {
-    if (!chat || !visible || !roomChat || !unread.length) return;
+    if (!chat || !visible || !roomChat || !count) return;
     const page = roomChat.page();
     if (!page.some(m => unread.includes(m))) return;
     const frame = requestAnimationFrame(() => {
-      if (!document.hidden) seen = new Set(session.chat.filter(m => seen.has(m.id) || page.includes(m)).map(m => m.id));
+      if (!document.hidden) seen = new Set(messages.filter(m => seen.has(m.id) || page.includes(m)).map(m => m.id));
     });
     return () => cancelAnimationFrame(frame);
   });
@@ -321,7 +323,7 @@
         {#key notice && latest?.id}
           <b aria-hidden="true" data-response={notice && arrival === latest?.id ? "" : undefined}>
             {#if sequence && notice && !unsent}<small>Chat /</small>{/if}
-            {#if notice}{unread.length} new{:else if !unsent}Chat{/if}
+            {#if notice}{count} new{:else if !unsent}Chat{/if}
             {#if unsent}<em>Draft</em>{/if}
           </b>
         {/key}
@@ -345,7 +347,7 @@
     <span aria-hidden="true">Undo mark</span>
     {/if}
     {#if chat}
-      <RoomChat bind:this={roomChat} {report} finished={finalSurface === "review"} {session} {palette} {unread} bind:draft onclose={toggleChat} />
+      <RoomChat bind:this={roomChat} {report} finished={finalSurface === "review"} {session} {palette} {messages} {unread} bind:draft onclose={toggleChat} />
     {/if}
   </nav>
 {/if}

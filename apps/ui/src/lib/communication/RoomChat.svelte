@@ -1,43 +1,7 @@
-<script lang="ts">
-  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { fly } from "svelte/transition";
-  import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
-  import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
-  import { passportForSeat } from "#lib/game/seatHelpers.ts";
-  import type { Palette } from "#lib/scene/palette.ts";
-  import { CHAT_LIMIT, type ChatEntry } from "#lib/session/protocol.ts";
-  import { tableConnected, type SessionView } from "#lib/session/session.svelte.ts";
+<script module lang="ts">
+  import type { ChatEntry } from "#lib/session/protocol.ts";
 
-  let { session, palette, report, finished, unread, draft = $bindable(""), onclose }: {
-    session: SessionView;
-    report: boolean;
-    finished: boolean;
-    palette: Palette;
-    unread: readonly ChatEntry[];
-    draft: string;
-    onclose: () => void;
-  } = $props();
-  let field: HTMLTextAreaElement;
-  let through = $state<string>();
-  let viewport = $state(932);
-  const heights = $state<Record<string, number>>({});
-  const messages = $derived(session.chat.flatMap(parts));
-  const index = $derived(messages.findIndex((m) => m.id === through));
-  const end = $derived(index < 0 ? messages.length : index + 1);
-  const capacity = 7;
-  const offset = $derived(Math.max(0, end - capacity));
-  const start = $derived(boundary(end, -1));
-  const displayed = $derived(messages.slice(start, end).map(m => m.entry));
-  const later = $derived(new Set(messages.slice(end).map(m => m.entry)).size);
-  const measured = $derived(messages.slice(offset, end).every(m => heights[m.id]));
-  const elsewhere = $derived(measured ? unread.filter(m => !displayed.includes(m)) : []);
-  const hint = $props.id();
-  const count = $derived(draft.trim().length);
-  const excess = $derived(count - CHAT_LIMIT);
-  const ready = $derived(count > 0 && tableConnected(session));
-  let refusals = $state(0);
-
-  function parts(entry: ChatEntry) {
+  export function chatParts(entry: ChatEntry) {
     // A single legal message can have 359 lines. Leave room for wrapping beside a portrait.
     const lines = entry.text.split(/\r\n?|\n/);
     const perPage = 6;
@@ -48,13 +12,59 @@
     }));
   }
 
+  type Part = ReturnType<typeof chatParts>[number];
+
+  export function messageCount(parts: readonly Part[]) {
+    return new Set(parts.map(m => m.entry.id)).size;
+  }
+</script>
+
+<script lang="ts">
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { fly } from "svelte/transition";
+  import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
+  import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
+  import { passportForSeat } from "#lib/game/seatHelpers.ts";
+  import type { Palette } from "#lib/scene/palette.ts";
+  import { CHAT_LIMIT } from "#lib/session/protocol.ts";
+  import { tableConnected, type SessionView } from "#lib/session/session.svelte.ts";
+
+  let { session, palette, report, finished, messages, unread, draft = $bindable(""), onclose }: {
+    session: SessionView;
+    report: boolean;
+    finished: boolean;
+    palette: Palette;
+    messages: readonly Part[];
+    unread: readonly Part[];
+    draft: string;
+    onclose: () => void;
+  } = $props();
+  let field: HTMLTextAreaElement;
+  let through = $state<string>();
+  let viewport = $state(932);
+  const heights = $state<Record<string, number>>({});
+  const index = $derived(messages.findIndex((m) => m.id === through));
+  const end = $derived(index < 0 ? messages.length : index + 1);
+  const capacity = 7;
+  const offset = $derived(Math.max(0, end - capacity));
+  const start = $derived(boundary(end, -1));
+  const displayed = $derived(messages.slice(start, end));
+  const later = $derived(messageCount(messages.slice(end)));
+  const measured = $derived(messages.slice(offset, end).every(m => heights[m.id]));
+  const elsewhere = $derived(measured ? unread.filter(m => !displayed.includes(m)) : []);
+  const hint = $props.id();
+  const count = $derived(draft.trim().length);
+  const excess = $derived(count - CHAT_LIMIT);
+  const ready = $derived(count > 0 && tableConnected(session));
+  let refusals = $state(0);
+
   export function page() {
     return measured ? displayed : [];
   }
 
   function readUnread() {
     const target = elsewhere.at(-1);
-    through = target === session.chat.at(-1) ? undefined : messages.findLast(m => m.entry === target)?.id;
+    through = target === messages.at(-1) ? undefined : target?.id;
     field.focus();
   }
 
@@ -112,7 +122,7 @@
     <div aria-live="polite">
       {#if elsewhere.length}
         <button type="button" class="unread" onclick={readUnread}>
-          {#key elsewhere.at(-1)?.id}<b data-response>{elsewhere.length} unread</b>{/key}
+          {#key elsewhere.at(-1)?.id}<b data-response>{messageCount(elsewhere)} unread</b>{/key}
         </button>
       {/if}
     </div>

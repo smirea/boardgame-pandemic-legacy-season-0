@@ -42,3 +42,13 @@ Use the two-seat seed 42 December milestones and the exhausted deck method above
 No new controls, bindings, cues or sounds. The field stays focused across remote reading changes. On completion, chat folds from its existing position into Draft. Normal-motion frame samples at 1440 kept the right edge at 348 until dismissal. Slash reopened at x=700 on the completed sheet. January remained selectable. Inspect board and Return to review each put chat away in place. Slash recovered the same draft on the board and on the calendar. At 1728 with reduced motion the completed chat reopened at x=840. No document scroll in either dimension. The completed chat still covers part of the score until dismissed.
 
 All six root checks passed, including 227 tests. Local signaling only. No spoken screen reader check.
+
+### Reading every part
+
+Neon found that seeing just the last part cleared the entire message at `b3251947`. The page now reports measured parts to TableTalk. The badge, header and Latest count distinct messages. Unread goes to the newest unseen part and returns focus to the draft.
+
+In Campaign debug at 1440, send the digits 1 through 7 on separate lines while the guest panel is closed. Slash showed 2/2 with only 7. Escape left one unread. After reopening, the unread button showed 1/2 with lines 1 through 6. Escape then left no unread notice.
+
+In a private room, send “wait” followed by those seven lines. Opening showed 2/2 and two unread. The first jump reached 1/2 and the second reached “wait”. Reverse the order with “after” last. The header stayed at one unread through 2/2 and cleared after 1/2. The guest kept the same draft and field focus through both jumps. No extra motion, controls or persistence.
+
+Repeated both orders in built Host online with a reduced-motion guest after Door 14 at 1440×932 and a normal-motion guest on the direct path at 1728×1117. Each draft stayed focused through annual, 240 and the deck warning, folded at completion and reopened intact. Zero document scroll. All six root checks passed again with 227 tests.
