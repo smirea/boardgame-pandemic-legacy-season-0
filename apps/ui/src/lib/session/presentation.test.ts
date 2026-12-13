@@ -670,6 +670,7 @@ test("old November saves and recordings resume on the same card with the destroy
     expect(moment.kind === "reading" && moment.reading.ref).toBe(next);
     expect(loadReplay(save.record).frames.at(-1)?.moment).toEqual(moment);
     const world = disclosedWorld(sequence);
+    expect(topDecision(world)).toBeNull();
     expect(world.campaign.branch).toBe(choice === "accept" ? "sabik" : "cia");
     expect(world.campaign.restrictions).toEqual([]);
     expect(world.game?.activeRestrictions).toEqual([]);

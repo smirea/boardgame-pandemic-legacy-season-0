@@ -27,6 +27,7 @@ import {
   issueDoor,
   issueLegacySupply,
   issueRestriction,
+  log,
   objectiveCities,
   pack,
   phaseOf,
@@ -149,18 +150,33 @@ function filedDecision(before: World, after: World, cues: readonly AnimationCue[
     if (filed.game && after.game) filed.game.ignoredRestrictionsThisTurn = [...after.game.ignoredRestrictionsThisTurn];
     return filed;
   }
-  if (decision?.t === "room-choice" && decision.room === "pearl-loading-dock" && before.game && after.game) {
-    const hand = after.game.players[decision.seat].hand;
-    const trial = before.game.objectives.find(o => o.kind === "disrupt-trial" && o.status === "active");
-    const card = trial?.trialCardIds.find(id => hand.includes(id));
-    if (!card) return;
-    const city = before.game.playerCards[card];
-    if (city?.kind !== "city") throw new Error("Invalid Loading Dock card");
+  function answered() {
     const filed = structuredClone(before);
     popFrame(filed.stack);
-    takeTrialCity(filed.game!, decision.seat, city.city);
     return filed;
   }
+  const resolved = decision?.t !== topDecision(after)?.t;
+  if (resolved && decision?.t === "room-choice") {
+    const filed = answered();
+    if (decision.room !== "pearl-loading-dock" || !filed.game || !after.game) return filed;
+    const hand = after.game.players[decision.seat].hand;
+    const trial = filed.game.objectives.find(o => o.kind === "disrupt-trial" && o.status === "active");
+    const card = trial?.trialCardIds.find(id => hand.includes(id));
+    if (!card) return filed;
+    const city = filed.game.playerCards[card];
+    if (city?.kind !== "city") throw new Error("Invalid Loading Dock card");
+    takeTrialCity(filed.game, decision.seat, city.city);
+    return filed;
+  }
+  if (resolved && decision?.t === "sabik-offer") {
+    const filed = answered();
+    if (filed.game && after.game) {
+      const entry = entriesSince(after.game.log, filed.game.nextSeq - 1)[0];
+      if (entry?.t === "note" && entry.seq === filed.game.nextSeq) log(filed.game, entry);
+    }
+    return filed;
+  }
+  if (resolved && decision?.t === "december-choice") return answered();
   if (decision?.t === "choose-liability" || decision?.t === "discard-card" || decision?.t === "cover-mitigation") {
     if (!before.game || !after.game) return;
     const filed = structuredClone(before);
@@ -215,7 +231,6 @@ function filedDecision(before: World, after: World, cues: readonly AnimationCue[
     for (const cue of effects) signal(cue);
     return filed;
   }
-  const resolved = decision?.t !== topDecision(after)?.t;
   if (decision?.t === "free-infrared-goggles" && resolved) {
     const award = cues.find(c => c.cue === "asset-acquired" && c.asset === "infrared-goggles");
     return award?.cue === "asset-acquired"
@@ -269,14 +284,11 @@ function filedDecision(before: World, after: World, cues: readonly AnimationCue[
     applyDecide(filed, { t: decision.t, city: mark.city });
     return filed;
   }
-  if (decision?.t === "door14-briefcase" && next.door14State === "ignored") {
-    const filed = structuredClone(before);
-    applyDecide(filed, { t: decision.t, choice: "ignore" });
-    return filed;
+  if (resolved && decision?.t === "door14-briefcase") {
+    return next.door14State === "ignored" ? answerChoice({ t: decision.t, choice: "ignore" }) : answered();
   }
   if (decision?.t === "create-aliases" && PASSPORT_COLORS.every(color => next.passports[color].aliases[decision.affiliation].created)) {
-    const filed = structuredClone(before);
-    popFrame(filed.stack);
+    const filed = answered();
     for (const color of PASSPORT_COLORS) {
       const { name, occupation } = next.passports[color].aliases[decision.affiliation];
       Object.assign(filed.campaign.passports[color].aliases[decision.affiliation], { created: true, name, occupation });
@@ -287,8 +299,7 @@ function filedDecision(before: World, after: World, cues: readonly AnimationCue[
     const sheet = next.personnelFile.slice(current.personnelFile.length).find(item => item.id === decision.cardId);
     if (!sheet) return;
     for (const cue of cues) if (cue.cue === "personnel-filed" && cue.id === sheet.id) signal(cue);
-    const filed = structuredClone(before);
-    popFrame(filed.stack);
+    const filed = answered();
     filed.campaign.personnelFile.push(sheet);
     for (const { number } of decision.questions) filed.campaign.psychAnswers[number] = next.psychAnswers[number]!;
     return filed;
@@ -299,8 +310,7 @@ function filedDecision(before: World, after: World, cues: readonly AnimationCue[
     : item.id === decision.cardId);
   if (!sheet) return;
   for (const cue of cues) if (cue.cue === "intel-filed" && cue.id === sheet.id) signal(cue);
-  const filed = structuredClone(before);
-  popFrame(filed.stack);
+  const filed = answered();
   filed.campaign.intelFile.push(sheet);
   if (decision.t === "transmission-report") filed.campaign.transmissionMethod = next.transmissionMethod;
   if (decision.t === "deployment-report") filed.campaign.deploymentReport = next.deploymentReport;

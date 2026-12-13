@@ -136,7 +136,9 @@
         </div>
       {/key}
     {/if}
-    {#if view.phase === "playing.actions" && !game.pendingTop}
+    {#if presenting && (passive || game.pendingTop || game.escalationsInPlay?.length)}
+      <div class="task" data-present><h2>Turn paused</h2></div>
+    {:else if view.phase === "playing.actions" && !game.pendingTop}
       <div class="tally" data-present>
         {#key game.actionsLeft}<strong data-ink>{game.actionsLeft} {game.actionsLeft === 1 ? "action" : "actions"}</strong>{/key}
         {#each Array(game.actionsLeft) as _, i (i)}<InlineSymbol id="action" />{/each}
@@ -210,8 +212,6 @@
           </div>
         {/each}
       </div>
-    {:else if presenting && (game.pendingTop || game.escalationsInPlay?.length)}
-      <div class="task" data-present><h2>Turn paused</h2></div>
     {:else if game.pendingTop?.t === "escalation"}
       {@const effect = escalationStep(game, game.pendingTop)}
       {@const resolve = decisions.find(o => o.command.type === "DECIDE" && o.command.answer.t === "escalation")}
