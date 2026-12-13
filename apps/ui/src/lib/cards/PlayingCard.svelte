@@ -32,6 +32,7 @@
 <script lang="ts">
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { cityCardContext } from "#lib/board/cityInfo.ts";
+  import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import ArchivePrint from "#lib/ArchivePrint.svelte";
   import { originalSide, type Card } from "./catalog.ts";
   import { NO_MARKS, type CardMarks } from "./cityCard.ts";
@@ -66,6 +67,12 @@
       ruledOut && "Ruled out", target && "Target", locked && "Locked", report && `${report.agents} agents`,
       report?.safehouse && "Safehouse", report?.incident && "Incident", report?.team && `${report.team} team`,
       report?.surveillance && `Surveillance ${report.surveillance}`].filter(Boolean).join(" · ");
+  });
+
+  const identity = $derived.by(() => {
+    if (backing || card?.face.kind === "infection") return label;
+    if (card?.face.kind === "satellite") return `${card.title} Satellite`;
+    return card?.title;
   });
 
   let attempt = $state(0);
@@ -144,8 +151,19 @@
       {/key}
     {/if}
   {/key}
-  {#if missing && !thumbnail}
-    <span class="unavailable">{backing || card?.face.kind === "infection" ? label : card?.title}</span>
+  {#if missing}
+    <span class="unavailable">
+      <span class="mark" aria-hidden="true">
+        {#if !reverse && card?.face.kind === "satellite"}
+          <InlineSymbol id="satellite" size="fill" />
+        {:else if !reverse && card?.face.kind === "escalation"}
+          <strong>!</strong>
+        {:else}
+          ?
+        {/if}
+      </span>
+      <span class="identity">{identity}</span>
+    </span>
   {/if}
 </span>
 
@@ -171,14 +189,37 @@
   .scan { display: contents; }
   .missing .scan, .missing .print { display: none; }
   :global([data-hand-card]) > .playing-card:has(+ :global(.loading)) .unavailable { display: none; }
+  .missing { container-type: inline-size; }
   .unavailable {
     display: grid;
     place-items: center;
-    min-height: 100%;
-    padding: var(--space-4);
+    height: 100%;
     text-align: center;
     font-size: var(--font-size-body);
     color: var(--ink-primary);
+  }
+  .identity { padding: var(--space-2); overflow-wrap: anywhere; }
+  .mark { display: none; }
+  @container (width < 6rem) {
+    .identity { display: none; }
+    .mark {
+      display: grid;
+      place-items: center;
+      width: 66%;
+      aspect-ratio: 1;
+      font-size: var(--font-size-card-title);
+      line-height: 1;
+    }
+    .mark strong {
+      display: grid;
+      place-items: center;
+      width: 100%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: var(--ink-stamp-soviet);
+      color: var(--surface-manila);
+      font-size: var(--font-size-sheet-title);
+    }
   }
   .playing-card {
     display: block;

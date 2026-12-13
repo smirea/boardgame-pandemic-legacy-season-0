@@ -113,22 +113,62 @@
   function position(pose: Pose) {
     return `left:${pose.x}px;top:${pose.y}px;width:${pose.width}px;transform:translate(-50%, -50%) rotate(${pose.turn}deg) rotateY(${pose.flip}deg)`;
   }
-  let inspecting = $state.raw<Card>();
+  let inspecting = $state.raw<{ card: Card; pile: Pile; trigger: HTMLButtonElement }>();
+
+  $effect(() => {
+    const open = inspecting;
+    if (open && !piles.some(item => item.key === open.pile && item.print === open.card)) inspecting = undefined;
+  });
+
+  function inspectionFocus(face: HTMLElement) {
+    const trigger = inspecting!.trigger;
+    const campaign = root.closest<HTMLElement>(".campaign")!;
+    const retry = () => campaign.querySelector<HTMLButtonElement>(".print-retry button");
+
+    function leave(event: FocusEvent) {
+      const next = event.relatedTarget;
+      if (next !== trigger && next !== face && (!next || next !== retry())) inspecting = undefined;
+    }
+
+    function key(event: KeyboardEvent) {
+      if (event.defaultPrevented || (event.target !== trigger && event.target !== face && event.target !== retry())) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        trigger.focus({ preventScroll: true });
+        inspecting = undefined;
+      } else if (event.key === "Tab") {
+        const button = retry();
+        if (!button) return;
+        if (event.shiftKey && event.target === button) {
+          event.preventDefault();
+          trigger.focus({ preventScroll: true });
+        } else if (!event.shiftKey && event.target === trigger && (face.querySelector(".missing") || trigger.querySelector(".missing")) && button.checkVisibility({ visibilityProperty: true })) {
+          event.preventDefault();
+          button.focus({ preventScroll: true });
+        }
+      }
+    }
+
+    campaign.addEventListener("focusout", leave);
+    campaign.addEventListener("keydown", key);
+    return () => {
+      campaign.removeEventListener("focusout", leave);
+      campaign.removeEventListener("keydown", key);
+    };
+  }
 </script>
 
 {#each piles as item (item.key)}
   {@const back = item.key === "player" || item.key === "threat"}
   {@const print = item.print}
-  {@const kind = print?.face.kind === "infection" ? " · Infection" : print?.face.kind === "threat" ? " · City" : ""}
+  {@const kind = print?.face.kind === "satellite" ? " · Satellite" : print?.face.kind === "infection" ? " · Infection" : print?.face.kind === "threat" ? " · City" : ""}
   {#if print && item.count}
     <button
       type="button" class="pile" class:stock={back} aria-label={item.label + " · " + (back ? item.count : print.title + kind)}
       style={position(pile(item.key))} style:--depth={Math.min(9, Math.ceil(item.count / 5)) + "px"}
-      onclick={() => back ? item.click() : inspecting = inspecting === print ? undefined : print}
-      onblur={() => inspecting = undefined} onkeydown={(event) => {
-        if (event.key !== "Escape" || !inspecting) return;
-        event.preventDefault();
-        inspecting = undefined;
+      onclick={(event) => {
+        if (back) item.click();
+        else inspecting = inspecting?.pile === item.key ? undefined : { card: print, pile: item.key, trigger: event.currentTarget };
       }}
       {@attach feedback("Table pile", () => ({ pile: item.key, count: item.count }))}
     >
@@ -148,8 +188,10 @@
     {/if}
   </button>
 {/if}
-{#if inspecting && piles.some((p) => p.print === inspecting)}
-  <div class="inspection"><PlayingCard stock={assets} card={inspecting} /></div>
+{#if inspecting}
+  <div class="inspection" role="dialog" aria-label={inspecting.trigger.ariaLabel} tabindex="-1" {@attach inspectionFocus}>
+    <PlayingCard stock={assets} card={inspecting.card} />
+  </div>
 {/if}
 {#each motion.showing as card, i (card.id)}
   <div class="flight" data-showing={card.id} style={position(shownCard(card, i, motion.table.stage.poses.show!.p!))} aria-hidden="true">

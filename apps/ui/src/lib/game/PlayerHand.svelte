@@ -396,6 +396,7 @@
   .browsing:not(.keyboard) .card:hover, .browsing.keyboard .card:focus {
     z-index: var(--z-hover); outline: 2px solid var(--signal-attention);
     .title { display: block; }
+    .loading { display: none; }
   }
   .card:last-child .title { left: auto; right: 0; translate: none; }
   .requested { outline: 0.15rem solid var(--signal-attention); }
