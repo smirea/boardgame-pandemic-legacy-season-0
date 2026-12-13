@@ -2,7 +2,7 @@
 
 December 13, 2026 · D04, D07, P02, V04 · build `bc7cceab`
 
-The Linux player discovered the Mac’s room, took a turn and regained control after a tab replacement. The two browsers exchanged chat while the signaling server was down. No duplicate move or lost seat surfaced in this run.
+The Linux player discovered the Mac’s room, made and undid two drives on turn one and regained control after a tab replacement. While signaling was down, the Mac received one chat message from Linux. I did not try sending from the Mac during the outage. No duplicate move or lost seat surfaced in this run.
 
 ## What crossed the network
 
