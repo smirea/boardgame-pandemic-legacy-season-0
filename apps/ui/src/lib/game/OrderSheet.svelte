@@ -130,8 +130,9 @@
     const before = document.activeElement;
     const first = !sheet;
     void tick().then(() => {
-      if (!sheet?.isConnected) return;
-      if (document.activeElement !== document.body && (!first || document.activeElement !== before)) return;
+      if (!sheet?.isConnected || sheet.closest("[inert]")) return;
+      if (sheet.contains(document.activeElement) || document.activeElement?.closest('[role="dialog"]')) return;
+      if (!first && document.activeElement !== document.body && document.activeElement !== before) return;
       focusChoice();
     });
   });
@@ -254,7 +255,7 @@
                 {:else if group.choices.length > 1}
                   {group.label}
                 {:else}
-                  {@render description(item, group.label)}
+                  {@render description(item, order.choices[0]?.moveCheckpoint && order.choices.length === 1 ? group.label : orderLabel(view, item))}
                 {/if}
               </button>
             {/snippet}
@@ -268,11 +269,11 @@
           {/each}
         </div>
       {/if}
+      {#if order.decline}
+        {@const decline = order.decline}
+        <button class="choice decline" type="button" data-decision data-ping="order:decline" onclick={() => onchoose(order.label, [decline])}>{decline.label}</button>
+      {/if}
       <footer>
-        {#if order.decline}
-          {@const decline = order.decline}
-          <button class="choice" type="button" data-decision data-ping="order:decline" onclick={() => onchoose(order.label, [decline])}>{decline.label}</button>
-        {/if}
         {#if order.previous}
           {@const previous = order.previous}
           <button class="cancel" type="button" onclick={() => onchange(previous)}>← Back</button>
@@ -421,7 +422,7 @@
   .spread.routes .slip { --city-width: 11.25rem; grid-template-columns: auto auto 1fr auto; align-items: center; column-gap: var(--space-4); }
   .spread.routes header { display: contents; }
   .spread.routes header button { grid-row: 1; grid-column: -2; }
-  .spread.routes footer { grid-column: 1 / -1; }
+  .spread.routes footer, .spread.routes .decline { grid-column: 1 / -1; }
   header { display: flex; justify-content: space-between; gap: var(--space-2); border-bottom: 1px solid var(--border-paper); align-items: center; }
   h2 { font-family: var(--font-display); font-size: var(--font-size-overlay-title); text-transform: uppercase; font-weight: 700; line-height: 1.1; }
   button { cursor: pointer; }

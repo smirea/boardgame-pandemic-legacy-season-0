@@ -250,7 +250,7 @@
       if (!covered && !obscured) panel?.focusOrder();
     },
   });
-  const inspection = tableInspection(() => detail?.kind, () => !!aiming);
+  const inspection = tableInspection(() => detail?.kind, () => !!aiming, { prefer: focusOrderSheet });
   const choosing = $derived(!!choice || !!detail);
   let panel = $state<ReturnType<typeof Orders>>();
   let picker = $state<ReturnType<typeof OrderSheet>>();
@@ -396,6 +396,12 @@
   const site = $derived(override?.focus === focus && (!override.site || sites.includes(override.site)) ? override.site : follow);
   const selectedRoom = $derived(selectedRoomFor(view, choice?.choices));
   let firstToken = $state("");
+
+  export function focusOrderSheet() {
+    if (covered || obscured || detail || aiming || !picker) return false;
+    picker.focusChoice();
+    return true;
+  }
 
   export function focusReveals() {
     if (covered || obscured || detail || !controlsTokens || pending?.t !== "reveal-pearl-tokens" || site !== "pearl" || !blueprint) return false;
@@ -603,9 +609,18 @@
     const trip = trips?.get(id);
     if (trip) return commit(trip.command);
     const routesTo: OrderSource = next => next.options.filter(o => o.command.type === "ACTION" && destination(next, o.command) === id);
-    const routes = choice ? markedRoutes(id) : routesTo(view);
-    if (routes?.length && !passive) choose(pack.cityById[id].name, routes, undefined, routesTo);
-    else detail = { kind: "city", id };
+    if (choice) {
+      const routes = markedRoutes(id);
+      if (routes?.length && !passive) choose(pack.cityById[id].name, routes, undefined, routesTo);
+      else detail = { kind: "city", id };
+      return;
+    }
+    const routes = routesTo(view);
+    if (routes.length && !passive) {
+      pinned = undefined;
+      detail = null;
+      choice = orderFor(view, pack.cityById[id].name, routes, undefined, undefined, routesTo);
+    } else detail = { kind: "city", id };
   }
 
   function card(item: Card, id: string, seat: SeatId) {
@@ -619,7 +634,9 @@
     if (item.face.kind !== "event" && (pending?.t === "hand-limit" || pending?.t === "discard-card")) {
       const discard = uses(id, seat).find(o => o.command.type === "DECIDE");
       if (discard) {
-        if (pending.t === "hand-limit" && seat === view.viewerSeat) commit(discard.command);
+        const undoable = pending.t === "hand-limit" && seat === view.viewerSeat && seat === game?.active &&
+          (view.phase !== "playing.draw" || game.players[seat].hand.length > game.players[seat].handLimit + 1);
+        if (undoable) commit(discard.command);
         else selectOrder(item.title, [discard]);
         return;
       }
@@ -669,13 +686,13 @@
     return JSON.stringify([view.viewerSeat, pending, decisionOptions.map(item => item.key)]);
   });
   let dismissed = $state<string>();
-  const reopen = $derived(!!decisionStep && dismissed === decisionStep);
+  const voted = $derived(!view.decisionOwner && session.ballots.some(vote => vote.player === session.player));
+  const reopen = $derived(!!decisionStep && !voted && dismissed === decisionStep);
 
   $effect.pre(() => {
-    if (dismissed && dismissed !== decisionStep) dismissed = undefined;
-    if (!decisionStep || reopen || !pending || !decisionOptions.length || ordersPassive || presenting ||
-      covered || obscured || detail || aiming || choice ||
-      (!view.decisionOwner && session.ballots.some(vote => vote.player === session.player))) return;
+    if (dismissed && (voted || dismissed !== decisionStep)) dismissed = undefined;
+    if (!decisionStep || reopen || voted || !pending || !decisionOptions.length || ordersPassive || presenting ||
+      covered || obscured || detail || aiming || choice) return;
     pinned = undefined;
     choice = orderFor(view, decisionTitle(view, pending), decisionOptions);
   });

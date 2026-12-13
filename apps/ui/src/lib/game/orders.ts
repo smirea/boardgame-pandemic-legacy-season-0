@@ -320,7 +320,7 @@ export function immediate(view: PlayerView, choices: OptionItem[], aimed = false
     case "create-checkpoint": case "black-book-safehouse":
       return aimed;
     case "drive-team": case "auth-405-move-team":
-      return (aimed || a.a === "drive-team") && item.removesPursuit === false;
+      return aimed && item.removesPursuit === false;
     case "drive": case "commercial-flight": case "unrecorded-flight": case "cargo-pilot-flight":
     case "clinic-planner-flight": case "visa-move": case "coordinator-move": {
       if (!aimed && a.a !== "drive") return false;

@@ -218,6 +218,7 @@
     returnButton: () => root?.querySelector<HTMLElement>("[data-orders] [data-vote-return]") ?? undefined,
     prefer: () => {
       if (covered || paused || inspecting) return false;
+      if (desk?.focusOrderSheet()) return true;
       if (desk?.focusReveals()) return true;
       if (!decision && view.phase !== "playing.surveillance") return false;
       if (decision?.t === "room-choice" && decision.seat !== view.viewerSeat) return false;
@@ -228,6 +229,7 @@
     },
     fallback: () => {
       if (covered || paused || inspecting) return;
+      if (desk?.focusOrderSheet()) return;
       const target = nextOrder() ??
         root?.querySelector<HTMLElement>(".blueprint .room:has(.acting), [data-orders] .row:enabled, [data-orders] [data-vote-return]");
       target?.focus({ preventScroll: true });
@@ -503,8 +505,8 @@
   .campaign, .base, .cover, .surface { position: absolute; inset: 0; }
   .campaign { isolation: isolate; overflow: hidden; }
   .base { z-index: 0; }
-  .cover { z-index: var(--z-cover); background: color-mix(in srgb, var(--surface-desk) 85%, transparent); backdrop-filter: blur(0.4rem); transition: opacity 260ms var(--ease-mechanical); }
-  .cover.aside { opacity: 0; pointer-events: none; }
+  .cover { z-index: var(--z-cover); background: color-mix(in srgb, var(--surface-desk) 85%, transparent); backdrop-filter: blur(0.4rem); visibility: visible; transition: opacity 260ms var(--ease-mechanical), visibility 0s; }
+  .cover.aside { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity 260ms var(--ease-mechanical), visibility 0s linear 260ms; }
   .surface { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; }
   .replayForge :global(button.inspect) { display: none; }
   .records { position: absolute; inset: 0; z-index: var(--z-menu); }

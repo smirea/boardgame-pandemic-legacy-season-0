@@ -50,7 +50,8 @@ test("A flight requires a chosen destination and every move with an arrival cost
   expect(immediate(exposed, [drive], true)).toBe(false);
   const team = action({ a: "drive-team", team: "allied-1", to: "atlanta" });
   expect(immediate(view, [team], true)).toBe(false);
-  expect(immediate(view, [{ ...team, removesPursuit: false }])).toBe(true);
+  expect(immediate(view, [{ ...team, removesPursuit: false }])).toBe(false);
+  expect(immediate(view, [{ ...team, removesPursuit: false }], true)).toBe(true);
 });
 
 test("Transfers and discard recovery require review when the receiving hand would overflow", () => {
