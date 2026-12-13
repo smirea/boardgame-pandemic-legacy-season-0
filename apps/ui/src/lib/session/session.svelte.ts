@@ -290,6 +290,7 @@ export class GameSession implements SessionView {
   #completed: GameRecording | null = null;
   #pendingReplays = new Map<string, { record: GameRecording; world: World }>();
   savingError = $state<string | null>(null);
+  #creating: boolean;
   #dirtyWrite = false;
   #writingLoop: Promise<void> | null = null;
   #pendingWriteVersion = 0;
@@ -303,6 +304,7 @@ export class GameSession implements SessionView {
     this.#temporary = options.temporary;
     this.#name = options.name || storedName();
     this.#persist = options.persist ?? options.save === undefined;
+    this.#creating = this.#persist && !options.save && options.mode !== "join";
     this.selfId = options.player ? peerId(options.player) : storedId();
     this.player = this.selfId as string as PlayerId;
     this.selectedLocalPlayer = this.mode === "solo" ? "" : this.player;
@@ -478,7 +480,7 @@ export class GameSession implements SessionView {
       this.#ensureInitialSeats();
       if (this.#persist && typeof window !== "undefined") {
         this.#onPageHide = () => {
-          if (this.replaced || !this.saveId || !this.#engine) return;
+          if (this.#creating || this.replaced || !this.saveId || !this.#engine) return;
           if (this.#drawingsTimer !== null) {
             clearTimeout(this.#drawingsTimer);
             this.#drawingsTimer = null;
@@ -923,6 +925,7 @@ export class GameSession implements SessionView {
       this.#engine &&
       this.saveId &&
       !this.replaced &&
+      !this.#creating &&
       (this.#dirtyWrite || this.#writingLoop || this.savingError)
     ) {
       saveLibrary.putSoon({ id: this.saveId, name: this.roomTitle, save: this.exportSave()! }, { stash: true });
@@ -1016,6 +1019,13 @@ export class GameSession implements SessionView {
       await this.#writingLoop;
     }
     if (this.savingError) throw new Error(this.savingError);
+    if (this.#creating) {
+      this.#creating = false;
+      if (this.#host && this.#engine) {
+        this.#publishEngineState(this.#engine.state, [], "room");
+        this.#publishRoom();
+      }
+    }
   }
 
   #ensureInitialSeats(): void {
@@ -1181,6 +1191,8 @@ export class GameSession implements SessionView {
       cues,
     };
     this.#receive(this.#snapshot(envelope, this.player));
+    // The first durable write includes every initial seat. Failed starts must never enter recovery.
+    if (this.#creating) return;
     this.#host?.setState(envelope);
     if (this.#persist && this.saveId && !this.replaced) {
       if (update !== "room" && update !== "exchange") {
@@ -1218,7 +1230,7 @@ export class GameSession implements SessionView {
   }
 
   #publishRoom(): void {
-    if (!this.#host || !this.view || this.mode !== "host") return;
+    if (this.#creating || !this.#host || !this.view || this.mode !== "host") return;
     const c = this.view.campaign;
     const info = buildLobbyRoomInfo({
       title: this.roomTitle,
