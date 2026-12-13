@@ -303,7 +303,7 @@ export function immediate(view: PlayerView, choices: OptionItem[], aimed = false
   const item = choices[0]!;
   const cmd = item.command;
   if (cmd.type !== "ACTION") return false;
-  if (cmd.action.a === "neutralize-agent") return true;
+  if (cmd.action.a === "neutralize-agent" || cmd.action.a === "treat") return true;
   if (cmd.action.a === "drive-team") return aimed && item.removesPursuit === false;
   return aimed && cmd.action.a === "drive" && simpleArrival(view, item, cmd.action.to);
 }

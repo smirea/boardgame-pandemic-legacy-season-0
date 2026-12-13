@@ -15,6 +15,7 @@
   import DeckTally from "#lib/cards/DeckTally.svelte";
   import ThreatSpread from "#lib/cards/ThreatSpread.svelte";
   import { certainWithinLabel, cityCardFacts, cityHoverFacts, deckTally, percent, supplyReserve } from "#lib/cards/tally.ts";
+  import type { MiniatureId } from "#lib/pieces/inventory.ts";
   import type { BoardRiskSpotlight } from "#lib/scene/parts/BoardPieces.svelte";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import { playerCard, type Card } from "#lib/cards/catalog.ts";
@@ -576,7 +577,7 @@
 
   function begin(label: string, items: OptionItem[], id?: string, source?: OrderSource) {
     if (!items.length || passive) return;
-    if (id) orderTrigger.current = inspection.takeTrigger();
+    if (id || detail?.kind === "city") orderTrigger.current = inspection.takeTrigger();
     else if (choice) orderTrigger.current = document.activeElement;
     choice = null;
     choose(label, items, id, source);
@@ -608,7 +609,7 @@
     }
   }
 
-  function city(id: CityId, van?: TeamId) {
+  function city(id: CityId, van?: TeamId, piece?: MiniatureId) {
     if (aiming) {
       eventSelection?.pickCity(id);
       return;
@@ -621,6 +622,15 @@
       const teamOrders: OrderSource = next => next.options.filter(({ command: c }) => c.type === "ACTION" && c.action.a === "drive-team" && c.action.team === van);
       const drive = teamOrders(view);
       if (drive.length) return begin(orders["drive-team"][0], drive, undefined, teamOrders);
+    }
+    if (id === here && (piece === "agent" || piece === "cube")) {
+      const kind = piece === "agent" ? "neutralize-agent" : "treat";
+      const options = localOrders.get(kind);
+      if (options) return begin(orders[kind][0], options);
+    }
+    if (id === here && localOrders.size) {
+      detail = { kind: "city", id };
+      return;
     }
     const trip = trips?.get(id);
     if (trip) return commit(trip.command);
@@ -687,8 +697,32 @@
   }
 
   const ordersPassive = $derived(passive || !!crossing || !!pair);
-  const trips = $derived(!ordersPassive && !presenting && !choice && !aiming && !tracking && !swap && !site
-    ? directTrips(view, offers) : undefined);
+  const mapReady = $derived(!ordersPassive && !presenting && !choice && !aiming && !tracking && !swap && !site);
+  const trips = $derived(mapReady ? directTrips(view, offers) : undefined);
+  const here = $derived(game?.players[game.active].location);
+  const localOptions: OrderSource = next => {
+    const location = next.game?.players[next.game.active].location;
+    return next.options.filter(({ command }) => command.type === "ACTION" && (
+      ["neutralize-agent", "treat", "share-intel", "build-safehouse", "assemble-team", "get-treatment", "enter-infiltration"].includes(command.action.a)
+      || (location && destination(next, command) === location)
+    ));
+  };
+  const localOrders = $derived(groupActions(mapReady ? localOptions(view) : []));
+  function groupActions(items: OptionItem[]) {
+    return Map.groupBy(items, ({ command }) => {
+      if (command.type !== "ACTION") throw new Error("Expected an action shortcut");
+      return command.action.a;
+    });
+  }
+  function shortcut(kind: keyof typeof orders, items: OptionItem[], source: OrderSource) {
+    begin(orders[kind][0], items, undefined, next => groupActions(source(next)).get(kind) ?? []);
+  }
+  function cityHint(id: CityId) {
+    if (id !== here || !localOrders.size) return trips?.get(id)?.hint;
+    if (localOrders.has("neutralize-agent")) return "Select an agent to neutralize";
+    if (localOrders.has("treat")) return "Select a cube to treat";
+    return "Local actions";
+  }
   const deckPrompt = $derived.by((): DeckPrompt | null => {
     const activeGame = reported.game;
     if (!activeGame || ordersPassive || presenting || report?.dealing === false || report?.placement || activeGame.pendingTop) return null;
@@ -747,7 +781,7 @@
     deckPrompt={choosing ? null : deckPrompt}
     resumeOrders={!passive && !choosing && !swap && !site && !pinned ? () => panel?.focusOrder() : undefined}
     targeting={choice?.plan.kind === "cities"} {table} {assets} {session} view={current} legalCities={legal}
-    cityHint={id => trips?.get(id)?.hint} cityTelemetry={hoverTelemetry} {reserveItems} {risks} {riskSpotlights} onriskhover={active => riskPillHover = active}
+    {cityHint} cityTelemetry={hoverTelemetry} {reserveItems} {risks} {riskSpotlights} onriskhover={active => riskPillHover = active}
     oncity={city} onperson={person} ondeck={deck} onmonth={(month) => detail = { kind: "calendar", month }} onthreat={threat} oninspect={() => detail = { kind: "decks" }} {onbox} />
   {@render marks()}
   {#if game && viewer}
@@ -973,6 +1007,16 @@
                 {#each cityFacts(state, supplies!.satellites.includes(pack.cityById[detail.id].region)) as fact (fact.icon)}
                   <p><RuleTerm symbol={fact.icon} text={fact.text} topic={fact.icon === "safehouse" && state.permanentSafehouse ? "permanent" : symbolNotes[fact.icon]} /></p>
                 {/each}
+                {#if detail.id === here && localOrders.size}
+                  <div class="shortcuts">
+                    {#each localOrders as [kind, items] (kind)}
+                      {@const [name, icon] = orders[kind]}
+                      <button class="primary" type="button" data-ping={`action:${kind}`} onclick={() => shortcut(kind, items, localOptions)}>
+                        <InlineSymbol id={icon} /> {name} {immediate(view, items) ? "now" : "→"}
+                      </button>
+                    {/each}
+                  </div>
+                {/if}
                 {#each cityCardFacts(supplies!, detail.id, seat => nameOf(view, seat)) as fact (fact.label + fact.text)}
                   <p class="filed"><strong>{fact.label}</strong> · {fact.text}</p>
                 {/each}
@@ -1186,5 +1230,7 @@
   .record-switch:hover, .record-switch:focus-visible { color: var(--ink-primary); background: var(--ink-stamp-allied); }
   .entry { border-top: 1px solid var(--border-paper); font-size: var(--font-size-body); padding: var(--space-1-5) 0; }
   .close { position: absolute; right: var(--space-4); top: var(--space-2); font-size: var(--font-size-display); }
+  .shortcuts { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-block: var(--space-3); }
+  .shortcuts .primary { display: flex; gap: var(--space-2); align-items: center; margin: 0; font-size: var(--font-size-body); }
   .primary { padding: var(--space-2) var(--space-4); margin-top: var(--space-4); color: var(--ink-primary); background: var(--ink-stamp-allied); }
 </style>

@@ -15,7 +15,7 @@
   import Miniature from "./Miniature.svelte";
   import { createPieceKit, CUBE_BADGE_WIDTH } from "./pieceKit.ts";
 
-  export type CityPick = (city: CityId, team?: TeamId) => void;
+  export type CityPick = (city: CityId, team?: TeamId, piece?: MiniatureId) => void;
 
   export type BoardCityPieces = {
     city: CityId;
@@ -319,7 +319,7 @@
     onclick={(event) => {
       if (!piece.city || piece.scale !== undefined) return;
       event.stopPropagation();
-      oncityclick(piece.city, piece.team);
+      oncityclick(piece.city, piece.team, id);
     }}
     onpointerenter={(event) => {
       event.stopPropagation();

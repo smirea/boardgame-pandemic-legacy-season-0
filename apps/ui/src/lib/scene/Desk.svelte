@@ -94,8 +94,8 @@
     onready,
   }: Props = $props();
 
-  const selectCity: CityPick = (city, team) => {
-    if (oncityclick) oncityclick(city, team);
+  const selectCity: CityPick = (city, ...piece) => {
+    if (oncityclick) oncityclick(city, ...piece);
     else table.clickCity(city);
   };
 

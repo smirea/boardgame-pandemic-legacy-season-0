@@ -500,9 +500,9 @@
     invalidate();
   }
 
-  const oncityclick: CityPick = (city, team) => {
+  const oncityclick: CityPick = (city, ...piece) => {
     if (hoveredGroup && city !== hoveredGroup.city) closeFan();
-    pickCity(city, team);
+    pickCity(city, ...piece);
   };
 
   $effect(() => {

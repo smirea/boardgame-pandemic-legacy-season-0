@@ -185,8 +185,8 @@
 
   function ignore() {}
 
-  const selectCity: CityPick = (city, team) => {
-    if (!cityOnly || legalCities.has(city)) oncity(city, team);
+  const selectCity: CityPick = (city, ...piece) => {
+    if (!cityOnly || legalCities.has(city)) oncity(city, ...piece);
   };
 
   function inspect() {
