@@ -31,3 +31,7 @@ In active One screen at 1440, Retry photo returned to Revisit briefcase. I recov
 ## Motion and control handoff
 
 No new input binding or cue. The existing campaign Retry images owns locked cover prints. Retry artwork sits above the transport and respects other inert layers. Photographs, portraits and swatches repaint in their original frames. Inspection switches the available retries with the visible layer. Unmount retires their callbacks, including on a seek or exit. Active play keeps its local controls.
+
+## Integrated playback
+
+At `25882a74`, imported an isolated February Ignore excerpt through Continue and opened the resulting recording after a reload with the briefcase request blocked. At both 1440×932 and 1728×1117 the photograph had a text description, all three choices were inside the inert replay cover and Retry images was outside it. A pointer retry under continued failure kept focus. Restored the URL and pressed Enter. The 960×720 photo appeared, the answers stayed locked and focus returned to Position in the game. Right then Left moved from 0/15 to 1/15 and back without a stale retry or document overflow. All six checks passed with 222 tests. This integration check covers the case decision. The other recoveries above ran on the isolated change.
