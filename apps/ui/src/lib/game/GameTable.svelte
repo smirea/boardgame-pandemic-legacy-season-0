@@ -561,7 +561,7 @@
 
   function begin(label: string, items: OptionItem[], id?: string, source?: OrderSource) {
     if (!items.length || passive) return;
-    if (id || detail?.kind === "city") {
+    if ((id || detail?.kind === "city") && !immediate(view, items)) {
       orderTrigger.current = inspection.takeTrigger() ?? document.activeElement?.closest(".card-actions")?.previousElementSibling ?? null;
     }
     else if (choice) orderTrigger.current = document.activeElement;
@@ -579,8 +579,7 @@
   export function commit(command: Command) {
     if (passive) return;
     const submitter = document.activeElement;
-    const origin = command.type === "PLAY" ? inspection.trigger ?? submitter :
-      submitter?.closest("[data-order-sheet]") ? orderTrigger.current : submitter;
+    const origin = inspection.trigger ?? (submitter?.closest("[data-order-sheet]") ? orderTrigger.current : submitter);
     const restore = panel?.orderReturn(origin);
     const { cueEpoch: epoch, revision, notice, ballots } = session;
     const collective = command.type === "DECIDE" && !view.decisionOwner;
