@@ -220,10 +220,10 @@
       {/if}
       <SoundControl bind:this={sound} bind:open={openMixer} {paused} />
       {#if narrator}
-        <span class="narrator" role="status" data-ping="story:narrator">Narration Master <strong>{narrator}</strong></span>
+        <span class="narrator" role="status" data-ping="story:narrator">Narration Master · <strong>{narrator}</strong></span>
       {/if}
       {#if onadvance || reviewing || localPage}
-        <button type="button" class="advance" data-story-advance data-ping="story:advance" data-ping-fallback="story:narrator" aria-keyshortcuts="Space" aria-disabled={!!submitted}
+        <button type="button" class="advance" data-story-advance data-ping="story:advance" data-ping-fallback={narrator ? "story:narrator" : undefined} aria-keyshortcuts="Space" aria-disabled={!!submitted}
           onpointerdown={() => pressedFor = advanceKey}
           onkeydown={(event) => {
             if (event.key !== "Enter" && event.key !== " ") return;
@@ -300,7 +300,7 @@
   button:enabled:hover { color: var(--signal-attention); }
   button:disabled { color: var(--ink-muted); cursor: default; }
   .narrator { margin-left: auto; text-align: right; font-size: var(--font-size-label); color: var(--light-window); }
-  .narrator strong { display: block; color: var(--ink-primary); font-size: var(--font-size-body); overflow-wrap: anywhere; }
+  .narrator strong { color: var(--ink-primary); font-size: var(--font-size-body); overflow-wrap: anywhere; }
   .narrator + button.advance { margin-left: var(--space-2); }
   button.advance { min-width: 8rem; margin-left: auto; background: var(--surface-saffron); color: var(--ink-paper); font-weight: 600; }
   button.advance:hover { background: var(--signal-attention); color: var(--ink-paper); }

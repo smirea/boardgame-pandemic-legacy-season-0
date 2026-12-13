@@ -73,7 +73,7 @@ import {
   type Presentation,
 } from "./presentation.ts";
 import {
-  controller, currentRequest, drawNarrationMaster, heldSeats, isCoverCheck, permission, requestSeatChange, storyLeader, voterSeats,
+  controller, currentRequest, drawNarrationMaster, heldSeats, isCoverCheck, isPresent, permission, requestSeatChange, storyLeader, storyMoment, voterSeats,
   type Assignment, type Attendance, type SeatIntent,
 } from "./attendance.ts";
 import { preserveSoloReceipts, wardrobeViewer } from "./wardrobeViewer.ts";
@@ -664,7 +664,7 @@ export class GameSession extends SessionNotices implements SessionView {
     const pending = this.#presentation;
     if (!this.#engine || !pending || revision !== this.revision) return;
     const seats = heldSeats(pending.before.table.seats, this.attendance, player);
-    if (!seats.length) return;
+    if (!seats.length || !isPresent(this.attendance, seats[0]!.player)) return;
     const leader = storyLeader(this.moment, this.narrationMaster, this.attendance);
     if (leader && leader !== player) return;
     if (isCoverCheck(this.moment)) {
@@ -1298,7 +1298,7 @@ export class GameSession extends SessionNotices implements SessionView {
       liveStage: this.#stages.publish(state.world, attendance, changed || !!pending),
       world: pending ? disclosedWorld(pending) : state.world,
       undoDepth: pending ? 0 : state.undo.length,
-      moment: pending?.moments[pending.index] ?? null,
+      moment: pending ? storyMoment(pending, !!topDecision(state.world) || phaseOf(state.world) === "setup.aliases") : null,
       revision: changed ? crypto.randomUUID() : this.revision,
       ...(update === "decision" && { previousRevision: this.revision }),
       attendance,

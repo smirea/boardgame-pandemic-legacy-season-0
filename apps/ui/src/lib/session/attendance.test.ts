@@ -2,7 +2,8 @@ import { expect, test } from "bun:test";
 import { createGameSession, createInitialWorld, markSeen, viewFor, type Command, type TableSeat } from "@repo/game";
 import { peerId } from "@stefan.inc/game-networking";
 import { requiresAgreement, signingOrder, vote } from "./agreement";
-import { heldSeats, permission, requestSeatChange, storyLeader, voterSeats, type Attendance } from "./attendance";
+import { heldSeats, permission, requestSeatChange, storyLeader, storyMoment, voterSeats, type Attendance } from "./attendance";
+import { readingMoments, type Moment } from "./presentation";
 import { preserveSoloReceipts, wardrobeViewer } from "./wardrobeViewer";
 
 const seats: TableSeat[] = [
@@ -84,7 +85,17 @@ test("Returning before a handover preserves the seat even if the last approval a
   expect(permission(seats, returned, "a", action)).toBeTruthy();
 });
 
-test("Shared readings follow the Narration Master through seat cover without transferring votes or passport scratches", () => {
+test("Everyone seated may advance plain dialogue, while reveals and handoffs follow the Narration Master through seat cover", () => {
+  const intro = readingMoments({ id: 1, kind: "system", ref: "campaign/intro", title: "", text: "", month: 0, gameIndex: 0 });
+  const leader = (moments: Moment[], choice = false) => storyLeader(storyMoment({
+    moments, index: 0, cues: [], packet: { steps: moments, signals: [], positions: moments.map((_, i) => i) },
+  }, choice), "a", room);
+  expect(leader(intro)).toBeNull();
+  expect(leader(intro.slice(2))).toBe("a");
+  expect(leader(intro.slice(-1))).toBeNull();
+  expect(leader(intro.slice(-1), true)).toBe("a");
+  expect(leader([...intro.slice(-1), { kind: "trials" }])).toBe("a");
+  expect(leader([{ kind: "trials" }])).toBe("a");
   const reading = { id: 1, kind: "legacy", ref: "legacy/00-01", title: "", text: "", month: 0, gameIndex: 0 } as const;
   const line = { kind: "reading", reading, line: 0 } as const;
   const covered = { ...room, assignments: [{ player: "c", by: "b", name: "Bruno" }] };

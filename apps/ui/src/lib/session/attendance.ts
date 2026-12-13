@@ -1,5 +1,7 @@
 import { SEAT_IDS, type Command, type PlayerId, type SeatId, type TableSeat } from "@repo/game";
-import type { Moment } from "./presentation.ts";
+import { briefingCopy } from "#lib/story/digital.ts";
+import { isStoryReading, isWrittenReading } from "#lib/story/dispositions.ts";
+import type { Moment, Presentation } from "./presentation.ts";
 import { castVote, createTableState, startVote, tablePlayers, type TableVote, voteOutcome } from "@stefan.inc/boardgame-engine";
 
 // The game and recordings keep the operative's identity. Only the room changes who can act for it.
@@ -64,8 +66,33 @@ export function isCoverCheck(moment: Moment | null | undefined): moment is Extra
   return moment?.kind === "scratch" || moment?.kind === "mark";
 }
 
-export function storyLeader(moment: Moment | null, master: PlayerId | null, attendance: Attendance | null) {
+type StoryMoment = Moment & { ordinary?: true };
+
+function spoken(moment: Moment): moment is Extract<Moment, { kind: "reading" }> {
+  return moment.kind === "reading" && moment.sheet === undefined && !moment.assessment &&
+    isStoryReading(moment.reading.ref) && !isWrittenReading(moment.reading.ref);
+}
+
+// Only the host sees the next card, the hidden steps between readings and the pending decision.
+export function storyMoment(pending: Pick<Presentation, "moments" | "index" | "packet" | "cues">, choice: boolean): StoryMoment {
+  const { moments, index, packet, cues } = pending;
+  const current = moments[index]!;
+  if (!spoken(current)) return current;
+  const next = moments[index + 1];
+  const position = packet.positions[index]!;
+  if ((packet.positions[index + 1] ?? packet.steps.length) !== position + 1 ||
+      cues[index + 1]?.some(cue => cue.cue !== "reading-modal")) return current;
+  if (!next) return choice ? current : { ...current, ordinary: true };
+  if (!spoken(next)) return current;
+  const copy = briefingCopy(next.reading, next.line);
+  if (copy?.photo || copy?.detail || (current.reading.kind === "legacy" && current.reading.id === next.reading.id &&
+      current.reading.text !== next.reading.text)) return current;
+  return { ...current, ordinary: true };
+}
+
+export function storyLeader(moment: StoryMoment | null, master: PlayerId | null, attendance: Attendance | null) {
   if (!attendance || !moment || moment.kind === "ready" || isCoverCheck(moment)) return null;
+  if (moment.kind === "reading" && moment.ordinary) return null;
   if (!master) throw new Error("Missing Narration Master for shared story");
   return controller(attendance, master);
 }
