@@ -106,7 +106,7 @@
     showGameBox = false,
     boxAlert = false,
     openedBoxesCount = 0,
-    oncityclick,
+    oncityclick: pickCity,
     oncityhover,
     onpawnclick,
     ondeckclick,
@@ -198,14 +198,14 @@
       const uv = hits.find(({ object }) => object.name === "FoldedMap")?.uv;
       const point = uv && { x: uv.x * SHEET_W, y: (1 - uv.y) * SHEET_H };
       const city = point && cityAt(point, 0);
-      const marked = point && city && legalCities?.has(city) &&
+      const onDisk = point && city &&
         Math.hypot(point.x - CITY_POS[city].x, point.y - CITY_POS[city].y) <= CITY_RIM;
       const target = city || hits.some(({ object }) => hasTarget(object, "boardTarget"));
       return hits.filter(({ object, uv }) => {
         if (target && hasTarget(object, "traveling")) return false;
         const { standeeCity, sharedStand, feedbackMask } = object.userData;
         if (!standeeCity) return true;
-        return (!city || city === standeeCity || (sharedStand && !marked)) && feedbackMask(uv);
+        return (!city || city === standeeCity || (sharedStand && !onDisk)) && feedbackMask(uv);
       });
     },
   });
@@ -421,7 +421,8 @@
     oncityhover?.(city, city && table.surface ? table.surface.toScreen(CITY_POS[city]) : null);
   });
   let hoveredSeat = $state<PassportColor | null>(null);
-  let hoveredGroupCity = $state<CityId | null>(null);
+  let hoveredGroup = $state.raw<(typeof sharedCityStands)[number]>();
+  const hoveredGroupCity = $derived(hoveredGroup?.city);
   let bridgeCity: CityId | null = null;
   let groupLeaveTimer: ReturnType<typeof setTimeout> | null = null;
   const projectVec = new Vector3();
@@ -457,7 +458,7 @@
     clearGroupTimer();
     groupLeaveTimer = setTimeout(() => {
       if ((hoveredSeat === null || table.at[hoveredSeat] !== city) && bridgeCity !== city) {
-        if (hoveredGroupCity === city) hoveredGroupCity = null;
+        if (hoveredGroupCity === city) hoveredGroup = undefined;
         invalidate();
       }
     }, 240);
@@ -469,7 +470,7 @@
     if (over) {
       clearGroupTimer();
       hoveredSeat = seat;
-      hoveredGroupCity = inShared ? city : null;
+      hoveredGroup = sharedCityStands.find(group => group.seats.includes(seat));
       invalidate();
       return;
     }
@@ -482,7 +483,7 @@
     if (over || table.hovered === city) table.hover(over ? city : null);
     if (over) {
       clearGroupTimer();
-      hoveredGroupCity = city;
+      hoveredGroup = sharedCityStands.find(group => group.city === city);
       onhot(true);
       invalidate();
       return;
@@ -492,14 +493,24 @@
     invalidate();
   }
 
+  function closeFan() {
+    clearGroupTimer();
+    bridgeCity = null;
+    hoveredGroup = undefined;
+    invalidate();
+  }
+
+  const oncityclick: CityPick = (city, team) => {
+    if (hoveredGroup && city !== hoveredGroup.city) closeFan();
+    pickCity(city, team);
+  };
+
   $effect(() => {
-    const city = hoveredGroupCity;
-    if (city && !sharedCityStands.some(group => group.city === city)) {
-      clearGroupTimer();
-      hoveredGroupCity = null;
-      invalidate();
-    }
     if (bridgeCity !== hoveredGroupCity) bridgeCity = null;
+    if (!hoveredGroup) return;
+    // A stationary pointer gets no leave event when the stand shrinks beneath it.
+    const current = sharedCityStands.find(group => group.city === hoveredGroupCity);
+    if (current?.seats.join() !== hoveredGroup.seats.join()) closeFan();
   });
 
   onDestroy(clearGroupTimer);
