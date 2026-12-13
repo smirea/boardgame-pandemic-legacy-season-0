@@ -23,3 +23,9 @@ All six project checks passed, including 219 tests. Keyboard and pointer checks 
 Neon found a collision in the Events workbench. In the default October example, choose Airlift → Agent 1 → Los Angeles and reopen Fly to. The last row extended 6.1px and 7.5px into the footer at the two sizes. Restored the confirmation-only guard so the grid shows city hazards while choosing and the footer shows the arrival effect once the list closes.
 
 After rebuilding, Toronto, Warsaw and Washington cleared the footer by 11.4px and 13.5px. Hit testing one pixel above each bottom edge reached its own button. Clicking there on Washington showed three cubes and one Symptom. In One screen at each size, reopened after Los Angeles, selected New York with Enter and played the Event. The confirmation showed Contaminated and one Symptom, then Agent 1 arrived with Difficulty Breathing. No document scroll. All six checks passed again.
+
+## Integrated choices
+
+On `f753cd3a` in Table at 1440 and One screen at 1728 the Greenhouse offered all three printed numbers. Two plus four had no Spend action. Two plus eight opened the Laboratory tunnel. Undo returned Moscow and Peking, closed the hatchway and left the same offer available.
+
+Rechecked Lab 1 with Airlift on Agent 1 in Table at 1728 and in One screen at both sizes. Chose Agent 2 and New York by list and by keyboard aiming on the map. The footer named Contaminated, zero agents, two surveillance and one arriving Symptom. Reopened the city list, hit-tested Toronto and Warsaw one pixel inside their bottom edges, selected New York again and played the Event. Difficulty Breathing reached Agent 2. No document overflow.

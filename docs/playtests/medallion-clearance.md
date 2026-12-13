@@ -58,3 +58,7 @@ Review of `57bef3d8` identified a gap in the fleet measurement. The projected fo
 In October play, put two operatives in Baghdad and two in Tokyo. Give Baghdad, Pyongyang and Tokyo Allied 1, 2 and 3 respectively. Add permanent houses in Baghdad and Tokyo and a temporary one in Pyongyang. Adjust the house and sticker supplies. The copy reported no engine violations. I also cleared agents, cubes and exposure at those cities in a separate rehearsal and returned agents and cubes to supply.
 
 At both laptop sizes in Table & Turns and One screen, the white Baghdad roof returned Baghdad at (774,314), the blue Pyongyang roof returned Pyongyang at (1033,308) and the white Tokyo roof returned Tokyo at (1054,301). Scale the points by 1.2 for the larger view. The two eastern roofs touch in this packed arrangement. Both remained individually reachable, as did their vans at (1040,290) and (1126,292). No document scroll. I rechecked the December CIA and Sabik clusters and ran all six root checks again, including 219 passing tests.
+
+## Combined check
+
+On `f753cd3a` in built One screen at both laptop sizes I repeated the three Sabik December hovers above. The van returned San Francisco. The agents and safehouse returned Los Angeles. In Table at 1440 I also checked the agent badge. In One screen at both widths the keyboard aim for New York reached the marked contaminated city and offered the correct Airlift confirmation. No document overflow. Early Undo input is a separate check.
