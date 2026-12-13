@@ -4,7 +4,9 @@
   import type { Palette } from "#lib/scene/palette.ts";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
-  import { contactPhoto, fitLine, occupationPrint } from "./prints.ts";
+  import { printNotice } from "#lib/cards/PlayingCard.svelte";
+  import { PrintFailures } from "#lib/cards/print.ts";
+  import { contactPhoto, fitLine, occupationPrint, watchPrint } from "./prints.ts";
   import { assetDetails, liabilityDetails, occupationDetails } from "./identityDetails.ts";
   import { getAsset, paintContactStrike } from "./passportData.ts";
   import Impression from "./travel/Impression.svelte";
@@ -50,6 +52,14 @@
     used: readonly string[];
   } = $props();
   const { occupation: job, occupationStatus } = $derived(occupationDetails(alias.occupation, used));
+  const plate = $derived(alias.occupation === null ? null : occupationPrint(alias.occupation));
+  const failures = new PrintFailures();
+  let credentials: HTMLElement;
+  $effect.pre(() => {
+    if (!failures.size && credentials?.querySelector(".notice :focus")) {
+      credentials.focus({ preventScroll: true });
+    }
+  });
   const special = $derived(alias.specialization && pack.specializationById[alias.specialization]);
   const crowded = $derived(alias.assets.length + alias.liabilities.length >= 3);
   const threeAcross = $derived(alias.assets.length === 3);
@@ -61,12 +71,12 @@
   }
 </script>
 
-<section class:threeAcross aria-label="Credentials" {@attach feedback("PassportCredentials", () => ({ occupation: alias.occupation }))}>
-  {#if job}
+<section class:threeAcross aria-label="Credentials" bind:this={credentials} tabindex="-1" {@attach feedback("PassportCredentials", () => ({ occupation: alias.occupation }))}>
+  {#if plate && job}
     {#key job.id}
     <article data-response>
       <h2><span {@attach fitLine}>{job.name}</span></h2>
-      <img class="plate" src={occupationPrint(job.id)} alt="" />
+      <img class="plate" src={plate} alt="" {@attach watchPrint(failures, () => job.name)} />
       <p><RulesCopy text={job.text} />
         {#if occupationStatus}<strong>{occupationStatus}</strong>{/if}
       </p>
@@ -75,10 +85,11 @@
           <feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 -5 5 0" />
         </filter>
       </svg>
-      <img class="clip" src={clip} alt="" style:filter={'url(#' + id + ') drop-shadow(0.12rem 0.2rem 0.11rem var(--surface-coffee))'} />
+      <img class="clip" src={clip} alt="" {@attach watchPrint(failures, () => "paper clip")} style:filter={'url(#' + id + ') drop-shadow(0.12rem 0.2rem 0.11rem var(--surface-coffee))'} />
     </article>
     {/key}
   {/if}
+  {@render printNotice(failures, '[aria-label="Credentials"]')}
   {#if special}
     <p class="special"><strong>{special.name}</strong> <RulesCopy text={special.text} /></p>
   {/if}
@@ -91,7 +102,7 @@
           {#snippet trigger()}
             <button type="button" class:dead={item.dead} aria-describedby={id + item.id} class:photo={asset.category === "contact"}>
               {#if asset.category === "contact"}
-                <img src={contactPhoto(item.id)} alt="" />
+                <img src={contactPhoto(item.id)} alt="" {@attach watchPrint(failures, () => asset.name)} />
               {/if}
               <span>
                 <span hidden id={id + item.id}>{asset.text}</span>

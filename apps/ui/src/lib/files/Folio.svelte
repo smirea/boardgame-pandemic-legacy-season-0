@@ -6,6 +6,7 @@
   import PlayingCard, { printNotice } from "#lib/cards/PlayingCard.svelte";
   import { loadCardStock, PrintFailures } from "#lib/cards/print.ts";
   import type { Folder } from "#lib/game/surfaces.ts";
+  import { watchPrint } from "#lib/passports/prints.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import { bookGutterTextureUrl, paperTextureUrl } from "#lib/surfaces/materials.ts";
@@ -83,8 +84,8 @@
 
   // The campaign scrim and the shared decision have no native dialog or main for printNotice.
   $effect.pre(() => {
-    if (!failures.size && flip?.closest("article")?.querySelector(".notice :focus")) {
-      flip.focus({ preventScroll: true });
+    if (!failures.size && nextPage?.closest("article")?.querySelector(".notice :focus")) {
+      (flip ?? search)?.focus({ preventScroll: true });
     }
   });
 
@@ -279,7 +280,12 @@
                 {/each}
               </dl>
             {:else}
-              {#if leaf.art}<img src={leaf.art} alt={leaf.title} />{/if}
+              {#if leaf.art}
+                <div class="art">
+                  <img src={leaf.art} alt={leaf.title} {@attach watchPrint(failures, () => leaf.title)} />
+                  {@render printNotice(failures, ".folder input")}
+                </div>
+              {/if}
               {#if leaf.mark}<strong>☒ {leaf.mark}</strong>{/if}
               <div data-preview class="pane">
                 <div class="text" class:typed={section !== "manual"} {@attach measure} bind:this={textBlock}
@@ -371,7 +377,9 @@
   .reference dialog :global(canvas) { max-width: 96vw; max-height: 96vh; }
   .landscape :global(.playing-card) { width: min(98cqw, 135cqh); aspect-ratio: 1022 / 725; transform: rotate(-1deg); }
   .flip { float: right; color: var(--ink-stamp-allied); font-weight: 600; padding: 0 var(--space-2); text-decoration: underline; }
-  img { height: 38%; object-fit: contain; transform: rotate(-2deg); }
+  .art { height: 38%; position: relative; display: grid; place-items: center; }
+  .art :global(.notice) { position: absolute; }
+  img { height: 100%; width: 100%; min-height: 0; object-fit: contain; transform: rotate(-2deg); }
   .text { transition: translate var(--duration-fast) var(--ease-mechanical); position: relative; height: 100%; columns: 1; column-fill: auto; column-gap: 0; white-space: pre-line; line-height: 1.38; font-size: var(--font-size-card-title); overflow-wrap: anywhere; }
   .found { background: color-mix(in srgb, var(--signal-attention) 45%, transparent); }
   .typed { font-family: var(--font-typewriter); font-size: var(--font-size-body); }

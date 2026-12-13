@@ -33,7 +33,9 @@
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import PassportEditor from "./PassportEditor.svelte";
   import FittingRoom from "./FittingRoom.svelte";
-  import { occupationPrint } from "./prints.ts";
+  import { printNotice } from "#lib/cards/PlayingCard.svelte";
+  import { PrintFailures } from "#lib/cards/print.ts";
+  import { occupationPrint, watchPrint } from "./prints.ts";
 
   export type ForgeMilestone = "january-allied" | "april-neutral" | "august-soviet";
   type Signing = Extract<Decision, { t: "create-aliases" }>;
@@ -289,6 +291,7 @@
         nameField={ownsDraft ? aliasField : undefined} signature={ownsDraft ? signHere : undefined}
         action={ownsDraft ? changeJob : undefined} />
       {#if ownsDraft}
+        {@const illustrations = new PrintFailures()}
         <dialog bind:this={editor} aria-label="Occupation" closedby="any" {@attach feedback("OccupationPicker", () => ({ affiliation }))}>
           <form method="dialog">
             <header>
@@ -305,12 +308,13 @@
                   tabindex={reserved ? -1 : 0}
                   onclick={() => selectOccupation(job.id)}
                 >
-                  <img src={occupationPrint(job.id)} alt="" />
+                  <img src={occupationPrint(job.id)} alt="" {@attach watchPrint(illustrations, () => job.name)} />
                   <strong>{job.name}{#if reserved}<em>Taken by {reserved}</em>{/if}</strong>
                   <span><RulesCopy text={job.text} /></span>
                 </button>
               {/each}
             </div>
+            {@render printNotice(illustrations, '.occupations button[aria-pressed="true"]')}
           </form>
         </dialog>
       {/if}

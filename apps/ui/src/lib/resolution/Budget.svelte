@@ -8,7 +8,9 @@
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import Booklets, { wardrobeControls } from "#lib/campaign/Booklets.svelte";
   import CitySpread from "#lib/game/CitySpread.svelte";
-  import { contactPhoto } from "#lib/passports/prints.ts";
+  import { printNotice } from "#lib/cards/PlayingCard.svelte";
+  import { PrintFailures } from "#lib/cards/print.ts";
+  import { contactPhoto, watchPrint } from "#lib/passports/prints.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import type { SessionView } from "#lib/session/session.svelte.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
@@ -34,6 +36,12 @@
   const latest = $derived(ledger.bought.at(-1)?.purchase);
   const finish = $derived(view.options.find(o => o.command.type === "FINISH_UPKEEP"));
   let sheet: HTMLElement;
+  const failures = new PrintFailures();
+  $effect.pre(() => {
+    if (!failures.size && sheet?.querySelector(".order .notice :focus")) {
+      sheet.querySelector<HTMLElement>('nav [aria-pressed="true"]')?.focus({ preventScroll: true });
+    }
+  });
   let update = $state<HTMLElement>();
   let recipientOpener: HTMLButtonElement | undefined;
   let receiptIndex = $state<number>();
@@ -270,12 +278,13 @@
           {:else}
             <div class="product">
               {#if asset?.category === "contact"}
-                <img alt="" src={contactPhoto(asset.id)} />
+                <img alt="" src={contactPhoto(asset.id)} {@attach watchPrint(failures, () => asset.name)} />
               {:else if !asset}
                 <span class="symbol"><InlineSymbol id={selected.id === "permanent-safehouse" ? "safehouse" : "surveillance"} /></span>
               {/if}
               <div><h2>{selected.name}</h2><p><RulesCopy text={selected.text} /></p></div>
             </div>
+            {@render printNotice(failures, '.catalog nav [aria-pressed="true"]')}
             {#if placed}
               <div data-present class="placed" role="status">
                 <h3>Placed</h3>
