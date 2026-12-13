@@ -1162,7 +1162,7 @@ export class GameSession implements SessionView {
   }
 
   #saveDrawingsNow(): void {
-    if (!this.#persist || !this.saveId || this.mode === "join") return;
+    if (!this.#persist || !this.saveId || this.mode === "join" || this.replaced) return;
     const next: Record<string, Stroke[]> = {};
     for (const [id, strokes] of Object.entries(this.#sketch.drawings)) {
       next[id] = [...strokes];

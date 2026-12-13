@@ -59,6 +59,7 @@
   });
 
   function enterAlert(alert: HTMLElement) {
+    untrack(() => soundscape.endSession());
     menu = false;
     shortcuts = false;
     alert.querySelector("button")?.focus();
