@@ -70,3 +70,11 @@ Use the same minimum of two seated players to skip training as to play it. Chang
 Acquire reveals an unknown target even on a miss. Leave it under the objective until cleanup unless a debrief explicitly moves it. That distinction matters because some abilities can take a card from the Player discard. On a timeout, 166, 149, 134 and 117 leave an unidentified target hidden. The explicit directions in 161, 193 and 195 put it in the discard face up. Keep recorded moves intact when revisiting earlier games.
 
 In step 10 each person takes a different temporary card after seeing the deal. Put all four on the table and mark the holder directly below each card. A player can exchange or return their own card while someone else is choosing. The last choice starts play. Draw the first player then. Keep temporary occupations separate from the later passport, including for a player who kept the same pawn. Use the same choice when a passport has no surviving alias at setup.
+
+## Paying a restriction and revisiting known information
+
+The rules council compared the printed components and the effects on play, saves and recordings. These are table interpretations.
+
+- [Hesitant](../../game/records/operations/i34.md) asks for an extra card of any affiliation. Only City cards have an affiliation. As with the adjacent restrictions, allow a City of any affiliation, including Soviet. Keep Events available for play. No erratum specifically names 56.
+- [Tracking Device](../../game/records/tile/c28507.md) has no once-per-turn text. During actions allow a fresh look whenever a position among the top two available cards becomes unknown, for example when quarantine removes an Infection. The reveal clears Undo. Reading a known card again through inspection costs nothing, creates no entry and leaves Undo intact.
+- [Rule U](../../game/records/tile/564211.md) places a permanent Tunnel sticker. The council differed on when it becomes final. Allow action Undo to restore the exact payment, hatchway and stock until a reveal or another commitment ends that opportunity. Unlocking alone leaves the far side sealed. Opening a dossier door under [Rule R](../../game/records/pearl/piece-5f0011.md) reveals information and ends Undo. Once committed, the Tunnel persists across games.

@@ -85,3 +85,11 @@ Neon found two more interruptions during the short interval after the hand stops
 - **Reverse again.** Rechecked the short Khartoum double Undo in Table & Turns. A stationary return held x729 or x875 through Toronto and Johannesburg. Also repeated the London reveal into payment, the second Tokyo recovery, replacement during a slide and reduced motion at 1728. The replacement left no flights or vacancies. The reduced exchange, Undo and safehouse left the correct three cards with no sampled flights.
 
 All six checks passed with 190 tests. No document overflow at either size.
+
+## Integrated Shop Owner return
+
+B05–07, C04, E04, E06. I ran a second variation on the combined branch through `dc29db9d`. The earlier authors' test counts and exclusions above describe their separate worktrees. The combined build passed 195 tests and included the rollback work through `d2fd4b85`.
+
+I used two players in January and gave Agent 2 the Washington Shop Owner exchange with Johannesburg, Toronto and London in hand. Khartoum sat below Leopoldville in the discard. Exchange the first two for Khartoum, fly there, let each action settle and then press Undo twice, with a requested 143 ms between presses. The four commands also verified in a disposable recording.
+
+In Table & Turns and One screen, Khartoum returned from flight, waited in place and left from there. Its rectangle stayed at left 671, top 757, width 117 at 1440×932 and 805, 908, 140 at 1728×1117 during the other two returns. In the first sample with Johannesburg in flight and Toronto visible, Toronto was 56 or 68 px wide at x 611 or 733. On the next frame those widths were 56 and 67. Toronto finished 116 or 139 px wide. London stayed visible. Focus remained on Undo and there was no document overflow. This repetition covered the active hand locally.

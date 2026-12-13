@@ -31,3 +31,7 @@ Reproduced both review findings on `3519bab3`. Repeated the following in the sta
 - Block only Research Assistant. Start a 1.5 second retry from Credentials, open the picker and Tab to its Retry images button without activating it. The shared image recovered and focus returned to the selected Research Assistant inside the open dialog. Separately, tabbing to Medical Conference Coordinator before recovery left focus there.
 
 The focus handoff is local to image recovery. The picker opening, selection and signing handlers are unchanged. All six checks passed again with 193 tests.
+
+## Integrated Reserve
+
+At `dc29db9d` I blocked the Army Doctor illustration in Files → Full reserve and a separate four-seat December CIA One screen import. Find in Reserve located the card. The blocked retry held focus on Retry images. After releasing the block, Enter restored the 640 px source in its existing 486 px or 584 px space. The same search and result stayed open, with Find in Reserve focused and no document overflow at either size. See [integrated signing](portrait-placement-check.md#integrated-signing) for the combined passport check.

@@ -37,3 +37,9 @@ Rechecked the following in the built app.
 - Repeated the four signatures and filing, this time with June in uncovered Beehive and Cabaret, Ellis in Greatcoat and Sylvie in Baltic with three pins. Inspected June and Sylvie by keyboard. Checked June’s opening frame, signed review and issued booklet from January play at both sizes. Her hair and both pins remained in the photo. Escape returned focus to Inspect Agent 2. Both documents matched the viewports. All six root checks passed again with 193 tests.
 
 The review covered the first implementation. The builder verified these corrections locally.
+
+## Integrated signing
+
+In the combined build through `dc29db9d`, I staged the same four outfits and 48 stamps per booklet. Wardrobe validation, backup parsing and world invariants passed. At both sizes in Table & Turns and One screen I took Rose off Frank, replaced it, opened Passport and inspected the whole illustration. The cheek mark cleared the beard. Both pins sat on the jacket. I blocked Clinic Planner's occupation image and tried Retry images with the block in place. Focus stayed on Retry images. After unblocking and pressing Enter the selected Research Assistant took focus. Escape returned to Change occupation.
+
+Signing immediately moved focus to Agent 2. The first frame with the new cabinet had all 77 drawings at full local opacity, zero waiting. It arrived 237 ms after sampling started in Table, 226 and 221 ms in One screen. The sampling interval ran for just over a second. Inspect outfit on June showed the whole Cabaret illustration at 192×294 and 230×353, including Clipper and Paper crane. No document overflow. This was a targeted check of [the cabinet handoff](swatch-handoff.md) together with [print recovery](asset-retry-check.md).
