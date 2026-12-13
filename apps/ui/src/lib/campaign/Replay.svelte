@@ -2,7 +2,7 @@
   import { formatReplayClock, REPLAY_SPEEDS } from "@stefan.inc/boardgame-engine";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { ReplayTransport } from "@stefan.inc/boardgame-engine/svelte";
-  import { onDestroy, tick, untrack } from "svelte";
+  import { getAllContexts, mount, onDestroy, tick, unmount, untrack } from "svelte";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import Campaign from "#lib/game/Campaign.svelte";
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
@@ -18,7 +18,8 @@
 
   const session = new ReplaySessionView();
   const total = $derived(replay.frames.length - 1);
-  let campaign = $state<ReturnType<typeof Campaign>>();
+  const context = getAllContexts();
+  let campaign = $state.raw<ReturnType<typeof Campaign>>();
   let frame = $state(0);
   let playing = $state(false);
   const speed = $derived(session.playbackRate);
@@ -27,6 +28,13 @@
   const step = $derived(replay.record.steps[current.step - 1]);
   const elapsed = $derived((step?.at ?? replay.record.startedAt) - replay.record.startedAt);
   let epoch = $state(0);
+
+  // A nested Scrim's global outro would otherwise retain the entire previous table on seek.
+  function mountCampaign(target: HTMLElement) {
+    const instance = mount(Campaign, { target, context: new Map(context), props: { session, assets } });
+    campaign = instance;
+    return () => { void unmount(instance); };
+  }
 
   function seek(next: number, mode: "jump" | "step" | "play" = "jump") {
     next = Math.max(0, Math.min(total, next));
@@ -103,11 +111,9 @@
 
 <svelte:window onkeydown={key} />
 <div class="playback" {@attach feedback("Replay", () => ({ frame, total, playing }))}>
-  <div class="screen">
-    {#key epoch}
-      <Campaign bind:this={campaign} {session} {assets} />
-    {/key}
-  </div>
+  {#key epoch}
+    <div class="screen" {@attach mountCampaign}></div>
+  {/key}
   <div class="controls" data-preview>
     <ReplayTransport {frame} {total} {playing} {speed} markers={replay.markers.filter(marker => marker.frame <= frame)} turn={turnNumber}
       clock={formatReplayClock(elapsed)} onclickcapture={transportClick} onseek={transportSeek} onplay={toggle} onturn={turn}
