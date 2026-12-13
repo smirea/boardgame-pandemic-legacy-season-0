@@ -87,3 +87,12 @@ In a private room, Nina took Walter. Clare and Martin immediately saw Walter ass
 Repeated with the host at 1440 and guests at 1728. Martin chose Aviator. The wardrobe and the open passport showed **Fitted by Martin**. Clare removed it while a guest signature was held. The old signature was refused, the credit changed to Clare, and the guest could inspect and sign. The review hid the fitting credit. The room keeps it until all signatures are filed. Both rounds fit their viewports. Only the transport delay was simulated. Table protocol 10 carries the signing photo and in-room fitting credit. Neither becomes part of the recorded command.
 
 In August the untouched spare with Walter suggested Nikolai Petrov at both sizes. These suggested names apply when starting a draft. Entered names and historical signatures stay intact. The CLI verified 22 commands across four fresh filings, 45 across nine earlier four-signature recordings and 27 across nine automatic filings. All 27 explicitly signed portraits in that last group remained fixed. The nine unchosen spare portraits retained their [first-choice privilege](../wardrobe.md).
+
+## Filing on the last seated signature
+
+The owner asked why a two-player table had to create reserve characters before play. The stage from `379ccd1` is retired. The last seated signature now files all four passports and the story continues. Each spare takes a suggested name and a remaining occupation, with its portrait still unchosen. See [seated signatures](../design/directives/002-operatives.md#seated-signatures).
+
+- On one screen at 1440×932, staged a two-seat January. The office listed Agent 1 and Agent 2 only. Agent 2's signature went straight to the next Legacy card, which read normally.
+- In a private room with the host at 1728×1117 and a guest at 1440×932, skipped training and started January. Both saw only Rae and Kim. The host signed first. The guest's signature sent both screens to the next Legacy card.
+- Resumed a two-seat save made by the previous build after one spare had been signed. It showed the three signed pages with **File passports**. Filing gave the last spare a suggested page and reached the same card.
+- Replayed two-seat recordings for January, April and August from each period: automatic filing with the original names, signed spares with a filing vote, and the current rule. All nine reproduced their saves, including the two different August names for the last spare.

@@ -63,7 +63,7 @@ Each row names the owner and the trigger, then the source, path and resting dest
 
 | Owner | Gestures or changes | Path | Check |
 | --- | --- | --- | --- |
-| passports/CharacterBuilder, FittingRoom, RegisterPage, GearTag, GearSwatch | create-aliases, style, switch person, name, occupation, outfit, preview, SIGN_PASSPORT, FIT, SEEN_GEAR | Rack to portrait, new fitter credit in ink, signature to booklet, cancel to prior outfit | Wired · Builder |
+| passports/CharacterBuilder, FittingRoom, RegisterPage, GearTag, GearSwatch | create-aliases, style, switch person, name, occupation, outfit, preview, SIGN_PASSPORT, FIT, SEEN_GEAR | Rack to portrait, signature to booklet, last seated signature to the next reading, cancel to prior outfit | Wired · Builder |
 | passports/Credentials | Preview, pin, replace and dismiss contact effects | Keep one [slip](../playtests/asset-inspection.md) at the lifted sticker. Escape drops it without closing the page | Wired · Passports |
 | campaign/Booklets, passports/PassportDesk, PassportBook, PassportEditor, PassportIdentity | Open, change booklet, turn, browse, credentials, change-alias, alias-created, alias-changed | Stack to open desk and back, separate browsing from activation. Focus or hover opens the [temporary identity slip](../playtests/contact-loss.md#reopening-the-temporary-slip). Press to pin or reopen, press again or Escape to dismiss, release on focus departure | Wired · Passports |
 | passports/CoverStrip, PassportDesk, campaign/Briefing | cover-mitigation, scratch, mark, cover-scratch, alias-burned, chronic-infection-added, choose-liability, liability-added, kill-contact, contact-killed | Foil to exposed mark, then owner page and consequence | Wired · Passports |
