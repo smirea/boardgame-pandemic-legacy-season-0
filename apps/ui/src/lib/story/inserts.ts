@@ -6,7 +6,7 @@ import { pages } from "#lib/files/manual.ts";
 import { contents } from "#lib/packages/openings.ts";
 import { BOX_METADATA, contentsOf } from "#lib/packages/packageData.ts";
 import type { AnySymbolId } from "#lib/symbols/symbols.ts";
-import { getCardArtUrl } from "./artManifest.generated.ts";
+import { assetArt } from "#lib/passports/prints.ts";
 
 type Slip = {
   rule?: RuleId;
@@ -115,7 +115,7 @@ function doorPrint(id: DoorId, text: string): Insert {
       const asset = pack.assetById[id];
       return {
         title: asset.name, text: asset.text, cost: asset.cost, city: asset.needsCity, boxes: asset.maxBoxes,
-        art: getCardArtUrl("asset", id), mark: count > 1 ? `${count} copies` : undefined, each: count > 1,
+        art: assetArt(id), mark: count > 1 ? `${count} copies` : undefined, each: count > 1,
       };
     });
     return { title: "Assets", slips };

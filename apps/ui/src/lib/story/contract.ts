@@ -23,8 +23,6 @@ export type ArtAssetCategory =
   | "event"
   | "symptom"
   | "asset"
-  | "occupation"
-  | "liability"
   | "special"
   | "story";
 

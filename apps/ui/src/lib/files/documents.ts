@@ -3,7 +3,7 @@ import { getCard, infection, playerCard, type Card } from "#lib/cards/catalog.ts
 import type { FileAnswer } from "#lib/game/surfaces.ts";
 import type { AnySymbolId } from "#lib/symbols/symbols.ts";
 import { filedDebrief, intelligenceClue, legacyMonth, replacementObjectives, retiredCardCopy } from "#lib/story/digital.ts";
-import { getCardArtUrl } from "#lib/story/artManifest.generated.ts";
+import { assetArt } from "#lib/passports/prints.ts";
 import { intelligencePrint } from "#lib/cards/intelligence.ts";
 
 export type FileDecision = Extract<Decision, { t: FileAnswer["t"] }>;
@@ -267,7 +267,7 @@ export function reserve({ campaign: c, game, phase }: PlayerView, infections = c
   }
   for (const id of c.availableAssets) {
     const item = pack.assetById[id];
-    leaves.push({ id, title: item.name, source: `Asset · ${item.cost} budget`, text: item.text, art: getCardArtUrl("asset", id) });
+    leaves.push({ id, title: item.name, source: `Asset · ${item.cost} budget`, text: item.text, art: assetArt(id) });
   }
   for (const id of c.availableLiabilities) {
     const item = pack.liabilityById[id];

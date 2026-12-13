@@ -1,5 +1,6 @@
 import { assetStacks, BRIEFCASE_BONUS, BRIEFCASE_STICKERS, pack, type BoxId, type DoorId, type PlayerView } from "@repo/game";
 import { getCardArtUrl } from "#lib/story/artManifest.generated.ts";
+import { assetArt } from "#lib/passports/prints.ts";
 import { inserts, labelsFor } from "./pocketPrints.ts";
 import { boxPiece, type ParcelPiece } from "./parcelPieces.ts";
 import type { PackageTask } from "#lib/game/surfaces.ts";
@@ -37,7 +38,7 @@ function pocket(id: DoorId): ParcelPiece[] {
   const assets = pack.assets.filter((asset) => asset.unlockedBy === id);
   if (assets.length) return assetStacks(assets.map(asset => asset.id)).map(({ id: asset, count }) => ({
     kind: "sticker", label: count > 1 ? `${count} × ${pack.assetById[asset].name}` : pack.assetById[asset].name,
-    mark: id, to: "assets", asset, art: getCardArtUrl("asset", asset),
+    mark: id, to: "assets", asset, art: assetArt(asset),
   }));
   const liabilities = pack.liabilities.filter((item) => item.unlockedBy === id);
   if (liabilities.length) return liabilities.map(({ name }) => ({

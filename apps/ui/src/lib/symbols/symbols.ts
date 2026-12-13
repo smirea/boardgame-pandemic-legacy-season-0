@@ -35,6 +35,8 @@ export type ExtendedSymbolId =
 
 export type AnySymbolId = SymbolId | ExtendedSymbolId;
 
+export type FieldSymbolId = AnySymbolId | "map" | "player-card" | "threat-card";
+
 export type SymbolSpec<TId extends string = SymbolId> = {
   id: TId;
   tracedIcon: TracedIconId;

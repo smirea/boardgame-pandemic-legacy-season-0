@@ -3,13 +3,11 @@
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import type { Snippet } from "svelte";
   import CityMarker from "#lib/board/CityMarker.svelte";
-  import RegionPatternDefs from "#lib/design/RegionPatternDefs.svelte";
-  import { REGION_TOKENS } from "#lib/design/tokens.ts";
+  import RegionSwatch from "#lib/design/RegionSwatch.svelte";
   import { paintCoverPipCanvas, type CoverPip } from "#lib/passports/passportData.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
-  import FieldSymbol from "./FieldSymbol.svelte";
   import { notes, type Topic, type FieldNote, type Illustration } from "./topics.ts";
 
   let { topic, palette, controls, prompt, group, city, agents, goal }: {
@@ -28,7 +26,6 @@
     const van = `van-${pack.cityById[goal.city].affiliation}` as const;
     return { kind: "city", city: goal.city, pieces: [...Array<typeof van>(goal.required).fill(van), "target"] };
   });
-  const prefix = $props.id();
   const coverMarks: readonly { pip: Exclude<CoverPip, "empty">; label: string; detail: string }[] = [
     { pip: "discard", label: "Discard", detail: "1 Player card" },
     { pip: "liability", label: "Liability", detail: "This alias only" },
@@ -45,10 +42,9 @@
 <aside aria-label={note.title} data-ping={`guide-topic:${topic}`} {@attach feedback("RuleCard", () => ({ topic }))}>
   <PaperSheet {palette} stock="security" elevated>
     <div class="note">
-      <h3><FieldSymbol symbol={note.symbol} {palette} />{note.title}</h3>
+      <h3><InlineSymbol id={note.symbol} {palette} />{note.title}</h3>
       {#if figure.kind === "regions"}
         <div class="map-key">
-          <svg width="0" height="0" aria-hidden="true"><defs><RegionPatternDefs {prefix} /></defs></svg>
           <div class="badges">
             {#each pack.affiliations as id (id)}
               <span><InlineSymbol {id} />{palette.affiliation[id].label}<small>{{ allied: "Show card", neutral: "Discard card", soviet: "No service" }[id]}</small></span>
@@ -56,7 +52,7 @@
           </div>
           <div class="bands">
             {#each pack.regions as id (id)}
-              <span><svg width="28" height="14" aria-hidden="true"><rect width="100%" height="100%" fill={`url(#${prefix}-${REGION_TOKENS[id].patternId})`} /></svg>{pack.regionNames[id]}</span>
+              <span><RegionSwatch region={id} width="1.6rem" height="0.875rem" bordered />{pack.regionNames[id]}</span>
             {/each}
           </div>
         </div>
@@ -118,7 +114,7 @@
         <div class="steps">
           {#each figure.steps as step, i (step.label)}
             {#if i}<b aria-hidden="true">→</b>{/if}
-            <span><FieldSymbol symbol={step.symbol} {palette} copies={step.copies} />{step.label}</span>
+            <span><InlineSymbol id={step.symbol} {palette} copies={step.copies} />{step.label}</span>
           {/each}
         </div>
       {:else if figure.kind === "city"}
@@ -153,7 +149,6 @@
   .banner { border-top: 1px solid var(--border-paper); padding: var(--space-1) var(--space-2); text-align: center;
     font-size: var(--font-size-label); font-weight: 600; color: var(--ink-stamp-allied); }
   .map-key { padding: var(--space-2); position: relative; }
-  .map-key > svg { position: absolute; }
   .badges, .bands, .triples { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-1); }
   span { display: flex; align-items: center; gap: var(--space-1); font-weight: 600; }
   .badges { padding-bottom: var(--space-2); border-bottom: 1px solid var(--border-paper); }
@@ -162,7 +157,6 @@
   small { font-size: var(--font-size-label); font-weight: 400; }
   .bands { margin-top: var(--space-2); }
   .bands span { font-size: var(--font-size-label); font-weight: 500; }
-  .bands svg { width: 1.6rem; height: 0.875rem; border: 1px solid var(--ink-paper); }
   .steps, .example, .triples > div, .active-team { display: flex; align-items: center; justify-content: space-evenly; }
   .steps { padding: var(--space-2) var(--space-1); }
   .steps span, .triples > div { flex-direction: column; text-align: center; }

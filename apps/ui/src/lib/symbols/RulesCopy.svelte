@@ -1,7 +1,6 @@
 <script lang="ts">
   import InlineSymbol from "./InlineSymbol.svelte";
   import { parseRulesCopy } from "./symbols.ts";
-  import FieldSymbol from "#lib/tutorial/FieldSymbol.svelte";
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
   import { getReading } from "#lib/tutorial/reading.svelte.ts";
   import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
@@ -76,7 +75,7 @@
 
 {#each terms as term (term.start)}{@render ordinary(term.before)}{#if interactive}<span class:joined={!!term.after}><RuleTerm
   topic={term.topic} symbol={term.symbol} mention={term.mention} text={term.label}
-/>{term.after}</span>{:else}<span class="lead"><FieldSymbol symbol={term.symbol} text={term.label} />&nbsp;{term.lead}</span>{term.tail}{/if}{/each}{@render ordinary(text.slice(terms.at(-1)?.cursor ?? 0))}
+/>{term.after}</span>{:else}<span class="lead"><InlineSymbol id={term.symbol} text={term.label} />&nbsp;{term.lead}</span>{term.tail}{/if}{/each}{@render ordinary(text.slice(terms.at(-1)?.cursor ?? 0))}
 
 <style>
   .joined, .lead { white-space: nowrap; }

@@ -2,7 +2,7 @@
   import type { CityId } from "@repo/game";
   import { untrack } from "svelte";
   import { readPalette } from "#lib/scene/palette.ts";
-  import FieldSymbol from "./FieldSymbol.svelte";
+  import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { anchoredTopLayer, claimActiveSlip, releaseActiveSlip } from "#lib/surfaces/portal.ts";
   import { getReading } from "./reading.svelte.ts";
   import type { Mention } from "./dialogue.ts";
@@ -65,7 +65,7 @@
   onpointermove={point}
   onpointerleave={() => { if (!pinned) dismiss(); }}
   onblur={dismiss} onclick={activate}
-><FieldSymbol symbol={symbol ?? notes[topic].symbol} {text} />&nbsp;{text}</button>{#if open && !reading}
+><InlineSymbol id={symbol ?? notes[topic].symbol} {text} />&nbsp;{text}</button>{#if open && !reading}
   <div class="tip" role="tooltip" {id}
     {@attach anchoredTopLayer(() => beside ?? trigger, { placement: beside ? "left" : "top", align: "center" })}
     {@attach claim}
@@ -73,7 +73,7 @@
     <RuleCard {topic} {city} palette={readPalette()} />
   </div>
 {/if}
-{:else if symbol}<FieldSymbol {symbol} {text} /> {text}{:else}{text}{/if}
+{:else if symbol}<InlineSymbol id={symbol} {text} /> {text}{:else}{text}{/if}
 
 <style>
   .term { display: inline; background: transparent; color: inherit; font: inherit; letter-spacing: inherit;

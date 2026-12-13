@@ -4,7 +4,7 @@
   import type { Palette } from "#lib/scene/palette.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import { anchoredTopLayer, claimActiveSlip, releaseActiveSlip, type TopLayerAlign, type TopLayerPlacement } from "#lib/surfaces/portal.ts";
-  import FieldSymbol from "./FieldSymbol.svelte";
+  import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import type { MechanicRef } from "./mechanics.ts";
 
   let {
@@ -136,7 +136,7 @@
         {#each items as item (item.id)}
           <div class="entry">
             <span class="emblem" aria-hidden="true">
-              <FieldSymbol symbol={item.symbol} {palette} />
+              <InlineSymbol id={item.symbol} {palette} />
             </span>
             <div class="copy">
               <div class="head">

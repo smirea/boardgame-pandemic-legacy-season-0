@@ -157,13 +157,11 @@ describe("cast and story asset contracts", () => {
     expect(() => getStoryBeat("legacy/99-99")).toThrow();
   });
 
-  test("every event, symptom, asset, occupation, liability, special, and story art key resolves to a file on disk, and unknown keys throw", () => {
+  test("every event, symptom, asset, contact, occupation, special, and story art key resolves to a file on disk, and unknown keys throw", () => {
     const expectedByCategory: Record<ArtAssetCategory, readonly string[]> = {
       event: pack.events.map((e) => e.id),
       symptom: [...pack.symptomNames, "relapse"],
-      asset: pack.assets.map((a) => a.id),
-      occupation: pack.occupations.map((o) => o.id),
-      liability: pack.liabilities.map((l) => l.id),
+      asset: pack.assets.filter((a) => a.category !== "contact").map((a) => a.id),
       special: ["escalation", "relapse", "satellite"],
       story: Object.keys(CARD_ART_MANIFEST.story),
     };
@@ -176,6 +174,15 @@ describe("cast and story asset contracts", () => {
         if (!staticExists(url)) missing.push(`${category}/${key} -> ${url}`);
       }
       expect(() => getCardArtUrl(category, "__nonexistent_art_key__")).toThrow();
+    }
+    const passportArt = resolve(import.meta.dir, "../passports/art");
+    for (const asset of pack.assets.filter((a) => a.category === "contact")) {
+      const file = resolve(passportArt, `contacts/${asset.id}.webp`);
+      if (!existsSync(file)) missing.push(`contact/${asset.id} -> ${file}`);
+    }
+    for (const occupation of pack.occupations) {
+      const file = resolve(passportArt, `occupations/${occupation.id}.webp`);
+      if (!existsSync(file)) missing.push(`occupation/${occupation.id} -> ${file}`);
     }
 
     expect(missing).toEqual([]);

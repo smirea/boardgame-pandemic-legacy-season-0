@@ -7,8 +7,7 @@
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import { getCard, type Card } from "#lib/cards/catalog.ts";
   import type { CardStock } from "#lib/cards/print.ts";
-  import RegionPatternDefs from "#lib/design/RegionPatternDefs.svelte";
-  import { REGION_TOKENS } from "#lib/design/tokens.ts";
+  import RegionSwatch from "#lib/design/RegionSwatch.svelte";
   import CitySpread from "#lib/game/CitySpread.svelte";
   import { nameOf, readable } from "#lib/game/orders.ts";
   import { passportForSeat } from "#lib/game/seatHelpers.ts";
@@ -30,7 +29,6 @@
 
   const { view, seat, cardId, aim, tokens } = $derived(selection);
   const tokenSymbols = { diseaseCubes: "medusa", incidents: "incident", agents: "agent" } as const;
-  const prefix = $props.id();
   let targets = $state<HTMLDivElement>();
   let status = $state<HTMLDivElement>();
   const palette = $derived(stock.palette);
@@ -142,9 +140,7 @@
         {:else if item.kind === "token"}
           <InlineSymbol id={tokenSymbols[item.piece]} size="xl" />
         {:else if item.kind === "satellite"}
-          <svg width="16" height="32" aria-hidden="true">
-            <rect width="100%" height="100%" fill={`url(#${prefix}-${REGION_TOKENS[item.region].patternId})`} />
-          </svg>
+          <RegionSwatch region={item.region} width={16} height={32} />
           <InlineSymbol id="satellite" size="xl" />
         {/if}
         <span>
@@ -164,7 +160,6 @@
 
 <section aria-label="Event" data-ping-fallback={`card:${cardId}`} {@attach feedback("EventTable", () => ({ seat, cardId, editable: !!onplay }))}
   onkeydowncapture={event => { if (event.repeat && (event.key === "Enter" || event.key === " ")) event.preventDefault(); }}>
-  <svg class="defs" width="0" height="0" aria-hidden="true"><defs><RegionPatternDefs {prefix} /></defs></svg>
   <header>
     {#if owner}{@render portrait(seat)}{/if}
     <div>
@@ -303,7 +298,6 @@
     font-variant-numeric: tabular-nums; gap: var(--space-2); box-shadow: var(--shadow-document);
   }
   .portrait { display: block; width: var(--portrait-width-xs); flex: none; }
-  .defs { position: absolute; }
   header, footer, .row { display: flex; align-items: center; gap: var(--space-3); }
   header { border-bottom: 1px solid var(--border-strong); padding-bottom: var(--space-3); }
   footer { border-top: 1px solid var(--border-strong); padding-top: var(--space-3); }

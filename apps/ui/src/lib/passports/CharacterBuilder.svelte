@@ -547,6 +547,19 @@
   {/if}
 </main>
 
+{#snippet pencil(size: number)}
+  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width={size} height={size}>
+    <path d="m4 15-1 6 6-1L21 8l-5-5z M13 6l5 5" />
+  </svg>
+{/snippet}
+
+{#snippet nib(size?: number, left?: string)}
+  <svg aria-hidden="true" viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" stroke-width="1.6" style:left={left}>
+    <path d={size ? "M3 21l4-13 7-2 4 4-2 7-13 4 7-7m4-8 3-3 4 4-3 3M3 21h19" : "M3 21l4-13 7-2 4 4-2 7-13 4 7-7m4-8 3-3 4 4-3 3"} />
+    {#if size}<circle cx="11" cy="13" r="1.6" />{/if}
+  </svg>
+{/snippet}
+
 {#snippet aliasField()}
   <label class="alias">
     <textarea
@@ -574,9 +587,7 @@
         drafts[key] = { name: e.currentTarget.value.replace(/[\r\n]+/g, " "), occupation };
       }}
     ></textarea>
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
-      <path d="m4 15-1 6 6-1L21 8l-5-5z M13 6l5 5" />
-    </svg>
+    {@render pencil(20)}
   </label>
 {/snippet}
 
@@ -585,19 +596,14 @@
     <span class="autograph" {@attach fitLine}>
       <span style:clip-path={writing ? `inset(-40% ${(1 - written) * 100}% -40% -8%)` : undefined}>{name.trim()}</span>
       {#if writing && written > 0 && written < 1}
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" style:left={written * 100 + "%"}>
-          <path d="M3 21l4-13 7-2 4 4-2 7-13 4 7-7m4-8 3-3 4 4-3 3"/>
-        </svg>
+        {@render nib(undefined, written * 100 + "%")}
       {/if}
     </span>
   {:else}
     <div class="sign">
       <button type="button" class="authorize" data-ping={`forge-sign:${seat}`} data-passport-action bind:this={signButton} onclick={sign}
         disabled={!valid} aria-disabled={!photoReady || undefined} aria-busy={!photoReady}>
-        <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6">
-          <path d="M3 21l4-13 7-2 4 4-2 7-13 4 7-7m4-8 3-3 4 4-3 3M3 21h19"/>
-          <circle cx="11" cy="13" r="1.6"/>
-        </svg>
+        {@render nib(22)}
         {!photoReady ? "Awaiting photo…" : name.trim() ? "Sign alias" : "Enter an alias"}
       </button>
       {#if refused?.key === key}
@@ -610,9 +616,7 @@
 {#snippet changeJob()}
   <button class="job" type="button" data-passport-action={conflict ? "" : undefined} bind:this={jobButton} aria-disabled={pending || undefined} onclick={chooseOccupation}
     aria-label={"Change occupation · " + pack.occupationById[occupation].name + (conflict ? " · Taken" : "")}>
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
-      <path d="m4 15-1 6 6-1L21 8l-5-5z M13 6l5 5" />
-    </svg>
+    {@render pencil(18)}
     {#if conflict}<span data-response role="alert">Taken by {taken.get(occupation)} · Choose another</span>
     {:else}Change{/if}
   </button>

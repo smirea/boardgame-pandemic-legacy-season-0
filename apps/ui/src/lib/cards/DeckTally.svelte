@@ -4,8 +4,7 @@
   import { pack, type CityId, type PlayerView } from "@repo/game";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { SYMBOL_BY_ID } from "#lib/symbols/symbols.ts";
-  import RegionPatternDefs from "#lib/design/RegionPatternDefs.svelte";
-  import { REGION_TOKENS } from "#lib/design/tokens.ts";
+  import RegionSwatch from "#lib/design/RegionSwatch.svelte";
   import type { InspectablePile } from "#lib/scene/cardMoves.ts";
   import { anchoredTopLayer } from "#lib/surfaces/portal.ts";
   import PlayingCard from "./PlayingCard.svelte";
@@ -33,7 +32,6 @@
     onknown: () => void;
   } = $props();
 
-  const prefix = $props.id();
   let sheet = $state<HTMLElement>();
   let focus = $state<number>();
   let active = $state<string>();
@@ -98,9 +96,7 @@
 </script>
 
 {#snippet band(region: typeof pack.regions[number])}
-  <svg width="9" height="16" aria-label={pack.regionNames[region]}>
-    <rect width="100%" height="100%" rx="1" fill={`url(#${prefix}-${REGION_TOKENS[region].patternId})`} />
-  </svg>
+  <RegionSwatch {region} width={9} height={16} radius={1} labeled />
 {/snippet}
 
 {#snippet marking(city: CityId, infection = false)}
@@ -151,7 +147,6 @@
 
 <div bind:this={sheet} class="tally" data-ping-fallback={`deck:${pile.replace("Discard", "-discard")} hud:supplies`}
   {@attach feedback("DeckTally", () => ({ pile, player: tally.player.count, threat: tally.threat.count, risks: risks.length }))}>
-  <svg class="defs" width="0" height="0" aria-hidden="true"><defs><RegionPatternDefs {prefix} /></defs></svg>
   {#if risks.length && pile === "threat"}
     <section class="danger" data-ping-fallback="deck:threat hud:supplies">
       <h3>At risk</h3>
@@ -274,7 +269,6 @@
 
 <style>
   .tally { white-space: normal; font-size: var(--font-size-label); font-variant-numeric: tabular-nums; }
-  .defs { position: absolute; }
   .preview { position: fixed; inset: auto; margin: 0; padding: var(--space-2); overflow: visible; background: transparent; border: none; }
   .preview :global(.bge-spread) { position: relative; }
   .face { width: min(13rem, calc((var(--anchor-room) - 2rem) / var(--cols) - 0.4rem), calc((var(--anchor-bottom) - 3rem) / var(--rows) / 1.4 - 0.4rem)); }

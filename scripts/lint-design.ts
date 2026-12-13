@@ -914,7 +914,7 @@ export function lintSource(
       /--region-[a-z0-9-]+|\bREGION_TOKENS\b/.exec(script) ??
       /--region-[a-z0-9-]+/.exec(style.replace(/\/\*[\s\S]*?\*\//g, blank)) ??
       /--region-[a-z0-9-]+|\bREGION_TOKENS\b/.exec(markup);
-    if (regionRef && !/\bRegionPatternDefs\b|region-pattern-|\bpatternId\b/.test(source)) {
+    if (regionRef && !/\bRegion(?:PatternDefs|Swatch)\b|region-pattern-|\bpatternId\b/.test(source)) {
       report(regionRef.index, "color-only-region", regionRef[0]);
     }
     const lineCount = source.split("\n").length;

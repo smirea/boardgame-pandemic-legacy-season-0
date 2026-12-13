@@ -38,28 +38,20 @@ export const CARD_ART_MANIFEST: CardArtManifest = {
     "weakness": "/art/cards/symptom-weakness.webp"
   },
   "asset": {
-    "army-doctor": "/art/assets/army-doctor.webp",
     "auth-405": "/art/assets/auth-405.webp",
     "auth-424": "/art/assets/auth-424.webp",
     "auth-715": "/art/assets/auth-715.webp",
     "black-book": "/art/assets/black-book.webp",
-    "cobbler": "/art/assets/cobbler.webp",
     "code-book": "/art/assets/code-book.webp",
-    "crime-boss": "/art/assets/crime-boss.webp",
-    "dr-robert": "/art/assets/dr-robert.webp",
     "experimental-medicine": "/art/assets/experimental-medicine.webp",
-    "field-medic": "/art/assets/field-medic.webp",
     "forged-papers": "/art/assets/forged-papers.webp",
     "gunbrella": "/art/assets/gunbrella.webp",
     "infrared-goggles": "/art/assets/infrared-goggles.webp",
-    "politician": "/art/assets/politician.webp",
     "portable-computing-device": "/art/assets/portable-computing-device.webp",
     "prescription-pills": "/art/assets/prescription-pills.webp",
-    "shop-owner": "/art/assets/shop-owner.webp",
     "shortwave-radio": "/art/assets/shortwave-radio.webp",
     "spy-camera": "/art/assets/spy-camera.webp",
     "suitcase-full-of-money": "/art/assets/suitcase-full-of-money.webp",
-    "test-pilot": "/art/assets/test-pilot.webp",
     "tracking-device": "/art/assets/tracking-device.webp",
     "unapproved-supplements": "/art/assets/unapproved-supplements.webp",
     "visa-1": "/art/assets/visa-1.webp",
@@ -70,56 +62,13 @@ export const CARD_ART_MANIFEST: CardArtManifest = {
     "visa-6": "/art/assets/visa-6.webp",
     "visa-7": "/art/assets/visa-7.webp"
   },
-  "occupation": {
-    "aluminum-salesperson": "/art/assets/occ-aluminum-salesperson.webp",
-    "cargo-pilot": "/art/assets/occ-cargo-pilot.webp",
-    "clinic-planner": "/art/assets/occ-clinic-planner.webp",
-    "collective-manager": "/art/assets/occ-collective-manager.webp",
-    "electrician": "/art/assets/occ-electrician.webp",
-    "first-assistant": "/art/assets/occ-first-assistant.webp",
-    "hospital-administrator": "/art/assets/occ-hospital-administrator.webp",
-    "medical-conference-coordinator": "/art/assets/occ-medical-conference-coordinator.webp",
-    "plastics-technician": "/art/assets/occ-plastics-technician.webp",
-    "red-army-doctor": "/art/assets/occ-red-army-doctor.webp",
-    "research-assistant": "/art/assets/occ-research-assistant.webp",
-    "street-cleaner": "/art/assets/occ-street-cleaner.webp"
-  },
-  "liability": {
-    "airports-alerted-allied": "/art/cards/escalation-alert.webp",
-    "airports-alerted-neutral": "/art/cards/escalation-alert.webp",
-    "airports-alerted-soviet": "/art/cards/escalation-alert.webp",
-    "authorities-watching": "/art/cards/escalation-alert.webp",
-    "bad-cover-story": "/art/cards/escalation-alert.webp",
-    "careless": "/art/cards/escalation-alert.webp",
-    "cipher-decoded": "/art/cards/escalation-alert.webp",
-    "followed-allied": "/art/cards/escalation-alert.webp",
-    "followed-neutral": "/art/cards/escalation-alert.webp",
-    "followed-soviet": "/art/cards/escalation-alert.webp",
-    "hassled-allied": "/art/cards/escalation-alert.webp",
-    "hassled-neutral": "/art/cards/escalation-alert.webp",
-    "hassled-soviet": "/art/cards/escalation-alert.webp",
-    "incautious": "/art/cards/escalation-alert.webp",
-    "marginalized": "/art/cards/escalation-alert.webp",
-    "monitored-allied": "/art/cards/escalation-alert.webp",
-    "monitored-neutral": "/art/cards/escalation-alert.webp",
-    "monitored-soviet": "/art/cards/escalation-alert.webp",
-    "recognized-region": "/art/cards/escalation-alert.webp",
-    "suspected-allied-team": "/art/cards/escalation-alert.webp",
-    "suspected-identify": "/art/cards/escalation-alert.webp",
-    "symptomatic": "/art/cards/escalation-alert.webp",
-    "tracked": "/art/cards/escalation-alert.webp",
-    "watch-list": "/art/cards/escalation-alert.webp"
-  },
   "special": {
     "escalation": "/art/cards/escalation-alert.webp",
     "relapse": "/art/cards/relapse.webp",
     "satellite": "/art/cards/satellite-orbit.webp"
   },
   "story": {
-    "05-01-langley-raid": "/art/story/05-01-langley-raid.webp",
     "09-01-pearl-false-bottom": "/art/story/09-01-pearl-false-bottom.webp",
-    "11-01-sabik-note": "/art/story/11-01-sabik-note.webp",
-    "12-08-annual-review": "/art/story/12-08-annual-review.webp",
     "sabik-1960-photo": "/art/story/sabik-1960-photo.webp"
   }
 };
@@ -130,7 +79,6 @@ function normalizeArtKey(id: string): string {
     .toLowerCase()
     .replace(/^event-/, "")
     .replace(/^symptom-/, "")
-    .replace(/^occ-/, "")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
 }

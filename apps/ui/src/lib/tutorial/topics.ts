@@ -1,8 +1,8 @@
 import type { CityId, RuleId } from "@repo/game";
-import type { AnySymbolId } from "#lib/symbols/symbols.ts";
+import type { AnySymbolId, FieldSymbolId } from "#lib/symbols/symbols.ts";
 import { discoveries } from "./discoveries.ts";
 
-export type FieldSymbolId = AnySymbolId | "map" | "player-card" | "threat-card";
+export type { FieldSymbolId };
 
 export type Illustration =
   | { kind: "city"; city: CityId; pieces: readonly AnySymbolId[] }

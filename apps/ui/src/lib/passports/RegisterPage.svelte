@@ -1,12 +1,10 @@
 <script lang="ts">
   import type { EntryStamp } from "@repo/game";
-  import { REGION_TOKENS } from "#lib/design/tokens.ts";
-  import RegionPatternDefs from "#lib/design/RegionPatternDefs.svelte";
+  import RegionSwatch from "#lib/design/RegionSwatch.svelte";
   import type { Palette } from "#lib/scene/palette.ts";
   import { TALLY_COLUMNS, VISA_STAMPS_PER_PAGE, citiesByRegion } from "./passportData.ts";
   import Impression from "./travel/Impression.svelte";
 
-  const prefix = $props.id();
   let { palette, stamps, side, page, tally }: {
     palette: Palette;
     stamps: EntryStamp[];
@@ -24,15 +22,12 @@
 </script>
 
 {#if tally}
-  <svg width="0" height="0" aria-hidden="true"><defs><RegionPatternDefs {prefix} /></defs></svg>
   <section aria-label="Regional register">
     {#each TALLY_COLUMNS[side]! as region (region)}
       {@const group = groups[region]}
       <article>
         <h3>
-          <svg width="32" height="24" aria-hidden="true">
-            <rect width="100%" height="100%" fill={'url(#' + prefix + '-' + REGION_TOKENS[region].patternId + ')'} />
-          </svg>
+          <RegionSwatch {region} width={32} height={24} />
           {group.label}
         </h3>
         <ul>

@@ -21,7 +21,6 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import type { ArtAssetCategory } from "../apps/ui/src/lib/story/contract.ts";
-import { pack } from "../packages/game/src/content/pack.ts";
 
 const ROOT = resolve(dirname(import.meta.path), "..");
 const STATIC_ROOT = resolve(ROOT, "apps/ui/static");
@@ -49,20 +48,8 @@ const STYLE_SYMPTOM =
 const STYLE_GEAR =
   "1962 Cold War CIA technical quartermaster field manual illustration on warm aged cream archival paper (#F2EAD7). Crisp black charcoal ink pen-and-ink linework with restrained muted slate-blue and brass-ochre mid-century flat print spot-color accents, Saul Bass graphic clarity, subtle archival paper tooth. Centered iconic object study. Strictly zero text, zero letters, zero numbers, zero borders, zero frames.";
 
-const STYLE_CONTACT =
-  "1962 Cold War intelligence dossier character portrait vignette on warm aged cream archival paper (#F2EAD7). Expressive mid-century editorial linocut and drybrush gouache portrait, head-and-shoulders composition, dramatic noir side-lighting, rich charcoal ink shadows with one restrained period muted wool/trenchcoat accent tone. Strictly zero text, zero letters, zero numbers, zero borders, zero frames.";
-
 const STYLE_VISA =
   "1962 diplomatic passport ink-stamp and engraved guilloche customs emblem centered on warm vintage security cream paper (#F1E9D6). Authentic slightly worn rubber-stamp ink texture, fine geometric engraving arcs, mid-century modernist travel iconography, crisp symmetrical seal craft. Strictly zero legible text, zero words, zero letters, zero numbers, zero outer rectangular card border.";
-
-const STYLE_OCCUPATION_ALLIED =
-  "1962 mid-century modernist Saul Bass editorial still-life emblem on warm archival cream paper (#F2EAD7). Bold charcoal-black woodcut ink silhouettes paired with restrained Allied diplomatic slate-blue (#385D7A) print accent, crisp Swiss poster geometry, clean negative space. Strictly zero text, zero letters, zero numbers, zero borders, zero frames.";
-
-const STYLE_OCCUPATION_NEUTRAL =
-  "1962 mid-century modernist Saul Bass editorial still-life emblem on warm archival cream paper (#F2EAD7). Bold charcoal-black woodcut ink silhouettes paired with restrained Neutral diplomatic warm ochre-gold (#B48332) print accent, crisp Swiss poster geometry, clean negative space. Strictly zero text, zero letters, zero numbers, zero borders, zero frames.";
-
-const STYLE_OCCUPATION_SOVIET =
-  "1962 mid-century modernist Saul Bass editorial still-life emblem on warm archival cream paper (#F2EAD7). Bold charcoal-black woodcut ink silhouettes paired with restrained Soviet crimson-vermilion (#9B2C24) print accent, crisp Swiss poster geometry, clean negative space. Strictly zero text, zero letters, zero numbers, zero borders, zero frames.";
 
 const STYLE_STORY =
   "1962 Cold War espionage cinema key-art illustration in Saul Bass and classic mid-century graphic novel gouache and ink print style. Dramatic chiaroscuro lighting, rich archival print grain, cinematic widescreen framing, restrained 1962 palette of deep ink charcoal, warm tungsten manila, Soviet crimson, and cyan blueprint accents. Strictly zero text, zero titles, zero watermarks, zero borders.";
@@ -521,82 +508,6 @@ export const ART_SPECS: readonly ArtSpec[] = [
   },
 
   // =========================================================================
-  // ASSETS: 8 CONTACTS
-  // =========================================================================
-  {
-    category: "asset",
-    id: "shop-owner",
-    outRel: "/art/assets/shop-owner.webp",
-    aspect: "4:3",
-    maxSize: 640,
-    quality: 86,
-    prompt: `A shrewd, observant middle-aged 1962 European antique bookshop proprietor wearing a tweed waistcoat, wire spectacles, and bow tie, glancing knowingly sideways. ${STYLE_CONTACT}`,
-  },
-  {
-    category: "asset",
-    id: "crime-boss",
-    outRel: "/art/assets/crime-boss.webp",
-    aspect: "4:3",
-    maxSize: 640,
-    quality: 86,
-    prompt: `An imposing 1962 European underworld syndicate boss in a tailored dark pinstripe overcoat, tilted homburg hat, and heavy signet ring, shadowed in crisp noir chiaroscuro. ${STYLE_CONTACT}`,
-  },
-  {
-    category: "asset",
-    id: "politician",
-    outRel: "/art/assets/politician.webp",
-    aspect: "4:3",
-    maxSize: 640,
-    quality: 86,
-    prompt: `A distinguished silver-haired 1962 statesman and senior diplomat in a crisp double-breasted suit, silk tie, and calm calculating expression. ${STYLE_CONTACT}`,
-  },
-  {
-    category: "asset",
-    id: "dr-robert",
-    outRel: "/art/assets/dr-robert.webp",
-    aspect: "4:3",
-    maxSize: 640,
-    quality: 86,
-    prompt: `An intense, weary bearded 1962 Soviet dissident physician wearing a heavy dark wool fur-collared winter coat and round wire glasses in falling Siberian snow. ${STYLE_CONTACT}`,
-  },
-  {
-    category: "asset",
-    id: "army-doctor",
-    outRel: "/art/assets/army-doctor.webp",
-    aspect: "4:3",
-    maxSize: 640,
-    quality: 86,
-    prompt: `A poised 1962 military field surgeon wearing an olive-drab officer field jacket with a vintage stethoscope draped around the collar, steady resolute gaze. ${STYLE_CONTACT}`,
-  },
-  {
-    category: "asset",
-    id: "field-medic",
-    outRel: "/art/assets/field-medic.webp",
-    aspect: "4:3",
-    maxSize: 640,
-    quality: 86,
-    prompt: `An alert young 1962 covert humanitarian field medic in a weathered waxed canvas coat with a leather medical satchel strap slung across one shoulder. ${STYLE_CONTACT}`,
-  },
-  {
-    category: "asset",
-    id: "cobbler",
-    outRel: "/art/assets/cobbler.webp",
-    aspect: "4:3",
-    maxSize: 640,
-    quality: 86,
-    prompt: `A weathered master 1962 European artisan cobbler in a thick leather work apron and jeweler's magnifier pushed up on his forehead, holding a hollowed dress shoe heel. ${STYLE_CONTACT}`,
-  },
-  {
-    category: "asset",
-    id: "test-pilot",
-    outRel: "/art/assets/test-pilot.webp",
-    aspect: "4:3",
-    maxSize: 640,
-    quality: 86,
-    prompt: `A daring 1962 high-altitude reconnaissance test pilot in a shearling-collared leather flight jacket with vintage aviator goggles resting across his brow and a confident smirk. ${STYLE_CONTACT}`,
-  },
-
-  // =========================================================================
   // ASSETS: 7 DISTINCT DIPLOMATIC VISAS
   // =========================================================================
   {
@@ -664,138 +575,8 @@ export const ART_SPECS: readonly ArtSpec[] = [
   },
 
   // =========================================================================
-  // 12 COVER OCCUPATIONS
+  // STORY ILLUSTRATIONS
   // =========================================================================
-  {
-    category: "occupation",
-    id: "research-assistant",
-    outRel: "/art/assets/occ-research-assistant.webp",
-    aspect: "4:3",
-    maxSize: 640,
-    quality: 86,
-    prompt: `A 1962 brass optical laboratory microscope beside glass Petri dishes, specimen slides, and a spiral research notebook. ${STYLE_OCCUPATION_ALLIED}`,
-  },
-  {
-    category: "occupation",
-    id: "medical-conference-coordinator",
-    outRel: "/art/assets/occ-medical-conference-coordinator.webp",
-    aspect: "4:3",
-    maxSize: 640,
-    quality: 86,
-    prompt: `A 1962 international podium microphone, mid-century desktop meridian globe, and fanned airline boarding itinerary slips. ${STYLE_OCCUPATION_ALLIED}`,
-  },
-  {
-    category: "occupation",
-    id: "hospital-administrator",
-    outRel: "/art/assets/occ-hospital-administrator.webp",
-    aspect: "4:3",
-    maxSize: 640,
-    quality: 86,
-    prompt: `A modernist 1962 hospital building facade silhouette paired with a wooden clipboard, medical cross emblem, and brass desk lamp. ${STYLE_OCCUPATION_ALLIED}`,
-  },
-  {
-    category: "occupation",
-    id: "clinic-planner",
-    outRel: "/art/assets/occ-clinic-planner.webp",
-    aspect: "4:3",
-    maxSize: 640,
-    quality: 86,
-    prompt: `Architectural drafting compasses, T-square, rolled clinic floorplan blueprints, and geometric site pins arranged cleanly. ${STYLE_OCCUPATION_ALLIED}`,
-  },
-  {
-    category: "occupation",
-    id: "aluminum-salesperson",
-    outRel: "/art/assets/occ-aluminum-salesperson.webp",
-    aspect: "4:3",
-    maxSize: 640,
-    quality: 86,
-    prompt: `A gleaming 1962 riveted aluminum industrial sample case opened to display brushed metal extrusions, aircraft-grade alloy bars, and precision calipers. ${STYLE_OCCUPATION_NEUTRAL}`,
-  },
-  {
-    category: "occupation",
-    id: "cargo-pilot",
-    outRel: "/art/assets/occ-cargo-pilot.webp",
-    aspect: "4:3",
-    maxSize: 640,
-    quality: 86,
-    prompt: `A 1962 twin-engine freight propeller aircraft flying above an aviation compass rose, leather flight logbook, and pilot headset. ${STYLE_OCCUPATION_NEUTRAL}`,
-  },
-  {
-    category: "occupation",
-    id: "electrician",
-    outRel: "/art/assets/occ-electrician.webp",
-    aspect: "4:3",
-    maxSize: 640,
-    quality: 86,
-    prompt: `1962 heavy insulated lineman pliers, coiled copper conduit wire, ceramic power insulator, and analog needle voltage meter dial. ${STYLE_OCCUPATION_NEUTRAL}`,
-  },
-  {
-    category: "occupation",
-    id: "plastics-technician",
-    outRel: "/art/assets/occ-plastics-technician.webp",
-    aspect: "4:3",
-    maxSize: 640,
-    quality: 86,
-    prompt: `A mid-century 1962 polymer molecular ball-and-stick geometric structure beside a precision steel mold die and vernier caliper. ${STYLE_OCCUPATION_NEUTRAL}`,
-  },
-  {
-    category: "occupation",
-    id: "red-army-doctor",
-    outRel: "/art/assets/occ-red-army-doctor.webp",
-    aspect: "4:3",
-    maxSize: 640,
-    quality: 86,
-    prompt: `A 1962 Soviet military canvas medical field bag with crimson cross emblem, stainless steel syringe case, and enamel field lantern. ${STYLE_OCCUPATION_SOVIET}`,
-  },
-  {
-    category: "occupation",
-    id: "first-assistant",
-    outRel: "/art/assets/occ-first-assistant.webp",
-    aspect: "4:3",
-    maxSize: 640,
-    quality: 86,
-    prompt: `A heavy 1962 Soviet executive rotary desk telephone, leather state portfolio, fountain pen, and wax-sealed official folder. ${STYLE_OCCUPATION_SOVIET}`,
-  },
-  {
-    category: "occupation",
-    id: "street-cleaner",
-    outRel: "/art/assets/occ-street-cleaner.webp",
-    aspect: "4:3",
-    maxSize: 640,
-    quality: 86,
-    prompt: `A traditional 1962 wide birch-twig European street broom leaning against a wrought-iron boulevard lamppost over wet cobblestones. ${STYLE_OCCUPATION_SOVIET}`,
-  },
-  {
-    category: "occupation",
-    id: "collective-manager",
-    outRel: "/art/assets/occ-collective-manager.webp",
-    aspect: "4:3",
-    maxSize: 640,
-    quality: 86,
-    prompt: `Interlocking 1962 heavy industrial factory gears, wooden counting abacus, ledger book, and twin smokestack silhouettes. ${STYLE_OCCUPATION_SOVIET}`,
-  },
-
-  // =========================================================================
-  // 4 SHOWSTOPPER STORY ILLUSTRATIONS
-  // =========================================================================
-  {
-    category: "story",
-    id: "05-01-langley-raid",
-    outRel: "/art/story/05-01-langley-raid.webp",
-    aspect: "16:9",
-    maxSize: 1024,
-    quality: 88,
-    prompt: `Dramatic 1962 spy-noir wide scene of Langley CIA Basement Desk Four moments after a violent midnight raid: overturned olive steel filing cabinets, classified manila dossiers scattered across the linoleum floor, a shattered frosted-glass office door casting sharp diagonal shadows, a spilled coffee mug and smoldering cigar ashtray on John Cooper's desk, stark crimson emergency wash along the concrete wall. ${STYLE_STORY}`,
-  },
-  {
-    category: "story",
-    id: "11-01-sabik-note",
-    outRel: "/art/story/11-01-sabik-note.webp",
-    aspect: "16:9",
-    maxSize: 1024,
-    quality: 88,
-    prompt: `Stark atmospheric 1962 espionage noir wide scene of an empty dark walnut safehouse desk at midnight under a single low brass banker's lamp: dead center in the warm pool of light rests one creased, hand-folded white paper note, while snow-dusted wet bootprints fade toward a half-open shadow doorway in the cold blue background. ${STYLE_STORY}`,
-  },
   {
     category: "story",
     id: "09-01-pearl-false-bottom",
@@ -804,15 +585,6 @@ export const ART_SPECS: readonly ArtSpec[] = [
     maxSize: 1024,
     quality: 88,
     prompt: `Cinematic 1962 tabletop espionage reveal looking down at a heavy dark archival game box on a Situation Room desk: its cardboard false bottom has been torn open to unfold a colossal glowing cyan architectural blueprint of a secret subterranean Siberian bunker complex with 14 sealed chamber doors, frost-rimmed compass dividers, and looming taiga pine shadows. ${STYLE_STORY}`,
-  },
-  {
-    category: "story",
-    id: "12-08-annual-review",
-    outRel: "/art/story/12-08-annual-review.webp",
-    aspect: "16:9",
-    maxSize: 1024,
-    quality: 88,
-    prompt: `Solemn, triumphant 1962 Cold War epilogue scene inside the Langley Situation Room at dawn after December's final crisis: golden first light slanting through venetian blinds across a folded world map dotted with pins, three worn leather diplomatic passports stacked beside a sealed Personnel Folder, a heavy brass CIA seal stamp, and a quiet radio reel. ${STYLE_STORY}`,
   },
   {
     category: "story",
@@ -876,10 +648,6 @@ async function writeArtManifest() {
     event: {},
     symptom: {},
     asset: {},
-    occupation: {},
-    liability: Object.fromEntries(
-      pack.liabilities.map((l) => [l.id, "/art/cards/escalation-alert.webp"]),
-    ),
     special: {
       escalation: "/art/cards/escalation-alert.webp",
       satellite: "/art/cards/satellite-orbit.webp",
@@ -921,7 +689,6 @@ function normalizeArtKey(id: string): string {
     .toLowerCase()
     .replace(/^event-/, "")
     .replace(/^symptom-/, "")
-    .replace(/^occ-/, "")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
 }

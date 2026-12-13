@@ -1,4 +1,3 @@
-export { default as FieldSymbol } from "./tutorial/FieldSymbol.svelte";
 export { default as StickerStrip } from "./packages/StickerStrip.svelte";
 export { default as Illustration } from "./Illustration.svelte";
 export { default as AssessmentSlip } from "./files/AssessmentSlip.svelte";
@@ -19,6 +18,7 @@ export { default as PencilMarks } from "./cards/PencilMarks.svelte";
 export { default as PlayingCard } from "./cards/PlayingCard.svelte";
 export { default as EventTable } from "./events/EventTable.svelte";
 export { default as RegionPatternDefs } from "./design/RegionPatternDefs.svelte";
+export { default as RegionSwatch } from "./design/RegionSwatch.svelte";
 export { default as CharacterBuilder } from "./passports/CharacterBuilder.svelte";
 export { default as PassportDesk } from "./passports/PassportDesk.svelte";
 export { default as GearSwatch } from "./passports/GearSwatch.svelte";

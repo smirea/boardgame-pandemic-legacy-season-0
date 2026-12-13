@@ -12,6 +12,7 @@
   import { seatForPassport } from "#lib/game/seatHelpers.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import { stickerPaperTextureUrl } from "#lib/surfaces/materials.ts";
+  import TracedIcon from "#lib/symbols/TracedIcon.svelte";
   import GearTag from "./GearTag.svelte";
   import { assignmentLabel, cabinet, cabinetChoices, type Choice } from "./cabinet.ts";
   import GearSwatch from "./GearSwatch.svelte";
@@ -168,12 +169,7 @@
     <header onclickcapture={endPreview}>
       {@render header()}
       <button type="button" class="passport" data-motion={actor("slot", book.color + "-" + book.affiliation)} data-open-passport disabled={!onpassport} onclick={onpassport}>
-        <svg aria-hidden="true" viewBox="0 0 22 24" width="21" height="23" fill="none" stroke="currentColor" stroke-width="1.5">
-          <rect x="2" y="1.5" width="17.5" height="21" rx="2" />
-          <path d="M5 1.5v21M8.5 18h8M8 10.5h8.5" />
-          <circle cx="12.25" cy="10.5" r="4.25" />
-          <ellipse cx="12.25" cy="10.5" rx="1.65" ry="4.25" />
-        </svg>
+        <TracedIcon id="passport-icon" size="lg" />
         Passport
         <span aria-hidden="true">→</span>
       </button>

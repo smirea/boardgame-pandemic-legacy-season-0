@@ -7,6 +7,7 @@
   import { ownsRetryFocus } from "#lib/surfaces/retryFocus.ts";
   import { paperTextureUrl, valiseFeltTextureUrl } from "#lib/surfaces/materials.ts";
   import Illustration from "#lib/Illustration.svelte";
+  import rivieraLid from "#lib/game/art/riviera.webp";
   import { DOOR_PRINTED_CUE, DOSSIER_FOLIOS, TRAY_BOX_IDS } from "./packageData.ts";
   import { disclosed, origin, slotState, type Opening } from "./openings.ts";
   import { labelsFor } from "./pocketPrints.ts";
@@ -258,7 +259,7 @@
           {#if !ready}<strong>{failed ? "Image unavailable" : "Loading image…"}</strong>{/if}
           {#key attempt}
             <span class:printed={ready} class:late={bareCover} {@attach decodeCover}>
-              <Illustration src={showTray ? "/art/packages/game-box-lid.webp" : "/art/packages/dossier-folio.webp"} label="" />
+              <Illustration src={showTray ? rivieraLid : "/art/packages/dossier-folio.webp"} label="" />
             </span>
           {/key}
         </button>

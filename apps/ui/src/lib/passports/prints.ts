@@ -1,7 +1,8 @@
-import type { Affiliation, OccupationId } from "@repo/game";
+import type { Affiliation, AssetId, OccupationId } from "@repo/game";
 import { pack } from "@repo/game";
 import { untrack } from "svelte";
 import type { PrintFailures } from "#lib/cards/print.ts";
+import { getCardArtUrl } from "#lib/story/artManifest.generated.ts";
 
 export const papers = {
   allied: { heading: "Diplomatic" },
@@ -43,6 +44,10 @@ export function contactPhoto(id: keyof typeof pack.assetById) {
   const photo = contacts.get(id);
   if (!photo) throw new Error("Missing contact photograph for " + id);
   return photo;
+}
+
+export function assetArt(id: AssetId): string {
+  return pack.assetById[id].category === "contact" ? contactPhoto(id) : getCardArtUrl("asset", id);
 }
 
 const missing = new Set<HTMLImageElement>();
