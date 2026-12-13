@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { createMilestoneScenario, reorderThreatTop, viewFor } from "@repo/game";
-import { certainWithinLabel, cityCardFacts, cityHoverFacts, deckTally, supplyReserve } from "./tally.ts";
+import { certainWithinLabel, cityHoverFacts, deckTally, supplyReserve } from "./tally.ts";
 
 describe("deck and city tally rules", () => {
   test("supplyReserve reveals only unlocked campaign pieces and flags scarce reserves", () => {
@@ -62,7 +62,7 @@ describe("deck and city tally rules", () => {
     expect(spectatorTally.threat.end.length).toBe(1);
   });
 
-  test("cityHoverFacts and cityCardFacts never leak hidden objective cities and report primed Threat/Infection odds", () => {
+  test("The city hover never leaks a hidden objective city and reports primed Threat and Infection odds", () => {
     const world = structuredClone(createMilestoneScenario("january-play", { playerCount: 3, seed: 42 }).state.world);
     const game = world.game!;
     const hiddenObj = game.objectives.find(o => o.hiddenCardId && !o.targetRevealed)!;
@@ -89,11 +89,6 @@ describe("deck and city tally rules", () => {
     const oct = structuredClone(createMilestoneScenario("october-play", { playerCount: 4, seed: 42 }).state.world);
     const infCard = oct.game!.threatDiscard.find(c => c.kind === "infection")!;
     const octView = viewFor(oct, "p1");
-    const pairedFacts = cityCardFacts(octView.game!, infCard.city, nameOf);
-    const keys = pairedFacts.map(f => f.label + f.text);
-    expect(new Set(keys).size).toBe(keys.length);
-    expect(pairedFacts.some(f => f.label === "Threat card")).toBe(true);
-    expect(pairedFacts.some(f => f.label === "Infection card")).toBe(true);
     const pairedHover = cityHoverFacts(octView.game!, infCard.city, nameOf);
     expect(pairedHover.some(f => f.text.startsWith("Threat"))).toBe(true);
     expect(pairedHover.some(f => f.text.startsWith("Infection"))).toBe(true);

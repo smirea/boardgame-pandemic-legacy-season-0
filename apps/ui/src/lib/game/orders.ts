@@ -350,8 +350,8 @@ export function directTrips(view: PlayerView, offers: OptionItem[]) {
       trips.set(action.to, { command, hint: "Drive or ferry · 1 action" });
     } else if (action.a === "commercial-flight" && immediate(view, [item], true)) {
       const city = destination(view, command);
-      if (city && !trips.has(city) && keepsFlightCard(view.game!, city)) {
-        trips.set(city, { command, hint: "Fly · Keep card · 1 action" });
+      if (city && !trips.has(city)) {
+        trips.set(city, { command, hint: `Fly · ${keepsFlightCard(view.game!, city) ? "Keep" : "Discard"} card · 1 action` });
       }
     }
   }

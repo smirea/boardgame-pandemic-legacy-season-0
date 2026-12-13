@@ -1,6 +1,6 @@
 <script lang="ts">
   import { operations, pendingFile } from "#lib/files/documents.ts";
-  import { pack, passageRoom, playerDrawLabel, type CityId, type Command, type InfiltrationSiteId, type RoomId, type ObjectiveView, type OptionItem, type SeatId, type TeamId } from "@repo/game";
+  import { pack, passageRoom, playerDrawLabel, playReveals, type CityId, type Command, type InfiltrationSiteId, type RoomId, type ObjectiveView, type OptionItem, type SeatId, type TeamId } from "@repo/game";
   import { actor, liveMotion } from "#lib/motion/layout.svelte.ts";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { Scrim } from "@stefan.inc/boardgame-engine/svelte";
@@ -14,7 +14,7 @@
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import DeckTally from "#lib/cards/DeckTally.svelte";
   import ThreatSpread from "#lib/cards/ThreatSpread.svelte";
-  import { cityCardFacts, cityHoverFacts, deckTally, supplyReserve } from "#lib/cards/tally.ts";
+  import { cityHoverFacts, deckTally, supplyReserve } from "#lib/cards/tally.ts";
   import type { MiniatureId } from "#lib/pieces/inventory.ts";
   import type { BoardRiskSpotlight } from "#lib/scene/parts/BoardPieces.svelte";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
@@ -42,8 +42,7 @@
   import RuleLinks from "#lib/tutorial/RuleLinks.svelte";
   import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
-  import { symbolNotes } from "#lib/tutorial/references.ts";
-  import { cityCardContext, cityContext, cityFacts } from "#lib/board/cityInfo.ts";
+  import { cityCardContext } from "#lib/board/cityInfo.ts";
   import { decisionTitle, orderLabel, destination, directTrips, immediate, involves, nameOf, orders, pursuitWarning, readyOrder, routeHint, teamLabel } from "./orders.ts";
   import { recalledCities, visibleHistory } from "./history.ts";
   import { cardOrders, orderFor, pickCard, pieceChoices, selectedOrder, stillOffered, type Order, type OrderSource } from "./orderPlan.ts";
@@ -53,7 +52,6 @@
     | { kind: "card"; card: Card; id: string; seat: SeatId }
     | { kind: "print"; card: Card }
     | { kind: "person"; seat: SeatId }
-    | { kind: "city"; id: CityId }
     | { kind: "objective"; objective: ObjectiveView }
     | { kind: "calendar"; month: number }
     | { kind: "known"; device?: boolean }
@@ -520,18 +518,17 @@
           return;
         }
       }
-      if (detail?.kind === "city" && game && !hidden) return;
       if (detail?.kind === "calendar" && sameAttempt && game && !hidden) return;
       detail = null;
       page = 0;
     });
   });
 
-  function choose(label: string, options: OptionItem[], fromCard?: string, source?: OrderSource) {
+  function choose(label: string, options: OptionItem[], fromCard?: string, source?: OrderSource, aimed = false) {
     if (!options.length || passive) return;
     pinned = undefined;
     detail = null;
-    if (immediate(view, options, choice?.plan.kind === "cities" || choice?.plan.kind === "groups")) {
+    if (immediate(view, options, aimed || choice?.plan.kind === "cities" || choice?.plan.kind === "groups")) {
       commit(options[0]!.command);
       return;
     }
@@ -540,14 +537,14 @@
     if (target) showSite(pack.roomById[target].site);
   }
 
-  function begin(label: string, items: OptionItem[], id?: string, source?: OrderSource) {
+  function begin(label: string, items: OptionItem[], id?: string, source?: OrderSource, aimed = false) {
     if (!items.length || passive) return;
-    if ((id || detail?.kind === "city") && !immediate(view, items)) {
-      orderTrigger.current = inspection.takeTrigger() ?? document.activeElement?.closest(".card-actions")?.previousElementSibling ?? null;
+    if (id && !immediate(view, items, aimed)) {
+      orderTrigger.current = inspection.takeTrigger() ?? document.activeElement?.closest(".card-actions")?.previousElementSibling ?? document.activeElement;
     }
     else if (choice) orderTrigger.current = document.activeElement;
     choice = null;
-    choose(label, items, id, source);
+    choose(label, items, id, source, aimed);
   }
 
   function selectOrder(label: string, items: OptionItem[], source?: OrderSource) {
@@ -577,11 +574,14 @@
 
   function city(id: CityId, van?: TeamId, piece?: MiniatureId) {
     if (aiming) {
-      eventSelection?.pickCity(id);
+      const selection = eventSelection!;
+      selection.pickCity(id);
+      if (selection === directAim && !selection.map) playDirectly(selection);
       return;
     }
     if (pinned && !choice) {
-      detail = { kind: "city", id };
+      pinned = undefined;
+      preview = undefined;
       return;
     }
     if (van && game?.teams.some(t => t.id === van && t.city === id)) {
@@ -600,7 +600,7 @@
       if (options.length) return begin(piece === "agent" ? "Remove agent" : "Treat", options, undefined, source);
     }
     if (id === here && localOrders.size) {
-      detail = { kind: "city", id };
+      choice = orderFor(view, pack.cityById[id].name, localOptions(view), undefined, undefined, localOptions);
       return;
     }
     const trip = trips?.get(id);
@@ -609,7 +609,6 @@
     if (choice) {
       const routes = markedRoutes(id);
       if (routes?.length && !passive) choose(pack.cityById[id].name, routes, undefined, routesTo);
-      else detail = { kind: "city", id };
       return;
     }
     const routes = routesTo(view);
@@ -617,7 +616,35 @@
       pinned = undefined;
       detail = null;
       choice = orderFor(view, pack.cityById[id].name, routes, undefined, undefined, routesTo);
-    } else detail = { kind: "city", id };
+    }
+  }
+
+  // The card went straight to the map. Its pick plays the Event unless the result still needs a look.
+  let directAim: EventSelection | null = null;
+  function playDirectly(selection: EventSelection) {
+    const holder = eventPlayer;
+    const { play, arrivals, pursuit } = selection.aim;
+    if (!holder || !play || playReveals(play) || pursuit || arrivals?.some(a => a.requested || a.symptomsReturned)) return false;
+    commit({ type: "PLAY", player: holder, play });
+    return true;
+  }
+
+  function event(item: Card, id: string, seat: SeatId) {
+    detail = { kind: "card", card: item, id, seat };
+    directAim = null;
+    const selection = eventSelection;
+    if (!selection || !eventPlayer || (pair && pair.game?.firstDraw)) return;
+    if (uses(id, seat).some(o => o.command.type === "DECIDE")) return;
+    const { groups, play } = selection.aim;
+    if (!groups.length) {
+      if (play) playDirectly(selection);
+      return;
+    }
+    const [group] = groups;
+    if (groups.length === 1 && "cities" in group! && group.cities.length) {
+      directAim = selection;
+      selection.showMap(group.title);
+    }
   }
 
   function card(item: Card, id: string, seat: SeatId) {
@@ -654,7 +681,10 @@
         return;
       }
     }
-    detail = { kind: "card", card: item, id, seat };
+    if (item.face.kind === "event") return event(item, id, seat);
+    const choices = mapReady ? uses(id, seat) : [];
+    if (choices.length && choices.every(o => o.command.type === "ACTION")) begin(item.title, choices, id, next => cardOrders(next, id), true);
+    else detail = { kind: "card", card: item, id, seat };
   }
 
   function uses(id: string, seat: SeatId) {
@@ -987,19 +1017,6 @@
                     <RuleLinks topics={player.tempAlias ? ["temporary", "hand"] : ["alias", "cover", "hand"]} />
                   </div>
                 </div>
-              {:else if detail.kind === "city"}
-                {@const state = supplies!.cities[detail.id]}
-                <h2 data-ping={`city:${detail.id}`}>{pack.cityById[detail.id].name}</h2>
-                <p><RuleTerm topic="map" symbol={pack.cityById[detail.id].affiliation} text={cityContext(detail.id)} /></p>
-                {#each cityFacts(state, supplies!.satellites.includes(pack.cityById[detail.id].region)) as fact (fact.icon)}
-                  <p><RuleTerm symbol={fact.icon} text={fact.text} topic={fact.icon === "safehouse" && state.permanentSafehouse ? "permanent" : symbolNotes[fact.icon]} /></p>
-                {/each}
-                {#if detail.id === here && localOrders.size}
-                  {@render shortcuts(localOrders, localOptions)}
-                {/if}
-                {#each cityCardFacts(supplies!, detail.id, seat => nameOf(view, seat)) as fact (fact.label + fact.text)}
-                  <p class="filed"><strong>{fact.label}</strong> · {fact.text}</p>
-                {/each}
               {:else if detail.kind === "objective"}
                 {@const selectedObjective = detail.objective}
                 {@const o = notes.game?.objectives.find(item => item.id === selectedObjective.id) ?? selectedObjective}
@@ -1163,7 +1180,6 @@
   :global(.bge-scrim[inert]) .print { visibility: hidden; }
   .print { width: 19rem; flex: none; }
   article.wide { width: min(72rem, 92vw); }
-  .filed { font-size: var(--font-size-body); }
   .close { position: absolute; right: var(--space-4); top: var(--space-2); font-size: var(--font-size-display); }
   .shortcuts { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-block: var(--space-3); }
   .shortcuts .primary { display: flex; gap: var(--space-2); align-items: center; margin: 0; font-size: var(--font-size-body); }

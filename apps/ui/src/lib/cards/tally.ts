@@ -262,63 +262,6 @@ function ordinal(n: number) {
   return `${n}${(!teens && ["th", "st", "nd", "rd"][n % 10]) || "th"}`;
 }
 
-/** Public card locations from the same settled draw as the odds. */
-export function cityCardFacts(game: Game, city: CityId, nameOf: (seat: SeatId) => string) {
-  const facts: { label: string; text: string }[] = [];
-  const place = game.insights.playerDeck.cityCardLocations[city];
-  const holder = game.seats.find(seat => game.players[seat].hand.some(({ card }) => card.kind === "city" && card.city === city));
-  const first = game.firstDraw?.card;
-  const faceUp = first?.kind === "city" && first.city === city;
-  const possibleTarget = game.objectives.some(objective => objective.remainingCandidates?.includes(city));
-  const card = faceUp ? "Drawn, face up"
-    : place === "hand" ? holder && `${nameOf(holder)}’s hand`
-      : place === "deck" ? (possibleTarget ? "Player deck or face-down objective" : "Player deck")
-        : place === "discard" ? "Player discard"
-          : place === "objective" ? "Set aside for an objective" : undefined;
-  if (card) facts.push({ label: "City card", text: card });
-
-  const draws = game.insights.threat.drawsRemaining;
-  const layers = threatLayers(game);
-  for (const infection of [false, true]) {
-    const singular = infection ? "Infection card" : "Threat card";
-    const pluralLabel = (count: number) => count > 1 ? `${singular}s (×${count})` : singular;
-    const mine = (entry: ThreatEntry) => entry.city === city && entry.infection === infection;
-    const totalOdds = (infection ? game.insights.threat.infectionOdds[city] : game.insights.threat.cityOdds[city]) ?? 0;
-    const orderedPositions: number[] = [];
-    let hiddenCopies = 0;
-    for (const layer of layers) {
-      if (layer.ordered) {
-        layer.entries.forEach((entry, i) => {
-          if (mine(entry)) orderedPositions.push(i + 1);
-        });
-      } else {
-        hiddenCopies += layer.entries.filter(mine).length;
-      }
-    }
-    const deckCopies = orderedPositions.length + hiddenCopies;
-    if (deckCopies) {
-      const positions = orderedPositions.map(n => `${ordinal(n)} from the top`).join(", ");
-      const oddsText = draws && totalOdds > 0 ? `${percent(totalOdds)} ${drawWindow(draws)}` : "";
-      const text = orderedPositions.length && hiddenCopies
-        ? `Threat deck · ${positions} (+${hiddenCopies} deeper${oddsText ? ` · ${oddsText}` : ""})`
-        : orderedPositions.length
-          ? `Threat deck · ${positions}`
-          : oddsText ? `Threat deck · ${oddsText}` : "Threat deck";
-      facts.push({ label: pluralLabel(deckCopies), text });
-    }
-    const filed = (card: ThreatCard) => card.city === city && (card.kind === "infection") === infection;
-    const discarded = game.threatDiscard.filter(filed).length;
-    if (discarded) {
-      facts.push({ label: pluralLabel(discarded), text: "Threat discard · Returns to the top at the next Escalation" });
-    }
-    const ended = game.gameEndArea.filter(filed).length;
-    if (ended) {
-      facts.push({ label: pluralLabel(ended), text: "Game end area" });
-    }
-  }
-  return facts;
-}
-
 /** Concise card and Threat draw telemetry for the map hover. */
 export function cityHoverFacts(game: Game, city: CityId, nameOf: (seat: SeatId) => string): HoverCardFact[] {
   const out: HoverCardFact[] = [];
