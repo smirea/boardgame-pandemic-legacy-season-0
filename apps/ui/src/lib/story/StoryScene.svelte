@@ -51,12 +51,20 @@
   const printed = $derived(!conversation && captionInPrint);
   let openMixer = $state<HTMLElement>();
   const covered = $derived(paused || !!openMixer);
+  const campaign = liveMotion();
+  // Autoplay runs before the tutorial reader samples the player, so a voiced line waits for its spoken cue.
+  $effect(() => {
+    const moment = id;
+    if (autoplayVoice && !restored) untrack(() => { if (!sheet && soundscape.unlocked && (campaign?.moving() ?? true)) replay(); });
+    return () => {
+      if (soundscape.auditioningBeatId === moment) soundscape.stopVoice();
+    };
+  });
   const reader = provideReading(() => ({ id, ref: reading.ref, line, voiceUrl: current?.line.voiceUrl, paused: covered, related }));
   const annotated = $derived(reader.entries.length > 0);
   const solo = $derived(!assessment && !annotated && !portrait);
   const speaking = $derived(soundscape.auditioningBeatId === id);
   const voiceFailed = $derived(current?.line.voiceUrl === soundscape.voiceError);
-  const campaign = liveMotion();
   let scene = $state<HTMLElement>();
   type Picture = { speaker: CharacterId; name: string; pose: CharacterPose; written: boolean; ready: boolean };
   let pictures = $state<Picture[]>([]);
@@ -136,14 +144,6 @@
   function replay() {
     if (current?.line.voiceUrl) soundscape.playStoryVoice(current.actor.id, id, current.line.voiceUrl);
   }
-
-  $effect(() => {
-    const moment = id;
-    if (autoplayVoice && !restored) untrack(() => { if (!sheet && soundscape.unlocked && (campaign?.moving() ?? true)) replay(); });
-    return () => {
-      if (soundscape.auditioningBeatId === moment) soundscape.stopVoice();
-    };
-  });
 </script>
 
 {#snippet cast()}
