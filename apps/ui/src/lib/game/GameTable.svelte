@@ -680,7 +680,7 @@
     </div>
     <div bind:this={sidebar} class="right" inert={!!detail}>
       <FieldNotes view={reported} {recalled} {palette} {choosing} {pinned} onpreview={id => preview = id} oninspect={inspectObjective} />
-      <Orders bind:this={panel} view={reported} {history} localPlayers={session.localPlayers} {presenting} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} passive={passive || !!crossing} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} onforecast={() => detail = { kind: "known" }} onchoose={begin} oncommand={commit} onlog={() => { inspectedEntry = undefined; page = 0; detail = { kind: "log" }; }} />
+      <Orders bind:this={panel} view={reported} {history} placement={report?.placement} localPlayers={session.localPlayers} {presenting} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} passive={passive || !!crossing} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} onforecast={() => detail = { kind: "known" }} onchoose={begin} oncommand={commit} onlog={() => { inspectedEntry = undefined; page = 0; detail = { kind: "log" }; }} />
     </div>
     <div class="bottom" inert={!!detail}>
       <PlayerHand view={reported} cards={current.game!.players[viewer].hand} motion={board?.handMotion(viewer)} {requests} seat={viewer} stock={assets} offers={swap?.seat === viewer ? swap.cards : undefined} {selected} onportrait={person} oncard={card} />

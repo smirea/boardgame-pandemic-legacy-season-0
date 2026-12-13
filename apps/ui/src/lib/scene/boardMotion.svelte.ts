@@ -24,6 +24,7 @@ export function cardAnchor(node: HTMLElement) {
   };
 }
 
+export type Placement = { kind: "incident" | "outbreak"; cities: CityId[]; bottom?: { title: string; effect: string } };
 type Flight = CardMove & { source?: ReturnType<typeof cardAnchor>; arrival?: Flight; throughHand?: boolean };
 type Kept = { id: string; hand: Hand; queued: boolean; reverseAt?: number; print: ReturnType<typeof playerCard>; source?: ReturnType<typeof cardAnchor> };
 type Modes = NonNullable<Parameters<Table["syncFromView"]>[0]["modes"]>;
@@ -44,6 +45,7 @@ export class BoardMotion {
   board = $state.raw<Board>(boardOf(null));
   stock = $state.raw(stockOf(null));
   flight = $state.raw<Flight>();
+  placement = $state.raw<Placement>();
   reserved = $state.raw<Flight[]>([]);
   showing = $state.raw<Kept[]>([]);
   waiting = $state.raw<Flight[]>([]);
@@ -102,6 +104,7 @@ export class BoardMotion {
     this.showing = [];
     this.reserved = [];
     this.waiting = [];
+    this.placement = undefined;
     this.#holds = [];
   }
 
@@ -383,6 +386,8 @@ export class BoardMotion {
     }
     for (const flight of flights) {
       const { from, to, cue, print } = flight;
+      const incidentCities = cue?.cue === "incident" ? cue.cities ?? [cue.city] : flight.placements;
+      if (incidentCities?.length) this.placement = { kind: "incident", cities: incidentCities };
       if (flight.placements?.length) {
         const cities = flight.placements;
         for (const delta of pending) {
@@ -428,8 +433,13 @@ export class BoardMotion {
       const reveal = !flight.deal && (from === "player" || from === "threat" || from === "reserve" || !!flight.packet);
       let focused = false;
       const focus = () => {
-        if (focused || !flight.city) return;
+        if (focused) return;
         focused = true;
+        if (cue?.cue === "incident" && incidentCities) {
+          const effect = print.face.kind === "infection" ? "No Incident effect" : cue.title;
+          this.placement = { kind: "incident", cities: incidentCities, bottom: { title: print.title, effect } };
+        }
+        if (!flight.city) return;
         if (cue) deliver(cue);
         else if (!reduced) table.pulseCity(flight.city);
       };
@@ -470,8 +480,10 @@ export class BoardMotion {
     if (batch.hold === "flight" || batch.hold === "deal") release();
     for (const cue of pending) {
       if (cue.cue === "outbreak") {
+        this.placement = { kind: "outbreak", cities: [cue.city] };
         deliver(cue);
         await change(withToken(this.board, cue.city, "outbreaks"));
+        if (context.alive() && reduced && !catchingUp) await this.#progress("beat", "Read the Outbreak", 325);
         if (!context.alive()) return;
       }
     }
@@ -492,7 +504,10 @@ export class BoardMotion {
     }
     for (const cue of pending) deliver(cue);
     if (reduced) table.stage.tick(100_000);
-    if (batch.hold === "incident") release();
+    if (batch.hold === "incident") {
+      this.placement = undefined;
+      release();
+    }
   }
 
   dispose() {

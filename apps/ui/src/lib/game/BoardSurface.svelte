@@ -85,7 +85,7 @@
     const batch = motion.pendingReport;
     if (!batch) return;
     const { before, view } = batch;
-    if (batch.hold !== "deal") return { view: before, dealing: false };
+    if (batch.hold !== "deal") return { view: before, dealing: false, placement: motion.placement };
     const game = before.game!;
     const players = { ...game.players };
     const owed = new Set(motion.reserved.map(flight => flight.id));

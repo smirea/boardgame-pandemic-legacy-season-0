@@ -2,6 +2,7 @@
   import { assemblyReadiness, eventRefusal, isFreeAction, pack, playerDrawLabel, roomTitle, type Command, type PlayerId, type SeatId, type OptionItem, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
+  import type { Placement } from "#lib/scene/boardMotion.svelte.ts";
   import { securityReveals } from "#lib/infiltration/plan.ts";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import { getCard, playerCard, type Card } from "#lib/cards/catalog.ts";
@@ -13,9 +14,10 @@
   import { compromisedSafehouses, entryText, type visibleHistory } from "./history.ts";
   import { restoreTrigger } from "./tableFocus.svelte.ts";
 
-  let { view, history, localPlayers, stock, oncard, oninspect, passive, presenting, choosing, firstToken, viewingTokens, onsecurity, onchoose, oncommand, onforecast, onlog }: {
+  let { view, history, placement, localPlayers, stock, oncard, oninspect, passive, presenting, choosing, firstToken, viewingTokens, onsecurity, onchoose, oncommand, onforecast, onlog }: {
     view: PlayerView;
     history: ReturnType<typeof visibleHistory>;
+    placement?: Placement;
     localPlayers: readonly PlayerId[];
     passive: boolean;
     presenting: boolean;
@@ -119,7 +121,7 @@
         <p class="alert" data-present role="status">{alert}</p>
       {/key}
     {/if}
-    {#if outbreak}
+    {#if outbreak && !placement}
       {#key outbreak.seq}
         <div class="loss" data-present role="status">
           <strong><InlineSymbol id="outbreak" /> Outbreak in {outbreak.origin}</strong>
@@ -127,7 +129,7 @@
         </div>
       {/key}
     {/if}
-    {#if losses.length}
+    {#if losses.length && !placement}
       {#key losses.join()}
         <div class="loss" data-present role="status">
           <strong><InlineSymbol id="safehouse" /> {losses.length === 1 ? "Safehouse lost" : "Safehouses lost"}</strong>
@@ -137,7 +139,19 @@
         </div>
       {/key}
     {/if}
-    {#if presenting && (passive || game.pendingTop || game.escalationsInPlay?.length)}
+    {#if placement}
+      <div class="task" data-present role="status" aria-atomic="true">
+        {#key placement.cities.join()}
+          <h2 data-ink>{placement.kind === "outbreak" ? "Outbreak" : placement.cities.length > 1 ? "Incidents" : "Incident"} in {placement.cities.map(id => pack.cityById[id].name).join(", ")}</h2>
+        {/key}
+        {#if placement.bottom}
+          <div data-ink>
+            <p>Bottom card · {placement.bottom.title}</p>
+            <strong class="effect">{placement.bottom.effect}</strong>
+          </div>
+        {/if}
+      </div>
+    {:else if presenting && (passive || game.pendingTop || game.escalationsInPlay?.length)}
       <div class="task" data-present><h2>Turn paused</h2></div>
     {:else if view.phase === "playing.actions" && !game.pendingTop}
       <div class="tally" data-present>
@@ -379,7 +393,8 @@
   .blocked .row { color: var(--ink-paper-muted); }
   .row:hover, .row:focus-visible { background: var(--surface-sticker); translate: -0.25rem 0; }
   .loss { padding: var(--space-2) var(--space-3); line-height: 1.2; }
-  .loss strong { color: var(--ink-stamp-soviet); }
+  .effect { display: block; font-size: var(--font-size-label); margin-top: var(--space-1); }
+  .loss strong, .effect { color: var(--ink-stamp-soviet); }
   .alert { text-wrap: balance; background: var(--ink-stamp-soviet); color: var(--surface-manila); font-weight: 700; line-height: 1.17; padding: var(--space-1-5) var(--space-3); }
   .print { width: 6rem; justify-self: center; box-shadow: var(--shadow-slip); transform: rotate(-2deg); transition: transform var(--duration-fast); }
   .print:hover, .print:focus-visible { transform: rotate(0) scale(1.06); }
