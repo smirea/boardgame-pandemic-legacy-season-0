@@ -14,6 +14,7 @@ import {
   READING_DISTANCE,
   SEATS,
   sheetToDesk,
+  type Spot,
   standingPose,
   THREAT_RATES,
   threatSlotPose,
@@ -33,6 +34,17 @@ import type { CardMove, Shuffle } from "./sequences.ts";
 
 const cityName = (id: CityId) => pack.cities.find((city) => city.id === id)!.name;
 const seatName = (seat: PassportColor) => `${seat[0]!.toUpperCase()}${seat.slice(1)} agent`;
+
+function seaTurns(from: CityId, to: CityId) {
+  return computeSeaRoute(from, to, CITY_POS)?.slice(1, -1).map((pt) => sheetToDesk(pt)) ?? [];
+}
+
+type Crossing = {
+  from: CityId;
+  landing: number;
+  behind: Spot[];
+  ahead: { at: number; spot: Spot }[];
+};
 
 export const CITY_DECK = pack.cities.map(({ id }) => id);
 export const CARD_THICKNESS = 0.0005;
@@ -81,6 +93,7 @@ export class Table {
   onframe?: () => void;
   catchUp = 1;
 
+  #crossings = new Map<PassportColor, Crossing>();
   elapsed = 0;
   tick(ms: number) {
     const step = Math.min(85, ms) * this.catchUp;
@@ -92,6 +105,7 @@ export class Table {
 
   resetMotion() {
     this.stage.reset();
+    this.#crossings.clear();
     this.previousBoard = undefined;
     Object.assign(this.stage.poses.camera!, CAMERA.home);
     Object.assign(this.stage.poses.ring!, { drawn: 0 });
@@ -223,9 +237,20 @@ export class Table {
                   : `takes the space left in ${cityName(prevAt[other])}`,
             }));
           const mode = options.modes?.[seat] ?? classifyTravelMode(originCity, destCity);
-          const seaSheetPath = mode === "sea" ? computeSeaRoute(originCity, destCity, CITY_POS) : null;
-          const waypoints = seaSheetPath?.map((pt) => sheetToDesk(pt));
+          const crossing = this.#crossings.get(seat);
+          this.#crossings.delete(seat);
           if (here) {
+            // A retry can itself interrupt Undo. Keep the untraveled remainder behind the returning launch.
+            const returning = mode === "sea" && crossing?.from === destCity && this.elapsed < crossing.landing;
+            let turns: Spot[] = [];
+            let behind: Spot[] = [];
+            if (returning) {
+              const passed = crossing.ahead.filter(turn => turn.at < this.elapsed).length;
+              turns = [...crossing.behind, ...crossing.ahead.slice(0, passed).map(turn => turn.spot)].reverse();
+              behind = crossing.ahead.slice(passed).map(turn => turn.spot).reverse();
+            } else if (mode === "sea") {
+              turns = seaTurns(originCity, destCity);
+            }
             const trip = this.stage.play(
               pawnHop(
                 actor,
@@ -235,15 +260,26 @@ export class Table {
                 cityName(destCity),
                 shuffles,
                 mode,
-                waypoints,
+                turns,
+                returning ? here.vehRy : undefined,
               ),
               "passing",
             );
+            if (mode === "sea") {
+              const legs = trip.segments.filter(segment => segment.actor === actor && "x" in segment.to);
+              this.#crossings.set(seat, {
+                from: originCity,
+                landing: this.elapsed + legs.at(-1)!.end,
+                behind,
+                ahead: turns.map((spot, i) => ({ spot, at: this.elapsed + legs[i]!.end })),
+              });
+            }
             travelMs = Math.max(travelMs, trip.duration);
           }
         }
       } else {
         this.at = nextAt;
+        this.#crossings.clear();
         for (const seat of SEATS) {
           const stand = this.#standing(seat, nextAt);
           const pose = this.stage.poses[`pawn-${seat}`];
@@ -438,8 +474,6 @@ export class Table {
     );
     const originCity = this.at[seat];
     const mode = classifyTravelMode(originCity, city);
-    const seaSheetPath = mode === "sea" ? computeSeaRoute(originCity, city, CITY_POS) : null;
-    const waypoints = seaSheetPath?.map((pt) => sheetToDesk(pt));
     this.#act(
       pawnHop(
         actor,
@@ -449,7 +483,7 @@ export class Table {
         cityName(city),
         shuffles,
         mode,
-        waypoints,
+        mode === "sea" ? seaTurns(originCity, city) : [],
       ),
       () => {
         this.at[seat] = city;
