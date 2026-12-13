@@ -842,10 +842,15 @@
                 {#if insights.playerDeck.satellitesLeft}
                   <p>{Math.round(insights.playerDeck.satelliteNextDraw * 100)}% satellite next draw</p>
                 {/if}
+                {@const risks = insights.threat.atRisk}
                 <h3>Threat level {insights.threat.level}</h3>
-                {#each insights.threat.atRisk.slice(0, 4) as risk (risk.kind + risk.city)}
-                  <p>{pack.cityById[risk.city].name} · {Math.round(risk.odds * 100)}% {risk.kind}{risk.chainCities.length ? ` → ${risk.chainCities.map((id) => pack.cityById[id].name).join(", ")}` : ""}</p>
-                {/each}
+                {#if risks.length}
+                  <ul class="risks" class:columns={risks.length > 4} aria-label="Threat risks">
+                    {#each risks as risk (risk.kind + risk.city)}
+                      <li><strong>{pack.cityById[risk.city].name}</strong> · {Math.round(risk.odds * 100)}% {risk.kind}{risk.chainCities.length ? ` → ${risk.chainCities.map((id) => pack.cityById[id].name).join(", ")}` : ""}</li>
+                    {/each}
+                  </ul>
+                {/if}
                 <h3>{piles.player} player {piles.player === 1 ? 'card' : 'cards'} · {piles.threat} {piles.threat === 1 ? 'threat' : 'threats'}</h3>
                 {@const faceup = piles.first.at(-1)}
                 {#if faceup}
@@ -944,6 +949,9 @@
   nav button:hover, .date button:hover, .date button:focus-visible { color: var(--signal-attention); }
   .piles { display: flex; gap: var(--space-2); padding: var(--space-3) 0; }
   .piles button { background: var(--ink-paper); color: var(--surface-manila); padding: var(--space-2); font-size: var(--font-size-body); }
+  .risks { margin-top: var(--space-2); }
+  .risks.columns { columns: 2; column-gap: var(--space-6); font-size: var(--font-size-body); }
+  .risks li { break-inside: avoid; padding-block: var(--space-0-5); border-top: 1px solid var(--border-paper); }
   article { width: min(48rem, 80vw); }
   footer { display: flex; align-items: center; justify-content: space-between; margin-top: var(--space-4); font-size: var(--font-size-body); }
   footer button { padding: var(--space-1) var(--space-3); border: 1px solid var(--border-paper); }
@@ -978,7 +986,7 @@
   .public-print { margin: 0 auto; width: 37vh; }
   :global(.bge-scrim[inert]) .print { visibility: hidden; }
   .print { width: 19rem; flex: none; }
-  article.wide { width: min(72rem, 92vw); }
+  article.wide, article:has(.risks.columns) { width: min(72rem, 92vw); }
   .entries { flex: 1; }
   button.entry { width: 100%; text-align: left; }
   button.entry:hover, button.entry:focus-visible { background: var(--surface-sticker); }

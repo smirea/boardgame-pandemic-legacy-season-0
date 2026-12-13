@@ -344,7 +344,9 @@ export function escalationStep(game: NonNullable<PlayerView["game"]>, pending: E
 export function supplyWarning(view: PlayerView) {
   const game = view.game;
   if (!game || game.outcome || !view.phase.startsWith("playing.")) return;
-  if (view.phase === "playing.draw" && !game.firstDraw && game.playerDeckCount < 2) return "Cannot draw 2 Player cards";
+  if (view.phase === "playing.draw" && view.stack.includes("wait-draw-cards") && game.insights.playerDeck.turnsLeft === 0) {
+    return "Cannot draw 2 Player cards";
+  }
   const supply = game.supplies;
   const outbreak = view.campaign.rules.includes("Y");
   if (!supply.incidentOutbreakTokens) return outbreak
