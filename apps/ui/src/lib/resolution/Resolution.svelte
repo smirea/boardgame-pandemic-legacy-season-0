@@ -8,6 +8,7 @@
   let { session, palette, onmenu }: { session: SessionView; palette: Palette; onmenu?: () => void } = $props();
   const view = $derived(session.view!);
   const close = $derived(view.options.find((o) => o.command.type === "CONTINUE"));
+  const voted = $derived(session.ballots.some(b => b.player === session.player && b.type === "CONTINUE"));
   const approvals = $derived(view.phase === "upkeep" ? approvalProgress(session, "FINISH_UPKEEP") : undefined);
   const moment = $derived(session.moment);
   const advance = $derived(canAdvance(session) ? next(session.revision) : undefined);
@@ -21,7 +22,7 @@
 {:else if moment?.kind === "annual"}
   <AnnualReview {view} {palette} score={moment.score} onadvance={advance} />
 {:else if view.phase === "over"}
-  <MissionReport {view} {palette} onadvance={close && canAdvance(session) ? () => close && session.send(close.command) : undefined} />
+  <MissionReport {view} {palette} {voted} onadvance={close && !voted && canAdvance(session) ? () => close && session.send(close.command) : undefined} />
 {:else if view.phase === "upkeep"}
   <Budget {session} {view} {palette} {approvals} />
 {:else if view.phase === "finished"}

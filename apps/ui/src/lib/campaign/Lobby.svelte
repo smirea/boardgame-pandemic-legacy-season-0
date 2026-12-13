@@ -27,6 +27,7 @@
   const vote = $derived(session.ballots.find(b => b.player === session.player)?.type);
   const canVote = $derived(canAdvance(session));
   const solo = $derived(session.mode === "solo");
+  const shared = $derived(!solo && seats.some(person => controller(session.attendance, person.player) !== session.player));
   const seated = $derived(!!view.viewerSeat);
   const played = $derived(view.campaign.results.some((r) => r.month === view.campaign.month));
   let skipping = $state(false);
@@ -147,15 +148,17 @@
     </div>
     <footer>
       {#if skipping && january}
-        <p data-response>Begin the permanent campaign? You can repeat training until you leave it.</p>
+        <p data-response>Leave training for January? You can’t replay training once you leave.</p>
         <button type="button" data-briefing-step bind:this={training} onclick={() => reviewTraining(false)}>Stay here</button>
-        <button type="button" data-vote class="primary" disabled={!canVote} onclick={() => session.send(january!.command)}>Begin January →</button>
+        <button type="button" data-vote class="primary" disabled={!canVote} onclick={() => session.send(january!.command)}>
+          {shared ? "Vote to leave training" : "Leave training"} →
+        </button>
       {:else}
         <Briefcase {view} {session} oncommand={canVote ? cmd => session.send(cmd) : undefined} />
         {#if january}
           <button type="button" data-vote={played ? "" : undefined} bind:this={training} data-briefing-step={played ? "" : undefined} class:primary={played}
             disabled={!canVote || vote === "BEGIN_JANUARY"} onclick={() => reviewTraining(true)}>
-            {vote === "BEGIN_JANUARY" ? "Begin January ✓" : played ? "Continue to January" : "Skip training"}
+            {vote === "BEGIN_JANUARY" ? "Voted to leave training ✓" : played ? "Review leaving training" : "Skip training"}
           </button>
         {/if}
         {#if start}

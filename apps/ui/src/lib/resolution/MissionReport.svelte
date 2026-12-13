@@ -8,10 +8,11 @@
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
 
-  let { view, palette, report, onadvance }: {
+  let { view, palette, report, voted = false, onadvance }: {
     view: PlayerView;
     palette: Palette;
     report?: Tally;
+    voted?: boolean;
     onadvance?: () => void;
   } = $props();
   const restored = quietArrival();
@@ -93,7 +94,9 @@
       <footer>
         <span><RuleTerm topic="incident" symbol="incident" text={`${stats.incidents} incident${stats.incidents === 1 ? "" : "s"}`} /></span>
         {#if stats.outbreaks}<span><RuleTerm topic="outbreak" symbol="medusa" text={`${stats.outbreaks} outbreak${stats.outbreaks === 1 ? "" : "s"}`} /></span>{/if}
-        <button type="button" data-briefing-step data-story-advance data-vote disabled={!onadvance} onclick={onadvance}>{report ? "Continue" : "Begin debrief"} →</button>
+        <button type="button" data-briefing-step data-story-advance data-vote disabled={!onadvance} onclick={onadvance}>
+          {report ? "Continue →" : voted ? "Voted to debrief ✓" : "Begin debrief →"}
+        </button>
       </footer>
     </article>
   </PaperSheet>
