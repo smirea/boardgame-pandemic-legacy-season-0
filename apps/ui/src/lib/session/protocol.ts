@@ -118,10 +118,19 @@ export function parseMsg(raw: unknown): Msg {
       }
       return { t: "seat", revision: obj.revision, intent };
     }
-    case "command":
+    case "command": {
       if (!obj.command || typeof obj.command !== "object") throw new Error("Missing command");
       if (typeof obj.revision !== "string") throw new Error("Missing command revision");
-      return { t: "command", command: obj.command as Command, revision: obj.revision, photo: obj.photo as AgentAppearance | undefined };
+      const command = obj.command as Command;
+      if (command.type === "DECIDE") {
+        if (typeof command.answer?.t !== "string") throw new Error("Missing decision answer");
+        if (command.answer.t === "psych-questions" &&
+          Object.keys(command).some(key => key !== "type" && key !== "player" && key !== "answer")) {
+          throw new Error("Unexpected assessment field");
+        }
+      }
+      return { t: "command", command, revision: obj.revision, photo: obj.photo as AgentAppearance | undefined };
+    }
     case "advance":
     case "withdraw":
       if (typeof obj.revision !== "string") throw new Error("Missing table revision");

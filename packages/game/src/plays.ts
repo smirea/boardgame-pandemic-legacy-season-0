@@ -466,6 +466,7 @@ export function checkDecide(world: World, seat: SeatId | null, answer: Answer): 
   if (!game) return "No game in progress";
   const top = topDecision(world);
   if (!top) return "No pending decision";
+  if (!answer || typeof answer.t !== "string") return "Missing decision answer";
   if (answer.t !== top.t) return `Expected decision '${top.t}', got '${answer.t}'`;
 
   const owner = decisionOwner(world);
@@ -506,9 +507,13 @@ export function checkDecide(world: World, seat: SeatId | null, answer: Answer): 
     }
 
     case "psych-questions": {
-      const ans = answer as Extract<Answer, { t: "psych-questions" }>;
+      if (answer.t !== "psych-questions" || Object.keys(answer).length !== 2) return "Invalid assessment";
+      const { answers } = answer;
+      if (!answers || typeof answers !== "object" || Array.isArray(answers) ||
+        Object.keys(answers).length !== top.questions.length) return "Answer exactly the questions on this form";
       for (const q of top.questions) {
-        const val = ans.answers[q.number];
+        if (!Object.hasOwn(answers, q.number)) return `Missing answer to question ${q.number}`;
+        const val = answers[q.number];
         if (q.kind === "agree-disagree") {
           if (val !== "AGREE" && val !== "DISAGREE") {
             return `Question ${q.number} requires AGREE or DISAGREE`;

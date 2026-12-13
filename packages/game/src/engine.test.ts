@@ -85,6 +85,24 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     expect(view.game!.players["seat-2"].tempAlias).toBe("clinic-planner");
   });
 
+  test("an assessment accepts exactly one valid answer for each pending question and no other fields", () => {
+    const session = createMilestoneScenario("january-forge", { playerCount: 2 });
+    send(session, optionsFor(session.state.world, "p1").find(o => o.command.type === "DECIDE")!.command);
+    const answers = { 1: "AGREE", 2: "DISAGREE", 3: "AGREE" } as const;
+    const command = { type: "DECIDE", player: "p2", answer: { t: "psych-questions", answers } } as const;
+    const world = session.state.world;
+    for (const invalid of [
+      null, undefined, [null, "AGREE", "DISAGREE", "AGREE"], { ...answers, 4: "AGREE" },
+      { 1: "AGREE", 2: "DISAGREE" }, { ...answers, 3: 1 },
+    ]) {
+      expect(reject(world, { ...command, answer: { ...command.answer, answers: invalid as typeof answers } })).not.toBeNull();
+    }
+    const extra = { ...command.answer, other: true };
+    expect(reject(world, { ...command, answer: extra })).not.toBeNull();
+    send(session, command);
+    expect(session.state.world.campaign.psychAnswers).toEqual(answers);
+  });
+
   test("a campaign draws its first player only after the last starting alias, even across a save", () => {
     const session = createMilestoneScenario("january-forge", { playerCount: 2 });
     for (const type of ["create-aliases", "psych-questions"]) {
