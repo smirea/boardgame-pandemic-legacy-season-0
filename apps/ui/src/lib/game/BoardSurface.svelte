@@ -80,7 +80,7 @@
   const activeSpotlights = $derived(riskSpotlights?.length ? [...targets, ...riskSpotlights] : targets);
   const motion = untrack(() => new BoardMotion(table));
   const guide = getGuide();
-  const displayedCities = $derived(motion.lastSettled?.game?.cities ?? view.game?.cities);
+  const inspected = $derived(motion.lastSettled?.game ?? view.game);
   const seats = $derived(view.game?.seats.map((id) => passportForSeat(view, id)) ?? []);
   let anchor = $state<HTMLDivElement>();
   const root = $derived(anchor?.parentElement);
@@ -160,7 +160,11 @@
   }
 
   export function revealing() {
-    return motion.turnPending ? "turn" : motion.revealing;
+    return motion.revealing;
+  }
+
+  export function turnPending() {
+    return motion.turnPending;
   }
 
   export function lastSettled() {
@@ -246,7 +250,7 @@
     showGameBox={!!view.game} openedBoxesCount={view.campaign.openedBoxes.length}
     visibleSeats={seats} satellites={motion.board.satellites} checkpoints={motion.board.checkpoints}
     explosions={motion.effects.explosions} cameraShake={motion.effects.cameraShake}
-    {cityOnly} cities={displayedCities} {cityHint} {cityTelemetry} {legalCities} riskSpotlights={activeSpotlights} onmonth={cityOnly ? ignore : onmonth} onthreat={inspect}
+    {cityOnly} cities={inspected?.cities} inspectionSatellites={inspected?.satellites.map(region => ({ region }))} {cityHint} {cityTelemetry} {legalCities} riskSpotlights={activeSpotlights} onmonth={cityOnly ? ignore : onmonth} onthreat={inspect}
     oncityclick={selectCity} ondeckclick={cityOnly ? ignore : ondeck} ongameboxclick={cityOnly ? undefined : onbox}
     onpawnclick={(color) => {
       const seat = seatForPassport(view, color);

@@ -78,6 +78,10 @@
   let board = $state<ReturnType<typeof BoardSurface>>();
   const campaign = liveMotion();
 
+  export function turnPending() {
+    return board?.turnPending();
+  }
+
   export function revealing() {
     return !!pair || board?.revealing();
   }
@@ -199,6 +203,12 @@
   const recalled = $derived(recalledCities(reported, history[0]?.t === "turn" ? history[1] : history[0]));
   const issued = $derived(operations(view));
   const viewer = $derived(view.viewerSeat ?? game?.active);
+  // A delayed pair can switch seats between session revisions. Measure before either fan changes.
+  let previousViewer: SeatId | undefined;
+  $effect.pre(() => {
+    if (previousViewer && viewer !== previousViewer) campaign?.prepare();
+    previousViewer = viewer;
+  });
   const perspective = $derived(view.viewer);
   const readings = $derived(view.campaign.readings
     .flatMap(entry => readingMoments(entry, view.campaign.pearlDoor41Placed))

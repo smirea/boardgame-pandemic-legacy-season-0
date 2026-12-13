@@ -34,6 +34,7 @@
     onambient?: (moving: boolean) => void;
     boardPieces?: readonly BoardCityPieces[];
     satellites?: readonly BoardSatellite[];
+    inspectionSatellites?: readonly BoardSatellite[];
     checkpoints?: readonly [CityId, CityId][];
     mapStickers?: MapStickerState;
     cities?: PublicCities;
@@ -68,6 +69,7 @@
     onambient,
     boardPieces,
     satellites,
+    inspectionSatellites,
     checkpoints,
     mapStickers,
     cities,
@@ -215,7 +217,7 @@
       />
     </div>
   </Canvas>
-  <CityAim {table} {cities} {cityHint} {cityTelemetry} {satellites} {cityOnly} {legalCities} oncity={selectCity} />
+  <CityAim {table} {cities} {cityHint} {cityTelemetry} satellites={inspectionSatellites ?? satellites} {cityOnly} {legalCities} oncity={selectCity} />
 
   <div
     bind:this={calloutEl}

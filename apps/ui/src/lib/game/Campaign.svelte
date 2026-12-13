@@ -162,7 +162,7 @@
   const settling = $derived(awaitingReveal || (view.phase === "setup.events" || view.phase === "over" ||
     view.phase === "finished" || (moment?.kind === "ready" && moment.destination === "upkeep")) && desk?.resolving());
   export function replaySettling() {
-    return settling || desk?.revealing() === "turn" || !!folder || !!guide?.handbook;
+    return settling || desk?.turnPending() || !!folder || !!guide?.handbook;
   }
   const surfaces = {
     trials: "briefing", reading: "briefing", handling: "briefing", ready: "briefing",
