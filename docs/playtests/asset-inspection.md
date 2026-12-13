@@ -1,0 +1,23 @@
+# Reading a contact during a turn
+
+October spoilers · F03, F07, B02, E06 and M10 · Jo 3436.
+
+On `b95b1e7a` I opened Passports → Used this turn, then loaded a synthetic October game in Table & Turns. In both, hover and keyboard focus showed the Politician rule. Clicking the contact or pressing Enter on the focused button removed the slip while the button kept focus. The full rule was already in its accessible description. On a three-asset page the visible contact had only a name and city.
+
+## Rehearsal
+
+Use `toSave(createMilestoneScenario("october-play", { playerCount: 3, seed: 42 }))`. On pink Allied, give Dr. Mercer Politician in Washington, deceased Shop Owner in Paris and Suitcase Full of Money with all three boxes checked. Set the liability to Recognized in North America. The parsed copy had no invariant violations. Agent 3 starts in Washington with four actions and three cards. No earned save or recording was used.
+
+I ran the built app in isolated Chrome profiles at 1440×932 and 1728×1117. Both sizes had zero document scroll. I used reduced motion on the smaller One screen view and the guest, and ordinary motion on the larger One screen view and the host.
+
+- **Passports, then Table & Turns.** I pinned the used Johannesburg Politician and tabbed to Code 424. On Spent the crossed-out Shop Owner still explained the trade and the suitcase showed three of three used. In the October copy I opened Agent 3 and read the action cost, location, once-per-turn limit and unrestricted recipient location. Escape dismissed the slip first, then returned to Agent 3.
+- **One screen.** Hover and Tab previewed the rule. Click, Enter and Space held it open. The same popover stayed mounted from preview through activation. Moving across a neighboring credential left the pinned rule up. Selecting another sticker replaced it. Clicking the slip kept focus on its button. Repeating the activation or clicking the occupation dismissed it. I checked Recognized, changed booklets and turned pages in both directions. Returning to Identity left no stale slip. Allied stayed active.
+- **Photo recovery.** With the Politician image returning HTTP 503, the effect remained readable. Retry images kept focus after another failure. Restoring the image and pressing Enter loaded the 368 px source and returned focus to Credentials. Tab reached Politician.
+- **Pass intel.** I gave Paris to Agent 1. The log recorded one transfer, Agent 3 had two cards left and Pass intel became unavailable. The button and slip both showed Used this turn. Chrome’s accessibility tree exposed the contact, city and status in the button name, the rule as its description and the pressed state.
+- **Local room.** The host covered Agent 3. An observer pinned Politician while the host inspected the spent suitcase. Only the host could open Agent 3’s wardrobe. I swapped viewport sizes and sent Paris to Agent 1 from the host. The observer’s pinned slip updated to Used this turn. After the guest took Agent 1 with approval and pinned the contact again, the host undid the transfer. The stamp cleared in place. No page errors appeared.
+
+## Motion handoff
+
+The asset and liability buttons each add one click binding. Their container adds one focusout binding. That adds three DOM bindings in one previously uncounted passport component. InspectSlip reuses its window pointer handler. The existing sticker lift stays while pressed. The same paper rises into the anchored top layer above the sticker and stays there until dismissed or replaced. Escape leaves focus on the trigger. Outside input, page turns and covered or removed pages release the inspection. A separate inspection such as the outfit can still claim the shared layer. No new cue, order or saved state.
+
+All six root checks passed, including 202 logic tests.

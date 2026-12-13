@@ -64,6 +64,13 @@
   const crowded = $derived(alias.assets.length + alias.liabilities.length >= 3);
   const threeAcross = $derived(alias.assets.length === 3);
   const wideLiability = $derived(crowded && alias.liabilities.length === 1);
+  let pinned = $state<string>();
+  function dismiss() {
+    pinned = undefined;
+  }
+  function toggle(key: string) {
+    pinned = pinned === key ? undefined : key;
+  }
   function strike(canvas: HTMLCanvasElement) {
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Cannot cross out contact");
@@ -94,13 +101,15 @@
     <p class="special"><strong>{special.name}</strong> <RulesCopy text={special.text} /></p>
   {/if}
   {#if alias.assets.length || alias.liabilities.length || stamps.length}
-    <div class="records">
+    <div class="records" onfocusout={dismiss}>
       {#each alias.assets as item (item.id)}
         {@const { asset, city, status } = assetDetails(item, used)}
         {@const hint = isVisa(item.id) ? "Move here for 1 action." : reminders[item.id]}
-        <InspectSlip {palette} headline={city ? asset.name + " · " + city : asset.name} stamp={status || undefined} align="right" placement="top" compact>
+        <InspectSlip {palette} headline={city ? asset.name + " · " + city : asset.name} stamp={status || undefined} align="right" placement="top" compact
+          interactive pinned={pinned === item.id} disabled={!!pinned && pinned !== item.id} ondismiss={dismiss}>
           {#snippet trigger()}
-            <button type="button" class:dead={item.dead} aria-describedby={id + item.id} class:photo={asset.category === "contact"}>
+            <button type="button" class:dead={item.dead} aria-describedby={id + item.id} class:photo={asset.category === "contact"}
+              aria-pressed={pinned === item.id} onclick={() => toggle(item.id)}>
               {#if asset.category === "contact"}
                 <img src={contactPhoto(item.id)} alt="" {@attach watchPrint(failures, () => asset.name)} />
               {/if}
@@ -128,9 +137,11 @@
       {/each}
       {#each alias.liabilities as item (item.id)}
         {@const { liability, region } = liabilityDetails(item)}
-        <InspectSlip {palette} headline={region ? liability.name + " · " + region : liability.name} stamp="Liability" tone="refusal" align="right" placement="top" compact>
+        <InspectSlip {palette} headline={region ? liability.name + " · " + region : liability.name} stamp="Liability" tone="refusal" align="right" placement="top" compact
+          interactive pinned={pinned === item.id} disabled={!!pinned && pinned !== item.id} ondismiss={dismiss}>
           {#snippet trigger()}
-            <button type="button" class="liability" class:wide={wideLiability} aria-describedby={id + item.id}>
+            <button type="button" class="liability" class:wide={wideLiability} aria-describedby={id + item.id}
+              aria-pressed={pinned === item.id} onclick={() => toggle(item.id)}>
               <strong>{liability.name}{#if region}{wideLiability ? " · " : " "}<em>{region}</em>{/if}</strong>
               <span id={id + item.id} hidden={!wideLiability}><RulesCopy text={liability.text} /></span>
             </button>
@@ -234,7 +245,7 @@
     align-items: center;
     justify-content: center;
     gap: var(--space-1);
-    cursor: help;
+    cursor: pointer;
     box-shadow: 0 0.12rem 0.32rem var(--surface-ashtray);
     background: var(--surface-sticker) var(--paper);
     background-blend-mode: multiply;
@@ -243,7 +254,7 @@
     font-size: var(--font-size-body);
     line-height: 1.02;
   }
-  button:hover, button:focus-visible { outline: 0.13rem solid var(--ink-stamp-allied); translate: 0 -0.15rem; }
+  button:hover, button:focus-visible, button[aria-pressed="true"] { outline: 0.13rem solid var(--ink-stamp-allied); translate: 0 -0.15rem; }
   .hint {
     display: block;
     font-size: var(--font-size-label);

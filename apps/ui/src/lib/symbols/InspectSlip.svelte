@@ -134,7 +134,11 @@
   function handleWindowPointerDown(event: PointerEvent) {
     if (!visible && !openTimer) return;
     const target = event.target as Element | null;
-    if (target && popoverEl?.contains(target)) return;
+    if (target && popoverEl?.contains(target)) {
+      // Pressing the paper must not move focus from its toggle to the enclosing sheet.
+      if (interactive && pinned) event.preventDefault();
+      return;
+    }
     if (isDisabledTrigger(target) || (target && anchorEl?.contains(target) && (interactive || pinned))) return;
     dismissAll();
   }
