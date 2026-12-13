@@ -45,7 +45,7 @@
   let decoded = $state(false);
   const change = () => [position, decoded, portraitInPrint, captionInPrint, page];
   const prepare = campaign?.prepare ?? watchLayout(() => scene, change, {
-    speed: () => speed, reduced: () => soundscape.prefersReduced, quiet: () => restored,
+    frame: () => position, speed: () => speed, reduced: () => soundscape.prefersReduced, quiet: () => restored,
   });
   setContext("prepareReading", prepare);
   if (campaign) {

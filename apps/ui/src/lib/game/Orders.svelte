@@ -70,17 +70,20 @@
   export function orderReturn(origin: Element | null) {
     if (!origin || origin === document.body) return;
     const index = [...panel.querySelectorAll(".row")].indexOf(origin);
-    return () => {
-      if (!panel?.isConnected || passive || presenting || choosing || !localPlayers.length) return;
-      const rows = [...panel.querySelectorAll<HTMLButtonElement>(".row")];
-      const position = Math.max(0, index);
-      const nearby = [...rows.slice(position), ...rows.slice(0, position).reverse()];
-      const target = nearby.find(button => button.ariaDisabled !== "true")
-        ?? panel.querySelector<HTMLElement>(".go:enabled, [data-decision]:enabled")
-        ?? panel.querySelector<HTMLElement>("[data-vote-return]");
-      restoreTrigger(target);
-    };
+    return () => focusOrder(index);
   }
+
+  export function focusOrder(index = 0) {
+    if (!panel?.isConnected || passive || presenting || choosing || !localPlayers.length) return;
+    const rows = [...panel.querySelectorAll<HTMLButtonElement>(".row")];
+    const position = Math.max(0, index);
+    const nearby = [...rows.slice(position), ...rows.slice(0, position).reverse()];
+    const target = nearby.find(button => button.ariaDisabled !== "true")
+      ?? panel.querySelector<HTMLElement>(".go:enabled, [data-decision]:enabled")
+      ?? panel.querySelector<HTMLElement>("[data-vote-return]");
+    restoreTrigger(target);
+  }
+
   const drawLabel = $derived.by(() => {
     switch (view.phase) {
       case "playing.draw": return playerDrawLabel(game.playerDeckCount, !!game.firstDraw);

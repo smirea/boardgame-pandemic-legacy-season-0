@@ -142,3 +142,9 @@ Integrated after `de338d1`, including the changes from `a81b37d`. Both 1440×932
 - In a copy of the August headquarters entry, Escape from the room order returned to the room, then Escape returned to Blueprint. At about 60 ms the departing sheet had moved left by 51 or 57 px with half its opacity. Opening it again and leaving the site by the Entrance returned to Drive or ferry. Document size matched the viewport.
 
 The [inventory](../design/motion.md) is a source tally. The checks above sample particular sequences and timing, including two synthetic rapid page requests and an intentionally delayed decode. They do not certify every combination of input and network delay.
+
+## Shared restoration and a private turn together
+
+At both sizes after `6911315`, opened Box 0004 in Story, reached sheet three, used Rejoin, then pressed Previous twice with a microtask gap. The outgoing sheet narrowed from 486 to 10 px or from 583 to 13 px. The incoming sheet stayed edge-on until the outgoing sheet left. Rejoining instead of pressing Previous the second time kept sheet three at its full width with no outgoing copy.
+
+In built Table, used an August position with the blueprint closed. In one browser evaluation activated Blueprint and immediately reloaded the same position through the debug session. Every measured frame had the sheet at rest, at x 12 or 14. Reversing the order and opening the blueprint in the first microtask after restore moved the sheet in from x 94 or 113. Both runs ended on Return to map. The evaluation put both inputs around one DOM update.

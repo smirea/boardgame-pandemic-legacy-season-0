@@ -46,8 +46,10 @@
     return motion.previous?.view;
   }
 
-  function focusToken() {
-    sheet?.querySelector<HTMLButtonElement>('.hit[aria-pressed="false"]')?.focus({ preventScroll: true });
+  export function focusBlueprint() {
+    const target = sheet?.querySelector<HTMLButtonElement>('.hit[aria-pressed="false"]')
+      ?? sheet?.querySelector<HTMLButtonElement>("header button");
+    target?.focus({ preventScroll: true });
   }
 </script>
 
@@ -126,7 +128,7 @@
               aria-label={flap?.label ?? [area.label, presenting ? "" : occupants, mission, shown.reward, area.open && shown.effect, (choice || pickTokens) && "Choose", ...details].filter(Boolean).join(" · ")}
               aria-pressed={!!chosen}
               aria-disabled={!available && !pickTokens}
-              onclick={() => pickTokens ? focusToken() : available && target && onroom?.(target)}
+              onclick={() => pickTokens ? focusBlueprint() : available && target && onroom?.(target)}
             >
               {#if area.open}
                 {#if area.replaced}

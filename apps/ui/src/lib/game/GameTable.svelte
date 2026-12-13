@@ -108,7 +108,8 @@
   $effect.pre(() => {
     if (detail?.kind !== "card") return;
     void aiming;
-    return () => campaign?.prepare(true);
+    const displayed = untrack(() => view);
+    return () => campaign?.prepare(view === displayed);
   });
   const eventSelection = $derived(detail?.kind === "card" && detail.card.face.kind === "event"
     ? new EventSelection(() => view, detail.seat, detail.id) : null);
@@ -162,7 +163,11 @@
   const focusLine = $derived(sheet.find(item => item.seq === inspectedEntry) ?? sheet.find(item => item.card));
   const print = $derived(focusLine?.card);
   const offers = $derived(view.options.filter((item) => item.command.type === "ACTION"));
-  const orderTrigger = rememberTrigger(() => !!choice);
+  const orderTrigger = rememberTrigger(() => !!choice, {
+    fallback: () => {
+      if (!covered && !obscured && !swap) panel?.focusOrder();
+    },
+  });
   const inspection = tableInspection(() => detail?.kind, () => !!aiming);
   const choosing = $derived(!!choice || !!detail);
   let panel = $state<ReturnType<typeof Orders>>();
@@ -269,11 +274,13 @@
   function showSite(id?: InfiltrationSiteId) {
     campaign?.prepare(true);
     const origin = document.activeElement;
-    if (!id && site && origin?.closest(".blueprint")) {
+    if (id || origin?.closest(".blueprint")) {
       void tick().then(() => {
-        if (!site && !covered && !obscured && !choosing && (document.activeElement === document.body || origin === document.activeElement)) {
-          blueprintButton?.focus({ preventScroll: true });
-        }
+        if (site !== id || covered || obscured || choosing || aiming || swap) return;
+        if (document.activeElement !== document.body && document.activeElement !== origin) return;
+        if (id) blueprint?.focusBlueprint();
+        else if (tokenChoice) panel?.focusOrder();
+        else blueprintButton?.focus({ preventScroll: true });
       });
     }
     detail = null;

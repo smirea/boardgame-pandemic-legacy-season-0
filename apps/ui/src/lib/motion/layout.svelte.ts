@@ -25,7 +25,7 @@ type Frame = { node: HTMLElement; role: Role; rect: DOMRect; opacity: number; ac
 class Frames extends Map<string, Frame> {
   receipts = new Set<string>();
 }
-type Options = { skipInitial?: boolean; reduced?: () => boolean; speed?: () => number; quiet?: () => boolean };
+type Options = { skipInitial?: boolean; reduced?: () => boolean; speed?: () => number; quiet?: () => boolean; frame?: () => unknown };
 
 export function actor(role: Role, identity: string | number) {
   return role + "/" + identity;
@@ -324,7 +324,8 @@ class Layout {
 export function watchLayout(root: () => HTMLElement | undefined, change: () => unknown, options: Options = {}) {
   const layout = new Layout();
   let active = true;
-  let pending: (() => void) | undefined;
+  let pending: ((local: boolean) => void) | undefined;
+  let privateTurn: { frame: unknown } | undefined;
   let revision = 0;
   let first = true;
   function clear() {
@@ -338,16 +339,17 @@ export function watchLayout(root: () => HTMLElement | undefined, change: () => u
   function prepare(local = false) {
     const element = root();
     if (!element) return;
+    if (local) privateTurn = { frame: untrack(() => options.frame?.()) };
     // Keep the first visible pose when a second turn arrives between the DOM update and measurement.
     pending ??= untrack(() => {
       const initial = first;
       const hidden = element.querySelector("[data-motion-hidden]");
       const before = initial ? new Frames() : layout.capture(element);
       first = false;
-      return () => {
+      return (sameFrame: boolean) => {
         if (!active || !element.isConnected) return;
         if (hidden || element.querySelector("[data-motion-hidden]") || document.hidden ||
-            (initial && options.skipInitial) || options.reduced?.() || prefersReducedMotion() || (!local && options.quiet?.())) layout.clear();
+            (initial && options.skipInitial) || options.reduced?.() || prefersReducedMotion() || (!sameFrame && options.quiet?.())) layout.clear();
         else layout.reconcile(element, before);
       };
     });
@@ -355,8 +357,10 @@ export function watchLayout(root: () => HTMLElement | undefined, change: () => u
     void tick().then(() => {
       if (revision !== current) return;
       const apply = pending;
+      const sameFrame = !!privateTurn && privateTurn.frame === options.frame?.();
       pending = undefined;
-      apply?.();
+      privateTurn = undefined;
+      apply?.(sameFrame);
     });
   }
   $effect.pre(() => {
@@ -373,14 +377,15 @@ export function watchLayout(root: () => HTMLElement | undefined, change: () => u
 
 const playback = Symbol("campaign motion");
 
-type CampaignMotion = { moving: () => boolean; prepare: (local?: boolean) => void };
+type CampaignMotion = { frame: () => SessionView["view"]; moving: () => boolean; prepare: (local?: boolean) => void };
 
 export function campaignMotion(session: () => SessionView, root: () => HTMLElement | undefined, change: () => unknown, reduced: () => boolean) {
   let accepted = $state<string>();
   const moving = () => accepted === session().revision && !document.hidden &&
     (session().mode !== "join" || session().status === "connected");
+  const frame = () => session().view;
   const prepare = watchLayout(root, () => [change(), session().revision], {
-    speed: () => session().playbackRate, reduced, quiet: () => !moving(),
+    frame, speed: () => session().playbackRate, reduced, quiet: () => !moving(),
   });
   $effect(() => {
     const source = session();
@@ -393,7 +398,7 @@ export function campaignMotion(session: () => SessionView, root: () => HTMLEleme
       untrack(prepare);
     });
   });
-  setContext<CampaignMotion>(playback, { moving, prepare });
+  setContext<CampaignMotion>(playback, { frame, moving, prepare });
   return moving;
 }
 

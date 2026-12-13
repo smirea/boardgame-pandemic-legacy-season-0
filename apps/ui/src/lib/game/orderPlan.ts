@@ -11,7 +11,7 @@ type Plan =
   | { kind: "cities"; cities: Map<CityId, OptionItem[]>; map: boolean; prompt?: string }
   | { kind: "cards"; payments: Payment[]; cards: Map<CityId, CardId>; prompt: string };
 
-export type Order = Group & { plan: Plan; picked: CardId[]; carry: TeamId[]; fromCard?: CardId; previous?: Order };
+export type Order = Group & { scope: OptionItem[]; plan: Plan; picked: CardId[]; carry: TeamId[]; fromCard?: CardId; previous?: Order };
 
 function payments(view: PlayerView, choices: OptionItem[]): Plan | undefined {
   const payments: Payment[] = [];
@@ -156,16 +156,23 @@ function planFor(view: PlayerView, choices: OptionItem[]): Plan {
   return { kind: "groups", groups: choices.map(item => ({ label: orderLabel(view, item), choices: [item] })) };
 }
 
+function relatedOffers(choices: OptionItem[], offers: OptionItem[]) {
+  const kinds = new Set(choices.flatMap(({ command }) => command.type === "ACTION" ? [command.action.a] : []));
+  return offers.filter(({ command }) => command.type === "ACTION" && kinds.has(command.action.a));
+}
+
 export function orderFor(view: PlayerView, label: string, choices: OptionItem[], previous?: Order, fromCard = previous?.fromCard): Order {
   const plan = planFor(view, choices);
   const picked = fromCard && plan.kind === "cards" && plan.payments.some(p => p.cards.includes(fromCard)) ? [fromCard] : [];
-  return { label, choices, plan, picked, carry: [], fromCard, previous };
+  const scope = previous?.scope ?? relatedOffers(choices, view.options);
+  return { label, choices, scope, plan, picked, carry: [], fromCard, previous };
 }
 
 export function stillOffered(order: Order, offers: OptionItem[]) {
   while (order.previous) order = order.previous;
-  const current = new Map(offers.map(option => [option.key, option]));
-  return order.choices.every(item => isEqual(item, current.get(item.key)));
+  const current = new Map(relatedOffers(order.choices, offers).map(option => [option.key, option]));
+  return current.size === order.scope.length && order.scope.length > 0 &&
+    order.scope.every(item => isEqual(item, current.get(item.key)));
 }
 
 export function selectedOrder(order: Order) {
