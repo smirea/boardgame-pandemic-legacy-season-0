@@ -5,7 +5,7 @@
 <script lang="ts">
   import { AFFILIATIONS, pack, type PlayerView, type SeatId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { untrack } from "svelte";
+  import { tick, untrack } from "svelte";
   import { actor, liveMotion } from "#lib/motion/layout.svelte.ts";
   import { cityContext } from "#lib/board/cityInfo.ts";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
@@ -16,6 +16,7 @@
   import type { ChatEntry } from "#lib/session/protocol.ts";
   import type { CardStock } from "#lib/cards/print.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
+  import { restoreTrigger } from "./tableFocus.svelte.ts";
   import { nameOf } from "./orders.ts";
   import { passportForSeat } from "./seatHelpers.ts";
 
@@ -24,7 +25,12 @@
     cards?: NonNullable<PlayerView["game"]>["players"][SeatId]["hand"];
     seat: SeatId;
     stock: CardStock;
-    motion?: { queued: readonly string[] };
+    motion?: {
+      held: boolean;
+      arriving: readonly string[];
+      queued: readonly string[];
+      passing: readonly { id: string; print: Card; lifted: boolean }[];
+    };
     small?: boolean;
     spreadUp?: boolean;
     requests?: ReadonlyMap<string, ChatEntry>;
@@ -38,7 +44,7 @@
 
   let handRoot: HTMLElement;
   $effect(() => {
-    if (offers) handRoot.querySelector<HTMLElement>("[data-hand-card]:not(:disabled)")?.focus({ preventScroll: true });
+    if (offers) handRoot.querySelector<HTMLElement>("[data-hand-card]:not(:disabled, [inert])")?.focus({ preventScroll: true });
   });
 
   const game = $derived(view.game!);
@@ -73,21 +79,35 @@
   }));
 
   const campaign = liveMotion();
+  const row = $derived([...new Set([...hand.map(item => item.id), ...(motion?.passing.map(move => move.id) ?? [])])]);
+  let movingFocus: Element | null = null;
   let layout = $state.raw<{ seat: SeatId; ids: string[]; held: boolean }>();
   $effect.pre(() => {
     const previous = untrack(() => layout);
-    const ids = hand.map(item => item.id);
-    if (previous?.held) campaign?.prepare();
-    layout = { seat, ids: motion && previous?.seat === seat ? previous.ids : ids, held: !!motion };
+    const held = !!motion?.held;
+    if (previous?.held) {
+      const focus = handRoot.querySelector("[data-hand-card]:focus");
+      // Moving the retained keyed button in the DOM blurs it before the fan settles.
+      if (focus) {
+        movingFocus = focus;
+        void tick().then(() => {
+          movingFocus = null;
+          restoreTrigger(focus);
+          if (document.activeElement !== focus) closeStack();
+        });
+      }
+      campaign?.prepare();
+    }
+    layout = { seat, ids: held && previous?.seat === seat ? previous.ids : row, held };
   });
 
   // Leave measured departures in place. A simultaneous trade
   // shares the last occupied run of slots or lands beside a completely outgoing hand.
   const fanPlan = $derived.by(() => {
-    const ids = layout?.ids ?? hand.map(item => item.id);
-    const extra = hand.map(item => item.id).filter(id => !ids.includes(id));
+    const ids = layout?.ids ?? row;
+    const extra = row.filter(id => !ids.includes(id));
     const incoming = extra.filter(id => !motion?.queued.includes(id));
-    const occupied = ids.map(id => hand.some(item => item.id === id));
+    const occupied = ids.map(id => row.includes(id));
     const end = occupied.lastIndexOf(true) + 1;
     const start = occupied.slice(0, end).lastIndexOf(false) + 1;
     const separate = !end && incoming.length > 0;
@@ -95,8 +115,8 @@
     const order = separate ? extra : [...ids.slice(0, end), ...extra, ...ids.slice(end)];
     const count = separate ? incoming.length : ids.length;
     const slots = order.map((id, i) => ({
-      id, item: hand.find(item => item.id === id),
-      queued: extra.includes(id) && !incoming.includes(id),
+      id, item: hand.find(item => item.id === id), passing: motion?.passing.find(move => move.id === id),
+      extra: extra.includes(id), queued: extra.includes(id) && !incoming.includes(id),
       share: i >= start && i < end + extra.length ? share : 1,
     }));
     return { count, slots, separate };
@@ -134,6 +154,7 @@
   }
 
   function leaveStack(event: FocusEvent & { currentTarget: HTMLElement }) {
+    if (event.target === movingFocus && !event.relatedTarget) return;
     if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) closeStack();
   }
 
@@ -213,23 +234,33 @@
       {/if}
     </span>
   </button>
-  {#if hand.length}
+  {#if row.length}
     <div class="cards" {@attach small ? trackStack : undefined} onpointermove={browse} onfocusin={browse} onfocusout={leaveStack}>
       <div class="fan" class:holding={layout?.held} class:separate={fanPlan.separate}>
-        {#each fanPlan.slots as { id, item, queued, share }, i (id)}
-          {#if !item}
+        {#each fanPlan.slots as { id, item, passing, extra, queued, share }, i (id)}
+          {@const d = i - (fanPlan.count - 1) / 2}
+          {@const arriving = motion?.arriving.includes(id)}
+          {@const tilt = Math.max(-5, Math.min(5, d * 2)) + "deg"}
+          {@const rise = Math.min(0.25, d * d * 0.025) + "rem"}
+          {#if !item && passing}
+            <span class="card" data-motion={actor("slot", seat + "/" + id)} data-hand-slot={id}
+              class:vacancy={passing.lifted} data-arriving={arriving ? "" : undefined} data-waiting={arriving || passing.lifted ? undefined : id}
+              class:queued style:--share={share} aria-hidden="true" inert
+              style:--tilt={tilt} style:--rise={rise}>
+              <PlayingCard {stock} card={passing.print} />
+            </span>
+          {:else if !item}
             <span class="card vacancy" aria-hidden="true"></span>
           {:else}
             {@const request = requests?.get(item.id)}
-            {@const d = i - (fanPlan.count - 1) / 2}
             <button
               type="button" class="card" data-motion={actor("slot", seat + "/" + item.id)} data-hand-card={item.id} class:requested={!!request} class:chosen={selected.includes(item.id)}
+              data-hand-extra={extra ? "" : undefined} data-arriving={arriving ? "" : undefined} inert={arriving}
               class:queued style:--share={share}
               disabled={offers && !offers.includes(item.id)}
               aria-label={`${offers?.includes(item.id) ? "Offer " : ""}${item.card.title} · ${name}${item.marks.locked ? " · Cannot discard" : ""}`}
               aria-describedby={item.card.face.kind === "city" || request ? `${handId}-${i}` : undefined}
-              style:--tilt={`${Math.max(-5, Math.min(5, d * 2))}deg`}
-              style:--rise={`${Math.min(0.25, d * d * 0.025)}rem`}
+              style:--tilt={tilt} style:--rise={rise}
               onclick={() => oncard(item.card, item.id, seat)}
             >
               <PlayingCard {stock} card={item.card} marks={item.marks} />
@@ -327,7 +358,9 @@
   }
   .holding .card { transition: none; }
   .vacancy { visibility: hidden; }
-  .card.queued { position: absolute; width: 7.25rem; visibility: hidden; }
+  .card.queued { display: none; }
+  /* The layout stage must measure a landing before the next arrival changes the fan. */
+  .card[data-arriving] > :global(*) { visibility: hidden; }
   .fan.separate { bottom: 100%; }
   .small .fan.separate { top: 100%; bottom: auto; }
   .browsing .fan.separate { top: calc(100% + 6.25rem); }

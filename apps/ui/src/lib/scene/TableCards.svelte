@@ -91,7 +91,10 @@
   });
 
   function shownCard(card: BoardMotion["showing"][number], index: number, p: number): Pose {
-    const slot = endpoint(card.hand, card.id, p < 0.5 ? card.source : undefined);
+    const payment = motion.waiting.find(move => move.id === card.id && typeof move.from === "object" && move.from.seat === card.hand.seat);
+    const returning = p >= 0.5 && handSlot(root, card.hand, card.id);
+    const origin = p < 0.5 ? card.source : payment?.source ?? card.source;
+    const slot = endpoint(card.hand, card.id, returning ? cardAnchor(returning) : origin);
     const count = motion.showing.length;
     const width = Math.min(surface.height * 0.193, surface.width * 0.6 / count);
     const read = {
@@ -148,7 +151,7 @@
     <PlayingCard stock={assets} card={card.print} />
   </div>
 {/each}
-{#each motion.waiting.filter(held => (!held.arrival || !motion.reserved.includes(held.arrival)) && !motion.showing.some(card => card.id === held.id)) as held (held)}
+{#each motion.waiting.filter(held => !held.throughHand && (!held.arrival || !motion.reserved.includes(held.arrival)) && !motion.showing.some(card => card.id === held.id)) as held (held)}
   <div class="flight" data-waiting={held.id} style={position(endpoint(held.from, held.id, held.source))} aria-hidden="true">
     <PlayingCard stock={assets} card={held.print} />
   </div>

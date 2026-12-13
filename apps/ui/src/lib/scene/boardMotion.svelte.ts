@@ -10,7 +10,8 @@ import { cardMoves, stockOf, type CardMove, type Hand } from "./cardMoves.ts";
 import type { Table } from "./table.svelte.ts";
 
 export function handSlot(root: HTMLElement, hand: Hand, id: string) {
-  return root.querySelector<HTMLElement>(`[data-seat="${hand.seat}"] [data-hand-card="${CSS.escape(id)}"]`);
+  const key = CSS.escape(id);
+  return root.querySelector<HTMLElement>(`[data-seat="${hand.seat}"] :is([data-hand-card="${key}"], [data-hand-slot="${key}"]):not(.queued)`);
 }
 
 export function cardAnchor(node: HTMLElement) {
@@ -23,8 +24,8 @@ export function cardAnchor(node: HTMLElement) {
   };
 }
 
-type Flight = CardMove & { source?: ReturnType<typeof cardAnchor>; arrival?: Flight };
-type Kept = { id: string; hand: Hand; print: ReturnType<typeof playerCard>; source?: ReturnType<typeof cardAnchor> };
+type Flight = CardMove & { source?: ReturnType<typeof cardAnchor>; arrival?: Flight; throughHand?: boolean };
+type Kept = { id: string; hand: Hand; queued: boolean; print: ReturnType<typeof playerCard>; source?: ReturnType<typeof cardAnchor> };
 type Modes = NonNullable<Parameters<Table["syncFromView"]>[0]["modes"]>;
 type Batch = { hold: "shown" | "flight" | "incident" | null; reversing: boolean; before: PlayerView; view: PlayerView; deferred: AnimationCue[]; flights: Flight[]; shown: Map<AnimationCue, Kept[]>; spectator: boolean; modes: Modes };
 
@@ -207,7 +208,7 @@ export class BoardMotion {
         const held = prev.players[cue.seat].hand.find(item => item.id === id);
         if (!held || held.card.kind !== "city") throw new Error("Revealed City card absent from prior hand: " + id);
         const slot = handSlot(root, hand, id);
-        return { id, hand, print: playerCard(held.card), source: slot ? cardAnchor(slot) : undefined };
+        return { id, hand, queued: this.busy, print: playerCard(held.card), source: slot ? cardAnchor(slot) : undefined };
       }));
     }
     const flights = cardMoves(before, view, cues).filter(move => !stationary.has(move.id)).map((move): Flight => {
@@ -224,7 +225,9 @@ export class BoardMotion {
       const hand = move.from;
       const arrival = typeof hand === "object" ? this.reserved.findLast(other =>
         other.id === move.id && typeof other.to === "object" && other.to.seat === hand.seat) : undefined;
-      return { ...move, source, arrival };
+      // An arrival sharing a retained row must keep its share until the next lift.
+      const throughHand = (!!arrival && !source) || (!!slot && slot.hasAttribute("data-hand-extra"));
+      return { ...move, source, arrival, throughHand };
     });
     if (reversing && flights.length > 1) {
       // The last card may still be above the discard. Return that face before lifting the stack from the top.
@@ -338,6 +341,7 @@ export class BoardMotion {
       // A payment ahead of this reveal can move the fan. Keep the accepted origin
       // only when a later command has already removed the slot.
       this.showing = cards.map(card => {
+        if (!card.queued && card.source) return card;
         const slot = handSlot(root, card.hand, card.id);
         return slot ? { ...card, source: cardAnchor(slot) } : card;
       });
@@ -408,6 +412,10 @@ export class BoardMotion {
             break;
           }
         }
+      }
+      if (flight.throughHand && typeof from === "object") {
+        const slot = handSlot(root, from, flight.id);
+        if (slot) flight.source = cardAnchor(slot);
       }
       this.waiting = this.waiting.filter((move) => move !== flight);
       this.flight = flight;

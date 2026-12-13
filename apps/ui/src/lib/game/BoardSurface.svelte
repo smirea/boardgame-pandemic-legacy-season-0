@@ -65,11 +65,18 @@
 
   export function handMotion(seat: SeatId) {
     const flight = motion.flight;
-    const departing = (flight && typeof flight.from === "object" && flight.from.seat === seat) ||
-      motion.waiting.some(move => typeof move.from === "object" && move.from.seat === seat);
-    if (!departing) return;
-    const queued = motion.reserved.filter(move => move !== flight && typeof move.to === "object" && move.to.seat === seat);
-    return { queued: queued.map(move => move.id) };
+    const outgoing = motion.waiting.filter(move => typeof move.from === "object" && move.from.seat === seat);
+    if (flight && typeof flight.from === "object" && flight.from.seat === seat) outgoing.push(flight);
+    const arrivals = motion.reserved.filter(move => typeof move.to === "object" && move.to.seat === seat);
+    if (!outgoing.length && !arrivals.length) return;
+    // A card spent before pickup needs a landing slot, but cannot pin the old payment row.
+    const held = outgoing.some(move => !move.throughHand || !move.arrival || !arrivals.includes(move.arrival));
+    return {
+      held,
+      arriving: arrivals.map(move => move.id),
+      queued: arrivals.filter(move => move !== flight).map(move => move.id),
+      passing: outgoing.filter(move => move.throughHand).map(move => ({ id: move.id, print: move.print, lifted: move === flight })),
+    };
   }
 
   export function beforeIncident() {
@@ -132,21 +139,6 @@
   $effect(() => {
     if (!root) return;
     void view;
-    const held = new Set<HTMLElement>();
-    for (const move of motion.reserved) {
-      if (typeof move.to === "string") continue;
-      const button = handSlot(root, move.to, move.id);
-      if (button) {
-        button.dataset.arriving = "";
-        held.add(button);
-      }
-    }
-    return () => { for (const button of held) delete button.dataset.arriving; };
-  });
-
-  $effect(() => {
-    if (!root) return;
-    void view;
     const held: HTMLElement[] = [];
     for (const card of motion.showing) {
       const button = handSlot(root, card.hand, card.id);
@@ -193,6 +185,5 @@
     overscroll-behavior: contain;
     touch-action: none;
   }
-  :global(button[data-showing-card] > *) { visibility: hidden; }
-  :global(button[data-arriving]) { visibility: hidden; }
+  :global([data-showing-card] > *) { visibility: hidden; }
 </style>
