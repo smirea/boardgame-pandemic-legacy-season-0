@@ -1,4 +1,4 @@
-import { SEAT_IDS, type AnimationCue, type Command, type PlayerView, type SeatId } from "@repo/game";
+import { SEAT_IDS, type AgentAppearance, type AnimationCue, type Command, type PassportColor, type PlayerView, type SeatId } from "@repo/game";
 import type { Attendance, SeatIntent } from "./attendance.ts";
 import type { Ballots } from "./agreement.ts";
 import type { Moment } from "./presentation.ts";
@@ -34,6 +34,7 @@ export type Presence = null | {
 
 export type TableSnapshot = {
   view: PlayerView;
+  reserveFitters?: Partial<Record<PassportColor, string>>;
   revision: string;
   previousRevision?: string;
   moment: Moment | null;
@@ -44,7 +45,7 @@ export type TableSnapshot = {
 
 export type Msg =
   | { t: "seat"; revision: string; intent: SeatIntent }
-  | { t: "command"; revision: string; command: Command }
+  | { t: "command"; revision: string; command: Command; photo?: AgentAppearance }
   | { t: "advance" | "withdraw"; revision: string }
   | { t: "rejected"; reason: string }
   | { t: "save-meta"; saveId: string; title: string }
@@ -64,7 +65,7 @@ export function parsePresence(raw: unknown): Presence {
   return tool ? { x: obj.x, z: obj.z, tool } : { x: obj.x, z: obj.z };
 }
 
-const tabletopVersion = 9;
+const tabletopVersion = 10;
 
 export function wireSnapshot(snapshot: TableSnapshot) {
   return { version: tabletopVersion, snapshot };
@@ -119,7 +120,7 @@ export function parseMsg(raw: unknown): Msg {
     case "command":
       if (!obj.command || typeof obj.command !== "object") throw new Error("Missing command");
       if (typeof obj.revision !== "string") throw new Error("Missing command revision");
-      return { t: "command", command: obj.command as Command, revision: obj.revision };
+      return { t: "command", command: obj.command as Command, revision: obj.revision, photo: obj.photo as AgentAppearance | undefined };
     case "advance":
     case "withdraw":
       if (typeof obj.revision !== "string") throw new Error("Missing table revision");

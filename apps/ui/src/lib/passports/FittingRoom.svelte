@@ -2,7 +2,7 @@
   import "@fontsource/eb-garamond/latin-600.css";
   import "@fontsource/eb-garamond/latin-600-italic.css";
   import {
-    appearanceFor, fittedLook, fittingRefusal, isWearing, PASSPORT_COLORS, unseenGear,
+    appearanceFor, fittedLook, fittingAccess, fittingRefusal, isWearing, PASSPORT_COLORS, unseenGear,
     type Booklet, type Fitting, type Person, type PlayerView, type Wardrobe,
   } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
@@ -39,10 +39,10 @@
   let tile = $state<HTMLButtonElement>();
   let closeup = $state(false);
   const look = $derived(appearanceFor(wardrobe, book));
-  const access = $derived(workbench ? "preview" : "play");
+  const access = $derived(workbench ? "preview" : view ? fittingAccess(view.campaign.seating, view.game?.pendingTop ?? null) : "play");
   const visit = $derived(`${book.color}/${book.affiliation}/${look.baseId}`);
   const previous = { visit: "", tiles: new Set<string>() };
-  const shelves = $derived(cabinet(wardrobe, book, workbench, visit === previous.visit ? previous.tiles : undefined));
+  const shelves = $derived(cabinet(wardrobe, book, access, visit === previous.visit ? previous.tiles : undefined));
   // Keep a claim from moving another tile under the pointer. Only remember the
   // last display, so switching face or booklet starts with an available collection.
   $effect(() => {

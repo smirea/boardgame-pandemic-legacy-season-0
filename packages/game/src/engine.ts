@@ -6,6 +6,7 @@ import {
   signatureRefusal,
   defaultAliasEntries,
   createWardrobe,
+  fittingAccess,
   fittingRefusal,
   markSeen,
   recordSharedSections,
@@ -383,7 +384,7 @@ function refusal(world: World, cmd: Command, undoDepth: number, recorded?: Recor
       const alias = c.passports[cmd.color]?.aliases[cmd.affiliation];
       if (!forging && !alias?.created) return "Passport not issued";
       if (alias?.burned) return "That alias is burned";
-      return fittingRefusal(c.wardrobe, cmd);
+      return fittingRefusal(c.wardrobe, cmd, fittingAccess(c.seating, signing));
     }
     case "SEEN_GEAR": {
       if (!seat) return "A seated viewer is required";

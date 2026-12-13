@@ -12,7 +12,9 @@ Open the real passport on demand while building. The player can return to the ex
 
 In January, April and August let each player choose a name, occupation and disguise for their own booklet before the group works on any spares. A seated person can then prepare a reserve booklet for the group. Signing fixes the chosen face across affiliations and reserves the occupation. A second signature cannot replace it. A spare has no player or pawn.
 
-Show all four signed portraits, their names, occupations and holders together. Let players open the corresponding pages for inspection. Wait for everyone to agree before filing the set and continuing the story. Older recordings retain the signatures and automatic filing that actually occurred at the table.
+In January an unsigned spare's starter portrait is available until the seated players have chosen. If a player takes it, move their previous portrait to the spare. Keep the faces on occupied seats and signed pages. During shared fitting, identify the last person to change the spare’s outfit. The host must verify the face and clothing the signer saw before accepting the signature.
+
+Show all four signed portraits, their names, occupations and holders together. Let players open the corresponding pages for inspection. Wait for everyone to agree before filing the set and continuing the story. Older recordings retain the signatures and automatic filing that actually occurred at the table. Apply the [wardrobe upgrade rule](../../wardrobe.md) to an old unchosen face. Filing by default in an older game or from a batch of names and jobs did not choose a permanent portrait. Only an explicit signature or a player’s first choice on an issued, unfixed booklet does that.
 
 ## Tailoring
 

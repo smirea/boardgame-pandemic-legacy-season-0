@@ -299,6 +299,19 @@ test("A travel grant is shared, seen per viewer, and revoked by undo without rol
   expect(session.dispatch(fit("p1", hat)).ok).toBe(false);
 });
 
+test("A seated player can take a spare's starting portrait without taking another player's face", () => {
+  const session = createMilestoneScenario("january-forge", { playerCount: 2 });
+  const { black: mine, green: theirs, pink: spare } = session.state.world.campaign.wardrobe.operatives;
+  const choose = { type: "FIT", player: "p1", ...black, slot: "baseId" } as const;
+  expect(session.dispatch({ ...choose, value: theirs.person }).ok).toBe(false);
+  expect(session.dispatch({ ...choose, value: spare.person }).ok).toBe(true);
+  const resumed = createGameSession({ save: toSave(session) });
+  const { wardrobe } = resumed.state.world.campaign;
+  expect(appearanceFor(wardrobe, black).baseId).toBe(spare.person);
+  expect(appearanceFor(wardrobe, { color: "pink", affiliation: "soviet" }).baseId).toBe(mine.person);
+  expect(appearanceFor(wardrobe, green).baseId).toBe(theirs.person);
+});
+
 test("Players sign their own passports before sharing the spares and filing the four fixed identities", () => {
   const session = createMilestoneScenario("january-forge", { playerCount: 2 });
   const sign = {

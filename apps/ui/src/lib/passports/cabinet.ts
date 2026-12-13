@@ -1,6 +1,6 @@
 import {
   availableGear, fitsPerson, gearSlots, people, peopleIds, portraitOwner, sameBook, unlockedGear, wornBy,
-  type Booklet, type Fitting, type Gear, type Wardrobe,
+  type Booklet, type Fitting, type FittingAccess, type Gear, type Wardrobe,
 } from "@repo/game";
 
 type Slot = Fitting["slot"];
@@ -15,14 +15,14 @@ export function assignmentLabel(item: Choice) {
   return item.slot === "baseId" ? "Assigned to" : "Worn by";
 }
 
-export function cabinet(wardrobe: Wardrobe, book: Booklet, workbench: boolean, offered?: ReadonlySet<string>) {
-  const access = workbench ? "preview" : "play";
+export function cabinet(wardrobe: Wardrobe, book: Booklet, access: FittingAccess, offered?: ReadonlySet<string>) {
+  const workbench = access === "preview";
   const person = wardrobe.operatives[book.color].person;
   const catalog = workbench ? availableGear(wardrobe, book, access) : unlockedGear(wardrobe).filter((item) => fitsPerson(person, item));
   const choices = new Map<Slot, Choice[]>();
   const portraits = workbench || !wardrobe.operatives[book.color].fixed ? peopleIds : [];
   choices.set("baseId", portraits.map(value => {
-    const color = workbench ? undefined : portraitOwner(wardrobe, value);
+    const color = portraitOwner(wardrobe, value, access);
     const wearer = color && color !== book.color ? { color, affiliation: book.affiliation } : undefined;
     return { value, slot: "baseId", label: people[value].name, wearer };
   }));

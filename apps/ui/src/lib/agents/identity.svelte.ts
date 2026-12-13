@@ -56,7 +56,7 @@ function identity(
   serials: Record<Affiliation, string>,
 ): AgentIdentity {
   function alias(aff: Affiliation): AliasRecord {
-    const { name, occupation } = defaultAliasEntries(aff)[seat];
+    const { name, occupation } = defaultAliasEntries(aff, {}, initial)[seat];
     const parts = name.split(" ");
     const surname = parts.pop()!.toUpperCase();
     const appearance = appearanceFor(initial, { color: seat, affiliation: aff });

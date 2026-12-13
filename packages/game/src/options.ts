@@ -253,7 +253,7 @@ function addDecisionOptions(
 
   switch (top.t) {
     case "create-aliases": {
-      const defaults = defaultAliasEntries(top.affiliation, top.signed);
+      const defaults = defaultAliasEntries(top.affiliation, top.signed, c.wardrobe);
       const ready = signingStage(c.seating, top.signed) === "ready";
       push(
         `create-aliases:${top.affiliation}`,

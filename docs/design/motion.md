@@ -49,7 +49,7 @@ Each row names the owner and the trigger, then the source, path and resting dest
 
 | Owner | Gestures or changes | Path | Check |
 | --- | --- | --- | --- |
-| passports/CharacterBuilder, FittingRoom, RegisterPage, GearTag, GearSwatch | create-aliases, style, switch person, name, occupation, outfit, preview, SIGN_PASSPORT, FIT, SEEN_GEAR | Rack to portrait, signature to booklet, cancel to prior outfit | Wired · Builder |
+| passports/CharacterBuilder, FittingRoom, RegisterPage, GearTag, GearSwatch | create-aliases, style, switch person, name, occupation, outfit, preview, SIGN_PASSPORT, FIT, SEEN_GEAR | Rack to portrait, new fitter credit in ink, signature to booklet, cancel to prior outfit | Wired · Builder |
 | campaign/Booklets, passports/PassportDesk, PassportBook, PassportEditor, PassportIdentity | Open, change booklet, turn, browse, credentials, change-alias, alias-created, alias-changed | Stack to open desk and back, separate browsing from activation | Wired · Passports |
 | passports/CoverStrip, PassportDesk, campaign/Briefing | cover-mitigation, scratch, mark, cover-scratch, alias-burned, chronic-infection-added, choose-liability, liability-added, kill-contact, contact-killed | Foil to exposed mark, then owner page and consequence | Wired · Passports |
 | passports/TravelNotice, travel/Reveal, Impression, Poster, Proof | First visit, repeat, simultaneous arrival, inspect, acknowledge, close | City to passport impression, major reward to wardrobe | Keep · Travel |

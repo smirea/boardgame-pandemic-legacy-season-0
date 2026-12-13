@@ -11,7 +11,7 @@ import {
   type SeatId,
 } from "./ids";
 import {
-  awardById, byId, destinations, fitsPerson, fittedPiece, gearById, gearSlots, legacyCut, naturalHair, peopleIds,
+  awardById, byId, destinations, fitsPerson, fittedPiece, gearById, gearSlots, legacyCut, naturalHair, people, peopleIds,
   sectionCities, starterGear, travelAwards, wardrobeCatalog,
   type Booklet, type Gear, type GearSlot, type Person,
 } from "./wardrobeCatalog";
@@ -45,6 +45,7 @@ export function canPreparePassport(
 export function defaultAliasEntries(
   affiliation: Affiliation,
   signed: Partial<Record<PassportColor, { name: string; occupation: OccupationId }>> = {},
+  wardrobe?: Wardrobe,
 ): Record<PassportColor, { name: string; occupation: OccupationId }> {
   const occs = pack.occupations.filter((o) => o.affiliation === affiliation).map((o) => o.id);
   const codenames: Record<Affiliation, readonly string[]> = {
@@ -52,6 +53,14 @@ export function defaultAliasEntries(
     neutral: ["Alex Novak", "Sasha Lind", "Robin Cruz", "Morgan Sato"],
     soviet: ["Viktor Orlov", "Elena Morozova", "Dmitri Volkov", "Nadia Petrova"],
   };
+  const names = affiliation === "soviet" && wardrobe
+    ? PASSPORT_COLORS.map((color, i) => {
+        const frame = people[wardrobe.operatives[color].person].frame;
+        return frame === "female"
+          ? ["Vera Orlova", "Elena Morozova", "Irina Volkova", "Nadia Petrova"][i]!
+          : ["Viktor Orlov", "Anton Morozov", "Dmitri Volkov", "Nikolai Petrov"][i]!;
+      })
+    : codenames[affiliation];
   for (const [key, entry] of Object.entries(signed)) {
     const index = PASSPORT_COLORS.indexOf(key as PassportColor);
     const other = occs.indexOf(entry.occupation);
@@ -61,7 +70,7 @@ export function defaultAliasEntries(
   return Object.fromEntries(
     PASSPORT_COLORS.map((color, idx) => [
       color,
-      signed[color] ?? { name: codenames[affiliation][idx]!, occupation: occs[idx]! },
+      signed[color] ?? { name: names[idx]!, occupation: occs[idx]! },
     ]),
   ) as Record<PassportColor, { name: string; occupation: OccupationId }>;
 }
@@ -202,8 +211,20 @@ export function unseenGear(w: Wardrobe, viewer: PlayerId) {
 export function isWearing(look: Disguise, item: Gear) {
   return item.slot === "accessory" ? look.accessory.includes(item.id) : look[item.slot] === item.id;
 }
-export function portraitOwner(wardrobe: Wardrobe, person: string) {
-  return PASSPORT_COLORS.find(color => wardrobe.operatives[color].person === person);
+export type FittingAccess = "play" | "preview" | { unclaimed: PassportColor[] };
+
+export function fittingAccess(seating: Campaign["seating"], decision: Decision | null): FittingAccess {
+  if (decision?.t !== "create-aliases" || decision.affiliation !== "allied" ||
+    signingStage(seating, decision.signed) !== "personal") return "play";
+  return { unclaimed: PASSPORT_COLORS.filter(color =>
+    !decision.signed?.[color] && !seating.some(s => s.passport === color)) };
+}
+
+export function portraitOwner(wardrobe: Wardrobe, person: string, access: FittingAccess = "play") {
+  if (access === "preview") return;
+  const owner = PASSPORT_COLORS.find(color => wardrobe.operatives[color].person === person);
+  if (owner && !wardrobe.operatives[owner].fixed && typeof access === "object" && access.unclaimed.includes(owner)) return;
+  return owner;
 }
 
 export function wornBy(w: Wardrobe, item: Gear) {
@@ -214,8 +235,7 @@ export function wornBy(w: Wardrobe, item: Gear) {
 export type Fitting = Booklet & { slot: GearSlot | "baseId"; value: string; remove?: boolean };
 type Change = Pick<Fitting, "slot" | "value" | "remove">;
 
-type Access = "play" | "preview";
-export function fittingRefusal(w: Wardrobe, change: Fitting, access: Access = "play"): string | null {
+export function fittingRefusal(w: Wardrobe, change: Fitting, access: FittingAccess = "play"): string | null {
   const { color, affiliation, slot, value, remove } = change;
   if (
     !PASSPORT_COLORS.includes(color) ||
@@ -228,7 +248,7 @@ export function fittingRefusal(w: Wardrobe, change: Fitting, access: Access = "p
     if (!peopleIds.includes(value as Person)) return "Unknown operative";
     if (access === "preview") return null;
     if (agent.fixed) return "This operative has signed their identity";
-    const holder = portraitOwner(w, value);
+    const holder = portraitOwner(w, value, access);
     if (holder && holder !== color) return "Already assigned";
     return null;
   }
@@ -246,7 +266,7 @@ export function fittingRefusal(w: Wardrobe, change: Fitting, access: Access = "p
   return wearer && !sameBook(wearer, change) ? "In use by another passport" : null;
 }
 
-export function availableGear(w: Wardrobe, book: Booklet, access: Access = "play") {
+export function availableGear(w: Wardrobe, book: Booklet, access: FittingAccess = "play") {
   const catalog = access === "preview" ? wardrobeCatalog : unlockedGear(w);
   return catalog.filter((item) =>
     !fittingRefusal(w, { ...book, slot: item.slot, value: item.id }, access),
@@ -282,16 +302,24 @@ export function fittedLook(look: AgentAppearance, change: Change): AgentAppearan
 
 export function applyFitting(w: Wardrobe, change: Fitting, mode: "forge" | "wardrobe" | "preview") {
   const agent = w.operatives[change.color];
+  if (change.slot === "baseId" && mode === "forge") {
+    const reserve = portraitOwner(w, change.value);
+    if (reserve && reserve !== change.color) {
+      fitOperative(w.operatives[reserve], { ...change, value: agent.person });
+    }
+  }
+  fitOperative(agent, change);
+  if (change.slot === "baseId" && mode === "wardrobe") agent.fixed = true;
+}
+
+function fitOperative(agent: Operative, change: Fitting) {
   const affiliations = change.slot === "baseId" ? AFFILIATIONS : [change.affiliation];
   for (const affiliation of affiliations) {
     const book = agent.books[affiliation];
     const { baseId: _baseId, ...look } = fittedLook({ ...book.look, baseId: agent.person }, change);
     book.look = look;
   }
-  if (change.slot === "baseId") {
-    agent.person = change.value as Person;
-    if (mode === "wardrobe") agent.fixed = true;
-  }
+  if (change.slot === "baseId") agent.person = change.value as Person;
 }
 
 export function markSeen(w: Wardrobe, viewer: PlayerId, items: string[]) {

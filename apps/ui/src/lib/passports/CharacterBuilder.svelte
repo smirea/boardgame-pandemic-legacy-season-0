@@ -100,7 +100,7 @@
   const ownsDraft = $derived(!signed[seat] && canHandle(seat) && (!session || canAdvance(session)));
   const pending = $derived(submitting?.key === key);
   const canEdit = $derived(ownsDraft && !pending);
-  const defaults = $derived(defaultAliasEntries(affiliation, signed));
+  const defaults = $derived(defaultAliasEntries(affiliation, signed, wardrobe));
   // Defaults redistribute unclaimed occupations after each signature. Only use them on first presentation.
   $effect.pre(() => {
     if (canEdit) drafts[key] ??= defaults[seat];
@@ -320,7 +320,7 @@
         disabled={!workbench && !canEdit}
         onpassport={() => { focus = seat; opened = key; }}
         {view}
-        sampleWearer={({ color, affiliation: aff }) => sampleSignatures[aff][color]?.name ?? (drafts[color + "-" + aff]?.name.trim() || defaultAliasEntries(aff)[color].name)}
+        sampleWearer={({ color, affiliation: aff }) => sampleSignatures[aff][color]?.name ?? (drafts[color + "-" + aff]?.name.trim() || defaultAliasEntries(aff, {}, wardrobe)[color].name)}
         onfit={(f) => {
           if (live && player) live.session.send({ type: "FIT", player, ...f });
           else if (!live) applyFitting(wardrobe, f, workbench ? "preview" : "forge");
@@ -348,7 +348,12 @@
                   {#if signed[color]}<span data-ink aria-label="Signed">✓</span>{/if}
                 </i>
                 {#if !workbench}
-                  <span class="label" class:long={label.length > 15}>{label}</span>
+                  <span class="label" class:long={label.length > 15}>
+                    {label}
+                    {#if !signed[color] && session?.reserveFitters?.[color]}
+                      {#key session.reserveFitters[color]}<span class="by" data-ink>Fitted by {session.reserveFitters[color]}</span>{/key}
+                    {/if}
+                  </span>
                 {/if}
               </button>
             {/each}
@@ -413,7 +418,11 @@
       </svg>
       {pending ? "Signing…" : name.trim() ? "Sign alias" : "Enter an alias"}
     </button>
-    {#if refused?.key === key}<span class="reason" data-response role="alert">{refused.reason}</span>{/if}
+    {#if refused?.key === key}
+      <span class="reason" data-response role="alert">{refused.reason}</span>
+    {:else if session?.reserveFitters?.[seat]}
+      {#key session.reserveFitters[seat]}<span class="by" data-ink role="status">Fitted by {session.reserveFitters[seat]}</span>{/key}
+    {/if}
   </div>
 {/snippet}
 
@@ -546,6 +555,7 @@
   .authorize:enabled:hover:not([aria-disabled]), .job:hover:not([aria-disabled]) { background-color: var(--surface-coffee); }
   .authorize[aria-busy="true"], .job[aria-disabled] { cursor: progress; }
   .authorize:disabled { opacity: 0.6; }
+  .by { display: block; font-weight: 500; font-size: var(--font-size-label); line-height: 1.15; font-family: var(--font-ui); overflow-wrap: anywhere; }
   .reason, em { display: block; font-weight: 500; font-size: var(--font-size-body); font-family: var(--font-ui); overflow-wrap: anywhere; color: var(--ink-stamp-soviet); }
   header { display: flex; align-items: center; justify-content: space-between; }
   h2 {
