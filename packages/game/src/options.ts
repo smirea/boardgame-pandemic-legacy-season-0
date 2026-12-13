@@ -1326,7 +1326,10 @@ function addActionOptions(
       const names = (cities: CityId[]) => cities.map(id => cityDef(id).name).join(", ");
       const effect = hasRule(world.campaign, "F") ? "Left exposed" : "Left undisrupted";
       const risk = remaining.length ? ` ${effect} · ${names(remaining)}.` : "";
-      const symptoms = hasLiability(world, seat, "incautious") ? " Gain two symptoms." : "";
+      const symptoms = !hasLiability(world, seat, "incautious") ? ""
+        : !game.supplies.symptoms.length ? " No symptoms left in reserve."
+        : game.supplies.symptoms.length === 1 ? " Gain the last symptom."
+        : " Gain two symptoms.";
       pushAct(`disrupt-trial:${obj.id}`, `Disrupt in ${names(disrupted)}.${risk} This closes the objective.${symptoms}`, {
         a: "disrupt-trial",
         objective: obj.id,

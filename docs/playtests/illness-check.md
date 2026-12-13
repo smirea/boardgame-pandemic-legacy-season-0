@@ -72,3 +72,9 @@ All six root checks passed, including 183 tests and a build with a chunk size wa
 ## Integrated follow-up
 
 The empty-reserve issue above describes the original build. The [short reserve rehearsal](threat-check.md#short-symptom-reserve) checks the fix in `0a3e973` with zero, one and two cards left. The earlier evidence remains for comparison.
+
+## Incautious with a short reserve
+
+At `3fc807ea` the Disrupt trial confirmation still promised two Symptoms at Atlanta with one or none in reserve. I staged the three-seat Lab 4 start with seed 42. Removed the existing liabilities, gave black Allied Incautious, discarded the other seats’ City cards, then alternated the remaining Symptoms between them to reach each count. The three saves passed the world invariants and import. The table still offered the disruption at all three counts.
+
+After the correction, Table & Turns at 1440×932 showed an empty reserve and left the five cards intact through the debrief. At 1728×1117 it said the last Symptom would be gained and Radiating Back Pain became the sixth card. I switched widths and repeated both through One screen. The offer with two available retained the two-card warning. This changes the cost preview only.
