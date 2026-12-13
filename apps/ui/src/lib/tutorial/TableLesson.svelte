@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { PlayerView } from "@repo/game";
-  import { untrack } from "svelte";
+  import { tick, untrack } from "svelte";
   import { CITY_POS } from "#lib/board/mapData.ts";
   import { PILES } from "#lib/scene/cardMoves.ts";
   import type { Palette } from "#lib/scene/palette.ts";
@@ -9,13 +9,14 @@
   import RuleCard from "./RuleCard.svelte";
   import { sequenceFor } from "./sequences.ts";
 
-  let { view, palette, table, hidden, guide, frame }: {
+  let { view, palette, table, hidden, guide, frame, resumeOrders }: {
     frame?: HTMLElement;
     guide: Guide;
     view: PlayerView;
     palette: Palette;
     table: Table;
     hidden: boolean;
+    resumeOrders?: () => void;
   } = $props();
 
   const sequence = $derived(sequenceFor(view));
@@ -23,6 +24,7 @@
   const index = $derived(sequence?.steps.findLastIndex(s => s.afterDraw !== undefined && s.afterDraw <= draws) ?? -1);
   let page = $state(0);
   let closed = $state(false);
+  let lesson: HTMLElement | undefined;
   let width = $state(0);
   let height = $state(0);
   const surface = $derived(table.surface);
@@ -40,7 +42,7 @@
     untrack(() => { page = Math.max(page, next); });
   });
 
-  const visible = $derived(!closed && !hidden && !guide.suspended() && !!step && guide.allows(step.topic));
+  const visible = $derived(!!resumeOrders && !closed && !hidden && !guide.suspended() && !!step && guide.allows(step.topic));
   const lastCity = $derived(step && "city" in step.target && step.target.city === "last-threat" ?
     view.game?.threatDiscard.at(-1)?.city : undefined);
   const goal = $derived(step?.example === "known-target" ?
@@ -72,7 +74,9 @@
 
   function close() {
     if (sequence) guide.remember(`sequence/${sequence.id}`);
+    const restore = lesson?.contains(document.activeElement);
     closed = true;
+    if (restore) void tick().then(() => resumeOrders?.());
   }
   function key(event: KeyboardEvent) {
     if (event.key !== "Escape" || event.defaultPrevented || !visible) return;
@@ -101,7 +105,7 @@
       <line x1={target.x + radius * Math.cos(angle)} y1={target.y + radius * Math.sin(angle)} x2={end} y2={y} />
     </g>
   </svg>
-  <div class="instruction" bind:clientWidth={width} bind:clientHeight={height} style:transform={`translate(${x}px, ${y}px) translateY(-50%)`}
+  <div class="instruction" bind:this={lesson} bind:clientWidth={width} bind:clientHeight={height} style:transform={`translate(${x}px, ${y}px) translateY(-50%)`}
     aria-live="polite">
     <RuleCard {palette} topic={step.topic} prompt={step.prompt} group={Math.floor(draws / 3)} {goal}
       city={lastCity} agents={lastCity && view.game ? view.game.cities[lastCity].agents : undefined}>
@@ -109,7 +113,7 @@
         {#if sequence.steps.length > 1}
           <button type="button" onclick={close}>Skip tour</button>
           <span>{page + 1} / {sequence.steps.length}</span>
-          <button type="button" disabled={!page} aria-label="Previous tip" onclick={() => page--}>←</button>
+          <button type="button" aria-disabled={!page} aria-label="Previous tip" onclick={() => { if (page) page--; }}>←</button>
         {/if}
         <button class="next" type="button" onclick={() => page + 1 < sequence.steps.length ? page++ : close()}>
           {page + 1 < sequence.steps.length ? "Next tip →" : "Got it"}
@@ -126,7 +130,7 @@
   .instruction { width: 29rem; }
   span { margin-left: auto; font-size: var(--font-size-label); font-variant-numeric: tabular-nums; }
   button { cursor: pointer; padding: var(--space-1) var(--space-3); font-size: var(--font-size-button); font-weight: 600; }
-  button:disabled { opacity: 0.4; cursor: default; }
+  button[aria-disabled="true"] { opacity: 0.4; cursor: default; }
   .next { color: var(--ink-primary); background: var(--surface-desk); }
-  button:enabled:hover { color: var(--ink-paper); background: var(--surface-saffron); }
+  button:not([aria-disabled="true"]):hover { color: var(--ink-paper); background: var(--surface-saffron); }
 </style>

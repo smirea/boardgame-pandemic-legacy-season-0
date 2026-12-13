@@ -8,27 +8,38 @@
   const reader = getReading();
   if (!reader) throw new Error("A field note needs a reading or a printed face");
 
+  let panel: HTMLElement | undefined;
+
+  function close() {
+    if (panel?.contains(document.activeElement)) {
+      const target = panel.parentElement?.querySelector<HTMLButtonElement>(`button[aria-describedby="${CSS.escape(panel.id)}"]`)
+        ?? panel.closest("[data-speaker]")?.querySelector<HTMLButtonElement>("[data-story-advance]");
+      target?.focus({ preventScroll: true });
+    }
+    reader?.dismiss();
+  }
+
   function dismiss(event: KeyboardEvent) {
     if (event.key !== "Escape" || !reader?.active || event.defaultPrevented || hasActiveSlip()) return;
     event.preventDefault();
-    reader.dismiss();
+    close();
   }
 </script>
 
 <svelte:window onkeydowncapture={dismiss} />
 {#if reader.active}
   {@const index = reader.topics.indexOf(reader.active)}
-  <div class="reference" class:above id={reader.description} aria-live="polite" aria-atomic="true">
+  <div bind:this={panel} class="reference" class:above id={reader.description} aria-live="polite" aria-atomic="true">
     <RuleCard {palette} topic={reader.active}>
       {#snippet controls()}
         {#if reader.topics.length > 1}
-          <button type="button" aria-label="Previous explanation" disabled={index < 1}
-            onclick={() => reader.select(reader.topics[index - 1]!)}>←</button>
+          <button type="button" aria-label="Previous explanation" aria-disabled={index < 1}
+            onclick={() => index > 0 && reader.select(reader.topics[index - 1]!)}>←</button>
           <span>{index + 1} / {reader.topics.length}</span>
-          <button type="button" aria-label="Next explanation" disabled={index + 1 === reader.topics.length}
-            onclick={() => reader.select(reader.topics[index + 1]!)}>→</button>
+          <button type="button" aria-label="Next explanation" aria-disabled={index + 1 === reader.topics.length}
+            onclick={() => index + 1 < reader.topics.length && reader.select(reader.topics[index + 1]!)}>→</button>
         {/if}
-        <button type="button" class="hide" onclick={() => reader.dismiss()}>Close</button>
+        <button type="button" class="hide" onclick={close}>Close</button>
       {/snippet}
     </RuleCard>
   </div>
@@ -39,8 +50,8 @@
   .above { position: absolute; bottom: calc(100% + var(--space-3)); right: 0; }
   button { font-size: var(--font-size-label); padding: var(--space-1) var(--space-3); color: var(--ink-primary);
     background: var(--surface-chrome); cursor: pointer; }
-  button:disabled { opacity: 0.4; cursor: default; }
-  button:enabled:hover { color: var(--signal-attention); }
+  button[aria-disabled="true"] { opacity: 0.4; cursor: default; }
+  button:not([aria-disabled="true"]):hover { color: var(--signal-attention); }
   .hide { margin-left: auto; }
   span { font-size: var(--font-size-label); font-variant-numeric: tabular-nums; }
   @media (prefers-reduced-motion: no-preference) {

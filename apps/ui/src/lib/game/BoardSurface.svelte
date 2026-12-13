@@ -16,12 +16,12 @@
   import TableLesson from "#lib/tutorial/TableLesson.svelte";
   import { CITY_DECK, type Table } from "#lib/scene/table.svelte.ts";
 
-  let { table, covered = false, cityOnly = false, targeting = false, teaching = false, assets, session, view, legalCities, oncity, onperson, ondeck, onbox, onmonth, onthreat, oninspect }: {
+  let { table, covered = false, cityOnly = false, targeting = false, resumeOrders, assets, session, view, legalCities, oncity, onperson, ondeck, onbox, onmonth, onthreat, oninspect }: {
     table: Table;
     covered?: boolean;
     cityOnly?: boolean;
     targeting?: boolean;
-    teaching?: boolean;
+    resumeOrders?: () => void;
     assets: DeskAssetBundle;
     session: SessionView;
     view: PlayerView;
@@ -231,7 +231,7 @@
     </div>
   {/if}
   {#if guide && !session.readOnly}
-    <TableLesson {view} {guide} frame={anchor} palette={assets.palette} {table} hidden={!teaching || covered || motion.busy} />
+    <TableLesson {view} {guide} frame={anchor} palette={assets.palette} {table} {resumeOrders} hidden={covered || motion.busy} />
   {/if}
 </div>
 
