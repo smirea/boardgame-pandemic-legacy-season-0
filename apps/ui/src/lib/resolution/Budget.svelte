@@ -82,7 +82,8 @@
     const owner = view.table.seats.find(entry => entry.seat === seat);
     const player = players.find(entry => entry.seat === seat);
     const holder = owner && player && owner.name !== player.name ? `${owner.name} (${player.name})` : owner?.name ?? "Reserve";
-    return { target, alias, holder, cover: identityDetails(alias).cover, free: ASSET_SLOTS - alias.assets.length };
+    const { cover, assets } = identityDetails(alias);
+    return { target, alias, holder, cover, assets, free: ASSET_SLOTS - alias.assets.length };
   }));
   // Reserve space for a covering player without repaging a focused choice on handover.
   const aliasSize = $derived(session.attendance || view.table.seats.some(seat => seat.name.length > 10) ||
@@ -345,7 +346,7 @@
               {#if recipients.length}
                 <h3>Choose a passport</h3>
                 <div class="recipients" data-present>
-                  {#each recipientPages.slice(aliasPage * aliasSize, (aliasPage + 1) * aliasSize) as { target, alias, holder, cover, free } (key(target))}
+                  {#each recipientPages.slice(aliasPage * aliasSize, (aliasPage + 1) * aliasSize) as { target, alias, holder, cover, assets, free } (key(target))}
                     <button type="button" data-ping={`upgrade-recipient:${target.passport}:${target.affiliation}`} data-motion={actor("slot", target.passport + "-" + target.affiliation)}
                       onclick={event => {
                       campaign?.prepare(true);
@@ -360,6 +361,7 @@
                         <span><InlineSymbol id={target.affiliation} labeled /> {alias.name}</span>
                         {#if alias.occupation}<small>{pack.occupationById[alias.occupation].name}</small>{/if}
                         <small>Cover {cover} · <b>{free}</b> asset {free === 1 ? "slot" : "slots"} free</small>
+                        {#if assets.length}<small>{assets.join(", ")}</small>{/if}
                       </span>
                     </button>
                   {/each}
@@ -381,10 +383,10 @@
     <PaperSheet {palette} tilt={1.5} stock="manila" seed={18} elevated>
       <div class="sheet">
         <header>
-          <h2 tabindex="-1" data-vote-return><RuleTerm topic="budget" text="Budget" /></h2>
-          {#if award}<small>Includes {award} from the briefcase</small>{/if}
+          <h2 tabindex="-1" data-vote-return><RuleTerm topic="budget" text="Upgrade points" /></h2>
           <b>{ledger.budget}</b>
         </header>
+        {#if award}<small>Includes {award} from the briefcase</small>{/if}
         <RuleLinks topics={["assets", "permanent", "counter"]} />
         <div class="bought" aria-live="polite" data-motion-hidden={restoring ? "" : undefined}>
           {#each entries as item (item.motion)}
@@ -539,6 +541,7 @@
   .receipt { width: 20rem; }
   .sheet { display: grid; gap: var(--space-3); padding: var(--space-5); }
   .place, .receipt .sheet { display: flex; flex-direction: column; }
+  .receipt h2 { font-size: var(--font-size-sheet-title); }
   .receipt .sheet { min-height: 23rem; }
   .bought { flex: 1 1 auto; }
   .pages { display: flex; justify-content: space-between; align-items: center; }

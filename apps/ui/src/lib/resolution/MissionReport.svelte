@@ -62,7 +62,7 @@
           {@const total = result.fundingBefore + fundingDelta}
           <div class="ledger" data-ping="report:ledger">
             <p>
-              <RuleTerm topic="funding" text="Funding" /> <b>{result.fundingBefore} {fundingDelta < 0 ? "−" : "+"} {Math.abs(fundingDelta)} = {total}</b>
+              <RuleTerm topic="funding" text="Event funding" /> · <b class="sum">{result.fundingBefore} {fundingDelta < 0 ? "−" : "+"} {Math.abs(fundingDelta)} = {total}</b>
               {#if total < result.fundingAfter}
                 · minimum <b>{result.fundingAfter}</b>
               {:else if total > result.fundingAfter}
@@ -86,8 +86,8 @@
         {/if}
         {#if report.returned || report.retained}
           <div class="ledger" data-ping="report:cards">
-            {#if report.returned}<p>{report.returned} {report.returned === 1 ? "card" : "cards"} will move from Game End to the Threat discard.</p>{/if}
-            {#if report.retained}<p>Set aside {report.retained} Infection {report.retained === 1 ? "card" : "cards"}.</p>{/if}
+            {#if report.returned}<p>The game {training ? "returned" : "will return"} {report.returned} {report.returned === 1 ? "card" : "cards"} from Game End to the Threat discard.</p>{/if}
+            {#if report.retained}<p>The game will keep {report.retained} Infection {report.retained === 1 ? "card" : "cards"} in reserve.</p>{/if}
           </div>
         {/if}
       {/if}
@@ -119,6 +119,7 @@
   .objectives { margin: var(--space-2) 0; border-top: 1px solid var(--border-paper); }
   .objectives p { border-bottom: 1px solid var(--border-paper); padding: var(--space-2) 0; }
   b { white-space: nowrap; }
+  .sum { font-family: var(--font-ui); }
   .ledger { display: grid; gap: var(--space-2); }
   footer { margin-top: var(--space-3); font-size: var(--font-size-body); }
   button { margin-left: auto; color: var(--ink-primary); background: var(--surface-desk); padding: var(--space-3) var(--space-6); font-size: var(--font-size-card-title); }
