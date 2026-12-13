@@ -416,6 +416,9 @@
       }}
       oninput={(e) => {
         refused = undefined;
+        if (e instanceof InputEvent && e.inputType === "insertText" && !e.isComposing) {
+          soundscape.playFoley("typewriter", { intensity: 0.55 });
+        }
         drafts[key] = { name: e.currentTarget.value.replace(/[\r\n]+/g, " "), occupation };
       }}
     ></textarea>

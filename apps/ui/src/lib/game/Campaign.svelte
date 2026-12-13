@@ -53,7 +53,8 @@
   $effect.pre(() => {
     const hint = moment?.kind === "reading" && storyLine(moment.reading.ref, moment.line)?.beat.moodHint;
     const accent = moment?.kind === "tally" ? evaluationMusic(moment.report.result.evaluation)
-      : hint === "confrontation" || hint === "epilogue" ? hint : undefined;
+      : hint === "confrontation" || hint === "epilogue" ? hint
+      : hint === "december-crisis" && view.campaign.month === 12 && view.phase === "lobby" ? hint : undefined;
     const score = deriveAudioSnapshot(view, accent);
     untrack(() => soundscape.syncState(score));
   });
@@ -107,6 +108,14 @@
   });
   let aside = $state(false);
   const moving = campaignMotion(() => session, () => root, () => [stage, aside], () => soundscape.prefersReduced);
+  let handoff: "setup.threat" | "upkeep" | undefined;
+  $effect.pre(() => {
+    const current = session.moment;
+    if (handoff && !current && view.phase === handoff && moving() && !session.readOnly) {
+      untrack(() => soundscape.playFoley(session.mode === "solo" ? "ui-confirm" : "consensus-vote"));
+    }
+    handoff = current?.kind === "ready" ? (current.destination === "setup" ? "setup.threat" : "upkeep") : undefined;
+  });
   const travel = trackTravel(() => session);
   let reviewing = $state(false);
   const vote = $derived(stage === "forge" ? reviewing : session.ballots.length > 0 || moment?.kind === "ready" || stage === "briefcase" || stage === "decision" ||

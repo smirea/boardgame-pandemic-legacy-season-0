@@ -1,4 +1,4 @@
-import { pack, type AnimationCue, type CityId, type PassportColor, type PlayerView, type SeatId } from "@repo/game";
+import { findInfiltrationEdge, pack, type AnimationCue, type CityId, type PassportColor, type PlayerView, type SeatId } from "@repo/game";
 import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
 import { evaluationMusic } from "#lib/audio/contract.ts";
 import { soundscape } from "#lib/audio/soundscape.svelte.ts";
@@ -25,6 +25,7 @@ export type CueVisualChannel =
   | "hud-state";
 
 export type CueHandlerContext = {
+  before?: PlayerView;
   view: PlayerView;
   cues: readonly AnimationCue[];
   table: Table | null;
@@ -294,7 +295,10 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
   escalation: {
     visual: "stage-sequence",
     run: (item, ctx) => {
-      stinger(ctx, "escalation");
+      if (item.step === "intensify") {
+        const entry = ctx.view.game?.recentLog.findLast(e => e.t === "escalation" && e.step === item.step);
+        if (entry?.t === "escalation" && (entry.intensified?.length ?? 0) > 1) soundscape.playFoley("deck-shuffle");
+      } else stinger(ctx, "escalation");
       ctx.triggerShake(0.008, 260);
       ctx.pushLine(`ESCALATION: ${item.detail}`, "crisis");
     },
@@ -389,7 +393,9 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
   },
   "security-token-revealed": {
     visual: "overlay",
-    run: () => soundscape.playFoley("security-token-flip"),
+    run: (item, ctx) => {
+      if (item === ctx.cues.find(c => c.cue === item.cue)) soundscape.playFoley("security-token-flip");
+    },
   },
   "pearl-door-opened": {
     visual: "overlay",
@@ -453,7 +459,15 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
   "infiltration-step": {
     visual: "overlay",
     run: (item, ctx) => {
-      soundscape.playFoley("pawn-place");
+      // Opening a door and entering its room can describe the same crossing.
+      if (item === ctx.cues.find(c => c.cue === item.cue && c.seat === item.seat && c.room === item.room)) {
+        const from = ctx.before?.game?.players[item.seat].infiltration;
+        const to = ctx.view.game?.players[item.seat].infiltration;
+        const edge = from?.site === item.site && to?.room === item.room
+          && findInfiltrationEdge(item.site, from.room, item.room);
+        if (edge && edge.securitySlots) soundscape.playFoley("security-token-match", { intensity: 0.65 });
+        else soundscape.playFoley("pawn-place");
+      }
       ctx.pushLine(item.detail, "routine");
     },
   },
@@ -574,11 +588,11 @@ export class LiveCueSequencer {
     table.setDread(nextDread, "Atmosphere synchronized", { kind: "passing" });
   }
 
-  ingest(cues: readonly AnimationCue[], view: PlayerView, table: Table | null = null, spectator = false): void {
+  ingest(cues: readonly AnimationCue[], view: PlayerView, table: Table | null = null, spectator = false, before?: PlayerView): void {
     const bindings = cues.map(item => bindingFor(item?.cue));
     const reduced = table?.reduced;
     const ctx: CueHandlerContext = {
-      view, cues,
+      before, view, cues,
       table: reduced ? null : table,
       spectator,
       pushLine: (text, kind) => this.#pushLine(text, kind),

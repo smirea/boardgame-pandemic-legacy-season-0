@@ -142,6 +142,8 @@ export function deriveAudioSnapshot(view: PlayerView | null, accent?: AudioPerio
     period = "upkeep";
   } else if (view.phase === "over" || view.phase === "postgame") {
     period = evaluationMusic(g?.outcome?.evaluation ?? null);
+  } else if (view.phase === "lobby" && month === 12 && c.readings.some(r => /^legacy\/(sealed-)?12-01$/.test(r.ref))) {
+    period = "december-crisis";
   } else if (view.phase === "lobby") {
     period = "lobby";
   } else if (g && Object.values(g.players).some((p) => p.infiltration !== null)) {

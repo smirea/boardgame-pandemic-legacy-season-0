@@ -1,6 +1,7 @@
 <script lang="ts">
   import { AFFILIATIONS, eventRefusal, isFreeAction, pack, playerDrawLabel, roomTitle, type Command, type PlayerId, type SeatId, type OptionItem, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import { securityReveals } from "#lib/infiltration/plan.ts";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import { getCard, playerCard, type Card } from "#lib/cards/catalog.ts";
@@ -120,7 +121,11 @@
               {#snippet trigger()}
                 <button
                   type="button" class="row" aria-disabled={!!row.reason || !mine}
-                  onclick={() => { if (mine && row.choices.length) onchoose(row.name, row.choices); }}
+                  onclick={() => {
+                    if (!mine) return;
+                    if (row.choices.length) onchoose(row.name, row.choices);
+                    else if (row.reason) soundscape.playFoley("ui-reject", { intensity: 0.55 });
+                  }}
                 >
                   <InlineSymbol id={row.symbol} />
                   <span class="order-name">{row.name}</span>
