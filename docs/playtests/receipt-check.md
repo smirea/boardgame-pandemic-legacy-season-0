@@ -6,7 +6,7 @@ H07, B05–07 and V04. Built from `ed76b15` with the receipt changes. Used Table
 
 Start with January upkeep, two players and seed 42. Set the disposable budget to 12 and London’s surveillance to three. The original rehearsal set it to four, beyond the limit for an imported starting position. The integrated run used three and verified the recording from its initial frame. Buy Counter-surveillance in London, Havana, Kiev, Lagos, Riyadh and London in order. Turn back to the first receipt page and refund London. On `ed76b15` the first row slid to the bottom. The off-page marker disappeared and no slip returned to stock.
 
-With the fix, Shift+Tab from Previous Receipt page to the first refund and press Enter. At 1440 the inert slip moved from x=1036 through 763 and 368 toward Counter-surveillance in the catalog. The sixth key stayed with London, the four other rows moved up and focus returned to Counter-surveillance. The balance rose from six to seven.
+With the fix, press Shift+Tab five times from Previous Receipt page to reach the first refund and press Enter. At 1440 the inert slip moved from x=1036 through 763 and 368 toward Counter-surveillance in the catalog. The sixth key stayed with London, the four other rows moved up and focus returned to Counter-surveillance. The balance rose from six to seven.
 
 ## Same labels and interruptions
 
@@ -16,13 +16,55 @@ With the fix, Shift+Tab from Previous Receipt page to the first refund and press
 
 ## Two seats
 
-The host at 1440 and guest at 1728 started with London, Carter's Visa, Havana, Bennett's Visa, London, London, Lagos and London. Both turned back. The guest refunded row five. Only that London left on both screens. The host refunded the first London, then the guest refunded Carter's Visa. Both kept Bennett's Visa and the surviving London keys.
+Rechecked on the build from `3c99a08e` with the revision fix. The earlier eight-row example used four London stickers, which exceeds the cap of three. Use the January setup above and buy London, Carter’s Atlanta Visa, Havana, Bennett’s Atlanta Visa, London, London, Lagos and **Kiev**. Engine replay accepted all eight commands and every frame passed `violations`, starting with three surveillance in London.
 
-The host placed London again. Only the sixth receipt flew from the catalog to the new page. With both players back on page one, the host refunded row five and both saw that slip return. The guest placed London again, then refunded it on page two while the host inspected page one. Only the guest saw a departing slip. The host retained the fifth London. Both settled with five rows, seven points, two surveillance in London and no departing copies.
+The host at 1728 and guest at 1440 both turned back to page one. The guest pressed Shift+Tab from Previous Receipt page, then Enter. Only row five left, moving from x=1238 to 161 on the host and 1032 to 134 on the guest. The sixth key stayed with London. The host refunded the first London, then the guest refunded Carter’s Visa. Both kept Havana, Bennett’s Visa, the sixth London, Lagos and Kiev with seven points remaining. Escape from Bennett’s passport returned focus to her receipt.
+
+For the two-page boundary alone, buy London, Havana, Kiev, Lagos, London and London. Starting with the host at 1440 and guest at 1728, refund row five as the guest. Both saw one slip leave. The host placed London again. The slip moved from the catalog to page two on both screens. The host turned back to page one while the guest refunded row six. Only the guest saw the departure. Both retained row five.
+
+After swapping viewport sizes, the guest bought London again. We held the guest’s outgoing refund of row five until the host refunded it. The guest saw “The table has moved on. Choose again.” Both got one point back. After another placement we closed the guest’s reliable channel on the outgoing fifth-row refund. The ledger kept all six. On retry from page two only row six left on both screens. Both ended with five rows and seven points. Neither document scrolled.
 
 The host has the surviving engine objects. The sender also has the requested index. A receiving guest sees an ordered list without a refund index. Matching both ends identifies separated repeats. For indistinguishable adjacent copies, a guest without the index uses a visible matching row when possible. Exact agreement on which adjacent copy left across different pages would require the host to send that identity.
 
-## Independent review follow-up
+## Restore and edit before the next paint
+
+At `3c99a08e`, the first example below lifted London from the catalog at x=162 and 194. The second returned a phantom Havana. A restore skips the transition listeners. Live and replay listeners now receive the revision immediately before the edit. A gap resets the receipt keys and cancels motion for that paint, even if the resulting list looks familiar.
+
+In the built `/debug/table`, choose two people, seed 42, January — Spend Budget (Upkeep), then F8. In this disposable tab’s console run the following once.
+
+```js
+const desk = window.__season0;
+const empty = structuredClone(desk.getSave());
+empty.world.game.upkeep.budget = 12;
+empty.world.campaign.cities.london.surveillance = 3;
+const send = match => desk.send(desk.legalOptions().find(match).command);
+const buy = city => send(o => o.key === "buy:counter-surv:" + city);
+const refund = index => send(o => o.command.type === "REFUND" && o.command.index === index);
+const restore = save => desk.loadSave(structuredClone(save));
+restore(empty);
+buy("london");
+buy("havana");
+const two = structuredClone(desk.getSave());
+buy("kiev");
+buy("lagos");
+const four = structuredClone(desk.getSave());
+restore(empty);
+```
+
+Run each setup separately and let it paint. Submit the **entire middle cell in one console evaluation**, with no wait between calls. Refund indices start at zero.
+
+| Setup | Same turn | At rest |
+| --- | --- | --- |
+| `restore(empty)` | `restore(two); refund(1)` | London, 11 points |
+| `restore(two)` | `restore(empty); buy("london")` | London, 11 points |
+| `restore(two)` | `restore(four); refund(3)` | London, Havana, Kiev, 9 points |
+| `restore(two)` | `restore(four); refund(3); refund(2)` | London and Havana with fresh keys, 10 points |
+
+At 1440×932 and 1728×1117 no receipt translated or departed in these cases. In the last case focus moved from the replaced refund button to Counter-surveillance. An interrupted refund followed by a restore and two edits also cleared the old departure. With uninterrupted live edits the last London reversed in flight under the same key, and two refunds before paint moved just the two removed rows. Reduced motion kept row six in place after refunding row five. In the Prologue, Drive or ferry to Atlanta and Undo returned Agent 1 to Washington and restored the log.
+
+In Replays at both sizes, stepped through the six-city recording and its seventh command, a refund of row six. That slip returned from x=1035 to 134 and 1242 to 161. The five surviving keys stayed put. ArrowLeft restored six rows quietly. Engine replay accepted all seven commands and every frame passed `violations`. All six repository checks passed, including 185 tests.
+
+## Earlier independent review follow-up
 
 Neon identified three gaps in `1198c55`. The rebuilt app passed all six checks, including 185 tests.
 

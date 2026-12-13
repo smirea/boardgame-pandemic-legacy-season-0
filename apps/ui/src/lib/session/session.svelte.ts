@@ -116,6 +116,8 @@ type HostEnvelope = Omit<TableSnapshot, "view"> & {
   undoDepth: number;
 };
 
+export type TransitionListener = (cues: readonly AnimationCue[], view: PlayerView, previousRevision: string) => void;
+
 export interface SessionView {
   readonly readOnly?: boolean;
   readonly playbackRate: number;
@@ -143,7 +145,7 @@ export interface SessionView {
   readonly cueEpoch: number;
   readonly canManageSeats: boolean;
   readonly canUndo: boolean;
-  onTransition(listener: (cues: readonly AnimationCue[], view: PlayerView) => void): () => void;
+  onTransition(listener: TransitionListener): () => void;
   selectLocalPlayer(id: PlayerId): void;
   advance(revision: string): void;
   withdraw(): void;
@@ -275,7 +277,7 @@ export class GameSession implements SessionView {
   #drawingsTimer: ReturnType<typeof setTimeout> | null = null;
   #noticeTimer: ReturnType<typeof setTimeout> | null = null;
   #onPageHide: (() => void) | null = null;
-  #transitionListeners = new Set<(cues: readonly AnimationCue[], view: PlayerView) => void>();
+  #transitionListeners = new Set<TransitionListener>();
 
   constructor(options: GameSessionOptions) {
     this.mode = options.mode;
@@ -556,7 +558,7 @@ export class GameSession implements SessionView {
     this.#publishEngineState(this.#engine.state, pending.cues[pending.index] ?? [], "decision");
   }
 
-  onTransition(listener: (cues: readonly AnimationCue[], view: PlayerView) => void): () => void {
+  onTransition(listener: TransitionListener): () => void {
     this.#transitionListeners.add(listener);
     return () => this.#transitionListeners.delete(listener);
   }
@@ -982,8 +984,9 @@ export class GameSession implements SessionView {
 
   #receive(snapshot: TableSnapshot): void {
     const { view, revision, moment, ballots, cues } = snapshot;
-    const changed = !!this.revision && this.revision !== revision;
-    const continuous = snapshot.previousRevision === this.revision ||
+    const previousRevision = this.revision;
+    const changed = !!previousRevision && previousRevision !== revision;
+    const continuous = snapshot.previousRevision === previousRevision ||
       (snapshot.previousRevision === undefined && cues.length > 0);
     this.view = view;
     this.moment = moment;
@@ -1003,7 +1006,7 @@ export class GameSession implements SessionView {
     if (changed && continuous) {
       this.lastCues = [...cues];
       this.cueEpoch++;
-      for (const listener of this.#transitionListeners) listener(cues, view);
+      for (const listener of this.#transitionListeners) listener(cues, view, previousRevision);
     }
   }
 

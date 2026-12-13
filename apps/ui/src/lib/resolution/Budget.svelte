@@ -71,6 +71,9 @@
   const lastPage = $derived(Math.max(0, Math.ceil(entries.length / pageSize) - 1));
 
   function restoreReceipts(bought: BoughtEntry[]) {
+    if (sheet?.querySelector(".bought")?.contains(document.activeElement)) {
+      void focusAfterChange(available ? 'nav [aria-pressed="true"]' : ".finish");
+    }
     previous = bought;
     ids = bought.map(() => serial++);
     returned = undefined;
@@ -78,10 +81,18 @@
     accepted = session.revision;
   }
 
+  function replaceDuringEdit(bought: BoughtEntry[]) {
+    restoreReceipts(bought);
+    restoring = true;
+    void tick().then(() => restoring = false);
+  }
+
   // Observe each accepted edit, even when several arrive before the next layout measurement.
-  $effect(() => session.onTransition((_, next) => {
+  $effect(() => session.onTransition((_, next, previousRevision) => {
     const bought = next.game?.upkeep?.bought;
     if (!bought) return;
+    // A restore can skip the pending pre-effect even when the final ledger looks unchanged.
+    if (previousRevision !== accepted) return replaceDuringEdit(bought);
     const local = session.mode !== "join" && !session.readOnly;
     const index = bought.length === previous.length - 1
       ? refundIndex(previous, bought, requested, receiptPage * pageSize, local) : undefined;
@@ -92,13 +103,7 @@
       // A quick reversal should pick up the departing slip at its current pose.
       ids = [...ids, returned && isEqual(returned.entry, bought.at(-1)) ? returned.id : serial++];
       returned = undefined;
-    } else if (!isEqual(previous, bought)) {
-      // A restore and an edit can arrive together before the restore effect runs.
-      restoreReceipts(bought);
-      restoring = true;
-      void tick().then(() => restoring = false);
-      return;
-    }
+    } else if (!isEqual(previous, bought)) return replaceDuringEdit(bought);
     previous = bought;
     accepted = session.revision;
     requested = undefined;
