@@ -1,25 +1,17 @@
-<script lang="ts" module>
-  import type { SeatId } from "@repo/game";
-  export type SwapHand = { seat: SeatId; cards: string[]; change: (id: string) => void };
-</script>
-
 <script lang="ts">
-  import { exchangeRefusal, findEventCardInHand, pack, type PlayerView } from "@repo/game";
-  import { summary as eventSummary } from "#lib/events/labels.ts";
+  import { pack, type PlayerView } from "@repo/game";
   import { tablePlayers } from "@stefan.inc/boardgame-engine";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import type { Palette } from "#lib/scene/palette.ts";
   import { voterSeats } from "#lib/session/attendance.ts";
-  import { exchangeOffer, exchangeSource, participants, sameProposal, type Proposal } from "#lib/session/agreement.ts";
+  import { sameProposal, type Proposal } from "#lib/session/agreement.ts";
   import { canAdvance, roomAuthor, type SessionView } from "#lib/session/session.svelte.ts";
   import { reports } from "#lib/files/documents.ts";
-  import { decisionLabel, exchangeLabel, nameOf } from "./orders.ts";
+  import { decisionLabel } from "./orders.ts";
   import { passportForSeat } from "./seatHelpers.ts";
 
-  let { session, view, palette, onagree, editing, onedit }: {
-    editing?: SeatId;
-    onedit: (hand?: SwapHand) => void;
+  let { session, view, palette, onagree }: {
     session: SessionView;
     view: PlayerView;
     palette: Palette;
@@ -27,28 +19,8 @@
   } = $props();
 
   const mine = $derived(session.ballots.find((b) => b.player === session.player));
-  const pending = $derived(session.ballots[0]);
-  const source = $derived(exchangeSource(view, pending));
-  const seats = $derived(participants(voterSeats(view.table.seats, session.attendance), source, pending));
+  const seats = $derived(voterSeats(view.table.seats, session.attendance));
   const eligible = $derived(canAdvance(session) && seats.some(s => s.player === session.player));
-  const offer = $derived(exchangeOffer(pending));
-  const exchange = $derived(offer && view.game && ("a" in offer
-    ? exchangeLabel(view, offer) : `Encoded Messages · ${eventSummary(view, offer)}`));
-  const hands = $derived.by(() => {
-    if (!eligible || !offer || !("e" in offer) || !source || !view.game || !onagree) return [];
-    const game = view.game;
-    const payment = findEventCardInHand(view, source, offer.e);
-    if (!payment) return [];
-    const swap = offer;
-    return seats.filter(s => s.player === session.player && (s.seat === swap.seatA || s.seat === swap.seatB))
-      .map(({ seat }) => {
-        const field = seat === swap.seatA ? "cardA" : "cardB";
-        const cards = game.players[seat].hand.filter(c => c.id !== swap[field] && !exchangeRefusal(game, payment, seat, c.id)).map(c => c.id);
-        return { seat, name: nameOf(view, seat), cards, change: (id: string) => {
-          if (id !== swap[field]) onagree?.({ type: "PLAY", player: view.viewer, play: { ...swap, [field]: id } });
-        } };
-      });
-  });
   const people = $derived(tablePlayers({ seats }).map(player => {
     const { name, seat } = roomAuthor(session, player);
     if (!seat) throw new Error("Missing seat for voter " + player);
@@ -57,15 +29,10 @@
     return { player, name, color, ballot };
   }));
 
-  const reply = $derived(exchange && eligible && !mine && onagree && pending
-    ? people.find(person => person.player === pending.player) : undefined);
-
   const briefcase = { open: "Open", "blow-up": "Blow up", ignore: "Set aside" };
 
   function summary(choice: Proposal) {
     switch (choice.type) {
-      case "PLAY":
-      case "ACTION": return choice.player === pending?.player ? "Proposed" : "Agreed";
       case "ADVANCE": return "Ready";
       case "START_GAME": return "Start";
       case "BEGIN_JANUARY": return "January";
@@ -92,30 +59,6 @@
 
 {#if session.mode !== "solo"}
   <section aria-label="Table votes" aria-live="polite" {@attach feedback("VoteStrip", () => ({ voters: people.length }))}>
-    {#if exchange}
-      <div class="exchange" class:answer={!!reply} data-ping="vote:exchange">
-        <div class="terms">
-          {#if reply}<b>{offer && "a" in offer ? "Share intel" : "Card swap"} · Your agreement needed</b>{/if}
-          <strong>{exchange}</strong>
-        </div>
-        <div class="actions">
-          {#if reply && pending && onagree}
-            <button type="button" class="agree" aria-label={`Agree with ${reply.name} · ${exchange}`} onclick={() => onagree?.(pending!)}>Agree</button>
-            <button type="button" class="decline" onclick={() => session.withdraw()}>Decline</button>
-          {/if}
-          {#each hands as hand (hand.seat)}
-            {#if hand.cards.length}
-              {#if editing === hand.seat}
-                <span class="hint">Choose another card from {hand.name}’s hand.</span>
-                <button type="button" class="swap" onclick={() => onedit()}>Cancel change · Esc</button>
-              {:else}
-                <button type="button" class="swap" onclick={() => onedit(hand)}>Change {hand.name}’s card</button>
-              {/if}
-            {/if}
-          {/each}
-        </div>
-      </div>
-    {/if}
     <div class="voters">
       {#each people as person (person.player)}
         {@const away = session.attendance && !session.attendance.present.some((p) => p.id === person.player)}
@@ -155,7 +98,7 @@
           </p>
           {#if eligible && ballot && person.player === session.player}
             <button type="button" class="withdraw" data-withdraw onclick={() => session.withdraw()}>Withdraw</button>
-          {:else if !exchange && ballot && ballot.type !== "FINISH_UPKEEP" && onagree && eligible && (!mine || !sameProposal(mine, ballot)) && session.ballots.find((b) => sameProposal(b, ballot)) === ballot}
+          {:else if ballot && ballot.type !== "FINISH_UPKEEP" && onagree && eligible && (!mine || !sameProposal(mine, ballot)) && session.ballots.find((b) => sameProposal(b, ballot)) === ballot}
             <button type="button" class="join" aria-label={`Agree with ${person.name} · ${label}`} onclick={() => onagree?.(ballot)}>Agree</button>
           {/if}
         </div>
@@ -367,94 +310,6 @@
   .join:is(:hover, :focus-visible) {
     background: var(--signal-attention);
     border-color: var(--signal-attention);
-    color: var(--ink-paper);
-  }
-
-  .exchange {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-3);
-    max-width: 100%;
-    padding: var(--space-2-5) var(--space-4);
-    background: var(--surface-manila);
-    color: var(--ink-paper);
-    border-left: 0.375rem solid var(--ink-stamp-allied);
-    box-shadow: var(--shadow-slip);
-    line-height: 1.25;
-  }
-
-  .exchange.answer {
-    border-left-color: var(--ink-stamp-soviet);
-    background: var(--surface-saffron);
-  }
-
-  .terms {
-    display: grid;
-    flex: 1 1 16rem;
-    gap: var(--space-0-5);
-    overflow-wrap: anywhere;
-  }
-
-  .terms b {
-    font-family: var(--font-display);
-    font-size: var(--font-size-card-title);
-    font-weight: 800;
-    letter-spacing: 0.04em;
-    line-height: 1.1;
-    text-transform: uppercase;
-  }
-
-  .terms strong {
-    color: inherit;
-    font-weight: 600;
-  }
-
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-  }
-
-  .hint {
-    font-size: var(--font-size-label);
-    font-weight: 600;
-  }
-
-  .exchange button {
-    cursor: pointer;
-    padding: var(--space-1-5) var(--space-3);
-    font-size: var(--font-size-control);
-    font-weight: 700;
-    text-decoration: none;
-    white-space: nowrap;
-  }
-
-  .exchange .agree {
-    background: var(--surface-desk);
-    color: var(--surface-manila);
-    font-family: var(--font-display);
-    font-size: var(--font-size-button);
-    font-weight: 800;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-  }
-
-  .exchange .decline {
-    background: transparent;
-    border: 1px solid var(--border-paper);
-    color: var(--ink-paper);
-  }
-
-  .exchange .swap {
-    background: transparent;
-    border: 1px solid var(--ink-stamp-allied);
-    color: var(--ink-stamp-allied);
-  }
-
-  .exchange button:is(:hover, :focus-visible) {
-    background: var(--surface-sticker);
     color: var(--ink-paper);
   }
 </style>

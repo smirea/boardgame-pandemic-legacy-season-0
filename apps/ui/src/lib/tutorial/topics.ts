@@ -172,7 +172,7 @@ export const notes = {
     symbol: "player-card",
     figure: { kind: "city", city: "paris", pieces: ["allied"] },
     points: [
-      "Meet in the same city. Give or take that city’s card if both players agree.",
+      "Meet in the same city. Give or take that city’s card.",
       "Spend one action. If the recipient goes over their hand limit, they must make room now.",
     ],
   },

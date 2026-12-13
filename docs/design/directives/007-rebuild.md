@@ -43,7 +43,7 @@ The table council considered two questions about shared information and control.
 
 ## Decisions from the first shared game
 
-- **Consent.** Share Intel requires both people involved to agree. A person handling both hands confirms once. Other people may inspect. A refusal, withdrawal or outdated offer never spends an action. Keep the vote for the whole group on campaign decisions.
+- **Card exchanges · December 13, 2026.** This replaces the two-person consent rule. The active player can give or take a legal City card with Share Intel. The holder of Encoded Messages chooses both cards and plays the Event. Move the cards immediately without asking the other players to confirm. Keep the group vote on campaign decisions.
 - **Attention.** Put details for right-hand controls on their left. Clear a hint when the player activates the object. Keep the action count and turn readable when choosing a route. Identify the piece before displaying its possible destinations.
 - **Escalation.** Keep each mandatory step explicit and show its effect to the whole group. A step with only one outcome needs one gesture. Preserve a genuine opportunity to play an Event before returning the discards.
 - **Consequences.** Distinguish the city that caused an Incident from the bottom card that says what happens. Show when a scarce resource threatens the mission. Name the reason the game stopped and the number of objectives completed before revealing the formal evaluation during debrief.
@@ -52,7 +52,7 @@ The table council considered two questions about shared information and control.
 ## Decisions from January
 
 - Keep the room reachable while handling a shared object or inspecting the map. Distinguish the player who can act from the ones who are waiting. Say what caused a cover loss before the owner scratches it. Keep the mark itself hidden until then.
-- When a plan depends on affiliation, give the medallion a name in the inspection and transfer. Show the exact extra sacrifice to the person asked for consent. Tell the proposer about a declined transfer.
+- When a plan depends on affiliation, give the medallion a name in the inspection and transfer. Show the acting player any required extra discard before the transfer.
 - Use the objective to answer where, how many teams and what it costs to identify a city. Let the players pin candidate cities, with the same marks used in the dossier. Keep hidden cards indistinguishable in the data as well as in the picture.
 - Keep routine action controls steady when the last action is spent. Let keyboard focus follow the next real choice and return to the control that opened it.
 - Preserve the physical identity of a document from a proposed choice through filing and destruction. Take time to read it. Keep one shared advance available to any seated person.

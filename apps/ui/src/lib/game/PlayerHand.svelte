@@ -24,7 +24,7 @@
   import { nameOf, orders } from "./orders.ts";
   import { passportForSeat } from "./seatHelpers.ts";
 
-  let { view, seat, cards, stock, requests, motion, small = false, choosing = false, targeted = false, spreadUp = false, position = 0, selected = [], offers, actions, onportrait, oncard }: {
+  let { view, seat, cards, stock, requests, motion, small = false, choosing = false, targeted = false, spreadUp = false, position = 0, selected = [], actions, onportrait, oncard }: {
     view: PlayerView;
     cards?: NonNullable<PlayerView["game"]>["players"][SeatId]["hand"];
     seat: SeatId;
@@ -42,7 +42,6 @@
     requests?: ReadonlyMap<string, ChatEntry>;
     position?: number;
     selected?: readonly string[];
-    offers?: readonly string[];
     actions?: Snippet<[string, SeatId]>;
     onportrait: (id: SeatId) => void;
     oncard: (card: Card, id: string, owner: SeatId) => void;
@@ -51,9 +50,6 @@
   const guide = getGuide();
 
   let handRoot: HTMLElement;
-  $effect(() => {
-    if (offers) handRoot.querySelector<HTMLElement>("[data-hand-card]:not(:disabled, [inert])")?.focus({ preventScroll: true });
-  });
 
   const game = $derived(view.game!);
   const owner = $derived(game.players[seat]);
@@ -303,8 +299,7 @@
                 class:requested={!!request && !arriving} class:chosen={selected.includes(item.id)}
                 data-hand-shared={share < 1 || fanPlan.separate ? "" : undefined} data-arriving={arriving ? "" : undefined} inert={arriving}
                 style:--share={share}
-                disabled={offers && !offers.includes(item.id)}
-                aria-label={`${offers?.includes(item.id) ? "Offer " : ""}${item.card.title} · ${name}${item.marks.locked ? " · Cannot discard" : ""}`}
+                aria-label={`${item.card.title} · ${name}${item.marks.locked ? " · Cannot discard" : ""}`}
                 aria-describedby={item.card.face.kind === "city" || request ? `${handId}-${i}` : undefined}
                 style:--tilt={tilt} style:--rise={rise}
                 onclick={() => oncard(item.card, item.id, seat)}
@@ -474,7 +469,6 @@
   }
   @keyframes ask { from { opacity: 0; transform: translateY(50%); } }
   .small .request { top: 100%; bottom: auto; max-width: none; }
-  .card:disabled { opacity: 0.48; cursor: default; }
   .fan:not(.holding) .card.chosen { top: -0.6rem; }
   .held-card { display: contents; }
   .card-actions { display: none; }

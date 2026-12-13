@@ -123,7 +123,7 @@ These are the leaf paths of the action, Event and decision rows. A payment alway
 
 - Pawn or team travel covers drive, commercial-flight, unrecorded-flight, drive-team, coordinator-move, clinic-planner-flight, cargo-pilot-flight, visa-move and auth-405-move-team. Assemble-team and cobbler-convert start in supply or at the previous team.
 - City and edge changes cover neutralize-agent, build-safehouse, treat, create-checkpoint, get-treatment, disable-satellite, crime-boss-remove, field-medic-treat, test-pilot-remove-satellite, auth-424-remove, auth-715-clear, black-book-safehouse, experimental-medicine-treat and unapproved-supplements-treat. Decisions include remove-agents-board, place-free-checkpoint, border-security and remove-safehouse.
-- Cards and consent cover share-intel, aluminum-take, first-assistant-draw, shop-owner-swap, politician-give and spy-camera-draw. Use-help-from-sabik removes the selected restriction. Identity, objective, action-token, peek and site moves are named directly in the ledger.
+- Direct card transfers cover share-intel, aluminum-take, first-assistant-draw, shop-owner-swap, politician-give and spy-camera-draw. Use-help-from-sabik removes the selected restriction. Identity, objective, action-token, peek and site moves are named directly in the ledger.
 - Airlift, weekend-rendezvous and scramble-teams use travel. A-holdover-from-the-war, bureaucratic-entanglements, diversion, border-security, trial-vaccine and spectrum-interference use board changes. Counter-intelligence, encoded-messages and forecast use card movement. Cover-of-darkness, one-quiet-night, undocumented-actions, extended-time and decryption-book use the played card plus their resulting status or decision.
 
 ## Evidence

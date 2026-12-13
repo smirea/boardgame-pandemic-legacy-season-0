@@ -19,11 +19,10 @@
   import { label, printFor, summary } from "./labels.ts";
   import type { EventSelection } from "./selection.svelte.ts";
 
-  let { selection, stock, allowMap = false, shared = false, onplay, ondiscard, onrequest, requested = false, onclose }: {
+  let { selection, stock, allowMap = false, onplay, ondiscard, onrequest, requested = false, onclose }: {
     selection: EventSelection;
     stock: CardStock;
     allowMap?: boolean;
-    shared?: boolean;
     onplay?: (play: Play) => void;
     ondiscard?: () => void;
     onrequest?: () => void;
@@ -37,7 +36,6 @@
   let targets = $state<HTMLDivElement>();
   let status = $state<HTMLDivElement>();
   const palette = $derived(stock.palette);
-  const proposing = $derived(shared && aim.event === "encoded-messages");
   const owner = $derived(view.game?.players[seat]);
   const turn = $derived.by(() => {
     const { game, phase } = view;
@@ -258,7 +256,7 @@
   </div>
   <footer>
     <div bind:this={status} tabindex="-1" aria-live="polite">
-      {#if onplay && card}<small>{proposing ? "Each player can change their card before agreeing." : "Discard Event · No action"}</small>{/if}
+      {#if onplay && card}<small>Discard Event · No action</small>{/if}
       {#if !onplay}
         {#if requested}Asked in room chat. The card stays with {nameOf(view, seat)}.
         {:else if onrequest}Only the holder can play this Event.
@@ -302,7 +300,7 @@
     {#if ondiscard}<button type="button" onclick={ondiscard}>Discard without playing</button>{/if}
     {#if onplay && card}
       {#if selection.picked || selection.changed}<button type="button" onclick={() => choose({})}>Clear</button>{/if}
-      <button class="play" type="button" data-table-focus={selection.picked ? "" : undefined} disabled={!aim.play || choosingCity || selection.changed} onclick={() => aim.play && onplay?.(aim.play)}>{proposing ? "Propose swap" : "Play Event"}</button>
+      <button class="play" type="button" data-table-focus={selection.picked ? "" : undefined} disabled={!aim.play || choosingCity || selection.changed} onclick={() => aim.play && onplay?.(aim.play)}>Play Event</button>
     {/if}
   </footer>
 </section>

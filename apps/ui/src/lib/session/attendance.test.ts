@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
-import { createGameSession, createInitialWorld, createMilestoneScenario, markSeen, viewFor, type Command, type TableSeat } from "@repo/game";
+import { createGameSession, createInitialWorld, markSeen, viewFor, type Command, type TableSeat } from "@repo/game";
 import { peerId } from "@stefan.inc/game-networking";
-import { continuingSwap, signingOrder, vote } from "./agreement";
+import { requiresAgreement, signingOrder, vote } from "./agreement";
 import { heldSeats, permission, requestSeatChange, voterSeats, type Attendance } from "./attendance";
 import { preserveSoloReceipts, wardrobeViewer } from "./wardrobeViewer";
 
@@ -93,62 +93,15 @@ test("A person covering a second operative gets one vote and cannot approve for 
   expect(vote(voters, repeated.ballots, { type: "ADVANCE", player: "b" }).agreed).toBe(true);
 });
 
-test("only the two people exchanging intel can consent to the exact card requested by the active player", () => {
-  const exchange = (player: string, card = "city:london"): Command => ({
-    type: "ACTION", player, action: { a: "share-intel", target: "seat-2", card, direction: "take" },
-  });
-  expect(vote(seats, [], exchange("b"), "seat-1").ballots).toHaveLength(0);
-  const offer = vote(seats, [], exchange("a"), "seat-1");
-  expect(offer.agreed).toBe(false);
-  expect(vote(seats, offer.ballots, exchange("b", "city:paris"), "seat-1").ballots).toEqual(offer.ballots);
-  expect(vote(seats, offer.ballots, exchange("c"), "seat-1").ballots).toEqual(offer.ballots);
-  expect(vote(seats, offer.ballots, exchange("b"), "seat-1").agreed).toBe(true);
-
-  const covered = voterSeats(seats, { ...room, assignments: [{ player: "b", by: "a", name: "Anna" }] });
-  expect(vote(covered, [], exchange("a"), "seat-1").agreed).toBe(true);
-});
-
-test("Encoded Messages needs the holder and both hands to agree on the exact cards, and each recipient can change only their own", () => {
-  const offer = (player: string, cardA = "city:cairo", cardB = "city:rome"): Command => ({
-    type: "PLAY", player, play: { e: "encoded-messages", seatA: "seat-2", cardA, seatB: "seat-3", cardB },
-  });
-  const cast = (ballots: Parameters<typeof vote>[1], command: Command) => vote(seats, ballots, command, "seat-1");
-  expect(cast([], offer("b")).ballots).toHaveLength(0);
-  const proposal = cast([], offer("a"));
-  expect(proposal.agreed).toBe(false);
-  expect(cast(proposal.ballots, offer("c", "city:paris")).ballots).toEqual(proposal.ballots);
-  const counter = cast(proposal.ballots, offer("b", "city:paris"));
-  const accepted = cast(counter.ballots, offer("c", "city:paris"));
-  expect(accepted.agreed).toBe(false);
-  expect(cast(accepted.ballots, offer("a", "city:paris")).agreed).toBe(true);
-  const pair = (player: string): Command => ({
-    type: "PLAY", player, play: { e: "encoded-messages", seatA: "seat-1", cardA: "city:cairo", seatB: "seat-2", cardB: "city:rome" },
-  });
-  const selected = cast([], pair("a"));
-  expect(cast(selected.ballots, pair("c")).ballots).toEqual(selected.ballots);
-  expect(cast(selected.ballots, pair("b")).agreed).toBe(true);
-});
-
-test("Encoded Messages consent survives a turn start only while the exact swap and its holder remain valid", () => {
-  const before = structuredClone(createMilestoneScenario("march-medusa", { seed: 42, playerCount: 3 }).state.world);
-  const players = before.game!.players;
-  before.stack[before.stack.length - 1] = { t: "wait-begin-turn" };
-  const cardA = players["seat-1"].hand[0]!;
-  const cardB = players["seat-2"].hand[0]!;
-  const offer: Command = {
-    type: "PLAY", player: "p3", play: { e: "encoded-messages", seatA: "seat-1", cardA, seatB: "seat-2", cardB },
-  };
-  const counter = { ...offer, player: "p1" };
-  const after = structuredClone(before);
-  after.stack[after.stack.length - 1] = { t: "wait-actions" };
-  const ballots = [counter];
-  expect(continuingSwap(before, after, ballots)).toEqual(ballots);
-  expect(vote(after.table.seats, ballots, { ...offer, player: "p2" }, "seat-3").agreed).toBe(false);
-  const changed = structuredClone(after);
-  changed.game!.players["seat-1"].hand.shift();
-  expect(continuingSwap(before, changed, ballots)).toEqual([]);
-  const hands = after.game!.players;
-  hands["seat-3"].hand = hands["seat-3"].hand.filter(c => c !== "event:encoded-messages");
-  hands["seat-2"].hand.push("event:encoded-messages");
-  expect(continuingSwap(before, after, ballots)).toEqual([]);
+test("Share Intel and Encoded Messages never require a table vote", () => {
+  const world = createInitialWorld();
+  for (const direction of ["give", "take"] as const) {
+    expect(requiresAgreement(world, {
+      type: "ACTION", player: "a", action: { a: "share-intel", target: "seat-2", card: "city:london", direction },
+    })).toBe(false);
+  }
+  expect(requiresAgreement(world, {
+    type: "PLAY", player: "a",
+    play: { e: "encoded-messages", seatA: "seat-2", cardA: "city:cairo", seatB: "seat-3", cardB: "city:rome" },
+  })).toBe(false);
 });

@@ -59,7 +59,7 @@ import {
 } from "./protocol.ts";
 import { requestMessage } from "./eventRequest.ts";
 import { settled } from "#lib/packages/handling.ts";
-import { continuingSwap, exchangeOffer, exchangeSource, nextPassport, participants, requiresAgreement, sameProposal, signingOrder, vote, type Ballots, type Proposal } from "./agreement.ts";
+import { nextPassport, requiresAgreement, signingOrder, vote, type Ballots, type Proposal } from "./agreement.ts";
 import {
   disclosedWorld,
   markReading,
@@ -548,22 +548,9 @@ export class GameSession implements SessionView {
   }
 
   #withdraw(player: PlayerId): void {
-    if (!this.#engine || !this.ballots.length) return;
-    const offer = this.ballots[0];
-    if (exchangeOffer(offer)) {
-      const world = this.#engine.state.world;
-      const voters = participants(voterSeats(world.table.seats, this.attendance), exchangeSource(world, offer), offer);
-      const voter = voters.find(s => s.player === player);
-      if (!voter || !offer) return;
-      for (const proposal of this.ballots) {
-        if (player !== proposal.player) this.#refuse(proposal.player, `${voter.name} declined the exchange.`);
-      }
-      this.ballots = [];
-    } else {
-      if (!this.ballots.some((b) => b.player === player)) return;
-      this.ballots = this.ballots.filter((b) => b.player !== player);
-    }
-    this.#publishEngineState(this.#engine.state, [], exchangeOffer(offer) ? "exchange" : "room");
+    if (!this.#engine || !this.ballots.some((b) => b.player === player)) return;
+    this.ballots = this.ballots.filter((b) => b.player !== player);
+    this.#publishEngineState(this.#engine.state, [], "room");
   }
 
   #agreed(choice: Proposal): boolean {
@@ -571,15 +558,9 @@ export class GameSession implements SessionView {
     if (this.mode === "solo") return true;
     const { world } = this.#engine.state;
     const seats = voterSeats(world.table.seats, this.attendance);
-    const { ballots, agreed, refusal } = vote(seats, this.ballots, choice, exchangeSource(world, choice));
-    if (refusal) {
-      this.#refuse(choice.player, refusal);
-      return false;
-    }
-    const first = this.ballots[0];
-    const replaced = exchangeOffer(choice) && (!first || !sameProposal(first, choice));
+    const { ballots, agreed } = vote(seats, this.ballots, choice);
     this.ballots = ballots;
-    if (!agreed) this.#publishEngineState(this.#engine.state, [], replaced ? "exchange" : "room");
+    if (!agreed) this.#publishEngineState(this.#engine.state, [], "room");
     return agreed;
   }
 
@@ -1063,12 +1044,6 @@ export class GameSession implements SessionView {
       if (cmd.viewer !== undefined && cmd.viewer !== viewer) return this.#refuse(actor, "Invalid wardrobe viewer");
       cmd = { ...cmd, viewer };
     }
-    if (this.attendance && exchangeOffer(cmd)) {
-      const source = exchangeSource(world, cmd);
-      const holder = world.table.seats.find(s => s.seat === source);
-      if (!holder) return this.#refuse(actor, "This exchange is no longer available");
-      cmd = { ...cmd, player: holder.player };
-    }
     if (cmd.type === "TAKE_SEAT" && this.view?.phase !== "lobby") return this.#refuse(actor, "Rename an operative in the lobby");
     const signing = topDecision(world);
     const reason = this.#presentation
@@ -1121,10 +1096,8 @@ export class GameSession implements SessionView {
     if (cmd.type === "LEAVE" || cmd.type === "JOIN" || cmd.type === "SEAT") this.#request = null;
     this.#presentation = cmd.type === "UNDO" ? null : presentTransition(before.world, after.world, cues);
     const appearance = cmd.type === "SEEN_GEAR" || cmd.type === "FIT" || cmd.type === "TAKE_SEAT";
-    const ballots = !this.#presentation && (cmd.type === "BEGIN_TURN" || cmd.type === "ACTION")
-      ? continuingSwap(before.world, after.world, this.ballots) : [];
     const shown = this.#presentation ? this.#presentation.cues[0] ?? [] : cues.filter(c => c.cue !== "reading-modal");
-    this.#publishEngineState(after, shown, appearance ? "appearance" : "decision", ballots);
+    this.#publishEngineState(after, shown, appearance ? "appearance" : "decision");
   }
 
   #snapshot(envelope: HostEnvelope, viewer: PlayerId): TableSnapshot {
@@ -1152,7 +1125,6 @@ export class GameSession implements SessionView {
     this.view = view;
     this.moment = moment;
     this.revision = revision;
-    if (changed && exchangeOffer(ballots[0]) && ballots[0]?.player === this.player) this.dismissNotice();
     this.ballots = ballots;
     this.attendance = snapshot.attendance;
     this.#syncRosterFromView(view);
@@ -1173,7 +1145,7 @@ export class GameSession implements SessionView {
   #publishEngineState(
     state: EngineState,
     cues: readonly AnimationCue[],
-    update: "decision" | "appearance" | "room" | "exchange" | "restore" = "restore",
+    update: "decision" | "appearance" | "room" | "restore" = "restore",
     retained: Ballots = [],
   ): void {
     const changed = update === "decision" || update === "restore";
@@ -1183,9 +1155,8 @@ export class GameSession implements SessionView {
       world: pending ? disclosedWorld(pending) : state.world,
       undoDepth: pending ? 0 : state.undo.length,
       moment: pending?.moments[pending.index] ?? null,
-      // Decline and Withdraw must expire with their exact exchange, even if no card moved.
-      revision: changed || update === "exchange" ? crypto.randomUUID() : this.revision,
-      ...((update === "decision" || update === "exchange") && { previousRevision: this.revision }),
+      revision: changed ? crypto.randomUUID() : this.revision,
+      ...(update === "decision" && { previousRevision: this.revision }),
       attendance: this.#attendance(state.world),
       ballots: changed ? retained : this.ballots,
       cues,
@@ -1195,7 +1166,7 @@ export class GameSession implements SessionView {
     if (this.#creating) return;
     this.#host?.setState(envelope);
     if (this.#persist && this.saveId && !this.replaced) {
-      if (update !== "room" && update !== "exchange") {
+      if (update !== "room") {
         saveStoredUndo(this.saveId, pending ? [] : state.undo);
       }
       if (this.mode === "host") {
@@ -1206,7 +1177,7 @@ export class GameSession implements SessionView {
         );
       }
     }
-    if (update !== "room" && update !== "exchange") {
+    if (update !== "room") {
       if (this.mode === "host") this.#publishRoom();
       clearTimeout(this.#settling);
       if (pending && envelope.moment?.kind === "handling" && settled(envelope.moment.step)) {

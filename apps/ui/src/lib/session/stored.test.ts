@@ -125,7 +125,7 @@ describe("host ballot persistence", () => {
     expect(storedBallots("save-ready", lobby.state.world, null, [], 0)).toEqual([]);
   });
 
-  test("restores a pending share-intel exchange offer and drops it if the card leaves the hand", () => {
+  test("a saved Share Intel vote is discarded even when the transfer is still legal", () => {
     const staged = createMilestoneScenario("march-medusa", { seed: 42, playerCount: 2 });
     const active = staged.state.world.game!.active;
     const player = staged.state.world.table.seats.find((seat) => seat.seat === active)!.player;
@@ -136,12 +136,7 @@ describe("host ballot persistence", () => {
 
     const ctx = ballotsContext(staged.state.world, null, []);
     saveStoredBallots("save-exchange", ctx, [share!.command]);
-    expect(storedBallots("save-exchange", staged.state.world, null, [], 0)).toEqual([share!.command]);
-
-    // Removing the offered card makes the stored exchange offer illegal even if context matched.
-    const modified = structuredClone(staged.state.world);
-    for (const p of Object.values(modified.game!.players)) p.hand = [];
-    expect(validateStoredBallots([share!.command], modified, null, [], 0)).toEqual([]);
+    expect(storedBallots("save-exchange", staged.state.world, null, [], 0)).toEqual([]);
   });
 });
 

@@ -4,7 +4,6 @@ import {
   reject,
   signingStage,
   topDecision,
-  type Command,
   type World,
 } from "@repo/game";
 import type { PeerId } from "@stefan.inc/game-networking";
@@ -12,8 +11,6 @@ import { createPeerId, peerId } from "@stefan.inc/game-networking";
 import { parseSketchMsg, type Stroke } from "@stefan.inc/boardgame-engine";
 import { DEBUG_ID, LS } from "#lib/storage.ts";
 import {
-  exchangeOffer,
-  exchangeSource,
   requiresAgreement,
   vote,
   type Ballots,
@@ -199,16 +196,7 @@ export function validateStoredBallots(
       if (keys.length !== 2) return [];
     } else {
       if (moment) return [];
-      const cmd = proposal as Command;
-      let checkCmd = cmd;
-      if (exchangeOffer(cmd)) {
-        const source = exchangeSource(world, cmd);
-        const holder = world.table.seats.find((seat) => seat.seat === source);
-        if (!holder) return [];
-        checkCmd = { ...cmd, player: holder.player };
-      } else {
-        checkCmd = { ...cmd, player: controlled[0]!.player };
-      }
+      const checkCmd = { ...proposal, player: controlled[0]!.player };
       if (
         checkCmd.type === "DECIDE" &&
         checkCmd.answer?.t === "create-aliases" &&
@@ -220,8 +208,8 @@ export function validateStoredBallots(
       if (reject(world, checkCmd, undoDepth) !== null) return [];
     }
 
-    const result = vote(voters, restored, proposal, exchangeSource(world, proposal));
-    if (result.refusal || result.agreed) return [];
+    const result = vote(voters, restored, proposal);
+    if (result.agreed) return [];
     restored = result.ballots;
   }
 

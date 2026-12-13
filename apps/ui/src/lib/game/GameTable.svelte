@@ -24,7 +24,7 @@
   import { stockOf, type DeckPrompt } from "#lib/scene/cardMoves.ts";
   import { Table } from "#lib/scene/table.svelte.ts";
   import { tableConnected, type SessionView } from "#lib/session/session.svelte.ts";
-  import { exchangeOffer, sameProposal } from "#lib/session/agreement.ts";
+  import { sameProposal } from "#lib/session/agreement.ts";
   import { askForEvent, requestsInHand } from "#lib/session/eventRequest.ts";
   import ReadingPrint from "#lib/story/ReadingPrint.svelte";
   import { readingMoments } from "#lib/session/presentation.ts";
@@ -33,7 +33,6 @@
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { SYMBOL_BY_ID } from "#lib/symbols/symbols.ts";
   import BoardSurface from "./BoardSurface.svelte";
-  import type { SwapHand } from "./VoteStrip.svelte";
   import MissionCalendar from "./MissionCalendar.svelte";
   import FieldNotes from "./FieldNotes.svelte";
   import CitySpread from "./CitySpread.svelte";
@@ -227,19 +226,12 @@
     ? askForEvent(session, session.player, eventSelection.seat, eventSelection.cardId) : undefined);
   const aiming = $derived(eventPlayer && eventSelection?.map);
   let choice = $state.raw<Order | null>(null);
-  let swap = $state.raw<SwapHand>();
   let menuButton = $state<HTMLButtonElement>();
   let decksButton = $state<HTMLButtonElement>();
   export function focusMenu() {
     menuButton?.focus({ preventScroll: true });
   }
 
-  export function editSwap(hand?: SwapHand) {
-    if (passive) return;
-    choice = null;
-    detail = null;
-    swap = hand;
-  }
   let preview = $state<string>();
   let pinned = $state.raw<{ id: string; city?: CityId }>();
   const tracking = $derived(game?.objectives.find(o => o.status === "active" && o.id === (preview ?? pinned?.id)));
@@ -270,7 +262,7 @@
   const orderTrigger = rememberTrigger(() => !!choice, {
     prefer: focusReveals,
     fallback: () => {
-      if (!covered && !obscured && !swap) panel?.focusOrder();
+      if (!covered && !obscured) panel?.focusOrder();
     },
   });
   const inspection = tableInspection(() => detail?.kind, () => !!aiming);
@@ -298,7 +290,7 @@
     if (!choice) return;
     choice = null;
     void tick().then(() => {
-      if (!sidebar?.isConnected || covered || obscured || detail || choice || swap) return;
+      if (!sidebar?.isConnected || covered || obscured || detail || choice) return;
       const button = sidebar.closest(".campaign")?.querySelector<HTMLElement>("[data-withdraw]:enabled");
       restoreTrigger(button);
     });
@@ -331,7 +323,7 @@
     if (active !== request.origin && active !== request.submitter &&
       !(request.command.type === "PLAY" && active === document.body && request.submitter.closest("[inert]"))) return;
     void tick().then(() => {
-      if (session.revision !== revision || covered || obscured || detail || swap) return;
+      if (session.revision !== revision || covered || obscured || detail) return;
       if (document.activeElement === request.origin) {
         if (request.command.type === "ACTION" || request.command.type === "PLAY") focusReveals();
         if (request.command.type === "ACTION" && game?.actionsLeft === 0 && request.origin.matches('[data-orders] .row[aria-disabled="true"]')) {
@@ -384,13 +376,7 @@
     return cities;
   });
   const selected = $derived.by(() => {
-    if (!game) return [];
-    if (!choice) {
-      const offer = exchangeOffer(session.ballots[0]);
-      if (!offer || !viewer) return [];
-      if ("a" in offer) return game.players[viewer].hand.some(item => item.id === offer.card) ? [offer.card] : [];
-      return viewer === offer.seatA ? [offer.cardA] : viewer === offer.seatB ? [offer.cardB] : [];
-    }
+    if (!game || !choice) return [];
     const current = selectedOrder(choice);
     if (current) return game.seats.flatMap(seat => game.players[seat].hand.filter(h => involves(current, h.id)).map(h => h.id));
     if (choice.plan.kind === "cards" && choice.choices.length === 1) {
@@ -414,7 +400,7 @@
     const turn = siteTurn;
     if (!turn) return;
     void tick().then(() => {
-      if (!sidebar?.isConnected || covered || obscured || choosing || swap || siteTurn !== turn) return;
+      if (!sidebar?.isConnected || covered || obscured || choosing || siteTurn !== turn) return;
       if (!document.activeElement?.matches('.blueprint :is(.room, .hit, .hatch)[aria-disabled="true"]')) return;
       sidebar.querySelector<HTMLElement>('.row[aria-disabled="false"], .go:enabled')?.focus({ preventScroll: true });
     });
@@ -427,7 +413,7 @@
   let firstToken = $state("");
 
   export function focusReveals() {
-    if (covered || obscured || detail || swap || !controlsTokens || pending?.t !== "reveal-pearl-tokens" || site !== "pearl" || !blueprint) return false;
+    if (covered || obscured || detail || !controlsTokens || pending?.t !== "reveal-pearl-tokens" || site !== "pearl" || !blueprint) return false;
     if (crossing) revealReturn = document.activeElement;
     else blueprint.focusBlueprint();
     return true;
@@ -438,7 +424,7 @@
     const origin = document.activeElement;
     if (id || origin?.closest(".blueprint")) {
       void tick().then(() => {
-        if (site !== id || covered || obscured || choosing || aiming || swap) return;
+        if (site !== id || covered || obscured || choosing || aiming) return;
         if (document.activeElement !== document.body && document.activeElement !== origin) return;
         if (id) blueprint?.focusBlueprint();
         else if (controlsTokens) panel?.focusOrder();
@@ -455,7 +441,7 @@
   }
 
   export function communication() {
-    return { surface: table.surface, inspecting: !!detail, editing: swap?.seat, writing: !!game && !site };
+    return { surface: table.surface, inspecting: !!detail, writing: !!game && !site };
   }
 
   function token(id: string) {
@@ -514,7 +500,6 @@
       lastViewer = player;
       lastEpoch = epoch;
       if (!keepOrder) choice = null;
-      swap = undefined;
       firstToken = "";
       if (pinned) {
         const pin = pinned;
@@ -563,7 +548,6 @@
 
   function choose(label: string, options: OptionItem[], fromCard?: string, source?: OrderSource) {
     if (!options.length || passive) return;
-    swap = undefined;
     pinned = undefined;
     detail = null;
     if (immediate(view, options, choice?.plan.kind === "cities")) {
@@ -650,13 +634,6 @@
 
   function card(item: Card, id: string, seat: SeatId) {
     campaign?.prepare(true);
-    if (swap?.seat === seat) {
-      if (swap.cards.includes(id)) {
-        swap.change(id);
-        swap = undefined;
-      }
-      return;
-    }
     const request = requests.get(id);
     if (request && item.face.kind === "event") reviewed = [...reviewed.slice(-80), request.id];
     if (choice?.plan.kind === "cards") {
@@ -706,7 +683,7 @@
   }
 
   const ordersPassive = $derived(passive || !!crossing || !!pair);
-  const mapReady = $derived(!ordersPassive && !presenting && !choice && !aiming && !tracking && !swap && !site);
+  const mapReady = $derived(!ordersPassive && !presenting && !choice && !aiming && !tracking && !site);
   const trips = $derived(mapReady ? directTrips(view, offers) : undefined);
   const here = $derived(game?.players[game.active].location);
   const localOptions: OrderSource = next => {
@@ -762,14 +739,13 @@
   function cancelOrder(event: MouseEvent) {
     if (event.defaultPrevented || event.shiftKey || covered || obscured ||
         (event.target instanceof Element && event.target.closest("a, input, textarea, [contenteditable]"))) return;
-    if ((choice || aiming || swap || pinned) && dismissTop()) event.preventDefault();
+    if ((choice || aiming || pinned) && dismissTop()) event.preventDefault();
   }
 
   export function dismissTop() {
     if (covered || obscured) return false;
     if (aiming) eventSelection?.showMap();
     else if (detail) return false;
-    else if (swap) swap = undefined;
     else if (pinned) {
       pinned = undefined;
       preview = undefined;
@@ -812,7 +788,7 @@
   <BoardSurface bind:this={board} covered={covered || obscured || ((!!site || !!detail) && !aiming)} cityOnly={!!aiming}
     {choosing}
     deckPrompt={choosing ? null : deckPrompt}
-    resumeOrders={!passive && !choosing && !swap && !site && !pinned ? () => panel?.focusOrder() : undefined}
+    resumeOrders={!passive && !choosing && !site && !pinned ? () => panel?.focusOrder() : undefined}
     targeting={choice?.plan.kind === "cities"} {table} {assets} {session} view={current} legalCities={legal}
     {cityHint} cityTelemetry={hoverTelemetry} {reserveItems} {risks} {riskSpotlights} onriskhover={active => riskPillHover = active}
     oncity={city} onperson={person} ondeck={deck} onmonth={(month) => detail = { kind: "calendar", month }} onthreat={threat} oninspect={() => detail = { kind: "decks" }} {onbox} />
@@ -865,7 +841,7 @@
       </div>
       <div class="team">
         {#each team as seat, i (seat)}
-          <PlayerHand {choosing} view={reported} cards={current.game!.players[seat].hand} motion={board?.handMotion(seat)} {requests} {seat} targeted={targets?.has(seat)} stock={assets} offers={swap?.seat === seat ? swap.cards : undefined} small position={team.length <= 1 ? 1 : i * 2 / (team.length - 1)} onportrait={person} oncard={card} />
+          <PlayerHand {choosing} view={reported} cards={current.game!.players[seat].hand} motion={board?.handMotion(seat)} {requests} {seat} targeted={targets?.has(seat)} stock={assets} small position={team.length <= 1 ? 1 : i * 2 / (team.length - 1)} onportrait={person} oncard={card} />
         {/each}
       </div>
     </div>
@@ -933,7 +909,7 @@
     </div>
     <div class="bottom" inert={!!detail}>
       <PlayerHand {choosing} actions={mapReady && !detail && viewer === game.active ? handActions : undefined}
-        view={reported} cards={current.game!.players[viewer].hand} motion={board?.handMotion(viewer)} {requests} seat={viewer} stock={assets} offers={swap?.seat === viewer ? swap.cards : undefined} {selected} onportrait={person} oncard={card} />
+        view={reported} cards={current.game!.players[viewer].hand} motion={board?.handMotion(viewer)} {requests} seat={viewer} stock={assets} {selected} onportrait={person} oncard={card} />
     </div>
     {#if aiming && detail?.kind === "card"}
       <section class="aim" aria-label="Event destination" transition:fly={{ y: -8, duration: table.reduced ? 0 : 170 }}>
@@ -952,7 +928,7 @@
         {@const offer = ask}
         {@const discard = uses(event.id, event.seat).find(o => o.command.type === "DECIDE" && (o.command.answer.t === "hand-limit" || o.command.answer.t === "discard-card"))}
         <div class="event">
-          <EventTable selection={eventSelection} stock={assets} allowMap shared={session.mode !== "solo"}
+          <EventTable selection={eventSelection} stock={assets} allowMap
             onrequest={offer ? () => session.sendChat(offer.request) : undefined} requested={offer?.sent}
             onplay={holder ? play => commit({ type: "PLAY", player: holder, play }) : undefined}
             ondiscard={discard ? () => begin("Discard", [discard], event.id) : undefined}

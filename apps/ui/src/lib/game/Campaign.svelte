@@ -469,7 +469,7 @@
     </div>
   {/if}
   {#if vote && !settling && !aside && !folder && !guide?.handbook && session.mode !== "solo"}
-    <div class="votes" class:inplay={!stage} inert={inspecting}><VoteStrip {session} {view} {palette} onagree={agree} editing={communication?.editing} onedit={hand => desk?.editSwap(hand)} /></div>
+    <div class="votes" class:inplay={!stage} inert={inspecting}><VoteStrip {session} {view} {palette} onagree={agree} /></div>
   {/if}
   {#if onmenu && seatStatus && covered}
     <button type="button" class="attendance" hidden={!!folder || !!guide?.handbook} inert={inspecting} data-preview data-seat-menu onclick={openSeats}>{seatStatus}</button>
