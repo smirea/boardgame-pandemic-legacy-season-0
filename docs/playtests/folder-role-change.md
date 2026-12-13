@@ -1,0 +1,31 @@
+# Open files when a seat changes hands
+
+December 13, 2026 · D04, B04, D07, V04 · built from `674b3253`
+
+**Keyboard focus falls to the document body when a reader gains or loses their only seat.** The manual stays open and resets to its first page. Both sizes showed this on gaining access. I also saw it on losing access at 1440×932. The old search was disconnected and focus was still on the body several seconds later. Tab on the new holder’s 1440×932 screen reached the empty search. Escape after the return reached Field files on both screens. Reported to the lead.
+
+## Reproduce the change
+
+I used [BrowserHarness](../../scripts/interaction-harness.ts) with separate temporary Chrome profiles, muted output and the production Bun build bound to loopback by a temporary preload. First I used Backup → Resume in Table & Turns. At 1440×932 I opened Decks → Inspect 6 known threats and escaped to Decks. I opened Field files → Field manual and escaped at 1728×1117 to Field files.
+
+The disposable backup used `toSave(createMilestoneScenario("prologue-play", { seed: 42, playerCount: 2 }))` with `peekThreatTop(game, 6)` and a new recording. This stages team knowledge directly. It does not exercise playing Forecast. For online play I matched the synthetic seat IDs to the profiles’ generated player IDs. An earlier import with unmatched IDs showed both seats away. Agent 2 used Continue → import → Host online. Agent 1 and an observer joined the listing over local WebRTC. I checked the seat controls and orders before proceeding.
+
+1. With both owners present the observer’s menu listed both names without Request seat. Decks showed the discards and Game end area without Inspect. Agent 1 could inspect Paris, Saigon, Manila, San Francisco, Bangkok and São Paulo in order. Escape returned to Decks.
+2. Navigate Agent 1 to the poster. The observer now sees Agent 1 · Away and Request seat. Request it, escape from the menu and open Field files → Field manual. Search for “page” and press Enter. This gives Match 2 of 104 on 3 / 105, part 1 of 2. Have the host approve while the search has focus. The folder reset to 1 / 105 with the focus failure above. After closing it the new holder could inspect all six faces. Repeated with the observer at each size.
+3. Rejoin as Agent 1. The original owner had Return to seat and no Inspect. Request the return. Have the covering player approve first. The host saw one check and one outstanding vote. With the host still waiting, both remote readers opened the same manual search. On final approval both searches reset. The original owner at 1728×1117 regained End actions and the covering player at 1440×932 lost the seat.
+4. Repeat the return with the covering player opening Known threats after approving. At each laptop size I sampled animation frames around the host’s final approval. The last frame with End actions had six threat labels in the dialog. The first without it had zero, an inert outgoing dialog and focus on a button. The dialog disappeared about 0.2 seconds later. Focus settled on Decks and reopening it offered no Inspect.
+
+The menu and folder are separate modal interactions. I opened the folder between the request or first vote and the final approval. A connected owner could not be displaced by an observer. A returning owner needed the covering person’s consent as well as the host’s. See the [seat eligibility rules](../../apps/ui/src/lib/session/attendance.ts).
+
+## Staying seated
+
+- **Extra seat.** In a second import with three seats and the same seed, Agent 1 requested Cover seat for absent Agent 3. The host saw Agent 1 already checked. At 1728×1117 the same focused search input and match survived approval and resizing to 1440×932. The menu showed Agent 1 · You and Agent 3 · Played by you. With Known threats open I took the host to the poster. The guest saw the retry notice and retained the focused spread. After the host returned to `/#table` and reloaded, Escape reached Decks and both assignments were intact. Leave room made both seats Away with Cover seat available.
+- **Two handoffs.** In the two-seat room Agent 2 at 1440×932 kept the same focused search through Agent 1’s Atlanta drive, tab replacement, draws of Cover of Darkness and Cairo, Paris and Saigon threats and arrival at turn 2. Agent 1 at 1728×1117 did the same through Agent 2’s turn, Havana and Algiers, Manila and San Francisco and arrival at turn 3. Each reader retained Match 2 of 104. Escape cleared the query and a second Escape reached Field files. Deck counts went from 49/39 to 47/37 to 45/35. Only Bangkok and São Paulo remained in Known threats. Agent 1 began turn 3 in Atlanta with four actions.
+
+## Interruptions
+
+- **Signaling stopped.** With the production server stopped and “Table connected · Restoring invites” visible, the host sent “Check the folder” at 1728×1117 and “Keep the page” at 1440×932. The connected guest at the opposite size and the 1440×932 observer each showed both lines once before restart. The menu returned to connected. This complements the [guest-to-host check](remote-room-check.md).
+- **Host absent.** With Agent 1’s manual search focused at 1728×1117, taking the host to the poster produced “No host on the last check · Retrying”. The same focused input, query and match survived the host’s return and reload. This preserved the existing role.
+- **Replacement tab.** After the Atlanta drive I joined from a second tab in Agent 1’s 1728×1117 profile with Known threats open in the first. The old tab focused Try this room again. Its previous spread remained in the inert DOM. The accessibility tree exposed the replacement warning without Known threats or the Paris and Saigon labels. The replacement showed three actions and one Atlanta drive. Retrying and joining from the original reversed the warning and continued the same turn. This was the same identity, not a transfer to an observer.
+
+Sampled document dimensions matched both viewports. All six root checks passed, including 225 tests. No changed bindings, controls or motion. These observations cover the built UI on one machine. They do not establish packet secrecy, every transition frame, spoken output or WAN behavior. See [version recovery](version-15-room.md), [folder transfers](reserve-flight.md) and [seat menu focus](seat-menu-return.md) for adjacent checks.
