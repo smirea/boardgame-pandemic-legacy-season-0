@@ -2,7 +2,7 @@
   import type { PassportColor } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { provideCovers, Scrim } from "@stefan.inc/boardgame-engine/svelte";
-  import { untrack } from "svelte";
+  import { tick, untrack } from "svelte";
   import { deriveAudioSnapshot, evaluationMusic } from "#lib/audio/contract.ts";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import { campaignMotion } from "#lib/motion/layout.svelte.ts";
@@ -31,7 +31,7 @@
   import { canAdvance, roomAuthor, type SessionView } from "#lib/session/session.svelte.ts";
   import TableTalk from "#lib/communication/TableTalk.svelte";
   import GameTable from "./GameTable.svelte";
-  import { rememberTrigger, rememberVote, tableInspection } from "./tableFocus.svelte.ts";
+  import { rememberTrigger, rememberVote, restoreTrigger, tableInspection } from "./tableFocus.svelte.ts";
   import VoteStrip from "./VoteStrip.svelte";
   import { passportForSeat } from "./seatHelpers.ts";
 
@@ -91,6 +91,17 @@
     if (view.table.seats.some((s) => s.player === session.player && canRequest(room, s, session.player))) return "Return to seat";
     const away = view.table.seats.filter((s) => !isPresent(room, s.player));
     return away.length ? `${away.length} away · Seats` : null;
+  });
+  let openedSeats = false;
+  $effect.pre(() => {
+    if (paused) return;
+    const wasOpen = openedSeats;
+    openedSeats = false;
+    if (seatStatus || (!wasOpen && !root?.querySelector(".attendance:focus"))) return;
+    void tick().then(() => {
+      if (paused || !covered || inspecting) return;
+      restoreTrigger(root?.querySelector(".peek [aria-label], .cover [data-vote-return]"));
+    });
   });
   let inventory = $state(false);
   let folder = $state<Folder>();
@@ -381,7 +392,7 @@
     <div class="votes" class:inplay={!stage} inert={inspecting}><VoteStrip {session} {view} {palette} onagree={agree} editing={communication?.editing} onedit={hand => desk?.editSwap(hand)} /></div>
   {/if}
   {#if onmenu && seatStatus && covered && !folder}
-    <button type="button" class="attendance" data-preview onclick={onmenu}>{seatStatus}</button>
+    <button type="button" class="attendance" data-preview onclick={() => { openedSeats = true; onmenu?.(); }}>{seatStatus}</button>
   {/if}
   {#if travel.current}
     {#key travel.current}

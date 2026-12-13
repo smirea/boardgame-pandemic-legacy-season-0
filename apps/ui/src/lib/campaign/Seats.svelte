@@ -1,5 +1,6 @@
 <script lang="ts">
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { tick } from "svelte";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import { passportForSeat } from "#lib/game/seatHelpers.ts";
   import type { Palette } from "#lib/scene/palette.ts";
@@ -13,16 +14,29 @@
   const people = $derived(voterSeats(seats, room));
   const request = $derived(room.request);
   const me = $derived(session.player);
+  let list: HTMLElement;
+  $effect.pre(() => {
+    void room;
+    const origin = document.activeElement;
+    if (!origin || !list?.contains(origin)) return;
+    const seat = origin.closest<HTMLElement>("[data-seat]")?.dataset.seat;
+    void tick().then(() => {
+      if (!list?.isConnected || origin.isConnected || document.activeElement !== document.body) return;
+      const target = list.querySelector<HTMLElement>(".approval strong") ??
+        list.querySelector<HTMLElement>(`.seat[data-seat="${seat}"] p`);
+      target?.focus({ preventScroll: true });
+    });
+  });
 </script>
 
-<section aria-label="Players" {@attach feedback("Seats")}>
+<section bind:this={list} aria-label="Players" {@attach feedback("Seats")}>
   {#each seats as entry, i (entry.seat)}
     {@const color = passportForSeat(view, entry.seat)}
     {@const person = people[i]!}
     {@const away = !isPresent(room, entry.player)}
-    <div data-preview class="seat" class:away style:--color={palette.seat[color].color}>
+    <div data-preview data-seat={entry.seat} class="seat" class:away style:--color={palette.seat[color].color}>
       <span><AgentPortrait label={entry.name} {palette} seat={color} size="xs" transparent /></span>
-      <p>
+      <p tabindex="-1">
         <strong>{entry.name}</strong>
         {#if away} · Away
         {:else if person.player !== entry.player} · Played by {person.player === me ? "you" : person.name}
@@ -40,8 +54,8 @@
     {@const id = request.vote.id}
     {@const target = seats.find((s) => s.seat === request.seat)!}
     {@const approved = request.vote.votes[me] === "yes"}
-    <div data-preview class="approval" aria-live="polite">
-      <strong>{request.candidate.id === target.player ? `Return ${target.name}’s seat?` : `Let ${request.candidate.name} cover ${target.name}?`}</strong>
+    <div data-preview class="approval" data-seat={request.seat} aria-live="polite">
+      <strong tabindex="-1">{request.candidate.id === target.player ? `Return ${target.name}’s seat?` : `Let ${request.candidate.name} cover ${target.name}?`}</strong>
       <p>Current game votes will reset.</p>
       <div class="voters">
         {#each request.voters as voter (voter)}
