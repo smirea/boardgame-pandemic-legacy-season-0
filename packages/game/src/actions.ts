@@ -242,7 +242,7 @@ export function occupationUseRefusal(player: PlayerState, occupation: "aluminum-
 
 export function actionLimit(world: World, seat: SeatId, free = false) {
   const game = world.game!;
-  if (game.players[seat].needsTempAlias) return "Alias burned — no actions left.";
+  if (game.players[seat].needsTempAlias) return "Alias burned.";
   return !free && game.actionsLeft <= 0 ? "No actions left." : null;
 }
 
@@ -302,10 +302,10 @@ export function identifyRequirements(world: World, seat: SeatId, region: RegionI
 export function neutralizeRestriction(world: World, seat: SeatId, city: CityId, entry?: ReturnType<typeof cityEntrySymptomEffect>) {
   const game = world.game!;
   if (hasLiability(world, seat, "authorities-watching") && game.locations[city].incidents > 0) {
-    return "Blocked by Authorities Watching (Incident here).";
+    return `Blocked by Authorities Watching (Incident in ${cityDef(city).name}).`;
   }
   if (hasLiability(world, seat, "careless") && world.campaign.cities[city].controlCenter) {
-    return "Blocked by Careless (Control Center here).";
+    return `Blocked by Careless (Control Center in ${cityDef(city).name}).`;
   }
   if (!entry?.clearsSymptoms && hasLiability(world, seat, "symptomatic")) {
     const held = game.players[seat].hand.filter(id => isSymptomCard(game, id)).length;
@@ -801,7 +801,7 @@ export function checkAction(world: World, seat: SeatId, action: Action, legacyTr
       const edge = pack.sites.pearl.edges.find((e) => e.id === action.edgeId && e.hatchway);
       if (!edge) return "Not a PEARL hatchway.";
       if (edge.a !== player.infiltration.room && edge.b !== player.infiltration.room) {
-        return "Hatchway is not in this room.";
+        return "Hatchway is not in your current room.";
       }
       if (world.campaign.pearlTunnels.includes(edge.id)) return "Hatchway already has a Tunnel.";
       const err = checkUniqueCityCardsInHand(world, seat, action.cards);

@@ -96,6 +96,7 @@ test("Every action row carries a plain description and surfaces status only when
   for (const row of rows) {
     expect(row.description.length).toBeGreaterThan(0);
     expect(row.description).not.toMatch(/^(?:Example|As an action|One action|Free action)\b/i);
+    expect(row.description).not.toMatch(/\bhere\b/i);
     if (row.reason) expect(row.status).toBe(row.reason);
   }
   const drive = rows.find(r => r.kind === "drive")!;
@@ -105,4 +106,12 @@ test("Every action row carries a plain description and surfaces status only when
   expect(unrecorded.reason).toBeTruthy();
   expect(unrecorded.description).toContain("fly to any city");
   expect(unrecorded.status).toBe(unrecorded.reason);
+
+  const spent = viewFor({ ...world, game: { ...world.game!, actionsLeft: 0 } }, "p1");
+  const spentRows = actionRows(spent);
+  const spentDrive = spentRows.find(r => r.kind === "drive")!;
+  expect(spentDrive.reason).toBe("No actions left.");
+  expect(spentDrive.status).toBeUndefined();
+  const spentNeutralize = spentRows.find(r => r.kind === "neutralize-agent")!;
+  expect(spentNeutralize.status).toBe("No agents in Washington.");
 });

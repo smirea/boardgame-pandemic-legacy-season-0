@@ -127,16 +127,16 @@ export function actionDescription(view: PlayerView, kind: Kind): string {
       return "Discard your current city's card to fly to any city.";
     case "share-intel":
       return occupation === "research-assistant"
-        ? "Give any City card to a player here, or take this city's card."
-        : "Give or take this city's card with another player here.";
+        ? "Give any City card to a player in your current city, or take that city's card."
+        : "Give or take your current city's card with another player in the same city.";
     case "neutralize-agent":
-      if (specialization === "deep-cover") return "Remove all agents from your city.";
-      if (hasAsset("gunbrella")) return "Remove 1 or 2 agents from your city.";
-      return "Remove 1 agent from your city.";
+      if (specialization === "deep-cover") return "Remove all agents from your current city.";
+      if (hasAsset("gunbrella")) return "Remove 1 or 2 agents from your current city.";
+      return "Remove 1 agent from your current city.";
     case "build-safehouse":
       return occupation === "clinic-planner"
-        ? "Build a safehouse in your city (no card needed)."
-        : "Discard your current city's card to build a safehouse here.";
+        ? "Build a safehouse in your current city (no card needed)."
+        : "Build a safehouse in your current city by discarding its card.";
     case "identify-target-city": {
       const verb = occupation === "electrician" ? "show" : "discard";
       const count = hasAsset("code-book") ? 2 : 3;
@@ -146,14 +146,14 @@ export function actionDescription(view: PlayerView, kind: Kind): string {
     }
     case "assemble-team": {
       const count = occupation === "hospital-administrator" ? 4 : 5;
-      return `At a safehouse, discard ${count} City cards matching this city's affiliation to place a team here.`;
+      return `Place a team in your current city by discarding ${count} City cards of its affiliation at a safehouse.`;
     }
     case "drive-team":
       return "Move any team to a connected city (from anywhere).";
     case "acquire-targets":
       return "Complete an objective once active teams cover its target cities.";
     case "treat":
-      return "Remove 1 disease cube from your city.";
+      return "Remove 1 disease cube from your current city.";
     case "disrupt-trial": {
       const trial = game.objectives.find(o => o.status === "active" && o.kind === "disrupt-trial");
       return trial?.trialRequireAll
@@ -165,13 +165,13 @@ export function actionDescription(view: PlayerView, kind: Kind): string {
     case "spend-action-token":
       return "Spend 1 Action token for 1 extra action (free).";
     case "create-checkpoint":
-      return "Discard a City card matching this city's affiliation to block Pursuit on an adjacent route.";
+      return "Discard a City card matching your current city's affiliation to block Pursuit on an adjacent route.";
     case "get-treatment":
       return "At a safehouse, remove 1 Symptom card from your hand.";
     case "disable-satellite":
       return "At a bugged Control Center, remove that region's Satellite for this game.";
     case "enter-infiltration":
-      return "Enter an infiltration site here with a matching alias.";
+      return "Enter the infiltration site in your current city with a matching alias.";
     case "exit-infiltration":
       return "Leave the infiltration site from the Entrance.";
     case "infiltrate": {
@@ -183,10 +183,11 @@ export function actionDescription(view: PlayerView, kind: Kind): string {
     case "complete-infiltration-objective": {
       const obj = player.infiltration && game.objectives.find(o =>
         o.status === "active" && o.infiltrationSite === player.infiltration!.site && o.infiltrationRoom === player.infiltration!.room);
-      if (!obj) return "Discard the required City cards here to complete the site objective.";
+      if (!obj) return "Discard the required City cards in the objective room to complete the site objective.";
       const need = obj.infiltrationDiscardCount ?? 3;
       const aff = obj.infiltrationDiscardAffiliation ? ` ${SYMBOL_BY_ID[obj.infiltrationDiscardAffiliation].label}` : "";
-      return `Discard ${need}${aff} City cards here to complete ${obj.title}.`;
+      const roomName = roomTitle(view.campaign, player.infiltration!.room);
+      return `Discard ${need}${aff} City cards in ${roomName} to complete ${obj.title}.`;
     }
     case "unlock-hatchway":
       return "Discard City cards totaling 10+ on keypads to place a Tunnel on a hatchway.";
@@ -195,7 +196,7 @@ export function actionDescription(view: PlayerView, kind: Kind): string {
     case "clinic-planner-flight":
       return "At a safehouse, discard any City card to fly to any city.";
     case "aluminum-take":
-      return "Take any City card from another player in your city (once per turn).";
+      return "Take any City card from another player in your current city (once per turn).";
     case "cargo-pilot-flight":
       return "Fly to any city with a safehouse.";
     case "first-assistant-draw":
@@ -214,7 +215,7 @@ export function actionDescription(view: PlayerView, kind: Kind): string {
     case "field-medic-treat":
       return `Remove 1 disease cube from ${contactCity("field-medic") ?? "the Field Medic's city"} or an adjacent city.`;
     case "cobbler-convert":
-      return `Discard 3 City cards of one affiliation to switch a team in ${contactCity("cobbler") ?? "the Cobbler's city"} to it.`;
+      return `Discard 3 City cards of one affiliation to switch a team in ${contactCity("cobbler") ?? "the Cobbler's city"} to that affiliation.`;
     case "test-pilot-remove-satellite":
       return `In ${contactCity("test-pilot") ?? "the Test Pilot's city"}, remove any Satellite from the game.`;
     case "spy-camera-draw":
@@ -228,7 +229,7 @@ export function actionDescription(view: PlayerView, kind: Kind): string {
     case "black-book-safehouse":
       return "Discard a City card to place a safehouse in that city.";
     case "experimental-medicine-treat":
-      return "Remove all disease cubes from your city.";
+      return "Remove all disease cubes from your current city.";
     case "unapproved-supplements-treat":
       return "Remove 1 disease cube from an adjacent city.";
     case "tracking-device-peek":
@@ -239,11 +240,11 @@ export function actionDescription(view: PlayerView, kind: Kind): string {
 }
 
 function actionStatus(view: PlayerView, kind: Kind, choices: OptionItem[], reason?: string): string | undefined {
-  if (reason) return reason;
+  if (reason) return reason === "No actions left." ? undefined : reason;
   if (!choices.length) return;
   const { game, player, here, city, alias, specialization, assets, hasAsset } = activeActor(view);
   const carryNote = specialization === "transport-crew" && game.teams.some(t => t.city === player.location)
-    ? "Can bring teams here along."
+    ? `Can bring teams in ${here.name} along.`
     : "";
   const gogglesNote = hasAsset("infrared-goggles") && !player.usedThisTurn.includes("infrared-goggles")
     ? "Gain 2 Action tokens (Infrared Goggles)."
@@ -768,7 +769,7 @@ export function teamArrival(view: PlayerView, city: CityId, teams: TeamId[], rem
   const count = game.cities[city].agents - removed;
   if (!count) return removed ? "None left for Mop Up" : "No agents to clear";
   if (covered) return `Already covered · Mop Up clears ${agentCount(count)}`;
-  return active ? `Mop Up clears ${agentCount(count)} if still here` : "Mop Up clears none";
+  return active ? `Mop Up clears ${agentCount(count)} if still in ${pack.cityById[city].name}` : "Mop Up clears none";
 }
 
 export function driveTeamHint(view: PlayerView, item: OptionItem) {
