@@ -9,9 +9,12 @@
   import { SEATS } from "#lib/scene/layout.ts";
   import { Table } from "#lib/scene/table.svelte.ts";
   import { ReplaySessionView } from "#lib/session/replay.svelte.ts";
+  import { retryFocus } from "#lib/surfaces/retryFocus.ts";
   import { cases, frames, type Case } from "./frames.ts";
 
   let assets = $state.raw(loadDeskAssets());
+  let scenario: HTMLSelectElement;
+  const tableFocus = retryFocus();
   const session = new ReplaySessionView();
   let table = $state.raw(new Table());
   let ambient = $state<"auto" | "on" | "off">("auto");
@@ -85,12 +88,15 @@
     {:catch error}
       <div role="alert">
         <p>Unable to prepare the table · {String(error)}</p>
-        <button type="button" onclick={() => assets = loadDeskAssets()}>Retry loading</button>
+        <button type="button" {@attach tableFocus.restore} onclick={event => {
+          tableFocus.start(event.currentTarget, scenario);
+          assets = loadDeskAssets();
+        }}>Retry loading</button>
       </div>
     {/await}
   </section>
   <footer>
-    <select aria-label="Scenario" value={fixture} onchange={(e) => load(e.currentTarget.value as typeof fixture)}>
+    <select bind:this={scenario} aria-label="Scenario" value={fixture} onchange={(e) => load(e.currentTarget.value as typeof fixture)}>
       {#each [...cases, "Free play"] as example (example)}<option>{example}</option>{/each}
     </select>
     {#if fixture === "Free play"}

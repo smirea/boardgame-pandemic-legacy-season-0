@@ -26,6 +26,7 @@
   const periods = Object.keys(PERIOD_SCORES) as AudioPeriod[];
   let browser = $state<HTMLElement>();
   let sheet = $state<HTMLDialogElement>();
+  let closeSheet = $state<HTMLButtonElement>();
   let inspecting = $state(false);
   const index = printedSide(debriefIndex, "front");
   let query = $state("");
@@ -269,13 +270,13 @@
 <dialog bind:this={sheet} aria-label="Debrief index sheet" onclose={() => inspecting = false}>
   {#if inspecting}
     <div class="sheet" {@attach feedback("DebriefIndex", () => ({ id: debriefIndex.id }))}>
-      <StoryArt kind="card" load={() => index.url}>
+      <StoryArt kind="card" load={() => index.url} focusTarget={closeSheet}>
         {#snippet children(src)}<ArchivePrint {src} label="Original debrief book index" />{/snippet}
       </StoryArt>
       <div class="transcript">
         <header>
           <strong>{debriefIndex.id}</strong>
-          <button type="button" onclick={() => sheet?.close()}>Close</button>
+          <button type="button" bind:this={closeSheet} onclick={() => sheet?.close()}>Close</button>
         </header>
         <p tabindex="0">{index.text}</p>
       </div>

@@ -12,6 +12,7 @@
   import type { CityStickerState } from "#lib/board/mapTexture.ts";
   import ArchivePrint from "#lib/ArchivePrint.svelte";
   import { printGroups, type PiecePrint } from "#lib/pieces/prints.ts";
+  import { retryFocus } from "#lib/surfaces/retryFocus.ts";
 
   const palette = readPalette();
   function loadTray() {
@@ -20,6 +21,8 @@
   }
 
   let tray = $state.raw(loadTray());
+  let modelsSection: HTMLElement;
+  const modelFocus = retryFocus();
   const boxes = Object.keys(securityBoxes) as SecurityBox[];
   const columns = 9;
   const supply = pack.supplies;
@@ -82,6 +85,8 @@
 
   let print = $state.raw<PiecePrint>();
   let inspection: HTMLDialogElement;
+  let enlarge: HTMLButtonElement;
+  const printFocus = retryFocus();
   let enlarged = $state(false);
   const groups = printGroups.map((group) => ({ ...group, id: group.title.replaceAll(" ", "-") }));
   const missing = new SvelteSet<string>();
@@ -103,7 +108,10 @@
     {:else}
       <div role="alert">
         <p>Unable to load {piece.id} · {piece.url}</p>
-        <button type="button" onclick={() => missing.delete(piece.url)}>Retry print</button>
+        <button type="button" {@attach printFocus.restore} onclick={event => {
+          printFocus.start(event.currentTarget, enlarge);
+          missing.delete(piece.url);
+        }}>Retry print</button>
       </div>
     {/if}
   {:else}
@@ -127,7 +135,7 @@
     <a href="#prints">Printed pieces</a>
     {@render viewControls()}
   </nav>
-  <section id="models">
+  <section id="models" bind:this={modelsSection} tabindex="-1" aria-label="Models">
     {#await tray.modelsReady}
       <p>Loading models…</p>
     {:then [models]}
@@ -175,7 +183,10 @@
       </dialog>
     {:catch error}
       <p role="alert">Unable to load pieces · {String(error)}
-        <button type="button" onclick={() => tray = loadTray()}>Retry loading</button>
+        <button type="button" {@attach modelFocus.restore} onclick={event => {
+          modelFocus.start(event.currentTarget, modelsSection);
+          tray = loadTray();
+        }}>Retry loading</button>
       </p>
     {/await}
   </section>
@@ -287,7 +298,7 @@
     <dialog class="inspection" bind:this={inspection} aria-label={print?.label} onclose={() => print = undefined}>
       <header>
         <strong>{print?.id} × {print?.count}</strong>
-        <button type="button" aria-pressed={enlarged} onclick={() => enlarged = !enlarged}>Enlarge</button>
+        <button type="button" bind:this={enlarge} aria-pressed={enlarged} onclick={() => enlarged = !enlarged}>Enlarge</button>
         <button type="button" onclick={() => inspection.close()}>Close</button>
       </header>
       {#if print}

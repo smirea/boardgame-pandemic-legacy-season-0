@@ -1,31 +1,38 @@
 <script lang="ts" generics="T">
-  import type { Snippet } from "svelte";
+  import { tick, type Snippet } from "svelte";
 
-  let { kind, load, ready = $bindable(false), fallback, children }: {
+  let { kind, load, ready = $bindable(false), fallback, focusTarget, children }: {
     kind: "portrait" | "card";
     load: () => T | Promise<T>;
     ready?: boolean;
     fallback?: string;
+    focusTarget?: HTMLElement;
     children: Snippet<[T]>;
   } = $props();
 
   let attempt = $state(0);
   let failure = $state<number>();
   let delayed = $state(false);
+  let manual: HTMLButtonElement | undefined;
 
-  function retry() {
+  function retry(button?: HTMLButtonElement) {
+    manual = button;
     delayed = false;
     attempt++;
+  }
+
+  function automatic() {
+    retry();
   }
 
   function recover() {
     if (failure !== attempt) return;
     const wait = [1000, 3000, 7000, 15000, 30000][attempt];
-    const timer = wait === undefined ? undefined : setTimeout(retry, wait);
-    window.addEventListener("online", retry, { once: true });
+    const timer = wait === undefined ? undefined : setTimeout(automatic, wait);
+    window.addEventListener("online", automatic, { once: true });
     return () => {
       clearTimeout(timer);
-      window.removeEventListener("online", retry);
+      window.removeEventListener("online", automatic);
     };
   }
 
@@ -46,10 +53,20 @@
       image.addEventListener("error", event => event.stopImmediatePropagation(), { capture: true, once: true });
     }
     void Promise.all(images.map(image => image.decode())).then(
-      () => {
+      async () => {
         if (!current) return;
-        failure = undefined;
         ready = true;
+        if (manual) {
+          await tick();
+          if (!current) return;
+          if (manual === document.activeElement && !manual.closest("[inert], dialog:not([open])")) {
+            const target = focusTarget ?? element.querySelector<HTMLElement>("button:enabled") ?? element;
+            if (target === element) element.tabIndex = -1;
+            target.focus({ preventScroll: true });
+          }
+          manual = undefined;
+        }
+        failure = undefined;
       },
       () => { if (current) failure = attempt; },
     );
@@ -64,7 +81,7 @@
   {#key attempt}
     <div class="image" class:waiting={!ready} {@attach delayNotice}>
       {#await load() then value}
-        <div class="image" {@attach watch}>{@render children(value)}</div>
+        <div class="image" role="group" aria-label={kind} {@attach watch}>{@render children(value)}</div>
       {:catch}
         <span hidden {@attach failedLoad}></span>
       {/await}
@@ -74,7 +91,7 @@
     <div class="notice" {@attach recover}>
       <span role="alert">{kind === "portrait" ? "Portrait unavailable" : "Card unavailable"}</span>
       {#if fallback}<p>{fallback}</p>{/if}
-      <button type="button" onclick={retry}>Retry {kind}</button>
+      <button type="button" onclick={event => retry(event.currentTarget)}>Retry {kind}</button>
     </div>
   {:else if !ready && delayed}
     <span class="notice" role="status">Loading {kind}…</span>
