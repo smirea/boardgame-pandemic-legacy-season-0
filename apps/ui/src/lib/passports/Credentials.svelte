@@ -16,7 +16,7 @@
     "auth-424": "Remove 1 agent in an adjacent city once per turn.",
     "auth-405": "Discard a City card to move a team there.",
     "spy-camera": "Recover this city’s card from the discard pile.",
-    "tracking-device": "Peek at 2 Threat cards for free during actions.",
+    "tracking-device": "Peek at up to 2 Threat cards for free during actions.",
     "gunbrella": "Neutralize 1 or 2 agents here.",
     "black-book": "Discard a City card to build a safehouse there.",
     "code-book": "Identify with 1 fewer card.",

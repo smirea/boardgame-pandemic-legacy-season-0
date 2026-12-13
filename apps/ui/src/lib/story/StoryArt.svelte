@@ -1,5 +1,6 @@
 <script lang="ts" generics="T">
   import { tick, type Snippet } from "svelte";
+  import { ownsRetryFocus } from "#lib/surfaces/retryFocus.ts";
 
   let { kind, load, ready = $bindable(false), fallback, focusTarget, children }: {
     kind: "portrait" | "card";
@@ -55,7 +56,7 @@
         if (button && document.activeElement === button) {
           await tick();
           if (!current) return;
-          if (document.activeElement === button && !button.closest("[inert], dialog:not([open])")) {
+          if (ownsRetryFocus(button)) {
             const target = focusTarget ?? element.querySelector<HTMLElement>("button:enabled") ?? element;
             if (target === element) element.tabIndex = -1;
             target.focus({ preventScroll: true });

@@ -1,3 +1,7 @@
+export function ownsRetryFocus(element: HTMLElement | undefined) {
+  return !!element && document.activeElement === element && !element.closest("[inert], dialog:not([open])");
+}
+
 export function retryFocus() {
   let owner: HTMLElement | undefined;
 
@@ -17,7 +21,7 @@ export function retryFocus() {
       destination.addEventListener("blur", clear, { once: true });
     },
     restore(button: HTMLButtonElement) {
-      if (owner && document.activeElement === owner && !owner.closest("[inert], dialog:not([open])")) {
+      if (ownsRetryFocus(owner)) {
         button.focus({ preventScroll: true });
       }
       clear();

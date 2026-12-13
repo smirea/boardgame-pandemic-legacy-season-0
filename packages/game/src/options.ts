@@ -1131,9 +1131,8 @@ function addActionOptions(
   pushAct("spend-action-token", "Spend 1 Action token (+1 action, free)", {
     a: "spend-action-token",
   });
-  pushAct("tracking-device", "Use Tracking Device: peek top 2 Threat cards (free)", {
-    a: "tracking-device-peek",
-  });
+  const peek = game.threatDeck.length === 1 ? "peek at the last Threat card" : "peek top 2 Threat cards";
+  pushAct("tracking-device", `Use Tracking Device: ${peek} (free)`, { a: "tracking-device-peek" });
   const calls = world.campaign.helpFromSabikBoxesLeft;
   for (const res of calls ? game.activeRestrictions : []) {
     pushAct(

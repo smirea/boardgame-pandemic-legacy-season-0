@@ -94,6 +94,7 @@
     : (reverse ? "Show front" : "Show back"));
   const face = $derived(reverse && !singleSide ? sides[1] ?? "" : sides[0]!);
   const text = $derived(face.replace(/^\[(FRONT|BACK)\]\n/, "").replaceAll("\n\n---\n\n", "\n\n")
+    .replace('sigh."Look...', 'sigh. "Look...')
     .replace(/OPEN\s+(000\d)\s+and read its contents\./g, "Open box $1 and read its contents.")
     .replace(/THEN, DESTROY\n0005\nwithout opening it\./, "Then destroy box 0005 without opening it.")
     .replace(/Open the following door(s?):\n/g, "Open door$1 ").trim());
@@ -210,7 +211,7 @@
           <h2>{heading ?? reading.title}{#if heading && !divider}<small>{reading.title}</small>{/if}</h2>
           <div class="mask">
             {#key text}
-              <div class="copy" {@attach measure} style:transform={`translateX(${-100 * page}%)`}>
+              <div class="copy" class:reports={ref === "debrief/123" && line === 1} {@attach measure} style:transform={`translateX(${-100 * page}%)`}>
                 {#each passages as passage, index (index)}
                   {#if index % 2 === 1}{passage}{:else}<RulesCopy text={passage} />{/if}
                 {/each}
@@ -282,6 +283,7 @@
   li { display: flex; align-items: center; gap: var(--space-2); border-top: 1px solid var(--border-paper); }
   .copy { height: 100%; column-width: 100cqw; column-gap: 0; column-fill: auto; white-space: pre-line; overflow-wrap: anywhere;
     font-size: var(--font-size-card-title); line-height: 1.4; transition: transform var(--duration-standard) var(--ease-mechanical); }
+  .reports { font-size: var(--font-size-body); line-height: 1.32; }
   nav { display: flex; justify-content: center; align-items: center; gap: var(--space-2); }
   button, span { color: var(--ink-primary); background: var(--surface-chrome); padding: var(--space-2) var(--space-3); font-variant-numeric: tabular-nums; }
   button { cursor: pointer; }

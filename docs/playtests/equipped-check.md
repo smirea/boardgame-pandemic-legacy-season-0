@@ -41,3 +41,7 @@ Host claimed Agent 1 at 1440 and approved the 1728 guest for Agent 2. Agent 3 st
 Used Table menu → Download backup. Ran `./scripts/recording-coverage.ts --json <backup>` separately per file and took the union of retained IDs. **26/26 end saves matched**, including four paired host downloads. **67/67 commands verified** (53 actions, five decisions, three Events, three turn starts and three Undos). All **93** initial and subsequent [frames](../../packages/game/src/record.ts) passed `violations`. Holding an item or undoing its only use earned no credit. No command-only additions. Clicks, previews, unsubmitted refusals, earlier results, acquisition paths and wider combinations are outside these counts.
 
 Passed `bun run lint:ci`, `bun run lint:design`, `bun run lint:arch`, `bun run typecheck`, `bun run test` (182 passed) and `bun run build` (chunk size warning).
+
+## Short deck recheck
+
+In the integrated build after `af44a92`, imported a separate Tracking Device position with zero actions, one Threat card, a single stratum of size one and the other Threats in discard. At 1440×932 and 1728×1117 the action now offered the last Threat card for free. Use free action showed a single top card. Escape, Decks and Inspect 1 known threat reopened the same one-card spread. No document overflow. A separate one-command recording of the same choice replayed exactly.

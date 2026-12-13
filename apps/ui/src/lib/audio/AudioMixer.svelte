@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { ownsRetryFocus } from "#lib/surfaces/retryFocus.ts";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { audioSettings } from "./settings.svelte.ts";
   import { soundscape } from "./soundscape.svelte.ts";
@@ -7,7 +8,7 @@
   let retry = $state<HTMLButtonElement>();
 
   $effect.pre(() => {
-    if (!soundscape.recordingsFailed && retry?.matches(":focus")) {
+    if (!soundscape.recordingsFailed && ownsRetryFocus(retry)) {
       controls.querySelector<HTMLInputElement>("input")?.focus({ preventScroll: true });
     }
   });

@@ -678,7 +678,7 @@
                   <button type="button" onclick={() => onfiles("end")}>Game end area · {game.gameEndArea.length}</button>
                 </div>
                 {#if game.peekedThreatCards.length}
-                  <button type="button" class="primary" onclick={() => detail = { kind: "known" }}>Inspect {game.peekedThreatCards.length} known threats →</button>
+                  <button type="button" class="primary" onclick={() => detail = { kind: "known" }}>Inspect {game.peekedThreatCards.length} known threat{game.peekedThreatCards.length === 1 ? "" : "s"} →</button>
                 {/if}
               {:else if detail.kind === "log"}
                 <h2>Action log</h2>

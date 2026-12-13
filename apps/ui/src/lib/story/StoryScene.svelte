@@ -4,6 +4,7 @@
 </script>
 
 <script lang="ts">
+  import { ownsRetryFocus } from "#lib/surfaces/retryFocus.ts";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { useCovers } from "@stefan.inc/boardgame-engine/svelte";
   import { setContext, untrack } from "svelte";
@@ -60,7 +61,7 @@
   let sound: HTMLButtonElement;
 
   $effect.pre(() => {
-    if (!soundscape.recordingsFailed && retry?.matches(":focus")) sound.focus({ preventScroll: true });
+    if (!soundscape.recordingsFailed && ownsRetryFocus(retry)) sound.focus({ preventScroll: true });
   });
 
   $effect(() => {
@@ -205,8 +206,9 @@
   .picture.posed::before { content: ""; position: absolute; width: min(86cqw, 93cqh); aspect-ratio: 1;
     border-radius: 50%; background: var(--accent); z-index: -1; }
   .written :global(img) { filter: sepia(0.75) contrast(1.15); }
+  article:has(.tape) { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-4); }
   .tape {
-    float: left; width: 4.75rem; margin: 0 var(--space-4) var(--space-1) 0; aspect-ratio: 1.9; display: flex; align-items: center; justify-content: space-evenly;
+    grid-row: 1 / 3; width: 4.75rem; align-self: start; aspect-ratio: 1.9; display: flex; align-items: center; justify-content: space-evenly;
     background: var(--surface-reference-card); border: 0.15rem solid var(--surface-cover-foil); box-shadow: var(--shadow-document);
     border-radius: var(--space-2);
   }
