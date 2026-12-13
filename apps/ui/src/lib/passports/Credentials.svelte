@@ -106,7 +106,7 @@
         {@const { asset, city, status } = assetDetails(item, used)}
         {@const hint = isVisa(item.id) ? "Move here for 1 action." : reminders[item.id]}
         <InspectSlip {palette} headline={city ? asset.name + " · " + city : asset.name} stamp={status || undefined} align="right" placement="top" compact
-          interactive pinned={pinned === item.id} disabled={!!pinned && pinned !== item.id} ondismiss={dismiss}>
+          retainOnActivation pinned={pinned === item.id} disabled={!!pinned && pinned !== item.id} ondismiss={dismiss}>
           {#snippet trigger()}
             <button type="button" class:dead={item.dead} aria-describedby={id + item.id} class:photo={asset.category === "contact"}
               aria-pressed={pinned === item.id} onclick={() => toggle(item.id)}>
@@ -138,7 +138,7 @@
       {#each alias.liabilities as item (item.id)}
         {@const { liability, region } = liabilityDetails(item)}
         <InspectSlip {palette} headline={region ? liability.name + " · " + region : liability.name} stamp="Liability" tone="refusal" align="right" placement="top" compact
-          interactive pinned={pinned === item.id} disabled={!!pinned && pinned !== item.id} ondismiss={dismiss}>
+          retainOnActivation pinned={pinned === item.id} disabled={!!pinned && pinned !== item.id} ondismiss={dismiss}>
           {#snippet trigger()}
             <button type="button" class="liability" class:wide={wideLiability} aria-describedby={id + item.id}
               aria-pressed={pinned === item.id} onclick={() => toggle(item.id)}>
