@@ -34,7 +34,7 @@
         <p>{training ? "Training exercise" : `1962  /  Attempt ${result?.attempt ?? campaign.attempt}`}</p>
         <p>Turn {result?.turns ?? game.turn}</p>
       </header>
-      <h1>{campaign.monthName}</h1>
+      <h1 tabindex="-1" data-vote-return>{campaign.monthName}</h1>
       <h2>{report ? "Mission report" : accomplished ? "Mission accomplished" : "Mission ended"}</h2>
       {#if !report}<p class="count">{complete} of {game.objectives.length} objectives complete</p>{/if}
       {#if result}

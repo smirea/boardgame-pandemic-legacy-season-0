@@ -11,3 +11,7 @@ For a synthetic timeout, clone the world from `createMilestoneScenario("prologue
 - Reversed sizes in a second room. The guest voted, withdrew and lost the host. Begin debrief disabled when the guest reported retrying. In the completed One screen Replay at 1440, the result at 0/4 and both lobby choices at 4/4 were disabled.
 
 The sheet and lobby controls change text in place on confirmed ballots. Existing vote-strip focus handles withdrawal. The warning replaces the two choices in the same footer and closes on cancellation, ballot change or revision. No new motion, input binding or engine request. This check covers confirmed votes, without simulated network delay.
+
+## Keeping focus when Withdraw disappears
+
+After review, added the report heading as the existing focus handler’s fallback. Repeated Table & Turns at both sizes and One screen at 1440. Begin debrief still received focus and Enter reached Continue. Joined as observers at both sizes and landed on the Prologue heading. With a seated guest at 1440 focused on Withdraw, closed that guest’s WebRTC connection in Chrome while the host stayed up. Focus moved to Prologue when Withdraw disappeared and stayed there through automatic reconnection. The confirmed debrief vote remained disabled. Tab passed the Incident count and reached Withdraw. Enter restored Begin debrief.
