@@ -25,3 +25,9 @@ Imported disposable backups from `createMilestoneScenario`, seed 42, three playe
 The menu still rises from the table and withdraws on Escape or Back to table. The request replaces Cover seat in the menu and settles on the updated player line. When a row leaves, the next line takes its place, or the previous line at the end. The attendance button retains its existing preview motion. Focus follows a surviving opener, its replacement or a visible control on the current surface. A later interaction keeps its own focus. No new input binding, cue, animation, vote or save field.
 
 All six Bun checks passed, including 223 tests. No earned campaign, WAN connection or spoken screen reader output was used.
+
+## Setup ends behind the menu
+
+Neon found one more interruption at `305f74d1`. During the menu fade, the inert dialog could still hold focus. Waiting for focus to reach the body skipped the handoff to the live table. The seat handler now uses the existing guarded preference to focus the board menu while the dialog withdraws.
+
+Repeated in the built production app with three assigned profiles on fresh Prologue temporary alias backups. The host and second guest took aliases. The second guest left the room. The host opened 1 away · Seats and the third person took the final alias. Once the board appeared, Escape at 1440×932 with ordinary motion and Back to table at 1728×1117 with reduced motion both focused 1 away · Seats · Table menu. The same button held focus 450 ms later. Enter reopened the menu. Zero overflow on either axis. All six checks passed again with 223 tests.

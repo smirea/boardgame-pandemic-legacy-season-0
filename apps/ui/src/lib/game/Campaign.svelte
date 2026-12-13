@@ -107,7 +107,13 @@
     void tick().then(() => {
       if (paused || inspecting || !root?.isConnected) return;
       if (origin.isConnected) return restoreTrigger(origin);
-      if (!covered) return restoreTrigger(null, { fallback: () => desk?.focusMenu() });
+      if (!covered) {
+        restoreTrigger(null, { prefer: () => {
+          desk?.focusMenu();
+          return true;
+        } });
+        return;
+      }
       const target = root.querySelector(".attendance") ??
         root.querySelector('.peek [aria-label="Table menu"], .cover [data-lobby-menu]') ??
         root.querySelector('.cover :is([data-briefing-step]:enabled, [data-open-passport], [aria-current="page"], [aria-label="Passports"] .close, [data-review])') ??
