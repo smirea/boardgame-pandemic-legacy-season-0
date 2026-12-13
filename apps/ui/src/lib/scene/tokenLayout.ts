@@ -1,11 +1,14 @@
 import { pack, type CityId } from "@repo/game";
 import { CITY_POS, CITY_RIM, REGION_LABELS, ROUTE_LINES, SIGN_FACE, cityLabel, cityStickers, EDGE_SIGNS, MAP_FRAME, type SheetPoint } from "#lib/board/mapData.ts";
-import { CAMERA, deskToSheet, CAMPAIGN_MONTHS, MONTH_TRACK, monthTileCenter, standOffset, THREAT_RATES, THREAT_TRACK } from "./layout.ts";
+import { CAMERA, deskToSheet, foldHeight, CAMPAIGN_MONTHS, MONTH_TRACK, monthTileCenter, standOffset, THREAT_RATES, THREAT_TRACK } from "./layout.ts";
 import type { BoardCityPieces } from "./parts/BoardPieces.svelte";
 
 type Footprint = SheetPoint & { halfW: number; halfH: number; city?: CityId; weight?: number; printed?: boolean };
 type Kind = "agent" | "pursuit" | "van" | "eyes" | "safehouse";
 type Offset = readonly [x: number, y: number];
+
+const camera = deskToSheet(CAMERA.home.x, CAMERA.home.z);
+const houseHeight = 0.024 * 1.07;
 
 const print: Footprint[] = pack.cities.flatMap(({ id, name }) => [
   { ...CITY_POS[id], city: id, halfW: CITY_RIM, halfH: CITY_RIM },
@@ -67,6 +70,9 @@ for (let x = -64; x <= 64; x += 4) {
   }
 }
 
+// The gap between Rome, Paris and the printed labels falls between parking grid points.
+const houseSlots: Offset[] = [...parking, [-42, -19]];
+
 export function tokenLayout(pieces: readonly BoardCityPieces[]) {
   const taken: Footprint[] = [...print];
   for (const item of pieces) {
@@ -96,7 +102,7 @@ export function tokenLayout(pieces: readonly BoardCityPieces[]) {
     const proximityWeight = van ? 120 : kind ? 32 : 16;
     let best = Infinity;
     let choice: Footprint | undefined;
-    const candidates = van || kind === "eyes" || kind === "safehouse" ? parking : slots;
+    const candidates = kind === "safehouse" ? houseSlots : van || kind === "eyes" ? parking : slots;
     candidate: for (const [dx, dy] of [preferred, ...candidates]) {
       const x = at.x + dx, y = at.y + dy;
       if (x - halfW < MAP_FRAME.x || x + halfW > MAP_FRAME.x + MAP_FRAME.width ||
@@ -111,6 +117,11 @@ export function tokenLayout(pieces: readonly BoardCityPieces[]) {
       }
       if (score >= best) continue;
       for (const overlaps of crossings) if (overlaps(x, y, halfW, halfH)) continue candidate;
+      if (kind === "safehouse") {
+        const base = { x: x - shiftX, y: y - shiftY };
+        const scale = houseHeight / (CAMERA.home.y - foldHeight(base) - houseHeight);
+        centers[0] = [(base.x - camera.x) * scale - shiftX, (base.y - camera.y) * scale - shiftY];
+      }
       const distances = centers.map(([u, v]) => Math.hypot(dx + u, dy + v));
       for (const other of taken) {
         const w = halfW + other.halfW - Math.abs(other.x - x);
@@ -163,9 +174,7 @@ export function tokenLayout(pieces: readonly BoardCityPieces[]) {
 
   function safehouse(city: CityId) {
     // The rotated base spans 39 × 36 units. Include the roof's displacement in the resting view.
-    const camera = deskToSheet(CAMERA.home.x, CAMERA.home.z);
-    const height = 0.024 * 1.07;
-    const scale = height / (CAMERA.home.y - height);
+    const scale = houseHeight / (CAMERA.home.y - houseHeight);
     const dx = (CITY_POS[city].x - camera.x) * scale / 2;
     const dy = (CITY_POS[city].y - camera.y) * scale / 2;
     const halfW = 20 + Math.abs(dx);

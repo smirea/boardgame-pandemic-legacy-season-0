@@ -97,9 +97,6 @@
     const y = Math.min(height - 1, Math.floor((1 - uv.y) * height));
     return data[(y * width + x) * 4 + 3]! >= 0.12 * 255;
   }
-  function coversMap(uv?: { x: number; y: number }) {
-    return hideBase && coversPortrait(uv);
-  }
   const depthMat = new MeshDepthMaterial({
     depthPacking: RGBADepthPacking,
     alphaTest: 0.42,
@@ -260,7 +257,7 @@
       >
         {#if standeeTex}
           <T.Mesh
-            userData={{ standeeCity: city, coversMap, feedbackMask: coversPortrait }}
+            userData={{ standeeCity: city, sharedStand: hideBase, feedbackMask: coversPortrait }}
             position.y={hideBase ? STAND.cutoutH / 2 : STAND.cutoutH / 2 - 0.0012}
             renderOrder={5}
             castShadow

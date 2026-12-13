@@ -161,7 +161,9 @@
     }
 
     const { slot, parkVans, safehouse: houseSpot } = tokenLayout(pieces);
-    const byFleet = pieces.toSorted((a, b) => (b.vans?.length ?? 0) - (a.vans?.length ?? 0));
+    // With equal fleets, fit the house that also has a printed sticker before its neighbors.
+    const byFleet = pieces.toSorted((a, b) => (b.vans?.length ?? 0) - (a.vans?.length ?? 0) ||
+      (a.vans?.length ? Number(b.safehouse === "permanent") - Number(a.safehouse === "permanent") : 0));
     for (const { city, vans, teamIds } of byFleet) {
       if (!vans?.length) continue;
       const parking = parkVans(city, vans.length);
@@ -320,11 +322,11 @@
     position={[spot.x, spot.y + tokenLift(key), spot.z]}
     rotation.y={piece.rotation}
     scale={tokenZoom(key) * (piece.scale ?? 1) * (miniatures[id].kind === "van" ? 0.9 : 1)}
-    userData={tag3D(miniatures[id].label + " · " + piece.location, "src/lib/scene/parts/Miniature.svelte", () => ({
+    userData={{ boardTarget: !!piece.city && piece.scale === undefined, ...tag3D(miniatures[id].label + " · " + piece.location, "src/lib/scene/parts/Miniature.svelte", () => ({
       id, location: piece.location,
       ...(piece.cubeCount ? { cubeCount: piece.cubeCount } : {}),
       ...(piece.team ? { team: piece.team } : {}),
-    }))}
+    })) }}
     onclick={(event) => {
       if (!piece.city || piece.scale !== undefined) return;
       event.stopPropagation();
@@ -338,7 +340,7 @@
   >
     <Miniature {kit} {id} cubeCount={piece.cubeCount} highlighted={hoveredKey === key} onhoverchange={(over) => setHovered(piece, over)} />
     {#if id === "satellite"}
-      <T.Mesh position.y={-0.056} userData={IGNORE_3D_BOUNDS}>
+      <T.Mesh raycast={() => {}} position.y={-0.056} userData={IGNORE_3D_BOUNDS}>
         <T.ConeGeometry args={[0.044, 0.112, 28, 1, true]} />
         <T.MeshBasicMaterial color={palette.blueprint} transparent opacity={0.14} side={DoubleSide} depthWrite={false} toneMapped={false} />
       </T.Mesh>

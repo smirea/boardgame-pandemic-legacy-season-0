@@ -186,26 +186,23 @@
   );
   // Destructure `invalidate` after `restWhenStill` wraps the scheduler so `moved()` wakes a sleeping renderer.
   const { invalidate } = useThrelte();
-  function travelingPawn(object: Object3D) {
+  function hasTarget(object: Object3D, flag: "traveling" | "boardTarget") {
     for (let node: Object3D | null = object; node; node = node.parent) {
-      if (node.userData.traveling) return true;
+      if (node.userData[flag]) return true;
     }
     return false;
   }
 
   interactivity({
     filter(hits) {
-      // The portrait's transparent corners and hover enlargement can reach the next city's print.
-      if (hits.length < 2) return hits;
       const uv = hits.find(({ object }) => object.name === "FoldedMap")?.uv;
-      if (!uv) return hits;
-      const city = cityAt({ x: uv.x * SHEET_W, y: (1 - uv.y) * SHEET_H }, 0);
-      if (!city) return hits;
+      const city = uv && cityAt({ x: uv.x * SHEET_W, y: (1 - uv.y) * SHEET_H }, 0);
+      const target = city || hits.some(({ object }) => hasTarget(object, "boardTarget"));
       return hits.filter(({ object, uv }) => {
-        // A crossing vehicle, its pilot and the fading standee share one pawn root.
-        if (travelingPawn(object)) return false;
-        const { standeeCity, coversMap } = object.userData;
-        return !standeeCity || standeeCity === city || coversMap(uv);
+        if (target && hasTarget(object, "traveling")) return false;
+        const { standeeCity, sharedStand, feedbackMask } = object.userData;
+        if (!standeeCity) return true;
+        return (!city || city === standeeCity || sharedStand) && feedbackMask(uv);
       });
     },
   });
@@ -821,7 +818,7 @@
 {#each sharedCityStands as group (group.city)}
   {@const ex = groupExpand[group.city] ?? 0}
   {@const span = group.seats.length === 4 ? 1.88 : group.seats.length === 3 ? 1.55 : 1.29}
-  <T.Group onclick={(event) => {
+  <T.Group userData={{ boardTarget: true }} onclick={(event) => {
     event.stopPropagation();
     oncityclick(group.city);
   }}>
