@@ -69,3 +69,9 @@ All six root checks passed, including 225 tests. This evidence addresses the reo
 ## Returning to Decks
 
 Reproduced the peer issue in January when the host moved Saigon behind Tokyo on a short deck. After the focus repair, repeated with six cards in the built app at 1440×932 reduced motion and 1728×1117 ordinary motion. The seated guest chose Inspect Forecast and pressed Escape. Inspect Forecast kept focus. Enter reopened the inspection. The host used Arrow Right then Confirm order. The guest saw Tokyo, Saigon, Sydney, Karachi, Cairo and Prague without closing the spread. Escape reached Decks · 48/6 on both screens, with zero document scroll. [Losing the seat](folder-role-change.md#returning-from-an-inspection-after-access-changes) while inspecting the piles also keeps focus inside the remaining sheet.
+
+## Losing a seat while Forecast is open
+
+On the build after `ac8983df`, Martin left. Observer Nina asked to cover and Clare approved. Martin rejoined, requested his seat and got Nina's approval first. Clare played Forecast. Nina inspected six Threats, pressed Escape to return to Inspect Forecast and pressed Enter to reopen it. With that inspection still open, Clare granted the final approval to return Martin's seat. This time the decision stayed outstanding. Nina lost access to all six faces, the inspection closed and focus went to Decks (48/6). Tested as Nina at 1440×932 with ordinary motion and 1728×1117 with reduced motion. No document overflow.
+
+Separately, Clare moved Saigon below Tokyo and confirmed the order with Martin watching. His open inspection changed to Known threats with Tokyo first. Escape still returned to Decks. This covered the ordinary confirmation path at 1440×932.

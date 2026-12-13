@@ -74,7 +74,7 @@
   const campaign = liveMotion();
 
   export function revealing() {
-    return board?.revealing();
+    return !!pair || board?.revealing();
   }
 
   const report = $derived(board?.pendingReport());
@@ -92,7 +92,10 @@
   const view = $derived.by(() => {
     const live = report?.view ?? current;
     if (!prior || !live.game) return live;
-    if (pair) return { ...live, phase: pair.phase, decisionOwner: null, options: [], observedActions: [], game: prior };
+    if (pair) return {
+      ...live, viewer: pair.viewer, viewerSeat: pair.viewerSeat, phase: pair.phase,
+      decisionOwner: null, options: [], observedActions: [], game: prior,
+    };
     const { cities, satellites, recentLog, surveillanceLoss } = prior;
     const supplies = { ...live.game.supplies, satellites: prior.supplies.satellites };
     return { ...live, game: { ...live.game, cities, satellites, recentLog, surveillanceLoss, supplies } };
@@ -434,7 +437,9 @@
 
   $effect.pre(() => {
     if (detail?.kind === "known") {
-      if (pending?.t !== "forecast" && inspection.trigger?.matches("[data-forecast]")) inspection.trigger = decksButton ?? null;
+      if ((pending?.t !== "forecast" || !pending.cards.length) && inspection.trigger?.matches("[data-forecast]")) {
+        inspection.trigger = decksButton ?? null;
+      }
       if (!resolving() && !supplies?.peekedThreatCards.length) detail = null;
     }
   });
@@ -459,20 +464,27 @@
   let lastAttempt: string | undefined;
   let lastViewer: string | undefined;
   let lastEpoch: number | undefined;
+  let heldEpoch: number | undefined;
   $effect.pre(() => {
     void session.revision;
     const player = perspective;
     const hidden = covered;
     // A held City must not tell the guest that the next card forces a decision.
-    if (!hidden && player === lastViewer && untrack(() => detail?.kind === "card") && pair) return;
+    const epoch = session.cueEpoch;
+    const continuous = player === lastViewer && lastEpoch !== undefined &&
+      (epoch === lastEpoch + 1 || (heldEpoch !== undefined && (epoch === heldEpoch || epoch === heldEpoch + 1)));
+    if (continuous && !hidden && untrack(() => detail?.kind === "card") && pair) {
+      heldEpoch = epoch;
+      return;
+    }
+    heldEpoch = undefined;
     untrack(() => {
-      const continuous = player === lastViewer && lastEpoch !== undefined && session.cueEpoch === lastEpoch + 1;
       const keepOrder = choice && !hidden && !passive && continuous &&
         view.phase === "playing.actions" && game?.active === view.viewerSeat && !pending &&
         session.lastCues.some(cue => cue.cue === "event-played" && cue.seat !== view.viewerSeat) &&
         stillOffered(choice, view);
       lastViewer = player;
-      lastEpoch = session.cueEpoch;
+      lastEpoch = epoch;
       if (!keepOrder) choice = null;
       swap = undefined;
       firstToken = "";

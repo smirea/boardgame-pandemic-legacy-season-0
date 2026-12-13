@@ -69,7 +69,7 @@ export class BoardMotion {
     return report && draw && report.totalLogCount <= draw.totalLogCount ? undefined : draw;
   }
   get pendingPair() {
-    return this.#draws.find(batch => batch.before.phase === "playing.draw" && !batch.view.game?.firstDraw)?.before;
+    return this.#draws.find(batch => batch.before.phase === "playing.draw" && !batch.view.game?.firstDraw);
   }
   get pendingReport() {
     return this.#holds.find(batch => batch.hold === "incident" || batch.hold === "deal");
@@ -170,7 +170,8 @@ export class BoardMotion {
       this.effects.ingest(cues, view, this.table, spectator);
       return;
     }
-    if (!before || !prev || !game || document.hidden || prev.seats.join() !== game.seats.join() ||
+    if (!before || !prev || !game || document.hidden || !!before.viewerSeat !== !!view.viewerSeat ||
+        prev.seats.join() !== game.seats.join() ||
         before.campaign.month !== view.campaign.month || before.campaign.attempt !== view.campaign.attempt) {
       this.restore(view);
       return;

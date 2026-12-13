@@ -651,6 +651,7 @@ export interface RecordedRules extends IncidentHistory {
   keepDecemberBonus?: boolean;
   earlyDecemberRetirement?: boolean;
   burnNames?: ReadonlyMap<SeatId, string>;
+  keepRecordedSeats?: boolean;
   originalInfectionNote?: boolean;
   restoreUndoSeats?: boolean;
   silentSymptomShortfall?: boolean;
@@ -779,7 +780,7 @@ function runAutoFrame(draft: EngineState, frame: EffectFrame, rules: RecordedRul
       }
       break;
     case "close-game":
-      closeGame(world);
+      closeGame(world, rules);
       pushEffect(world, { t: "lobby" });
       break;
     default:

@@ -643,6 +643,10 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     const restored = parseSave(save).world;
     expect(viewFor(restored, "p1").campaign.results.at(-1)!.seats).toEqual(original);
     expect(restored.campaign.results.at(-1)!.seats).toEqual(seats);
+    const resumed = createGameSession({ world: restored });
+    send(resumed, { type: "FINISH_UPKEEP", player: "p1" });
+    send(resumed, { type: "FINISH_UPKEEP", player: "p2" });
+    expect(toSave(resumed).world.campaign.results.at(-1)!.seats).toEqual(original);
   });
 
   test("December holds failed objectives through the briefcase and closes its unspent award", () => {
