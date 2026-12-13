@@ -51,3 +51,9 @@ Hosted the November fixture and joined as Agent 1. With Agent 2 present, switche
 Opened Washington → Use card → Unrecorded flight. Opening and closing the action log returned focus to the log button with the flight still open. Switched to Madrid → Use card. Cancel returned to Madrid, while spending it returned to Drive or ferry. In Clinic Planner, narrowing Commercial flight with London and pressing Escape returned to London inside the sheet at both sizes. A second Escape returned to the Commercial flight row.
 
 At nine cards, Discard without playing focused Confirm. Escape returned to Scramble Teams. Confirming instead focused List discards at eight cards. Discarding Border Security next focused Draw threat at seven. Checked the built debug table and imported one-screen game. All six checks passed with 179 tests.
+
+## Switching discard cards and blueprint rooms
+
+Checked Table & Turns and imported one-screen copies at both sizes. In the nine-card hand, switching directly from London to Madrid showed only the new confirmation. Escape focused Madrid. Confirming Madrid instead focused List discards. Switching from a Scramble Teams discard to Rome and confirming reached Draw threat. Choosing London from List discards kept Back and returned to the list.
+
+In Two routes, switching from Greenhouse to Door 10 or from End actions to Greenhouse removed the unrelated Back step. Escape returned to Door 10 and Greenhouse respectively. Choosing Greenhouse from the Infiltrate list kept Back, which returned to the route choices. No document overflow. All six checks passed with 179 tests.

@@ -238,7 +238,7 @@
   }
 
   function room(id: RoomId, via: "door" | "passage" = "door") {
-    choose(roomLabel(view, id), roomOrders(view, id, via));
+    selectOrder(roomLabel(view, id), roomOrders(view, id, via));
   }
 
   export function communication() {
@@ -311,10 +311,18 @@
   }
 
   function begin(label: string, items: OptionItem[], id?: string) {
+    if (!items.length || passive) return;
     if (id) orderTrigger.current = inspection.takeTrigger();
     else if (choice) orderTrigger.current = document.activeElement;
     choice = null;
     choose(label, items, id);
+  }
+
+  function selectOrder(label: string, items: OptionItem[]) {
+    const current = choice?.choices;
+    if (current && items.length < current.length && items.every(item => current.some(option => option.key === item.key))) {
+      choose(label, items);
+    } else begin(label, items);
   }
 
   function commit(command: Command) {
@@ -371,7 +379,7 @@
     if (item.face.kind !== "event" && (pending?.t === "hand-limit" || pending?.t === "discard-card")) {
       const discard = uses(id, seat).find(o => o.command.type === "DECIDE");
       if (discard) {
-        choose(item.title, [discard]);
+        selectOrder(item.title, [discard]);
         return;
       }
     }
