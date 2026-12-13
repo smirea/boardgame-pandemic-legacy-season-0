@@ -12,14 +12,14 @@ Start with two seats at January upkeep, seed 42. Substitute the same seats’ Oc
 
 ## Source and motion
 
-Only engine purchase options appear. The free count follows [checkPurchase](../../packages/game/src/legacy.ts) and the [Goggles display](../../apps/ui/src/lib/game/OrderSheet.svelte). The engine has no exported capacity constant. Spent assets still occupy slots. Cover comes from the public identity details. The seat stays visible when someone covers it.
+Only engine purchase options appear. The free count follows [checkPurchase](../../packages/game/src/legacy.ts) and the [Goggles display](../../apps/ui/src/lib/game/OrderSheet.svelte). Both use the engine’s exported `ASSET_SLOTS`. Spent assets still occupy slots. Cover comes from the public identity details. The seat stays visible when someone covers it.
 
 The recipient button keeps its slot key. The booklet opens from that choice and returns to it on dismissal. Placement moves from preview to receipt, refund removes the receipt and restores availability. A remote purchase updates the open list. Replay seeks restore the ledger quietly. No new input, transfer, anchor or cue. These checks cover staged purchases and returns, without a frame-by-frame audit or a full campaign.
 
 
 ## After the Neon review of `54ebe9d6`
 
-Wide letters at the old 14-character boundary pushed the last two buttons under the vote strip. A handover could also move a focused recipient to another page. The picker now shows six choices per page, or four for longer operative names or aliases. A covering player changes the label in place. Their name has no effect on page size.
+Wide letters at the old 14-character boundary pushed the last two buttons under the vote strip. A handover could also move a focused recipient to another page. The picker at that checkpoint showed six choices per page, or four for longer operative names or aliases. A covering player changes the label in place. Their name has no effect on page size.
 
 Repeated with three seats, the same six purchases, 10-character seat names ending in different digits, and 14 W characters on all 12 aliases. Used Cobbler in built Table and a private room. Jo and Kit covered the first two seats. Kit approved Alexander for the third and focused Street Cleaner on page two before Jo approved. The same button kept focus, showed Alexander and reopened with Enter. Escape returned to it. Jo opened the last reserve and returned there too.
 
@@ -33,3 +33,22 @@ At both sizes, hit testing three pixels above the lower edge of each bottom-row 
 ## Combined purchase
 
 I re-opened a copy of the earned October retry budget before the first purchase. In built Table and One screen at both laptop sizes, Dr. Robert offered Jo's Viktor with seven cover and two free slots and Kit’s Elena with four cover and two free slots. Selecting Elena opened Choose a city. I chose Prague and placed the asset for two units. Both Open passport and Refund named Elena and Prague. Refunding made Dr. Robert available again. Both documents fit. The capacity used for eligibility, the visible count, the goggles and the Armory now comes from the same engine value, including assets already spent.
+
+## Covering players and asset counts at `095ee136`
+
+Repeated the three-seat rehearsal with fresh recordings and isolated Chrome profiles. The holder line showed the operative followed by the covering person in parentheses. With 10-character seat names, 14-character aliases and a 24-character coverer, the old six-choice Cobbler pager ended at 837 and 1004 px, only 19 and 22 px above the vote strip. It still responded in that sample. Shared rooms now keep four choices per page from the start, including while a seat is away. One screen retains six for short names and four for longer names.
+
+In built Table and Turns, then One screen, used 28-character seat names and 36-character aliases. In private rooms repeated both sets with 24-character coverers. Used unbroken W strings with distinguishing suffixes on seats and people. Each cell below gives the lowest recipient and pager edges across all three pages of Cobbler in CSS pixels. All recipient and arrow buttons passed hit testing three pixels above their bottom edge. Document height matched each viewport.
+
+| Surface | 1440×932 | 1728×1117 |
+| --- | ---: | ---: |
+| Table and Turns and One screen, long | 701 / 745 | 841 / 893 |
+| Three connected people, short seats | 704 / 747 | 844 / 896 |
+| One person covering all three, long seats | 755 / 799 | 906 / 958 |
+| Vote strip top in both rooms | 856 | 1026 |
+
+The guest at 1440×932 used ordinary motion and the host at 1728×1117 used reduced motion. On page two the guest kept Electrician focused while the host approved a third person. The label gained the covering name. A fourth isolated profile with the synthetic original player ID requested Return to seat. The host focused Electrician before the final approval. The covering name disappeared and Enter and Escape still opened and returned to Electrician. On both clients Escape from the last Reserve booklet returned to Collective Manager. No new bindings, cues or transfers. The same keyed button stays mounted throughout a handover.
+
+In One screen, placed Spy Camera on Research Assistant and refunded it. In the room the guest placed it while the host kept Cobbler open. The full alias vanished from the host’s list and the receipt named Research Assistant. The host refunded it. The alias returned with one slot and the guest saw seven points again.
+
+The synthetic saves passed engine validation. With a third asset on black/allied, `./apps/playtest/play` status identified that full alias in upkeep and in a staged free Goggles decision. Files showed all four counts from 0/3 to 3/3. `./apps/playtest/lab status` returned JSON for January upkeep. The player CLI has no JSON output switch, so separately serialized and parsed the compact state packet from `renderCompactState` for the two- and three-asset saves. Black/allied changed from 2/3 to 3/3 and all twelve aliases were present. All six checks passed with 223 tests.
