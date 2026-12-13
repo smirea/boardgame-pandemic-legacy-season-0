@@ -186,15 +186,24 @@
   );
   // Destructure `invalidate` after `restWhenStill` wraps the scheduler so `moved()` wakes a sleeping renderer.
   const { invalidate } = useThrelte();
+  function travelingPawn(object: Object3D) {
+    for (let node: Object3D | null = object; node; node = node.parent) {
+      if (node.userData.traveling) return true;
+    }
+    return false;
+  }
+
   interactivity({
     filter(hits) {
       // The portrait's transparent corners and hover enlargement can reach the next city's print.
-      if (!hits.some(({ object }) => object.userData.standeeCity)) return hits;
+      if (hits.length < 2) return hits;
       const uv = hits.find(({ object }) => object.name === "FoldedMap")?.uv;
       if (!uv) return hits;
       const city = cityAt({ x: uv.x * SHEET_W, y: (1 - uv.y) * SHEET_H }, 0);
       if (!city) return hits;
       return hits.filter(({ object, uv }) => {
+        // A crossing vehicle, its pilot and the fading standee share one pawn root.
+        if (travelingPawn(object)) return false;
         const { standeeCity, coversMap } = object.userData;
         return !standeeCity || standeeCity === city || coversMap(uv);
       });
