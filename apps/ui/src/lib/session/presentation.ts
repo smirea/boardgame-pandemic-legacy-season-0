@@ -505,6 +505,8 @@ export function disclosedWorld(pending: Presentation, index = pending.index): Wo
         const loss = pending.moments.find((m, j) => j < i && m.kind === "scratch" && m.color === moment.color &&
           campaign.passports[m.color].aliases[m.affiliation].burned);
         const alias = loss?.kind === "scratch" ? loss.affiliation : moment.affiliation;
+        const release = world.stack.findLastIndex(f => f.t === "return-burned-passport" && f.seat === cue.seat);
+        if (release >= 0) world.stack.length = release;
         returnBurnedPassport(world, cue.seat, moment.color, alias);
       }
     } else if (moment.kind === "handling" && moment.task.kind === "expose" && moment.step === "press") {

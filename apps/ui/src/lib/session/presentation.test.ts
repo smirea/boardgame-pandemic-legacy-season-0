@@ -176,22 +176,27 @@ test("the next scratch shows completed cover choices and keeps its own mark secr
   expect(activeAliasOf(next, other)!.coverScratched).toBe(activeAliasOf(world, other)!.coverScratched);
 });
 
-test("a burned passport returns after its last reveal and before another holder scratches", () => {
+test("after a mitigation choice a burned passport returns once before the next holder scratches", () => {
   const world = toSave(createMilestoneScenario("june-infiltration", { playerCount: 2, seed: 42 })).world;
   world.campaign.attempt = 2;
   world.game!.players["seat-1"].location = "bangkok";
+  world.game!.players["seat-1"].activeAlias = "neutral";
   const { allied, neutral } = world.campaign.passports.black.aliases;
+  neutral.assets.push({ id: "suitcase-full-of-money", city: null, dead: false, boxesChecked: 0 });
   allied.coverScratched = allied.coverTrack.indexOf("burned");
   neutral.coverScratched = neutral.coverTrack.indexOf("burned");
   endGameNow(world, "Out of cards");
   world.stack = stackForPhase("over");
   const session = createGameSession({ world });
   session.dispatch({ type: "CONTINUE", player: "p1" });
-  const pending = presentTransition(world, session.state.world)!;
+  const decision = session.state.world;
+  session.dispatch({ type: "DECIDE", player: "p1", answer: { t: "cover-mitigation", choice: "scratch" } });
+  const pending = presentTransition(decision, session.state.world)!;
   const second = pending.moments.findIndex(m => m.kind === "scratch" && m.color === "black" && m.affiliation === "neutral");
   expect(disclosedWorld(pending, second).game!.players["seat-1"].location).toBe("bangkok");
   const next = pending.moments.findIndex(m => m.kind === "scratch" && m.color === "green");
-  expect(disclosedWorld(pending, next).game!.players["seat-1"]).toMatchObject({ passport: null, location: "washington", hand: [] });
+  const resumed = parseCampaignSave(toSave(disclosedWorld(pending, next)));
+  expect(resumed.world.game!.players["seat-1"]).toMatchObject({ passport: null, location: "washington", hand: [] });
 });
 
 test("the internal inquiry is disclosed before any affected passport and each scratch exposes only one mark", () => {

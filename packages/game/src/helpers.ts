@@ -767,7 +767,7 @@ function burnPassportPage(world: World, seat: SeatId, passportColor: PassportCol
   log(game, { t: "burned", seat, passport: passportColor, alias: affiliation });
 
   if (!immediate) {
-    if (!player.activeAlias) return;
+    if (!player.activeAlias || hasFrame(world.stack, f => f.t === "return-burned-passport" && f.seat === seat)) return;
     const next = topFrame(world);
     if (next?.t === "scratch-passports" && next.pages[0]?.passport === passportColor) {
       // Resolve the rest of this booklet with the same hand, city and protection.
@@ -777,7 +777,6 @@ function burnPassportPage(world: World, seat: SeatId, passportColor: PassportCol
       if (next.pages.length > pages.length) pushEffect(world, { ...next, pages: next.pages.slice(pages.length) });
       return;
     }
-    if (next?.t === "return-burned-passport" && next.seat === seat) return;
   }
   returnBurnedPassport(world, seat, passportColor, affiliation);
 }

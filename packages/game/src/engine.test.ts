@@ -831,14 +831,16 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     expect(after.game!.players["seat-2"]).toMatchObject({ passport: null, location: "washington", hand: [] });
   });
 
-  test("each burned page in one passport triggers its own reveal", () => {
+  test("each burned page gets its own reveal but a three-page passport returns only once", () => {
     const world = juneLoss();
-    const { neutral } = world.campaign.passports.green.aliases;
+    const { neutral, soviet } = world.campaign.passports.green.aliases;
+    soviet.created = true;
     neutral.coverScratched = neutral.coverTrack.indexOf("burned");
     const session = createGameSession({ world });
     send(session, { type: "CONTINUE", player: "p1" });
     const cues = buildAnimationCues(world, session.state.world);
     expect(cues.flatMap(cue => cue.cue === "alias-burned" ? [cue.alias] : [])).toEqual(["allied", "neutral"]);
+    expect(cues.filter(cue => cue.cue === "pawn-move" && cue.by === "burned")).toHaveLength(1);
   });
 
   test("burning an alias discards the hand, returns pawn to Washington, and prompts for an unused Temporary Alias next turn", () => {

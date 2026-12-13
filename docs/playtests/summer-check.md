@@ -112,3 +112,12 @@ After `eb7323a`, repeated the three-seat June retry and November inquiry at seed
 - In the Langley Briefing Room, took One Quiet Night and used both Suitcase protections. In both windows the receipt named the Event, the two protections showed 1/3 then 2/3, and the next prompt was the 8/7 overflow. No cover was lost.
 
 Seven new recordings exercised 23 commands and 278 presentation positions, including saves on both sides of a decision and intermediate replay frames. The coverage CLI verified 36 of 36 commands including six older or compatibility samples. Those include the previous immediate returns, the earlier simultaneous penalty and the obsolete Langley receipt. Reran all 1,699 commands through July's archived result. No live multiplayer claim for these staged burns.
+
+
+## One return per booklet
+
+The June retry can burn both of the green operative's pages. Declining the Suitcase at the second mark used to leave a return on the stack after the pawn moved. An artificial third page also exposed a duplicate return. Soviet identities arrive in August in campaign play. The third page here is a stress case for the booklet rule.
+
+After `139bca0`, checked 28 combinations of active page, two or three issued pages, protection, and a final clear, discard, liability or flame. Each sent the holder to Washington once. The disclosed worlds after returning reopened cleanly, including after answering a decision. Three new recordings exercised seven commands and 139 presentation positions. The recording CLI verified all eight commands including an earlier recording.
+
+At 1440×932 and 1728×1117, declined the Suitcase in Table, rubbed Neutral 8 and continued to pink 2. In the built campaign client, resumed a staged three-page backup before the second flame. Rubbed through the last two marks and continued to pink 2. In both cases the board showed Agent 2 in Washington with no cards. Neither viewport scrolled.
