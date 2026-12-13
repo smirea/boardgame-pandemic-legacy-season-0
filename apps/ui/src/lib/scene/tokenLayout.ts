@@ -1,9 +1,10 @@
 import { pack, type CityId } from "@repo/game";
 import { CITY_POS, CITY_RIM, REGION_LABELS, ROUTE_LINES, SIGN_FACE, cityLabel, cityStickers, EDGE_SIGNS, MAP_FRAME, type SheetPoint } from "#lib/board/mapData.ts";
-import { CAMPAIGN_MONTHS, MONTH_TRACK, monthTileCenter, standOffset, THREAT_RATES, THREAT_TRACK } from "./layout.ts";
+import { CAMERA, deskToSheet, CAMPAIGN_MONTHS, MONTH_TRACK, monthTileCenter, standOffset, THREAT_RATES, THREAT_TRACK } from "./layout.ts";
 import type { BoardCityPieces } from "./parts/BoardPieces.svelte";
 
 type Footprint = SheetPoint & { halfW: number; halfH: number; city?: CityId; weight?: number; printed?: boolean };
+type Kind = "agent" | "pursuit" | "van" | "eyes" | "safehouse";
 type Offset = readonly [x: number, y: number];
 
 const print: Footprint[] = pack.cities.flatMap(({ id, name }) => [
@@ -51,7 +52,7 @@ print.push(
 const offsets: Offset[] = [
   [38, 0], [46, 0], [51, -6], [48, 4], [54, 1], [59, 1], [75, -4],
   [30, -26], [49, -25], [41, -35], [53, -34], [33, -49], [57, -48],
-  [49, -32], [76, 26], [55, 22], [52, 51], [32, 61], [43, -70],
+  [49, -32], [76, 26], [55, 22], [52, 51], [32, 61], [32, 64], [43, -70],
 ];
 const slots: Offset[] = [[0, -34], [-12, -30], [12, -30], [0, 58], [0, -56], [0, -68], [0, 70]];
 for (const [x, y] of offsets) slots.push([-x, y], [x, y]);
@@ -83,16 +84,18 @@ export function tokenLayout(pieces: readonly BoardCityPieces[]) {
   }
 
   // Work in sheet coordinates so a camera move never changes a token's destination.
-  function reserve(city: CityId, preferred: Offset, halfW: number, halfH: number, shiftX: number, shiftY: number, kind?: "agent" | "pursuit" | "van" | "pair") {
+  function reserve(city: CityId, preferred: Offset, halfW: number, halfH: number, shiftX: number, shiftY: number, kind?: Kind | "pair") {
     const at = CITY_POS[city];
     const label = cityLabel(city);
-    // A count badge and agent share one visual center. Vans need separate checks even when parked together.
+    // Checking both ends keeps the whole row on its own side of every city bisector.
     const van = kind === "van" || kind === "pair";
-    const centers = kind === "pair" ? [-halfH / 2 - shiftY, halfH / 2 - shiftY] : [van ? -shiftY : 0];
+    const centers: Offset[] = kind === "pair" ? [[0, -halfH / 2 - shiftY], [0, halfH / 2 - shiftY]]
+      : kind === "eyes" && halfW > 10 ? [[10 - halfW, 0], [halfW - 10, 0]]
+      : [[0, van ? -shiftY : 0]];
     const proximityWeight = van ? 120 : kind ? 32 : 16;
     let best = Infinity;
     let choice: Footprint | undefined;
-    const candidates = van ? parking : slots;
+    const candidates = van || kind === "eyes" || kind === "safehouse" ? parking : slots;
     candidate: for (const [dx, dy] of [preferred, ...candidates]) {
       const x = at.x + dx, y = at.y + dy;
       if (x - halfW < MAP_FRAME.x || x + halfW > MAP_FRAME.x + MAP_FRAME.width ||
@@ -100,12 +103,14 @@ export function tokenLayout(pieces: readonly BoardCityPieces[]) {
       const distanceToCity = Math.hypot(dx, dy);
       // Prefer a compact group. Penalize overlap and crossing the midpoint to a different city.
       let score = Math.hypot(dx - preferred[0], dy - preferred[1]) + distanceToCity;
-      // Reserve the clearest side of the nameplate for threats, even when a safehouse parks first.
+      // If forced beyond the name, leave room beside the threat for a surveillance row.
       if ((kind === "agent" || kind === "pursuit") && Math.abs(x - label.x) < halfW + pack.cityById[city].name.length * 5 &&
-          (y - label.y) * (label.y - at.y) > 0) score += distanceToCity * 1.5;
+          (y - label.y) * (label.y - at.y) > 0) {
+        score += distanceToCity * 1.5 + Math.max(0, 32 - Math.abs(dx)) * 4;
+      }
       if (score >= best) continue;
       for (const overlaps of crossings) if (overlaps(x, y, halfW, halfH)) continue candidate;
-      const distances = centers.map(row => Math.hypot(dx, dy + row));
+      const distances = centers.map(([u, v]) => Math.hypot(dx + u, dy + v));
       for (const other of taken) {
         const w = halfW + other.halfW - Math.abs(other.x - x);
         const h = halfH + other.halfH - Math.abs(other.y - y);
@@ -120,7 +125,8 @@ export function tokenLayout(pieces: readonly BoardCityPieces[]) {
         }
         if (other.city && other.city !== city) {
           for (let i = 0; i < centers.length; i++) {
-            const distSq = (other.x - x) ** 2 + (other.y - y - centers[i]!) ** 2;
+            const [u, v] = centers[i]!;
+            const distSq = (other.x - x - u) ** 2 + (other.y - y - v) ** 2;
             const distance = distances[i]!;
             if (distSq < (distance + (van ? 4 : 0)) ** 2) continue candidate;
             const clearance = distance + 16;
@@ -140,7 +146,7 @@ export function tokenLayout(pieces: readonly BoardCityPieces[]) {
     return { x: choice.x - shiftX, y: choice.y - shiftY };
   }
 
-  function slot(city: CityId, preferred: Offset, halfW: number, halfH: number, shiftX = 0, shiftY = 0, kind?: "agent" | "pursuit" | "van") {
+  function slot(city: CityId, preferred: Offset, halfW: number, halfH: number, shiftX = 0, shiftY = 0, kind?: Kind) {
     const choice = reserve(city, preferred, halfW, halfH, shiftX, shiftY, kind);
     if (!choice) throw new Error("No space on the map for a token at " + city);
     return choice;
@@ -154,5 +160,16 @@ export function tokenLayout(pieces: readonly BoardCityPieces[]) {
       : slot(city, [48, -8], 25, halfHeight, 0, -5, "van"));
   }
 
-  return { slot, parkVans };
+  function safehouse(city: CityId) {
+    // The rotated base spans 39 × 36 units. Include the roof's displacement in the resting view.
+    const camera = deskToSheet(CAMERA.home.x, CAMERA.home.z);
+    const height = 0.024 * 1.07;
+    const scale = height / (CAMERA.home.y - height);
+    const dx = (CITY_POS[city].x - camera.x) * scale / 2;
+    const dy = (CITY_POS[city].y - camera.y) * scale / 2;
+    const halfW = 20 + Math.abs(dx);
+    return slot(city, [-CITY_RIM - halfW, 0], halfW, 18 + Math.abs(dy), dx, dy, "safehouse");
+  }
+
+  return { slot, parkVans, safehouse };
 }

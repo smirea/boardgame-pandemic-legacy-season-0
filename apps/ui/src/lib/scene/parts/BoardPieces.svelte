@@ -160,7 +160,7 @@
       result.push({ id, location, city, ...identity, rotation, key, spot: { ...spot, y: spot.y + lift } });
     }
 
-    const { slot, parkVans } = tokenLayout(pieces);
+    const { slot, parkVans, safehouse: houseSpot } = tokenLayout(pieces);
     const byFleet = pieces.toSorted((a, b) => (b.vans?.length ?? 0) - (a.vans?.length ?? 0));
     for (const { city, vans, teamIds } of byFleet) {
       if (!vans?.length) continue;
@@ -172,8 +172,9 @@
     }
     for (const item of byFleet) {
       const { city, safehouse } = item;
+      if (item.pursuit) place("pursuit", item.city, slot(item.city, [-32, -16], 16, 16, 0, 0, "pursuit"));
       if (safehouse) {
-        place(safehouse === "permanent" ? "safehouse" : "temporary", city, slot(city, [-38, 2], 17, 17, 0, -5));
+        place(safehouse === "permanent" ? "safehouse" : "temporary", city, houseSpot(city));
       }
       const at = CITY_POS[item.city];
       const west = at.x < 120;
@@ -183,10 +184,9 @@
         const agent = slot(item.city, [west ? 45 : -45, 2], 26, 16, 9, -4, "agent");
         place(id, item.city, agent, 0, 0, 0, { key: "agents:" + item.city });
       }
-      if (item.pursuit) place("pursuit", item.city, slot(item.city, [-32, -16], 16, 16, 0, 0, "pursuit"));
       const eyes = item.surveillance ?? 0;
       if (eyes) {
-        const row = slot(item.city, [0, -Math.sign(labelOffset(item.city)) * (CITY_RIM + 10)], eyes * 10, 10);
+        const row = slot(item.city, [0, -Math.sign(labelOffset(item.city)) * (CITY_RIM + 10)], eyes * 10, 10, 0, 0, "eyes");
         for (let i = 0; i < eyes; i++) {
           const dx = i - (eyes - 1) / 2;
           place("surveillance", item.city, { x: row.x + dx * 20, y: row.y }, 0, 0, i);
