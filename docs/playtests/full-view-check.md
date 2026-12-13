@@ -15,3 +15,12 @@ On the app from `dec2cae`, choosing Pocket 43 in Box and pressing F8 left focus 
 - **Infiltration.** Entered from the header and used Tab to reach the site buttons. PEARL Compound and Sabik’s HQ retained focus when restoring the header.
 
 F8 changes the debug layout in place. Fixtures, gameplay controls and animations keep their existing identities. A named region provides a keyboard starting point where no stage is declared or no stage control is available. Further navigation follows the browser’s normal Tab order.
+
+## Review follow-up
+
+Reproduced four issues on `5d7fe3c` and checked the corrections in Chrome at both sizes.
+
+- Activated Full view with `click()` while focus stayed on a registry choice or Reset. Pocket 35 led to its seal. Reset led to the named region. This exercised activation without pointer focus in Chrome. Safari and Firefox were not run.
+- Pressed PageDown twice in the late February manual. The manual reached page 3 of 111 and F8 left focus in its search field.
+- Clicked Full view while inspecting Decks or Readings on Table and while the Table menu was open in a new isolated, single-screen debug Campaign. Focus stayed in the dialog, including on Close inspection. Escape returned to the opening control.
+- In Files, 01-05 focused the first radio and Space marked it. Decision 210 focused Operations 60. Read-only questions and Empty files landed on the region. Enter left the empty file open. The document boundary excludes the file navigation and Close controls.

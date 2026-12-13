@@ -192,7 +192,7 @@
       <label><input type="checkbox" bind:checked={readonly} onchange={() => epoch++} /> Read only</label>
       <output>{status}</output>
     </header>
-    <div class="desk" data-debug-stage style:background-image={`url(${desk})`}>
+    <div class="desk" data-debug-stage="[data-file-content]" style:background-image={`url(${desk})`}>
       {#if tally && score}
         {#key epoch}<AssessmentSlip {score} {palette} />{/key}
       {:else if rejected}

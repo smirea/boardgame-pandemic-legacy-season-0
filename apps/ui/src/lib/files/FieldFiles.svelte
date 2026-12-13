@@ -50,7 +50,7 @@
     {/if}
     {#if onclose}<button type="button" onclick={onclose}>Close ×</button>{/if}
   </div>
-  <div class="spread">
+  <div class="spread" data-file-content>
     {#key identity}
       {#if decision}
         <div class="form" data-present hidden={files !== "decision"}>

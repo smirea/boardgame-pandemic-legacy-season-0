@@ -1,6 +1,7 @@
 <script lang="ts">
   import { afterNavigate, goto } from "$app/navigation";
   import { page } from "$app/state";
+  import { topModal } from "@stefan.inc/boardgame-engine/browser";
   import { flushSync } from "svelte";
   import { sections } from "#lib/debug/catalog.ts";
 
@@ -31,26 +32,31 @@
   function stageControl(root: HTMLElement) {
     const stage = root.querySelector<HTMLElement>("[data-debug-stage]");
     if (!stage) return root;
-    const controls = stage.querySelectorAll<HTMLElement>("input, button, select, textarea, a[href], [tabindex]");
-    let first: HTMLElement | undefined;
+    const selector = stage.dataset.debugStage;
+    const scope = selector ? stage.querySelector(selector) ?? stage : stage;
+    const controls = scope.querySelectorAll<HTMLElement>("input, button, select, textarea, a[href], [tabindex]");
     for (const control of controls) {
       if (control.tabIndex < 0 || control.closest("[data-debug-tools]") || !available(control)) continue;
       const rect = control.getBoundingClientRect();
-      if (!control.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2))) continue;
-      if (control.matches('input[type="search"]')) return control;
-      first ??= control;
+      if (control.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2))) return control;
     }
-    return first ?? root;
+    return root;
   }
 
-  function toggleView(from = document.activeElement) {
+  function toggleView() {
     if (!content || !toggle) return;
+    const from = document.activeElement;
     const previous = handoff;
     handoff = undefined;
     flushSync(() => full = !full);
 
     const active = document.activeElement;
     if (document.querySelector("dialog:modal") || (active !== from && active !== document.body)) return;
+    const modal = topModal();
+    if (modal instanceof HTMLElement && content.contains(modal) && visible(modal)) {
+      if (!modal.contains(active)) modal.focus({ preventScroll: true });
+      return;
+    }
     if (!full && previous?.to === from && available(previous.from)) {
       previous.from.focus();
       return;
@@ -68,7 +74,6 @@
   }
 
   function onkey(event: KeyboardEvent) {
-    if (event.key !== "F8") handoff = undefined;
     if (!current || event.key !== "F8" || event.repeat || event.defaultPrevented) return;
     event.preventDefault();
     toggleView();
@@ -78,7 +83,9 @@
 <svelte:window onkeydown={onkey} />
 <svelte:head><title>{current?.title ?? "Debug"} · Project Medusa</title></svelte:head>
 
-<div class="shell" class:full onpointerdown={() => handoff = undefined} oninput={() => handoff = undefined}>
+<div class="shell" class:full
+  onkeydowncapture={event => { if (event.key !== "F8") handoff = undefined; }}
+  onpointerdowncapture={() => handoff = undefined} oninput={() => handoff = undefined}>
   <header>
     <nav aria-label="Debug sections">
       <a href="/" class="home">← Home</a>
@@ -90,7 +97,9 @@
           {/each}
         </select>
         <button type="button" onclick={() => { revision++; content?.scrollTo(0, 0); }}>Reset</button>
-        <button type="button" bind:this={toggle} aria-keyshortcuts="F8" onclick={() => toggleView(toggle)}>Full view · F8</button>
+        <button type="button" bind:this={toggle} aria-keyshortcuts="F8"
+          onmousedown={event => { if (document.activeElement?.closest('[aria-modal="true"]')) event.preventDefault(); }}
+          onclick={toggleView}>Full view · F8</button>
       {/if}
     </nav>
     {#if current}
