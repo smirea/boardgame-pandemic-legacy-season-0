@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { briefcaseAward, pack, type CityId, type Command, type PlayerView, type Purchase } from "@repo/game";
+  import { briefcaseAward, pack, type BoughtEntry, type CityId, type Command, type PlayerView, type Purchase } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { isEqual } from "es-toolkit";
   import { tick, untrack } from "svelte";
@@ -15,7 +15,7 @@
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import Briefcase from "./Briefcase.svelte";
-  import { destinationLabel, itemLabel, priceList, type Article } from "./budget.ts";
+  import { destinationLabel, itemLabel, priceList, refundIndex, type Article } from "./budget.ts";
 
   let { session, view, palette, approvals }: {
     session: SessionView;
@@ -54,14 +54,54 @@
   const order = $derived(recipients[recipientIndex]);
   const applied = $derived(receiptIndex !== undefined ? ledger.bought[receiptIndex]?.purchase : undefined);
   const passport = $derived(order ?? (applied?.t === "asset" ? applied : undefined));
+  let serial = 0;
+  let previous = untrack(() => ledger.bought);
+  let ids = $state.raw(previous.map(() => serial++));
+  let returned: { entry: BoughtEntry; id: number } | undefined;
+  let accepted = untrack(() => session.revision);
+  let requested: number | undefined;
   const entries = $derived(ledger.bought.map(({ purchase, cost }, index) => ({
     index, purchase, cost, name: itemLabel(purchase),
-    motion: actor("receipt", JSON.stringify([purchase, ledger.bought.slice(0, index).filter(e => isEqual(e.purchase, purchase)).length])),
+    motion: actor("receipt", ids[index]!),
     destination: destinationLabel(view, purchase),
     refund: view.options.find(o => o.command.type === "REFUND" && o.command.index === index)?.command,
   })));
   const pageSize = $derived(entries.some(entry => entry.destination.length > 32) ? 3 : 5);
   const lastPage = $derived(Math.max(0, Math.ceil(entries.length / pageSize) - 1));
+
+  // Observe each accepted edit, even when several arrive before the next layout measurement.
+  $effect(() => session.onTransition((_, next) => {
+    const bought = next.game?.upkeep?.bought;
+    if (!bought) return;
+    if (bought.length === previous.length - 1) {
+      const index = refundIndex(previous, bought, requested, receiptPage * pageSize, session.mode !== "join");
+      returned = { entry: previous[index]!, id: ids[index]! };
+      ids = ids.toSpliced(index, 1);
+    } else if (bought.length === previous.length + 1) {
+      // A quick reversal should pick up the departing slip at its current pose.
+      ids = [...ids, returned && isEqual(returned.entry, bought.at(-1)) ? returned.id : serial++];
+      returned = undefined;
+    }
+    previous = bought;
+    accepted = session.revision;
+    requested = undefined;
+  }));
+
+  $effect.pre(() => {
+    if (session.revision === accepted) return;
+    accepted = session.revision;
+    requested = undefined;
+    returned = undefined;
+    previous = ledger.bought;
+    ids = previous.map(() => serial++);
+  });
+
+  function refund(command: Command) {
+    if (command.type !== "REFUND") return;
+    requested ??= command.index;
+    if (oncommand(command)) requested = undefined;
+  }
+
   const city = $derived(location && selected?.cities.includes(location) ? location : undefined);
   const candidate = $derived.by((): Purchase | undefined => {
     if (!asset) return selected?.orders.find(o => o.city === city);
@@ -283,7 +323,7 @@
                 {/if}
                 <b>{item.cost ? `−${item.cost}` : "Free"}</b>
                 {#if item.refund}
-                  <button type="button" aria-label={`Refund ${item.name} · ${item.destination} · ${item.cost}`} onclick={() => item.refund && oncommand(item.refund)}>Refund</button>
+                  <button type="button" aria-label={`Refund ${item.name} · ${item.destination} · ${item.cost}`} onclick={() => item.refund && refund(item.refund)}>Refund</button>
                 {/if}
               </div>
             {/if}
