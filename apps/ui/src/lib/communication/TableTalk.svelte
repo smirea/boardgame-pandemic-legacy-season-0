@@ -45,8 +45,8 @@
   const notice = $derived(!chat && latest
     ? `${unread.length} unread ${unread.length === 1 ? "message" : "messages"}, latest from ${latest.name}. Press / to read`
     : "");
-  const report = $derived(sequence && (session.moment?.kind === "tally" ||
-    (session.view?.phase === "over" && !session.moment)));
+  const report = $derived(sequence && (session.moment?.kind === "tally" || session.moment?.kind === "annual" ||
+    (session.view?.phase === "over" && (!session.moment || session.view.campaign.finalScore !== null))));
   const finalSurface = $derived(session.view?.phase === "finished" && !session.moment
     ? sequence ? "review" : "board"
     : null);
