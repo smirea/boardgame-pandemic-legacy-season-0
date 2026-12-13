@@ -11,9 +11,9 @@
 | M00 · Prologue | [Timeout, judgment, replay and repeat](docs/playtests/opening-outcomes.md#training) | [Fast setup](docs/playtests/opening-priority.md#opening-threats-and-the-person-who-must-act) and the tour work. [Voiced briefing](docs/playtests/opening-priority.md#first-briefing-and-signed-answers) verified on both starts. Check a continuous room through March. |
 | M01 · January | [Failed attempt and successful retry](docs/playtests/opening-outcomes.md#january) | Signatures, Q1–3 and agreement verified in a room. Check the first budget, older saves and the handoff into February. |
 | M02 · February | [African trials](docs/playtests/exposure-check.md) and [retry](docs/playtests/spring-retry-check.md) | [Checked trials, exposure and retry](docs/playtests/february-opening.md) and corrected keyboard return from the Quarantine note. Check the continuing room. |
-| M03 · March | [Evaluation, cover loss and retry](docs/playtests/spring-outcomes.md) | [Checked both attempts and the April handoff](docs/playtests/march-opening.md). Recheck Replay lobby access. |
+| M03 · March | [Evaluation, cover loss and retry](docs/playtests/spring-outcomes.md) | [Checked both attempts and the April handoff](docs/playtests/march-opening.md). [Verified both replay tools at the retry lobby](docs/playtests/replay-files.md#the-two-tools-on-the-recorded-cover). |
 
-**Shared opening work.** After `8e69e5fa`, verified [keyboard return from a selected note](docs/playtests/february-opening.md#return-to-the-selected-quarantine-term) in Table & Turns and One screen. Six checks passed with 233 tests.
+**Shared opening work.** After `3d5b0aad`, verified [the opening tours, shortcuts, signing](docs/playtests/opening-priority.md#opening-the-guide-and-getting-back-to-play) and [recorded lobbies](docs/playtests/replay-files.md#the-two-tools-on-the-recorded-cover) on both laptops. Six checks passed with 233 tests.
 
 **Tutorials and digital readings · December 12.** The [teaching guide](docs/playtests/tutorial-check.md) and [digital edit](docs/design/digital-readings-progress.md) have been exercised at both sizes. T01–07 passed the integrated checks and independent Neon XHigh review through `84a0f95`. The shared campaign and G04 listening work remain separate.
 
@@ -729,6 +729,7 @@ Use this format for results and keep the current checkpoint above short enough t
 | 2026-12-13 · after `29faf794` | M00–03 E01–02 F07–08 T03 T05 | [Training paths](docs/playtests/teaching-prologue.md), [first briefing](docs/playtests/opening-priority.md#first-briefing-and-signed-answers), [Personnel](docs/playtests/assessment-review.md) and [March](docs/playtests/march-opening.md). Replay lobby access remains open. |
 | 2026-12-13 · after `d30b8de4` | B04 B05–07 C09 E09 E11 M00–03 V04 | Completed the [Decks inspection](docs/playtests/opening-priority.md#counting-cards-without-giving-away-the-objective), preserved the hidden target and checked discard, calendar and map access. [Input inventory](docs/design/motion.md) includes the Field guide and 452 bindings. |
 | 2026-12-13 · after `8e69e5fa` | M02 M03 T07 B02 V04 | Repeated the [February and March note dismissals](docs/playtests/february-opening.md#return-to-the-selected-quarantine-term) on both laptops. A preview no longer displaces a selected term as focus enters the note. |
+| 2026-12-13 · after `3d5b0aad` | M00–03 E02 F02 F07 B02 B04 D06 T05 V04 | Integrated [ordered signing](docs/playtests/signing-ownership.md), [topmost keyboard controls](docs/playtests/early-hotkeys.md) and [replay inspections](docs/playtests/replay-files.md). The guide returns to the relevant tip. Updated the [453 input bindings](docs/design/motion.md). |
 
 ### Milestone follow-through
 

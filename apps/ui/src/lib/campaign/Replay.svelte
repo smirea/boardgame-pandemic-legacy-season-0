@@ -75,7 +75,7 @@
   function key(event: KeyboardEvent) {
     if (event.defaultPrevented) return;
     if (event.target instanceof HTMLElement) {
-      if (event.target.closest("input, select, textarea")) return;
+      if (event.target.closest("input, select, textarea, [data-replay-inspection]")) return;
       const button = event.target.closest("button");
       if (button && (!button.closest(".bge-transport") || event.key === " ")) return;
     }

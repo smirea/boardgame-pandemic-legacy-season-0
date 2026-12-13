@@ -130,9 +130,9 @@
     <RuleCard {palette} topic={step.topic} prompt={step.prompt} group={Math.floor(draws / 3)} {goal}
       city={lastCity} agents={lastCity && view.game ? view.game.cities[lastCity].agents : undefined}>
       {#snippet controls()}
-        <button type="button" onclick={() => guide.showHandbook(handbookSectionFor(step.topic))}>Field guide</button>
+        <button type="button" data-tip-guide onclick={() => guide.showHandbook(handbookSectionFor(step.topic))}>Field guide</button>
         {#if sequence.steps.length > 1}
-          <button type="button" onclick={close}>Skip</button>
+          {#if page + 1 < sequence.steps.length}<button type="button" onclick={close}>Skip</button>{/if}
           <span>{page + 1} / {sequence.steps.length}</span>
           <button type="button" aria-disabled={!page} aria-label="Previous tip" onclick={() => { if (page) page--; }}>←</button>
         {/if}

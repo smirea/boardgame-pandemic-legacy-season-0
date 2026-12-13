@@ -13,7 +13,8 @@ export function restoreTrigger(origin: Element | null | undefined, options: Rest
   if (origin instanceof HTMLElement && origin.isConnected && !origin.closest("[inert]")) {
     origin.focus({ preventScroll: true });
   }
-  if (document.activeElement === document.body || document.activeElement === options.returnButton?.()) options.fallback?.();
+  const restored = document.activeElement;
+  if (restored === document.body || restored?.closest("[inert]") || restored === options.returnButton?.()) options.fallback?.();
 }
 
 export function rememberVote(root: () => HTMLElement | undefined, ballot: () => unknown, preventScroll = true) {
@@ -50,8 +51,8 @@ export function rememberTrigger(open: () => boolean, options?: RestoreOptions) {
   return trigger;
 }
 
-export function tableInspection(open: () => boolean | string | undefined, aiming: () => boolean = () => false) {
-  const trigger = rememberTrigger(() => !!open());
+export function tableInspection(open: () => boolean | string | undefined, aiming: () => boolean = () => false, options?: RestoreOptions) {
+  const trigger = rememberTrigger(() => !!open(), options);
   const visible = $derived(!aiming() && open());
   const dialog = $state({
     element: null as HTMLElement | null,

@@ -129,7 +129,13 @@
   let folder = $state<Folder>();
   const guide = getGuide();
   const files = tableInspection(() => !!folder);
-  const handbook = tableInspection(() => !!guide?.handbook);
+  const handbook = tableInspection(() => !!guide?.handbook, undefined, {
+    fallback: () => {
+      const target = root?.querySelector<HTMLElement>("[data-tip-guide]:not([inert] *)") ??
+        root?.querySelector<HTMLElement>("[data-field-guide]:not([inert] *), [data-orders] [data-vote-return]:not([inert] *)");
+      target?.focus({ preventScroll: true });
+    },
+  });
   function onfiles(section: Folder) {
     folder = section;
   }
@@ -137,7 +143,7 @@
   const settling = $derived(awaitingReveal || (view.phase === "setup.events" || view.phase === "over" ||
     view.phase === "finished" || (moment?.kind === "ready" && moment.destination === "upkeep")) && desk?.resolving());
   export function replaySettling() {
-    return settling || (replayFiles && !!folder);
+    return settling || (replayFiles && (!!folder || !!guide?.handbook));
   }
   const surfaces = {
     trials: "briefing", reading: "briefing", handling: "briefing", ready: "briefing",
@@ -227,7 +233,10 @@
     if (!replayFiles) return;
     void session.revision;
     folder = undefined;
-    return () => { folder = undefined; };
+    return () => {
+      folder = undefined;
+      guide?.closeHandbook();
+    };
   });
   const inspect = $derived(stage !== null && stage !== "lobby");
   const returnTo = $derived.by(() => {
@@ -358,6 +367,12 @@
       {#if aside && view.campaign.month && (view.phase === "lobby" || view.phase === "setup.legacy")}
         <span class="funding" data-response>{fundingNote(view.campaign) ?? `Funding ${view.campaign.funding}`}</span>
       {/if}
+      {#if replayFiles && guide && !aside}
+        <button type="button" onclick={(event) => {
+          handbook.trigger = event.currentTarget;
+          guide.showHandbook(view.campaign.month ? "characters" : "concepts");
+        }}>Field guide</button>
+      {/if}
       {#if replayFiles || (aside && !view.game)}
         <button type="button" hidden={aside && !!view.game} onclick={(event) => { files.trigger = event.currentTarget; onfiles("intelligence"); }}>Field files</button>
       {/if}
@@ -378,7 +393,7 @@
   {#if stage}
     <div class="cover" data-motion-hidden={aside ? "" : undefined} class:aside inert={aside || !!folder || !!guide?.handbook}>
       {#key stage}
-        <div class="surface" class:replayLobby={replayFiles && stage === "lobby"} class:replayForge={replayFiles && stage === "forge"} inert={replayCover} data-replay-cover={replayCover ? "" : undefined}>
+        <div class="surface" class:replayForge={replayFiles && stage === "forge"} inert={replayCover} data-replay-cover={replayCover ? "" : undefined}>
           {#if stage === "tally" || stage === "annual" || stage === "over" || stage === "finished" || stage === "upkeep"}
             <Resolution {session} {palette} {onmenu} />
           {:else if moment}
@@ -418,7 +433,7 @@
     </div>
   {/if}
   {#if folder}
-    <div class="records" onkeydown={(event) => { if (replayFiles && event.key !== "Escape") event.stopPropagation(); }}>
+    <div class="records" data-replay-inspection>
       <Scrim bind:element={files.element} label="Field files" onclose={() => folder = undefined} rise>
         <div class="files">
           <FieldFiles view={desk?.visibleView() ?? view} stock={desk?.visibleStock()} {palette} section={folder} onnavigate={onfiles} onclose={() => folder = undefined} />
@@ -427,7 +442,7 @@
     </div>
   {/if}
   {#if guide?.handbook}
-    <div class="records">
+    <div class="records" data-replay-inspection>
       <Scrim bind:element={handbook.element} label="Field guide" onclose={() => guide.closeHandbook()} rise>
         <div class="handbook">
           <FieldGuide {palette} initial={guide.handbook} onclose={() => guide.closeHandbook()} />
@@ -466,7 +481,7 @@
   .cover { z-index: var(--z-cover); background: color-mix(in srgb, var(--surface-desk) 85%, transparent); backdrop-filter: blur(0.4rem); transition: opacity 260ms var(--ease-mechanical); }
   .cover.aside { opacity: 0; pointer-events: none; }
   .surface { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; }
-  .replayLobby :global(header > button), .replayForge :global(button.inspect) { display: none; }
+  .replayForge :global(button.inspect) { display: none; }
   .records { position: absolute; inset: 0; z-index: var(--z-menu); }
   .forecast { width: min(95vw, 104rem); height: min(72vh, 44rem); }
   .files { width: min(88rem, 96vw); height: min(52rem, 88vh); }

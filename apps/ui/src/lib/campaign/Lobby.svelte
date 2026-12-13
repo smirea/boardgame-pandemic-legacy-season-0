@@ -66,12 +66,14 @@
     {:else}
       <span class="back">{session.roomTitle}</span>
     {/if}
-    <div class="tools">
-      {#if guide}
-        <button type="button" onclick={() => guide.showHandbook(view.campaign.month >= 1 ? "characters" : "concepts")}>Field guide</button>
-      {/if}
-      <button type="button" onclick={onfiles}>Field files</button>
-    </div>
+    {#if !session.readOnly}
+      <div class="tools">
+        {#if guide}
+          <button type="button" onclick={() => guide.showHandbook(view.campaign.month >= 1 ? "characters" : "concepts")}>Field guide</button>
+        {/if}
+        <button type="button" onclick={onfiles}>Field files</button>
+      </div>
+    {/if}
     {#if session.room}
       <button type="button" onclick={invite}>{session.locked ? "Private room" : "Room"} · {session.room} &nbsp; {#key copied}<span data-response>{copied || "Copy invitation ↗"}</span>{/key}</button>
     {/if}

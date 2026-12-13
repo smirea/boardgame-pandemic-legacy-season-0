@@ -71,3 +71,12 @@ Integrated after `d30b8de4` on December 13. That revision imported both parts of
 - Stress case outside the opening. Place 36 agents and 27 cubes in groups of three on cities still in the Threat deck. Leave the top Leningrad Infection known. All 21 distinct risk rows came through in One screen. All four pile buttons passed a point hit check at both sizes. In Table & Turns, Inspect 1 known threat opened the Infection at intensity one and Escape returned to Decks.
 
 These were controlled saves on the built app at 1440×932 and 1728×1117. The document matched the viewport. This pass did not replay a full year or check the new lists on a live observer.
+
+## Opening the guide and getting back to play
+
+December 13, after `3d5b0aad`, including the Field guide and the [replay tools](replay-files.md#the-two-tools-on-the-recorded-cover). Built One screen, fresh campaigns, normal motion at 1440×932 and reduced at 1728×1117.
+
+- Prologue. Follow the opening to Set up the board. Open the Field guide from the tour. Escape returns to the guide button on the tip. Step through all nine current tips. The last has Got it and a back arrow. Got it returned to Reveal threat with nine still left.
+- Skip training. Follow all five voiced beats and Create aliases. The signing tour previously had a duplicate Field guide on the shelf, and dismissing the guide or the final tip left focus on the document. The sole visible guide button now resumes on Escape. The third tip offers Got it and the back arrow. Finish it to focus Passport.
+- Passport. From the alias field press Enter twice to open the occupation slips. Right kept focus on Research Assistant, Escape returned to Change. Pick Hospital Administrator and sign. Escape during the ordinary pen stroke did not skip the signature. With reduced motion the signature finished before Escape so the board opened, with Return to aliases available. Both reached Player 2, then Coop after the second signature. No spare passport was requested.
+- On Coop's next line, press Sound, then ?. Keyboard shortcuts opened after the mixer closed. Escape returned to Sound on both laptops. Document dimensions matched the viewport.

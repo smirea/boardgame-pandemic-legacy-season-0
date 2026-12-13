@@ -24,3 +24,11 @@ Neon found two focus losses on the first pass. I repeated both sequences in the 
 - At 2/75, open Field files, Escape to its button, Escape to inspect the board, open the board’s Field files, then Escape twice. Focus returned to the signing screen’s Field files button. Space reopened the sheet with Play still idle at 2/75.
 
 The signing opener stays mounted but hidden while the board is in view. Entering a recorded lobby or signing frame clears any folder left open on the preceding frame. Neither sequence scrolled the document. All six checks passed again.
+
+## The two tools on the recorded cover
+
+December 13 integration, including the later Field guide. A first integration of the recorded lobby kept the guide visible only inside the inert header. Both Field guide and Field files now live above the cover and the replay transport remains separate.
+
+In the built app, open a three-seat January signing recording paused on an unfinished signature, and a controlled March loss that reaches the retry lobby. At 1440×932 with normal motion and 1728×1117 with reduced motion, both the 0/5 signature frame and 26/26 lobby offered a single active pair of tools. Opening the guide and pressing Right and Home left the position unchanged. Escape returned to Field guide. Open Field files, switch to Personnel and press Escape to return to Field files. No document overflow.
+
+Stepping forward with Field files open at the signature closed the folder and kept focus on Step forward at 1/5. Escape from Inspect board returned to the same Inspect board button. From the March lobby, Start with the guide open dismissed it and kept focus on Start at 0/26. The March rehearsal here used a fresh controlled loss with seven recorded commands. It did not reuse the earlier 34-position recording.

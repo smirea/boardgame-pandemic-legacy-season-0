@@ -84,8 +84,13 @@
     forgePage = 0;
   });
   function dismissForgeGuide() {
+    const focused = document.activeElement?.closest(".forge-guide");
     guide?.remember("forge/allied");
     forgeClosed = true;
+    if (focused) void tick().then(() => {
+      if (document.activeElement === document.body && !builder?.closest("[inert]"))
+        builder?.querySelector<HTMLElement>("[data-open-passport]")?.focus({ preventScroll: true });
+    });
   }
   const participants = $derived(
     live?.seats ?? (coordination === "solo" ? (["green", "black"] as const) : PASSPORT_COLORS),
@@ -445,7 +450,7 @@
             </div>
             {@render workbenchTools?.(here)}
           {:else if live}
-            {#if guide}<button type="button" class="inspect" onclick={() => guide.showHandbook("characters")}>Field guide</button>{/if}
+            {#if guide && !showForgeGuide}<button type="button" class="inspect" data-field-guide onclick={() => guide.showHandbook("characters")}>Field guide</button>{/if}
             <button type="button" class="inspect" onclick={live.onstepaside}>Inspect board</button>
           {/if}
         {/snippet}
@@ -456,8 +461,8 @@
     <div class="forge-guide" aria-live="polite">
       <RuleCard {palette} topic={forgeSteps[forgePage]!}>
         {#snippet controls()}
-          <button type="button" onclick={() => guide.showHandbook("characters")}>Field guide</button>
-          <button type="button" onclick={dismissForgeGuide}>Skip</button>
+          <button type="button" data-tip-guide onclick={() => guide.showHandbook("characters")}>Field guide</button>
+          {#if forgePage + 1 < forgeSteps.length}<button type="button" onclick={dismissForgeGuide}>Skip</button>{/if}
           <span>{forgePage + 1} / {forgeSteps.length}</span>
           <button type="button" aria-disabled={!forgePage} aria-label="Previous tip" onclick={() => { if (forgePage) forgePage--; }}>←</button>
           <button type="button" class="next" onclick={() => forgePage + 1 < forgeSteps.length ? forgePage++ : dismissForgeGuide()}>
