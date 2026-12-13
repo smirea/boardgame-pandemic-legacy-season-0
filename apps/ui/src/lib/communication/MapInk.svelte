@@ -6,12 +6,11 @@
   import type { Table } from "#lib/scene/table.svelte.ts";
   import { roomAuthor, type SessionView } from "#lib/session/session.svelte.ts";
 
-  let { session, palette, surface, eraser, aim }: {
+  let { session, palette, surface, eraser }: {
     session: SessionView;
     palette: Palette;
     surface: NonNullable<Table["surface"]>;
     eraser: (Point2D & { radius: number }) | null;
-    aim: Point2D | null;
   } = $props();
 
   function author(id: string) {
@@ -60,13 +59,6 @@
     {/each}
   </div>
 {/each}
-{#if aim}
-  <svg class="aim" viewBox={`0 0 ${surface.width} ${surface.height}`} aria-hidden="true">
-    <circle cx={aim.x} cy={aim.y} r="10" />
-    <circle cx={aim.x} cy={aim.y} r="2" />
-  </svg>
-{/if}
-
 <style>
   /* Intrinsic labels fit the table's type scale and the actual width of each name. */
   :global(.map-ink .cursor-label) { display: none; }
@@ -82,5 +74,4 @@
   }
   .left { --offset-x: calc(-100% - var(--space-3)); justify-items: end; }
   .above { --offset-y: calc(-100% - var(--space-3)); }
-  .aim { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--ink-paper); stroke-width: 2; filter: drop-shadow(0 0 1px var(--surface-manila)); }
 </style>

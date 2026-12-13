@@ -11,7 +11,7 @@
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
   import { roomAuthor, tableConnected, type SessionView } from "#lib/session/session.svelte.ts";
   import MapInk from "./MapInk.svelte";
-  import { PING_DOM_OPTIONS, PING_VIEW_OPTIONS, targetsForElement } from "./ping.ts";
+  import { PING_DOM_OPTIONS, PING_VIEW_OPTIONS } from "./ping.ts";
 
   let { session, palette, surface, hidden, children, writing = true, sequence = false }: {
     children?: Snippet<[Snippet]>;
@@ -42,7 +42,6 @@
   let ping = $state(false);
   let point = $state.raw<Point2D | null>(null);
   let pointer: { x: number; y: number } | null = null;
-  let keyboard = $state(false);
   let capture: number | null = null;
   let suppressedPointer: number | null = null;
   let suppressedClick = false;
@@ -76,7 +75,6 @@
   const tools = new MapTools({
     enabled: () => enabled,
     pointerToBoard: () => point,
-    pingDom: PING_DOM_OPTIONS,
     sink: () => ({
       selfId: session.player,
       // Replacing another author's layer would lose their concurrent strokes.
@@ -92,9 +90,8 @@
     }),
   });
   const active = $derived(ping ? "ping" : tools.tool);
-  const aim = $derived(point && surface ? surface.toScreen(point) : null);
   const radius = 16;
-  const eraser = $derived(aim && tools.tool === "eraser" ? { ...aim, radius } : null);
+  const eraser = $derived(point && surface && tools.tool === "eraser" ? { ...surface.toScreen(point), radius } : null);
 
   function locateClient(clientX: number, clientY: number) {
     if (!surface || !layer) return null;
@@ -111,41 +108,15 @@
     return locateClient(event.clientX, event.clientY);
   }
 
-  function pingUiAtPoint(clientX: number, clientY: number): boolean {
-    if (!canPing) return false;
+  function pingAtPoint(clientX: number, clientY: number) {
     const el = document.elementFromPoint(clientX, clientY);
-    if (el && (el.closest("[inert]") || rail?.contains(el))) return false;
+    if (!el || el.closest("[inert]") || rail?.contains(el)) return;
     const hit = targetsAt(clientX, clientY, PING_DOM_OPTIONS);
-    if (hit.kind !== "ui") return false;
-    session.sketch.pingUi(hit.targets);
-    return true;
-  }
-
-  function pingBoardAtPoint(clientX: number, clientY: number): boolean {
-    if (!canPing || !enabled) return false;
-    const el = document.elementFromPoint(clientX, clientY);
-    if (el && (el.closest("[inert]") || rail?.contains(el))) return false;
-    const hit = targetsAt(clientX, clientY, PING_DOM_OPTIONS);
-    if (hit.kind !== "board") return false;
-    const p = locateClient(clientX, clientY);
-    if (!p) return false;
-    session.sketch.ping(p);
-    return true;
-  }
-
-  function pingAtPoint(clientX: number, clientY: number): boolean {
-    return pingUiAtPoint(clientX, clientY) || pingBoardAtPoint(clientX, clientY);
-  }
-
-  function pingFocused(visibleOnly = false): boolean {
-    if (!canPing) return false;
-    const el = document.activeElement;
-    if (!(el instanceof HTMLElement) || el === document.body || el === layer || rail?.contains(el)) return false;
-    if (visibleOnly && !el.matches(":focus-visible")) return false;
-    const targets = targetsForElement(el, PING_DOM_OPTIONS);
-    if (!targets.length) return false;
-    session.sketch.pingUi(targets);
-    return true;
+    if (hit.kind === "ui") session.sketch.pingUi(hit.targets);
+    else if (hit.kind === "board" && enabled) {
+      const p = locateClient(clientX, clientY);
+      if (p) session.sketch.ping(p);
+    }
   }
 
   function clearSuppression() {
@@ -188,20 +159,16 @@
     before = undefined;
   }
 
-  function cancel() {
+  function release() {
     finish();
-    indicate(null);
     tools.letGo();
     tools.dropEraser();
-    ping = keyboard = false;
+    ping = false;
   }
 
-  function putAway() {
-    const current = active;
-    cancel();
-    if (current !== "ping" || document.activeElement === layer) {
-      rail?.querySelector<HTMLButtonElement>(`[data-tool="${current}"]:enabled`)?.focus();
-    }
+  function cancel() {
+    release();
+    indicate(null);
   }
 
   function undoMark() {
@@ -211,29 +178,14 @@
     undo = undefined;
   }
 
-  function select(tool: Tool, keys: boolean) {
-    if (tool === "ping") {
-      if (!canPing) return;
-      if (active === "ping") return putAway();
-      cancel();
-      ping = true;
-      if (keys && enabled) {
-        keyboard = true;
-        indicate({ x: SHEET_W / 2, y: SHEET_H / 2 });
-        layer.focus({ preventScroll: true });
-      }
-      return;
-    }
-    if (!enabled || (tool === "eraser" && !own)) return;
-    if (active === tool) return putAway();
-    cancel();
-    if (tool === "pen") tools.holdPen();
+  function select(tool: Tool) {
+    if (tool !== "ping" && (!enabled || (tool === "eraser" && !own))) return;
+    const togglingOff = active === tool;
+    release();
+    if (togglingOff) return;
+    if (tool === "ping") ping = true;
+    else if (tool === "pen") tools.holdPen();
     else tools.toggleEraser();
-    if (keys) {
-      keyboard = true;
-      indicate({ x: SHEET_W / 2, y: SHEET_H / 2 });
-      layer.focus({ preventScroll: true });
-    }
   }
 
   function down(event: PointerEvent) {
@@ -242,7 +194,6 @@
     if (!p) return;
     event.preventDefault();
     finish();
-    keyboard = false;
     indicate(p);
     capture = event.pointerId;
     layer.setPointerCapture(capture);
@@ -259,9 +210,8 @@
     suppressedPointer = event.pointerId;
     suppressedClick = true;
     pointer = { x: event.clientX, y: event.clientY };
-    keyboard = false;
     pingAtPoint(event.clientX, event.clientY);
-    putAway();
+    release();
   }
 
   function interceptPingEnd(event: PointerEvent) {
@@ -283,13 +233,10 @@
     if (!event.isPrimary) return;
     if (canPing) {
       pointer = { x: event.clientX, y: event.clientY };
-      tools.trackPointer(event);
     }
     if (!enabled || (capture !== null && capture !== event.pointerId)) return;
     const target = event.target;
     const overMap = target === layer || (target instanceof HTMLCanvasElement && target.matches(".desk canvas") && layer.parentElement?.contains(target));
-    if (keyboard && before) return;
-    keyboard = false;
     const p = overMap ? locate(event) : null;
     indicate(p);
     if (capture === null) return;
@@ -308,38 +255,17 @@
   function key(event: KeyboardEvent) {
     if (!canPing || event.defaultPrevented || event.isComposing || event.metaKey || event.ctrlKey || event.altKey) return;
     if (event.key === "Escape" && (active || before)) {
-      putAway();
+      release();
     } else if (isTyping(event)) return;
-    else if (event.target === layer && active && capture === null && (event.key.startsWith("Arrow") || event.key === " " || event.key === "Enter")) {
-      keyboard = true;
-      const { x, y } = point ?? { x: SHEET_W / 2, y: SHEET_H / 2 };
-      const step = event.shiftKey ? 3 : 24;
-      if (event.key.startsWith("Arrow")) {
-        const dx = event.key === "ArrowRight" ? step : event.key === "ArrowLeft" ? -step : 0;
-        const dy = event.key === "ArrowDown" ? step : event.key === "ArrowUp" ? -step : 0;
-        indicate({ x: Math.min(SHEET_W, Math.max(0, x + dx)), y: Math.min(SHEET_H, Math.max(0, y + dy)) });
-        if (before) mark(point!, false);
-      } else if (!event.repeat) {
-        indicate({ x, y });
-        if (ping) { session.sketch.ping({ x, y }); putAway(); }
-        else mark({ x, y }, true);
-      }
-    } else {
+    else {
       if (event.repeat || event.shiftKey || before) return;
       if (event.target !== document.body && !scope.parentElement?.contains(event.target as Node)) return;
       if (event.key.toUpperCase() === "G") {
-        if (ping) putAway();
-        else if (
-          !(pointer && pingUiAtPoint(pointer.x, pointer.y)) &&
-          !pingFocused(true) &&
-          !(pointer && pingBoardAtPoint(pointer.x, pointer.y)) &&
-          !pingFocused(false)
-        ) {
-          select("ping", enabled && !isModalOpen());
-        }
+        if (pointer) pingAtPoint(pointer.x, pointer.y);
+        ping = false;
       } else if (visible && !isModalOpen()) {
         const choice = buttons.find((b) => b.tool !== "ping" && b.key === event.key.toUpperCase());
-        if (choice && enabled) select(choice.tool, true);
+        if (choice && enabled) select(choice.tool);
         else return;
       } else return;
     }
@@ -350,7 +276,7 @@
     if (ping && event.key === "Escape" && !event.isComposing) {
       event.preventDefault();
       event.stopImmediatePropagation();
-      putAway();
+      release();
     }
   }
 
@@ -374,13 +300,6 @@
     host.toggleAttribute("data-ping-armed", ping);
     return () => host.removeAttribute("data-ping-armed");
   });
-  $effect.pre(() => {
-    if ((enabled && active) || document.activeElement !== layer) return;
-    untrack(cancel);
-    if (enabled) rail?.querySelector<HTMLButtonElement>("[data-tool=pen]")?.focus();
-    else layer.blur();
-  });
-
   onMount(() => {
     const check = () => covered = !!scope.closest("[inert]");
     const observer = new MutationObserver(check);
@@ -404,17 +323,15 @@
 </script>
 
 <svelte:window onpointermove={move} onpointerout={(e) => { if (!e.relatedTarget) { pointer = null; if (capture === null) indicate(null); } }}
-  onblur={suspend} onpagehide={suspend}
-  onkeyup={(e) => { if (keyboard && (e.key === " " || e.key === "Enter")) finish(); }} />
+  onblur={suspend} onpagehide={suspend} />
 <svelte:document onkeydown={key} onvisibilitychange={() => { if (document.hidden) suspend(); }} />
 
 {#snippet marks()}
   <div class="map-ink" bind:this={layer} class:working={enabled && (tools.tool === "pen" || tools.tool === "eraser")} class:erase={eraser}
-    role="application" aria-label="Map marks. Use arrows to aim, Shift for fine steps, hold Space to mark, Escape to stop."
-    tabindex={active ? 0 : -1} aria-hidden={!active} onblur={() => { if (keyboard) cancel(); }}
+    aria-hidden="true"
     onpointerdown={down} onpointerup={end} onpointercancel={end} onlostpointercapture={end}>
     {#if enabled && surface}
-      <MapInk {session} {palette} {surface} {eraser} aim={keyboard ? aim : null} />
+      <MapInk {session} {palette} {surface} {eraser} />
     {/if}
   </div>
 {/snippet}
@@ -435,7 +352,7 @@
       <button type="button" data-tool={item.tool} aria-label={item.label} aria-keyshortcuts={item.key}
         aria-pressed={active === item.tool} disabled={item.tool === "eraser" && !own}
         onmousedown={(event) => { if (item.tool === "ping") event.preventDefault(); }}
-        onclick={(e) => select(item.tool, e.detail === 0)}>
+        onclick={() => select(item.tool)}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d={item.path} /></svg>
       </button>
       <span aria-hidden="true">{item.label} <kbd>{item.key}</kbd></span>
@@ -464,7 +381,7 @@
   .sequence button ~ button { border-left: none; border-top: 1px solid var(--border-strong); }
   :global([data-ping-armed]), :global([data-ping-armed] *) { cursor: crosshair; }
   :global([data-ping-armed] nav[aria-label="Table talk"] button:enabled) { cursor: pointer; }
-  .map-ink { position: absolute; inset: 0; pointer-events: none; isolation: isolate; outline: none; }
+  .map-ink { position: absolute; inset: 0; pointer-events: none; isolation: isolate; }
   .working { pointer-events: auto; touch-action: none; cursor: crosshair; }
   .erase { cursor: none; }
   nav {
