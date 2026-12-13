@@ -23,9 +23,11 @@ export function rememberVote(root: () => HTMLElement | undefined, ballot: () => 
     void tick().then(() => {
       const focus = document.activeElement;
       if (!panel.isConnected || (focus !== document.body && !(focus === origin && origin.matches(":disabled")))) return;
-      const next = panel.querySelector<HTMLElement>("[data-withdraw]:enabled:not([inert] *)") ??
-        panel.querySelector<HTMLElement>(":is([data-vote]:checked, button[data-vote]):enabled:not([inert] *)") ??
-        panel.querySelector<HTMLElement>("[data-vote-return]:not([inert] *)");
+      const available = (selector: string) =>
+        panel.querySelector<HTMLElement>(`${selector}:not([inert], [hidden], [inert] *, [hidden] *)`);
+      const next = available("[data-withdraw]:enabled") ??
+        available(":is([data-vote]:checked, button[data-vote]):enabled") ??
+        available("[data-vote-return]");
       next?.focus({ preventScroll });
     });
   });

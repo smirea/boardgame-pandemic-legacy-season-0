@@ -44,7 +44,8 @@
       </nav>
     {/if}
     {#if decision && view.campaign.intelFile.length}
-      <button type="button" onclick={() => inspecting = inspecting === identity ? "" : identity}>
+      <button type="button" data-vote-return={files === "intelligence" ? "" : undefined}
+        onclick={() => inspecting = inspecting === identity ? "" : identity}>
         {files === "decision" ? "Open intelligence" : "Return to form"}
       </button>
     {/if}
