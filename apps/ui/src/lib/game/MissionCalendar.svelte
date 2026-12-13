@@ -85,11 +85,11 @@
   h3 { font-size: var(--font-size-sheet-title); margin-bottom: var(--space-1); }
   .months { display: flex; gap: var(--space-1); margin-top: var(--space-3); }
   label { display: grid; position: relative; flex: auto; text-align: center; }
-  input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  input { position: absolute; inset: 0; width: 100%; height: 100%; appearance: none; cursor: pointer; }
   label span { padding: var(--space-1); border-bottom: 2px solid var(--border-paper); }
   label:hover span { background: var(--surface-sticker); }
   input:checked + span { background: var(--ink-paper); color: var(--surface-manila); border-color: currentColor; text-decoration: underline; }
-  input:focus-visible + span { outline: 2px solid var(--ink-paper); outline-offset: 1px; }
+  input:focus-visible { outline-color: var(--ink-paper); outline-offset: 1px; }
   button { border: 1px solid; padding-inline: var(--space-2); cursor: pointer; }
   button:hover { background: var(--surface-sticker); }
   button:focus-visible { outline-color: var(--ink-paper); }

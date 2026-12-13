@@ -73,7 +73,7 @@ function table(browser: BrowserHarness) {
   return browser.evaluate<Stamp | null>(`(() => {
     if (location.pathname !== "/") return null;
     const header = document.querySelector('.live [aria-label="Active orders and action log"] header span');
-    const date = document.querySelector('.live button.date');
+    const date = document.querySelector('.live .date');
     if (!header || !date || header.closest("[inert]")) return null;
     const match = /^Turn (\\d+)$/.exec(header.innerText.trim());
     const game = date.innerText.replace(/\\s+/g, " ").trim();

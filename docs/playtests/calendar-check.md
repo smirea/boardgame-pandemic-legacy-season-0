@@ -22,3 +22,11 @@ I added a disposable December recording of End actions to the backup and opened 
 For the [motion inventory](../design/motion.md), GameTable gains one click binding on the month. MissionCalendar adds one radio change and two training report clicks. Net change of four DOM bindings in one additional library component. No new commands or cues.
 
 All six root checks passed with Bun, including 195 tests. These rehearsals used disposable fixtures only. They did not cover every debrief, assistive technology, feedback submission or a network disconnect.
+
+## Private runner recheck after Neon review
+
+I reproduced both findings on `b3fd4f20` with [the UI playtest CLI](../../scripts/ui-playtest-cli.ts). A December calendar exposed no month controls to the runner and `click November` failed. The January calendar opener on turn 4 logged a null table.
+
+After changing the radio appearance and reading the full date wrapper, the built December debug table listed twelve radios. I clicked November by name at 1440×932, then March at 1728×1117. Right selected April. Escape focused the December heading. There was no document scroll.
+
+I used Continue with disposable turn 4 copies from the three-seat run above. The runner exposed both the month and the status line. The calendar opener logged `JANUARY 1962 · First attempt ☰` and `JANUARY 1962 · Retry ☰` with turn 4. Each ledger entry counted three completed turns. The host took the first automatic picture at three. With a second isolated browser on the same retry, rotation took its picture at six. I clicked Prologue and January by name, checked keyboard selection and saw a single focus outline. The six checks passed again, including 195 tests.
