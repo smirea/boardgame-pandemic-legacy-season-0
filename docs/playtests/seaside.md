@@ -334,3 +334,19 @@ I used copies at 1440×932 and 1728×1117 in the built Table & Turns and One scr
 On the three-objective stack the old 55% threshold was 283 or 339 px. I reproduced Kit's 330 px pull and a proportional 275 px pull on the smaller screen. Both stopped short. At half height both tore once and ended on Review the budget in Table and One screen. In Table, 150 and 180 px pulls stopped short and Escape cancelled a full pull. I removed the coffee stain from the ledger. After buying Moscow, Preview another opened the city list showing Moscow at two and Leningrad at three. Escape returned focus to Choose a city. Refunding Moscow left Gunbrella in the ledger.
 
 On three connected clients, one guest voted to review the budget. I reloaded the host while Withdraw had focus. Both guests focused the August heading during the outage, then Review the budget on reconnect. In the January assessment, two clients stopped on questions two and three. A third proposed answers and withdrew. Three proposer marks appeared and disappeared without moving either reader. These were disposable local rooms.
+
+## October attempt one before debrief
+
+Morgan led at 1728×1117. Jo and Kit played at 1440×932 on `89eb2c65`. September scored Adequate. Funding reached seven. The unbugged Control Center went to Sydney. Pocket 23 supplied two assets. Elena took a Portable Computing Device and the group reduced surveillance in Novosibirsk.
+
+The fourth assessment imposed Soft. The Decryption Book exposed the southern approach in PEARL. After Relapse Kit met an eleven-card hand limit by discarding four cards and kept six locked Symptoms. The group paused on turn seven. The three seats continued in the same room. Kit reached the Courtyard and Access Panel, losing two cover along the way. The Exporter escaped when Pursuit tokens ran out. During turn 18 Rome needed an eighth Incident or Outbreak token. Both the cure and the KGB officer were unresolved. Five Incidents, two outbreaks and no completed objectives. No one voted to begin the debrief.
+
+The rotation captured turns 165, 168, 171, 174, 177 and 180. At 180 completed turns the host made a private backup. The finished September record contained 184 commands and matched the previously archived prefix. October had 242 commands. The recording CLI verified all 2,536 commands across 13 records. Building the replay views yielded 3,199 frames, 650 presentation stops and no invariant errors.
+
+### Findings to take into the retry
+
+- Jo 3402 and Morgan 3450. Both the [KGB](../game/records/legacy/10-03.md) and [Exporter](../game/records/legacy/10-04.md) backs print Objective 2. The archive confirms the latter is Objective 3. The [briefing](../game/records/legacy/10-01.md) calls the same exporter British. Keep the original scans and explain the distinction on the relevant card.
+- Morgan 3422. After issuing the new Event a gap on the September board looked like a dead end. The next step appeared without intervention. Check what the group sees during cleanup.
+- Kit 2978 and 3106–09. The destination list lacked Disease cubes. The confirmation correctly warned of two Symptoms but showed two separators. Morgan 3529 could see the matching discard only after choosing a Checkpoint route. Jo 3445 lost sight of the recipient during Pass intel.
+- Jo and Morgan 3598. A request for One Quiet Night went unnoticed while another player was acting. Preserve the choice to play or hold an Event. Make incoming room messages easy to notice and open. A later over-limit message also needed clearer feedback.
+- Inspect the opened assets and their rules, labels on City cards, crowded Karachi and Washington markers and the timing of the outbreak chain into Leningrad on copies. The primary record remains at the result.
