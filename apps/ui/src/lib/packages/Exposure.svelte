@@ -18,7 +18,7 @@
     done: boolean;
   } = $props();
 
-  let heading: HTMLHeadingElement;
+  let heading = $state<HTMLHeadingElement>()!;
   let failed = $state(false);
   let retryMap = $state<HTMLButtonElement>();
   const city = $derived(pack.cityById[task.city]);

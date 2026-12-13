@@ -114,7 +114,7 @@
 
   let handle = $state<HTMLButtonElement>();
 
-  let heading: HTMLHeadingElement;
+  let heading = $state<HTMLHeadingElement>()!;
   onMount(() => {
     if (scanned && oncomplete && document.activeElement === document.body) heading.focus({ preventScroll: true });
   });
