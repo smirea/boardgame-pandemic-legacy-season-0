@@ -312,7 +312,7 @@
                       wanted = selected.name;
                       recipient = key(target);
                       confirm = false;
-                    }} style:--seat={palette.seat[target.passport].color}>
+                    }} class:white={target.passport === "white"} style:--seat={palette.seat[target.passport].color}>
                       <AgentPortrait {palette} seat={target.passport} affiliation={target.affiliation} label={alias.name} size="xs" transparent />
                       <span>{alias.name}<small><InlineSymbol id={target.affiliation} labeled /> {alias.occupation && pack.occupationById[alias.occupation].name}</small></span>
                     </button>
@@ -524,6 +524,15 @@
   .symbol { font-size: var(--font-size-poster); }
   .recipients { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-1); }
   .recipients button { display: flex; align-items: center; text-align: left; gap: var(--space-2); line-height: 1.12; padding: var(--space-1) var(--space-2); border-left: 0.3rem solid var(--seat); }
+  .recipients .white { position: relative; }
+  .recipients .white::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    transform: translateX(-100%);
+    border-left: inherit;
+    outline: 1px solid var(--seat-white-rim);
+  }
   .recipients button span { overflow-wrap: anywhere; }
   .recipients small, .entry small { display: block; margin-top: var(--space-1); }
   .locate { font-family: var(--font-typewriter); font-weight: 700; background: var(--surface-sticker); border-bottom: thin solid currentColor; padding: var(--space-3); }

@@ -167,7 +167,7 @@
                       {@const color = passportForSeat(view, seat)}
                       {@const affiliation = view.game!.players[seat].activeAlias ?? "allied"}
                       <span class="place" data-slot={seat}>
-                        <span class="pawn" class:acting={seat === active} style:--seat={palette.seat[color].color}
+                        <span class="pawn" class:black={color === "black"} class:white={color === "white"} class:acting={seat === active} style:--seat={palette.seat[color].color}
                           style:transform={motion.transform(seat)} class:traveling={!!motion.transform(seat)}>
                           <AgentPortrait label={nameOf(view, seat)} {palette} seat={color} {affiliation} transparent fill
                             appearance={appearanceFor(view.campaign.wardrobe, { color, affiliation })}
@@ -405,6 +405,16 @@
     border-bottom: 0.375rem solid var(--seat);
     box-shadow: var(--shadow-slip);
   }
+  .pawn:is(.black, .white)::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    transform: translateY(100%);
+    border-bottom: inherit;
+    outline: 1px solid var(--seat-white-rim);
+    outline-offset: -1px;
+  }
+  .pawn.black::after { outline-color: var(--seat-black-rim); }
   .people > span + span { margin-left: calc(-1 * var(--space-2)); }
   .people .acting { outline: 2px solid var(--signal-attention); z-index: 1; }
   .compound .people > span { width: min(2.75cqw, 5.35cqh); }
