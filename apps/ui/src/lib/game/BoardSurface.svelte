@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { CityId, PlayerView, SeatId } from "@repo/game";
+  import { AFFILIATIONS, type CityId, type PlayerView, type SeatId } from "@repo/game";
   import { onDestroy, untrack } from "svelte";
   import { passportForSeat, seatForPassport } from "#lib/game/seatHelpers.ts";
   import type { SessionView } from "#lib/session/session.svelte.ts";
@@ -81,8 +81,25 @@
     };
   }
 
-  export function beforeIncident() {
-    return motion.pendingReports[0]?.before;
+  export function pendingReport() {
+    const batch = motion.pendingReports[0];
+    if (!batch) return;
+    const { before, view } = batch;
+    if (batch.hold !== "deal") return { view: before, dealing: false };
+    const game = before.game!;
+    const players = { ...game.players };
+    const owed = new Set(motion.reserved.map(flight => flight.id));
+    for (const seat of game.seats) {
+      const player = players[seat];
+      const dealt = view.game!.players[seat];
+      const hand = dealt.hand.filter(({ id }) => !owed.has(id));
+      const cards = { ...dealt.assembly.cards };
+      for (const id of AFFILIATIONS) cards[id] = cards[id].filter(card => !owed.has(card));
+      players[seat] = { ...player, hand, assembly: { ...player.assembly, cards } };
+    }
+    const playerDiscard = view.game!.playerDiscard.filter(card => motion.stock.playerDiscard.some(item => item.id === card.id));
+    const visible = { ...game, players, playerDiscard, playerDeckCount: motion.stock.player };
+    return { view: { ...before, game: visible }, dealing: true };
   }
 
   export function revealing() {

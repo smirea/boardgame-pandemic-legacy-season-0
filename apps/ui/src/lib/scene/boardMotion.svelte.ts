@@ -27,7 +27,7 @@ export function cardAnchor(node: HTMLElement) {
 type Flight = CardMove & { source?: ReturnType<typeof cardAnchor>; arrival?: Flight; throughHand?: boolean };
 type Kept = { id: string; hand: Hand; queued: boolean; reverseAt?: number; print: ReturnType<typeof playerCard>; source?: ReturnType<typeof cardAnchor> };
 type Modes = NonNullable<Parameters<Table["syncFromView"]>[0]["modes"]>;
-type Batch = { hold: "shown" | "flight" | "incident" | null; reversing: boolean; before: PlayerView; view: PlayerView; deferred: AnimationCue[]; flights: Flight[]; shown: Map<AnimationCue, Kept[]>; spectator: boolean; modes: Modes };
+type Batch = { hold: "shown" | "flight" | "incident" | "deal" | null; reversing: boolean; before: PlayerView; view: PlayerView; deferred: AnimationCue[]; flights: Flight[]; shown: Map<AnimationCue, Kept[]>; spectator: boolean; modes: Modes };
 
 function withToken(board: Board, city: CityId, kind: "incidents" | "outbreaks"): Board {
   const supplies = board.supplies!;
@@ -232,12 +232,13 @@ export class BoardMotion {
     this.#backlog++;
     this.#pace();
     const transfer = flights.some(move => move.objective || move.from === "end");
-    const hold = incident ? "incident" : transfer ? "flight" : shown.size ? "shown" : null;
+    const deal = flights.some(move => move.deal);
+    const hold = incident ? "incident" : deal ? "deal" : transfer ? "flight" : shown.size ? "shown" : null;
     if (hold) this.#pendingShows++;
     const deferred = this.revealing ? overlay : [];
     if (!this.revealing && overlay.length) this.effects.ingest(overlay, view, this.table, spectator, before);
     const next: Batch = { hold, reversing, before, view, deferred, flights, shown, spectator, modes };
-    if (incident) this.pendingReports = [...this.pendingReports, next];
+    if (incident || deal) this.pendingReports = [...this.pendingReports, next];
     this.#scheduled.add(next);
     this.#queue.enqueue(sequenced, next, async (items, batch, context) => {
       if (!this.#scheduled.delete(batch)) return;
@@ -372,7 +373,7 @@ export class BoardMotion {
     for (const item of cues) {
       if (item.cue === "event-played" || item.cue === "escalation") deliver(item);
     }
-    if (flights.some((f) => f.deal)) {
+    if (batch.hold === "deal") {
       this.stock = { ...this.stock, player: view.game!.playerDeckCount + flights.filter((f) => f.from === "player").length };
     }
     for (const flight of flights) {
@@ -459,7 +460,8 @@ export class BoardMotion {
       this.reserved = this.reserved.filter((move) => move !== flight);
     }
     this.stock = stockOf(view.game);
-    if (batch.hold === "flight") release();
+    if (batch.hold === "deal") this.pendingReports = this.pendingReports.filter(report => report !== batch);
+    if (batch.hold === "flight" || batch.hold === "deal") release();
     for (const cue of pending) {
       if (cue.cue === "outbreak") {
         deliver(cue);

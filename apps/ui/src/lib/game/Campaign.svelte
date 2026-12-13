@@ -51,11 +51,11 @@
   const covers = provideCovers();
   const view = $derived(session.view!);
   const palette = $derived(assets.palette);
-  const priorIncident = $derived(desk?.beforeIncident());
-  const placingIncident = $derived(!!priorIncident);
+  const report = $derived(desk?.pendingReport());
+  const placingIncident = $derived(report?.dealing === false);
   const revealing = $derived(placingIncident || !!desk?.revealing());
   const decision = $derived(view.game?.pendingTop);
-  const awaitingReveal = $derived(revealing && (!!session.moment || !!decision || placingIncident || view.phase === "upkeep"));
+  const awaitingReveal = $derived(report?.dealing || revealing && (!!session.moment || !!decision || placingIncident || view.phase === "upkeep"));
   const moment = $derived(revealing ? undefined : session.moment);
   $effect.pre(() => {
     // A deferred briefcase can produce readings and setup decisions before the first Legacy face.
@@ -140,11 +140,13 @@
     if (aside || inventory) back?.focus({ preventScroll: true });
   });
   const covered = $derived(stage !== null && !aside);
-  const briefing = $derived(!session.readOnly && ((awaitingReveal && !!decision && !placingIncident) ||
+  const briefing = $derived(!session.readOnly && (report?.dealing || (awaitingReveal && !!decision && !placingIncident) ||
     stage === "briefing" || stage === "tally" ||
     stage === "annual" || stage === "over" || stage === "finished" || stage === "setup.events" || stage === "setup.aliases" ||
     stage === "forge" || stage === "decision" || stage === "lobby"));
-  const beforeBriefing = rememberTrigger(() => briefing, { prefer: () => desk?.focusReveals(), fallback: () => {
+  const beforeBriefing = rememberTrigger(() => briefing, {
+    returnButton: () => root?.querySelector<HTMLElement>("[data-orders] [data-vote-return]") ?? undefined,
+    prefer: () => desk?.focusReveals(), fallback: () => {
     if (covered || paused || inspecting) return;
     const target = root?.querySelector<HTMLElement>("[data-orders] .go:enabled, [data-orders] [data-decision]:enabled") ??
       root?.querySelector<HTMLElement>(".blueprint .room:has(.acting), [data-orders] .row:enabled, [data-orders] [data-vote-return]");
@@ -346,7 +348,7 @@
     <div class="records">
       <Scrim bind:element={files.element} label="Field files" onclose={() => folder = undefined} rise>
         <div class="files">
-          <FieldFiles view={priorIncident ?? view} {palette} section={folder} onnavigate={onfiles} onclose={() => folder = undefined} />
+          <FieldFiles view={report?.view ?? view} {palette} section={folder} onnavigate={onfiles} onclose={() => folder = undefined} />
         </div>
       </Scrim>
     </div>

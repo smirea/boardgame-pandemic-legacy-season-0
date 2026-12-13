@@ -267,15 +267,18 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     expect(violations(final)).toEqual([]);
   });
 
-  test("a saved opening must have enough Threat cards to finish its nine flips", () => {
+  test("an opening save must have enough City threats to finish all nine flips", () => {
     const session = createSeatedCampaign(3, 42);
     send(session, { type: "START_GAME", player: "p1" });
     send(session, { type: "FLIP_OPENING_THREAT", player: "p1" });
     const save = toSave(session);
     expect(parseSave(save).world.game!.openingThreatsLeft).toBe(8);
     const game = save.world.game!;
-    game.threatDeck.length = 7;
-    game.threatStrataSizes = [7];
+    const short = structuredClone(save);
+    short.world.game!.threatDeck.length = 7;
+    short.world.game!.threatStrataSizes = [7];
+    expect(() => parseSave(short)).toThrow();
+    game.threatDeck[0] = { id: "inf-bogota", kind: "infection", infectionId: "inf-bogota", city: "bogota", startingIntensity: 0 };
     expect(() => parseSave(save)).toThrow();
   });
 

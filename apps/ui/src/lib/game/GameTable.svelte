@@ -72,8 +72,9 @@
     return board?.revealing();
   }
 
-  export function beforeIncident() {
-    return board?.beforeIncident();
+  const report = $derived(board?.pendingReport());
+  export function pendingReport() {
+    return report;
   }
 
   export function resolving() {
@@ -81,12 +82,12 @@
   }
   $effect(() => { table.stage.speed = session.playbackRate; });
   const current = $derived(session.view!);
-  const view = $derived(beforeIncident() ?? current);
+  const view = $derived(report?.view ?? current);
   const game = $derived(view.game);
   const piles = $derived(board?.visibleStock());
   let blueprint = $state<ReturnType<typeof Blueprint>>();
   const crossing = $derived.by(() => blueprint && site && !aiming ? blueprint.beforeDiscovery() : undefined);
-  const placing = $derived(!!beforeIncident());
+  const placing = $derived(report?.dealing === false);
   const reported = $derived(crossing ?? view);
   $effect.pre(() => {
     if (!placing) return;

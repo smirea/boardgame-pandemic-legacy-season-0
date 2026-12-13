@@ -106,6 +106,7 @@ export function cardMoves(before: PlayerView, after: PlayerView, cues: readonly 
   const moves: CardMove[] = [];
   const prev = before.game!;
   const game = after.game!;
+  const deal = !prev.playerDeckCount && game.playerDeckCount > 0;
   const old = locations(before);
   const next = locations(after);
   const draws = new Map(cues.flatMap((cue) => cue.cue === "card-drawn" ? cue.cards.map((id) => [id, cue] as const) : []));
@@ -116,8 +117,8 @@ export function cardMoves(before: PlayerView, after: PlayerView, cues: readonly 
     const current = next.get(id);
     const draw = draws.get(id);
     if (draw && !current) throw new Error("Drawn player card missing from projection: " + id);
-    const dealing = !prior && !draw && current?.print.face.kind !== "symptom" && !prev.playerDeckCount && game.playerDeckCount > 0;
-    const from = prior?.place ?? (draw || dealing ? "player" : "reserve");
+    const dealing = deal && !prior && !draw;
+    const from = prior?.place ?? (draw || (dealing && current?.print.face.kind !== "symptom") ? "player" : "reserve");
     const to = current?.place ?? "reserve";
     if (from === to || (typeof from === "object" && typeof to === "object" && from.seat === to.seat)) continue;
     const print = current?.print ?? prior!.print;
@@ -145,6 +146,11 @@ export function cardMoves(before: PlayerView, after: PlayerView, cues: readonly 
     moves.push({ id, print, from, to, cue: draw, deal: dealing && typeof to === "object" });
   }
 
+  // Relapse resolves after everyone has their starting hand, before any hand-limit choice.
+  if (deal) {
+    const step = (move: CardMove) => move.from === "reserve" ? 2 : move.deal ? 0 : 1;
+    moves.sort((a, b) => step(a) - step(b));
+  }
   const discarded = new Set(prev.threatDiscard.map((c) => c.id));
   const setAside = new Set(prev.gameEndArea.map((c) => c.id));
   if (setAside.size && !game.gameEndArea.length) {

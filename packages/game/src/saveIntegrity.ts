@@ -242,7 +242,7 @@ export function validateSavedWorld(world: World, previous?: World) {
     const left = game.openingThreatsLeft;
     const flipped = game.threatDiscard.filter(card => card.kind === "city").length;
     if (!Number.isInteger(left) || left < 1 || left > 9 || flipped !== 9 - left ||
-      game.threatDeck.length < left) invalid("incomplete opening Threat deal");
+      game.threatDeck.length < left || game.threatDeck.some(card => card.kind !== "city")) invalid("incomplete opening Threat deal");
   }
   if (game.firstPlayerPending !== undefined && (game.firstPlayerPending !== true || phase !== "setup.aliases" ||
     campaign.month === 0 || allAliasesChosen(world))) {

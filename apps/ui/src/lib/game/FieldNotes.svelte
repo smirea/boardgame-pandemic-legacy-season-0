@@ -104,7 +104,11 @@
                   <InlineSymbol id={o.kind === "pursuit" ? "pursuit" : "target"} />{target ? pack.cityById[target.city].name : progress(o)}
                   {#if marked}<b aria-label="Clear map marks">×</b>{/if}
                 </span>
-                {#if warning}<span class="danger">Pursuit fails on next spread</span>{/if}
+                {#if o.pursuit}
+                  {#key o.pursuit.needed + "/" + warning}
+                    <span class="summary" class:danger={!!warning} data-ink>Next spread · {o.pursuit.needed} needed{warning ? " · Fails" : ""}</span>
+                  {/key}
+                {/if}
               {/if}
               {#if lost.length}
                 <span class="danger">{lost.length === 1 ? pack.cityById[lost[0]!.city].name : lost.length + " cities"} uncovered</span>
