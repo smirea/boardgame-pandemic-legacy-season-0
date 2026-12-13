@@ -73,9 +73,9 @@ function table(browser: BrowserHarness) {
     if (location.pathname !== "/") return null;
     const header = document.querySelector('.live [data-orders] header [data-mission]');
     if (!header || header.closest("[inert]")) return null;
-    const match = /^Turn (\\d+)$/.exec(header.innerText.trim());
+    const turn = header.dataset.turn ? Number(header.dataset.turn) : Number(/^Turn (\\d+)$/.exec(header.innerText.trim())?.[1]);
     const game = header.dataset.mission || document.querySelector('.live .date')?.innerText.replace(/\\s+/g, " ").trim();
-    return match && game ? { game, turn: Number(match[1]) } : null;
+    return Number.isInteger(turn) && turn > 0 && game ? { game, turn } : null;
   })()`);
 }
 

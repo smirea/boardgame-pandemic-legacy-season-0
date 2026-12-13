@@ -167,19 +167,25 @@
     }
   });
   const showDraw = $derived(
-    !!drawLabel && !deckPrompt && !game.pendingTop && !placement && !drawingPair && !resolvingDraw && !finished &&
-    !(presenting && (passive || game.escalationsInPlay?.length)),
+    !!drawLabel && !deckPrompt && !game.pendingTop && !placement && !drawingPair && !resolvingDraw && !finished && !paused,
   );
+  const showSheet = $derived(Boolean(
+    (outbreak && !placement) || (losses.length && !placement) || placement || drawingPair || resolvingDraw
+    || cleanup || finished || paused || showActions || view.phase === "playing.surveillance" || game.pendingTop || showDraw || undo,
+  ));
 </script>
 
 <aside bind:this={panel} data-orders data-ping-fallback="hud:orders" class:crowded aria-label="Active orders" {@attach feedback("Orders", () => ({ phase: view.phase, active: game.active }))}>
+  {#if showSheet}
   <PaperSheet {palette} stock="manila" seed={28} tilt={0.45} crease>
-    <header data-ping="hud:orders">
-      {#key lead}
-        <h2 data-ink class:long={heading.length > 12} tabindex="-1" data-vote-return data-mission={`${pack.monthNames[view.campaign.month]} · ${view.campaign.attempt}`}>{heading}</h2>
-      {/key}
+    <header data-ping="hud:orders" {@attach showActions ? guide?.mark("actions") : undefined}>
+      <h2 class:long={heading.length > 12} tabindex="-1" data-vote-return
+        data-mission={`${pack.monthNames[view.campaign.month]} · ${view.campaign.attempt}`}
+        data-turn={phaseLabel === null ? game.turn : undefined}>
+        {#key lead}<span data-ink>{heading}</span>{/key}
+      </h2>
       {#if showActions}
-        <span class="actions" role="img" aria-label={`${game.actionsLeft} ${game.actionsLeft === 1 ? "action" : "actions"} left`} data-ping="hud:actions" {@attach guide?.mark("actions")}>
+        <span class="actions" role="img" aria-label={`${game.actionsLeft} ${game.actionsLeft === 1 ? "action" : "actions"} left`} data-ping="hud:actions">
           {#key game.actionsLeft}<strong data-ink>{game.actionsLeft}</strong>{/key}
           <InlineSymbol id="action" />
         </span>
@@ -435,6 +441,7 @@
       </footer>
     {/if}
   </PaperSheet>
+  {/if}
 </aside>
 
 <style>
@@ -453,7 +460,7 @@
   header, footer, .row { display: flex; align-items: center; }
   header, footer { justify-content: space-between; gap: var(--space-2); padding: var(--space-2) var(--space-3); }
   header { background: var(--ink-paper); color: var(--surface-manila); }
-  header span { white-space: nowrap; }
+  header > span { white-space: nowrap; }
   h2 { font-family: var(--font-display); font-size: var(--font-size-sheet-title); font-weight: 700; line-height: 1.15; text-transform: uppercase; overflow-wrap: anywhere; }
   .actions { display: flex; flex: none; align-items: center; gap: var(--space-1); font-size: var(--font-size-card-title); line-height: 1; }
   .list { padding: 0 var(--space-2); display: flex; flex-direction: column; min-height: 0; }
