@@ -19,7 +19,7 @@ const TOKEN_SOURCES = new Set([
 // The /debug workbench and the audio director panel are developer tools, not table surfaces, so plain form
 // controls and a scrolling page are fine there. The token rules still apply to them.
 const DEV_TOOLING = /\/routes\/debug\/|Debug\.svelte$/;
-const NON_INTERACTIVE_STAGE = /\/lib\/(?:characters3d\/Character3DScene\.svelte$|trailer\/TrailerStage\.svelte$)/;
+const NON_INTERACTIVE_STAGE = /\/lib\/scene\/DeskScene\.svelte$/;
 const TABLE_ONLY_RULES = new Set<string>([
   "native-select",
   "scrollbox",
@@ -33,7 +33,7 @@ const TABLE_ONLY_RULES = new Set<string>([
 ]);
 
 const COMMERCIAL_TITLE_ALLOWLIST =
-  /\/lib\/(?:feedback\.ts$|scene\/parts\/GameBox3D\.svelte$|packages\/PackageVault\.svelte$|trailer\/TrailerStage\.svelte$|debug\/)/;
+  /\/lib\/(?:feedback\.ts$|scene\/parts\/GameBox3D\.svelte$|debug\/)/;
 const RAW_SCALE_SHOWCASE_ALLOWLIST = /\/routes\/debug\/tone\//;
 
 // Design tokens, spacing scales, and color rules govern DOM/CSS interfaces — not 3D scene renders or

@@ -5,15 +5,14 @@
   import { DoubleSide, MeshDepthMaterial, RGBADepthPacking, type CanvasTexture } from "three";
   import {
     agentRoster,
-    paintHoverCallout,
     paintPilotMedallion,
     paintStandeeCutout,
     appearanceLabel,
   } from "#lib/agents/identity.svelte.ts";
   import { makeCanvas } from "#lib/board/paint.ts";
   import type { Channels } from "#lib/motion/sequence.ts";
-  import { IGNORE_3D_BOUNDS, tag3D } from "../feedback3d.ts";
-  import { STANDEE, standeeCrownOffset } from "../layout.ts";
+  import { tag3D } from "../feedback3d.ts";
+  import { STANDEE } from "../layout.ts";
   import { cloneTintedModel, type DeskModels, type VehicleKey } from "../models.ts";
   import type { Palette } from "../palette.ts";
   import { printed, rad } from "../three.ts";
@@ -30,7 +29,6 @@
     selected?: boolean;
     hovered?: boolean;
     hideBase?: boolean;
-    show3dCallout?: boolean;
     hoverScale?: number;
     hoverOffset?: readonly [number, number, number];
     upright?: number;
@@ -50,7 +48,6 @@
     selected = false,
     hovered = false,
     hideBase = false,
-    show3dCallout = true,
     hoverScale = 1,
     hoverOffset = [0, 0, 0],
     upright = 0,
@@ -93,7 +90,6 @@
   });
   onDestroy(() => depthMat.dispose());
   let pilotTex = $state.raw<CanvasTexture>();
-  let calloutTex = $state.raw<CanvasTexture>();
 
   $effect(() => {
     const appearance = { ...agentRoster[seat].appearance };
@@ -113,18 +109,6 @@
     pilotTex = nextPilot;
     invalidate();
     return () => nextPilot.dispose();
-  });
-
-  $effect(() => {
-    if (!isHovered || !show3dCallout) {
-      calloutTex = undefined;
-      invalidate();
-      return;
-    }
-    const nextCallout = printed(paintHoverCallout(palette, seat, label, affiliation), anisotropy);
-    calloutTex = nextCallout;
-    invalidate();
-    return () => nextCallout.dispose();
   });
 
   // Clone each seat's three tinted travel vehicles once per seat color so vehicle morphs stay zero-allocation.
@@ -161,7 +145,6 @@
   const standeeRy = $derived((pose.ry ?? 0) * (1 - uprightBlend));
   const standeeRz = $derived((pose.rz ?? 0) * (1 - uprightBlend));
   const standeeScale = $derived(Math.max(0.001, 1 - morph) * fanScale * activeHoverScale);
-  const crown3d = $derived(standeeCrownOffset(standeeScale, hideBase, standeeRy, standeeRz));
   const groupPos = $derived<[number, number, number]>([
     (pose.x ?? 0) + (morph < 0.08 ? hoverOffset[0] : 0),
     (pose.y ?? 0) + (morph < 0.08 ? hoverOffset[1] : 0),
@@ -269,27 +252,6 @@
         {/if}
       </T.Group>
     </T.Group>
-
-    <!-- Floating 3D Hover Callout Plate (used in close-up specimen views; DeskScene projects a crisp screen-space badge at world-map zoom) -->
-    {#if show3dCallout && isHovered && calloutTex && morph < 0.25}
-      <T.Group
-        position={[crown3d.x, crown3d.y + 0.009 * standeeScale, crown3d.z - 0.007 * standeeScale]}
-        rotation.x={-0.55}
-        scale={Math.max(0.92, standeeScale)}
-        userData={IGNORE_3D_BOUNDS}
-      >
-        <T.Mesh renderOrder={25}>
-          <T.PlaneGeometry args={[STANDEE.calloutW, STANDEE.calloutH]} />
-          <T.MeshBasicMaterial
-            map={calloutTex}
-            transparent
-            depthTest={false}
-            depthWrite={false}
-            toneMapped={false}
-          />
-        </T.Mesh>
-      </T.Group>
-    {/if}
   {/if}
 
   <!-- Morphed 3D Travel Vehicle (Roadster / Coastal Launch / Twin-Prop Airliner) with live driver/pilot face -->

@@ -7,16 +7,10 @@ import { createAudioRng } from "@stefan.inc/boardgame-engine";
  */
 export type NoiseColor = "white" | "pink" | "brown";
 export type SampleId =
-  | "ride"
-  | "ride-bell"
   | "brush-tap"
   | "brush-swish"
-  | "hat-chick"
   | "kick-feather"
-  | "rim-click"
-  | "tick"
-  | "tock"
-  | "crackle";
+  | "rim-click";
 
 export type Baked = { channels: Float32Array[] };
 
@@ -115,38 +109,8 @@ function onePole(cutoff: number, sr: number) {
   return (x: number) => (y = (1 - a) * x + a * y);
 }
 
-function bakeCymbal(sr: number, seconds: number, seed: number, bell: boolean): Baked {
-  const rng = createAudioRng(seed);
-  const partials = Array.from({ length: bell ? 18 : 42 }, (_, i) => {
-    const f = bell ? 620 * (1 + i * 0.73 + rng() * 0.31) : 340 + Math.pow(rng(), 1.6) * 8600;
-    return {
-      w: (2 * Math.PI * f) / sr,
-      phase: rng() * Math.PI * 2,
-      amp: (bell ? 1 : 0.35 + rng() * 0.65) / Math.sqrt(1 + f / 1800),
-      decay: (bell ? 1.4 : 1.1) * (0.45 + rng() * 0.9) * Math.pow(2400 / Math.max(800, f), 0.42),
-    };
-  });
-  const length = Math.floor(seconds * sr);
-  const nrng = createAudioRng(seed ^ 0x5a5a);
-  return mono(length, (data) => {
-    for (let i = 0; i < length; i++) {
-      const t = i / sr;
-      let s = 0;
-      for (const p of partials) s += Math.sin(p.phase + p.w * i) * p.amp * Math.exp(-t / p.decay);
-      const n = nrng() * 2 - 1;
-      const stick = n * Math.exp(-t / 0.006) * 0.6;
-      const wash = n * Math.exp(-t / (bell ? 0.35 : 0.9)) * (bell ? 0.05 : 0.22);
-      data[i] = (s * 0.32 + stick + wash) * (1 - Math.exp(-t / 0.0008));
-    }
-  });
-}
-
 export function bakeSample(id: SampleId, sr: number): Baked {
   switch (id) {
-    case "ride":
-      return bakeCymbal(sr, 2.2, 0x1962, false);
-    case "ride-bell":
-      return bakeCymbal(sr, 1.8, 0x0b11, true);
     case "brush-tap": {
       const rng = createAudioRng(31);
       const lp = onePole(5200, sr);
@@ -181,21 +145,6 @@ export function bakeSample(id: SampleId, sr: number): Baked {
         }
       });
     }
-    case "hat-chick": {
-      const rng = createAudioRng(59);
-      const lp = onePole(7000, sr);
-      const length = Math.floor(0.11 * sr);
-      return mono(length, (data) => {
-        let prev = 0;
-        for (let i = 0; i < length; i++) {
-          const t = i / sr;
-          const n = rng() * 2 - 1;
-          const hpn = n - prev;
-          prev = n;
-          data[i] = lp(hpn) * Math.exp(-t / 0.022) + Math.sin(2 * Math.PI * 4100 * t) * Math.exp(-t / 0.01) * 0.2;
-        }
-      });
-    }
     case "kick-feather": {
       const length = Math.floor(0.36 * sr);
       return mono(length, (data) => {
@@ -219,50 +168,12 @@ export function bakeSample(id: SampleId, sr: number): Baked {
         }
       });
     }
-    case "tick":
-    case "tock": {
-      const rng = createAudioRng(id === "tick" ? 83 : 89);
-      const f1 = id === "tick" ? 3150 : 2380;
-      const f2 = id === "tick" ? 5420 : 4060;
-      const length = Math.floor(0.07 * sr);
-      return mono(length, (data) => {
-        for (let i = 0; i < length; i++) {
-          const t = i / sr;
-          const escapement = Math.sin(2 * Math.PI * f1 * t) * Math.exp(-t / 0.006);
-          const case_ = Math.sin(2 * Math.PI * f2 * t) * Math.exp(-t / 0.0035) * 0.45;
-          const wood = Math.sin(2 * Math.PI * 820 * t) * Math.exp(-t / 0.012) * 0.3;
-          data[i] = escapement + case_ + wood + (rng() * 2 - 1) * Math.exp(-t / 0.0015) * 0.5;
-        }
-      });
-    }
-    case "crackle": {
-      // Sparse dust on an old acetate: a click every few hundred ms, the odd louder pop.
-      const rng = createAudioRng(97);
-      const length = Math.floor(7 * sr);
-      const data = new Float32Array(length);
-      let i = 0;
-      while (i < length) {
-        i += Math.floor((0.02 + rng() * 0.35) * sr);
-        const amp = rng() < 0.08 ? 0.9 : 0.15 + rng() * 0.3;
-        const width = 2 + Math.floor(rng() * 10);
-        for (let k = 0; k < width && i + k < length; k++) {
-          data[i + k] = (rng() * 2 - 1) * amp * Math.exp(-k / 3);
-        }
-      }
-      return { channels: [data] };
-    }
   }
 }
 
 export const SAMPLE_IDS: readonly SampleId[] = [
-  "ride",
-  "ride-bell",
   "brush-tap",
   "brush-swish",
-  "hat-chick",
   "kick-feather",
   "rim-click",
-  "tick",
-  "tock",
-  "crackle",
 ];

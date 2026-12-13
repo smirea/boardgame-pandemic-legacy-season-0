@@ -312,7 +312,7 @@ describe("design lint font-size, spacing, and zero-px rules", () => {
     const tagged = `<section {@attach feedback("BigSheet", () => ({}))}>${padding}</section>`;
     expect(lintSource("apps/ui/src/lib/stats/BigSheet.svelte", tagged, BASE_SCALES)).toEqual([]);
 
-    expect(lintSource("apps/ui/src/lib/characters3d/Character3DScene.svelte", untagged, BASE_SCALES)).toEqual([]);
+    expect(lintSource("apps/ui/src/lib/scene/DeskScene.svelte", untagged, BASE_SCALES)).toEqual([]);
   });
 
   test("in-world UI rejects commercial title branding, bureaucratic era kickers, and Hide HUD toggles", () => {
@@ -337,7 +337,7 @@ describe("design lint font-size, spacing, and zero-px rules", () => {
 
     expect(
       lintSource(
-        "apps/ui/src/lib/packages/PackageVault.svelte",
+        "apps/ui/src/lib/scene/parts/GameBox3D.svelte",
         `<img alt="Pandemic Legacy Season 0 box lid" />`,
         BASE_SCALES,
       ),

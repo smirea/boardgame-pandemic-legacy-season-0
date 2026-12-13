@@ -45,7 +45,6 @@
     explosions?: readonly ExplosionSpec[];
     visibleSeats?: readonly PassportColor[];
     showGameBox?: boolean;
-    boxAlert?: boolean;
     openedBoxesCount?: number;
     oncityclick?: CityPick;
     oncityhover?: (city: CityId | null, screenPos: { x: number; y: number } | null) => void;
@@ -80,7 +79,6 @@
     explosions,
     visibleSeats,
     showGameBox,
-    boxAlert,
     openedBoxesCount,
     oncityclick,
     oncityhover,
@@ -203,7 +201,6 @@
         {explosions}
         {visibleSeats}
         {showGameBox}
-        {boxAlert}
         {openedBoxesCount}
         oncityclick={selectCity}
         {oncityhover}

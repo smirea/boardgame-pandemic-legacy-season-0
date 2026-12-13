@@ -10,12 +10,11 @@
 
   type Props = {
     palette: Palette;
-    alert?: boolean;
     openedCount?: number;
     onopen?: () => void;
     onhot?: (hot: boolean) => void;
   };
-  let { palette, alert = false, openedCount = 0, onopen, onhot }: Props = $props();
+  let { palette, openedCount = 0, onopen, onhot }: Props = $props();
 
   const { renderer, invalidate } = useThrelte();
   const anisotropy = renderer.capabilities.getMaxAnisotropy();
@@ -36,7 +35,6 @@
   scale={0.81}
   userData={tag3D("GameBox3D", "src/lib/scene/parts/GameBox3D.svelte", () => ({
     openedCount,
-    alert,
   }))}
   onpointerenter={(event) => {
     event.stopPropagation();
@@ -61,8 +59,8 @@
       color={palette.affiliation.neutral.cover}
       roughness={0.62}
       metalness={0.08}
-      emissive={alert ? palette.classified : palette.foil}
-      emissiveIntensity={hovered ? 0.24 : alert ? 0.16 : 0.02}
+      emissive={palette.foil}
+      emissiveIntensity={hovered ? 0.24 : 0.02}
     />
   </T.Mesh>
 
@@ -76,11 +74,11 @@
   <T.Mesh position={[0, 0.0028, 0.032]} castShadow>
     <T.BoxGeometry args={[0.017, 0.008, 0.0032]} />
     <T.MeshStandardMaterial
-      color={alert ? palette.attention : palette.foil}
+      color={palette.foil}
       metalness={0.78}
       roughness={0.25}
-      emissive={alert ? palette.attention : palette.foil}
-      emissiveIntensity={alert ? 0.45 : 0.08}
+      emissive={palette.foil}
+      emissiveIntensity={0.08}
     />
   </T.Mesh>
 </T.Group>

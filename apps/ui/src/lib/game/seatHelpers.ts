@@ -1,7 +1,6 @@
 import {
   AFFILIATIONS,
   appearanceFor,
-  booklet,
   pack,
   PASSPORT_COLORS,
   SEAT_IDS,
@@ -56,27 +55,10 @@ export function syncRosterFromView(view: PlayerView): void {
       const surname =
         page.created || signed ? parts.pop()!.toUpperCase() : defaults.aliases[aff].surname;
       const alias = current.aliases[aff];
-      const { stamps } = booklet(wardrobe, { color, affiliation: aff });
-      const visas = stamps
-        .slice(-2)
-        .map(({ city, month, attempt }): [string, string] => [
-          pack.cityById[city].name.toUpperCase(),
-          pack.monthNames[month]!.slice(0, 3).toUpperCase() + " · " + attempt,
-        ]);
       const next = {
         ...defaults.aliases[aff],
         appearance,
         surname,
-        visas,
-        summary: {
-          cover: page.burned
-            ? "BURNED"
-            : page.created
-              ? String(page.coverTrackLength - page.coverScratched)
-              : "UNISSUED",
-          cities: stamps.length,
-        },
-        given: page.created || signed ? parts.join(" ") : defaults.aliases[aff].given,
         occupationId: signed?.occupation ?? page.occupation ?? defaults.aliases[aff].occupationId,
       };
       if (JSON.stringify(next) !== JSON.stringify(alias)) {

@@ -3,7 +3,6 @@ import { BOX_GRANTS, pack } from "@repo/game";
 import type { BoxId, DoorId, RuleId } from "@repo/game";
 import { getCardArtUrl } from "#lib/story/artManifest.generated.ts";
 import { makeCanvas, paperGrain } from "#lib/board/paint.ts";
-import { SITE_LAYOUTS } from "./blueprints.ts";
 import type { Palette } from "#lib/scene/palette.ts";
 
 export type BoxSlotState = "sealed" | "opened" | "destroyed";
@@ -243,82 +242,6 @@ export function paintSafeDepositBox(palette: Palette, id: BoxId, state: BoxSlotS
     paint.font = `800 10px ${palette.font.display}`;
     paint.fillText("CRUSHED", 0, 3.5);
     paint.restore();
-  }
-
-  return canvas;
-}
-
-/**
- * Paints the corrugated cardboard false bottom tearing open to reveal the REAL PEARL Compound
- * architectural blueprint derived directly from `SITE_LAYOUTS["pearl-compound"]` (zero colliding lines/labels!).
- */
-export function paintCompoundPlan(palette: Palette): HTMLCanvasElement {
-  const w = 440;
-  const h = 250;
-  const { canvas, context: paint } = makeCanvas(w, h, 2);
-
-  // Authentic cyan PEARL Compound architectural blueprint from `blueprintLayout.ts`
-  paint.fillStyle = palette.blueprintSurface;
-  paint.fillRect(0, 0, w, h);
-  paint.strokeStyle = palette.blueprint;
-  paint.globalAlpha = 0.22;
-  paint.lineWidth = 1;
-  for (let x = 14; x < w; x += 22) {
-    paint.beginPath();
-    paint.moveTo(x, 0);
-    paint.lineTo(x, h);
-    paint.stroke();
-  }
-  for (let y = 14; y < h; y += 22) {
-    paint.beginPath();
-    paint.moveTo(0, y);
-    paint.lineTo(w, y);
-    paint.stroke();
-  }
-  paint.globalAlpha = 1;
-
-  // Header band reserved cleanly above all room schematics so ZERO border lines cross text!
-  paint.fillStyle = palette.ink;
-  paint.globalAlpha = 0.55;
-  paint.fillRect(14, 12, w - 28, 34);
-  paint.globalAlpha = 1;
-  paint.strokeStyle = palette.margin;
-  paint.lineWidth = 1.4;
-  paint.strokeRect(14, 12, w - 28, 34);
-  paint.fillStyle = palette.margin;
-  paint.textAlign = "left";
-  paint.font = `800 15px ${palette.font.display}`;
-  paint.fillText("PEARL   /   LAKE BAIKAL", 24, 34);
-  paint.textAlign = "right";
-  paint.font = `700 9.5px ${palette.font.typewriter}`;
-  paint.fillText("47", w - 24, 33);
-
-  // Plot real room boxes from `SITE_LAYOUTS.pearl` inside `[22..w-22, 56..h-16]`
-  const pearl = SITE_LAYOUTS.pearl;
-  const scaleX = (w - 44) / pearl.viewW;
-  const scaleY = (h - 74) / pearl.viewH;
-  const offX = 22;
-  const offY = 56;
-  const siteDef = pack.sites.pearl;
-  const roomById = Object.fromEntries(siteDef.rooms.map((r) => [r.id, r]));
-
-  for (const box of pearl.rooms) {
-    const rx = offX + box.x * scaleX;
-    const ry = offY + box.y * scaleY;
-    const rw = box.w * scaleX;
-    const rh = box.h * scaleY;
-    paint.fillStyle = box.objective ? palette.attention : palette.blueprint;
-    paint.globalAlpha = box.objective ? 0.24 : 0.14;
-    paint.fillRect(rx, ry, rw, rh);
-    paint.globalAlpha = 1;
-    paint.strokeStyle = box.objective ? palette.attention : palette.margin;
-    paint.lineWidth = box.objective ? 1.7 : 1.25;
-    paint.strokeRect(rx, ry, rw, rh);
-    const label = roomById[box.id]?.name ?? box.id;
-    paint.fillStyle = palette.margin;
-    paint.textAlign = "center";
-    paint.font = `700 6.5px ${palette.font.typewriter}`;
-    paint.fillText(label.split(" ")[0]!.toUpperCase(), rx + rw / 2, ry + rh / 2 + 2.5);
   }
 
   return canvas;

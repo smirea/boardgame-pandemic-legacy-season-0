@@ -231,7 +231,7 @@ export function coffeeRingUrl(palette: Palette, seed = 17): string {
   });
 }
 
-/** Grained pebbled 1962 bookbinder leather matching passport covers (`paintPassportCover`) and folio bindings. */
+/** Grained pebbled 1962 bookbinder leather matching passport covers and folio bindings. */
 export function leatherTextureUrl(palette: Palette, affiliation: Affiliation): string {
   return memo(palette, `leather-${affiliation}`, () => {
     const size = 256;

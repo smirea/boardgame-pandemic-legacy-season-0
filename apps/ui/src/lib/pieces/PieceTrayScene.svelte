@@ -84,7 +84,7 @@
           {seat} {palette} {models}
           affiliation={agentRoster[seat].affiliation}
           label={agentRoster[seat].surname}
-          show3dCallout={false} selected={highlighted}
+          selected={highlighted}
           onpick={() => {}} onhot={() => {}}
         />
       {/if}

@@ -72,11 +72,6 @@ export function characterPoseFor(actor: CastMember, poseId: PoseId | undefined, 
   return pose;
 }
 
-export function characterBustFor(actor: CastMember, poseId?: PoseId): string | null {
-  if (poseId !== undefined) return characterPoseFor(actor, poseId, "portrait")!.src;
-  return actor.poses?.[0]?.src ?? actor.cutoutUrl ?? null;
-}
-
 /**
  * Canonical 1962 cast metadata: distinct stationery, visual silhouettes, pose sets, and brisk voice briefs.
  */

@@ -104,8 +104,6 @@ export const STANDEE = {
   cutoutW: 0.032,
   cutoutH: 0.039,
   cutoutTilt: -0.87,
-  calloutW: 0.068,
-  calloutH: 0.0196,
 } as const;
 
 export function standeeCrownOffset(scale: number, hideBase: boolean, ryDeg = 0, rzDeg = 0): Spot {

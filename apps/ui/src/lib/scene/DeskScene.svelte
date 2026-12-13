@@ -72,7 +72,6 @@
     explosions?: readonly ExplosionSpec[];
     visibleSeats?: readonly PassportColor[];
     showGameBox?: boolean;
-    boxAlert?: boolean;
     openedBoxesCount?: number;
     oncityclick: CityPick;
     oncityhover?: (city: CityId | null, screenPos: { x: number; y: number } | null) => void;
@@ -102,7 +101,6 @@
     explosions = [],
     visibleSeats,
     showGameBox = false,
-    boxAlert = false,
     openedBoxesCount = 0,
     oncityclick: pickCity,
     oncityhover,
@@ -839,7 +837,6 @@
 {#if showGameBox}
   <GameBox3D
     {palette}
-    alert={boxAlert}
     openedCount={openedBoxesCount}
     onopen={ongameboxclick}
     {onhot}
@@ -914,7 +911,6 @@
     selected={table.inHand === seat}
     hovered={hoveredSeat === seat}
     hideBase={seatsOnSharedStand.has(seat)}
-    show3dCallout={false}
     hoverScale={h.zoom}
     hoverOffset={[h.dx, h.dy, h.dz]}
     upright={h.upright}

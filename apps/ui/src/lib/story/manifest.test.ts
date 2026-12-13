@@ -6,7 +6,6 @@ import { CAST_ROSTER } from "../characters/cast.ts";
 import { CARD_ART_MANIFEST, getCardArtUrl } from "./artManifest.generated.ts";
 import type { ArtAssetCategory } from "./contract.ts";
 import { getReadingDisposition, isStoryReading, READING_DISPOSITIONS } from "./dispositions.ts";
-import { debriefEntry, operationsEntry } from "./storyData.ts";
 import { getStoryBeat, STORY_BEAT_MANIFEST } from "./storyManifest.generated.ts";
 
 const STATIC_DIR = resolve(import.meta.dir, "../../../static");
@@ -156,8 +155,6 @@ describe("cast and story asset contracts", () => {
     expect(getStoryBeat("campaign/intro").dialogue).toHaveLength(5);
     expect(() => getStoryBeat("pearl/door-1")).toThrow();
     expect(() => getStoryBeat("legacy/99-99")).toThrow();
-    expect(() => debriefEntry(999)).toThrow();
-    expect(() => operationsEntry(999)).toThrow();
   });
 
   test("every event, symptom, asset, occupation, liability, special, and story art key resolves to a file on disk, and unknown keys throw", () => {

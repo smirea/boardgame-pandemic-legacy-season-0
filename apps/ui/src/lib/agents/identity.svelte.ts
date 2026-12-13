@@ -3,7 +3,6 @@ import {
   createWardrobe,
   defaultAliasEntries,
   pack,
-  people,
   wardrobeCatalog,
   type Gear,
   type Person,
@@ -13,7 +12,7 @@ import {
 } from "@repo/game";
 import { SvelteMap } from "svelte/reactivity";
 import type { Paint } from "#lib/board/paint.ts";
-import { makeCanvas, paperGrain, medallion, roundedRect, spaced } from "#lib/board/paint.ts";
+import { makeCanvas, paperGrain } from "#lib/board/paint.ts";
 import type { Palette } from "#lib/scene/palette.ts";
 import {
   appearanceLayerSpecs,
@@ -22,71 +21,41 @@ import {
   type AgentAppearance,
 } from "./builderCatalog.ts";
 
-export type BookSummary = { cover: string; cities: number };
-
 export type AliasRecord = {
-  summary?: BookSummary;
-  given: string;
-  visas: readonly [string, string][];
   surname: string;
   occupationId: OccupationId;
   appearance: AgentAppearance;
-  serial: string;
 };
 
 export type AgentIdentity = {
-  summary?: BookSummary;
   seat: PassportColor;
   appearance: AgentAppearance;
   surname: string;
-  given: string;
   trade: string;
-  born: string;
-  marks: string;
   affiliation: Affiliation;
-  serial: string;
-  visas: readonly [string, string][];
   /** Per-affiliation alias records so forging Allied/Neutral/Soviet passports keeps each booklet distinct and live-synced. */
   aliases: Record<Affiliation, AliasRecord>;
 };
 
 const initial = createWardrobe();
-function identity(
-  seat: PassportColor, affiliation: Affiliation, born: string, marks: string,
-  serials: Record<Affiliation, string>,
-): AgentIdentity {
+function identity(seat: PassportColor, affiliation: Affiliation): AgentIdentity {
   function alias(aff: Affiliation): AliasRecord {
     const { name, occupation } = defaultAliasEntries(aff, {}, initial)[seat];
     const parts = name.split(" ");
     const surname = parts.pop()!.toUpperCase();
     const appearance = appearanceFor(initial, { color: seat, affiliation: aff });
-    return {
-      surname,
-      given: aff === "allied" ? people[appearance.baseId].name : parts.join(" "),
-      occupationId: occupation,
-      appearance,
-      serial: serials[aff],
-      visas: [],
-    };
+    return { surname, occupationId: occupation, appearance };
   }
   const aliases = { allied: alias("allied"), neutral: alias("neutral"), soviet: alias("soviet") };
   const { occupationId, ...cover } = aliases[affiliation];
-  return { seat, affiliation, aliases, born, marks, ...cover, trade: pack.occupationById[occupationId].name };
+  return { seat, affiliation, aliases, ...cover, trade: pack.occupationById[occupationId].name };
 }
 
 export const DEFAULT_AGENT_IDENTITIES: Record<PassportColor, AgentIdentity> = {
-  black: identity("black", "soviet", "Arlington, 1921", "None he admits to", {
-    allied: "B 20417", neutral: "N 51904", soviet: "K 20417",
-  }),
-  green: identity("green", "allied", "Baltimore, 1928", "Scar, left wrist", {
-    allied: "B 77102", neutral: "N 44218", soviet: "K 80311",
-  }),
-  pink: identity("pink", "neutral", "Annapolis, 1930", "Reads lips", {
-    allied: "B 31866", neutral: "N 31866", soviet: "K 31866",
-  }),
-  white: identity("white", "allied", "Boston, 1908", "Limp when it rains", {
-    allied: "B 60955", neutral: "N 60955", soviet: "K 60955",
-  }),
+  black: identity("black", "soviet"),
+  green: identity("green", "allied"),
+  pink: identity("pink", "neutral"),
+  white: identity("white", "allied"),
 };
 
 export const agentRoster = $state(structuredClone(DEFAULT_AGENT_IDENTITIES));
@@ -1075,68 +1044,6 @@ export function paintStandeeCutout(
   }
 
   paint.drawImage(subject.canvas, 0, 0, width, height);
-  return canvas;
-}
-
-/**
- * Paints a crisp floating hover callout plate placed above a hovered 3D standee:
- * affiliation/passport emblem medallion + large legible alias surname framed in player seat color.
- */
-export function paintHoverCallout(
-  palette: Palette,
-  seat: PassportColor,
-  label: string,
-  affiliation: Affiliation,
-): HTMLCanvasElement {
-  const width = 360;
-  const height = 104;
-  const { canvas, context: paint } = makeCanvas(width, height, 2);
-  const bodyH = 84;
-  const seatColor = palette.seat[seat].color;
-  const affSpec = palette.affiliation[affiliation];
-
-  paint.save();
-  paint.fillStyle = palette.ink;
-  paint.globalAlpha = 0.42;
-  roundedRect(paint, 10, 10, width - 20, bodyH - 4, 12);
-  paint.fill();
-  paint.restore();
-
-  paint.fillStyle = seatColor;
-  paint.beginPath();
-  paint.moveTo(width / 2 - 14, bodyH - 2);
-  paint.lineTo(width / 2 + 14, bodyH - 2);
-  paint.lineTo(width / 2, height - 3);
-  paint.closePath();
-  paint.fill();
-
-  roundedRect(paint, 6, 4, width - 12, bodyH - 4, 12);
-  paint.fillStyle = palette.ink;
-  paint.fill();
-  paint.lineWidth = 5;
-  paint.strokeStyle = seatColor;
-  paint.stroke();
-
-  roundedRect(paint, 13, 11, width - 26, bodyH - 18, 7);
-  paint.lineWidth = 1.4;
-  paint.strokeStyle = palette.foil;
-  paint.globalAlpha = 0.55;
-  paint.stroke();
-  paint.globalAlpha = 1;
-
-  medallion(paint, affSpec.icon, 52, bodyH / 2 + 2, 26, {
-    disc: palette.medallion,
-    glyph: affSpec.color,
-    rim: palette.margin,
-  });
-
-  paint.fillStyle = palette.margin;
-  paint.font = `800 34px ${palette.font.display}`;
-  spaced(paint, 2.2);
-  paint.textAlign = "left";
-  paint.textBaseline = "middle";
-  paint.fillText(label.toUpperCase(), 92, bodyH / 2 + 4);
-
   return canvas;
 }
 

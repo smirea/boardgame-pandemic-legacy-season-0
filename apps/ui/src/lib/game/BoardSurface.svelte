@@ -294,7 +294,7 @@
       mine={!session.readOnly && seat === intro.view.viewerSeat}
       originSelector={`[data-seat="${seat}"] .person`}
       growMs={300 / rate} holdMs={1150 / rate} shrinkMs={245 / rate} ondone={intro.done}>
-      <OperativeProfile view={intro.view} {seat} palette={assets.palette} introducing />
+      <OperativeProfile view={intro.view} {seat} palette={assets.palette} />
     </TurnInterlude>
   {/key}
 {/if}

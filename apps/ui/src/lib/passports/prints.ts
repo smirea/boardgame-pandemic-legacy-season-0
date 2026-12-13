@@ -2,15 +2,12 @@ import type { Affiliation, OccupationId } from "@repo/game";
 import { pack } from "@repo/game";
 import { untrack } from "svelte";
 import type { PrintFailures } from "#lib/cards/print.ts";
-import london from "./art/london.webp";
-import moscow from "./art/moscow.webp";
-import airport from "./art/airport.webp";
 
 export const papers = {
-  allied: { scene: london, heading: "Diplomatic" },
-  neutral: { scene: airport, heading: "Civil" },
-  soviet: { scene: moscow, heading: "Service" },
-} satisfies Record<Affiliation, { scene: string; heading: string }>;
+  allied: { heading: "Diplomatic" },
+  neutral: { heading: "Civil" },
+  soviet: { heading: "Service" },
+} satisfies Record<Affiliation, { heading: string }>;
 
 const stock = import.meta.glob<string>("./art/occupations/*.webp", { import: "default", eager: true });
 const plates = new Map(pack.occupations.map(({ id }) => {
