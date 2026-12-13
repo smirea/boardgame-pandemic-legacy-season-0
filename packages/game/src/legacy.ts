@@ -673,7 +673,6 @@ function finalizeDisruptTrial(
       if (!disruptedSet.has(card.city)) {
         exposeCity(world, card.city, intensity);
       }
-      game.playerDiscard.push(cardId);
       discardedNames.push(cityDef(card.city).name);
     }
   }
@@ -684,6 +683,11 @@ function finalizeDisruptTrial(
       text: `Disrupt Trial cleanup: moved trial City cards (${discardedNames.join(", ")}) to Player discard${trialBlankSummary(destroyedBlankInfectionCards)}`,
     });
   }
+  discardTrialCards(game, obj);
+}
+
+export function discardTrialCards(game: Game, obj: ActiveObjective): void {
+  game.playerDiscard.push(...obj.trialCardIds);
   obj.trialCardIds = [];
 }
 
@@ -1242,10 +1246,7 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
       break;
     }
     case 230: // Sep Obj 1 complete: discard remaining trial cards + read Pause 09-10
-      if (obj && game) {
-        for (const cardId of obj.trialCardIds) game.playerDiscard.push(cardId);
-        obj.trialCardIds = [];
-      }
+      if (obj && game) discardTrialCards(game, obj);
       readLegacyPause(world, "legacy/09-10");
       break;
     case 178: // Sep Obj 1 failed: expose remaining trial cities (intensity 3) + read Pause 09-10

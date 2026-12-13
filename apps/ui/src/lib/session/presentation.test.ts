@@ -477,6 +477,20 @@ test("the group receives the evaluation cue on its mission report, after outstan
   expect(announcements).toEqual([tally]);
 });
 
+test("the trial City cards stay with the objective through handling and reach Player discard before the next debrief", () => {
+  const { before, after } = failedTrials("june-infiltration");
+  const trial = before.game!.objectives.find(o => o.kind === "disrupt-trial")!;
+  const pending = presentTransition(before, after)!;
+  const last = pending.moments.findLastIndex(m => m.kind === "handling" && m.task.kind === "expose");
+  const next = pending.moments.findIndex((m, i) => i > last && m.kind === "reading");
+  const restored = resumePresentation(parseCampaignSave(saveCampaign(after, { ...pending, index: next })))!;
+  const during = disclosedWorld(restored, last).game!;
+  const settled = disclosedWorld(restored).game!;
+  expect(during.objectives.find(o => o.id === trial.id)!.trialCardIds).toEqual(trial.trialCardIds);
+  expect(settled.objectives.find(o => o.id === trial.id)!.trialCardIds).toEqual([]);
+  expect(settled.playerDiscard).toEqual([...during.playerDiscard, ...trial.trialCardIds]);
+});
+
 test("a failed February trial is settled before evaluation and all three new cards count in the mission report", () => {
   const { before, after } = failedTrials();
   const pending = presentTransition(before, after)!;

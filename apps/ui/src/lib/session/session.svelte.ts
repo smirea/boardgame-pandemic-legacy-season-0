@@ -1004,8 +1004,7 @@ export class GameSession implements SessionView {
     const { view, revision, moment, ballots, cues } = snapshot;
     const previousRevision = this.revision;
     const changed = !!previousRevision && previousRevision !== revision;
-    const continuous = snapshot.previousRevision === previousRevision ||
-      (snapshot.previousRevision === undefined && cues.length > 0);
+    const continuous = snapshot.previousRevision === previousRevision;
     this.view = view;
     this.moment = moment;
     this.revision = revision;

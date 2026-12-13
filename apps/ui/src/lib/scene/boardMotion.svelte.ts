@@ -5,7 +5,7 @@ import { playerCard } from "#lib/cards/catalog.ts";
 import { passportForSeat } from "#lib/game/seatHelpers.ts";
 import type { Step } from "#lib/motion/sequence.ts";
 import { LiveCueSequencer, partitionCues } from "#lib/session/cueSequencer.svelte.ts";
-import { boardOf, samePieces, travelMode, type Board, type Game } from "./board.ts";
+import { boardOf, samePieces, travelMode, type Board } from "./board.ts";
 import { cardMoves, stockOf, type CardMove, type Hand } from "./cardMoves.ts";
 import type { Table } from "./table.svelte.ts";
 
@@ -28,19 +28,6 @@ type Flight = CardMove & { source?: ReturnType<typeof cardAnchor>; arrival?: Fli
 type Kept = { id: string; hand: Hand; queued: boolean; reverseAt?: number; print: ReturnType<typeof playerCard>; source?: ReturnType<typeof cardAnchor> };
 type Modes = NonNullable<Parameters<Table["syncFromView"]>[0]["modes"]>;
 type Batch = { hold: "shown" | "flight" | "incident" | null; reversing: boolean; before: PlayerView; view: PlayerView; deferred: AnimationCue[]; flights: Flight[]; shown: Map<AnimationCue, Kept[]>; spectator: boolean; modes: Modes };
-
-// A peer can receive the latest projection with only its final transition's cues.
-function missedTransition(prev: Game, game: Game, cues: readonly AnimationCue[]) {
-  const count = game.totalLogCount - prev.totalLogCount;
-  if (game.turn > prev.turn + 1 || count > game.recentLog.length) return true;
-  if (count <= 0) return false;
-  const logged = game.recentLog.slice(-count).filter(({ t }) =>
-    t === "draw" || t === "threat" || t === "turn" || t === "move" || t === "team-move" || t === "escalation");
-  const announced = cues.filter(({ cue }) =>
-    cue === "card-drawn" || cue === "threat-drawn" || cue === "turn-changed" ||
-    cue === "pawn-move" || cue === "team-move" || cue === "escalation");
-  return logged.length > announced.length;
-}
 
 function withToken(board: Board, city: CityId, kind: "incidents" | "outbreaks"): Board {
   const supplies = board.supplies!;
@@ -158,7 +145,7 @@ export class BoardMotion {
       this.effects.ingest(cues, view, this.table, spectator);
       return;
     }
-    if (!before || !prev || !game || document.hidden || missedTransition(prev, game, cues) || prev.seats.join() !== game.seats.join() ||
+    if (!before || !prev || !game || document.hidden || prev.seats.join() !== game.seats.join() ||
         before.campaign.month !== view.campaign.month || before.campaign.attempt !== view.campaign.attempt) {
       this.restore(view);
       return;
@@ -216,7 +203,7 @@ export class BoardMotion {
         const note = root.querySelector<HTMLElement>(`[data-objective="${CSS.escape(move.objective.id)}"]`);
         if (note) {
           const anchor = cardAnchor(note);
-          return { ...move, source: { ...anchor, width: Math.min(84, anchor.width * 0.45) } };
+          return { ...move, source: { ...anchor, width: Math.min(84, anchor.width * 0.45, note.offsetHeight * 5 / 7) } };
         }
       }
       const slot = typeof move.from === "object" && handSlot(root, move.from, move.id);

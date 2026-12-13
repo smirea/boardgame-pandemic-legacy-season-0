@@ -11,6 +11,7 @@ import {
   clearRestrictions,
   computeFinalScoreBreakdown,
   discardFromHand,
+  discardTrialCards,
   discardableHandCards,
   entriesSince,
   exposeCity,
@@ -76,6 +77,7 @@ export type Presentation = {
   before: World;
   filed?: World;
   incidents?: IncidentDisclosure[][];
+  trialDiscard?: { index: number; id: string; status: "completed" | "failed" };
   targetDiscards?: Partial<Record<number, string>>;
   assessments?: World["campaign"]["personnelFile"];
   moments: Moment[];
@@ -319,7 +321,8 @@ export function presentTransition(
     if (!report) return;
     for (const cue of queue) {
       if ((cue.cue === "game-ended" && cue.evaluation) || cue.cue === "funding-changed" ||
-        (cue.cue === "surveillance-changed" && report.surveillance.includes(cue.city))) signal(cue);
+        (cue.cue === "surveillance-changed" && report.surveillance.includes(cue.city)) ||
+        (cue.cue === "city-contaminated" && report.contamination.includes(cue.city))) signal(cue);
     }
     moments.push({ kind: "tally", report });
     for (const cue of queue) {
@@ -381,6 +384,7 @@ export function presentTransition(
     }
   }
 
+  let trialDiscard: Presentation["trialDiscard"];
   function handleTrials() {
     // Use the order in which the city names were written, independent of map order.
     for (const card of added) {
@@ -389,6 +393,10 @@ export function presentTransition(
       press({ kind: "expose", city: cue.city, intensity: cue.intensity }, cue);
     }
     for (const cue of queue) if (cue.cue === "card-destroyed" && cue.blanks) destroy(cue);
+    const resolved = after.game?.objectives.find(o => o.id === trial?.id);
+    if (resolved && resolved.status !== "active" && !resolved.trialCardIds.length) {
+      trialDiscard = { index: moments.length, id: resolved.id, status: resolved.status };
+    }
   }
 
   function markCity(entry: ReadingEntry) {
@@ -543,7 +551,7 @@ export function presentTransition(
     }
   }
   if (!moments.length) return null;
-  const pending: Presentation = { version, before, filed, assessments, incidents, targetDiscards, readings: entries, moments, index: 0, cues: scheduled };
+  const pending: Presentation = { version, before, filed, assessments, incidents, trialDiscard, targetDiscards, readings: entries, moments, index: 0, cues: scheduled };
   if (incidents.length) {
     // An agent count can rise more than once across a wave. Only the visible part belongs before a scratch.
     const agents = [...queue].filter(cue => cue.cue === "agents-changed");
@@ -575,6 +583,12 @@ export function disclosedWorld(pending: Presentation, index = pending.index): Wo
   const campaign = world.campaign;
   for (let i = 0; i <= index; i++) {
     for (const step of pending.incidents?.[i] ?? []) revealIncident(world, step);
+    if (pending.trialDiscard?.index === i) {
+      const trial = world.game?.objectives.find(o => o.id === pending.trialDiscard!.id);
+      if (!trial || !world.game) throw new Error("Missing trial during debrief");
+      trial.status = pending.trialDiscard.status;
+      discardTrialCards(world.game, trial);
+    }
     if (i === index) break;
     const moment = pending.moments[i]!;
     if (moment.kind === "reading") {

@@ -77,7 +77,7 @@
     const target = city ? surface.toScreen(CITY_POS[city]) : null;
     const read = {
       x: surface.width * (target && target.x > surface.width * 0.41 ? 0.31 : 0.51),
-      y: surface.height * 0.45, turn: 0, width: Math.min(218, surface.height * 0.235), flip: 0,
+      y: surface.height * 0.45, turn: 0, width: Math.min(surface.width * 0.18, surface.height * 0.235), flip: 0,
     };
     if (p < 0.5) {
       const pull = { ...start, x: start.x + start.width * 0.4, y: start.y - start.width * 1.1, turn: -10 };
@@ -166,9 +166,10 @@
     <div class="side">
       <PlayingCard stock={assets} card={flight.print} />
       {#if flight.packet}
+        {@const trial = flight.to === "playerDiscard"}
         <div class="bottom-card">
-          <strong>{flight.packet.length} {flight.print.face.kind === "infection" ? "Infection" : "Threat"} {flight.packet.length === 1 ? "card" : "cards"}</strong>
-          {flight.to === "reserve" ? "To the reserve" : "To Threat discard"}
+          <strong>{flight.packet.length} {trial ? "trial City" : flight.print.face.kind === "infection" ? "Infection" : "Threat"} {flight.packet.length === 1 ? "card" : "cards"}</strong>
+          {trial ? "To Player discard" : flight.to === "reserve" ? "To the reserve" : "To Threat discard"}
         </div>
       {:else if flight.cue?.cue === "incident"}
         <div class="bottom-card">

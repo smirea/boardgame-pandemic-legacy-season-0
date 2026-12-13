@@ -109,10 +109,11 @@
   $effect(() => {
     if (!root) return;
     const element = root;
-    return session.onTransition((cues, next) => {
+    return session.onTransition((cues, next, previousRevision) => {
+      const continuous = revision === previousRevision;
       revision = session.revision;
       applied = next;
-      if (disconnected) {
+      if (disconnected || !continuous) {
         disconnected = undefined;
         motion.restore(next);
       } else motion.accept(cues, next, element, !!session.readOnly);

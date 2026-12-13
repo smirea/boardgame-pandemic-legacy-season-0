@@ -122,6 +122,20 @@ export function cardMoves(before: PlayerView, after: PlayerView, cues: readonly 
     if (from === to || (typeof from === "object" && typeof to === "object" && from.seat === to.seat)) continue;
     const print = current?.print ?? prior!.print;
     const face = print.face;
+    if (from === "reserve" && to === "playerDiscard" && face.kind === "city") {
+      const trial = prev.objectives.find(o => o.trialCities.includes(face.city));
+      if (trial) {
+        const last = moves.at(-1);
+        if (last?.objective?.id === trial.id && last.packet) {
+          last.packet.push({ id, print });
+          last.id = id;
+          last.print = print;
+        } else {
+          moves.push({ id, print, from, to, objective: { id: trial.id, hidden: false }, packet: [{ id, print }] });
+        }
+        continue;
+      }
+    }
     const target = from === "reserve" && to === "playerDiscard" && face.kind === "city"
       ? game.objectives.find(o => o.kind === "unknown-city" && o.revealedTargetCity === face.city)
       : undefined;
