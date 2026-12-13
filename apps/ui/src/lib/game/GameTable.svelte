@@ -96,7 +96,8 @@
     if (card) {
       // A guest's confirmation closes back onto the paid card before the host replies.
       const payment = before.game?.pendingTop;
-      if (payment?.t !== "discard-card" || payment.seat !== before.viewerSeat ||
+      if ((payment?.t !== "discard-card" && payment?.t !== "cover-mitigation") ||
+          payment.seat !== before.viewerSeat ||
           !origin.closest(`[data-seat="${payment.seat}"]`) ||
           untrack(() => current.game?.players[payment.seat].hand.some(item => item.id === card))) return;
     } else if (!origin.closest("[data-orders], [data-order-sheet]")) return;

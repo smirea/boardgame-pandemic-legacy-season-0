@@ -28,3 +28,10 @@ In Debug, putting the third holder in Paris with only Peking also paid both hand
 For Undo, leave the first Prologue seat only Saigon in Washington. Take a commercial flight there and build a safehouse. Press Undo during the payment. At both sizes Saigon returned once, Undo kept focus and no vacancy, waiting face or flight remained.
 
 No controls, input bindings or animation cues changed. All six root checks passed, including 199 tests.
+
+## Review follow-up after `5c6d704a`
+
+- In January play, seed 42, give seat two Collective Manager, put that holder in Paris on duty and stage the same two draws. Inspect Johannesburg, choose Use card and confirm protection. In Debug the next draw already took focus. In the room the guest regained Johannesburg while waiting for the host, then lost focus to the page. Including a paid cover mitigation in the Incident return brought focus to Draw threat after Lagos.
+- In Debug pin seat two and hover the first seat’s lone Saigon. Build the safehouse there, move the pointer away and Undo during the flight. The stale hover reported in review did not reproduce here. The change explicitly releases the stack’s pointer tracking when the last card leaves, even while the vacancy stays. At both sizes Saigon returned to a closed fan. With three seats, focus Saigon instead and use Encoded Messages from the third hand to trade it for Los Angeles. The miniature slot stayed inert while empty and the replacement stayed folded at both sizes.
+
+In the built rooms the Collective Manager guest reached Draw threat at 1728 with full motion and 1440 with reduced motion. I also swapped the laptop sizes between host and guest during the Saigon rehearsal. On the guest the inert slot held at x734 or x880 while the card was in flight. The host kept Undo focus and the guest's returning card stayed folded after the pointer moved away. No document overflow. The six root checks passed again with 199 tests.
