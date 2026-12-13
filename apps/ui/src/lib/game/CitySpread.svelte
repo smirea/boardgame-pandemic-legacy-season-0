@@ -27,44 +27,50 @@
 {#if risk}
   <strong class="warning" id={prefix + "-risk"}><InlineSymbol id="incident" /> {incidentWarning}</strong>
 {/if}
-<div class:dense={destinations && dense} {@attach feedback("CitySpread", () => ({ selected, cities }))}>
+<div class:dense={(destinations || teamDestinations) && dense} {@attach feedback("CitySpread", () => ({ selected, cities }))}>
   {#each entries as city (city.id)}
     {@const state = destinations?.[city.id]}
-    {@const full = state && atAgentLimit(state)}
+    {@const travel = state ?? teamDestinations?.[city.id]}
+    {@const full = travel && atAgentLimit(travel)}
     {@const blocked = state && blockedOnArrival?.(city.id)}
     {@const cubes = state && state.diseaseCubes > 0}
-    {@const pursuit = (state ?? teamDestinations?.[city.id])?.pursuit}
-    {#snippet cityName()}
-      <InlineSymbol id={city.affiliation} labeled />{city.name}
+    {@const pursuit = travel?.pursuit}
+    {@const size = blocked && cubes && state.contaminated ? "sm" : "inline"}
+    {#snippet pursuitCount()}
       {#if pursuit}
         <span class="pursuit"><InlineSymbol id="pursuit" labeled={dense} />{dense ? "1" : "1 Pursuit"}</span>
       {/if}
     {/snippet}
-    <button type="button" disabled={unavailable?.has(city.id)} aria-describedby={full ? prefix + "-risk" : undefined}
-      aria-label={state && [city.name, cityContext(city.id), agentLabel(state), surveillanceLabel(state), cubes && cubeLabel(state), pursuit && "1 Pursuit token", blocked && "No Neutralize"].filter(Boolean).join(" · ")}
+    <button type="button" disabled={unavailable?.has(city.id)} aria-describedby={state && full ? prefix + "-risk" : undefined}
+      aria-label={travel && [city.name, cityContext(city.id), agentLabel(travel), state && surveillanceLabel(state), cubes && cubeLabel(state), state?.contaminated && "Contaminated", pursuit && "1 Pursuit token", blocked && "No Neutralize"].filter(Boolean).join(" · ")}
       aria-pressed={typeof selected === "string" ? selected === city.id : !!selected?.includes(city.id)} onclick={() => onpick(city.id)}>
       <svg width="12" height="28" aria-label={pack.regionNames[city.region]}>
         <rect width="100%" height="100%" fill={`url(#${prefix}-${REGION_TOKENS[city.region].patternId})`} />
       </svg>
-      {#if state}
-        {@const compact = dense ? blocked || cubes : blocked && cubes}
+      {#if travel}
+        {@const compact = !state || state.contaminated || (dense ? blocked || cubes : blocked && cubes)}
         <span class="route">
-          <span class="city">{@render cityName()}</span>
-          <span class="counts" class:compact>
+          <span class="city"><InlineSymbol id={city.affiliation} labeled />{city.name}{#if state}{@render pursuitCount()}{/if}</span>
+          <span class="counts" class:compact class:tight={size === "sm"}>
             <span class:full>
-              <InlineSymbol id="agent" />{compact ? state.agents : agentLabel(state)}
+              <InlineSymbol id="agent" {size} />{compact ? travel.agents : agentLabel(travel)}
             </span>
-            <span>
-              <InlineSymbol id="surveillance" />{blocked || dense || cubes ? state.effectiveSurveillance : surveillanceLabel(state)}
-            </span>
-            {#if cubes}
-              <span><InlineSymbol id="medusa" />{blocked && dense ? state.diseaseCubes : cubeLabel(state)}</span>
+            {#if state}
+              <span>
+                <InlineSymbol id="surveillance" {size} />{blocked || dense || cubes || state.contaminated ? state.effectiveSurveillance : surveillanceLabel(state)}
+              </span>
+              {#if cubes}
+                <span><InlineSymbol id="medusa" {size} />{blocked && (dense || state.contaminated) ? state.diseaseCubes : cubeLabel(state)}</span>
+              {/if}
+              {#if state.contaminated}<InlineSymbol id="contaminated" {size} labeled />{/if}
+              {#if blocked}<strong>No Neutralize</strong>{/if}
+            {:else}
+              {@render pursuitCount()}
             {/if}
-            {#if blocked}<strong>No Neutralize</strong>{/if}
           </span>
         </span>
       {:else}
-        {@render cityName()}
+        <InlineSymbol id={city.affiliation} labeled />{city.name}
         {@render marker?.(city.id)}
       {/if}
     </button>
@@ -86,8 +92,10 @@
   .counts strong, .warning { font-family: var(--font-display); }
   .warning { font-size: var(--font-size-body); }
   .compact { gap: var(--space-1); }
-  .compact > span, .dense .compact:has(strong) { gap: var(--space-0-5); }
+  .compact > span, .compact:has(strong) { gap: var(--space-0-5); }
+  .counts.tight { line-height: 1.25; }
+  .counts.tight > span { gap: 0; }
   .dense { grid-column: 1 / -1; }
-  .dense .route { padding-block: 0; }
+  .dense .route { padding-block: 0 var(--space-0-5); }
   .full { background: var(--signal-espionage-deep); color: var(--ink-primary); font-weight: 700; }
 </style>
