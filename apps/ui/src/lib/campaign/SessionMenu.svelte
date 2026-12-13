@@ -2,8 +2,8 @@
   import { downloadJson, readJsonFile } from "@stefan.inc/boardgame-engine/browser";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { Scrim } from "@stefan.inc/boardgame-engine/svelte";
-  import { tick } from "svelte";
-  import { buildPeerSnapshotBundle, presentFeedbackForPeerSnapshot } from "#lib/feedback.ts";
+  import { onDestroy, tick } from "svelte";
+  import { buildPeerSnapshotBundle, presentFeedback, presentFeedbackForPeerSnapshot } from "#lib/feedback.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import { tableInspection } from "#lib/game/tableFocus.svelte.ts";
   import Seats from "./Seats.svelte";
@@ -31,6 +31,11 @@
   let leaving = $state(false);
   let fileInput = $state<HTMLInputElement>();
   const latestPeerSnapshot = $derived(session.mode === "host" ? (session.peerFeedbackSnapshots[0] ?? null) : null);
+
+  let requestedFeedback = false;
+  onDestroy(() => {
+    if (requestedFeedback) void presentFeedback();
+  });
 
   async function downloadPeerSnapshot(snapshot: PeerFeedbackSnapshot) {
     const bundle = await buildPeerSnapshotBundle(snapshot, session);
@@ -110,7 +115,10 @@
         <button type="button" class="guide-open" onclick={() => { onclose(); guide.showHandbook(session.view && session.view.campaign.month >= 1 ? "characters" : "concepts"); }}>Field guide</button>
       </div>
     {/if}
-    <button type="button" class="keys" aria-keyshortcuts="?" onclick={onshortcuts}>Keyboard shortcuts <kbd>?</kbd></button>
+    <div>
+      <button type="button" class="keys" aria-keyshortcuts="?" onclick={onshortcuts}>Keyboard shortcuts <kbd>?</kbd></button>
+      <button type="button" disabled={leaving || importing} onclick={() => { requestedFeedback = true; onclose(); }}>Give feedback</button>
+    </div>
     {#if session.mode !== "join"}
       <div>
         <button type="button" disabled={saving || importing} onclick={save}>{saving ? "Saving…" : "Save now"}</button>
@@ -180,7 +188,7 @@
   button { cursor: pointer; padding: var(--space-2); background: var(--surface-chrome); }
   .guide-open, .import-backup, .snapshot-meta, .snapshot-dismiss { grid-column: 1 / -1; }
   .snapshot-meta { margin-bottom: 0; font-size: var(--font-size-label); color: var(--ink-muted); }
-  .keys { display: flex; justify-content: space-between; width: 100%; margin-top: var(--space-5); padding-inline: var(--space-3); }
+  .keys { display: flex; justify-content: space-between; padding-inline: var(--space-3); }
   .keys:not(:hover) kbd { color: var(--signal-attention); }
   .resume, button:hover { background: var(--surface-saffron); color: var(--ink-paper); }
   .resume:hover { background: var(--signal-attention); }

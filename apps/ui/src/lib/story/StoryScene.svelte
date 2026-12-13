@@ -6,10 +6,9 @@
 <script lang="ts">
   import { ownsRetryFocus } from "#lib/surfaces/retryFocus.ts";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { useCovers } from "@stefan.inc/boardgame-engine/svelte";
   import { setContext, untrack } from "svelte";
   import AssessmentSlip from "#lib/files/AssessmentSlip.svelte";
-  import AudioMixer from "#lib/audio/AudioMixer.svelte";
+  import SoundControl from "#lib/audio/SoundControl.svelte";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import type { CharacterId, CharacterPose } from "#lib/characters/cast.ts";
   import CastPortrait from "#lib/characters/CastPortrait.svelte";
@@ -99,26 +98,13 @@
       untrack(prepare);
     });
   }
-  const mixer = $props.id();
-  const covers = useCovers();
   let retry = $state<HTMLButtonElement>();
-  let sound: HTMLButtonElement;
+  let sound: ReturnType<typeof SoundControl>;
 
   $effect.pre(() => {
-    if (!soundscape.recordingsFailed && ownsRetryFocus(retry)) sound.focus({ preventScroll: true });
+    if (!soundscape.recordingsFailed && ownsRetryFocus(retry)) sound.focus();
   });
 
-  $effect(() => {
-    const current = openMixer;
-    if (paused) {
-      current?.hidePopover();
-      return;
-    }
-    if (current) return covers?.add(() => {
-      current.hidePopover();
-      sound.focus({ preventScroll: true });
-    });
-  });
   let submitted = $state.raw<{ position: string; advance: () => void }>();
   let pressedFor: string | undefined;
   let lastAdvance = -Infinity;
@@ -232,10 +218,7 @@
           {soundscape.retryingRecordings ? "Loading sound…" : "Retry score & effects"}
         </button>
       {/if}
-      <button bind:this={sound} data-story-sound type="button" popovertarget={mixer}>{soundscape.muted ? "Muted" : "Sound"}</button>
-      <div data-table-modal tabindex="-1" popover="auto" id={mixer} onbeforetoggle={event => openMixer = event.newState === "open" ? event.currentTarget : undefined}>
-        <AudioMixer />
-      </div>
+      <SoundControl bind:this={sound} bind:open={openMixer} {paused} />
       {#if narrator}
         <span class="narrator" role="status" data-ping="story:narrator">Narration Master <strong>{narrator}</strong></span>
       {/if}
@@ -322,7 +305,6 @@
   button.advance { min-width: 8rem; margin-left: auto; background: var(--surface-saffron); color: var(--ink-paper); font-weight: 600; }
   button.advance:hover { background: var(--signal-attention); color: var(--ink-paper); }
   button.advance[aria-disabled=true] { cursor: progress; background: var(--surface-manila-deep); }
-  [popover] { margin: auto; width: 21rem; box-shadow: var(--shadow-document); }
   .solo { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: var(--space-1); }
   .solo .print { width: min(100%, 65rem); justify-self: center; }
   .solo .stage { display: block; width: calc(54% - var(--space-6)); justify-self: end; }

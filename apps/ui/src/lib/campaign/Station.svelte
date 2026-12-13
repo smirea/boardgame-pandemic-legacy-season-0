@@ -4,7 +4,7 @@
   import { normalizeRoomCode } from "@stefan.inc/boardgame-engine";
   import { createTabletopKeyHandler, DEFAULT_MODAL_SELECTOR, downloadJson, pressShortcut } from "@stefan.inc/boardgame-engine/browser";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { provideCovers } from "@stefan.inc/boardgame-engine/svelte";
+  import { CrashScreen, provideCovers } from "@stefan.inc/boardgame-engine/svelte";
   import { createPeerId } from "@stefan.inc/game-networking";
   import { onDestroy, onMount, untrack } from "svelte";
   import { online } from "svelte/reactivity/window";
@@ -265,6 +265,7 @@
 </script>
 
 {#snippet table()}
+  <svelte:boundary>
   {#if session && assets}
     <div class="live" bind:this={live} inert={menu || shortcuts}>
       <Campaign {session} {assets} paused={menu || shortcuts} onmenu={() => menu = true} />
@@ -277,6 +278,13 @@
       <Shortcuts bind:this={shortcutSheet} onclose={() => shortcuts = false} />
     {/if}
   {/if}
+    {#snippet failed(error)}
+      {@const active = session?.view && session.mode !== "join" ? session : undefined}
+      <CrashScreen {error} message="Reload to reopen the table." onreload={() => location.reload()}
+        exportSave={active && (() => JSON.stringify(active.exportSave()))}
+        saveFilename={active && active.roomTitle + ".json"} />
+    {/snippet}
+  </svelte:boundary>
 {/snippet}
 
 <svelte:window onkeydown={hotkey} />

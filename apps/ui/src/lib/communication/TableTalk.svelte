@@ -4,6 +4,7 @@
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { MapTools, UiPings } from "@stefan.inc/boardgame-engine/svelte";
   import { onMount, untrack, type Snippet } from "svelte";
+  import SoundControl from "#lib/audio/SoundControl.svelte";
   import { SHEET_H, SHEET_W } from "#lib/board/mapData.ts";
   import { passportForSeat } from "#lib/game/seatHelpers.ts";
   import type { Palette } from "#lib/scene/palette.ts";
@@ -362,6 +363,7 @@
       </button>
       <span aria-hidden="true">Undo mark</span>
     {/if}
+    <SoundControl rail onopen={cancel} />
   </nav>
 {/if}
 </div>
@@ -373,11 +375,11 @@
     border: none; padding: 0; background: transparent; pointer-events: none;
   }
   .signals:popover-open nav { pointer-events: auto; }
-  nav.sequence { flex-direction: column; }
+  nav.sequence { --tool-width: 2.75rem; }
   :global(.campaign:has(> .cover :is([data-lobby-menu], .paperwork))) nav.sequence:not(.inspection) { top: var(--space-16); }
+  :global(.campaign:has(> .cover :is([data-lobby-menu], .paperwork)):has(> .attendance)) nav.sequence:not(.inspection) { top: 7rem; }
   .scope:has(:global(section.aim)) + .signals nav.inspection { display: none; }
-  .sequence button { width: 2.75rem; }
-  .sequence button ~ button { border-left: none; border-top: 1px solid var(--border-strong); }
+  nav:not(.sequence) { --tool-width: 2rem; }
   :global([data-ping-armed]), :global([data-ping-armed] *) { cursor: crosshair; }
   :global([data-ping-armed] nav[aria-label="Table talk"] button:enabled) { cursor: pointer; }
   .map-ink { position: absolute; inset: 0; pointer-events: none; isolation: isolate; }
@@ -392,7 +394,7 @@
   @media (prefers-reduced-motion: no-preference) {
     nav { transition: top var(--duration-standard) var(--ease-mechanical), left var(--duration-standard) var(--ease-mechanical); }
   }
-  button { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; position: relative; cursor: pointer; }
+  button { display: grid; place-items: center; width: var(--tool-width); height: 2.5rem; position: relative; cursor: pointer; }
   button ~ button { border-left: 1px solid var(--border-strong); }
   button:disabled { opacity: 0.5; cursor: default; }
   button:enabled:not([aria-pressed="true"]):is(:hover, :focus-visible) { color: var(--signal-attention); }

@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { PassportColor } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { provideCovers, Scrim } from "@stefan.inc/boardgame-engine/svelte";
+  import { Announcements, provideCovers, Scrim } from "@stefan.inc/boardgame-engine/svelte";
   import { tick, untrack } from "svelte";
   import { deriveAudioSnapshot, evaluationMusic } from "#lib/audio/contract.ts";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
@@ -493,12 +493,9 @@
       {@render printNotice(failures, undefined, !covered && !inspecting)}
     </div>
   {/if}
-  {#if session.notice}
-    <div role="alert">
-      <button class="notice" class:raised={stage === "briefcase" || stage === "upkeep" || stage === "lobby"}
-        data-session-notice data-preview type="button" onclick={() => session.dismissNotice()}>{session.notice.text} · Dismiss</button>
-    </div>
-  {/if}
+  <div class="notice" data-session-notice data-preview>
+    <Announcements toasts={session.toasts} />
+  </div>
 </div>
 
 <style>
@@ -528,8 +525,9 @@
   .attendance:hover { color: var(--ink-paper); background: var(--surface-manila); }
   .print-retry { position: absolute; top: 8.5rem; left: var(--space-3); z-index: var(--z-hud); box-shadow: var(--shadow-slip); }
   .campaign:not(:has(:global(section.aim))) .print-retry.raised { top: var(--space-1); left: 50%; translate: -50% 0; z-index: var(--z-host); }
-  .notice { position: absolute; top: 50%; left: 50%; translate: -50% -50%; z-index: var(--z-host); padding: var(--space-4); background: var(--ink-paper); box-shadow: var(--shadow-slip); color: var(--signal-attention); }
-  .notice:popover-open { position: fixed; margin: 0; right: auto; bottom: auto; border: none; }
-  .notice.raised { top: var(--space-4); translate: -50% 0; }
+  .notice { position: absolute; inset: 0; pointer-events: none; z-index: var(--z-host); }
+  .notice:popover-open { position: fixed; width: 100%; height: 100%; margin: 0; padding: 0; border: none; background: transparent; }
+  .notice :global(.bge-toasts) { max-width: 30rem; }
+  .notice :global(.bge-toasts > div) { font-size: var(--font-size-body); overflow-wrap: anywhere; box-shadow: var(--shadow-slip); }
   @keyframes uncover { from { opacity: 0; } }
 </style>

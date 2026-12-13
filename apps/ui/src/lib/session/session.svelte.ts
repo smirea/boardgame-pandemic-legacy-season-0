@@ -30,7 +30,7 @@ import {
 import { isEqual } from "es-toolkit";
 import { buildLobbyRoomInfo, tablePlayers, type Stroke } from "@stefan.inc/boardgame-engine";
 import { CursorTracker } from "@stefan.inc/boardgame-engine/browser";
-import { SvelteSketch } from "@stefan.inc/boardgame-engine/svelte";
+import { createAnnouncements, SvelteSketch, type Toast } from "@stefan.inc/boardgame-engine/svelte";
 import {
   createHost,
   createMemoryTransport,
@@ -168,6 +168,7 @@ export interface SessionView {
   readonly revision: string;
   readonly moment: Moment | null;
   readonly narrationMaster: PlayerId | null;
+  readonly toasts: readonly Toast[];
   readonly notice: { text: string; at: number } | null;
   readonly lastCues: readonly AnimationCue[];
   readonly cueEpoch: number;
@@ -179,6 +180,7 @@ export interface SessionView {
   withdraw(): void;
   send(command: Command): string | null;
   sendAsActive(build: (player: PlayerId) => Command): string | null;
+  notify(text: string): void;
   dismissNotice(): void;
   pointer(point: { x: number; z: number; tool?: CursorTool } | null): void;
   seatAction(intent: SeatIntent): void;
@@ -261,7 +263,36 @@ function operativeFor(
   return seats.find((s) => s.player === selected)?.player ?? seats[0]!.player;
 }
 
-export class GameSession implements SessionView {
+export class SessionNotices {
+  readonly #announcements = createAnnouncements({ defaultToastMs: 5500 });
+  // Pending commands use object identity to distinguish a rejection from a local hint.
+  #refusal = $state.raw<SessionView["notice"]>(null);
+
+  get toasts() {
+    return this.#announcements.toasts;
+  }
+
+  get notice() {
+    return this.toasts.length ? this.#refusal : null;
+  }
+
+  notify(text: string): void {
+    this.dismissNotice();
+    this.#announcements.toast(text);
+  }
+
+  protected notifyRefusal(text: string): void {
+    this.notify(text);
+    this.#refusal = { text, at: Date.now() };
+  }
+
+  dismissNotice(): void {
+    this.#announcements.clear();
+    this.#refusal = null;
+  }
+}
+
+export class GameSession extends SessionNotices implements SessionView {
   readonly playbackRate = 1;
   view = $state.raw<PlayerView | null>(null);
   status = $state<ConnectionStatus>("connecting");
@@ -281,7 +312,6 @@ export class GameSession implements SessionView {
   #presentation: Presentation | null = null;
   #settling?: ReturnType<typeof setTimeout>;
   #offeredSeat = false;
-  notice = $state<{ text: string; at: number } | null>(null);
   waitingForHost = $state(false);
   fatal = $state<string | null>(null);
   errorCode = $state<string | null>(null);
@@ -330,11 +360,11 @@ export class GameSession implements SessionView {
   #writingLoop: Promise<void> | null = null;
   #pendingWriteVersion = 0;
   #drawingsTimer: ReturnType<typeof setTimeout> | null = null;
-  #noticeTimer: ReturnType<typeof setTimeout> | null = null;
   #onPageHide: (() => void) | null = null;
   #transitionListeners = new Set<TransitionListener>();
 
   constructor(options: GameSessionOptions) {
+    super();
     this.mode = options.mode;
     this.#temporary = options.temporary;
     this.#name = options.name || storedName();
@@ -475,7 +505,7 @@ export class GameSession implements SessionView {
         this.errorCode = error.code;
         this.fatal = error.message;
       } else {
-        this.#notify(error.message);
+        this.notifyRefusal(error.message);
       }
       if (this.fatal) clearTimeout(this.#settling);
     });
@@ -663,7 +693,7 @@ export class GameSession implements SessionView {
       return this.#applyHostCommand(command, null);
     }
     if (this.status !== "connected") {
-      this.#notify("Reconnecting to host...");
+      this.notifyRefusal("Reconnecting to host...");
       return "Not connected to host";
     }
     if (isDraw(command)) {
@@ -680,14 +710,6 @@ export class GameSession implements SessionView {
     return this.send(build(this.activeLocalPlayer));
   }
 
-  dismissNotice(): void {
-    if (this.#noticeTimer) {
-      clearTimeout(this.#noticeTimer);
-      this.#noticeTimer = null;
-    }
-    this.notice = null;
-  }
-
   pointer(point: { x: number; z: number; tool?: CursorTool } | null): void {
     if (!tableConnected(this)) return;
     this.#net.sendPresence(point);
@@ -696,11 +718,11 @@ export class GameSession implements SessionView {
   seatAction(intent: SeatIntent): void {
     if (this.#engine) this.#seatAction(this.player, intent);
     else if (this.status === "connected") this.#net.send({ t: "seat", revision: this.revision, intent });
-    else this.#notify("Reconnect before changing seats");
+    else this.notifyRefusal("Reconnect before changing seats");
   }
 
   #refuse(actor: PlayerId, reason: string, drawRevision?: string) {
-    if (actor === this.player) this.#notify(reason);
+    if (actor === this.player) this.notifyRefusal(reason);
     else this.#host?.send({ t: "rejected", reason, drawRevision }, actor as PeerId);
     return reason;
   }
@@ -996,10 +1018,7 @@ export class GameSession implements SessionView {
       clearTimeout(this.#drawingsTimer);
       this.#drawingsTimer = null;
     }
-    if (this.#noticeTimer) {
-      clearTimeout(this.#noticeTimer);
-      this.#noticeTimer = null;
-    }
+    this.dismissNotice();
     if (dirtyDrawings) this.#saveDrawingsNow();
     if (
       this.#persist &&
@@ -1365,7 +1384,7 @@ export class GameSession implements SessionView {
       case "rejected":
         if (!this.#host) {
           if (msg.drawRevision === this.#drawRevision) this.#drawRevision = undefined;
-          this.#notify(msg.reason);
+          this.notifyRefusal(msg.reason);
         }
         break;
       case "advance":
@@ -1484,15 +1503,6 @@ export class GameSession implements SessionView {
       next[id] = [...strokes];
     }
     saveStoredDrawings(this.saveId, next);
-  }
-
-  #notify(text: string): void {
-    if (this.#noticeTimer) clearTimeout(this.#noticeTimer);
-    this.notice = { text, at: Date.now() };
-    this.#noticeTimer = setTimeout(() => {
-      this.#noticeTimer = null;
-      this.notice = null;
-    }, 5500);
   }
 }
 

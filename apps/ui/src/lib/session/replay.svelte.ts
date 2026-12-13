@@ -9,10 +9,10 @@ import { SvelteSketch } from "@stefan.inc/boardgame-engine/svelte";
 import type { ConnectionStatus, PeerInfo } from "@stefan.inc/game-networking";
 import { syncRosterFromView } from "#lib/game/seatHelpers.ts";
 import type { CursorTool } from "./protocol.ts";
-import { createReplayPlayerView, type SessionView, type TransitionListener } from "./session.svelte.ts";
+import { createReplayPlayerView, SessionNotices, type SessionView, type TransitionListener } from "./session.svelte.ts";
 import type { Moment } from "./presentation.ts";
 
-export class ReplaySessionView implements SessionView {
+export class ReplaySessionView extends SessionNotices implements SessionView {
   view = $state.raw<PlayerView | null>(null);
   readonly status: ConnectionStatus = "connected";
   readonly mode = "solo" as const;
@@ -34,7 +34,6 @@ export class ReplaySessionView implements SessionView {
   readonly readOnly = true;
   playbackRate = $state(1);
   #listeners = new Set<TransitionListener>();
-  readonly notice = null;
   readonly lastCues: readonly AnimationCue[] = [];
   readonly cueEpoch = 0;
   readonly canManageSeats = false;
@@ -66,7 +65,6 @@ export class ReplaySessionView implements SessionView {
   sendAsActive(): string | null {
     return "Spectator replay mode is read-only";
   }
-  dismissNotice(): void {}
   pointer(): void {}
   seatAction(): void {}
   renameSeat(): void {}
@@ -77,6 +75,7 @@ export class ReplaySessionView implements SessionView {
   newCampaign(): void {}
 
   dispose(): void {
+    this.dismissNotice();
     this.#listeners.clear();
     this.sketch.dispose();
   }

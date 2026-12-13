@@ -1,5 +1,6 @@
 <script lang="ts">
   import { bindWindowActivity, blockAutofill } from "@stefan.inc/boardgame-engine/browser";
+  import { CrashScreen } from "@stefan.inc/boardgame-engine/svelte";
   import { QueryClient, QueryClientProvider } from "@tanstack/svelte-query";
   import { onMount } from "svelte";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
@@ -31,6 +32,15 @@
 
 <svelte:window onkeydowncapture={tableKey} />
 
-<QueryClientProvider client={queryClient}>
-  {@render children()}
-</QueryClientProvider>
+<svelte:boundary>
+  <QueryClientProvider client={queryClient}>
+    {@render children()}
+  </QueryClientProvider>
+  {#snippet failed(error)}
+    <CrashScreen {error} message="Reload to reopen the game." onreload={() => location.reload()} />
+  {/snippet}
+</svelte:boundary>
+
+<style>
+  :global(.bge-crash pre) { font-size: var(--font-size-label); }
+</style>

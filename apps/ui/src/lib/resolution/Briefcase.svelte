@@ -120,23 +120,16 @@
     if (!oncommand(selected.command)) sending = proposal;
   }
 
-  let notice: HTMLButtonElement | undefined;
   $effect(() => {
-    if (!open || !session?.notice || !sheet) return;
-    const button = sheet.closest(".campaign")?.querySelector<HTMLButtonElement>("[data-session-notice]");
-    if (!button) return;
-    notice = button;
-    const hide = centeredTopLayer()(button);
+    if (!open || !sheet) return;
+    const notice = sheet.closest(".campaign")?.querySelector<HTMLElement>("[data-session-notice]");
+    if (!notice) return;
+    const hide = centeredTopLayer()(notice);
     return () => {
       hide?.();
-      button.removeAttribute("popover");
-      button.removeAttribute("data-top-layer");
-      notice = undefined;
+      notice.removeAttribute("popover");
+      notice.removeAttribute("data-top-layer");
     };
-  });
-
-  $effect.pre(() => {
-    if (open && !session?.notice && document.activeElement === notice) focusChoice();
   });
 
   function inspect(node: HTMLElement) {
@@ -144,7 +137,7 @@
     const lower = signals && centeredTopLayer()(signals);
     void tick().then(() => node.querySelector<HTMLElement>("input:enabled, .close")?.focus({ preventScroll: true }));
     function outside(event: Event) {
-      if (event.target instanceof Node && event.target !== notice && !signals?.contains(event.target) && !node.contains(event.target)) dismiss();
+      if (event.target instanceof Node && !signals?.contains(event.target) && !node.contains(event.target)) dismiss();
     }
     document.addEventListener("focusin", outside, true);
     document.addEventListener("keydown", key, true);
