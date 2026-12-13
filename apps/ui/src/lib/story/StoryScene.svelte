@@ -11,6 +11,7 @@
   import AssessmentSlip from "#lib/files/AssessmentSlip.svelte";
   import AudioMixer from "#lib/audio/AudioMixer.svelte";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
+  import type { CharacterId, CharacterPose } from "#lib/characters/cast.ts";
   import CastPortrait from "#lib/characters/CastPortrait.svelte";
   import type { StorySceneProps } from "#lib/game/surfaces.ts";
   import { actor, liveMotion, watchLayout } from "#lib/motion/layout.svelte.ts";
@@ -42,8 +43,30 @@
   const voiceFailed = $derived(current?.line.voiceUrl === soundscape.voiceError);
   const campaign = liveMotion();
   let scene = $state<HTMLElement>();
-  let decoded = $state(false);
-  const change = () => [position, decoded, portraitInPrint, captionInPrint, page];
+  type Picture = { speaker: CharacterId; name: string; pose: CharacterPose; written: boolean; ready: boolean };
+  let pictures = $state<Picture[]>([]);
+  const incoming = $derived(pictures.at(-1));
+  const onStage = $derived(incoming?.ready ? [incoming] : pictures);
+  $effect.pre(() => {
+    const pose = portrait;
+    const speaker = current;
+    const replace = restored || (campaign && !campaign.moving());
+    const visible = !portraitInPrint;
+    untrack(() => {
+      if (!pose || !speaker || !visible) {
+        pictures = [];
+        return;
+      }
+      const next = pictures.find(p => p.pose.src === pose.src) ?? {
+        speaker: speaker.actor.id, name: speaker.actor.name, pose, written: false, ready: false,
+      };
+      next.written = speaker.medium !== null;
+      const last = !replace && !next.ready && pictures.findLast(p => p.ready);
+      pictures = last ? [last, next] : [next];
+    });
+  });
+
+  const change = () => [position, incoming?.ready, portraitInPrint, captionInPrint, page];
   const prepare = campaign?.prepare ?? watchLayout(() => scene, change, {
     frame: () => position, speed: () => speed, reduced: () => soundscape.prefersReduced, quiet: () => restored,
   });
@@ -123,12 +146,17 @@
         {#key assessment.which}<AssessmentSlip score={assessment} {palette} {speed} animate={!soundscape.prefersReduced && (campaign?.moving() ?? true)} />{/key}
       </div>
     {/if}
-    {#if current && portrait && !portraitInPrint}
-      {#key portrait.src}
-        <div class="picture" class:posed={decoded} class:written={current.medium !== null} data-motion={decoded ? actor("portrait", portrait.src) : undefined}>
-          <CastPortrait pose={portrait} name={current.actor.name} bind:ready={decoded} />
-        </div>
-      {/key}
+    {#if incoming}
+      <div class="cast">
+        {#each onStage as picture (picture.pose.src)}
+          {@const waiting = picture !== incoming}
+          <div class="picture" class:posed={picture.ready} class:written={picture.written} data-speaker={picture.speaker}
+            class:standby={waiting && picture.speaker !== incoming.speaker} aria-hidden={waiting || undefined} inert={waiting}
+            data-motion={picture.ready ? actor("portrait", picture.speaker) : undefined}>
+            <CastPortrait pose={picture.pose} name={picture.name} bind:ready={picture.ready} />
+          </div>
+        {/each}
+      </div>
     {/if}
     {#if current && (portrait || recorded)}
       {#key id}
@@ -169,7 +197,7 @@
         <AudioMixer />
       </div>
       {#if onadvance}
-        <button type="button" class="advance" aria-disabled={!!submitted}
+        <button type="button" class="advance" data-story-advance aria-disabled={!!submitted}
           onpointerdown={() => pressedFor = position}
           onkeydown={(event) => {
             if (event.key !== "Enter" && event.key !== " ") return;
@@ -198,12 +226,16 @@
     clip-path: polygon(66% 0,100% 0,100% 100%,42% 100%); opacity: 0.62; transition: opacity var(--duration-standard) var(--ease-mechanical);
   }
   .scene.solo::before { opacity: 0; }
-  .print, .picture { min-height: 0; min-width: 0; }
+  .print, .cast, .picture { min-height: 0; min-width: 0; }
   .stage { display: grid; grid-template-rows: minmax(0, 1fr) auto auto; min-height: 0; }
   .tally { display: grid; align-items: center; justify-content: center; }
   .scoring { grid-template-columns: max-content minmax(0, 1fr); column-gap: var(--space-4); }
   .scoring article, .scoring footer { grid-column: 1 / -1; }
-  .picture { position: relative; isolation: isolate; margin-top: var(--space-8); display: grid; place-items: center; grid-template-rows: minmax(0, 1fr); container-type: size; }
+  .cast { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+  .picture { grid-area: 1 / 1; position: relative; isolation: isolate; margin-top: var(--space-8); display: grid; place-items: center; grid-template-rows: minmax(0, 1fr); container-type: size; }
+  .picture.standby { filter: saturate(0.4) brightness(0.65); transition: filter var(--duration-standard) var(--ease-mechanical); }
+  .picture :global(.image) { transition: none; }
+  .picture :global(.notice) { place-self: end center; margin-bottom: var(--space-4); }
   .picture.posed::before { content: ""; position: absolute; width: min(86cqw, 93cqh); aspect-ratio: 1;
     border-radius: 50%; background: var(--accent); z-index: -1; }
   .written :global(img) { filter: sepia(0.75) contrast(1.15); }

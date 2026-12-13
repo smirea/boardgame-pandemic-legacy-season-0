@@ -279,6 +279,12 @@ class Layout {
         const delta = difference(previous.rect, rect);
         const pose = previous.pose;
         const from = { ...pose, x: pose.x + delta.x, y: pose.y + delta.y, scale: pose.scale * delta.scale };
+        if (role === "portrait" && previous.node !== node) {
+          const copy = departing(root, previous, key);
+          this.#move(copy, "Release the previous expression", pose, { ...rest, ...difference(rect, previous.rect), opacity: 0 }, 175);
+          this.#move(node, "Change expression", { ...from, opacity: 0 }, rest, 165);
+          continue;
+        }
         if (Math.abs(from.x) + Math.abs(from.y) < 1 && Math.abs(from.scale - 1) < 0.005 &&
             !from.turn && !from.flip && (role === "slot" || previous.opacity === 1)) continue;
         this.#move(node, "Reposition " + role, from, rest, 195);
@@ -295,8 +301,13 @@ class Layout {
           continue;
         }
         const replacing = !!root.querySelector(`[data-departing="${role}"]`);
-        this.#move(node, "Present " + role, offset(frame, false), rest, directions[role].ms,
-          replacing && role === "dialogue" ? 95 : replacing && role === "portrait" ? 125 : 0);
+        const entrance = offset(frame, false);
+        if (replacing && role === "portrait") {
+          entrance.x = -rect.width * 0.18;
+          this.#move(node, "Take the stage", entrance, rest, 265, 20);
+        } else {
+          this.#move(node, "Present " + role, entrance, rest, directions[role].ms, replacing && role === "dialogue" ? 55 : 0);
+        }
       }
     }
     this.#paint();

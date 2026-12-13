@@ -118,15 +118,16 @@
     if (aside || inventory) back?.focus({ preventScroll: true });
   });
   const covered = $derived(stage !== null && !aside);
-  const readingDoor = $derived(!session.readOnly && moment?.kind === "reading" && moment.reading.ref.startsWith("pearl/door-"));
+  const reading = $derived(!session.readOnly && moment?.kind === "reading");
   const losingCover = $derived(!session.readOnly && (moment?.kind === "scratch" || moment?.kind === "mark"));
-  rememberTrigger(() => readingDoor || losingCover, { fallback: () => {
+  rememberTrigger(() => reading || losingCover, { fallback: () => {
+    if (covered || paused || inspecting) return;
     const target = root?.querySelector<HTMLElement>("[data-orders] .go:enabled, [data-orders] [data-decision]:enabled") ??
       root?.querySelector<HTMLElement>(".blueprint .room:has(.acting), [data-orders] .row:enabled, [data-orders] [data-vote-return]");
     target?.focus({ preventScroll: true });
   } });
   $effect(() => {
-    if ((!readingDoor && !losingCover) || !covered || !root || paused) return;
+    if ((!reading && !losingCover) || !covered || !root || paused) return;
     void moment;
     void session.revision;
     const focus = document.activeElement;
@@ -205,6 +206,32 @@
     else session.send({ ...choice, player: view.viewer });
   }
 
+  // A fast second press can reach an unrelated control beneath a dismissed reading.
+  let lastAdvance: { x: number; y: number; at: number } | undefined;
+  let repeatedPress = false;
+  function checkPress(event: PointerEvent) {
+    if (!event.isPrimary || event.button !== 0) return;
+    const advancing = event.target instanceof Element && event.target.closest("[data-story-advance]");
+    repeatedPress = !!lastAdvance && event.timeStamp - lastAdvance.at < (advancing ? 200 : 500) &&
+      Math.hypot(event.clientX - lastAdvance.x, event.clientY - lastAdvance.y) <= 8;
+    if (repeatedPress) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }
+
+  function checkClick(event: MouseEvent) {
+    if (!event.detail) return;
+    if (repeatedPress) {
+      repeatedPress = false;
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    lastAdvance = event.target instanceof Element && event.target.closest("[data-story-advance]")
+      ? { x: event.clientX, y: event.clientY, at: event.timeStamp } : undefined;
+  }
+
   function key(e: KeyboardEvent) {
     if (e.repeat && e.key === "Enter" && root?.querySelector(".votes :focus, [data-vote]:focus")) e.preventDefault();
     if (paused || e.defaultPrevented || e.repeat || e.key !== "Escape") return;
@@ -221,7 +248,9 @@
 
 <svelte:window onkeydown={key} />
 
-<div class="campaign" data-running={moving() ? "" : undefined} data-choreography bind:this={root} {@attach feedback("Campaign", () => ({ stage, month: view.campaign.month, phase: view.phase }))}>
+<div class="campaign" data-running={moving() ? "" : undefined} data-choreography bind:this={root}
+  onpointerdowncapture={checkPress} onclickcapture={checkClick}
+  {@attach feedback("Campaign", () => ({ stage, month: view.campaign.month, phase: view.phase }))}>
   {#if inspect && stage !== "passports" && (stage !== "forge" || aside)}
     <div class="peek" class:aside inert={inspecting}>
       {#if aside && !view.game}<button type="button" onclick={() => onfiles("intelligence")}>Field files</button>{/if}
