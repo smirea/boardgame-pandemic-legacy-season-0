@@ -29,7 +29,8 @@ export function rememberVote(root: () => HTMLElement | undefined, ballot: () => 
       const available = (selector: string) =>
         panel.querySelector<HTMLElement>(`${selector}:not([inert], [hidden], [inert] *, [hidden] *)`);
       const next = available("[data-withdraw]:enabled") ??
-        available(":is([data-vote]:checked, button[data-vote]):enabled") ??
+        available(":is([data-vote]:checked, button[data-vote][data-briefing-step]):enabled") ??
+        available("button[data-vote]:enabled") ??
         available("[data-vote-return]");
       next?.focus({ preventScroll });
     });
