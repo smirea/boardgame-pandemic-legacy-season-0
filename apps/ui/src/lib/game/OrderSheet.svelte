@@ -76,6 +76,7 @@
     || (plan.kind === "cards" && plan.cards.size > 8)
     || (plan.kind === "cities" && plan.cities.size > 8 && (!plan.map || list))
   );
+  const travelPayment = $derived(!!destinations && plan.kind === "cards" && !spread);
   const placement = $derived.by(() => {
     if (room || spread || aiming) return;
     const xs: number[] = [];
@@ -86,6 +87,7 @@
       // A chosen city stays in view through alternative costs and passenger selection.
       const id = destination(view, first);
       if (!id || !order.choices.every(item => destination(view, item.command) === id)) return;
+      if (travelPayment) return CITY_POS[id].x > SHEET_W / 2 ? "left" : undefined;
       xs.push(CITY_POS[id].x);
     }
     if (Math.max(...xs) < SHEET_W * 0.75) return;
@@ -116,7 +118,7 @@
   }
 </script>
 
-<section bind:this={sheet} data-order-sheet class:spread class:flight class:routes={destinations && plan.kind === "cities" && !aiming}
+<section bind:this={sheet} data-order-sheet class:spread class:flight class:travelPayment class:routes={destinations && plan.kind === "cities" && !aiming}
   class:left={(left && !spread) || placement === "left"} class:center={placement === "center"}
   aria-label="Choose an order" {@attach feedback("OrderSheet", () => ({ title: order.label, count: order.choices.length }))}>
   <PaperSheet {palette} seed={9} stock="security" tilt={-0.6} elevated>
@@ -254,6 +256,8 @@
 <style>
   section { position: absolute; right: 17rem; top: 6rem; width: 15.75rem; z-index: var(--z-pick); }
   section.left { right: auto; left: 1.25rem; top: 11rem; }
+  section.travelPayment { width: 26rem; }
+  .travelPayment .slip { gap: var(--space-1); }
   section.center, section.flight { right: auto; left: calc(50% - 8rem); translate: -50%; }
   section.flight { top: 5.65rem; width: max-content; z-index: var(--z-dock); }
   .flight .slip { display: flex; align-items: center; padding: var(--space-1) var(--space-3); }
