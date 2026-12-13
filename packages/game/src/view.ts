@@ -135,6 +135,7 @@ export type PlayerView = {
   observedActions: OptionItem[];
   unavailableReasons: Partial<Record<CoreActionKind, string>>;
   targetRefusals?: TargetRefusal[];
+  entryRefusals?: Partial<Record<InfiltrationSiteId, string>>;
   campaignStats: CampaignStats;
   campaign: {
     month: number;
@@ -325,9 +326,9 @@ function orderRefusals(
   options: readonly OptionItem[],
   corridors: readonly CorridorReachability[],
   undoDepth: number,
-): Pick<PlayerView, "unavailableReasons" | "targetRefusals"> {
+): Pick<PlayerView, "unavailableReasons" | "targetRefusals" | "entryRefusals"> {
   const out: Partial<Record<CoreActionKind, string>> = {};
-  const unavailable = { unavailableReasons: out };
+  const unavailable: Pick<PlayerView, "unavailableReasons" | "entryRefusals"> = { unavailableReasons: out };
   const g = world.game;
   const seat = seatOfPlayer(world, viewer);
   if (!g || !seat) return unavailable;
@@ -531,11 +532,15 @@ function orderRefusals(
     missing("create-checkpoint", route ? `Discard a ${here.affiliation} City card to mark an open route.` : "Every route here already has a checkpoint.");
   }
   if (hasRule(rules, "O")) refusal({ a: "get-treatment", card: pl.hand.find(id => isSymptomCard(g, id)) ?? "" });
-  if (hasRule(rules, "P") && !hasLegal("enter-infiltration")) {
+  if (hasRule(rules, "P")) {
     const sites = Object.values(g.infiltrationSites);
-    const local = sites.find(s => pack.sites[s.site].city === pl.location);
-    if (local) refusal({ a: "enter-infiltration", site: local.site });
-    else if (sites.length) missing("enter-infiltration", `Travel to ${sites.map(s => pack.cityById[pack.sites[s.site].city].name).join(" or ")}.`);
+    for (const { site } of sites) {
+      const reason = rejected({ a: "enter-infiltration", site });
+      if (!reason) continue;
+      if (sites.length > 1) (unavailable.entryRefusals ??= {})[site] = reason;
+      if (pack.sites[site].city === pl.location) missing("enter-infiltration", reason);
+    }
+    if (sites.length) missing("enter-infiltration", `Travel to ${sites.map(s => pack.cityById[pack.sites[s.site].city].name).join(" or ")}.`);
   }
   if (hasRule(rules, "T") && g.satellites.length) refusal({ a: "disable-satellite" });
   return targetRefusals.length ? { ...unavailable, targetRefusals } : unavailable;

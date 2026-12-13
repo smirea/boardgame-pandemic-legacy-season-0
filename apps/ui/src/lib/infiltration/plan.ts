@@ -144,8 +144,13 @@ function rewardLabel(view: PlayerView, id: RoomId) {
       return `Swap · ${game.infiltrationSites.pearl!.tokens.filter(t => t.revealed).length} face up`;
     case "lg-briefing-room":
       return view.campaign.reserve.events.length ? "−2 cover · Event" : "No Events left";
-    case "lg-armory":
-      return view.campaign.availableAssets.length ? "Free Asset" : "No Assets left";
+    case "lg-armory": {
+      if (!view.campaign.availableAssets.length) return "No Assets left";
+      const passport = game.players[game.active].passport;
+      const allied = passport && view.campaign.passports[passport].aliases.allied;
+      if (!allied || !allied.created || allied.burned) return "No Allied alias";
+      return allied.assets.length >= 3 ? "Allied Assets 3/3" : "Free Asset";
+    }
     case "pearl-archives":
     case "pearl-directors-office": {
       const cities = game.playerDiscard.filter(c => c.card.kind === "city").length;
@@ -250,7 +255,8 @@ function localAction(view: PlayerView, site: InfiltrationSiteId) {
   const actor = game.players[game.active];
   if (!current) {
     const now = `${pack.cityById[actor.location].name} · ${actor.activeAlias ? actor.activeAlias + " alias" : "no active alias"}`;
-    return { room, legal: false, detail: `${unavailable["enter-infiltration"] ?? "Entry unavailable."} Now in ${now}.` };
+    const reason = view.entryRefusals?.[site] ?? unavailable["enter-infiltration"] ?? "Entry unavailable";
+    return { room, legal: false, detail: `${reason.replace(/\.?$/, ".")} Now in ${now}.` };
   }
   if (room === def.entrance) return { room, legal: false, detail: unavailable["exit-infiltration"] ?? "Exit unavailable." };
   const mission = game.objectives.find(o => o.infiltrationRoom === room && o.status === "active");

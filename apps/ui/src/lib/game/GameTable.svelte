@@ -106,7 +106,7 @@
       const restore = panel?.orderReturn(origin);
       void tick().then(() => {
         if (!sidebar?.isConnected || covered || obscured || document.activeElement !== document.body || origin.isConnected) return;
-        restore?.();
+        if (!focusReveals()) restore?.();
       });
     };
   });
@@ -181,7 +181,7 @@
   const offers = $derived(view.options.filter((item) => item.command.type === "ACTION"));
   const orderTrigger = rememberTrigger(() => !!choice, {
     fallback: () => {
-      if (!covered && !obscured && !swap) panel?.focusOrder();
+      if (!covered && !obscured && !swap && !focusReveals()) panel?.focusOrder();
     },
   });
   const inspection = tableInspection(() => detail?.kind, () => !!aiming);
@@ -288,6 +288,12 @@
   const site = $derived(override?.focus === focus && (!override.site || sites.includes(override.site)) ? override.site : follow);
   const selectedRoom = $derived(selectedRoomFor(view, choice?.choices));
   let firstToken = $state("");
+
+  export function focusReveals() {
+    if (!controlsTokens || pending?.t !== "reveal-pearl-tokens" || site !== "pearl" || !blueprint || crossing) return false;
+    blueprint.focusBlueprint();
+    return true;
+  }
 
   function showSite(id?: InfiltrationSiteId) {
     campaign?.prepare(true);

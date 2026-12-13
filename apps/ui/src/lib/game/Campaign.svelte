@@ -133,6 +133,7 @@
     stage === "forge" || stage === "decision"));
   const beforeBriefing = rememberTrigger(() => briefing, { fallback: () => {
     if (covered || paused || inspecting) return;
+    if (desk?.focusReveals()) return;
     const target = root?.querySelector<HTMLElement>("[data-orders] .go:enabled, [data-orders] [data-decision]:enabled") ??
       root?.querySelector<HTMLElement>(".blueprint .room:has(.acting), [data-orders] .row:enabled, [data-orders] [data-vote-return]");
     target?.focus({ preventScroll: true });
