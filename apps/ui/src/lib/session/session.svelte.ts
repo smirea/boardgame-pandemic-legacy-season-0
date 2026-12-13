@@ -282,6 +282,7 @@ export class GameSession implements SessionView {
   readonly #temporary?: GameSessionOptions["temporary"];
   #name: string;
   #requestedName: string | null = null;
+  #drawRevision?: string;
   readonly #cursors = new CursorTracker();
   readonly #unsubCursors: () => void;
   readonly #sketch: SvelteSketch;
@@ -373,6 +374,7 @@ export class GameSession implements SessionView {
     });
 
     this.#net.on("status", (status) => {
+      if (status !== "connected") this.#drawRevision = undefined;
       this.waitingForHost = false;
       if (this.mode === "join" && status === "connected") {
         // The channel opens before the host sends the current revision and seat ownership.
@@ -613,6 +615,10 @@ export class GameSession implements SessionView {
       this.#notify("Reconnecting to host...");
       return "Not connected to host";
     }
+    if (command.type === "DRAW_THREAT" || command.type === "FLIP_OPENING_THREAT" || command.type === "DRAW_PLAYER_CARDS") {
+      if (this.#drawRevision === this.revision) return null;
+      this.#drawRevision = this.revision;
+    }
     const photo = this.view && command.type === "SIGN_PASSPORT"
       ? appearanceFor(this.view.campaign.wardrobe, command) : undefined;
     this.#net.send({ t: "command", command, revision: this.revision, photo });
@@ -763,6 +769,7 @@ export class GameSession implements SessionView {
   }
 
   importSave(raw: unknown): void {
+    if (this.#persist) throw new Error("Only a staged table can replace its current campaign.");
     if (!this.#engine) return;
     const parsed = parseCampaignSave(raw);
     if (this.mode === "solo" && !parsed.world.table.seats.some((s) => s.player === this.selectedLocalPlayer)) {
@@ -775,11 +782,6 @@ export class GameSession implements SessionView {
     this.#sketch.clearAll();
     if (this.#host && this.#net.status !== "closed") {
       this.#host.send({ t: "sketch", message: { t: "draw-clear" } });
-    }
-    if (this.#persist && this.saveId) {
-      saveStoredDrawings(this.saveId, {});
-      saveStoredUndo(this.saveId, []);
-      saveStoredBallots(this.saveId, null, []);
     }
     this.#restoreCampaign(parsed, true);
     this.#engine.replaceState({ world: parsed.world, undo: [] });
@@ -848,6 +850,7 @@ export class GameSession implements SessionView {
   }
 
   debugApi(): DebugApi {
+    if (this.#persist) throw new Error("The debug API is only available on a staged table.");
     return {
       getView: () => this.view,
       getWorld: () => this.#engine?.state.world ?? null,
@@ -1254,7 +1257,10 @@ export class GameSession implements SessionView {
         }
         break;
       case "rejected":
-        if (!this.#host) this.#notify(msg.reason);
+        if (!this.#host) {
+          this.#drawRevision = undefined;
+          this.#notify(msg.reason);
+        }
         break;
       case "advance":
         if (this.#host) this.#advance(from as string, msg.revision);

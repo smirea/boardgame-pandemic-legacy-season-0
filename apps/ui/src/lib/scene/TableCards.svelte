@@ -37,7 +37,9 @@
   const stock = $derived(motion.stock);
   const supplies = $derived((motion.table.previousBoard ?? motion.board).supplies);
   const flight = $derived(motion.flight);
-  const drawingThreat = $derived(motion.pendingReport?.hold === "threat" || motion.pendingReport?.hold === "incident");
+  const drawingPlayer = $derived(!motion.pendingPair?.spectator && motion.pendingPair?.before.options.some(o => o.command.type === "DRAW_PLAYER_CARDS"));
+  const drawingThreat = $derived(!motion.pendingReport?.spectator && motion.pendingReport?.before.options.some(o =>
+    o.command.type === "DRAW_THREAT" || o.command.type === "FLIP_OPENING_THREAT"));
   const backs = {
     player: groups.find((g) => g.id === "cities")!.cards[0]!,
     threat: groups.find((g) => g.id === "threat")!.cards[0]!,
@@ -234,7 +236,7 @@
   {#if print && item.count}
     <button
       type="button" class="pile" class:stock={back} class:prompted={!!activePrompt}
-      disabled={!activePrompt && (item.key === "player" ? !!motion.pendingPair : item.key === "threat" && drawingThreat)}
+      disabled={!activePrompt && (item.key === "player" ? drawingPlayer : item.key === "threat" && drawingThreat)}
       data-deck-action={activePrompt ? "" : undefined}
       aria-keyshortcuts={activePrompt ? "Space" : undefined}
       aria-label={item.label + " · " + (back ? item.count : print.title + kind) + (activePrompt ? " · " + activePrompt.label : "")}

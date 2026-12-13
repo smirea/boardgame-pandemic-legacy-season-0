@@ -27,6 +27,10 @@ export type Screen = {
   scroll: boolean;
 };
 
+export function controlCaption({ label, text }: Control) {
+  return text && text !== label ? `${label} (${text})` : label;
+}
+
 // Runs in the page. Measure the same exposed pixels we can point at, including partial stacks.
 function readScreen(aim?: Point): Screen {
   const selector = "button, a[href], input, textarea, select, summary, [role=button], [role=slider], [tabindex='0']";
@@ -505,8 +509,8 @@ export class BrowserHarness {
     if ("text" in target) {
       const needle = target.text.trim().toLowerCase();
       const { controls } = await this.screen(aim);
-      const matches = controls.filter((c) => [c.label, c.text].some((s) => s.toLowerCase().includes(needle)));
-      const exact = matches.filter((c) => [c.label, c.text].some((s) => s.toLowerCase() === needle));
+      const matches = controls.filter((c) => controlCaption(c).toLowerCase().includes(needle));
+      const exact = matches.filter((c) => [c.label, c.text, controlCaption(c)].some((s) => s.toLowerCase() === needle));
       const choices = exact.length ? exact : matches;
       if (!needle || choices.length !== 1) {
         throw new Error(choices.length ? "Ambiguous control. Give its full label or x,y." : "No exposed control matches. Check state or scroll.");

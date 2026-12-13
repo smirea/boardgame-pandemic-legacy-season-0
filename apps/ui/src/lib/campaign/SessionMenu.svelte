@@ -6,13 +6,14 @@
   import { tableInspection } from "#lib/game/tableFocus.svelte.ts";
   import Seats from "./Seats.svelte";
   import AudioMixer from "#lib/audio/AudioMixer.svelte";
-  import { describePhase } from "#lib/session/saves.ts";
+  import { describePhase, type saveLibrary } from "#lib/session/saves.ts";
   import type { GameSession } from "#lib/session/session.svelte.ts";
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
 
-  let { session, palette, covered = false, onshortcuts, onclose, onexit }: {
+  let { session, library, palette, covered = false, onshortcuts, onclose, onexit }: {
     palette: Palette;
     session: GameSession;
+    library: typeof saveLibrary;
     covered?: boolean;
     onshortcuts: () => void;
     onclose: () => void;
@@ -69,10 +70,8 @@
     status = "";
     importError = "";
     try {
-      const raw = await readJsonFile(file);
-      session.importSave(raw);
-      await session.flush();
-      status = "Backup imported";
+      await library.importJson(await readJsonFile(file), file.name.replace(/\.json$/i, "") + " · Copy");
+      status = "Saved a separate copy. Open it from Continue on the home screen.";
     } catch (error) {
       importError = `Could not import backup. ${error instanceof Error ? error.message : String(error)}`;
     } finally {
@@ -103,7 +102,7 @@
         <button type="button" disabled={saving || importing} onclick={save}>{saving ? "Saving…" : "Save now"}</button>
         <button type="button" disabled={importing} onclick={() => downloadJson(session.roomTitle + ".json", session.exportSave())}>Download backup</button>
         <button type="button" class="import-backup" disabled={saving || leaving || importing} onclick={() => fileInput?.click()}>
-          {importing ? "Importing…" : "Import backup"}
+          {importing ? "Importing…" : "Import backup as copy"}
         </button>
         <input
           bind:this={fileInput}

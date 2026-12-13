@@ -2,7 +2,7 @@
 
 Full spoilers through the chapters played. December 13, 2026.
 
-Three players shared a private room. They could use only their own seat, visible controls, notes and room chat. The players saved a rotating table picture after every third turn. The game choices came from play. Rehearsals of particular fixes below use separate saves.
+Three players shared a private room. They could use only their own seat, visible controls, notes and room chat. The players take turns saving a picture after every third completed turn. See January below for a gap in automatic capture. The game choices came from play. Rehearsals of particular fixes below use separate saves.
 
 ## Prologue
 
@@ -83,3 +83,36 @@ Used disposable rooms and fixtures on a built copy of `b1bab434` plus the toolba
 - With all five Operations marks and a remaining-use count, the away and request notices stayed clear at both sizes. Asked to cover the absent player, had a guest approve and brought the original person back at 1440. Return to seat was separate from both Chat and Operations and opened the right menu.
 - Repeated the [four-seat Washington and three-seat Paris checks](shared-stand-aim.md) in Table & Turns. From a full fan at Washington, New York took the drive at 1440. Paris to East Berlin cost one action at 1728. Neither viewport scrolled.
 - In a fresh three-seat Prologue room all three started at Paris. The host at 1728 opened Drive, hovered the group and clicked East Berlin. The 1440 guest read the move in Action log, checked the Prologue calendar and returned to the same entry. Reloaded the host while the room was running. East Berlin and the three remaining actions survived. Z returned the host to Paris with four actions, and the move disappeared from all three logs.
+
+## January and the first budget
+
+The three seats resumed the earned January lobby on `2ba9c1c2`. Jo signed Julian Reed, Research Assistant. Kit signed Clara Vance, Hospital Administrator. Morgan signed Dr. Adrian Cole, Medical Conference Coordinator. The personnel answers were Agree, Disagree, Disagree. They built in Novosibirsk and Buenos Aires and assembled one Neutral team. It reached Bangkok. They found Sabik, agreed to withhold his warning, filed 60 and tore 61. The scientists escaped. An Escalation and the following Threats spent the last Incident token. Algiers needed one more on turn 17. That ends play with 16 full January turns, 30 across the two missions.
+
+The room stopped for a backup before the debrief. All 225 commands reproduced the saved world exactly. All three voted to debrief, review the budget and finish. The Adequate report carried 6 funding into February, added surveillance in Lima, Rome, Algiers, Bangkok, Jakarta and Manila and sent eight cards to Threat discard. They tore the two objectives and saw four new Events together. Clara took Spy Camera, Julian took Authorization Code 424 and Adrian took Tracking Device, one point each. The 232-command recording kept all 225 prior commands unchanged and reached the first February lobby. No setup vote was included.
+
+- Jo 244–246 and Kit 193–194 showed a clear pen handoff but a hidden Change control. The covering team left São Paulo and the refusal did not tell the group which cities still needed a van together (Jo 401, Morgan 457). Jo 454 and Kit 378 used the Threat order to avert an Incident in Shanghai.
+- Kit 408–409 saw one physical tear. Kit 415 still had the old debrief vote button. The current button and withdrawal are checked separately below. Jo 480/497 and Morgan 513 saw Room chat cover the tape and upgrade prices. Kit 441 showed the lifted Visa corner touching Place. Jo 503–505 had to reopen Julian’s book after a teammate bought an upgrade.
+
+### Recovering the picture rotation
+
+The table header changed after training. The play tool looked for the former action log heading and date and stopped at 14. The players still recorded their own frames. Reviewed Kit 279 (Forecast) and 334 (Novosibirsk), Morgan 318 (Atlanta) and 471 (Decks), and Jo 365 and 463 (turn handoffs). These are nearby manual observations. There is no complete automatic six-picture series for January. The recording and all three reports agree on the turn count.
+
+The tool now reads the month and attempt on the displayed turn label and can still read the former layout. A separate run opened Prologue turn 4, captured one turn-3 picture and kept the count after resizing from 1440×932 to 1728×1117. The name and words printed together in a control line are now valid as a whole click target. Morgan had pasted `Agree with Kit · Debrief (Agree)` at frame 512. Only the part before the parentheses or the button word alone worked then. Exercised `Close (×)` through the CLI.
+
+### The last action and the next card
+
+Separate built rooms, normal animation, with the host and guest at opposite laptop sizes. For the latency checks held outgoing requests on a private peer before allowing the real room to receive them. Two rapid requests could leave the browser before the host replied. The host accepted one and refused the stale one. The second request was needless.
+
+- Two Space presses during the first opening draw sent one request, moving 9 to 8. Two clicks after reconnect moved 8 to 7. Holding the next request while the host drew to 6 produced the expected stale refusal. The guest could then draw to 5. During a host interruption the shortcuts sheet returned to the live pile or turn label after drawing tools disappeared.
+- Player counts moved 48 → 47 → 46 and the next prompt was Threats. In play, rapid Space and clicks moved 39 → 38 → 37, one request at each revision. The waiting seat could open supplies from the moving pile. Escape returned to that pile with the new count. Interrupting a held draw with a host tab close allowed the guest to draw once after the host returned.
+- In Table and One screen, a last Neutralize with a token available pointed to Use action token. Spending it restored one action. With no free order the same last action in training pointed to End actions. The Atlanta card’s group no longer attributes a single region to Mexico City and Tokyo. Both choices still priced the extra discard.
+- At both sizes Allied 1 from Atlanta marked Los Angeles for review and three destinations for immediate movement. Los Angeles showed the final Pursuit consequence. Back spent nothing. Mexico City spent one action, and Undo in One screen returned 3 actions to 4. No document scroll.
+
+### A copy in Continue
+
+All saves in these checks were disposable. At both laptop sizes a real file import from the old menu changed a July table into February under the **same save ID**. The old live page also published a debug handle for replacing or reading its world. On the new build:
+
+- Importing a February file through **Import backup as copy** left July open with one action, the same player and ID. The menu said how to open the copy. An invalid file reported an unsupported version. Reload resumed July. Continue showed July and the new February copy. Renaming the copy, playing it on One screen, reloading it, cancelling deletion and then confirming deletion left the original July table playable. Its ID and action count were unchanged.
+- In a three-person private room, the host imported with a guest’s debrief vote already on the table. The save ID, seats and ready voter survived import and host reload. Each laptop size took a turn as host. Guest reload also returned to the correct vote. Agree and Withdraw followed the new vote dock and restored the right button. The play tool accepted the combined label `Agree with Nina · Debrief (Agree)` in a live room.
+- With the Agent model request blocked during fresh setup, opening reported the missing model. No nonexistent save was registered for automatic resume. Unblocking and reloading went to Home. A successful new table resumed at its lobby with the original ID at both sizes.
+- Table debug still accepted its fixture and exposed its controls. The live poster route exposed no `__season0` object on One screen, the host or either guest. All checks used local signaling and synthetic campaign states.

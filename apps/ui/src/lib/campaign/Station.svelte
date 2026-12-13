@@ -125,11 +125,12 @@
         if (opening !== entry) return;
         if (!record) throw new Error(`Replay recording "${entry.id}" not found`);
         const initialFrame = entry.frame ?? 0;
-        if (!isolated) writeActiveSession({ mode: "replay", replayId: entry.id, frame: initialFrame });
-        updateUrl({ room: null, join: null });
         const bundle = await loadDeskAssets();
         if (opening !== entry) return;
-        playback = { id: entry.id, loaded: loadReplay(record), initialFrame };
+        const loaded = loadReplay(record);
+        if (!isolated) writeActiveSession({ mode: "replay", replayId: entry.id, frame: initialFrame });
+        updateUrl({ room: null, join: null });
+        playback = { id: entry.id, loaded, initialFrame };
         assets = bundle;
         return;
       }
@@ -138,8 +139,6 @@
       const saved = request.mode === "join" || fresh ? null : await library.get(request.saveId);
       if (opening !== entry) return;
       if (!fresh && request.mode !== "join" && !saved) throw new Error("The saved campaign is missing or incompatible. Your original file has been kept.");
-      if (!isolated) writeActiveSession(request);
-      updateUrl({ room: request.mode === "solo" ? null : request.room, join: null });
       const bundle = await loadDeskAssets();
       if (opening !== entry) return;
       assets = bundle;
@@ -147,10 +146,21 @@
         ...request, name, player, save: saved?.save ?? null,
         persist: !isolated, temporary: isolated ? { library, replays: localRecords } : undefined,
       });
-      session = next;
-      if (!isolated && typeof window !== "undefined") {
-        (window as typeof window & { __season0?: ReturnType<GameSession["debugApi"]> }).__season0 = next.debugApi();
+      if (!isolated && fresh && request.mode !== "join") {
+        try {
+          await next.flush();
+        } catch (error) {
+          next.close();
+          throw error;
+        }
+        if (opening !== entry) {
+          next.close();
+          return;
+        }
       }
+      if (!isolated) writeActiveSession(request);
+      updateUrl({ room: request.mode === "solo" ? null : request.room, join: null });
+      session = next;
       guide.open(request.mode === "join" ? `room/${request.room}` : `save/${request.saveId}`);
     } catch (error) {
       if (opening !== entry) return;
@@ -177,9 +187,6 @@
     retryOpen = undefined;
     session?.close();
     session = undefined;
-    if (!isolated && typeof window !== "undefined") {
-      delete (window as typeof window & { __season0?: ReturnType<GameSession["debugApi"]> }).__season0;
-    }
     playback = undefined;
     soundscape.endSession();
   }
@@ -274,7 +281,7 @@
       <Campaign {session} {assets} paused={menu || shortcuts} onmenu={() => menu = true} />
     </div>
     {#if menu}
-      <SessionMenu {session} palette={assets.palette} covered={shortcuts} onshortcuts={toggleShortcuts}
+      <SessionMenu {session} {library} palette={assets.palette} covered={shortcuts} onshortcuts={toggleShortcuts}
         onclose={() => menu = false} onexit={(force) => leave(force)} />
     {/if}
     {#if shortcuts}

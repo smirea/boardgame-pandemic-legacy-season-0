@@ -86,11 +86,11 @@
   export function orderReturn(origin: Element | null) {
     if (!origin || origin === document.body) return;
     const index = [...panel.querySelectorAll(".row")].indexOf(origin);
-    const deck = origin instanceof HTMLElement && origin.hasAttribute("data-deck-action") ? origin : undefined;
-    return () => focusOrder(index, deck);
+    const trigger = origin instanceof HTMLElement && (index >= 0 || origin.hasAttribute("data-deck-action")) ? origin : undefined;
+    return () => focusOrder(index, trigger);
   }
 
-  export function focusOrder(index = 0, deck?: HTMLElement) {
+  export function focusOrder(index = 0, trigger?: HTMLElement) {
     if (!panel?.isConnected || passive || presenting || choosing || !localPlayers.length) return;
     const rows = [...panel.querySelectorAll<HTMLButtonElement>(".row")];
     const position = Math.max(0, index);
@@ -99,7 +99,7 @@
       ?? panel.querySelector<HTMLElement>(".go:enabled, [data-decision]:enabled")
       ?? panel.closest(".table")?.querySelector<HTMLElement>("[data-deck-action]:enabled")
       ?? panel.querySelector<HTMLElement>("[data-vote-return]");
-    restoreTrigger(target, { returnButton: () => deck ?? panel.querySelector<HTMLElement>("[data-vote-return]") ?? undefined });
+    restoreTrigger(target, { returnButton: () => trigger ?? panel.querySelector<HTMLElement>("[data-vote-return]") ?? undefined });
   }
 
   const drawLabel = $derived.by(() => {
@@ -124,7 +124,7 @@
   <PaperSheet {palette} stock="manila" seed={28} tilt={0.45} crease>
     <header>
       {#key lead}<h2 data-ink class:long={heading.length > 12}>{heading}</h2>{/key}
-      <span tabindex="-1" data-vote-return>{phaseLabel}</span>
+      <span tabindex="-1" data-vote-return data-mission={`${pack.monthNames[view.campaign.month]} · ${view.campaign.attempt}`}>{phaseLabel}</span>
     </header>
     {#if alert}
       {#key alert}

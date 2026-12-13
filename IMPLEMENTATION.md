@@ -9,11 +9,11 @@
 | Chapter | Established outcomes | Current work |
 | --- | --- | --- |
 | M00 · Prologue | [Timeout, judgment, replay and repeat](docs/playtests/opening-outcomes.md#training) | [Fast setup](docs/playtests/opening-priority.md#opening-threats-and-the-person-who-must-act) and the tour work. [Voiced briefing](docs/playtests/opening-priority.md#first-briefing-and-signed-answers) verified on both starts. [Riviera won training and entered January](docs/playtests/riviera.md#prologue). [Verified the Event confirmation](docs/playtests/riviera.md#an-event-on-a-teammates-turn). [Rehearsed the handoff votes](docs/playtests/riviera.md#leaving-training). |
-| M01 · January | [Failed attempt and successful retry](docs/playtests/opening-outcomes.md#january) | Signatures, Q1–3 and agreement verified in a room. [Checked the first budget, earlier saves and February setup](docs/playtests/january-february.md). |
+| M01 · January | [Failed attempt and successful retry](docs/playtests/opening-outcomes.md#january) | [Played through the debrief and first budget in Riviera](docs/playtests/riviera.md#january-and-the-first-budget). [Checked the first budget, earlier saves and February setup](docs/playtests/january-february.md). |
 | M02 · February | [African trials](docs/playtests/exposure-check.md) and [retry](docs/playtests/spring-retry-check.md) | [Checked trials, exposure and retry](docs/playtests/february-opening.md) and corrected keyboard return from the Quarantine note. Check the continuing room. |
 | M03 · March | [Evaluation, cover loss and retry](docs/playtests/spring-outcomes.md) | [Checked both attempts and the April handoff](docs/playtests/march-opening.md). [Verified both replay tools at the retry lobby](docs/playtests/replay-files.md#the-two-tools-on-the-recorded-cover). |
 
-**Shared opening work.** After `b1bab434`, [checked shared stands, the seat notice, calendar, host reload and Undo](docs/playtests/riviera.md#room-tools-and-turn-history) in separate rooms. The continuing room is playing January. Six checks passed with 244 tests.
+**Shared opening work.** After `7ad028c7`, [checked the first budget, backup copies, late draws and free actions](docs/playtests/riviera.md#january-and-the-first-budget). The private table is in the first February lobby. Six checks passed with 247 tests.
 
 **Tutorials and digital readings · December 12.** The [teaching guide](docs/playtests/tutorial-check.md) and [digital edit](docs/design/digital-readings-progress.md) have been exercised at both sizes. T01–07 passed the integrated checks and independent Neon XHigh review through `84a0f95`. The shared campaign and G04 listening work remain separate.
 
@@ -33,7 +33,7 @@ The owner settled Q1–Q4 on December 11. The starting revision is `a25250d` on 
 
 | ID | Question | Resolved direction |
 | --- | --- | --- |
-| Q1 | Four people at 1440×932 minimum | Keep the viewer's own hand, the active player's actions and the log visible. Teammates have miniature stacks that expand on hover and focus. Also verify a larger 1728×1117 viewport. |
+| Q1 | Four people at 1440×932 minimum | Keep the viewer’s own hand and the active player’s actions visible, with Action log one click away in Table supplies. Teammates have miniature stacks that expand on hover and focus. Also verify a larger 1728×1117 viewport. |
 | Q2 | Who may advance a shared reading or change the campaign | Any player can advance a shared line or reading for everyone. Vote on major transitions such as entering play after Legacy, on collective commitments and on finishing upgrades. Follow Season 2 for one retractable vote per person. |
 | Q3 | Room for character reactions | Preserve facts and meaning. Adapt staging and sequence for digital play and allow restrained foreshadowing. Protect future revelations. |
 | Q4 | Design checkpoints | Proceed to the entire game. Consult Season 2 as needed. Convene Opus High, Neon XHigh and Grok High when principles warrant debate. The lead decides using the brief and play evidence. |
@@ -736,6 +736,7 @@ Use this format for results and keep the current checkpoint above short enough t
 | 2026-12-13 · after `8df37060` | B02 B04 C09 E10–11 M00 T05 V04 | [Player to Threat to Begin turn](docs/playtests/riviera.md#space-from-one-deck-to-the-next), synchronized inspections and [training votes](docs/playtests/training-vote.md). Debug restaging closes the guide. [Help returns to the active tool](docs/playtests/early-hotkeys.md#returning-from-keyboard-help-to-chat). |
 | 2026-12-13 · after `8185f991` | M00–02, B02, E05, H07 | [Riviera orders](docs/playtests/riviera.md#when-an-order-spends-an-action) show which destinations spend immediately and which cards a flight costs. [January’s budget and February’s opening](docs/playtests/january-february.md) exercised two seats, older saves and the first trials. |
 | 2026-12-13 · after `b1bab434` | B02, C03–04, C07, D05 | [Aiming past a shared stand](docs/playtests/shared-stand-aim.md) and [shared history](docs/playtests/riviera.md#room-tools-and-turn-history) cover travel, inspection and host recovery. Check duplicate submission of a guest’s Threat draw on a delayed link and inspection by a waiting player. |
+| 2026-12-13 · after `7ad028c7` | M01 · D03–07 · B02 · E05 · E11 · V04 | [Riviera](docs/playtests/riviera.md#january-and-the-first-budget) reached February on 232 January commands. [Menu imports](docs/playtests/riviera.md#a-copy-in-continue) preserve the live campaign. [Late draws](docs/playtests/riviera.md#the-last-action-and-the-next-card) stay single through an outstanding reply. Automatic picture rotation missed January and was repaired separately. |
 
 ### Milestone follow-through
 

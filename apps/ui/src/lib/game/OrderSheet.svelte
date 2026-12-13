@@ -250,6 +250,8 @@
                   <strong>{contact.title}</strong>
                   <span class="identity">{contact.owner}</span>
                   <span hidden id={hint}>{contact.ability}</span>
+                {:else if group.choices.length > 1}
+                  {group.label}
                 {:else}
                   {@render description(item, group.label)}
                 {/if}

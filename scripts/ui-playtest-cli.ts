@@ -3,7 +3,7 @@ import { appendFileSync, existsSync, lstatSync, mkdirSync, readFileSync, renameS
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
-import { BrowserHarness, parseViewportSize, resolveAppOrigin, type Screen } from "./interaction-harness.ts";
+import { BrowserHarness, controlCaption, parseViewportSize, resolveAppOrigin, type Screen } from "./interaction-harness.ts";
 
 const help = `./scripts/ui-playtest-cli.ts start RUN URL HOST [PEER ...]   (serve for foreground)
 ./scripts/ui-playtest-cli.ts RUN SEAT [command ...]          (omit command for shell)
@@ -61,8 +61,7 @@ function fields(raw: string, count: number) {
 function describe(screen: Screen) {
   const lines = screen.controls.map((c) => [
     `${c.x},${c.y}`, c.focused && "FOCUS", c.disabled && "disabled", c.selected && "selected",
-    c.kind !== "button" && c.kind, c.label, c.value !== undefined && JSON.stringify(c.value),
-    c.text && c.text !== c.label && `(${c.text})`,
+    c.kind !== "button" && c.kind, controlCaption(c), c.value !== undefined && JSON.stringify(c.value),
   ].filter(Boolean).join(" "));
   return [screen.scroll && "Document scrolls", screen.status.join(" · "), ...lines].filter(Boolean).join("\n")
     || "No exposed controls or text yet. Run state again or take a shot.";
@@ -72,11 +71,10 @@ function describe(screen: Screen) {
 function table(browser: BrowserHarness) {
   return browser.evaluate<Stamp | null>(`(() => {
     if (location.pathname !== "/") return null;
-    const header = document.querySelector('.live [aria-label="Active orders and action log"] header span');
-    const date = document.querySelector('.live .date');
-    if (!header || !date || header.closest("[inert]")) return null;
+    const header = document.querySelector('.live [data-orders] header [data-mission], .live [aria-label="Active orders and action log"] header span');
+    if (!header || header.closest("[inert]")) return null;
     const match = /^Turn (\\d+)$/.exec(header.innerText.trim());
-    const game = date.innerText.replace(/\\s+/g, " ").trim();
+    const game = header.dataset.mission || document.querySelector('.live .date')?.innerText.replace(/\\s+/g, " ").trim();
     return match && game ? { game, turn: Number(match[1]) } : null;
   })()`);
 }

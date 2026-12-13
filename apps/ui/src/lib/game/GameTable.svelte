@@ -334,7 +334,7 @@
       if (document.activeElement === request.origin) {
         if (request.command.type === "ACTION" || request.command.type === "PLAY") focusReveals();
         if (request.command.type === "ACTION" && game?.actionsLeft === 0 && request.origin.matches('[data-orders] .row[aria-disabled="true"]')) {
-          sidebar?.querySelector<HTMLElement>('[data-orders] .go[aria-keyshortcuts="Space"]')?.focus({ preventScroll: true });
+          request.restore();
         }
         if (!placing && (request.command.type === "DRAW_THREAT" || request.command.type === "DRAW_PLAYER_CARDS")) request.restore();
         return;
