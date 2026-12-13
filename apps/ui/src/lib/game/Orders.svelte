@@ -157,7 +157,7 @@
                       <InlineSymbol {id} />{label}
                       <b>{held}/{active.assembly.matching}</b>
                       <span>
-                        {#if needed}Need {needed}{needsExtra ? " + 1 extra" : ""}
+                        {#if needed}{needed} more{needsExtra ? " + 1 extra" : ""}
                         {:else if needsExtra}Need 1 extra
                         {:else if id !== here.affiliation}{label} city only
                         {:else}Cards ready{/if}

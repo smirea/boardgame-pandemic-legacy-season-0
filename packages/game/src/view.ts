@@ -1,5 +1,5 @@
 import { infiltrationReachability, type CorridorReachability } from "./ui";
-import { actionCost, actionLimit, cardsByAffiliation, commercialDestinations, identifyRequirements, intelExchanges, intelRestriction, type Action } from "./actions";
+import { actionCost, actionLimit, cardsByAffiliation, checkpointRequirements, commercialDestinations, identifyRequirements, intelExchanges, intelRestriction, occupationUseRefusal, type Action } from "./actions";
 import { debriefErrata, pack } from "./content/pack";
 import { reject, stackSummary } from "./engine";
 import { escalationIncludesPursuit, pursuitSpread, reserveCards, surveillanceAtTurnStart } from "./flow";
@@ -30,7 +30,6 @@ import {
 import type {
   Affiliation,
   AssetId,
-  OccupationId,
   CityId,
   InfiltrationSiteId,
   PassportColor,
@@ -261,14 +260,6 @@ export type PlayerView = {
   } | null;
 };
 
-const occupationOrders: Partial<Record<OccupationId, CoreActionKind>> = {
-  "medical-conference-coordinator": "coordinator-move",
-  "clinic-planner": "clinic-planner-flight",
-  "aluminum-salesperson": "aluminum-take",
-  "cargo-pilot": "cargo-pilot-flight",
-  "first-assistant": "first-assistant-draw",
-};
-
 const assetOrders: Partial<Record<AssetId, CoreActionKind>> = {
   "shop-owner": "shop-owner-swap",
   "crime-boss": "crime-boss-remove",
@@ -379,12 +370,28 @@ function orderRefusals(
   const missing = (kind: CoreActionKind, reason: string) => {
     if (!hasLegal(kind) && !out[kind]) out[kind] = limit ?? reason;
   };
+  const teammate = g.seats.find(id => id !== seat && !g.players[id].infiltration && g.players[id].location === pl.location);
   const occupation = currentOccupation(world, seat);
-  const power = occupation && occupationOrders[occupation];
-  if (power && occupation) {
-    const role = pack.occupationById[occupation];
-    const used = pl.usedThisTurn.includes(power === "aluminum-take" ? power : occupation);
-    missing(power, used ? `Already used ${role.name} this turn` : role.text);
+  switch (occupation) {
+    case "medical-conference-coordinator":
+      missing("coordinator-move", "No teams on the board and no other operatives outside an Infiltration site.");
+      break;
+    case "clinic-planner":
+      missing("clinic-planner-flight", g.locations[pl.location].safehouse
+        ? "No City card in hand to discard for the flight."
+        : `No safehouse in ${here.name}. Fly from a safehouse by discarding a City card.`);
+      break;
+    case "aluminum-salesperson":
+      missing("aluminum-take", occupationUseRefusal(pl, occupation) ?? (teammate
+        ? `No other operative in ${here.name} has a City card to give you.`
+        : "No other operative here. Meet one who has a City card."));
+      break;
+    case "cargo-pilot":
+      missing("cargo-pilot-flight", "No other city has a safehouse to fly to.");
+      break;
+    case "first-assistant":
+      missing("first-assistant-draw", occupationUseRefusal(pl, occupation) ?? "No Soviet City cards in the Player discard pile.");
+      break;
   }
   for (const { id, city } of assets) {
     const kind = assetOrders[id];
@@ -484,7 +491,6 @@ function orderRefusals(
   if (local) refusal({ a: "unrecorded-flight", card: local, to: here.connections[0]! });
   missing("unrecorded-flight", `Discard the ${here.name} card to fly from here.`);
 
-  const teammate = g.seats.find(id => id !== seat && !g.players[id].infiltration && g.players[id].location === pl.location);
   if (teammate && !hasLegal("share-intel")) {
     const offer = intelExchanges(world, seat).next().value;
     if (offer) refusal(offer.action);
@@ -526,10 +532,9 @@ function orderRefusals(
   if (hasRule(rules, "M")) missing("change-alias", g.locations[pl.location].safehouse
     ? "You need another valid alias." : "Go to a safehouse to change aliases.");
   if (hasRule(rules, "N")) {
+    const { restriction, price } = checkpointRequirements(world, seat);
     const route = here.connections.find(id => !hasCheckpoint(g, pl.location, id));
-    const card = hand.find(id => pack.cityById[cityOfCard(g, id)!].affiliation === here.affiliation);
-    if (route && card) refusal({ a: "create-checkpoint", card, neighbor: route });
-    missing("create-checkpoint", route ? `Discard a ${here.affiliation} City card to mark an open route.` : "Every route here already has a checkpoint.");
+    missing("create-checkpoint", restriction ?? (route ? price : "Every route here already has a checkpoint."));
   }
   if (hasRule(rules, "O")) refusal({ a: "get-treatment", card: pl.hand.find(id => isSymptomCard(g, id)) ?? "" });
   if (hasRule(rules, "P")) {
