@@ -23,3 +23,7 @@ I imported a synthetic backup through **Continue → Import a backup**. For the 
 ## Motion and input
 
 No new input, tab stop, cue or moving object. The vote mark still settles in place. The open folio and search stay mounted through withdrawal. Only lost vote focus moves to the existing return button above the folio, without a page turn. A still-focused control keeps focus. The existing return gesture reveals the draft, and agreement clears the decision for both people.
+
+## Integrated withdrawal
+
+On `28310d17` the 04-01 workbench case returned focus from Withdraw to Return to form at both laptop sizes. In a three-person room on a copy of 08-10, Clare proposed Jellyfish. All opened Intelligence. Clare at 1728×1117 tabbed to Withdraw, Nina at 1440×932 to Agree and Martin at 1440×932 typed Coop into search. Clare pressed Enter. Both voters stayed in Intelligence with Return to form focused. Martin’s search retained the cursor and text. Returning to the form preserved the mark only on Clare’s sheet. No document scroll.
