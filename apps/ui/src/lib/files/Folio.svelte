@@ -3,8 +3,8 @@
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { getCard } from "#lib/cards/catalog.ts";
   import PencilMarks from "#lib/cards/PencilMarks.svelte";
-  import PlayingCard from "#lib/cards/PlayingCard.svelte";
-  import { loadCardStock } from "#lib/cards/print.ts";
+  import PlayingCard, { printNotice } from "#lib/cards/PlayingCard.svelte";
+  import { loadCardStock, PrintFailures } from "#lib/cards/print.ts";
   import type { Folder } from "#lib/game/surfaces.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
@@ -30,6 +30,8 @@
   let transcript = $state<string>();
   let copy = $state<string>();
   let enlargement = $state<HTMLDialogElement>();
+  let flip = $state<HTMLButtonElement>();
+  const failures = new PrintFailures();
 
   function bookmark(item: Leaf) {
     return item.id ?? (typeof item.card === "string" ? item.card : item.card?.id) ?? JSON.stringify([item.title, item.source, item.text]);
@@ -65,7 +67,7 @@
   const card = $derived(leaf?.references?.find(item => item.card.id === copy)?.card ??
     (typeof leaf?.card === "string" ? getCard(leaf.card) : leaf?.card));
   const needsStock = $derived(!!card || !!leaf?.faceDown);
-  const stock = $derived(needsStock ? loadCardStock() : null);
+  const stock = $derived(needsStock ? loadCardStock(failures) : null);
   const jumps = $derived.by(() => {
     const groups = new Map<string, number>();
     for (const { item, position } of entries) {
@@ -78,6 +80,13 @@
   });
 
   $effect(() => { cursor = key; });
+
+  // The campaign scrim and the shared decision have no native dialog or main for printNotice.
+  $effect.pre(() => {
+    if (!failures.size && flip?.closest("article")?.querySelector(".notice :focus")) {
+      flip.focus({ preventScroll: true });
+    }
+  });
 
   function select(position: number, end = false) {
     const entry = entries[position];
@@ -208,7 +217,7 @@
           {#key key}
             <header aria-live="polite">
               {#if leaf.card}
-                <button type="button" class="flip" onclick={() => transcript = transcript === key ? undefined : key}>
+                <button bind:this={flip} type="button" class="flip" onclick={() => transcript = transcript === key ? undefined : key}>
                   {transcript === key ? "View card" : "Read text"}
                 </button>
               {/if}
@@ -244,11 +253,14 @@
                   {:else if leaf.pencilMarks}
                     <div class="checked-card">
                       <PlayingCard stock={ready} {card} reverse={leaf.pencilMarks.card === "legacy/03-07"} />
-                      <PencilMarks {...leaf.pencilMarks} />
+                      {#if !failures.size}
+                        <PencilMarks {...leaf.pencilMarks} />
+                      {/if}
                     </div>
                   {:else}
                     <PlayingCard stock={ready} {card} />
                   {/if}
+                  {@render printNotice(failures, ".folder .flip")}
                 {/await}
               </div>
             {:else if leaf.faceDown && stock}
@@ -340,7 +352,8 @@
   header span { color: var(--ink-stamp-soviet); margin-bottom: var(--space-1); }
   h3 { font-size: var(--font-size-display); }
   .print, .pane { min-height: 0; flex: 1; overflow: clip; }
-  .print { container-type: size; display: grid; place-items: center; grid-template-columns: minmax(0, 1fr); justify-content: center; }
+  .print { position: relative; container-type: size; display: grid; place-items: center; grid-template-columns: minmax(0, 1fr); justify-content: center; }
+  .print :global(.notice) { position: absolute; top: var(--space-2); }
   .print :global(.playing-card) { width: min(100cqw, 70cqh); }
   .checked-card { position: relative; display: grid; }
   .reference { padding: var(--space-3); gap: var(--space-2); }

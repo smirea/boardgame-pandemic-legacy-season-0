@@ -3,8 +3,8 @@
   import { referenceForSeat, referenceStickers } from "#lib/cards/catalog.ts";
   import { rememberVote } from "#lib/game/tableFocus.svelte.ts";
   import { passportForSeat } from "#lib/game/seatHelpers.ts";
-  import PlayingCard from "#lib/cards/PlayingCard.svelte";
-  import { loadCardStock } from "#lib/cards/print.ts";
+  import PlayingCard, { printNotice } from "#lib/cards/PlayingCard.svelte";
+  import { loadCardStock, PrintFailures } from "#lib/cards/print.ts";
   import AssessmentSlip from "#lib/files/AssessmentSlip.svelte";
   import FieldFiles from "#lib/files/FieldFiles.svelte";
   import GameBox from "#lib/packages/GameBox.svelte";
@@ -18,7 +18,8 @@
   type Section = FieldFilesProps["section"];
   const palette = readPalette();
   const desk = deskBackdropUrl(palette);
-  const stock = loadCardStock();
+  const failures = new PrintFailures();
+  const stock = loadCardStock(failures);
   const sources = new Map(referenceStickers.map(({ source }) => [source.id, source]));
   const party = createMilestoneScenario("prologue-play", { seed: 42, playerCount: 4 }).state.world;
   let viewer = $state("p2");
@@ -238,6 +239,7 @@
           {source.kind} {source.id}</label>
       {/each}
     </div>
+    {@render printNotice(failures, ".copies button")}
     <div class="copies" data-debug-fixture>
       {#await stock then ready}
         {#each party.table.seats as seat (seat.seat)}

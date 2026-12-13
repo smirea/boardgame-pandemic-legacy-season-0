@@ -1,8 +1,8 @@
 <script lang="ts">
   import { pack, viewFor, type EventId, type Play, type SeatId, type World } from "@repo/game";
   import { getCard } from "#lib/cards/catalog.ts";
-  import PlayingCard from "#lib/cards/PlayingCard.svelte";
-  import { loadCardStock } from "#lib/cards/print.ts";
+  import PlayingCard, { printNotice } from "#lib/cards/PlayingCard.svelte";
+  import { loadCardStock, PrintFailures } from "#lib/cards/print.ts";
   import { EventSelection } from "#lib/events/selection.svelte.ts";
   import EventTable from "#lib/events/EventTable.svelte";
   import { nameOf } from "#lib/game/orders.ts";
@@ -10,7 +10,8 @@
   import { syncRosterFromView } from "#lib/game/seatHelpers.ts";
   import { deal, send, table, windows, type Window } from "./fixture.ts";
 
-  const stockPromise = loadCardStock();
+  const failures = new PrintFailures();
+  const stockPromise = loadCardStock(failures);
   const base = table();
   let event = $state<EventId>("airlift");
   let holder = $state<SeatId>("seat-1");
@@ -122,6 +123,7 @@
         {/key}
       {/if}
       <footer>
+        {@render printNotice(failures, 'nav button[aria-pressed="true"]')}
         <span>October · Seed 42 · {mode}</span>
         <span>Active · {nameOf(view, game.active)} · {game.actionsLeft} actions</span>
         <span>Threat discard {game.threatDiscard.length} · Game end {game.gameEndArea.length}</span>
@@ -137,13 +139,14 @@
   button:hover, button[aria-pressed="true"] { background: var(--surface-manila); color: var(--ink-paper); }
   nav button { display: flex; gap: var(--space-3); align-items: center; text-align: left; line-height: 1.1; container-type: size; }
   nav button span { width: min(70cqh, 2.25rem); flex: none; }
+  nav :global(.missing) { border: 2px solid currentColor; }
   .bench { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: var(--space-3); }
   header, footer, label, section { display: flex; align-items: center; gap: var(--space-4); }
   label { gap: var(--space-2); cursor: pointer; }
   header button { margin-left: auto; }
   header { flex-wrap: wrap; gap: var(--space-3); }
   select { max-width: 14rem; }
-  footer { justify-content: space-between; font-variant-numeric: tabular-nums; }
+  footer { justify-content: space-between; min-height: 2.5rem; font-variant-numeric: tabular-nums; }
   section { overflow: auto; justify-content: center; gap: var(--space-10); }
   section p { margin-block: var(--space-2); }
   .played { width: var(--card-width-2xl); }
