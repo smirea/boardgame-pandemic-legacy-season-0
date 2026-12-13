@@ -8,7 +8,11 @@ Give Madrid and Paris three cubes each and London two. Leave the other cities cl
 
 After the fix, Enter on Decks showed Paris and London at both sizes. Escape restored Decks focus. Reloading One screen and inspecting again gave the same result. With two Threat draws pending, pressing Enter on Draw threat showed “Spread to Paris, London” and logged both chain Outbreaks. Tokens fell from seven to four and cubes from 20 to 12.
 
-The percentage still measures drawing the Infection in the existing window. Each chain uses the current board for that card alone. It stops at the first failed placement. With six cubes left the spread runs short in Rome before London can receive a token. With two tokens left only Madrid and Paris receive one. Compared the preview against resolving the Infection on a separate copy in 1,152 synthetic cases across 48 origins, including empty supplies and chains up to seven tokens. All matched and left the source unchanged.
+The percentage still measures drawing the Infection in the existing window. Each chain uses the current board for that card alone. It stops at the first failed placement. With six cubes left the spread runs short in Rome before London can receive a token. When a token runs short, the last city shown is the one that needs it.
+
+After Neon’s review, inspected the forecast in Table & Turns and repeated the draw in One screen with fewer tokens. At 1440, one token left showed Madrid → Paris and the draw ended the mission with “No Outbreak token left for Paris”. At 1728, two tokens left showed Madrid → Paris, London. Only Madrid and Paris received tokens and the report named London. In a separate finished game with seven tokens, Escape from the report opened the board. Decks still showed both secondary cities at both sizes and regained focus on close.
+
+Compared 1,152 synthetic cases across 48 origins against the resolver’s placements plus the city named on failure to place a token. All matched, including 318 token shortages. The source stayed unchanged.
 
 ## Orders at rest
 

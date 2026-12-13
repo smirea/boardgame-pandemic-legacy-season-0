@@ -63,7 +63,7 @@ describe("game telemetry and probability rules", () => {
     expect(escalationOdds(piles, 10)).toBe(1);
   });
 
-  test("One Infection counts converging cubes and previews each Outbreak once, until a supply runs short", () => {
+  test("One Infection previews each Outbreak once, including the first city that needs an unavailable token", () => {
     const world = toSave(createMilestoneScenario("prologue-play", { playerCount: 2, seed: 3 })).world;
     const game = world.game!;
     for (const location of Object.values(game.locations)) location.diseaseCubes = 0;
@@ -77,7 +77,11 @@ describe("game telemetry and probability rules", () => {
     expect(game).toEqual(before);
 
     game.supplies.incidentOutbreakTokens = 2;
+    expect(outbreakBlastPreview(world, "madrid")).toEqual(["madrid", "paris", "london"]);
+    game.supplies.incidentOutbreakTokens = 1;
     expect(outbreakBlastPreview(world, "madrid")).toEqual(["madrid", "paris"]);
+    game.supplies.incidentOutbreakTokens = 0;
+    expect(outbreakBlastPreview(world, "madrid")).toEqual(["madrid"]);
     game.supplies.incidentOutbreakTokens = 3;
     game.supplies.diseaseCubes = 6;
     expect(outbreakBlastPreview(world, "madrid")).toEqual(["madrid", "paris"]);
@@ -96,6 +100,8 @@ describe("game telemetry and probability rules", () => {
     game.locations.paris.diseaseCubes = 3;
     expect(chain()).toEqual([]);
     game.locations.london.diseaseCubes = 3;
+    expect(chain()).toEqual(["london"]);
+    game.outcome = { ended: true, evaluation: null, reason: "All objectives resolved" };
     expect(chain()).toEqual(["london"]);
   });
 

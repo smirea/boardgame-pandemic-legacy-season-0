@@ -315,7 +315,11 @@ export function outbreakBlastPreview(world: World, startCity: CityId): CityId[] 
     supplies: { ...game.supplies },
     stats: { ...game.stats },
     log: [],
+    outcome: null,
   };
+  // The resolver logs only successful placements. One extra token exposes the first
+  // unmet demand, but no later city can receive a token in this preview.
+  preview.supplies.incidentOutbreakTokens += 1;
   resolveDiseaseInfection({ ...world, game: preview }, startCity);
   return preview.log.filter(entry => entry.t === "outbreak").map(entry => entry.city);
 }
