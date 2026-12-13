@@ -1,4 +1,5 @@
 <script lang="ts">
+  import TableVote from "#lib/game/TableVote.svelte";
   import { PASSPORT_COLORS, SEAT_IDS, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
@@ -22,7 +23,6 @@
   const month = $derived(view.campaign.monthName);
   const start = $derived(view.options.find((o) => o.command.type === "START_GAME"));
   const january = $derived(view.options.find((o) => o.command.type === "BEGIN_JANUARY"));
-  const vote = $derived(session.ballots.find(b => b.player === session.player)?.type);
   const canVote = $derived(canAdvance(session));
   const solo = $derived(session.mode === "solo");
   const seated = $derived(!!view.viewerSeat);
@@ -134,16 +134,14 @@
     <footer>
       <Briefcase {view} {session} oncommand={canVote ? cmd => session.send(cmd) : undefined} />
       {#if start}
-        <button type="button" data-ping="lobby:start" data-vote data-briefing-step={!played || !january ? "" : undefined} class:primary={!played || !january}
-          disabled={!canVote || vote === "START_GAME"} onclick={() => session.send(start!.command)}>
-          {startLabel} {vote === "START_GAME" ? "✓" : "→"}
-        </button>
+        <TableVote {session} type="START_GAME" ping="lobby:start" step={!played || !january}
+          variant={!played || !january ? "primary" : "secondary"} label={startLabel + " →"}
+          voted={january ? "Voted for Prologue" : "Voted to start"} onclick={() => session.send(start!.command)} />
       {:else}<p>{seated ? solo ? "Add a second player to start." : "Invite a second player to start." : "Take a seat to join the operation."}</p>{/if}
       {#if january}
-        <button type="button" data-ping="lobby:january" data-vote data-briefing-step={played ? "" : undefined} class:primary={played}
-          disabled={!canVote || vote === "BEGIN_JANUARY"} onclick={() => session.send(january!.command)}>
-          Start January {vote === "BEGIN_JANUARY" ? "✓" : "→"}
-        </button>
+        <TableVote {session} type="BEGIN_JANUARY" ping="lobby:january" step={played}
+          variant={played ? "primary" : "secondary"} label="Start January →"
+          voted="Voted for January" onclick={() => session.send(january!.command)} />
       {/if}
     </footer>
   </main>
@@ -179,7 +177,4 @@
   .empty button:hover { color: var(--signal-attention); }
   .empty span { font-family: var(--font-display); font-size: var(--font-size-hero); font-weight: 600; line-height: 1; }
   footer { display: flex; justify-content: center; align-items: center; gap: var(--space-6); min-height: 3.5rem; }
-  footer button { font-size: var(--font-size-card-title); }
-  .primary { background: var(--surface-saffron); color: var(--ink-paper); font-family: var(--font-display); font-size: var(--font-size-overlay-title); font-style: italic; font-weight: 800; text-transform: uppercase; padding-inline: var(--space-10); }
-  .primary:enabled:hover { background: var(--signal-attention); color: var(--ink-paper); }
 </style>

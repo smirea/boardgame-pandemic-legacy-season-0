@@ -1,4 +1,5 @@
 <script lang="ts">
+  import TableVote from "#lib/game/TableVote.svelte";
   import { pack, type PlayerView } from "@repo/game";
   import { tablePlayers } from "@stefan.inc/boardgame-engine";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
@@ -65,6 +66,8 @@
         {@const ballot = person.ballot}
         {@const label = ballot && summary(ballot)}
         {@const differs = Boolean(mine && ballot && !sameProposal(mine, ballot))}
+        {@const choice = ballot && person.player === session.player && eligible &&
+          (ballot.type === "DECIDE" || ballot.type === "RESOLVE_DOOR_14" || ballot.type === "ADVANCE")}
         {@const black = person.color === "black"}
         <div
           class="entry"
@@ -87,7 +90,9 @@
               <span data-response>
                 <strong>{person.name}{#if away && ballot}<em> · Away</em>{/if}</strong>
                 <span class="status">
-                  {#if ballot}
+                  {#if choice && ballot}
+                    <TableVote {session} type={ballot.type} variant="choice" label="Agree" voted={`Voted · ${label}`} />
+                  {:else if ballot}
                     {label}
                   {:else}
                     {away ? "Away" : "Waiting"}
@@ -96,9 +101,7 @@
               </span>
             {/key}
           </p>
-          {#if eligible && ballot && person.player === session.player}
-            <button type="button" class="withdraw" data-withdraw onclick={() => session.withdraw()}>Withdraw</button>
-          {:else if ballot && ballot.type !== "FINISH_UPKEEP" && onagree && eligible && (!mine || !sameProposal(mine, ballot)) && session.ballots.find((b) => sameProposal(b, ballot)) === ballot}
+          {#if ballot && ballot.type !== "FINISH_UPKEEP" && onagree && eligible && (!mine || !sameProposal(mine, ballot)) && session.ballots.find((b) => sameProposal(b, ballot)) === ballot}
             <button type="button" class="join" aria-label={`Agree with ${person.name} · ${label}`} onclick={() => onagree?.(ballot)}>Agree</button>
           {/if}
         </div>
@@ -266,7 +269,6 @@
     color: var(--signal-warning);
   }
 
-  .withdraw,
   .join {
     margin-left: auto;
     cursor: pointer;
@@ -276,26 +278,6 @@
       background-color var(--duration-fast) var(--ease-mechanical),
       border-color var(--duration-fast) var(--ease-mechanical),
       color var(--duration-fast) var(--ease-mechanical);
-  }
-
-  .withdraw {
-    padding: var(--space-1) var(--space-2-5);
-    background: var(--surface-desk);
-    border: 1px solid var(--border-strong);
-    color: var(--ink-primary);
-    font-family: var(--font-display);
-    font-size: var(--font-size-button);
-    font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-  }
-
-  .withdraw:is(:hover, :focus-visible) {
-    border-color: var(--signal-attention);
-    color: var(--signal-attention);
-  }
-
-  .join {
     padding: var(--space-1) var(--space-3);
     background: var(--surface-saffron);
     border: 1px solid var(--surface-saffron);

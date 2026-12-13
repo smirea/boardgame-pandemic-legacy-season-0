@@ -1,18 +1,20 @@
 <script lang="ts">
+  import TableVote from "#lib/game/TableVote.svelte";
   import { evaluateMonth, getsLateAttempt, pack, visibleResult, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { actor, quietArrival } from "#lib/motion/layout.svelte.ts";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import type { Palette } from "#lib/scene/palette.ts";
+  import type { SessionView } from "#lib/session/session.svelte.ts";
   import type { Tally } from "#lib/session/presentation.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
 
-  let { view, palette, report, voted = false, onadvance }: {
+  let { view, palette, report, session, onadvance }: {
     view: PlayerView;
     palette: Palette;
     report?: Tally;
-    voted?: boolean;
+    session: SessionView;
     onadvance?: () => void;
   } = $props();
   const restored = quietArrival();
@@ -98,10 +100,11 @@
       <footer>
         <span><RuleTerm {beside} topic="incident" symbol="incident" text={`${stats.incidents} incident${stats.incidents === 1 ? "" : "s"}`} /></span>
         {#if stats.outbreaks}<span><RuleTerm {beside} topic="outbreak" symbol="medusa" text={`${stats.outbreaks} outbreak${stats.outbreaks === 1 ? "" : "s"}`} /></span>{/if}
-        {#if !report || onadvance}
-          <button type="button" data-briefing-step data-story-advance data-vote disabled={!onadvance} onclick={onadvance}>
-            {report ? "Continue →" : voted ? "Voted to debrief ✓" : "Begin debrief →"}
-          </button>
+        {#if !report}
+          <TableVote {session} type="CONTINUE" ping="report:debrief" step story
+            label="Begin debrief →" voted="Voted to debrief" onclick={onadvance} />
+        {:else if onadvance}
+          <button type="button" data-briefing-step data-story-advance onclick={onadvance}>Continue →</button>
         {/if}
       </footer>
     </article>

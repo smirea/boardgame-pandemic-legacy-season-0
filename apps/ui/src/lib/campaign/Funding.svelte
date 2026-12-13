@@ -1,4 +1,5 @@
 <script lang="ts">
+  import TableVote from "#lib/game/TableVote.svelte";
   import { maxPickableEvents, pack, type EventId, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
@@ -27,7 +28,6 @@
   const confirm = $derived(view.options.find((o) => o.command.type === "CONFIRM_EVENTS"));
   const editable = $derived(canAdvance(session));
   const remaining = $derived(limit - chosen.length);
-  const voted = $derived(session.ballots.some(b => b.type === "CONFIRM_EVENTS" && b.player === session.player));
   const voting = $derived(session.mode !== "solo");
   const density = $derived(events.length > 10 ? "large" : events.length > 5 ? "medium" : "compact");
 
@@ -79,11 +79,11 @@
         <p id={returnHintId} role="status">Deselect {excess} Event{excess === 1 ? "" : "s"} to return a box.</p>
       {/if}
     {/if}
-    <button type="button" class="primary" data-ping="funding:confirm" data-vote disabled={!editable || !confirm || voted} onclick={() => confirm && session.send(confirm.command)}>
-      {remaining ? `Choose ${remaining} more Event${remaining === 1 ? "" : "s"}`
-        : voted || !editable ? "Waiting for the table"
-        : session.ballots.length ? "Agree to deal →" : "Shuffle and deal →"}
-    </button>
+    <TableVote {session} type="CONFIRM_EVENTS" ping="funding:confirm" variant="deal"
+      disabled={!confirm} onclick={() => confirm && session.send(confirm.command)} voted="Voted to deal"
+      label={remaining ? `Choose ${remaining} more Event${remaining === 1 ? "" : "s"}`
+        : !editable ? "Waiting for the table"
+        : session.ballots.length ? "Agree to deal →" : "Shuffle and deal →"} />
   </footer>
 </section>
 
@@ -149,15 +149,6 @@
     font-variant-numeric: tabular-nums;
   }
   footer button { padding: var(--space-2) var(--space-4); background: var(--surface-chrome); }
-  .primary {
-    min-width: 18rem;
-    padding: var(--space-2-5) var(--space-8);
-    background: var(--surface-saffron);
-    color: var(--ink-paper);
-    font-size: var(--font-size-sheet-title);
-    font-weight: 700;
-    box-shadow: var(--shadow-slip);
-  }
   footer button:enabled:hover { background: var(--signal-attention); color: var(--ink-paper); }
   footer button:disabled { cursor: default; background: var(--surface-chrome); color: var(--ink-primary); }
 </style>

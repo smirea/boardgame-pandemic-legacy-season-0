@@ -1,4 +1,5 @@
 <script lang="ts">
+  import TableVote from "#lib/game/TableVote.svelte";
   import { ASSET_SLOTS, briefcaseAward, pack, type BoughtEntry, type CityId, type Command, type PlayerView, type Purchase } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import RuleLinks from "#lib/tutorial/RuleLinks.svelte";
@@ -427,19 +428,19 @@
               {/if}
             </p>
           {/if}
-          {#if approvals?.mine}
-            <p class="finish" tabindex="-1" data-vote>You agreed. Waiting for the other players.</p>
-          {:else if pendingFinish}
+          {#if pendingFinish}
             <p class="finish" tabindex="-1" data-vote role="status">Vote sent. Waiting for host…</p>
-          {:else if confirm && canFinish}
-            <div class="buttons" data-preview>
-              <button type="button" data-vote onclick={() => review(false)}>Cancel</button>
-              <button type="button" data-vote class="commit" onclick={submitFinish}>
-                {approvals ? "Vote to finish" : "Finish upgrades"} →
-              </button>
-            </div>
-          {:else}
+          {:else if available && !confirm && !approvals?.mine}
             <button type="button" data-ping="budget:finish" data-vote data-briefing-step class="commit finish" disabled={!canFinish} onclick={() => review(true)}>Review upgrades →</button>
+          {:else}
+            <div class:buttons={confirm} data-preview={confirm ? "" : undefined}>
+              {#if confirm}
+                <button type="button" data-vote onclick={() => review(false)}>Cancel</button>
+              {/if}
+              <TableVote {session} type="FINISH_UPKEEP" ping="budget:finish" variant="finish" step={!confirm}
+                label={approvals ? "Vote to finish →" : "Finish upgrades →"} voted="Voted to finish"
+                disabled={!canFinish} onclick={submitFinish} />
+            </div>
           {/if}
         {/if}
       </div>
@@ -614,7 +615,6 @@
   .back { padding: var(--space-2); }
   .commit { padding: var(--space-3) var(--space-5); font-size: var(--font-size-card-title); color: var(--ink-primary); background: var(--surface-desk); }
   .commit:enabled:hover { background: var(--ink-stamp-neutral); }
-  .buttons .commit { padding-inline: var(--space-3); }
   .order .commit { align-self: flex-end; }
   .placed { display: grid; gap: var(--space-2); }
   .placed strong { font-size: var(--font-size-sheet-title); }
