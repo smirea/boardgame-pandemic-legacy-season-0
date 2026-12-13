@@ -228,12 +228,11 @@
   button { padding: var(--space-2) var(--space-3); background: var(--surface-chrome); cursor: pointer; }
   button:enabled:hover { color: var(--signal-attention); }
   button:disabled { color: var(--ink-muted); cursor: default; }
-  button.advance { margin-left: auto; background: var(--surface-saffron); color: var(--ink-paper); font-weight: 600; }
+  button.advance { min-width: 8rem; margin-left: auto; background: var(--surface-saffron); color: var(--ink-paper); font-weight: 600; }
   button.advance:hover { background: var(--signal-attention); color: var(--ink-paper); }
   button.advance[aria-disabled=true] { cursor: progress; background: var(--surface-manila-deep); }
   [popover] { margin: auto; width: 21rem; box-shadow: var(--shadow-document); }
-  .solo { grid-template-columns: minmax(0, 65rem); justify-content: center; grid-template-rows: minmax(0, 1fr) auto; gap: var(--space-1); }
-  .solo .stage { display: block; width: min(100%, 46rem); justify-self: center; }
-  .solo .stage:has(p:not(.sr-only)) { width: 100%; }
-  .solo footer { padding: var(--space-3); }
+  .solo { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: var(--space-1); }
+  .solo .print { width: min(100%, 65rem); justify-self: center; }
+  .solo .stage { display: block; width: calc(54% - var(--space-6)); justify-self: end; }
 </style>

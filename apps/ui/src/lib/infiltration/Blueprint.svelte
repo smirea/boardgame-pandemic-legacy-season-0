@@ -27,6 +27,7 @@
 
   let sheet = $state<HTMLElement>();
   const motion = new Discovery();
+  const presenting = $derived(motion.presenting);
   onMount(() => attachStageRaf(motion.stage));
   $effect(() => ontransition?.(motion.accept));
   $effect(() => { motion.stage.speed = speed; });
@@ -53,6 +54,7 @@
   <section
     bind:this={sheet}
     aria-label={plan.def.name}
+    aria-busy={presenting}
     class:compound
     style:background-image={`url(${paper})`}
     {@attach feedback("Blueprint", () => ({ site }))}
@@ -78,7 +80,7 @@
         <path d="M-8,0L0,-36V28L8,0Z" fill="currentColor" />
       </g>
       {#each plan.paths as path (path.edge.id)}
-        <g class:legal={path.route?.legal} class:tunnel={path.tunnel && motion.progress(path.edge.id) >= 0.7}>
+        <g class:legal={!presenting && path.route?.legal} class:tunnel={path.tunnel && motion.progress(path.edge.id) >= 0.7}>
           <polyline points={path.points} stroke-width="18" />
           <polyline points={path.points} stroke-width="14" stroke={palette.stampBlue} />
           <polyline points={path.points} stroke-width="2" stroke-dasharray={path.edge.hatchway && !path.tunnel ? "2 4" : "7 4"} />
@@ -87,7 +89,9 @@
     </svg>
 
     {#each plan.areas as area (area.id)}
-      {@const { target, unlock, details } = area}
+      {@const { target, unlock } = area}
+      {@const flap = motion.flaps.find(f => f.id === area.id && motion.progress(f.id) < 0.5)}
+      {@const details = presenting ? [] : area.details}
       {@const current = active && area.seats.includes(active)}
       {@const pickTokens = compound && !!ontoken && targets.size && (
         (area.choice && area.id === "pearl-access-panel") ||
@@ -103,16 +107,16 @@
         style:left={`${area.x / viewW * 100}%`} style:top={`${area.y / viewH * 100}%`}
         style:width={`${area.w / viewW * 100}%`} style:height={`${area.h / viewH * 100}%`}
       >
-        <InspectSlip {palette} headline={area.label} align="center" compact
-          tone={target ? "legal" : details.length ? "refusal" : "normal"}
-          stamp={area.choice ? "Decide" : target ? "Available" : details.length ? "Blocked" : current ? "Here" : undefined}
+        <InspectSlip {palette} headline={flap?.label ?? area.label} align="center" compact
+          tone={presenting ? "normal" : target ? "legal" : details.length ? "refusal" : "normal"}
+          stamp={presenting ? undefined : area.choice ? "Decide" : target ? "Available" : details.length ? "Blocked" : current ? "Here" : undefined}
         >
           {#snippet trigger()}
             <button
               type="button" class="room"
-              class:sealed={!area.open} class:current class:chosen class:legal={!!target || !!pickTokens}
+              class:sealed={!area.open} class:covered={!!flap} class:current={current && !presenting} class:chosen class:legal={!presenting && (!!target || !!pickTokens)}
               class:occupied={occupants} class:sticker={area.replaced}
-              aria-label={[area.label, occupants, mission, area.reward, area.open && area.effect, (area.choice || pickTokens) && "Choose", ...details].filter(Boolean).join(" · ")}
+              aria-label={flap?.label ?? [area.label, presenting ? "" : occupants, mission, area.reward, area.open && area.effect, (area.choice || pickTokens) && "Choose", ...details].filter(Boolean).join(" · ")}
               aria-pressed={!!chosen}
               aria-disabled={!available && !pickTokens}
               onclick={() => pickTokens ? focusToken() : available && target && onroom?.(target)}
@@ -132,7 +136,7 @@
                 {#if area.hazard}
                   <span class="hazard">{area.mopUp ? "Mop up" : "Entry"} −{area.hazard} <InlineSymbol id="cover" /></span>
                 {:else if area.choice || pickTokens}
-                  <span class="decision">Choose</span>
+                  <span data-ink class="decision">Choose</span>
                 {:else if area.objective}
                   <span class="objective">
                     {#if area.objective.status === "active"}
@@ -170,6 +174,7 @@
               {#if unlock}<span class="decision">Unlock</span>{/if}
             </button>
           {/snippet}
+          {#if !flap}
           {#each details as detail, i (i)}<p><b>{detail}</b></p>{/each}
           {#if area.reward}<b>{area.reward}</b>{/if}
           {#if area.effect}
@@ -183,6 +188,7 @@
           {/if}
           {#if occupants}<p>Here · {occupants}</p>{/if}
           {#if area.visitors.length}<p>Recent visits · {area.visitors.join(", ")}</p>{/if}
+          {:else}<p>Opening…</p>{/if}
         </InspectSlip>
       </div>
     {/each}
@@ -201,15 +207,17 @@
 
     {#each plan.paths as path (path.edge.id)}
       {@const placed = motion.progress(path.edge.id)}
+      {@const name = presenting ? "Passage" : path.name}
+      {@const detail = presenting ? undefined : path.detail}
       {@const marking = path.tokens.length ? path.tokens.map(t => motion.face(t) && t.symbol ? formatSecuritySymbol(t.symbol) : "Face down").join(" + ") : path.marking}
       {@const ready = acting && path.route?.legal && onedge}
       <div class="checkpoint" class:moving={path.tokens.some(t => motion.transform(t.id))} class:vertical={path.edge.id === "p-e7" || path.edge.id === "p-e8"}
         style:left={`${path.x / viewW * 100}%`} style:top={`${path.y / viewH * 100}%`}>
-        <InspectSlip {palette} headline={path.name} compact align="center" tone={path.route?.legal ? "legal" : path.route ? "refusal" : "normal"}>
+        <InspectSlip {palette} headline={name} compact align="center" tone={presenting ? "normal" : path.route?.legal ? "legal" : path.route ? "refusal" : "normal"}>
           {#snippet trigger()}
             {#if path.edge.hatchway}
-              <button type="button" class="hatch" class:legal={path.route?.legal}
-                aria-label={[path.marking, path.name, path.detail].filter(Boolean).join(" · ")}
+              <button type="button" class="hatch" class:legal={!presenting && path.route?.legal}
+                aria-label={[path.marking, name, detail].filter(Boolean).join(" · ")}
                 aria-disabled={!ready} onclick={() => ready && onedge?.(path.edge.id)}>
                 ×
                 {#if path.tunnel}
@@ -224,11 +232,11 @@
                   <span inert style:transform={motion.transform(token.id)}>
                     <!-- The shared painter only reads the symbol on its front. Keep null on the back, including in feedback. -->
                     <SecurityToken {palette} box={front && token.symbol?.kind === "keypad" ? "0006" : group}
-                      flipped={front} symbol={front ? token.symbol : null} matched={pick || !!path.route?.legal}
+                      flipped={front} symbol={front ? token.symbol : null} matched={!presenting && (pick || !!path.route?.legal)}
                       size={compound ? "blueprint" : "md"} />
                   </span>
                   <button type="button" class="hit"
-                    aria-label={[path.name, marking, `Token ${token.slotIndex + 1}`, path.detail].filter(Boolean).join(" · ")}
+                    aria-label={[name, marking, `Token ${token.slotIndex + 1}`, detail].filter(Boolean).join(" · ")}
                     aria-pressed={pick ? selectedToken === token.id : undefined}
                     aria-disabled={!pick && !ready}
                     onclick={() => pick ? ontoken?.(token.id) : ready && onedge?.(path.edge.id)}></button>
@@ -237,8 +245,8 @@
             {/if}
           {/snippet}
           <p>{marking}</p>
-          {#if path.detail}<b>{path.detail}</b>{/if}
-          {#each path.notes as note (note)}<p>{note}</p>{/each}
+          {#if detail}<b>{detail}</b>{/if}
+          {#each presenting ? [] : path.notes as note (note)}<p>{note}</p>{/each}
         </InspectSlip>
       </div>
     {/each}
@@ -285,6 +293,7 @@
     transform: rotate(1deg);
   }
   .drawing { width: 100%; height: 100%; pointer-events: none; }
+  .drawing g { transition: color var(--duration-fast); }
   .drawing .legal { color: var(--signal-attention); }
   .drawing .tunnel { color: var(--signal-positive); }
   .area, .checkpoint { position: absolute; }
@@ -315,6 +324,7 @@
   }
   .room::after { top: auto; left: auto; bottom: 5%; right: 3%; transform: rotate(180deg); }
   .compound .room { gap: var(--space-0-5); padding: var(--space-1); }
+  .room.covered > :not(.people) { visibility: hidden; }
   .room.sealed {
     background: color-mix(in srgb, var(--surface-blueprint) 80%, transparent);
     border: 1px solid var(--ink-paper);
@@ -399,10 +409,11 @@
   .checkpoint.moving { z-index: var(--z-flight); }
   .disc > span { display: block; }
   .disc { position: relative; display: block; }
-  .hit { position: absolute; inset: 0; border-radius: 50%; cursor: help; }
+  .hit { transition: box-shadow var(--duration-fast); position: absolute; inset: 0; border-radius: 50%; cursor: help; }
   .hit[aria-pressed="true"] { box-shadow: 0 0 0 0.25rem var(--signal-attention), var(--shadow-document); }
   .hit:is(:hover,:focus-visible), .hatch:is(:hover,:focus-visible) { outline: 0.2rem solid var(--ink-blueprint); }
   .hatch {
+    transition: background-color var(--duration-fast), box-shadow var(--duration-fast);
     display: grid;
     place-items: center;
     width: 2.5cqw;

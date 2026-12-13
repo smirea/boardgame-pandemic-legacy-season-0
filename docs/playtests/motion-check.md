@@ -23,3 +23,15 @@ In Story & Sound, Debrief 123 changed from Cooper's memo to Sabik. At 1440 Sabik
 The live and replay path for a public payment now uses `cards-revealed`. It names the payer and only the City cards shown for the action. Protocol 9 carries this cue. An imported recording without a command has no payment to infer. A quiet restoration does not replay the gesture.
 
 Seven independent one-command recordings passed the coverage CLI. Live and replay both showed Toronto before the Allied flight, the three selected regional cards for the Electrician and the three kept cards when Evasive took the fourth. They showed Moscow on the first step of a six-stop infiltration presentation before the first scratch. An ordinary Identify, a flight to Mexico City and a flight under Unpredictable produced no kept-card cue. At both laptop sizes, Toronto → Use card → Commercial flight → Spend 1 action in a built one-screen game kept the card in the hand, moved the operative from Atlanta, and Undo returned the operative. The measured hand lift still needs integration and a remote check.
+
+At debrief 123 the lead saw the transport strip jump from the centered memo to the right-hand conversation. With a shared column, at 1440×932 the strip stayed at x=870 and Next line became Continue at the same x=1264, y=806 and width 128. At 1728×1117 the strip stayed at x=1044 and the button stayed at x=1517, y=966 and width 154.
+
+## Infiltration
+
+Used the site fixtures from `ce8e430` with Slow motion, Computer, Door 2 and Spend 1 action. At both laptop sizes the portrait started about 21% of the sheet height from its destination. The flap was still shut, no path had the legal highlight, the footer result was hidden and the new room had no current mark. After the crossing and security turn, Gatehouse was current, the new path was highlighted and the result was visible. At 1440×932 Replay as spectator showed the same early state. Reduced motion showed the final state immediately. The active commands stayed available. This checks timing, separate from whether a settled refusal should include a given symbol.
+
+## The August crossing
+
+On the integrated build after `dbb4afc`, I used isolated copies of the position before August Turn 8's second crossing. At 1440×932 and 1728×1117 I clicked Secret Annex, Leningrad, Spend 1 action. Both passage labels started at Face down + Face down. Frame samples found no legal highlight or missing-match explanation while crossing. Both faces were visible before the refusal named #1 and #8. At rest the refusal was correct.
+
+In the Infiltration index at both sizes, Slow motion and Computer let Osaka cross Door 2. The Door 3 highlight waited for the crossing to finish. Without the Computer the refusal named #5. Rule R let Santiago cross by itself. In Story & Sound, Next line and Continue now share one position through Debrief 123. Neither check produced document overflow.

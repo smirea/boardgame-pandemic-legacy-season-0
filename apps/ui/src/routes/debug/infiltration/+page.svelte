@@ -292,4 +292,5 @@
   button, select { background: var(--surface-desk); padding: var(--space-1) var(--space-2); cursor: pointer; font-size: var(--font-size-control); }
   button:hover, [aria-pressed="true"] { color: var(--signal-attention); }
   footer { min-height: 3rem; }
+  .sheet:has(> :global([aria-busy="true"])) + footer output { visibility: hidden; }
 </style>

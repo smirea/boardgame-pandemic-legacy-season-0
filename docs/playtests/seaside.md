@@ -229,3 +229,21 @@ At 1440×932 and 1728×1117 the report survived a quick Begin turn and saving an
 On isolated copies at the June divider, both faces exposed the end-of-part warning and the print toggle showed it at reading size. In Table and Turns lifting the lid exposed a sealed 0008. Opening it showed a satellite, regional cards and a cube, with quantities 5, 6 and 12. Pressing the stickers reached the booklet. Restoring directly on that delivery in Continue worked the same way.
 
 From Debrief 198, advanced to the Operations draw. The front description of 80 included the red mark, roof positions, cross and vehicles. Turning to its numbered back removed the description. Readings → Older returned to 198, and Field files → Intelligence → Read text exposed the plan again. The actual seats' missed timing remains unexplained. Wording and recovery were verified in the built app, without changing how any seated reader advances for everyone. See also [cover foil under delayed confirmation](scratch-check.md#integrated-july-check).
+
+## August attempt one before debrief
+
+On `eb7323a` Morgan led at 1728×1117. Jo and Kit played at 1440×932. Three independent browsers stayed on the same table from 122 through 135 completed turns. Kit paused during a slow Turn 8 response, then resumed the same seat. The latest result frames were Jo 2827, Kit 2390 and Morgan 2895. No one voted. The host downloaded a private copy and returned to the result sheet.
+
+July was Adequate. Funding rose to five. The group took Shortwave Radio for Bennett, 424 for Felix and removed a surveillance mark in Paris. Box 0002 introduced the Soviet identities. The third evaluation added Hesitant. Jo played Counter-Intelligence and Forecast. Morgan infiltrated HQ, read the memo and confrontation, filed 64 and tore up 65. Kit identified New York and covered Shanghai. On Turn 14 Grigori burned, the hand went to discard and the pawn returned to Washington. Tokyo then needed an unavailable Incident marker. One objective complete, six Incidents and one Outbreak.
+
+The July recording ends at the next lobby with 244 commands and starts with the same 237 commands as the earlier result. August has 188 commands and 239 replay frames so far. Its final frame matches the restored backup. All 1,894 commands across ten recordings passed `./scripts/recording-coverage.ts` without errors. The notes contain all three perspectives. Kit and Morgan reported the tape wrap and the split last instruction. Jo and Morgan both flagged the scratch sequence and shared reserve fitting.
+
+| Witness | Lead decision |
+| --- | --- |
+| Morgan 2804 · a closed keypad was named in the refusal | Fix before resuming. Recreated the Office → Annex move with Leningrad from a copy. The engine turned both tokens. The text was ahead of the second flip. [Checked both sizes](motion-check.md#the-august-crossing). |
+| Jo 2722–25, Morgan 2815, Kit 2286–94 · memo, reels, cramped instructions | Keep any seated reader able to advance. The revised recording already matches the memo location. Fix the space before the quote, keep instructions together and preserve the route back to the reading. |
+| Morgan 2772, 2778, 2831, 2881–82, Jo 2610, 2712 and Kit 2267 · surveillance and burn | Show the cost near the choice, count the scratches in a series and explain the irreversible consequence when shown. Check observer state and overlap. Never identify future pips. |
+| Jo 2542 and Kit 2114 · spare identity | Protect the actual face and outfit being signed and make competing changes clear. Recheck defaults against the illustrated character. |
+| Kit 2379 and Morgan 2890 · Threat and recent activity | Recheck the deck counter against the actual transfer, including a quick next draw, and check whether recent activity remains visible. |
+| Jo 2520, 2588 and 2699, Morgan 2840 and 2891 · postgame route, affiliation, map and avatar | Put the next month or retry on the report, check hand inspection and crowded Kiev and use the seated identity for accessible names. Trace the draw handoff separately from tool latency. |
+| Kit 2188 · outside Event canceled an open order | Keep the safe cancellation if the legal choices changed. Check for unnecessary dismissal on a harmless update. No evidence here of a lost command. |

@@ -75,6 +75,11 @@ export class Discovery {
     this.#last = undefined;
   }
 
+  get presenting() {
+    return Object.values(this.stage.poses).some(pose =>
+      (pose.progress ?? 1) < 1 || !!(pose.x || pose.y || pose.lift || pose.dx || pose.dy));
+  }
+
   progress(id: string) {
     return this.stage.poses[id]?.progress ?? 1;
   }
