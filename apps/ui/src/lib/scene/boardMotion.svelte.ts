@@ -244,7 +244,8 @@ export class BoardMotion {
     this.reserved = [...this.reserved, ...flights.filter((move) => typeof move.to === "object")];
     this.#backlog++;
     this.#pace();
-    const hold = incident ? "incident" : flights.some(move => move.objective) ? "flight" : shown.size ? "shown" : null;
+    const transfer = flights.some(move => move.objective || move.from === "end");
+    const hold = incident ? "incident" : transfer ? "flight" : shown.size ? "shown" : null;
     if (hold) this.#pendingShows++;
     const deferred = this.revealing ? overlay : [];
     if (!this.revealing && overlay.length) this.effects.ingest(overlay, view, this.table, spectator, before);
@@ -427,10 +428,10 @@ export class BoardMotion {
       this.flight = flight;
       if (from === "player" || from === "threat") this.stock = { ...this.stock, [from]: Math.max(0, this.stock[from] - 1) };
       if (!flight.source && (from === "first" || from === "end" || from === "playerDiscard" || from === "threatDiscard")) {
-        const liftedPile = to === "threat" || (from === "end" && flight.infections);
-        this.stock = { ...this.stock, [from]: liftedPile ? [] : this.stock[from].filter((c) => c.id !== flight.id) };
+        const lifted = new Set(flight.packet?.map(card => card.id) ?? [flight.id]);
+        this.stock = { ...this.stock, [from]: to === "threat" ? [] : this.stock[from].filter(c => !lifted.has(c.id)) };
       }
-      const reveal = !flight.deal && (from === "player" || from === "threat" || from === "reserve" || !!flight.infections);
+      const reveal = !flight.deal && (from === "player" || from === "threat" || from === "reserve" || !!flight.packet);
       let focused = false;
       const focus = () => {
         if (focused || !flight.city) return;
@@ -464,7 +465,7 @@ export class BoardMotion {
           ? view.game!.playerDiscard.findIndex(card => card.id === flight.id)
           : pile.length;
         if (at < 0) throw new Error("Missing discard position for " + flight.id);
-        pile.splice(at, 0, { id: flight.id, print });
+        pile.splice(at, 0, ...(flight.packet ?? [{ id: flight.id, print }]));
         this.stock = { ...this.stock, [to]: pile };
       }
       this.flight = undefined;

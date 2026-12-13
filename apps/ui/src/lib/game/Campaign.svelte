@@ -49,7 +49,7 @@
   const priorIncident = $derived(desk?.beforeIncident());
   const placingIncident = $derived(!!priorIncident);
   const revealing = $derived(placingIncident || !!desk?.revealing());
-  const awaitingReveal = $derived(revealing && (!!session.moment || placingIncident));
+  const awaitingReveal = $derived(revealing && (!!session.moment || placingIncident || view.phase === "upkeep"));
   const moment = $derived(revealing ? undefined : session.moment);
   const decision = $derived(view.game?.pendingTop);
   $effect.pre(() => {
@@ -136,7 +136,7 @@
   });
   const covered = $derived(stage !== null && !aside);
   const briefing = $derived(!session.readOnly && (stage === "briefing" || stage === "tally" ||
-    stage === "annual" || stage === "over" || stage === "finished" || stage === "setup.aliases" ||
+    stage === "annual" || stage === "over" || stage === "finished" || stage === "setup.events" || stage === "setup.aliases" ||
     stage === "forge" || stage === "decision" || stage === "lobby"));
   const beforeBriefing = rememberTrigger(() => briefing, { prefer: () => desk?.focusReveals(), fallback: () => {
     if (covered || paused || inspecting) return;

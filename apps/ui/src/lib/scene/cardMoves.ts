@@ -25,7 +25,7 @@ export type CardMove = {
   bottom?: boolean;
   placements?: CityId[];
   deal?: boolean;
-  infections?: number;
+  packet?: FaceUp[];
   cue?: AnimationCue;
 };
 type FaceUp = { id: string; print: Card };
@@ -96,6 +96,12 @@ function incidentOrder(moves: CardMove[], prev: Game, game: Game) {
   return [...moves.filter(move => !ordered.has(move)), ...ordered];
 }
 
+function transferPacket(moves: CardMove[], cards: Game["gameEndArea"], from: Pile, to: Pile) {
+  if (!cards.length) return;
+  const packet = cards.map(card => ({ id: card.id, print: threatCard(card) }));
+  moves.push({ ...packet.at(-1)!, from, to, packet });
+}
+
 export function cardMoves(before: PlayerView, after: PlayerView, cues: readonly AnimationCue[]): CardMove[] {
   const moves: CardMove[] = [];
   const prev = before.game!;
@@ -126,30 +132,26 @@ export function cardMoves(before: PlayerView, after: PlayerView, cues: readonly 
 
   const discarded = new Set(prev.threatDiscard.map((c) => c.id));
   const setAside = new Set(prev.gameEndArea.map((c) => c.id));
-  const infections = prev.openingThreatsLeft && !game.openingThreatsLeft
-    ? game.threatDiscard.filter(card => card.kind === "infection" && !discarded.has(card.id))
-    : [];
+  if (setAside.size && !game.gameEndArea.length) {
+    const returned = game.threatDiscard.filter(card => setAside.has(card.id));
+    const retained = cues.some(c => c.cue === "phase-change" && (c.to === "upkeep" || c.to === "finished"))
+      ? prev.gameEndArea.filter(card => card.kind === "infection" && !returned.some(c => c.id === card.id)) : [];
+    const reserveFirst = retained.length && prev.gameEndArea.at(-1)?.kind === "infection";
+    if (reserveFirst) transferPacket(moves, retained, "end", "reserve");
+    transferPacket(moves, returned, "end", "threatDiscard");
+    if (!reserveFirst) transferPacket(moves, retained, "end", "reserve");
+  }
+  const opening = prev.openingThreatsLeft && !game.openingThreatsLeft;
   for (const card of game.threatDiscard) {
-    if (discarded.has(card.id)) continue;
-    if (setAside.has(card.id)) {
-      moves.push({ id: card.id, print: threatCard(card), from: "end", to: "threatDiscard" });
-      continue;
-    }
-    if (infections.length && card.kind === "infection") {
-      if (card === infections.at(-1)) {
-        moves.push({ id: card.id, print: threatCard(card), from: "reserve", to: "threatDiscard", infections: infections.length });
-      }
-      continue;
-    }
+    if (discarded.has(card.id) || setAside.has(card.id) || (opening && card.kind === "infection")) continue;
     if (game.threatDeckCount >= prev.threatDeckCount) continue;
     const cue = cues.find((c) => c.cue === "threat-drawn" && c.card === card.id);
     const bottom = !cue && cues.some((c) => c.cue === "escalation" && c.step === "add-agents");
     moves.push({ id: card.id, print: threatCard(card), from: "threat", to: "threatDiscard", city: card.city, bottom, cue });
   }
-  if (setAside.size && !game.gameEndArea.length && cues.some(c => c.cue === "phase-change" && (c.to === "upkeep" || c.to === "finished"))) {
-    const retained = prev.gameEndArea.filter(card => card.kind === "infection");
-    const top = retained.at(-1);
-    if (top) moves.push({ id: top.id, print: threatCard(top), from: "end", to: "reserve", infections: retained.length });
+  if (opening) {
+    const infections = game.threatDiscard.filter(card => card.kind === "infection" && !discarded.has(card.id));
+    transferPacket(moves, infections, "reserve", "threatDiscard");
   }
   for (const card of game.gameEndArea) {
     if (setAside.has(card.id)) continue;

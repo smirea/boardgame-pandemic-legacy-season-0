@@ -72,7 +72,7 @@
     const p = Math.max(0, Math.min(1, motion.table.stage.poses.flight!.p!));
     if (to === "threat") end.flip = 180;
     if (from === "player" || from === "threat" || flight.objective?.hidden) start.flip = -180;
-    else if (from !== "reserve" && !flight.infections) return between(start, end, p);
+    else if (from !== "reserve" && !flight.packet) return between(start, end, p);
     if (flight.deal) return between(start, end, p);
     const target = city ? surface.toScreen(CITY_POS[city]) : null;
     const read = {
@@ -162,13 +162,13 @@
   </div>
 {/each}
 {#if moving && flight}
-  <div class="flight" data-in-flight={flight.id} class:under={flight.bottom && moving.flip < -175} style={position(moving)} aria-hidden="true">
+  <div class="flight" data-in-flight={flight.id} class:packet={(flight.packet?.length ?? 0) > 1} class:under={flight.bottom && moving.flip < -175} style={position(moving)} aria-hidden="true">
     <div class="side">
       <PlayingCard stock={assets} card={flight.print} />
-      {#if flight.infections}
+      {#if flight.packet}
         <div class="bottom-card">
-          <strong>{flight.infections} Infection {flight.infections === 1 ? "card" : "cards"}</strong>
-          {flight.to === "reserve" ? "Keep for future games" : "To Threat discard"}
+          <strong>{flight.packet.length} {flight.print.face.kind === "infection" ? "Infection" : "Threat"} {flight.packet.length === 1 ? "card" : "cards"}</strong>
+          {flight.to === "reserve" ? "To the reserve" : "To Threat discard"}
         </div>
       {:else if flight.cue?.cue === "incident"}
         <div class="bottom-card">
@@ -208,6 +208,7 @@
   .pile:hover, .pile:focus-visible { outline: 2px solid var(--signal-attention); outline-offset: 3px; }
   .flight, .inspection { z-index: var(--z-draw); pointer-events: none; }
   .flight { transform-style: preserve-3d; }
+  .flight.packet { box-shadow: 1px 2px var(--surface-manila), 2px 3px var(--ink-paper), 3px 5px var(--surface-manila), var(--shadow-slip); }
   .flight.under { z-index: 0; }
   .side { position: absolute; inset: 0; backface-visibility: hidden; container-type: inline-size; }
   .draw-result, .bottom-card {
@@ -218,8 +219,8 @@
   .draw-result { bottom: -1%; height: 30%; background: var(--surface-manila); color: var(--ink-paper); }
   .draw-result strong { text-transform: uppercase; color: var(--ink-stamp-soviet); }
   .bottom-card { bottom: 100%; text-wrap: balance; background: var(--ink-stamp-soviet); color: var(--surface-manila); }
-  @container (min-width: 11rem) {
-    .draw-result, .bottom-card { display: flex; }
+  @container (min-width: 10rem) {
+    .draw-result, .bottom-card { display: flex; opacity: clamp(0, (100cqw - 10rem) / 2rem, 1); }
   }
   .reverse { transform: rotateY(180deg); }
   .inspection { left: 41%; top: 45%; transform: translate(-50%, -50%); width: min(20rem, 32vh); }
