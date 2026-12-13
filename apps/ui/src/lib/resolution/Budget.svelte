@@ -520,7 +520,8 @@
     align-items: center;
     gap: var(--space-2);
     border-top: 0.18rem double var(--surface-ashtray);
-    padding-top: var(--space-3);
+    /* Leave room for the fully lifted page corner and its focus ring. */
+    padding: var(--space-3) var(--space-9) 0 0;
     line-height: 1.1;
     font-family: var(--font-ui);
   }
@@ -529,6 +530,9 @@
   .placement div { margin-right: auto; }
   .placement .commit { white-space: nowrap; }
   .placement .locate { font-size: var(--font-size-body); }
+  .placement .locate:has(.count) { display: grid; row-gap: var(--space-1); }
+  .placement .count { grid-area: 2 / 1; margin-left: 0; }
+  .placement .locate:has(.count) .change { grid-area: 1 / 2 / 3; }
   .change { font-family: var(--font-ui); font-size: var(--font-size-label); text-decoration: underline; text-underline-offset: 0.15em; }
   .catalog { width: 19rem; }
   .order { width: 35rem; }
