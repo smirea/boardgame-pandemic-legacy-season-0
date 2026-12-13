@@ -53,6 +53,17 @@ The table council considered two questions about shared information and control.
 - **Consequences.** Distinguish the city that caused an Incident from the bottom card that says what happens. Show when a scarce resource threatens the mission. Name the reason the game stopped and the number of objectives completed before revealing the formal evaluation during debrief.
 - **Rehearsal.** Take a local copy of the recording after each attempt. Reproduce the same situation in Table & Turns. Followers and the acting seat should see the same cause and consequence. Forking an earlier step discards the later history in the rehearsal copy.
 
+## Acting from the table · December 13, 2026
+
+A comparison with the Season 2 table found this one asking for a click where a hover or the object itself would do.
+
+- **Act on the object.** A click on a hand card or a marked city performs the one safe order it stands for. Undo is the review. Keep the order slip for payments with a choice, passengers, cover at risk, reveals and anything permanent. Keep the early End actions confirmation, because ending actions cannot be undone and the slip previews Mop Up.
+- **Events.** An Event with nothing to choose plays from the hand. One city choice goes straight to the map. Anything else opens the Event sheet.
+- **Read by hovering.** City facts, both decks, both discard piles and the primed cities answer on hover. A click on another city does nothing on its own. The full Field supplies, files and calendar remain a click away as reference.
+- **Keep the turn in view.** Orders lists the active seat’s actions this turn under the action count. The hand sorts City cards by affiliation and region, then the other cards by name. Space with nothing to advance says why in a local notice.
+- **Votes.** Press a vote to cast it and press it again to take it back. Skip a review that has nothing left to decide.
+- **Pace.** Hold a Threat card for the time its consequence needs. A city below three agents reads quickly.
+
 ## Decisions from January
 
 - Keep the room reachable while handling a shared object or inspecting the map. Distinguish the player who can act from the ones who are waiting. Say what caused a cover loss before the owner scratches it. Keep the mark itself hidden until then.

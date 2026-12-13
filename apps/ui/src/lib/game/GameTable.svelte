@@ -18,7 +18,7 @@
   import type { MiniatureId } from "#lib/pieces/inventory.ts";
   import type { BoardRiskSpotlight } from "#lib/scene/parts/BoardPieces.svelte";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
-  import { playerCard, type Card } from "#lib/cards/catalog.ts";
+  import { playerCard, sortHand, type Card } from "#lib/cards/catalog.ts";
   import type { Folder } from "./surfaces.ts";
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
   import { stockOf, type DeckPrompt } from "#lib/scene/cardMoves.ts";
@@ -834,6 +834,10 @@
   </div>
 {/snippet}
 
+{#snippet deckSheet(pile: "player" | "threat")}
+  <DeckTally campaign={knowledge.campaign} game={supplies!} stock={piles} live={game!} only={pile} {onfiles} onknown={() => detail = { kind: "known" }} />
+{/snippet}
+
 <div class="table" onkeydown={orderKey} oncontextmenu={cancelOrder} {@attach feedback("GameTable", () => ({ phase: view.phase, turn: game?.turn }))}>
   {#if game && viewer && choice && !aiming}
     <div style="display: contents" inert={!!detail}>
@@ -849,7 +853,7 @@
     deckPrompt={choosing ? null : deckPrompt}
     resumeOrders={!passive && !choosing && !site && !pinned ? () => panel?.focusOrder() : undefined}
     targeting={choice?.plan.kind === "cities"} {table} {assets} {session} view={current} legalCities={legal}
-    {cityHint} cityTelemetry={hoverTelemetry} tally={quickTally} {reserveItems} {risks} {riskSpotlights} onriskhover={active => riskHover = active}
+    {cityHint} cityTelemetry={hoverTelemetry} tally={quickTally} {reserveItems} {risks} {riskSpotlights} deckSheet={supplies ? deckSheet : undefined} onriskhover={active => riskHover = active}
     oncity={city} onperson={person} ondeck={deck} onmonth={(month) => detail = { kind: "calendar", month }} onthreat={threat} oninspect={() => detail = { kind: "decks" }} {onbox} />
   {@render marks()}
   {#if game && viewer}
@@ -999,7 +1003,7 @@
                     <p>{pack.cityById[player.location].name} · {player.hand.length}/{player.handLimit} cards</p>
                     {#if player.hand.length}
                       <ul class="inventory">
-                        {#each player.hand as { id, card } (id)}
+                        {#each sortHand(player.hand) as { id, card } (id)}
                           <li data-ink data-ping={`card:${id}`}>
                             <b>{playerCard(card).title}</b>
                             {#if card.kind === "city"}

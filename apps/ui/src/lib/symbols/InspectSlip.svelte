@@ -18,6 +18,7 @@
     retainOnActivation = false,
     interactive = false,
     compact = false,
+    wide = false,
     unframed = false,
     disabled = false,
     ondismiss,
@@ -35,6 +36,7 @@
     retainOnActivation?: boolean;
     interactive?: boolean;
     compact?: boolean;
+    wide?: boolean;
     unframed?: boolean;
     disabled?: boolean;
     ondismiss?: () => void;
@@ -105,6 +107,12 @@
     }, 140);
   }
 
+  // A sheet that settles out from under a still pointer leaves it on the trigger, which keeps the sheet open.
+  function leaveSheet(event: PointerEvent) {
+    const next = event.relatedTarget;
+    if (!(next instanceof Node && anchorEl?.contains(next))) scheduleClose();
+  }
+
   const visible = $derived(!disabled && (pinned || open));
 
   $effect(() => {
@@ -165,10 +173,11 @@
       class="slip-popover"
       class:passthrough={!interactive}
       class:compact
+      class:wide
       class:unframed
       role="tooltip"
       onpointerenter={interactive ? show : undefined}
-      onpointerleave={interactive ? scheduleClose : undefined}
+      onpointerleave={interactive ? leaveSheet : undefined}
       {@attach anchoredTopLayer(() => anchorEl, { align, placement })}
       {@attach feedback("InspectSlip", () => ({ headline, tone }))}
     >
@@ -219,6 +228,7 @@
   }
 
   .slip-popover.unframed { max-width: none; }
+  .slip-popover.wide { width: 27rem; max-width: 27rem; }
 
   .slip-popover.compact {
     min-width: 0;

@@ -1,11 +1,12 @@
 <script lang="ts">
+  import type { Snippet } from "svelte";
   import { pack, type AtRiskCity } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { CITY_POS } from "#lib/board/mapData.ts";
   import { groups, threatResult, type Card } from "#lib/cards/catalog.ts";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import type { CardStock } from "#lib/cards/print.ts";
-  import { certainWithinLabel, percent, type DeckTally, type SupplyItem } from "#lib/cards/tally.ts";
+  import { percent, type DeckTally, type SupplyItem } from "#lib/cards/tally.ts";
   import { pxToRem, remToPx } from "#lib/design/tokens.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
@@ -15,7 +16,7 @@
   import { deskToSheet, GAME_BOX, MONTH_TRACK, SHEET_SCALE } from "./layout.ts";
   import { PILES, type DeckPrompt, type Destination, type Pile } from "./cardMoves.ts";
 
-  let { motion, assets, root, deckPrompt = null, tally, reserveItems, risks, slipDisabled = false, onriskhover, ondeck, onthreat, oninspect, showBox }: {
+  let { motion, assets, root, deckPrompt = null, tally, reserveItems, risks, deckSheet, slipDisabled = false, onriskhover, ondeck, onthreat, oninspect, showBox }: {
     motion: BoardMotion;
     assets: CardStock;
     root: HTMLElement;
@@ -23,6 +24,7 @@
     tally?: DeckTally | null;
     reserveItems?: readonly SupplyItem[];
     risks?: readonly AtRiskCity[];
+    deckSheet?: Snippet<["player" | "threat"]>;
     slipDisabled?: boolean;
     onriskhover?: (active: boolean) => void;
     ondeck: () => void;
@@ -48,12 +50,17 @@
   type FacePile = Exclude<Pile, "player" | "threat" | "reserve">;
   let inspecting = $state.raw<{ card: Card; id: string; pile: FacePile; trigger: HTMLButtonElement }>();
   const threatSlipDisabled = $derived(slipDisabled || !!inspecting || !tally || !!flight || deckPrompt?.pile === "threat");
+  let spotting = $state(false);
+  function spot(active: boolean) {
+    spotting = active;
+    onriskhover?.(active);
+  }
   $effect(() => {
-    if (threatSlipDisabled) onriskhover?.(false);
+    if (threatSlipDisabled) spot(false);
   });
   const riskEvents = {
-    onpointerenter: () => { if (!threatSlipDisabled) onriskhover?.(true); },
-    onpointerleave: () => onriskhover?.(false),
+    onpointerenter: () => { if (!threatSlipDisabled) spot(true); },
+    onpointerleave: () => spot(false),
   };
 
   const monthBounds = $derived.by(() => {
@@ -276,11 +283,11 @@
         data-ping-group={"topId" in item && item.topId ? `card:${item.topId}` : undefined}
         aria-keyshortcuts={activePrompt ? "Space" : undefined}
         aria-label={item.label + " · " + (back ? count ?? item.count : print.title + kind) + (countLabel ? countLabel + " cards" : "") + (activePrompt ? " · " + activePrompt.label : "")}
-        style={back || item.key === "end" ? undefined : position(pose)} style:--depth={(item.count ? Math.min(9, Math.ceil(item.count / 5)) : 0) + "px"}
+        style={item.key === "first" || (!tally && !back && item.key !== "end") ? position(pose) : undefined} style:--depth={(item.count ? Math.min(9, Math.ceil(item.count / 5)) : 0) + "px"}
         onpointerenter={() => hoveredPile = item.key}
         onpointerleave={() => { if (hoveredPile === item.key) hoveredPile = null; }}
         onclick={(event) => {
-          if (item.key === "threat") onriskhover?.(false);
+          if (item.key === "threat") spot(false);
           if (back) item.click();
           else if (inspecting?.pile === item.key) {
             inspecting = undefined;
@@ -301,41 +308,9 @@
     {/snippet}
     {#if back}
       <div class="deck-pile" style={position(pose)} {...item.key === "threat" && riskEvents}>
-        <InspectSlip palette={assets.palette} headline={item.label} placement="top" compact
-          disabled={slipDisabled || !!inspecting || !tally || !!activePrompt || !!flight} trigger={pileButton}>
-          {#if tally}
-            <div class="deck-slip">
-              {#if item.key === "player"}
-                {@const esc = tally.player.escalation}
-                <p>Turns left · <strong class:hot={tally.player.turnsLeft === 0}>{tally.player.turnsLeft}</strong></p>
-                <p>Escalation · <strong class:hot={esc.hot}>{percent(esc.next)}</strong>{#if esc.within}{" "}({certainWithinLabel(esc.within, esc.withinTurns)}){/if}</p>
-                {#if tally.player.satellite?.left}
-                  <p>Satellite next · <strong>{percent(tally.player.satellite.next)}</strong></p>
-                {/if}
-              {:else}
-                {@const top = tally.threat.layers[0]}
-                <p>
-                  Threat level <strong>{tally.threat.track.find(step => step.current)?.level}</strong>{#if tally.threat.draws}{" "}· {tally.threat.draws} to draw{:else}{" "}· Threat draw skipped{/if}
-                </p>
-                {#if top?.ordered && tally.threat.draws}
-                  <p>Next · {top.entries.slice(0, tally.threat.draws).map(e => e.name).join(", ")}</p>
-                {:else if top?.ordered}
-                  <p>Known top · {top.entries.slice(0, 2).map(e => e.name).join(", ")}</p>
-                {:else if tally.threat.layers.length > 1 && top && top.odds > 0 && tally.threat.draws}
-                  <p>Top {top.entries.length} · {percent(top.odds)} each</p>
-                {/if}
-                {#if risks?.length}
-                  <ul class="slip-risks">
-                    {#each risks.slice(0, 5) as risk (risk.kind + risk.city)}
-                      <li><InlineSymbol id={risk.kind} /><span><strong>{pack.cityById[risk.city].name}</strong> · {percent(risk.odds)} {risk.kind}</span></li>
-                    {/each}
-                  </ul>
-                  {#if risks.length > 5}<p>+{risks.length - 5} more at risk</p>{/if}
-                {/if}
-              {/if}
-              <p class="slip-more">Click to inspect decks</p>
-            </div>
-          {/if}
+        <InspectSlip palette={assets.palette} headline={`${item.label} · ${count ?? item.count}`} placement="top" interactive wide
+          disabled={slipDisabled || !!inspecting || !tally || !deckSheet || !!activePrompt || !!flight} trigger={pileButton}>
+          {@render deckSheet?.(item.key)}
         </InspectSlip>
       </div>
     {:else if item.key === "end"}
@@ -348,11 +323,37 @@
           {/if}
         </InspectSlip>
       </div>
+    {:else if tally && (item.key === "playerDiscard" || item.key === "threatDiscard")}
+      <div class="discard-pile" style={position(pose)}>
+        <InspectSlip palette={assets.palette} headline={`${item.label} · ${item.count}`} placement="top" compact
+          disabled={slipDisabled || !!inspecting || !!flight} trigger={pileButton}>
+          <p class="discards">
+            {#if item.key === "playerDiscard"}
+              {#each tally.player.discardEntries as entry (entry.key)}
+                <span>{#if entry.icon}<InlineSymbol id={entry.icon} />{/if}{entry.label}{entry.count > 1 ? ` ×${entry.count}` : ""}</span>
+              {/each}
+            {:else}
+              {#each tally.threat.discard as entry (entry.key)}
+                <span>{#if entry.infection}<InlineSymbol id="medusa" />{/if}{entry.name}</span>
+              {/each}
+            {/if}
+          </p>
+          {#if item.key === "threatDiscard"}<p class="slip-more">An Escalation returns these to the top.</p>{/if}
+        </InspectSlip>
+      </div>
     {:else}
       {@render pileButton()}
     {/if}
   {/if}
 {/each}
+{#if spotting && risks && !slipDisabled}
+  {#each risks as risk, i (risk.kind + risk.city)}
+    {@const at = surface.toScreen(CITY_POS[risk.city])}
+    {@const second = risks.findIndex(other => other.city === risk.city) !== i}
+    <span class="risk-odds" class:outbreak={risk.kind === "outbreak"} class:second aria-hidden="true"
+      style:left={at.x + "px"} style:top={at.y + "px"}>{percent(risk.odds)}</span>
+  {/each}
+{/if}
 
 {#if deckPrompt && stock[deckPrompt.pile] > 0 && hoveredPile !== deckPrompt.pile}
   {@const pose = pile(deckPrompt.pile)}
@@ -428,17 +429,14 @@
             {riskCityCount} at risk
           </button>
         {/snippet}
-        <ul class="slip-risks">
-          {#each risks.slice(0, 8) as risk (risk.kind + risk.city)}
+        <ul class="slip-risks" class:columns={risks.length > 8}>
+          {#each risks as risk (risk.kind + risk.city)}
             <li>
               <InlineSymbol id={risk.kind} />
               <span><strong>{pack.cityById[risk.city].name}</strong> · {percent(risk.odds)} {risk.kind}{risk.chainCities.length ? ` → ${risk.chainCities.map(id => pack.cityById[id].name).join(", ")}` : ""}</span>
             </li>
           {/each}
         </ul>
-        {#if risks.length > 8}
-          <p class="slip-more">+{risks.length - 8} more · Click for full list</p>
-        {/if}
       </InspectSlip>
     {/if}
   </div>
@@ -542,8 +540,18 @@
     border-color: var(--ink-stamp-soviet);
     box-shadow: 0 0 0 1px var(--ink-stamp-soviet);
   }
-  .deck-pile, .end-pile { position: absolute; display: grid; }
-  .deck-pile .pile, .end-pile .pile { position: relative; width: 100%; }
+  .deck-pile, .end-pile, .discard-pile { position: absolute; display: grid; }
+  .deck-pile .pile, .end-pile .pile, .discard-pile .pile { position: relative; width: 100%; }
+  .discard-pile { aspect-ratio: 5 / 7; }
+  .discards { display: flex; flex-wrap: wrap; gap: 0 var(--space-2); font-size: var(--font-size-label); }
+  .discards span { display: inline-flex; align-items: center; gap: var(--space-0-5); white-space: nowrap; }
+  .risk-odds {
+    position: absolute; z-index: var(--z-hud); pointer-events: none; translate: 0.5rem -1.75rem;
+    padding: 0 var(--space-1); background: var(--ink-stamp-soviet); color: var(--surface-manila); box-shadow: var(--shadow-slip);
+    font-size: var(--font-size-label); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.3;
+  }
+  .risk-odds.outbreak { background: var(--surface-chrome); }
+  .risk-odds.second { translate: 0.5rem -0.5rem; }
   .end-label {
     position: absolute; left: calc(100% + var(--space-1-5)); top: 50%; translate: 0 -50%;
     padding: var(--space-1) var(--space-1); white-space: nowrap;
@@ -563,8 +571,6 @@
     background: var(--ink-stamp-soviet); color: var(--surface-manila);
   }
   .ping-anchor { position: absolute; pointer-events: none; }
-  .deck-slip { display: grid; gap: var(--space-0-5); font-size: var(--font-size-label); font-variant-numeric: tabular-nums; }
-  .deck-slip .hot { color: var(--ink-stamp-soviet); }
   .pile.prompted { outline: 2px solid var(--signal-attention); outline-offset: 3px; }
   .pile:hover, .pile:focus-visible { outline: 2px solid var(--signal-attention); outline-offset: 3px; }
   .deck-prompt {
@@ -655,6 +661,7 @@
   .slip-list li b { margin-left: auto; font-weight: 700; }
   .slip-list li.warn { color: var(--ink-stamp-soviet); font-weight: 700; }
   .slip-risks { display: grid; gap: var(--space-0-5); font-size: var(--font-size-label); font-variant-numeric: tabular-nums; }
-  .slip-risks li { display: flex; align-items: baseline; gap: var(--space-1); }
+  .slip-risks li { display: flex; align-items: baseline; gap: var(--space-1); break-inside: avoid; }
+  .slip-risks.columns { display: block; columns: 2; column-gap: var(--space-3); }
   .slip-more { margin-top: var(--space-1); font-size: var(--font-size-label); color: var(--ink-paper-muted); }
 </style>

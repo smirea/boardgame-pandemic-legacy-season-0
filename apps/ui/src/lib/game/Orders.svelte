@@ -16,7 +16,7 @@
   import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
   import EscalationSequence from "#lib/scene/EscalationSequence.svelte";
   import { actionHint, actionRows, decisionTitle, decisionTitles, escalationStep, immediate, liabilityTarget, nameOf, readable } from "./orders.ts";
-  import { compromisedSafehouses } from "./history.ts";
+  import { compromisedSafehouses, turnSteps } from "./history.ts";
   import type { DeckPrompt } from "#lib/scene/cardMoves.ts";
   import { restoreTrigger } from "./tableFocus.svelte.ts";
 
@@ -73,6 +73,7 @@
     }
   });
   const rows = $derived(actionRows(view));
+  const steps = $derived(turnSteps(view));
   const crowded = $derived(rows.length > 17);
   const mine = $derived(!passive && view.viewerSeat === game.active);
   const undo = $derived(!passive && !drawingPair && !resolvingDraw && !placement && !cleanup && !finished &&
@@ -83,6 +84,13 @@
   const decisions = $derived(view.options.filter((item) => item.category === "decision"));
   let panel: HTMLElement;
   let obscured = $state(false);
+  const idle = $derived.by(() => {
+    if (passive || presenting || choosing || obscured || finished || next || decisions.length) return;
+    if (mine && end && game.actionsLeft && !game.pendingTop) {
+      return `${game.actionsLeft} ${game.actionsLeft === 1 ? "action" : "actions"} left. Click End actions to end early.`;
+    }
+    if (lead && lead !== view.viewerSeat) return `Waiting for ${nameOf(view, lead)}.`;
+  });
   $effect(() => {
     const el = panel;
     if (!el) return;
@@ -175,7 +183,7 @@
   ));
 </script>
 
-<aside bind:this={panel} data-orders data-ping-fallback="hud:orders" class:crowded aria-label="Active orders" {@attach feedback("Orders", () => ({ phase: view.phase, active: game.active }))}>
+<aside bind:this={panel} data-orders data-idle-hint={idle} data-ping-fallback="hud:orders" class:crowded aria-label="Active orders" {@attach feedback("Orders", () => ({ phase: view.phase, active: game.active }))}>
   {#if showSheet}
   <PaperSheet {palette} stock="manila" seed={28} tilt={0.45} crease>
     <header data-ping="hud:orders" {@attach showActions ? guide?.mark("actions") : undefined}>
@@ -246,6 +254,13 @@
     {:else if paused}
       <div class="task" data-present><h2>Turn paused</h2></div>
     {:else if showActions}
+      {#if steps.length}
+        <p class="steps" data-ping="hud:turn-so-far" aria-label="This turn">
+          {#each steps as step, i (i)}
+            {#key step.seq}<span data-ink>{step.label}{step.count > 1 ? ` ×${step.count}` : ""}</span>{/key}
+          {/each}
+        </p>
+      {/if}
       <div class="list" data-present class:dense={rows.length > 13}>
         {#each rows as row (row.kind)}
           {@const first = row.choices[0]?.command}
@@ -463,6 +478,8 @@
   header > span { white-space: nowrap; }
   h2 { font-family: var(--font-display); font-size: var(--font-size-sheet-title); font-weight: 700; line-height: 1.15; text-transform: uppercase; overflow-wrap: anywhere; }
   .actions { display: flex; flex: none; align-items: center; gap: var(--space-1); font-size: var(--font-size-card-title); line-height: 1; }
+  .steps { flex: none; display: flex; flex-wrap: wrap; gap: 0 var(--space-1-5); padding: var(--space-1-5) var(--space-3) var(--space-1); line-height: 1.25; color: var(--ink-paper-muted); }
+  .steps span + span::before { content: "· "; }
   .list { padding: 0 var(--space-2); display: flex; flex-direction: column; min-height: 0; }
   .order + .order { border-top: 1px solid var(--border-paper); }
   .order { height: 2.125rem; min-height: 1.1875rem; }

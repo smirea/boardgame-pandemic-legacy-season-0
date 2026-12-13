@@ -53,6 +53,10 @@ export const orders: Record<Kind, [string, AnySymbolId]> = {
   "use-help-from-sabik": ["Call Sabik", "debrief"],
 };
 
+export function orderName(action: string) {
+  return Object.hasOwn(orders, action) ? orders[action as Kind][0] : undefined;
+}
+
 export function nameOf(view: PlayerView, seat: SeatId) {
   return view.table.seats.find((p) => p.seat === seat)?.name ?? seat;
 }

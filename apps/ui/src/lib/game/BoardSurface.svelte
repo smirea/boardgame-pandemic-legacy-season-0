@@ -1,7 +1,7 @@
 <script lang="ts">
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { AFFILIATIONS, pack, type AtRiskCity, type CityId, type PlayerView, type SeatId } from "@repo/game";
-  import { onDestroy, onMount, untrack } from "svelte";
+  import { onDestroy, onMount, untrack, type Snippet } from "svelte";
   import { attachStageRaf } from "#lib/motion/stage.svelte.ts";
   import type { DeckTally, HoverCardFact, SupplyItem } from "#lib/cards/tally.ts";
   import { satelliteEffect } from "./history.ts";
@@ -39,6 +39,7 @@
     reserveItems,
     risks,
     riskSpotlights,
+    deckSheet,
     onriskhover,
     oncity,
     onperson,
@@ -65,6 +66,7 @@
     reserveItems?: readonly SupplyItem[];
     risks?: readonly AtRiskCity[];
     riskSpotlights?: readonly BoardRiskSpotlight[];
+    deckSheet?: Snippet<["player" | "threat"]>;
     onriskhover?: (active: boolean) => void;
     oncity: CityPick;
     onperson: (seat: SeatId) => void;
@@ -274,7 +276,7 @@
   />
   {#if root && table.surface && view.game}
     <div style="display: contents" inert={cityOnly}>
-      <TableCards {root} {motion} {assets} deckPrompt={covered || cityOnly ? null : deckPrompt} {tally} {reserveItems} {risks} slipDisabled={choosing || covered || cityOnly} {onriskhover} {ondeck} {onthreat} oninspect={inspect} showBox={!!onbox} />
+      <TableCards {root} {motion} {assets} deckPrompt={covered || cityOnly ? null : deckPrompt} {tally} {reserveItems} {risks} {deckSheet} slipDisabled={choosing || covered || cityOnly} {onriskhover} {ondeck} {onthreat} oninspect={inspect} showBox={!!onbox} />
     </div>
   {/if}
   {#if guide && !session.readOnly}

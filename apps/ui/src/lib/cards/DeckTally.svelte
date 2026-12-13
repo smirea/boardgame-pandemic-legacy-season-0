@@ -18,8 +18,9 @@
   type Pile = "player" | "threat" | "end";
 
   type Piles = Record<"playerDiscard" | "threatDiscard" | "end", readonly { id: string }[]>;
-  let { campaign, game, stock, live, onfiles, onknown }: {
+  let { campaign, game, stock, live, only, onfiles, onknown }: {
     campaign: Campaign;
+    only?: Exclude<Pile, "end">;
     /** The last settled view, so no count runs ahead of a card still in flight. */
     game: Game;
     stock: Piles;
@@ -52,8 +53,8 @@
   </p>
 {/snippet}
 
-<div class="tally" {@attach feedback("DeckTally", () => ({ player: tally.player.count, threat: tally.threat.count, risks: risks.length }))}>
-  {#if risks.length}
+<div class="tally" class:single={!!only} {@attach feedback("DeckTally", () => ({ only, player: tally.player.count, threat: tally.threat.count, risks: risks.length }))}>
+  {#if risks.length && only !== "player"}
     <section class="danger" data-ping-fallback="deck:threat hud:supplies">
       <h3>At risk</h3>
       <ul class:columns={risks.length > 4} aria-label="Threat risks">
@@ -66,14 +67,17 @@
       </ul>
     </section>
   {/if}
-  <section class="reserve" aria-label="Pieces in reserve" data-ping-fallback="hud:supplies">
-    {#each reserve as item (item.key)}
-      <span class:hot={item.warn} data-ping={`supply:${item.key}`}><InlineSymbol id={item.icon} /><b>{item.count}</b> {item.label}</span>
-    {/each}
-  </section>
+  {#if !only}
+    <section class="reserve" aria-label="Pieces in reserve" data-ping-fallback="hud:supplies">
+      {#each reserve as item (item.key)}
+        <span class:hot={item.warn} data-ping={`supply:${item.key}`}><InlineSymbol id={item.icon} /><b>{item.count}</b> {item.label}</span>
+      {/each}
+    </section>
+  {/if}
   <div class="decks">
+    {#if only !== "threat"}
     <section aria-label="Player deck" data-ping-fallback="deck:player hud:supplies">
-      <h3 data-ping="deck:player"><span>Player deck</span><b>{tally.player.count}</b></h3>
+      {#if !only}<h3 data-ping="deck:player"><span>Player deck</span><b>{tally.player.count}</b></h3>{/if}
       {#if game.firstDraw}
         <p class="faceup">First draw · {playerCard(game.firstDraw.card).title}</p>
       {:else if escalations}
@@ -133,8 +137,10 @@
         <button type="button" data-ping="deck:player-discard" disabled={!same(stock.playerDiscard, game.playerDiscard)} onclick={() => onfiles("player")}>Player discard · {tally.player.discard}</button>
       </div>
     </section>
+    {/if}
+    {#if only !== "player"}
     <section aria-label="Threat deck" data-ping-fallback="deck:threat hud:supplies">
-      <h3 data-ping="deck:threat"><span>Threat deck</span><b>{tally.threat.count}</b></h3>
+      {#if !only}<h3 data-ping="deck:threat"><span>Threat deck</span><b>{tally.threat.count}</b></h3>{/if}
       <dl>
         <dt>Threat level</dt>
         <dd>
@@ -173,6 +179,7 @@
         {/if}
       </div>
     </section>
+    {/if}
   </div>
 </div>
 
@@ -181,6 +188,11 @@
   .reserve { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3-5); padding-block: var(--space-1-5); border-top: 1px solid var(--border-paper); border-bottom: 1px solid var(--border-paper); font-size: var(--font-size-label); }
   .reserve span { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
   .decks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6); align-items: start; }
+  .single { margin-top: 0; gap: var(--space-2); font-size: var(--font-size-label); }
+  .single .decks { grid-template-columns: minmax(0, 1fr); }
+  .single dl { margin-top: 0; }
+  .single ul.columns { columns: 2; column-gap: var(--space-4); }
+  .single .piles { margin-top: var(--space-2); }
   h3, h4 { display: flex; align-items: baseline; gap: var(--space-3); font-family: var(--font-display); font-weight: 700; line-height: 1.08; text-transform: uppercase; }
   h3 { font-size: var(--font-size-sheet-title); padding-bottom: var(--space-1); border-bottom: 2px solid; }
   h4 { font-size: var(--font-size-body); margin-top: var(--space-2-5); padding-top: var(--space-1); border-top: 1px solid var(--border-paper); }

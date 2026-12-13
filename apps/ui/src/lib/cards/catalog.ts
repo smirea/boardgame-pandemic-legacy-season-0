@@ -1,8 +1,10 @@
 import { SYMBOL_BY_ID } from "#lib/symbols/symbols.ts";
 import {
   activeEventsInReserve,
+  AFFILIATIONS,
   pack,
   PASSPORT_COLORS,
+  REGIONS,
   type World,
   type Affiliation,
   type BoxId,
@@ -384,6 +386,21 @@ export function getCard(id: string): Card {
   const entry = index.get(id);
   if (!entry) throw new Error(`Unknown card ${id}`);
   return entry;
+}
+
+const HAND_KINDS: PlayerCard["kind"][] = ["city", "event", "relapse", "symptom", "satellite", "escalation"];
+
+export function sortHand<T extends { id: string; card: PlayerCard }>(hand: readonly T[]): T[] {
+  const place = ({ card }: T) => {
+    if (card.kind !== "city") return [HAND_KINDS.indexOf(card.kind), 0, 0];
+    const { affiliation, region } = pack.cityById[card.city];
+    return [0, AFFILIATIONS.indexOf(affiliation), REGIONS.indexOf(region)];
+  };
+  return hand.toSorted((a, b) => {
+    const [x, y] = [place(a), place(b)];
+    return x[0]! - y[0]! || x[1]! - y[1]! || x[2]! - y[2]! ||
+      playerCard(a.card).title.localeCompare(playerCard(b.card).title) || a.id.localeCompare(b.id);
+  });
 }
 
 export function playerCard(piece: PlayerCard): Card {

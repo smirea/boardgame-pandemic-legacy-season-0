@@ -4,7 +4,7 @@ import {
 } from "@repo/game";
 import { getCard, infection, threatCard, threatResult } from "#lib/cards/catalog.ts";
 import { needsReading, readingTitle } from "#lib/story/digital.ts";
-import { nameOf, readable, teamLabel, threatNames } from "./orders.ts";
+import { nameOf, orderName, readable, teamLabel, threatNames } from "./orders.ts";
 import { seatForPassport } from "./seatHelpers.ts";
 
 export function fundingNote({ readings, results, funding }: PlayerView["campaign"]) {
@@ -55,6 +55,18 @@ export function turnActions(view: PlayerView, seat: SeatId) {
   const start = game.recentLog.findLastIndex(entry => entry.t === "turn" && entry.turn === game.turn);
   if (start < 0) return [];
   return game.recentLog.slice(start + 1).flatMap(entry => entry.t === "action" && entry.seat === seat ? [entry] : []);
+}
+
+export function turnSteps(view: PlayerView) {
+  const steps: { label: string; count: number; seq: number }[] = [];
+  for (const entry of view.game ? turnActions(view, view.game.active) : []) {
+    const label = orderName(entry.action);
+    if (!label) continue;
+    const last = steps.at(-1);
+    if (last?.label === label) steps[steps.length - 1] = { label, count: last.count + 1, seq: entry.seq };
+    else steps.push({ label, count: 1, seq: entry.seq });
+  }
+  return steps;
 }
 
 export function visibleHistory(view: PlayerView) {

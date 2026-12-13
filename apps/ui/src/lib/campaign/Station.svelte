@@ -239,8 +239,14 @@
     modalSelector: `${DEFAULT_MODAL_SELECTOR}, [data-order-sheet]`,
     onToggleHotkeys: toggleShortcuts,
     onUndo: () => pressShortcut(live!, "Z"),
-    onAdvance: () => pressShortcut(live!, "Space"),
+    onAdvance: () => pressShortcut(live!, "Space") || idleHint(),
   });
+
+  function idleHint() {
+    const hint = live?.querySelector<HTMLElement>("[data-idle-hint]")?.dataset.idleHint;
+    if (hint) session?.notify(hint);
+    return !!hint;
+  }
 
   function hotkey(event: KeyboardEvent) {
     if (event.repeat && event.key === "?") return;

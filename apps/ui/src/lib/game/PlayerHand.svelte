@@ -12,7 +12,7 @@
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import { agentRoster } from "#lib/agents/identity.svelte.ts";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
-  import { playerCard, temporaryCard, type Card } from "#lib/cards/catalog.ts";
+  import { playerCard, sortHand, temporaryCard, type Card } from "#lib/cards/catalog.ts";
   import { NO_MARKS } from "#lib/cards/cityCard.ts";
   import type { CardStock } from "#lib/cards/print.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
@@ -23,7 +23,7 @@
   import PassportBook from "#lib/passports/PassportBook.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import { turnActions } from "./history.ts";
-  import { nameOf, orders } from "./orders.ts";
+  import { nameOf, orderName } from "./orders.ts";
   import { passportForSeat } from "./seatHelpers.ts";
 
   let { view, seat, cards, stock, motion, small = false, choosing = false, targeted = false, spreadUp = false, position = 0, selected = [], actions, onportrait, oncard }: {
@@ -59,7 +59,7 @@
   const active = $derived(game.active === seat);
   const remaining = $derived(active && view.phase === "playing.actions" ? game.actionsLeft : null);
   const last = $derived(turnActions(view, seat).at(-1));
-  const actionLabel = $derived(last && Object.hasOwn(orders, last.action) ? orders[last.action as keyof typeof orders][0] : undefined);
+  const actionLabel = $derived(last && orderName(last.action));
   const name = $derived(nameOf(view, seat));
   const turn = $derived((game.seats.indexOf(seat) - game.seats.indexOf(game.active) + game.seats.length) % game.seats.length);
   const duty = $derived(view.phase.startsWith("playing.") && !game.outcome
@@ -81,7 +81,7 @@
     ? "Burned" : null);
   const discarding = $derived((game.pendingTop?.t === "hand-limit" || game.pendingTop?.t === "discard-card")
     && game.pendingTop.seat === seat);
-  const hand = $derived((cards ?? owner.hand).map(({ id, card }) => {
+  const hand = $derived(sortHand(cards ?? owner.hand).map(({ id, card }) => {
     const city = card.kind === "city" ? card.city : null;
     const order = selected.indexOf(id);
     return {
