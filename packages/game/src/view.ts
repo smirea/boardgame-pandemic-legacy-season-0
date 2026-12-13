@@ -28,6 +28,7 @@ import {
   surveillanceMarks,
   teamsInCity,
   topDecision,
+  seatWithBurn,
   visibleResult,
 } from "./helpers";
 import type {
@@ -741,7 +742,11 @@ export function viewFor(
       psychAnswers: c.psychAnswers,
       transmissionMethod: c.transmissionMethod,
       deploymentReport: c.deploymentReport,
-      results: c.results.map(visibleResult),
+      results: c.results.map(result => {
+        const visible = visibleResult(result);
+        if (!g?.outcome || result !== c.results.at(-1) || result.month !== c.month || result.attempt !== c.attempt) return visible;
+        return { ...visible, seats: result.seats.map(holder => seatWithBurn(c, g, holder)) };
+      }),
       finalScore: c.finalScore,
       finalEvaluationDebrief: c.finalEvaluationDebrief,
       endingDebriefs: c.endingDebriefs,

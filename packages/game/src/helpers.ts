@@ -32,6 +32,7 @@ import type {
   Decision,
   EffectFrame,
   Game,
+  GameResult,
   LogInput,
   ThreatCard,
   Phase,
@@ -189,6 +190,15 @@ export function pushReading(
     log(world.game, { t: "reading", readingId: id, kind, ref, title });
   }
   return id;
+}
+
+export function seatWithBurn(campaign: Campaign, game: Game, holder: GameResult["seats"][number]) {
+  if (holder.passport || holder.burned || campaign.month === 0) return holder;
+  // A single loss can scratch several pages. The first burn returns the booklet.
+  const loss = game.log.find(entry => entry.t === "burned" && entry.seat === holder.seat);
+  if (loss?.t !== "burned") return holder;
+  const name = campaign.passports[loss.passport].aliases[loss.alias].name;
+  return name ? { ...holder, burned: { passport: loss.passport, alias: name } } : holder;
 }
 
 export function visibleResult<T extends { reason: string }>(result: T): T {

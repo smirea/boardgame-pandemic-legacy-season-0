@@ -20,7 +20,10 @@ function checkCampaign(c: Campaign, prior?: Campaign) {
 
   if (c.readings !== prior?.readings && c.readings.some(reading =>
     typeof reading?.ref !== "string" || typeof reading.text !== "string")) invalid("incomplete reading");
-  if (c.results !== prior?.results && c.results.some(result => !Array.isArray(result?.seats))) invalid("incomplete result");
+  if (c.results !== prior?.results && c.results.some(result => !Array.isArray(result?.seats) ||
+    result.seats.some(seat => !seat || (seat.burned !== undefined &&
+      (seat.passport !== null || !PASSPORT_COLORS.includes(seat.burned?.passport) ||
+        typeof seat.burned.alias !== "string" || !seat.burned.alias))))) invalid("incomplete result");
   if (c.wardrobe !== prior?.wardrobe) validateWardrobe(c.wardrobe);
   if (!prior || c.cities !== prior.cities) {
     for (const { id, name } of pack.cities) {

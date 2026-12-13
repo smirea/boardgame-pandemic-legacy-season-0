@@ -38,10 +38,11 @@
   const game = $derived(view.game!);
   const active = $derived(game.players[game.active]);
   const here = $derived(pack.cityById[active.location]);
-  const lead = $derived(view.phase.startsWith("setup.") || game.pendingTop?.t === "place-counter-surveillance" ? view.decisionOwner : game.active);
-  const heading = $derived(lead ? nameOf(view, lead) : "Together");
+  const finished = $derived(view.phase === "finished");
+  const lead = $derived(finished ? null : view.phase.startsWith("setup.") || game.pendingTop?.t === "place-counter-surveillance" ? view.decisionOwner : game.active);
+  const heading = $derived(finished ? "Campaign complete" : lead ? nameOf(view, lead) : "Together");
   const phaseLabel = $derived(view.phase.startsWith("setup.") ? "Setup" : view.phase === "postgame" ? "Debrief"
-    : view.phase === "upkeep" ? "Upgrades" : `Turn ${game.turn}`);
+    : view.phase === "upkeep" ? "Upgrades" : finished ? pack.monthNames[view.campaign.month] : `Turn ${game.turn}`);
   const alert = $derived(supplyWarning(view));
   const resolvingThreats = $derived(view.phase === "playing.threat" || view.phase === "playing.surveillance" || game.pendingTop?.t === "escalation");
   const losses = $derived(resolvingThreats ? compromisedSafehouses(view) : []);
@@ -150,6 +151,11 @@
             <strong class="effect">{placement.bottom.effect}</strong>
           </div>
         {/if}
+      </div>
+    {:else if finished}
+      <div class="task" role="status" data-present>
+        {#key presenting}<h2 data-ink>{presenting ? "Returning the last cards" : "Annual review"}</h2>{/key}
+        {#if view.campaign.finalScore !== null}<p>Final score · {view.campaign.finalScore}</p>{/if}
       </div>
     {:else if presenting && (passive || game.pendingTop || game.escalationsInPlay?.length)}
       <div class="task" data-present><h2>Turn paused</h2></div>

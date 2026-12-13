@@ -649,6 +649,7 @@ export interface RecordedRules extends IncidentHistory {
   keepBriefcaseApprovals?: boolean;
   keepDecemberBonus?: boolean;
   earlyDecemberRetirement?: boolean;
+  unnamedBurns?: boolean;
   originalInfectionNote?: boolean;
   restoreUndoSeats?: boolean;
   silentSymptomShortfall?: boolean;

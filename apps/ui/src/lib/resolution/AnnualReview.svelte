@@ -64,13 +64,21 @@
                 <table>
                   <thead><tr><th>Seat</th><th>Passport</th><th>Alias</th></tr></thead>
                   <tbody>
-                    {#each record.seats as { seat, passport, alias } (seat)}
+                    {#each record.seats as { seat, passport, alias, burned } (seat)}
+                      {@const booklet = passport ?? burned?.passport}
                       <tr>
                         <th scope="row">{seat.slice(-1)}</th>
-                        {#if passport}
-                          {@const cover = palette.seat[passport]}
+                        {#if booklet}
+                          {@const cover = palette.seat[booklet]}
                           <td><span class="cover" style:--cover={cover.color}>{cover.label}</span></td>
-                          <td>{alias}</td>
+                          <td>
+                            {#if burned}
+                              {burned.alias} · Burned
+                              {#if alias !== "Burned"}<div>Temporary · {alias}</div>{/if}
+                            {:else}
+                              {alias}
+                            {/if}
+                          </td>
                         {:else}
                           <td>None</td>
                           <td>{alias === "Burned" ? "Burned · name unrecorded" : `Temporary · ${alias}`}</td>

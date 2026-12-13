@@ -89,7 +89,12 @@ export type GameResult = {
   incidents: number;
   outbreaks: number;
   escalations: number;
-  seats: { seat: SeatId; passport: PassportColor | null; alias: string }[];
+  seats: {
+    seat: SeatId;
+    passport: PassportColor | null;
+    alias: string;
+    burned?: { passport: PassportColor; alias: string };
+  }[];
 };
 
 export type ReadingKind =

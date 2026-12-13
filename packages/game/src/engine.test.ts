@@ -619,6 +619,32 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     expect(violations(resumed.state.world)).toEqual([]);
   });
 
+  test("a mission records whose passport burned even after a temporary takes over", () => {
+    const world = toSave(createMilestoneScenario("january-play", { playerCount: 2, seed: 42 })).world;
+    const game = world.game!;
+    world.campaign.passports.black.aliases.allied.name = "Lynn";
+    world.campaign.passports.green.aliases.allied.name = "Alex";
+    burnActiveAlias(world, "seat-1");
+    burnActiveAlias(world, "seat-2");
+    game.players["seat-1"].tempAlias = "clinic-planner";
+    game.players["seat-1"].needsTempAlias = false;
+    endGameNow(world, "Player deck exhausted");
+    const session = createGameSession({ world: stagePhase(world, "over") });
+    send(session, { type: "CONTINUE", player: "p1" });
+
+    const save = toSave(session);
+    const seats = save.world.campaign.results.at(-1)!.seats;
+    expect(seats).toMatchObject([
+      { alias: pack.occupationById["clinic-planner"].name, burned: { passport: "black", alias: "Lynn" } },
+      { burned: { passport: "green", alias: "Alex" } },
+    ]);
+    const original = structuredClone(seats);
+    for (const seat of seats) delete seat.burned;
+    const restored = parseSave(save).world;
+    expect(viewFor(restored, "p1").campaign.results.at(-1)!.seats).toEqual(original);
+    expect(restored.campaign.results.at(-1)!.seats).toEqual(seats);
+  });
+
   test("December holds failed objectives through the briefcase and closes its unspent award", () => {
     const world = toSave(createMilestoneScenario("december-cia", { playerCount: 2, seed: 42 })).world;
     const c = world.campaign;

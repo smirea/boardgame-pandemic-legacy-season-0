@@ -13,6 +13,7 @@ import {
   pushEffect,
   pushReading,
   queueCoverLoss,
+  seatWithBurn,
   successBonus,
   surveillanceMarks,
   trialBlankSummary,
@@ -2902,7 +2903,7 @@ export function failureDebrief(objective: ActiveObjective, attempt: number) {
   return attempt === 2 ? objective.debriefFailAttempt2 ?? objective.debriefFail : objective.debriefFail;
 }
 
-export function resolveGameEndSteps(world: World, recorded?: { originalTrainingText?: boolean; discardUnspecifiedTarget?: boolean; earlyDecemberRetirement?: boolean }): void {
+export function resolveGameEndSteps(world: World, recorded?: { originalTrainingText?: boolean; discardUnspecifiedTarget?: boolean; earlyDecemberRetirement?: boolean; unnamedBurns?: boolean }): void {
   const c = world.campaign;
   const game = world.game!;
 
@@ -3048,7 +3049,8 @@ export function resolveGameEndSteps(world: World, recorded?: { originalTrainingT
           : p.tempAlias
             ? pack.occupationById[p.tempAlias].name
             : "Burned";
-      return { seat, passport: p.passport, alias };
+      const holder = { seat, passport: p.passport, alias };
+      return recorded?.unnamedBurns ? holder : seatWithBurn(c, game, holder);
     }),
   });
 

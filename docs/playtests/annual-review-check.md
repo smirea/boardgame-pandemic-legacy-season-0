@@ -23,3 +23,13 @@ The preceding mission report still said “Repeat December” on this base. The 
 ## Integrated completed save
 
 I loaded a private copy of the completed three-person campaign in the built Table debug at both laptop sizes. The review listed August, October and December as failed first attempts and October as the zero-point retry. It showed 460, Adequate and Debrief 238. Escape twice went to Inspect board and back with focus on Table menu. There was no document overflow. This save still said “Burned · name unrecorded” although the December log identifies the surrendered page.
+
+## A returned passport in the record
+
+On the old December result the green seat still had `passport: null` and `alias: "Burned"`. The black seat showed the temporary role. Both losses have a matching page and seat in the log. On a copy I submitted the original last Continue again. The result now keeps the first surrendered page’s passport and name alongside any replacement. A saved record with the old patch still verifies exactly. Its displayed result can recover both names from the same attempt’s log, leaving the underlying record unchanged. Earlier results without a matching log keep the explicit unknown-name label.
+
+- Ran the 16 original recordings again. All 3,237 commands verified and all 4,057 positions reconstructed. In the new December recording the reloaded and replayed worlds agreed at 460. Six malformed surrender records were refused, including missing names and invalid colors.
+- In built Table debug and One screen at 1440×932 and 1728×1117 the original and rebuilt last results showed Viktor Orlov burned and then Medical Conference Coordinator, Elena Morozova burned and Felix Marlowe still assigned. A separate 23-attempt debug stress case put four 36-character names and long temporary roles on the same sheet. The sheet stayed between y13–918 and y17–1099, with no horizontal overflow.
+- At the last card I measured about 1.07 s of “Turn paused” while six cards went back from Game End. The board now says Campaign complete and Returning the last cards throughout that transfer. Continue brought back the review and focused Table menu. Escape showed Annual review and 460 on the board. A second Escape restored focus. In One screen with reduced motion the return took about 340 ms. Replay 239 → 240 at the smaller size with ordinary motion and at the larger with reduced motion took about 1 s and 253 ms. The underlying play area was inert under the completed sheet. Existing movement and inputs are unchanged.
+
+The January logic regression covers a surrender with and without a temporary replacement and recovery from an older saved result. Shared live play was outside this recheck.
