@@ -38,6 +38,7 @@ import type {
   RoomId,
   SeatId,
   SecuritySymbol,
+  TeamId,
 } from "./ids";
 import { PASSPORT_COLORS } from "./ids";
 import type { CampaignStats, GameInsights } from "./odds";
@@ -115,6 +116,10 @@ export type PublicTokenView = {
 
 export type CoreActionKind = Action["a"];
 
+type TargetRefusal =
+  | { kind: "commercial-flight"; city: CityId; reason: string }
+  | { kind: "drive-team"; team: TeamId; reason: string };
+
 export type PlayerView = {
   phase: Phase;
   stack: string[];
@@ -126,6 +131,7 @@ export type PlayerView = {
   options: OptionItem[];
   observedActions: OptionItem[];
   unavailableReasons: Partial<Record<CoreActionKind, string>>;
+  targetRefusals?: TargetRefusal[];
   campaignStats: CampaignStats;
   campaign: {
     month: number;
@@ -277,19 +283,20 @@ export function assetForAction(action: CoreActionKind) {
   return pack.assets.find(asset => assetOrders[asset.id] === action);
 }
 
-function computeUnavailableReasons(
+function orderRefusals(
   world: World,
   viewer: PlayerId,
   options: readonly OptionItem[],
   corridors: readonly CorridorReachability[],
   undoDepth: number,
-): Partial<Record<CoreActionKind, string>> {
+): Pick<PlayerView, "unavailableReasons" | "targetRefusals"> {
+  const out: Partial<Record<CoreActionKind, string>> = {};
+  const unavailable = { unavailableReasons: out };
   const g = world.game;
   const seat = seatOfPlayer(world, viewer);
-  if (!g || !seat) return {};
+  if (!g || !seat) return unavailable;
   const pl = g.players[seat];
-  if (!pl || phaseOf(world) !== "playing.actions" || topDecision(world)) return {};
-  const out: Partial<Record<CoreActionKind, string>> = {};
+  if (!pl || phaseOf(world) !== "playing.actions" || topDecision(world)) return unavailable;
   const hasLegal = (kind: CoreActionKind) =>
     options.some((o) => o.command.type === "ACTION" && o.command.action.a === kind);
 
@@ -324,7 +331,7 @@ function computeUnavailableReasons(
     if (hatch && hasRule(world.campaign, "U")) refusal({ a: "unlock-hatchway", edgeId: hatch.edgeId, cards: cityCards });
     const objective = g.objectives.find(o => o.status === "active" && o.infiltrationRoom === pl.infiltration!.room);
     if (objective) refusal({ a: "complete-infiltration-objective", objective: objective.id, cards: cityCards.slice(0, objective.infiltrationDiscardCount ?? 3) });
-    return out;
+    return unavailable;
   }
 
   const here = pack.cityById[pl.location];
@@ -356,11 +363,24 @@ function computeUnavailableReasons(
   refusal({ a: "drive", to: here.connections[0]! });
   refusal({ a: "neutralize-agent" });
   if (world.campaign.openedBoxes.includes("0001")) refusal({ a: "treat" });
-  const fly = hand.filter(id => cityOfCard(g, id) !== pl.location);
-  if (!hasLegal("commercial-flight") && fly.length) {
-    const reasons = fly.map(card => reject(world, { type: "ACTION", player: viewer, action: { a: "commercial-flight", card } }, undoDepth));
-    missing("commercial-flight", [...new Set(reasons.filter(Boolean))].join(" · "));
+  const targetRefusals: TargetRefusal[] = [];
+  const flights = new Set<string>();
+  const vans = new Set<TeamId>();
+  for (const { command } of options) {
+    if (command.type !== "ACTION") continue;
+    if (command.action.a === "commercial-flight") flights.add(command.action.card);
+    if (command.action.a === "drive-team") vans.add(command.action.team);
   }
+  const flightReasons = new Set<string>();
+  for (const card of hand) {
+    const city = cityOfCard(g, card)!;
+    if (city === pl.location || flights.has(card)) continue;
+    const reason = reject(world, { type: "ACTION", player: viewer, action: { a: "commercial-flight", card } }, undoDepth);
+    if (!reason) continue;
+    if (flights.size) targetRefusals.push({ kind: "commercial-flight", city, reason });
+    else flightReasons.add(reason);
+  }
+  if (flightReasons.size) missing("commercial-flight", [...flightReasons].join(" · "));
   missing("commercial-flight", "Use a City card in your hand for a different destination.");
   if (local) refusal({ a: "unrecorded-flight", card: local, to: here.connections[0]! });
   missing("unrecorded-flight", `Discard the ${here.name} card to fly from here.`);
@@ -379,8 +399,16 @@ function computeUnavailableReasons(
     relocateFrom: pack.cities.find(c => g.locations[c.id].safehouse)?.id,
   }) });
   refusal({ a: "assemble-team", cards: [] });
-  const team = Object.values(g.teams).find(t => t.city);
-  if (team?.city) refusal({ a: "drive-team", team: team.id, to: pack.cityById[team.city].connections[0]! });
+  for (const team of Object.values(g.teams)) {
+    if (!team.city || vans.has(team.id)) continue;
+    const action = { a: "drive-team", team: team.id, to: pack.cityById[team.city].connections[0]! } as const;
+    if (!vans.size) {
+      refusal(action);
+      break;
+    }
+    const reason = reject(world, { type: "ACTION", player: viewer, action }, undoDepth);
+    if (reason) targetRefusals.push({ kind: "drive-team", team: team.id, reason });
+  }
   missing("drive-team", "Assemble a team before moving it.");
   const unknown = active.find(o => o.kind === "unknown-city" && o.unknownRegion && !o.targetRevealed && !o.noIdentifyAction);
   if (unknown) refusal({ a: "identify-target-city", objective: unknown.id, cards: [] });
@@ -412,7 +440,7 @@ function computeUnavailableReasons(
     else if (sites.length) missing("enter-infiltration", `Travel to ${sites.map(s => pack.cityById[pack.sites[s.site].city].name).join(" or ")}.`);
   }
   if (hasRule(rules, "T") && g.satellites.length) refusal({ a: "disable-satellite" });
-  return out;
+  return targetRefusals.length ? { ...unavailable, targetRefusals } : unavailable;
 }
 
 export function pendingTopFor(world: World, viewer: PlayerId): Decision | null {
@@ -472,7 +500,7 @@ export function viewFor(
     decisionOwner: decisionOwner(world),
     options,
     observedActions,
-    unavailableReasons: computeUnavailableReasons(world, activePlayer, orders, corridors, undoDepth),
+    ...orderRefusals(world, activePlayer, orders, corridors, undoDepth),
     campaignStats: computeCampaignStats(world),
     campaign: {
       month: c.month,

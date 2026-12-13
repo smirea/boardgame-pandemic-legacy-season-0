@@ -73,8 +73,15 @@ export function flightPrompt(view: PlayerView) {
 }
 
 export function actionHint(view: PlayerView, kind: Kind, choices: OptionItem[]) {
-  if (kind === "commercial-flight") return flightPrompt(view);
-  if (kind === "drive-team") return "Move a team to a connected city. You can be elsewhere.";
+  if (kind === "commercial-flight" || kind === "drive-team") {
+    const hint = kind === "commercial-flight" ? flightPrompt(view) : "Move a team to a connected city. You can be elsewhere.";
+    const blocked = view.targetRefusals?.filter(item => item.kind === kind) ?? [];
+    const reasons = Array.from(Map.groupBy(blocked, item => item.reason), ([reason, items]) => {
+      const names = items.map(item => item.kind === "commercial-flight" ? pack.cityById[item.city].name : teamLabel(item.team));
+      return `${names.join(", ")} — ${reason}`;
+    });
+    return [hint, ...reasons].join(" · ");
+  }
   if (kind === "drive") return "Move your pawn to a connected city.";
   if (kind === "coordinator-move") return pack.occupationById["medical-conference-coordinator"].text;
   const issued = assetForAction(kind);

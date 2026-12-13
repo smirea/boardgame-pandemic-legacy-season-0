@@ -16,7 +16,8 @@ const moveActions: Record<string, Action["a"]> = {
 };
 
 type Recall = { team: TeamId; from: CityId };
-type HistoryLine = LogEntry & { passengers?: string[]; recalls?: Recall[] };
+type Relocation = Recall & { to: CityId };
+type HistoryLine = LogEntry & { passengers?: string[]; recalls?: Recall[]; relocation?: Relocation };
 
 export function recalledCities(view: PlayerView, line?: HistoryLine) {
   const cities = new Map<CityId, number>();
@@ -38,6 +39,7 @@ export function visibleHistory(view: PlayerView) {
     if (entry.t === "move" || entry.t === "team-move") {
       // Group events can interleave several moves with symptoms and pursuit. Carried teams have their own source.
       if (event === entry.by) return false;
+      if (entry.t === "team-move" && entry.by === "assemble-team" && entry.from) return true;
       if (prior?.t !== "action" || prior.action !== (moveActions[entry.by] ?? entry.by)) return true;
       return entry.t === "move" && prior.seat !== entry.seat && entry.by !== "coordinator";
     }
@@ -75,6 +77,12 @@ export function visibleHistory(view: PlayerView) {
       continue;
     }
     const last = lines.at(-1);
+    if (entry.t === "team-move" && entry.by === "assemble-team" && entry.from) {
+      const relocation = { team: entry.team, from: entry.from, to: entry.to };
+      if (last?.t === "action" && last.action === entry.by) lines[lines.length - 1] = { ...last, relocation };
+      else lines.push({ ...entry, relocation });
+      continue;
+    }
     if (entry.t === "team-move" && entry.by === "transport-crew" &&
       last?.t === "team-move" && last.by === entry.by && last.from === entry.from && last.to === entry.to) {
       lines[lines.length - 1] = { ...last, passengers: [...(last.passengers ?? [last.team]), entry.team] };
@@ -246,6 +254,10 @@ function coverResult(view: PlayerView, result: string) {
 
 export function entryText(view: PlayerView, entry: HistoryLine, detail = false): string {
   const who = "seat" in entry ? nameOf(view, entry.seat) : "";
+  if (entry.relocation) {
+    const { team, from, to } = entry.relocation;
+    return `${who ? who + " · " : ""}Relocated ${teamLabel(team)} · ${pack.cityById[from].name} → ${pack.cityById[to].name}`;
+  }
   switch (entry.t) {
     case "turn": return `Turn ${entry.turn} · ${who}`;
     case "move": return `${who} → ${pack.cityById[entry.to].name}`;
