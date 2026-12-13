@@ -77,6 +77,11 @@ export function visibleHistory(view: PlayerView) {
       continue;
     }
     const last = lines.at(-1);
+    if (entry.t === "action" && entry.action === "get-treatment" && entry.detail.startsWith("Returned Symptom card in ") &&
+      last?.t === "symptom" && last.action === "returned" && last.seat === entry.seat && last.seq + 1 === entry.seq) {
+      lines[lines.length - 1] = { ...entry, detail: entry.detail.replace("Symptom card", last.name) };
+      continue;
+    }
     if (entry.t === "team-move" && entry.by === "assemble-team" && entry.from) {
       const relocation = { team: entry.team, from: entry.from, to: entry.to };
       if (last?.t === "action" && last.action === entry.by) lines[lines.length - 1] = { ...last, relocation };
@@ -119,6 +124,7 @@ export function describe(view: PlayerView, text: string) {
     .replace(/ team \((?:allied|neutral|soviet)-\d+\)/g, " team")
     .replace(/\b(?:team )?((?:allied|neutral|soviet)-\d+)\b/g, (_, id) => teamName(view, id))
     .replace(/\b(allied|neutral|soviet)\b/g, capitalize)
+    .replace(/removed all 1 (agent|Disease cube)\b/g, "removed 1 $1")
     .replace(/(\d+) ([a-zA-Z ]+?)\((e?s)\)/g, (_, count, noun, suffix) => `${count} ${noun}${count === "1" ? "" : suffix}`)
     .replace(/forfeited \S+ reward/, "forfeited the reward")
     .replace(/revealed PEARL Security token \S+ /, "revealed a security token ")
@@ -145,6 +151,11 @@ function removedBase(view: PlayerView, text: string) {
 }
 
 function noteText(view: PlayerView, text: string, detail: boolean) {
+  const check = "Step 2 (Check Cities): ";
+  if (text.startsWith(check)) {
+    const changes = text.slice(check.length).split("; ").filter(change => !change.endsWith(" in none"));
+    return changes.length ? describe(view, changes.join(" · ")) : "City check · No changes";
+  }
   const base = removedBase(view, text);
   if (base) return detail ? text.slice(0, text.indexOf("removed safehouse")) + base : base;
   const exposed = text.match(/^(.+) became an Exposed City \(intensity (\d+)\)/);
@@ -168,7 +179,6 @@ function noteText(view: PlayerView, text: string, detail: boolean) {
   return describe(view, text
     .replace(/^Legacy sealed-[\d-]+ \(([^)]+)\)/, "$1")
     .replace(/^Door 24 \(New Zealand Briefcase\): reduced Surveillance in (.+) to (\d+)$/, "$1 · Surveillance down to $2")
-    .replace(/^Step 2 \(Check Cities\): /, "")
     .replace(/^Spend Budget: (bought|refunded)/, (_, action) => capitalize(action))
     .replace("sticker surv ", "surveillance ")
     .replace(/([+-]\d+)b, (\d+)b left/, "budget $1 · $2 left"));
@@ -278,6 +288,7 @@ export function entryText(view: PlayerView, entry: HistoryLine, detail = false):
           `${capitalize(status.toLowerCase())} ${title} in ${city}`)
         .replace(/^Acquire Targets completed /, "Completed ")
         .replace(/^Completed Infiltration objective: /, "Completed "));
+      if (entry.action === "get-treatment") return `${who} · ${action} · ${entry.cost} action${entry.cost === 1 ? "" : "s"}`;
       if (detail) return `${who} · ${action}`;
       if (entry.action === "drive") return `${who} ${action.replace(/^Drove to /, "→ ")}`;
       return `${who} · ${action.replace(/^Medical Conference Coordinator moved /, "Moved ")
