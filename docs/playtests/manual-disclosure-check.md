@@ -28,3 +28,7 @@ The first pass hid links on shortened notes. Neon found that other notes, includ
 - Added a synthetic 09-11 reading and Door 43 to the October milestone to exercise the Relapse clarification. In One screen “only acquired” had no match. In a two-seat room both clients saw 178 without a link. Reloaded the guest and checked the zero-Symptom ruling on both screens. Neither showed the exclusive claim about September. The full Escalation and retry examples were present without outgoing links. Both viewports fit. All six checks passed again with 205 tests.
 
 No new interaction or motion path. The existing private Folio search stayed in place across the shared advance. Rejoining restored the projected reading without repeating the action. All six Bun checks passed, including 205 tests.
+
+## Integrated check after `9c02f565`
+
+Repeated the Escalation example search on isolated copies of the first action phase of the earned February and April games, in built Table and One screen at 1440×932 and 1728×1117. February showed no matches. April found one on page 13. No document overflow. These were read-only checks of the manual on imported copies.

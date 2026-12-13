@@ -14,3 +14,7 @@ The campaign backup still contained all three people in the recording. Restoring
 - The game engine replayed the three January commands, three February commands and two retry commands. Each final world matched its recording's last patch frame. The library had zero document overflow at both sizes. All six root checks passed, including 206 tests.
 
 No control, object path, interruption handling, storage format or protocol changed. Restoration remains quiet. This repairs a stale summary when its recording returns through campaign recovery. It does not scan unrelated archived reels. Shared checks used local signaling and a watching guest on the same machine.
+
+## Integrated check after `9c02f565`
+
+In built Table and One screen at 1440×932 and 1728×1117, finished and confirmed upgrades from January upkeep (three seats, seed 42). The retry lobby listed all three. On each One screen client removed Agent 3, let the save settle, reloaded and confirmed two people remained. Save and leave → Replays still named all three on the completed first January attempt. Opened it at End, 3/3, where the three names matched. Neither document scrolled.
