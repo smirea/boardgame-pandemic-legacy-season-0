@@ -17,6 +17,8 @@ Count the compiled Svelte syntax tree of 119 library files, the two entry routes
 
 The ledger below groups the bindings by what the player does and includes changes with no input on this client. The engine vocabulary at this checkpoint has 27 commands, 43 actions, 17 Events, 26 answer tags and 56 cues with the public reveal contract in `ab25a6e`. The conductor shows eight moment kinds. Old draw positions still count toward recorded cursors. A command can have several destinations. A cue can have none on a restore.
 
+Incident draws and Counter-Intelligence land below the Threat deck in the South Pacific. The Game end tab follows the settled count. Hover or focus for the contents, click to inspect the top card and press Escape to return. Step 4 sends cards from that same spot to Threat discard or reserve. Restore directly to settled stock.
+
 Table pile inspection uses the actual discard ID. Keep it enlarged across Retry images and return focus to the pile if a replacement card arrives. For a shared reward, keep the remaining count on Orders and the slip until everyone agrees. Reserve scratches name the shared action. A Forecast cover takes focus on the first available reorder choice. The bottom card supplies the Incident effect. After it lands, keep a lost safehouse in the orders column through the remaining draws.
 
 ## Ownership

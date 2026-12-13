@@ -235,25 +235,45 @@
   {@const kind = print?.face.kind === "satellite" ? " · Satellite" : print?.face.kind === "infection" ? " · Infection" : print?.face.kind === "threat" ? " · City" : ""}
   {@const activePrompt = back && deckPrompt?.pile === item.key ? deckPrompt : null}
   {#if print && item.count}
-    <button
-      type="button" class="pile" class:stock={back} class:prompted={!!activePrompt}
-      disabled={!activePrompt && (item.key === "player" ? drawingPlayer : item.key === "threat" && drawingThreat)}
-      data-deck-action={activePrompt ? "" : undefined}
-      data-ping={item.ping}
-      data-ping-group={"topId" in item && item.topId ? `card:${item.topId}` : undefined}
-      aria-keyshortcuts={activePrompt ? "Space" : undefined}
-      aria-label={item.label + " · " + (back ? item.count : print.title + kind) + (activePrompt ? " · " + activePrompt.label : "")}
-      style={position(item.key === "threatDiscard" && spread.length ? discardSlot(spread.length - 1) : pile(item.key))} style:--depth={Math.min(9, Math.ceil(item.count / 5)) + "px"}
-      onpointerenter={() => hoveredPile = item.key}
-      onpointerleave={() => { if (hoveredPile === item.key) hoveredPile = null; }}
-      onclick={(event) => {
-        if (back) item.click();
-        else inspecting = inspecting?.pile === item.key ? undefined : { card: print, id: stock[item.key].at(-1)!.id, pile: item.key, trigger: event.currentTarget };
-      }}
-      {@attach feedback("Table pile", () => ({ pile: item.key, count: item.count }))}
-    >
-      <span aria-hidden="true"><PlayingCard stock={assets} card={print} reverse={back} thumbnail /></span>
-    </button>
+    {@const countLabel = item.key === "end" && item.count > 1 ? ` · ${item.count}` : ""}
+    {@const pose = item.key === "threatDiscard" && spread.length ? discardSlot(spread.length - 1) : pile(item.key)}
+    {#snippet pileButton()}
+      <button
+        type="button" class="pile" class:stock={back} class:prompted={!!activePrompt}
+        disabled={!activePrompt && (item.key === "player" ? drawingPlayer : item.key === "threat" && drawingThreat)}
+        data-deck-action={activePrompt ? "" : undefined}
+        data-ping={item.ping}
+        data-ping-group={"topId" in item && item.topId ? `card:${item.topId}` : undefined}
+        aria-keyshortcuts={activePrompt ? "Space" : undefined}
+        aria-label={item.label + " · " + (back ? item.count : print.title + kind) + (countLabel ? countLabel + " cards" : "") + (activePrompt ? " · " + activePrompt.label : "")}
+        style={item.key === "end" ? undefined : position(pose)} style:--depth={Math.min(9, Math.ceil(item.count / 5)) + "px"}
+        onpointerenter={() => hoveredPile = item.key}
+        onpointerleave={() => { if (hoveredPile === item.key) hoveredPile = null; }}
+        onclick={(event) => {
+          if (back) item.click();
+          else inspecting = inspecting?.pile === item.key ? undefined : { card: print, id: stock[item.key].at(-1)!.id, pile: item.key, trigger: event.currentTarget };
+        }}
+        {@attach feedback("Table pile", () => ({ pile: item.key, count: item.count }))}
+      >
+        <span aria-hidden="true"><PlayingCard stock={assets} card={print} reverse={back} thumbnail /></span>
+        {#if item.key === "end"}
+          <span class="end-label">Game end{countLabel}</span>
+        {/if}
+      </button>
+    {/snippet}
+    {#if item.key === "end"}
+      <div class="end-pile" style={position(pose)}>
+        <InspectSlip palette={assets.palette} headline={item.label} placement="top" compact
+          disabled={slipDisabled || !!inspecting} trigger={pileButton}>
+          <p>Set aside until game end. Click to inspect {print.title}.</p>
+          {#if item.count > 1}
+            <p>Underneath · {stock.end.slice(0, -1).reverse().map(card => card.print.title).join(", ")}</p>
+          {/if}
+        </InspectSlip>
+      </div>
+    {:else}
+      {@render pileButton()}
+    {/if}
   {/if}
 {/each}
 
@@ -413,6 +433,15 @@
   .pile, .flight, .laid, .inspection { position: absolute; aspect-ratio: 5 / 7; }
   .pile {
     cursor: pointer; border-radius: 4%; background: var(--surface-manila); box-shadow: 0 var(--depth) var(--surface-manila-deep), var(--shadow-lifted);
+  }
+  .end-pile { position: absolute; display: grid; }
+  .end-pile .pile { position: relative; width: 100%; }
+  .end-label {
+    position: absolute; left: 100%; top: 50%; translate: 0 -50%;
+    padding: var(--space-1) var(--space-1); white-space: nowrap;
+    background: var(--surface-chrome); color: var(--surface-manila); box-shadow: var(--shadow-slip);
+    font-family: var(--font-display); font-size: var(--font-size-label); font-weight: 700; font-variant-numeric: tabular-nums;
+    text-transform: uppercase; letter-spacing: 0.04em;
   }
   .pile { transition: box-shadow var(--duration-fast), translate var(--duration-fast); }
   .pile.stock { z-index: 1; }
