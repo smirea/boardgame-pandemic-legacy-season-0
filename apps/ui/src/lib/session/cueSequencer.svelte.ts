@@ -50,7 +50,7 @@ function passportFor(view: PlayerView, seat: SeatId): PassportColor | null {
   return view.campaign.seating.find((s) => s.seat === seat)?.passport ?? null;
 }
 
-function stinger(ctx: CueHandlerContext, kind: Parameters<typeof soundscape.playStinger>[0]): void {
+function stinger(ctx: Pick<CueHandlerContext, "spectator">, kind: Parameters<typeof soundscape.playStinger>[0]): void {
   if (!ctx.spectator || soundscape.replaySpeed <= 1) soundscape.playStinger(kind);
 }
 
@@ -273,14 +273,8 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
     },
   },
   incident: {
-    visual: "stage-sequence",
-    run: (item, ctx) => {
-      soundscape.playFoley("incident-hit");
-      stinger(ctx, "incident");
-      ctx.triggerExplosion(item.city, "incident");
-      ctx.triggerShake(0.012, 340);
-      ctx.pushLine(`INCIDENT in ${cityName(item.city)}`, "crisis");
-    },
+    visual: "board-diff",
+    run: (item, ctx) => ctx.pushLine(`INCIDENT in ${(item.cities ?? [item.city]).map(cityName).join(", ")}`, "crisis"),
   },
   outbreak: {
     visual: "stage-sequence",
@@ -551,6 +545,15 @@ export class LiveCueSequencer {
       Math.cos(t * 2.3) * this.#shakeAmp * decay * 0.6,
       Math.sin(t * 2.9 + 0.7) * this.#shakeAmp * decay,
     ];
+  }
+
+  // Cover loss can interrupt a wave before its bottom-card cue exists.
+  incidentLanded(cities: readonly CityId[], table: Table, spectator: boolean) {
+    soundscape.playFoley("incident-hit");
+    stinger({ spectator }, "incident");
+    if (table.reduced) return;
+    for (const city of cities) this.#triggerExplosion(city, "incident");
+    this.#triggerShake(0.012, 340);
   }
 
   syncAtmosphere(view: PlayerView | null, table: Table): void {

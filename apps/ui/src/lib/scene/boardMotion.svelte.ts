@@ -371,6 +371,7 @@ export class BoardMotion {
       }
       this.board = target;
       if (this.impact) {
+        if (this.impact.kind === "incident") this.effects.incidentLanded(this.impact.cities, table, spectator);
         await this.#progress("beat", "Mark the spent tokens", reduced ? 750 : left! <= 2 ? 1650 : 1100);
         if (context.alive()) this.impact = undefined;
       }
