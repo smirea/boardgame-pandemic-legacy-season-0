@@ -26,7 +26,14 @@ export class LiveStageRoom {
     if (this.#current && (reset || !this.#authorized(world, room, this.#current.from, this.#current.stage))) {
       this.#current = null;
     }
-    return this.#current?.stage ?? null;
+    const current = this.#current;
+    if (!current) return null;
+    if (current.stage.kind === "forge" && current.stage.signing && room && !room.present.some(p => p.id === current.from)) {
+      const { signing: _, ...draft } = current.stage;
+      this.#current = { from: current.from, stage: draft };
+      return draft;
+    }
+    return current.stage;
   }
 
   #authorized(world: World, room: Attendance | null, from: PlayerId, stage?: LiveStage) {

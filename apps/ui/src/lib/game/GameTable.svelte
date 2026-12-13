@@ -872,7 +872,7 @@
         </div>
       {:else if detail.kind === "known"}
         <div class="known" data-ping-fallback="deck:threat hud:supplies" data-ping-no-feedback>
-          <ThreatSpread view={knowledge} stock={assets} onclose={() => detail = null} />
+          <ThreatSpread view={knowledge} stock={assets} liveStage={session.liveStage?.kind === "forecast" ? session.liveStage : null} onclose={() => detail = null} />
         </div>
       {:else}
         <article class:wide={detail.kind === "decks"}

@@ -28,6 +28,10 @@
   const decisionKey = $derived(editable ? JSON.stringify([view.viewer, view.viewerSeat, source.map(c => c.id)]) : null);
   const shared = $derived(liveStage && liveStage.seat === forecast?.seat && matchesForecast(liveStage, source) ? liveStage : undefined);
   let local = $state.raw<{ key: string; stage: Forecast }>();
+  $effect.pre(() => {
+    void decisionKey;
+    local = undefined;
+  });
   const draft = $derived(local?.key === decisionKey ? local.stage : shared);
 
   function publish(order: string[], picked?: string) {

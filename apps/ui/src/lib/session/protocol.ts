@@ -44,13 +44,13 @@ export function parseLiveStage(raw: unknown): LiveStage | null {
   const stage = raw as LiveStage;
   if (stage?.kind === "forecast" && SEAT_IDS.includes(stage.seat) &&
     Array.isArray(stage.order) && stage.order.length > 0 && stage.order.length <= 6 &&
-    stage.order.every(id => typeof id === "string" && id.length > 0) &&
+    stage.order.every(id => typeof id === "string" && id.length > 0 && id.length <= 64) &&
     new Set(stage.order).size === stage.order.length &&
     (stage.picked === undefined || stage.order.includes(stage.picked)) &&
     Object.keys(stage).every(k => ["kind", "seat", "order", "picked"].includes(k))) return stage;
   if (stage?.kind === "forge" && PASSPORT_COLORS.includes(stage.seat) &&
     AFFILIATIONS.includes(stage.affiliation) && ["fitting", "passport", "occupation"].includes(stage.step) &&
-    typeof stage.name === "string" && stage.name.length <= 36 &&
+    typeof stage.name === "string" && stage.name.length <= 36 && !/[\r\n]/.test(stage.name) &&
     typeof stage.occupation === "string" && pack.occupationById[stage.occupation]?.affiliation === stage.affiliation &&
     (stage.signing === undefined || typeof stage.signing === "boolean") &&
     (!stage.signing || stage.step === "passport") &&

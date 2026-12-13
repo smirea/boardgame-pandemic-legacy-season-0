@@ -16,7 +16,7 @@
   import { VISA_STAMPS_PER_PAGE } from "./passportData.ts";
 
   let { palette, wardrobe, color, alias, draft = false, infections = 0, used = [], scratch, onfit,
-    nameField, signature, edit, picker, action, exit, busy = false }: {
+    nameField, signature, edit, picker, action, exit, busy = false, locked = false }: {
     palette: Palette;
     wardrobe: Wardrobe;
     color: PassportColor;
@@ -32,6 +32,7 @@
     picker?: Snippet;
     action?: Snippet;
     busy?: boolean;
+    locked?: boolean;
     exit?: { label: string; onclick: () => void; awayFromPhoto?: boolean };
   } = $props();
 
@@ -48,7 +49,7 @@
   const forward = $derived(current > previous);
   const turning = $derived(progress < 1 && previous !== current);
   $effect.pre(() => {
-    if (scratch) {
+    if (scratch || locked) {
       previous = page = 0;
       stage.reset();
     }
@@ -62,7 +63,7 @@
       (action ?? book.querySelector<HTMLButtonElement>("[data-turn]"))?.focus({ preventScroll: true });
     }
   });
-  const canTurn = $derived(!scratch && !picker && !busy);
+  const canTurn = $derived(!scratch && !picker && !busy && !locked);
   function turn(to: number) {
     if (to < 0 || to > tally || to === current || !canTurn) return;
     const corner = to > current ? "next" : "previous";

@@ -133,16 +133,17 @@
   let submitting = $state.raw<{ key: string; color: PassportColor; revision: string; notice: SessionView["notice"] }>();
   const ownsDraft = $derived(!signed[seat] && (!turn || seat === turn) && canHandle(seat) && canParticipate);
   // The pen finishes the name before the command leaves, so the last signature is seen before the set is filed.
-  let inking = $state<string>();
+  let inking = $state<{ key: string; revision: string | undefined }>();
   const pen = new Stage();
   pen.add("signature", { written: 0, dry: 0 });
   onMount(() => attachStageRaf(pen));
   const written = $derived(pen.poses.signature!.written!);
-  const following = $derived(!!live && !ownsDraft && seat === turn);
+  const following = $derived(!!live && !session?.readOnly && !canHandle(seat) && seat === turn);
   const shared = $derived(session?.liveStage);
   const mirror = $derived(following && shared?.kind === "forge" && shared.seat === turn &&
     shared.affiliation === affiliation ? shared : null);
-  const writing = $derived(inking === key || !!mirror?.signing);
+  const inkingHere = $derived(!!inking && inking.key === key && inking.revision === session?.revision);
+  const writing = $derived(inkingHere || !!mirror?.signing);
   const pending = $derived(submitting?.key === key || writing);
   const canEdit = $derived(ownsDraft && !pending);
   const defaults = $derived(defaultAliasEntries(affiliation, signed, wardrobe));
@@ -193,24 +194,25 @@
   });
 
   type ForgeStage = Extract<LiveStage, { kind: "forge" }>;
-  let sent: ForgeStage | undefined;
+  let sent: { revision: string; stage: ForgeStage } | undefined;
   $effect(() => {
     if (!session || session.mode === "solo" || !turn || !ownsDraft || submitting) {
       sent = undefined;
       return;
     }
     const table = session;
+    const revision = table.revision;
     const stage: ForgeStage = {
-      kind: "forge", seat, affiliation, name, occupation, signing: inking === key,
+      kind: "forge", seat, affiliation, name, occupation, signing: inkingHere,
       step: picking ? "occupation" : inspecting ? "passport" : "fitting",
     };
     function publish() {
-      sent = stage;
+      sent = { revision, stage };
       table.setLiveStage(stage);
     }
-    if (sent?.seat === seat && sent.affiliation === affiliation && sent.step === stage.step &&
-        sent.occupation === occupation && sent.signing === stage.signing) {
-      if (sent.name === name) return;
+    if (sent?.revision === revision && sent.stage.seat === seat && sent.stage.affiliation === affiliation &&
+        sent.stage.step === stage.step && sent.stage.occupation === occupation && sent.stage.signing === stage.signing) {
+      if (sent.stage.name === name) return;
       const timer = setTimeout(publish, 80);
       return () => clearTimeout(timer);
     }
@@ -220,6 +222,10 @@
   const remoteSigning = $derived(!!mirror?.signing);
   $effect.pre(() => {
     if (remoteSigning) untrack(writeSignature);
+    else if (following) untrack(() => {
+      pen.reset();
+      pen.add("signature", { written: 0, dry: 0 });
+    });
   });
   const showForgeGuide = $derived(
     !!live && affiliation === "allied" && !inspecting && !review && !forgeClosed &&
@@ -298,7 +304,7 @@
   function sign(event: MouseEvent) {
     if (picking || !canEdit || !valid || !photoReady || event.detail > 1) return;
     refused = undefined;
-    inking = key;
+    inking = { key, revision: session?.revision };
     writeSignature();
   }
 
@@ -313,7 +319,7 @@
 
   $effect(() => {
     if (!inking) return;
-    if (inking !== key || !inspecting || !ownsDraft || !valid) inking = undefined;
+    if (!inkingHere || !inspecting || !ownsDraft || !valid) inking = undefined;
     else if (pen.poses.signature!.dry! >= 1) commit();
   });
 
@@ -415,7 +421,7 @@
     {#if inspecting}
       <PassportEditor {palette} {wardrobe} color={seat} alias={proof} draft={!signed[seat]}
         infections={view?.campaign.passports[seat].chronicInfections} onfit={canEdit && !picking ? dress : undefined}
-        busy={pending || following}
+        busy={pending} locked={following}
         exit={following ? undefined : picking ? { label: "Cancel", onclick: closeOccupations }
           : { label: review ? "Review passports" : "Back to operatives", onclick: dress, awayFromPhoto: true }}
         nameField={ownsDraft ? aliasField : undefined} signature={ownsDraft || remoteSigning ? signHere : undefined}

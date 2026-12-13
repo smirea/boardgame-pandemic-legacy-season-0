@@ -28,7 +28,7 @@ function table(decision: Decision = { t: "forecast", seat: "seat-1", cards: [
 
 test("Stage messages and snapshots accept the same drafts and reject malformed selections and signatures", () => {
   const view = viewFor(createInitialWorld(), "a");
-  const packet = wireSnapshot({ revision: "now", view, moment: null, ballots: [], attendance: room, cues: [] });
+  const packet = wireSnapshot({ revision: "now", view, moment: null, narrationMaster: null, ballots: [], attendance: room, cues: [] });
   const message = (stage: unknown) => parseMsg({ t: "stage", revision: "now", stage });
   const snapshot = (liveStage: unknown) => parseSnapshot({ ...packet, snapshot: { ...packet.snapshot, liveStage } });
   for (const stage of [null, forecast, forge]) {
@@ -36,8 +36,8 @@ test("Stage messages and snapshots accept the same drafts and reject malformed s
     expect(snapshot(stage).snapshot.liveStage).toEqual(stage);
   }
   for (const stage of [
-    {}, { ...forecast, order: ["first", "first"] }, { ...forecast, picked: "absent" }, { ...forecast, seat: "green" },
-    { ...forge, step: "unknown" }, { ...forge, name: "x".repeat(37) }, { ...forge, affiliation: "neutral" },
+    {}, { ...forecast, order: ["first", "first"] }, { ...forecast, order: ["x".repeat(65)] }, { ...forecast, picked: "absent" }, { ...forecast, seat: "green" },
+    { ...forge, step: "unknown" }, { ...forge, name: "x".repeat(37) }, { ...forge, name: "Anna\nB" }, { ...forge, affiliation: "neutral" },
     { ...forge, signing: 1 }, { ...forge, step: "occupation", signing: true },
   ]) {
     expect(() => message(stage)).toThrow();
@@ -83,4 +83,12 @@ test("Reassigning a seat or restoring the table discards its live order", () => 
   expect(stages.publish(world, { ...room, assignments: [{ player: "a", by: "b", name: "Lu" }] }, false)).toBeNull();
   send("a", forecast);
   expect(stages.publish(world, room, true)).toBeNull();
+});
+
+test("Disconnecting mid-signature clears the autograph animation while keeping the draft for recovery", () => {
+  const decision: Decision = { t: "create-aliases", affiliation: "allied" };
+  const { world, send, stages } = table(decision);
+  expect(send("a", { ...forge, signing: true })).toBe(true);
+  const dropped = { ...room, present: [{ id: "b", name: "Lu" }] };
+  expect(stages.publish(world, dropped, false)).toEqual(forge);
 });
