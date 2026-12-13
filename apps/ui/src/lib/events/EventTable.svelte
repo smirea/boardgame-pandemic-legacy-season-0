@@ -39,6 +39,16 @@
   const palette = $derived(stock.palette);
   const proposing = $derived(shared && aim.event === "encoded-messages");
   const owner = $derived(view.game?.players[seat]);
+  const turn = $derived.by(() => {
+    const { game, phase } = view;
+    if (!game) return;
+    switch (phase) {
+      case "playing.actions": return `${game.actionsLeft} ${game.actionsLeft === 1 ? "action" : "actions"} left`;
+      case "playing.draw": return game.pendingTop?.t === "escalation" ? "Escalation" : "Drawing Player cards";
+      case "playing.threat": return "Drawing Threats";
+      case "playing.surveillance": return "Surveillance";
+    }
+  });
   const movesPawn = $derived(aim.event === "weekend-rendezvous" || (aim.event === "airlift" &&
     aim.groups.some(group => "choices" in group && group.choices.some(item => item.kind === "pawn" && item.selected))));
   const movesTeam = $derived(aim.event === "scramble-teams" || (aim.event === "airlift" && !movesPawn));
@@ -151,9 +161,16 @@
     <div>
       <h2>{card?.title ?? "Event unavailable"}</h2>
       {#if owner}
-        <p>{nameOf(view, seat)} · Hand {owner.hand.length}/{owner.handLimit} · {nameOf(view, view.game!.active)}’s turn</p>
+        <p>{nameOf(view, seat)} · Hand {owner.hand.length}/{owner.handLimit}</p>
       {/if}
     </div>
+    {#if view.game && turn}
+      {@const active = view.game.active}
+      <div class="turn" role="status" aria-atomic="true">
+        <strong>{nameOf(view, active)}’s turn</strong>
+        <p>{pack.cityById[view.game.players[active].location].name} · {turn}</p>
+      </div>
+    {/if}
     <button type="button" onclick={onclose}>{onplay ? "Cancel" : "Close"}</button>
   </header>
   <div class="work">
@@ -288,6 +305,8 @@
   header, footer, .row { display: flex; align-items: center; gap: var(--space-3); }
   header { border-bottom: 1px solid var(--border-strong); padding-bottom: var(--space-3); }
   footer { border-top: 1px solid var(--border-strong); padding-top: var(--space-3); }
+  .turn { border-left: 1px solid var(--border-strong); padding-left: var(--space-4); margin-left: var(--space-2); }
+  .turn strong { font-size: var(--font-size-card-title); }
   header button, .row button:first-of-type:not(.destination) { margin-left: auto; }
   footer div { flex: 1; font-size: var(--font-size-card-title); line-height: 1.25; }
   h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.1; text-transform: uppercase; }
