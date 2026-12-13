@@ -2,7 +2,7 @@
   import { tick } from "svelte";
   import { actionArrival, ASSET_SLOTS, assetForAction, pack, withPassengers, type Command, type OptionItem, type PlayerView, type RoomId, type TeamId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { agentLabel, atAgentLimit, cubeLabel, incidentWarning, surveillanceLabel } from "#lib/board/cityInfo.ts";
+  import { agentLabel, atAgentLimit, atCubeLimit, cubeLabel, incidentWarning, outbreakWarning, surveillanceLabel } from "#lib/board/cityInfo.ts";
   import { CITY_POS, SHEET_W } from "#lib/board/mapData.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import { SITE_LAYOUTS } from "#lib/packages/blueprints.ts";
@@ -291,6 +291,7 @@
       {#if state.diseaseCubes}<span><InlineSymbol id="medusa" /> {cubeLabel(state)}</span>{/if}
       {#if state.contaminated}<span><InlineSymbol id="contaminated" /> Contaminated</span>{/if}
       {#if atAgentLimit(state)}<strong>{incidentWarning}</strong>{/if}
+      {#if atCubeLimit(state)}<strong>{outbreakWarning}</strong>{/if}
     </p>
     {#if arrival.symptomsReturned}
       <p>Return {arrival.symptomsReturned} {arrival.symptomsReturned === 1 ? "Symptom" : "Symptoms"} on arrival.</p>

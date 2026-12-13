@@ -480,7 +480,7 @@
 {#snippet surveillance(id: CityId, remove = false)}
   {@const count = view.game!.cities[id].surveillance}
   {#if count}
-    <span class="count"><InlineSymbol id="surveillance" labeled /> {remove ? `${count} → ${count - 1}` : count}</span>
+    <span class="count"><InlineSymbol id="surveillance" /> {remove ? `${count} → ${count - 1}` : count} surveillance</span>
   {/if}
 {/snippet}
 
@@ -562,7 +562,7 @@
   /* Leave the last row clear of the shared vote strip. */
   .place.many { --city-width: 10rem; padding-inline: var(--space-2); }
   .many :global(button[aria-pressed]) { font-size: var(--font-size-label); gap: var(--space-0-5); }
-  .count { margin-left: auto; white-space: nowrap; font-family: var(--font-ui); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .count { margin-left: auto; white-space: nowrap; font-family: var(--font-display); font-size: var(--font-size-label); font-variant-numeric: tabular-nums; }
   .product { justify-content: flex-start; gap: var(--space-5); }
   .product h2 { margin-bottom: var(--space-2); }
   .product p { font-size: var(--font-size-card-title); }
