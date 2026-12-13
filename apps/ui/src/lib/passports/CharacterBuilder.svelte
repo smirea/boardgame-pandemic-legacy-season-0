@@ -5,9 +5,12 @@
     type Booklet,
     AFFILIATIONS,
     PASSPORT_COLORS,
+    SEAT_IDS,
+    appearanceFor,
     applyFitting,
     createWardrobe,
     defaultAliasEntries,
+    fittingAccess,
     signingStage,
     markSeen,
     pack,
@@ -25,6 +28,7 @@
   import type { Palette } from "#lib/scene/palette.ts";
   import { canAdvance, type SessionView } from "#lib/session/session.svelte.ts";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
+  import { areAppearanceAssetsLoaded } from "#lib/agents/identity.svelte.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import PassportEditor from "./PassportEditor.svelte";
   import FittingRoom from "./FittingRoom.svelte";
@@ -71,8 +75,9 @@
     soviet: {},
   });
   const signed = $derived(live ? (live.decision.signed ?? {}) : sampleSignatures[affiliation]);
-  const stage = $derived(view ? signingStage(view.campaign.seating, signed)
-    : participants.every(color => signed[color]) ? "reserve" : "personal");
+  const seating = $derived(view?.campaign.seating ?? participants.map((passport, i) => ({ seat: SEAT_IDS[i]!, passport })));
+  const stage = $derived(signingStage(seating, signed));
+  const access = $derived(workbench ? "preview" : fittingAccess(seating, { t: "create-aliases", affiliation, signed }));
   const reserves = $derived(PASSPORT_COLORS.filter(c => !participants.some(s => s === c)));
   const seats = $derived(stage === "personal" ? participants : [...participants, ...reserves]);
   const review = $derived(!!live && stage === "ready");
@@ -96,11 +101,19 @@
 
   const player = $derived(signer(seat));
   const key = $derived(seat + "-" + affiliation);
-  let submitting = $state<{ key: string; revision: string; notice?: number }>();
+  let submitting = $state.raw<{ key: string; revision: string; notice: SessionView["notice"] }>();
   const ownsDraft = $derived(!signed[seat] && canHandle(seat) && (!session || canAdvance(session)));
   const pending = $derived(submitting?.key === key);
   const canEdit = $derived(ownsDraft && !pending);
   const defaults = $derived(defaultAliasEntries(affiliation, signed, wardrobe));
+  function sampleWearer({ color, affiliation: aff }: Booklet) {
+    const signature = sampleSignatures[aff][color];
+    if (signature) return signature.name;
+    const reserve = reserves.indexOf(color);
+    if (reserve >= 0) return `Reserve ${reserve + 1}`;
+    return drafts[color + "-" + aff]?.name.trim() || defaultAliasEntries(aff, {}, wardrobe)[color].name;
+  }
+
   // Defaults redistribute unclaimed occupations after each signature. Only use them on first presentation.
   $effect.pre(() => {
     if (canEdit) drafts[key] ??= defaults[seat];
@@ -127,6 +140,7 @@
   });
   let refused = $state<{ key: string; reason: string }>();
   const here = $derived({ color: seat, affiliation });
+  const photoReady = $derived(areAppearanceAssetsLoaded(appearanceFor(wardrobe, here)));
   const page = $derived(view?.campaign.passports[seat].aliases[affiliation]);
   const proof = $derived<AliasView>({
     affiliation, name, occupation, created: !!signed[seat],
@@ -170,17 +184,19 @@
         soundscape.playFoley("stamp-thump");
         advance(nextSigner());
       }
-    } else if (session.status === "connected" && session.revision === submitting.revision &&
-      (!session.notice || session.notice.at === submitting.notice)) return;
-    else if (submitting.key === key) refused = { key, reason: "Check your draft and sign again." };
+    } else {
+      const notice = session.notice !== submitting.notice ? session.notice : null;
+      if (!notice && session.status === "connected" && session.revision === submitting.revision) return;
+      refused = { key: submitting.key, reason: notice?.text ?? "Check your draft and sign again." };
+    }
     submitting = undefined;
   });
 
   function sign(event: MouseEvent) {
-    if (!canEdit || !valid || event.detail > 1) return;
+    if (!canEdit || !valid || !photoReady || event.detail > 1) return;
     refused = undefined;
-    const next = nextSigner();
     if (live && player) {
+      const next = nextSigner();
       const reason = live.session.send({
         type: "SIGN_PASSPORT",
         player,
@@ -194,15 +210,16 @@
         return;
       }
       if (live.session.mode === "join") {
-        submitting = { key, revision: live.session.revision, notice: live.session.notice?.at };
+        submitting = { key, revision: live.session.revision, notice: live.session.notice };
         return;
       }
       soundscape.playFoley("stamp-thump");
+      advance(next);
     } else if (!live) {
       sampleSignatures[affiliation][seat] = { name: name.trim(), occupation };
       wardrobe.operatives[seat].fixed = true;
+      advance(nextSigner());
     }
-    advance(next);
   }
 
   function advance(next: PassportColor | undefined) {
@@ -225,7 +242,8 @@
     void tick().then(() => builder?.querySelector<HTMLElement>(review ? `[data-review="${seat}"]` : "[data-open-passport]")?.focus({ preventScroll: true }));
   }
 
-  function escape(event: KeyboardEvent) {
+  function handleKey(event: KeyboardEvent) {
+    if (event.repeat && event.key === "Enter" && event.target === signButton) event.preventDefault();
     if (!inspecting || event.defaultPrevented || event.key !== "Escape" || builder?.closest("[inert]")) return;
     event.stopPropagation();
     if (editor?.open) return;
@@ -251,7 +269,7 @@
   });
 </script>
 
-<svelte:document onkeydown={escape} />
+<svelte:document onkeydown={handleKey} />
 
 <main data-choreography bind:this={builder} {@attach feedback("CharacterBuilder", () => ({ seat, affiliation }))}>
   {#key key}
@@ -296,7 +314,7 @@
             <button type="button" data-review={color} data-motion={actor("slot", color + "-" + affiliation)} style:--stripe={`var(--seat-${color})`}
               onclick={() => { focus = color; opened = color + "-" + affiliation; }}>
               <span>{wearer(color)?.name ?? "Reserve"}</span>
-              <AgentPortrait {palette} seat={color} {affiliation} transparent size="xl" />
+              <AgentPortrait label={entry.name} {palette} seat={color} {affiliation} transparent size="xl" />
               <strong>{entry.name}</strong>
               <span>{pack.occupationById[entry.occupation].name}</span>
             </button>
@@ -316,11 +334,11 @@
         {wardrobe}
         {viewer}
         book={here}
-        workbench={!!workbench}
+        {access}
         disabled={!workbench && !canEdit}
         onpassport={() => { focus = seat; opened = key; }}
         {view}
-        sampleWearer={({ color, affiliation: aff }) => sampleSignatures[aff][color]?.name ?? (drafts[color + "-" + aff]?.name.trim() || defaultAliasEntries(aff, {}, wardrobe)[color].name)}
+        {sampleWearer}
         onfit={(f) => {
           if (live && player) live.session.send({ type: "FIT", player, ...f });
           else if (!live) applyFitting(wardrobe, f, workbench ? "preview" : "forge");
@@ -380,7 +398,6 @@
   <label class="alias">
     <span>Alias</span>
     <textarea
-      onfocusin={() => (refused = undefined)}
       aria-label="Alias"
       rows="1"
       autocomplete="off"
@@ -411,16 +428,17 @@
 {#snippet signHere()}
   <div class="sign">
     <button type="button" class="authorize" bind:this={signButton} onclick={sign}
-      disabled={!valid} aria-disabled={pending || undefined} aria-busy={pending}>
+      disabled={!valid} aria-disabled={pending || !photoReady || undefined} aria-busy={pending || !photoReady}>
       <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6">
         <path d="M3 21l4-13 7-2 4 4-2 7-13 4 7-7m4-8 3-3 4 4-3 3M3 21h19"/>
         <circle cx="11" cy="13" r="1.6"/>
       </svg>
-      {pending ? "Signing…" : name.trim() ? "Sign alias" : "Enter an alias"}
+      {pending ? "Signing…" : !photoReady ? "Awaiting photo…" : name.trim() ? "Sign alias" : "Enter an alias"}
     </button>
     {#if refused?.key === key}
       <span class="reason" data-response role="alert">{refused.reason}</span>
-    {:else if session?.reserveFitters?.[seat]}
+    {/if}
+    {#if session?.reserveFitters?.[seat]}
       {#key session.reserveFitters[seat]}<span class="by" data-ink role="status">Fitted by {session.reserveFitters[seat]}</span>{/key}
     {/if}
   </div>

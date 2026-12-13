@@ -72,7 +72,7 @@
         {@const alias = view.campaign.passports[color].aliases[command.affiliation]}
         {@const { occupation, specialty, cover, assets, liabilities } = identityDetails(alias)}
         <button data-present type="button" disabled={!canAdvance(session)} onclick={() => session.send(command)}>
-          <AgentPortrait {palette} seat={color} affiliation={command.affiliation} transparent size="xl" />
+          <AgentPortrait label={alias.name} {palette} seat={color} affiliation={command.affiliation} transparent size="xl" />
           <strong><InlineSymbol id={command.affiliation} /> {alias.name}</strong>
           <small>{specialty ? specialty.name + " · " : ""}Cover {cover}</small>
           {#if occupation}<b>{occupation.name}</b><span><RulesCopy text={occupation.text} /></span>{/if}

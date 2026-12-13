@@ -120,7 +120,7 @@
     style:--cover={palette.affiliation[affiliation].cover}
     style:--seat={palette.seat[color].color}>
     <div class="photo">
-      <AgentPortrait {palette} seat={color} {affiliation} appearance={visit.look} fill />
+      <AgentPortrait label={visit.name} {palette} seat={color} {affiliation} appearance={visit.look} fill />
     </div>
     <img class="seal" src={seal} alt="" />
     <strong>{affiliation}</strong>

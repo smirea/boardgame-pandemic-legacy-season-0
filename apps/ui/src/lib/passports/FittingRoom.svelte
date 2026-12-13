@@ -2,8 +2,8 @@
   import "@fontsource/eb-garamond/latin-600.css";
   import "@fontsource/eb-garamond/latin-600-italic.css";
   import {
-    appearanceFor, fittedLook, fittingAccess, fittingRefusal, isWearing, PASSPORT_COLORS, unseenGear,
-    type Booklet, type Fitting, type Person, type PlayerView, type Wardrobe,
+    appearanceFor, fittedLook, fittingRefusal, isWearing, PASSPORT_COLORS, unseenGear,
+    type Booklet, type Fitting, type FittingAccess, type Person, type PlayerView, type Wardrobe,
   } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { onMount, type Snippet } from "svelte";
@@ -17,7 +17,7 @@
   import GearSwatch from "./GearSwatch.svelte";
 
   let {
-    palette, wardrobe, book, viewer, disabled = false, workbench = false,
+    palette, wardrobe, book, viewer, disabled = false, access = "play",
     onfit, onseen, header, onpassport, view, sampleWearer,
   }: {
     palette: Palette;
@@ -25,7 +25,7 @@
     book: Booklet;
     viewer: string;
     disabled?: boolean;
-    workbench?: boolean;
+    access?: FittingAccess;
     onfit: (f: Fitting) => void;
     onseen: (ids: string[]) => void;
     header: Snippet;
@@ -39,7 +39,7 @@
   let tile = $state<HTMLButtonElement>();
   let closeup = $state(false);
   const look = $derived(appearanceFor(wardrobe, book));
-  const access = $derived(workbench ? "preview" : view ? fittingAccess(view.campaign.seating, view.game?.pendingTop ?? null) : "play");
+  const workbench = $derived(access === "preview");
   const visit = $derived(`${book.color}/${book.affiliation}/${look.baseId}`);
   const previous = { visit: "", tiles: new Set<string>() };
   const shelves = $derived(cabinet(wardrobe, book, access, visit === previous.visit ? previous.tiles : undefined));
@@ -170,7 +170,7 @@
 >
   <figure data-motion={actor("mirror", book.color + "-" + book.affiliation)}>
     <button type="button" class="mirror" class:closeup aria-label="Close-up" aria-pressed={closeup} onclick={() => (closeup = !closeup)}>
-      <AgentPortrait {palette} seat={book.color} appearance={preview} poster fill />
+      <AgentPortrait label={workbench ? undefined : wearerName(book)} {palette} seat={book.color} appearance={preview} poster fill />
       <span>
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
           <circle cx="10" cy="10" r="7" /><path d="M15 15l6 6 M7 10h6" />
