@@ -56,7 +56,7 @@
   });
 
   const ready = $derived(wear.travel >= threshold);
-  const hint = $derived(submitted ? "Revealing…" : ready ? "Release to reveal" :
+  const hint = $derived(!scratch?.onreveal ? "Cover" : submitted ? "Revealing…" : ready ? "Release to reveal" :
     armed ? "Confirm scratch" : wear.travel ? "Keep rubbing" : "Rub or select");
 
   function reset() {
@@ -66,7 +66,7 @@
   }
 
   function reveal() {
-    if (!scratch || submitted) return;
+    if (!scratch?.onreveal || submitted) return;
     tap = armed = false;
     scratch.onreveal();
   }
@@ -170,8 +170,10 @@
   <div class="strip">
     {#each Array(alias.coverTrackLength) as _, i (i)}
       {@const pip = alias.revealedCoverTrack[i]}
-      {#if scratch && scratch.index === i}
-        <button
+      {#if scratch && scratch.index === i && !scratch.onreveal}
+        <span class="waiting" aria-label={i + 1 + " · Waiting to scratch"} role="img"></span>
+      {:else if scratch && scratch.index === i}
+        <button data-scratch
           type="button"
           aria-label={submitted ? "Revealing cover mark " + (i + 1) : armed ? "Confirm scratch" : "Scratch cover mark " + (i + 1)}
           disabled={submitted}
@@ -231,6 +233,7 @@
     cursor: grab;
     box-shadow: 0 0 0 0.16rem var(--ink-stamp-soviet);
   }
+  .waiting { box-shadow: 0 0 0 0.18rem var(--ink-stamp-soviet); }
   button.armed, button:focus-visible { outline: 0.2rem solid var(--ink-paper); outline-offset: 0.22rem; }
   button:active { cursor: grabbing; }
   button, .revealed { position: relative; }

@@ -21,7 +21,7 @@
   const campaign = liveMotion();
   const task = $derived(scratch && color + "-" + scratch.affiliation + "-" + scratch.index);
   let completed = $state<string>();
-  const pending = $derived(scratch && (task !== completed || passport.aliases[scratch.affiliation].coverScratched <= scratch.index));
+  const pending = $derived(scratch && !scratch.revealed && (task !== completed || passport.aliases[scratch.affiliation].coverScratched <= scratch.index));
   const aliases = $derived.by(() => {
     if (!scratch) return passport.aliases;
     const { affiliation, index } = scratch;
@@ -65,13 +65,13 @@
     target?.focus({ preventScroll: true });
   }
   function reveal() {
-    if (!scratch || scratch.submitted) return;
+    if (!scratch?.onreveal || scratch.submitted) return;
     completed = task;
     chosen = { color, affiliation: scratch.affiliation };
     scratch.onreveal();
   }
   function choose(affiliation: Affiliation) {
-    if (pending) return;
+    if (pending || scratch?.revealed) return;
     prepare(true);
     chosen = { color, affiliation: selected === affiliation ? null : affiliation };
   }
@@ -101,7 +101,7 @@
       {#each issued as affiliation, i (affiliation)}
         {@const alias = aliases[affiliation]}
         <button type="button" class="closed" data-home={actor("book", color + affiliation)} aria-pressed={affiliation === selected}
-          disabled={!!pending}
+          disabled={!!pending || scratch?.revealed}
           style:--delay={i * 125 + "ms"}
           style:background-image={'url("' + leatherTextureUrl(palette, affiliation) + '")'}
           onclick={() => choose(affiliation)}>
@@ -125,7 +125,7 @@
             infections={passport.chronicInfections}
             used={showStatus && player?.passport === color && view.game?.active === player.seat ? player.usedThisTurn : []}
             onfit={fit}
-            scratch={scratch && pending ? { ...scratch, onreveal: reveal } : undefined} />
+            scratch={scratch && (pending || scratch.revealed) ? { ...scratch, onreveal: scratch.onreveal && reveal } : undefined} />
         </div>
       {/key}
     {:else}

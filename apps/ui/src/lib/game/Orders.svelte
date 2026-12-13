@@ -251,7 +251,7 @@
             {@const count = Math.min(game.surveillanceLoss, active.hand.filter(card => card.card.kind !== "symptom").length)}
             <p>Temporary alias · {count ? `discard ${count} ${count === 1 ? "card" : "cards"}` : "no cards to discard"}.</p>
           {:else}
-            <p>{game.surveillanceLoss} cover at risk.</p>
+            <p>{game.surveillanceLoss} cover at risk. A flame burns this alias permanently.</p>
           {/if}
         </div>
       {/if}

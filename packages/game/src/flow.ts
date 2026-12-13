@@ -891,6 +891,18 @@ export function surveillanceAtTurnStart(world: World): number {
   return effectiveSurveillance(world, player.location);
 }
 
+export const roomCoverRisks = {
+  greenhouse: [2, `Mop Up in ${pack.roomById["pearl-greenhouse"].name}`],
+  holdingCells: [3, "PEARL Holding Cells"],
+  briefingRoom: [2, "Langley Briefing Room"],
+} as const;
+
+export function surveillanceRisk(world: World): [number, string] {
+  const game = world.game!;
+  const location = game.players[game.active].location;
+  return [surveillanceAtTurnStart(world), `Surveillance in ${cityDef(location).name}`];
+}
+
 /** Step 1 of Player Turn: Check Surveillance (+ start-of-turn Plastics Technician / Dr. Robert / burned Temp Alias). */
 export function runCheckSurveillance(world: World): void {
   const game = world.game!;
@@ -916,8 +928,7 @@ export function runCheckSurveillance(world: World): void {
     if (got > 0) log(game, { t: "note", text: `Dr. Robert granted ${got} Action token(s)` });
   }
 
-  const loss = surveillanceAtTurnStart(world);
-  if (loss > 0) queueCoverLoss(world, seat, loss, `Surveillance in ${cityDef(player.location).name}`);
+  queueCoverLoss(world, seat, ...surveillanceRisk(world));
 }
 
 /** Step 3 of Player Turn: Mop Up! */
@@ -945,7 +956,7 @@ export function runMopUp(world: World): void {
     if (room === "ss-front-room" || room === "pearl-gatehouse" || room === "pearl-barracks") {
       queueCoverLoss(world, seat, 1, `Mop Up in ${pack.roomById[room].name}`);
     } else if (room === "pearl-greenhouse") {
-      queueCoverLoss(world, seat, 2, `Mop Up in ${pack.roomById[room].name}`);
+      queueCoverLoss(world, seat, ...roomCoverRisks.greenhouse);
     }
     // 3. Rule V (Get Out!): shift pawn back to Infiltration city (no Symptom cards!)
     const siteCity = pack.sites[player.infiltration.site].city;
@@ -1496,7 +1507,7 @@ export function enterInfiltrationRoom(
       queueCoverLoss(world, seat, 1, "Sabik's HQ Security Room");
       break;
     case "pearl-holding-cells":
-      queueCoverLoss(world, seat, 3, "PEARL Holding Cells");
+      queueCoverLoss(world, seat, ...roomCoverRisks.holdingCells);
       break;
     case "pearl-monitoring-room": {
       const unrevealed = game.infiltrationSites.pearl?.tokens.filter((t) => !t.revealed).length ?? 0;

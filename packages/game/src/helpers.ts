@@ -618,7 +618,7 @@ export function cityEntrySymptomEffect(
   let symptomsGained = 0;
   if (hasRule(world.campaign, "H") && game.locations[to].diseaseCubes > 0) symptomsGained += 1;
   if (hasRule(world.campaign, "J") && world.campaign.cities[to].contaminated) symptomsGained += 1;
-  return { clearsSymptoms: false, symptomsGained };
+  return { clearsSymptoms: false, symptomsGained: Math.min(symptomsGained, game.supplies.symptoms.length) };
 }
 
 export function agentsRemovedOnEntry(world: World, seat: SeatId, to: CityId, by: string) {

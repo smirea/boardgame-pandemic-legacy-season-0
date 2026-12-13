@@ -22,7 +22,7 @@ export type PassportDeskProps = {
   initial?: Affiliation;
   onclose?: () => void;
   onfit?: (affiliation: Affiliation) => void;
-  scratch?: { affiliation: Affiliation; index: number; submitted?: boolean; onreveal: () => void };
+  scratch?: { affiliation: Affiliation; index: number; submitted?: boolean; revealed?: boolean; onreveal?: () => void };
 };
 
 export type StorySceneProps = {

@@ -10,6 +10,8 @@ import {
   clearGameEndArea,
   clearRestrictions,
   computeFinalScoreBreakdown,
+  discardFromHand,
+  discardableHandCards,
   entriesSince,
   exposeCity,
   isCoverPip,
@@ -59,7 +61,7 @@ export type Moment =
   | { kind: "draw"; source: "legacy" | "operations" }
   | { kind: "reading"; reading: ReadingEntry; line: number; sheet?: number; assessment?: AssessmentScore }
   | { kind: "handling"; task: PackageTask; step: HandlingStep }
-  | { kind: "scratch" | "mark"; color: PassportColor; affiliation: Affiliation; index: number; cause?: string }
+  | { kind: "scratch" | "mark"; color: PassportColor; affiliation: Affiliation; index: number; cause?: string; progress?: { current: number; total: number } }
   | { kind: "tally"; report: Tally }
   | { kind: "annual"; score: FinalScoreBreakdown }
   | { kind: "ready"; destination: "setup" | "upkeep" };
@@ -266,12 +268,13 @@ export function presentTransition(
     const { color, affiliation } = mark;
     const index = mark.next++;
     const pip = after.campaign.passports[color].aliases[affiliation].coverTrack[index];
-    moments.push({ kind: "scratch", color, affiliation, index, cause });
     const scratchCue = [...queue].find(c => c.cue === "cover-scratch" && c.result === pip && c.source === cause);
+    const progress = scratchCue?.cue === "cover-scratch" ? scratchCue.progress : undefined;
+    moments.push({ kind: "scratch", color, affiliation, index, cause, progress });
     if (scratchCue) signal(scratchCue);
     const burn = [...queue].find(c => c.cue === "alias-burned" && c.passport === color && c.alias === affiliation);
     if (burn && pip === "burned") signal(burn);
-    moments.push({ kind: "mark", color, affiliation, index });
+    moments.push({ kind: "mark", color, affiliation, index, progress });
   }
   const result = after.campaign.results[before.campaign.results.length];
   const endArea = before.game?.gameEndArea ?? [];
@@ -501,16 +504,21 @@ export function disclosedWorld(pending: Presentation, index = pending.index): Wo
       alias.coverScratched = moment.index + 1;
       alias.burned = alias.coverTrack[moment.index] === "burned";
     } else if (moment.kind === "mark" && world.game) {
+      const scratch = pending.cues[i]?.find(cue => cue.cue === "cover-scratch");
+      if (scratch?.seat && scratch.result === "discard") {
+        const choices = discardableHandCards(world.game, scratch.seat);
+        if (choices.length === 1) discardFromHand(world.game, scratch.seat, choices[0]!);
+      }
       for (const cue of pending.cues[i + 1] ?? []) {
         if (cue.cue !== "pawn-move" || cue.by !== "burned") continue;
         const player = world.game.players[cue.seat];
         if (player.passport !== moment.color) continue;
-        const loss = pending.moments.find((m, j) => j < i && m.kind === "scratch" && m.color === moment.color &&
-          campaign.passports[m.color].aliases[m.affiliation].burned);
+        // Older attempts could burn an inactive page without returning its holder.
+        const loss = pending.cues.slice(0, i + 1).flat().find(c => c.cue === "alias-burned" && c.seat === cue.seat);
         const release = world.stack.findLastIndex(f => f.t === "return-burned-passport" && f.seat === cue.seat);
         const deferred = world.stack[release];
         const alias = deferred?.t === "return-burned-passport" ? deferred.alias
-          : loss?.kind === "scratch" ? loss.affiliation : moment.affiliation;
+          : loss?.cue === "alias-burned" ? loss.alias : moment.affiliation;
         if (release >= 0) world.stack.length = release;
         returnBurnedPassport(world, cue.seat, moment.color, alias);
       }

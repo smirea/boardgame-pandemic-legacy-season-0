@@ -5,6 +5,7 @@ import {
   createGameSession,
   createMilestoneScenario,
   createRecording,
+  discardFromHand,
   endGameNow,
   giveSymptomCard,
   objectiveCities,
@@ -189,6 +190,28 @@ test("the next scratch shows completed cover choices and keeps its own mark secr
   expect(activeAliasOf(next, seat)!.liabilities).toContainEqual({ id: "tracked", region: "asia" });
   expect(topDecision(next)).toBeNull();
   expect(activeAliasOf(next, other)!.coverScratched).toBe(activeAliasOf(world, other)!.coverScratched);
+});
+
+test("a forced discard leaves the hand before the next passport page is scratched", () => {
+  const world = toSave(createMilestoneScenario("june-infiltration", { playerCount: 2, seed: 42 })).world;
+  world.campaign.attempt = 2;
+  const { allied, neutral } = world.campaign.passports.black.aliases;
+  allied.coverScratched = allied.coverTrack.indexOf("discard");
+  neutral.coverScratched = neutral.coverTrack.indexOf("empty");
+  const game = world.game!;
+  const hand = game.players["seat-1"].hand;
+  while (hand.length > 1) discardFromHand(game, "seat-1", hand[1]!);
+  const card = hand[0]!;
+  endGameNow(world, "Out of cards");
+  world.stack = stackForPhase("over");
+
+  const session = createGameSession({ world });
+  session.dispatch({ type: "CONTINUE", player: "p1" });
+  const pending = presentTransition(world, session.state.world)!;
+  const next = pending.moments.findIndex(m => m.kind === "scratch" && m.color === "black" && m.affiliation === "neutral");
+  const visible = disclosedWorld(pending, next);
+  expect(visible.game!.players["seat-1"].hand).not.toContain(card);
+  expect(visible.game!.playerDiscard).toContain(card);
 });
 
 test("after a mitigation choice a burned passport returns once before the next holder scratches", () => {

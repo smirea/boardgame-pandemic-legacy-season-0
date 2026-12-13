@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  activeAliasOf,
   advanceThroughMonth,
   buildAnimationCues,
   canSatisfySecurityTokens,
@@ -1452,6 +1453,26 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     send(s2, { type: "DECIDE", player: activePlayer, answer: { t: "escalation" } });
     send(s2, { type: "DECIDE", player: activePlayer, answer: { t: "escalation" } });
     expect(topDecision(s2.state.world)).toEqual({ t: "hand-limit", seat: activeSeat });
+  });
+
+  test("an arrival can only cause a Symptomatic restriction if enough Symptom cards remain", () => {
+    const w = toSave(createMilestoneScenario("october-play", { playerCount: 4, seed: 42 })).world;
+    const game = w.game!;
+    const seat = game.active;
+    const player = w.table.seats.find(s => s.seat === seat)!.player;
+    game.players[seat].location = "washington";
+    game.locations["new-york"].diseaseCubes = 2;
+    game.locations["new-york"].agents = 2;
+    w.campaign.cities["new-york"].contaminated = true;
+    activeAliasOf(w, seat)!.liabilities.push({ id: "symptomatic", region: null });
+
+    for (const available of [2, 1, 0]) {
+      game.supplies.symptoms = pack.symptomNames.slice(0, available);
+      const drive = optionsFor(w, player).find(({ command }) =>
+        command.type === "ACTION" && command.action.a === "drive" && command.action.to === "new-york")!;
+      expect(drive.symptomsOnArrival).toBe(available);
+      expect(!!drive.blockedOnArrival).toBe(available === 2);
+    }
   });
 
   test("clears undo history when an action draws a hidden Symptom card", () => {

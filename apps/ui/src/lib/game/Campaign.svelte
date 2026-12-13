@@ -119,14 +119,21 @@
   });
   const covered = $derived(stage !== null && !aside);
   const readingDoor = $derived(!session.readOnly && moment?.kind === "reading" && moment.reading.ref.startsWith("pearl/door-"));
-  rememberTrigger(() => readingDoor, { fallback: () => {
-    root?.querySelector<HTMLElement>(".blueprint .room:has(.acting)")?.focus({ preventScroll: true });
+  const losingCover = $derived(!session.readOnly && (moment?.kind === "scratch" || moment?.kind === "mark"));
+  rememberTrigger(() => readingDoor || losingCover, { fallback: () => {
+    const target = root?.querySelector<HTMLElement>("[data-orders] .go:enabled, [data-orders] [data-decision]:enabled") ??
+      root?.querySelector<HTMLElement>(".blueprint .room:has(.acting), [data-orders] .row:enabled, [data-orders] [data-vote-return]");
+    target?.focus({ preventScroll: true });
   } });
   $effect(() => {
-    if (!readingDoor || !covered || !root || paused) return;
+    if ((!readingDoor && !losingCover) || !covered || !root || paused) return;
+    void moment;
+    void session.revision;
     const focus = document.activeElement;
-    if (focus === document.body || focus?.closest(".base[inert]")) {
-      root.querySelector<HTMLElement>(".cover .advance")?.focus({ preventScroll: true });
+    if (focus === document.body || focus?.closest(".base[inert], [data-scratch-status]")) {
+      const target = root.querySelector<HTMLElement>(".cover .advance, [data-scratch]:enabled, [data-scratch-next]:enabled") ??
+        root.querySelector<HTMLElement>("[data-scratch-status]");
+      target?.focus({ preventScroll: true });
     }
   });
   const inspecting = $derived(!!folder || !!communication?.inspecting);

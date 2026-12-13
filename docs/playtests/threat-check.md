@@ -174,3 +174,15 @@ For six independent May rehearsals I staged the final Pursuit decision, cleared 
 | Twelve tokens out including Paris, London and Rome | Ten needed, none in supply. Failed and read 202. |
 
 In the built Table at both sizes I opened the objective, compared the warnings with the order, then resolved the five, two, zero and short-supply cases. I also imported the two failure setups on the Home screen and played them through to the voice controls. The twelve-city sheet fit without document scroll. The next spread can still change when a team moves or a Checkpoint changes. These were isolated copies and staged Escalations.
+
+## Short Symptom reserve
+
+After `5f10f34`, October, four players, seed 42. Gave the other three players Symptoms in rotation until zero, one or two remained. The second agent had Symptomatic and drove from Washington to contaminated Toronto with three cubes and one agent. Rehearsed both laptop sizes with production controls.
+
+| Cards left | Before leaving | On arrival |
+| --- | --- | --- |
+| 0 | No new Symptoms promised. No new restriction. | No gain. Neutralize worked immediately in Table. |
+| 1 | One Symptom, no new restriction. | One gained. Neutralize available. |
+| 2 | Two Symptoms and No Neutralize. | Two gained. Neutralize blocked until treatment. |
+
+The three single-command recordings replayed. The change makes the preview respect the number of physical cards actually left. It leaves the existing exhaustion behavior in place. The late empty supply was staged.

@@ -64,17 +64,30 @@
   {:else if moment.kind === "scratch" || moment.kind === "mark"}
     {@const seat = seatForPassport(view, moment.color)}
     {@const mine = session.mode === "solo" || !seat || view.viewerSeat === seat}
+    {@const progress = moment.progress && `${moment.progress.current} of ${moment.progress.total}`}
     {#key moment.color + moment.affiliation}
       <PassportDesk {view} {palette} color={moment.color} initial={moment.affiliation}
-        scratch={moment.kind === "scratch" && step && mine ? { ...moment, submitted: revealing, onreveal: step } : undefined} />
+        scratch={{ ...moment, submitted: revealing, revealed: moment.kind === "mark",
+          onreveal: mine && moment.kind === "scratch" ? step : undefined }} />
     {/key}
     {#if moment.kind === "mark"}
       {@const pip = view.campaign.passports[moment.color].aliases[moment.affiliation].revealedCoverTrack[moment.index]}
-      <button type="button" class="go stamp" disabled={!step} onclick={step}>{coverMeanings[pip!]} · Continue →</button>
+      <button type="button" class="go stamp" data-present data-scratch-next disabled={!step}
+        onkeydown={e => { if (e.repeat && (e.key === "Enter" || e.key === " ")) e.preventDefault(); }} onclick={step}>
+        {#if pip === "burned"}
+          <strong>Alias burned permanently</strong>
+          {#if view.phase.startsWith("playing.")}
+            <span>Discard the hand and lose any remaining actions. Move to Washington.<br />Return the passport. Choose a temporary alias next turn.</span>
+          {/if}
+          Continue →
+        {:else}
+          {[coverMeanings[pip!], progress, "Continue →"].filter(Boolean).join(" · ")}
+        {/if}
+      </button>
     {:else}
       {@const owner = voterSeats(view.table.seats, session.attendance).find(person => person.seat === seat)}
-      <p class="go stamp" class:needed={mine && !!step && !revealing} role="status">
-        {#if moment.cause}<span>{describe(view, moment.cause)}</span>{/if}
+      <p class="go stamp" data-ink data-scratch-status tabindex="-1" class:needed={mine && !!step && !revealing} role="status">
+        {#if moment.cause}<span>{[describe(view, moment.cause), progress].filter(Boolean).join(" · ")}</span>{/if}
         {#if mine && revealing}Revealing the marked circle…
         {:else if mine && step}{session.mode === "solo" ? "Scratch the marked circle" : "Waiting on you · Scratch the marked circle"}
         {:else if owner}Waiting for {owner.name} to scratch
@@ -134,6 +147,7 @@
   h1 { font-family: var(--font-display); font-size: var(--font-size-poster); font-style: italic; font-weight: 800; line-height: 1; text-transform: uppercase; }
   .go { background: var(--surface-desk); padding: var(--space-3) var(--space-8); color: var(--ink-primary); font-weight: 600; }
   .stamp { position: absolute; bottom: var(--space-4); right: var(--space-8); }
+  .stamp strong { display: block; color: var(--signal-attention); font-size: var(--font-size-card-title); }
   .stamp span { display: block; font-size: var(--font-size-body); margin-bottom: var(--space-1); color: var(--ink-primary); }
   .needed { border-left: 0.25rem solid var(--signal-attention); color: var(--signal-attention); }
   .go:enabled:hover { color: var(--signal-attention); }

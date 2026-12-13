@@ -97,7 +97,7 @@
             {#if number > 0}
               <RegisterPage {palette} {stamps} {side} page={number} tally={number === tally} />
             {:else if side === 0}
-              <PassportIdentity {palette} {wardrobe} {alias} {color} {draft} {infections} {nameField} {signature} {scratch} />
+              <PassportIdentity {palette} {wardrobe} {alias} {color} {draft} {infections} {nameField} {signature} scratch={scratch?.revealed ? undefined : scratch} />
             {:else}
               <div class="credentials" class:editing={!!action}>
                 <Credentials {palette} {alias} {stamps} {used} />

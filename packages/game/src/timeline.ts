@@ -1,5 +1,6 @@
 import { entriesSince } from "@stefan.inc/boardgame-engine";
 import { pack } from "./content/pack";
+import { roomCoverRisks, surveillanceRisk } from "./flow";
 import type { Command } from "./engine";
 import { briefcaseAward, cityOfCard, isCoverPip, keepsFlightCard, phaseOf, topDecision, unusedTrialCards, visibleResult } from "./helpers";
 import type {
@@ -60,7 +61,7 @@ export type AnimationCue =
   | { cue: "outbreak"; city: CityId; chain: boolean }
   | { cue: "escalation"; step: string; detail: string }
   | { cue: "satellite"; region: RegionId; action: "launched" | "disabled" | "removed" | "destroyed" }
-  | { cue: "cover-scratch"; seat: SeatId | null; result: string; source: string }
+  | { cue: "cover-scratch"; seat: SeatId | null; result: string; source: string; progress?: { current: number; total: number } }
   | { cue: "alias-burned"; seat: SeatId; passport: PassportColor; alias: Affiliation }
   | { cue: "alias-created"; passport: PassportColor; alias: Affiliation; name: string }
   | { cue: "alias-changed"; seat: SeatId; from: Affiliation | null; to: Affiliation | null }
@@ -116,6 +117,19 @@ function objectiveLosses(before: World, after: World): CardLoss[] {
   // April's instructions retire both originals before drawing either successor.
   if (swaps.length === goals.length) return [retire(swaps.map(s => s.card), swaps[0]!.id)];
   return swaps.map(s => retire([s.card], s.id));
+}
+
+// The announced risk stays the same if a burn cuts the series short or a choice pauses it.
+function coverProgress(before: World, entry: Extract<LogEntry, { t: "cover" }>, offset: number) {
+  if (!before.game || entry.seat !== before.game.active) return;
+  const risk = [surveillanceRisk(before), ...Object.values(roomCoverRisks)].find(([, source]) => source === entry.source);
+  if (!risk || risk[0] < 2) return;
+  const total = risk[0];
+  const decision = topDecision(before);
+  const frame = decision?.t === "cover-mitigation" ? decision : before.stack.findLast(f => f.t === "scratch-cover");
+  const current = frame && (frame.t === "cover-mitigation" || frame.t === "scratch-cover") &&
+    frame.seat === entry.seat && frame.source === entry.source ? total - frame.more : 1;
+  return { current: current + offset, total };
 }
 
 /** Computes ordered UI animation cues for a transition from `before` to `after`. */
@@ -301,6 +315,7 @@ export function buildAnimationCues(before: World, after: World, command?: Comman
   const prevSeq = before.game?.log.at(-1)?.seq ?? -1;
   const newLogs: LogEntry[] = after.game ? entriesSince(after.game.log, prevSeq) : [];
 
+  const processed = new Map<string, number>();
   for (const entry of newLogs) {
     switch (entry.t) {
       case "action": {
@@ -391,15 +406,20 @@ export function buildAnimationCues(before: World, after: World, command?: Comman
         cues.push({ cue: "satellite", region: entry.region, action: entry.action });
         break;
       case "cover":
-      case "reserve-cover":
+      case "reserve-cover": {
+        const prior = processed.get(entry.source) ?? 0;
+        const progress = entry.t === "cover" ? coverProgress(before, entry, prior) : undefined;
+        if (progress) processed.set(entry.source, prior + 1);
         if (!isCoverPip(entry.result)) break;
         cues.push({
           cue: "cover-scratch",
           seat: entry.t === "cover" ? entry.seat : entry.holder ?? null,
           result: entry.result,
           source: entry.source,
+          ...(progress && { progress }),
         });
         break;
+      }
       case "burned":
         cues.push({
           cue: "alias-burned",

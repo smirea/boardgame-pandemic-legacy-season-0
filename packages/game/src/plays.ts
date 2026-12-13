@@ -5,6 +5,8 @@ import {
   activeEventsInReserve,
   advanceEscalationStep,
   checkAndCompletePursuitObjective,
+  roomCoverRisks,
+  surveillanceRisk,
 } from "./flow";
 import {
   activeAliasOf,
@@ -19,7 +21,6 @@ import {
   counterIntelligenceMove,
   discardFromHand,
   discardableHandCards,
-  effectiveSurveillance,
   ensureHandLimitDecisions,
   enterCity,
   findAsset,
@@ -1052,12 +1053,7 @@ export function applyDecide(world: World, answer: Answer, immediatePassportRetur
         text: `${top.seat} took Temporary Alias: ${pack.occupationById[ans.occupation].name}`,
       });
       log(game, { t: "turn", turn: game.turn, seat: top.seat });
-      if (!player.infiltration && !game.locations[player.location].safehouse) {
-        const surv = effectiveSurveillance(world, player.location);
-        if (surv > 0) {
-          queueCoverLoss(world, top.seat, surv, `Surveillance in ${cityDef(player.location).name}`);
-        }
-      }
+      queueCoverLoss(world, top.seat, ...surveillanceRisk(world));
       break;
     }
 
@@ -1297,7 +1293,7 @@ export function applyDecide(world: World, answer: Answer, immediatePassportRetur
         }
         case "lg-briefing-room": {
           if (ans.choice.skip) break;
-          queueCoverLoss(world, seat, 2, "Langley Briefing Room");
+          queueCoverLoss(world, seat, ...roomCoverRisks.briefingRoom);
           pushEffect(world, {
             t: "grant-room-reward",
             seat,
