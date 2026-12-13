@@ -141,7 +141,7 @@
 {/snippet}
 
 <section aria-label="Event" {@attach feedback("EventTable", () => ({ seat, cardId, editable: !!onplay }))}
-  onkeydowncapture={event => { if (event.repeat && event.key === "Enter") event.preventDefault(); }}>
+  onkeydowncapture={event => { if (event.repeat && (event.key === "Enter" || event.key === " ")) event.preventDefault(); }}>
   <svg class="defs" width="0" height="0" aria-hidden="true"><defs><RegionPatternDefs {prefix} /></defs></svg>
   <header>
     {#if owner}{@render portrait(seat)}{/if}

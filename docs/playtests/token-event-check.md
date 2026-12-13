@@ -25,4 +25,8 @@ The measured document overflow was zero in both dimensions at both sizes. All si
 
 The [Event and board rows](../design/motion.md) still own payment and physical changes. The source button uses the same private transition as destination aiming. The grid yields to the marked board and the prompt enters at the upper edge. A pick or Escape returns to the same Event. At an intermediate frame the outgoing scrim was inert, with opacity 0.83 and the incoming prompt at 0.48. Only the prompt remained at rest. The check and count use data-response in place. With reduced motion the prompt and checks were settled at the sampled frame while the inert dimmer faded. The interruption left one live card and no map prompt.
 
-EventTable replaces two map click bindings with one shared snippet for both map roles and adds one Enter repeat guard. Net change to declarative bindings is zero. No new cue, shared surface or public projection.
+EventTable replaces two map click bindings with one shared snippet for both map roles and adds one repeat guard for Enter and Space. Net change to declarative bindings is zero. No new cue, shared surface or public projection.
+
+## Held Space after review
+
+Neon XHigh flagged Space on `023e1328`. At 1440 a repeated keydown armed Play Event after selecting the Toronto agent. Releasing Space paid immediately. Extended the existing Enter guard to Space and reran all six checks with 185 tests passing. After checking a fresh Space press in Events, repeated the hold in an isolated one-screen campaign. At 1440 the first Trial Vaccine cube left focus on Select cube on map. The second cube with held Enter and the Toronto agent with held Space each left Play Event idle. At 1728 with reduced motion, holding Space on Trial Vaccine’s last cube and Diversion’s source and destination left the next control idle after release. Fresh presses paid once. Both sizes had zero document overflow.
