@@ -109,10 +109,8 @@
       if (!failures || !(error instanceof MissingArtwork)) throw error;
       if (current) failures.set(retry, stock.mapBase ? "card artwork" : error.message);
     });
-    return () => {
-      current = false;
-      element.replaceChildren();
-    };
+    // The layout conductor may still need the detached bitmap for a departing sheet.
+    return () => { current = false; };
   }
 </script>
 
@@ -141,7 +139,9 @@
         <span class="scan" {@attach watchScan}><ArchivePrint {src} {label} lazy={!!thumbnail && !attempt} /></span>
       {/key}
     {:else}
-      <span class="print" {@attach paint}></span>
+      {#key id}
+        <span class="print" {@attach paint}></span>
+      {/key}
     {/if}
   {/key}
   {#if missing && !thumbnail}

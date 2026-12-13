@@ -14,7 +14,7 @@
   } = $props();
 
   const restored = quietArrival();
-  const stack = actor("panel", "trial-deck");
+  const stack = actor("sheet", "trial-deck");
   onMount(() => {
     if (deal && !restored) soundscape.playFoley("card-deal");
   });
@@ -25,10 +25,12 @@
     {#if deal}{pack.regionNames[pack.cityById[cities[0]!].region]} · Trial cities{:else}Trial cities{/if}
   </h2>
   {#if deal}
-    <div class="deck" data-motion={stack}><PlayingCard stock={assets} card={null} reverse /></div>
+    <div class="deck" data-motion={stack}>
+      <div class="stock"><PlayingCard stock={assets} card={null} reverse /></div>
+    </div>
   {/if}
   {#each cities as city, i (city)}
-    <div class="face" data-trial-city={city} data-motion={deal ? actor("panel", "trial/" + city) : undefined}
+    <div class="face" class:dealt={deal} data-trial-city={city} data-motion={deal ? actor("sheet", "trial/" + city) : undefined}
       data-deal-from={deal ? stack : undefined} data-deal-index={deal ? i : undefined}>
       <PlayingCard stock={assets} card={getCard(`player/${city}`)} />
       {#if !deal}<span>{pack.cityById[city].name}</span>{/if}
@@ -43,9 +45,10 @@
   span { display: block; margin-top: var(--space-1); font-size: var(--font-size-control); }
   .deal { flex-wrap: wrap; max-width: 76rem; gap: var(--space-6); }
   .deal h2 { width: 100%; margin-bottom: var(--space-4); font-size: var(--font-size-hero); }
-  .deal .face { width: 13rem; box-shadow: var(--shadow-document); border-radius: 0.7rem; }
-  .deck {
-    width: 10rem; margin-right: var(--space-5); border-radius: 0.6rem; transform: rotate(-5deg);
+  .face.dealt { width: 13rem; box-shadow: var(--shadow-document); border-radius: 0.7rem; }
+  .deck { width: 10rem; margin-right: var(--space-5); }
+  .stock {
+    border-radius: 0.6rem; transform: rotate(-5deg);
     box-shadow: 0 0.17rem var(--surface-manila-deep), 0 0.3rem var(--surface-security-paper), 0 0.45rem var(--surface-manila-deep), var(--shadow-document);
   }
 </style>

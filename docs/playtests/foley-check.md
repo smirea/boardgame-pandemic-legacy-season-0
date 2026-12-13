@@ -27,3 +27,9 @@ Used the worktree Bun server, synthetic backups and disposable Chrome for Testin
 - For both branches use the [December setup recipe](mix-check.md#production-triggers). Before this pass both 12-02 readings played lobby. The first facedown original card kept lobby at both sizes. Drawing 12-01 brought in December crisis. The already read opening keeps that period through the next draw, including on restore. Verified both lines of sealed 12-02 in Table and the original and sealed readings on the smaller and larger poster imports respectively. The score uses the disclosed reading and month, with no branch-specific audio.
 
 No document overflow in sampled states. All six root checks passed with 185 tests. This pass does not certify the later motion integration. Preserve the prior projection on both immediate and deferred overlay deliveries there.
+
+### One rip for the November stack
+
+After `fb19cec7`, B05–08 and G04. Use `november-offer`, three seats and seed 42. Pick either path. In the resulting sequence open the destroy step for the four restrictions at position 3 on decline or 10 on acceptance. Confirm the tear with Enter twice. Observe the starts in the decoded Web Audio bank on the destroyed receipt. Before the fix, decline played four samples at exactly the same audio time, alternating offsets 61.23137 and 60.29509. The board had separated four simultaneous removals before the handler could recognize them as one gesture.
+
+Repeated in built Table & Turns and One screen, both branches, at 1440×932 and 1728×1117. All eight runs started exactly one of those takes and reached the next Legacy draw. The four removals are still present in the timeline. Effects timed to separate flights, outbreaks or the turn handoff retain their own scheduling. This measures actual starts, without an acoustic judgment of the mix.

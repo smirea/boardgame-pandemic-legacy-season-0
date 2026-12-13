@@ -467,7 +467,10 @@ export class BoardMotion {
         if (!context.alive()) return;
       }
     }
-    for (const cue of pending) if (cue.cue !== "turn-changed") deliver(cue);
+    // A single gesture can retire multiple restrictions. Keep simultaneous effects together.
+    const changes = [...pending].filter(cue => cue.cue !== "turn-changed");
+    for (const cue of changes) pending.delete(cue);
+    if (changes.length) this.effects.ingest(changes, view, table, spectator);
     const travel = this.#sync(view, !reduced, batch.modes);
     const start = table.elapsed;
     const recall = cues.some(item => item.cue === "team-move" && item.by === "teams-compromised");
