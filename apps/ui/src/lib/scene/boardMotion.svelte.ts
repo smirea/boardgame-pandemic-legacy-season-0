@@ -438,8 +438,14 @@ export class BoardMotion {
     }
     if (!catchingUp && cues.some(item => item.cue === "escalation" && item.step === "increase")) {
       this.increase = { from: batch.before.game!.threatLevelIndex, to: view.game!.threatLevelIndex };
-      if (!reduced) table.animateThreatMove(this.increase.to);
-      await this.#progress("beat", "Advance the Threat marker", reduced ? 650 : 1450);
+      const { to } = this.increase;
+      const marker = cues.find(item => item.cue === "threat-level-changed");
+      await this.#play("beat", "Advance the Threat marker", [
+        { move: "beat", to: { p: 1 }, ms: reduced ? 950 : 2700, ease: "linear" },
+      ], p => {
+        if (!reduced && p >= 0.31 && table.threatSlot !== to) table.animateThreatMove(to);
+        if (reduced || p >= 0.52) deliver(marker);
+      });
       if (!context.alive()) return;
       this.increase = undefined;
     }
@@ -492,11 +498,13 @@ export class BoardMotion {
         const lifted = new Set(flight.packet?.map(card => card.id) ?? [flight.id]);
         this.stock = { ...this.stock, [from]: to === "threat" ? [] : this.stock[from].filter(c => !lifted.has(c.id)) };
       }
+      const escalation = print.face.kind === "escalation" && from === "player";
       const reveal = !flight.deal && (from === "player" || from === "threat" || from === "reserve" || !!flight.packet);
       let focused = false;
       const focus = () => {
         if (focused) return;
         focused = true;
+        if (escalation && !catchingUp && (!spectator || soundscape.replaySpeed <= 1)) soundscape.playStinger("escalation");
         if (batch.hold === "threat" && from === "threat" && !flight.spread) release();
         if (cue?.cue === "incident" && incidentCities) {
           const effect = print.face.kind === "infection" ? "No Incident effect" : cue.title;
@@ -506,8 +514,7 @@ export class BoardMotion {
         if (cue) deliver(cue);
         else if (!reduced) table.pulseCity(flight.city);
       };
-      const escalation = print.face.kind === "escalation" && from === "player";
-      const readingTime = cue?.cue === "incident" || escalation ? 1550
+      const readingTime = escalation ? 2050 : cue?.cue === "incident" ? 1550
         : from !== "threat" || batch.before.phase === "setup.threat" ? 325
         : flight.bottom || batch.hold === "incident" ? 1350 : 950;
       if (reduced) {
@@ -518,7 +525,7 @@ export class BoardMotion {
       } else {
         const steps: Step[] = [];
         if (reveal) steps.push(
-          { move: "flight", to: { p: 0.5 }, ms: 385, ease: "glide" },
+          { move: "flight", to: { p: 0.5 }, ms: escalation ? 620 : 385, ease: "glide" },
           { wait: readingTime, why: "Read the face" },
         );
         if (to === "threat") steps.push(
@@ -526,7 +533,7 @@ export class BoardMotion {
           { move: "flight", to: { p: 0.72 }, ms: 610, ease: "linear" },
         );
         if (flight.city) steps.push({ move: "flight", to: { p: 0.77 }, ms: 285, ease: "glide" });
-        steps.push({ move: "flight", to: { p: 1 }, ms: flight.deal ? 190 : flight.city ? 255 : 345, ease: "glide" });
+        steps.push({ move: "flight", to: { p: 1 }, ms: escalation ? 510 : flight.deal ? 190 : flight.city ? 255 : 345, ease: "glide" });
         await this.#play("flight", "Place " + print.title, steps, (p) => { if (p >= 0.5) focus(); });
       }
       if (!context.alive()) return;

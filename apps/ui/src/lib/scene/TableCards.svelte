@@ -9,6 +9,7 @@
   import { pxToRem, remToPx } from "#lib/design/tokens.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
+  import EscalationSequence from "./EscalationSequence.svelte";
   import { cardAnchor, handSlot, type BoardMotion } from "./boardMotion.svelte.ts";
   import { PILES, type DeckPrompt, type Destination, type Pile } from "./cardMoves.ts";
 
@@ -37,6 +38,7 @@
   const stock = $derived(motion.stock);
   const supplies = $derived((motion.table.previousBoard ?? motion.board).supplies);
   const flight = $derived(motion.flight);
+  const escalation = $derived(flight?.from === "player" && flight.print.face.kind === "escalation");
   const drawingPlayer = $derived(!motion.pendingPair?.spectator && motion.pendingPair?.before.options.some(o => o.command.type === "DRAW_PLAYER_CARDS"));
   const drawingThreat = $derived(!motion.pendingReport?.spectator && motion.pendingReport?.before.options.some(o =>
     o.command.type === "DRAW_THREAT" || o.command.type === "FLIP_OPENING_THREAT"));
@@ -115,6 +117,12 @@
       y: surface.height * 0.46, turn: 0, flip: 0,
       width: feature ? Math.min(surface.width * 0.235, surface.height * 0.35) : Math.min(surface.width * 0.18, surface.height * 0.235),
     };
+    if (escalation) {
+      read.x = surface.width * 0.29;
+      read.y = surface.height * 0.49;
+      read.width = Math.min(surface.width * 0.24, surface.height * 0.39);
+      read.turn = -4;
+    }
     if (p < 0.5) {
       const pull = { ...start, x: start.x + start.width * 0.4, y: start.y - start.width * 1.1, turn: -10 };
       if (!bottom) return between(start, read, p * 2);
@@ -209,19 +217,9 @@
 </script>
 
 {#if motion.increase}
-  {@const step = motion.increase}
-  {@const slot = motion.table.reduced ? step.to : step.from + (step.to - step.from) * Math.max(0, Math.min(1, (beat - 0.2) / 0.25))}
-  <div class="increase" role="status" style:opacity={motion.table.reduced ? 1 : Math.min(1, beat * 7, (1 - beat) * 7)}
-    {@attach feedback("Escalation · Threat level")}>
-    <strong>Escalation</strong>
-    <div class="track" aria-hidden="true">
-      {#each pack.threatTrack as level, i (i)}
-        <b>{level}</b>
-      {/each}
-      <i style:translate={slot * 100 + "% 0"}></i>
-    </div>
-    <span>{step.from === step.to ? "Last space" : "Threat level"} · {pack.threatTrack[step.to]} draws</span>
-  </div>
+  <EscalationSequence scene={{ kind: "increase", progress: beat, ...motion.increase }} reduced={motion.table.reduced} />
+{:else if escalation && progress > 0.29 && progress < 0.88}
+  <EscalationSequence scene={{ kind: "draw", progress }} pursuit={motion.lastSettled?.game?.escalationIncludesPursuit} reduced={motion.table.reduced} />
 {/if}
 {#each spread.slice(0, -1) as card, i (card.id)}
   <div class="laid" style={position(discardSlot(i))} aria-hidden="true">
@@ -400,26 +398,14 @@
 {/if}
 
 <style>
-  .increase, .shuffle {
+  .shuffle {
     position: absolute; pointer-events: none; z-index: var(--z-draw);
     text-align: center; color: var(--surface-manila); font-variant-numeric: tabular-nums;
-    font-size: var(--font-size-card-title); line-height: 1.2;
+    translate: -50% -23vh; padding: var(--space-2) var(--space-4); background: var(--ink-stamp-soviet);
   }
-  .increase {
-    left: 42%; top: 43%; translate: -50% -50%; padding: var(--space-4) var(--space-6);
-    background: var(--surface-chrome); box-shadow: var(--shadow-lifted); border-block: 0.3rem solid var(--ink-stamp-soviet);
-  }
-  .increase strong, .shuffle strong {
+  .shuffle strong {
     font-weight: 800; font-size: var(--font-size-display); line-height: 1.1; font-family: var(--font-display); text-transform: uppercase;
   }
-  .track { display: flex; position: relative; margin: var(--space-3) auto; }
-  .track b, .track i { width: 4rem; aspect-ratio: 1; border-radius: 50%; }
-  .track b {
-    display: grid; place-items: center; background: var(--ink-stamp-soviet);
-    border: 0.35rem solid var(--surface-chrome); font-size: var(--font-size-overlay-title);
-  }
-  .track i { position: absolute; left: 0; border: 0.3rem solid var(--signal-attention); }
-  .shuffle { translate: -50% -23vh; padding: var(--space-2) var(--space-4); background: var(--ink-stamp-soviet); }
   .laid { pointer-events: none; box-shadow: var(--shadow-slip); }
   .pile, .flight, .laid, .inspection { position: absolute; aspect-ratio: 5 / 7; }
   .pile {

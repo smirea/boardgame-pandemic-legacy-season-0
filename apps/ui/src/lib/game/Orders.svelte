@@ -13,6 +13,7 @@
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
   import { decisionNotes } from "#lib/tutorial/references.ts";
   import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
+  import EscalationSequence from "#lib/scene/EscalationSequence.svelte";
   import { actionHint, actionRows, decisionTitles, escalationStep, immediate, liabilityTarget, nameOf, readable, supplyWarning } from "./orders.ts";
   import { compromisedSafehouses } from "./history.ts";
   import type { DeckPrompt } from "#lib/scene/cardMoves.ts";
@@ -166,6 +167,11 @@
           </div>
         {/if}
       </div>
+    {:else if resolvingDraw && game.pendingTop?.t === "escalation"}
+      <div class="task" data-present role="status">
+        <h2>Escalation</h2>
+        <EscalationSequence scene={{ kind: "orders", step: game.pendingTop.step }} pursuit={game.escalationIncludesPursuit} />
+      </div>
     {:else if drawingPair || resolvingDraw}
       <div class="task" role="status" data-present><h2>{drawingPair ? "Revealing the pair" : "Resolving the draw"}</h2></div>
     {:else if finished}
@@ -256,9 +262,12 @@
       {@const resolve = decisions.find(o => o.command.type === "DECIDE" && o.command.answer.t === "escalation")}
       <div class="task" data-present data-ping="decision:escalation">
         <h2><RuleTerm topic={decisionNotes.escalation} text={decisionTitles.escalation} />{#if game.escalationsInPlay?.length === 2} · {3 - game.pendingTop.escalationsLeft} of 2{/if}</h2>
-        <button class="print" type="button" data-ping="card:escalation" aria-label="Inspect Escalation" onclick={() => oninspect(escalation)}>
-          <PlayingCard {stock} card={escalation} thumbnail />
-        </button>
+        <div class="crisis">
+          <button class="print" type="button" data-ping="card:escalation" aria-label="Inspect Escalation" onclick={() => oninspect(escalation)}>
+            <PlayingCard {stock} card={escalation} thumbnail />
+          </button>
+          <EscalationSequence scene={{ kind: "orders", step: game.pendingTop.step }} pursuit={game.escalationIncludesPursuit} />
+        </div>
         <p>{effect.detail}</p>
         {#if counter}
           {@const hold = counter}
@@ -419,6 +428,10 @@
   .loss strong, .effect { color: var(--ink-stamp-soviet); }
   .alert { text-wrap: balance; background: var(--ink-stamp-soviet); color: var(--surface-manila); font-weight: 700; line-height: 1.17; padding: var(--space-1-5) var(--space-3); }
   .alert span { display: block; font-weight: 500; }
+  .crisis { display: grid; align-items: center; grid-template-columns: 30% 1fr; gap: var(--space-2); }
+  .crisis .print { width: 100%; }
+  .task:has(.crisis) { border-top: 0.35rem solid var(--ink-stamp-soviet); }
+  .task:has(.crisis) .go { background: var(--ink-stamp-soviet); }
   .print { width: 6rem; justify-self: center; box-shadow: var(--shadow-slip); transform: rotate(-2deg); transition: transform var(--duration-fast); }
   .print:hover, .print:focus-visible { transform: rotate(0) scale(1.06); }
   .intercept { text-align: left; color: var(--ink-stamp-soviet); font-weight: 600; }
