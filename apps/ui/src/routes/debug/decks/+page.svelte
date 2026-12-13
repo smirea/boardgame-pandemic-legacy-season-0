@@ -32,9 +32,10 @@
   const view = $derived(world && viewFor(world, viewer));
   const paused = $derived(!!view?.game?.pendingTop || !!view?.game?.outcome);
 
-  function reset(kind: Parameters<typeof spreadScenario>[0]) {
+  async function reset(kind: Parameters<typeof spreadScenario>[0]) {
     world = spreadScenario(kind);
     viewer = kind === "Tracking" ? "p2" : "p1";
+    await tick();
     experiment?.showModal();
   }
 
@@ -131,7 +132,9 @@
       </div>
     </div>
 
-    <dialog class="experiment" bind:this={experiment} aria-label="Threat spread" onclose={() => world = undefined}>
+    <dialog class="experiment" bind:this={experiment} aria-label="Threat spread" onbeforetoggle={event => {
+      if (event.newState === "closed") world = undefined;
+    }}>
       {#if view && world}
         <div class="controls">
           {#each ["Forecast", "Tracking", "Infection", "Last card"] as const as kind (kind)}
@@ -158,7 +161,9 @@
       {/if}
     </dialog>
 
-    <dialog bind:this={dialog} aria-label="Draw sequence" onclose={() => { selected = undefined; }}>
+    <dialog bind:this={dialog} aria-label="Draw sequence" onbeforetoggle={event => {
+      if (event.newState === "closed") selected = undefined;
+    }}>
       {#if selected}
         <div class="heading">
           <h2>{selected.name} <span>{count} / {selected.cards.length}</span></h2>

@@ -156,7 +156,9 @@
         </div>
       </div>
 
-      <dialog bind:this={zoom} onclose={() => selected = undefined} aria-label={selected?.label}>
+      <dialog bind:this={zoom} aria-label={selected?.label} onbeforetoggle={event => {
+        if (event.newState === "closed") selected = undefined;
+      }}>
         <header>
           <strong>{selected?.label}</strong>
           {#if selected?.kind === "vehicle"}
@@ -295,7 +297,8 @@
       </section>
     {/each}
 
-    <dialog class="inspection" bind:this={inspection} aria-label={print?.label} onclose={() => {
+    <dialog class="inspection" bind:this={inspection} aria-label={print?.label} onbeforetoggle={event => {
+      if (event.newState !== "closed") return;
       printFocus.clear();
       print = undefined;
     }}>

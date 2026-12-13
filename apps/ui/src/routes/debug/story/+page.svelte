@@ -266,7 +266,9 @@
   </div>
 </main>
 
-<dialog bind:this={sheet} aria-label="Debrief index sheet" onclose={() => inspecting = false}>
+<dialog bind:this={sheet} aria-label="Debrief index sheet" onbeforetoggle={event => {
+  if (event.newState === "closed") inspecting = false;
+}}>
   {#if inspecting}
     <div class="sheet" {@attach feedback("DebriefIndex", () => ({ id: debriefIndex.id }))}>
       <StoryArt kind="card" load={() => index.url} focusTarget={closeSheet}>

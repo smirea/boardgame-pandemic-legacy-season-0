@@ -72,7 +72,11 @@
 <dialog
   bind:this={dialog}
   aria-label={mode === "outfits" ? "Outfits and operatives" : "Hair and hats"}
-  onclose={() => { mode = undefined; sample = undefined; }}
+  onbeforetoggle={event => {
+    if (event.newState !== "closed") return;
+    mode = undefined;
+    sample = undefined;
+  }}
   {@attach feedback("FitComparison", () => ({ ...book, ...preview, mode }))}
 >
   {#if mode}
