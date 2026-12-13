@@ -71,3 +71,28 @@ test("A legacy passport counts matching results and the current mission once acr
   act({ a: "neutralize-agent" });
   expect(aliases().allied.stats).toMatchObject({ missions: 2, neutralized: 1 });
 });
+
+test("Street Cleaner and Transport Crew credit neutralized agents and carried teams on arrival", () => {
+  const streetWorld = january();
+  const streetGame = streetWorld.game!;
+  streetWorld.campaign.passports.green.aliases.soviet.created = true;
+  streetWorld.campaign.passports.green.aliases.soviet.occupation = "street-cleaner";
+  streetGame.players[streetGame.active].activeAlias = "soviet";
+  streetGame.players[streetGame.active].location = "prague";
+  streetGame.locations.warsaw.agents = 2;
+  streetGame.supplies.agents -= 2;
+  const street = play(streetWorld);
+  street.act({ a: "drive", to: "warsaw" });
+  expect(street.aliases().soviet.stats?.neutralized).toBe(2);
+
+  const crewWorld = january();
+  const crewGame = crewWorld.game!;
+  crewWorld.campaign.passports.green.aliases.neutral.created = true;
+  crewWorld.campaign.passports.green.aliases.neutral.specialization = "transport-crew";
+  crewGame.players[crewGame.active].activeAlias = "neutral";
+  crewGame.players[crewGame.active].location = "washington";
+  crewGame.teams["allied-1"].city = "washington";
+  const crew = play(crewWorld);
+  crew.act({ a: "drive", to: "atlanta", carryTeams: ["allied-1"] });
+  expect(crew.aliases().neutral.stats?.teamsDriven).toBe(1);
+});

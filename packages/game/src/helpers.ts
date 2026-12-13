@@ -338,7 +338,12 @@ export function aliasStats(world: World, color: PassportColor, affiliation: Affi
   const filed = game?.outcome && last?.month === campaign.month && last.attempt === campaign.attempt;
   const active = !filed && game?.seats.some(seat => {
     const player = game.players[seat];
-    return player.passport === color && (player.activeAlias === affiliation || player.aliasesUsed?.includes(affiliation));
+    if (player.passport === color && (player.activeAlias === affiliation || player.aliasesUsed?.includes(affiliation))) return true;
+    if (!player.passport && campaign.month > 0) {
+      const burned = seatWithBurn(campaign, game, { seat, passport: null, alias: "" }).burned;
+      return burned?.passport === color && burned.alias === name;
+    }
+    return false;
   });
   return { missions: missions + (active ? 1 : 0), neutralized: 0, teamsDriven: 0, safehouses: 0 };
 }
@@ -762,10 +767,12 @@ export function enterCity(
   } else {
     giveSymptoms(world, seat, symptomEffect.requested, cityDef(to).name);
   }
+  const stats = activeAliasOf(world, seat)?.stats;
   const removal = agentsRemovedOnEntry(world, seat, to, options.by);
   if (removal) {
     loc.agents -= removal.count;
     game.supplies.agents += removal.count;
+    if (stats) stats.neutralized += removal.count;
     log(game, { t: "note", text: removal.text });
   }
 
@@ -774,6 +781,7 @@ export function enterCity(
     for (const teamId of options.carryTeams) {
       moveTeam(world, teamId, to, "transport-crew");
     }
+    if (stats) stats.teamsDriven += options.carryTeams.length;
   }
 
   ensureHandLimitDecisions(world);
