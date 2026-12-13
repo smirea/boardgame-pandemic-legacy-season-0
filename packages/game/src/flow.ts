@@ -109,7 +109,17 @@ export function addAgentsToCity(world: World, city: CityId, count: number): City
   return incidentCities;
 }
 
-export type IncidentOrder = "cover-first" | "legacy" | "through-card" | ReadonlyMap<number, string>;
+export interface IncidentHistory {
+  lateIncidentCover?: boolean;
+  incidentPlacements?: Map<number, string>;
+  incidentDetails?: Map<number, string>;
+}
+
+export type IncidentOrder = IncidentHistory & { disclosure?: IncidentDisclosure };
+
+function hasCover(player: PlayerState): boolean {
+  return !!(player.tempAlias || (player.passport && player.activeAlias));
+}
 
 /**
  * Resolves an Incident wave (rulebook p. 14):
@@ -117,7 +127,7 @@ export type IncidentOrder = "cover-first" | "legacy" | "through-card" | Readonly
  * draws ONE bottom Threat card to Game End Area and resolves its Incident effect, looping if that triggers
  * further 4th-agent incidents.
  */
-export function resolveIncidentWave(world: World, initialCities: CityId[], placed = 0, order: IncidentOrder = "cover-first"): void {
+export function resolveIncidentWave(world: World, initialCities: CityId[], placed = 0, order: IncidentOrder = {}): void {
   const game = world.game!;
   let wave = [...new Set(initialCities)];
 
@@ -140,7 +150,7 @@ export function resolveIncidentWave(world: World, initialCities: CityId[], place
       const incRegion = cityDef(city).region;
       for (const seat of game.seats) {
         const p = game.players[seat];
-        if (p.infiltration || (!p.tempAlias && (!p.passport || !p.activeAlias))) continue;
+        if (p.infiltration || !hasCover(p)) continue;
         if (p.location === city && !game.locations[city].safehouse) {
           coverDue = true;
           queueCoverLoss(world, seat, 1, `Incident in ${cityDef(city).name}`);
@@ -155,9 +165,11 @@ export function resolveIncidentWave(world: World, initialCities: CityId[], place
           queueCoverLoss(world, seat, 1, `Recognized liability (Incident in ${pack.regionNames[incRegion]})`);
         }
       }
-      // Earlier recordings also paused on a burned holder awaiting a temporary identity.
-      const recorded = typeof order === "object" && order.get(game.nextSeq) === city;
-      if (recorded || (coverDue && order !== "legacy" && order !== "through-card")) {
+      // The projection skips private log entries between placements, so only full replay can match by sequence.
+      const pause = order.disclosure
+        ? order.disclosure.kind === "placement" && order.disclosure.city === city
+        : order.incidentPlacements?.get(game.nextSeq) === city || (coverDue && !order.lateIncidentCover);
+      if (pause) {
         log(game, { t: "incident-cover", city });
         pushEffect(world, { t: "incident-wave", cities: wave, placed: i + 1 });
         return;
@@ -244,21 +256,17 @@ export function resolveIncidentWave(world: World, initialCities: CityId[], place
         break;
       }
       case "recognized": {
-        const affectedSeats: SeatId[] = [];
-        for (const seat of game.seats) {
-          const p = game.players[seat];
-          if (p.infiltration) continue;
-          const r = cityDef(p.location).region;
-          if (eff.regions.includes(r) && !game.locations[p.location].safehouse) {
-            affectedSeats.push(seat);
-            queueCoverLoss(world, seat, 1, `Incident: ${def.incidentTitle} (${def.name})`);
-          }
-        }
-        log(game, {
-          ...incident,
-          title: def.incidentTitle,
-          detail: `${def.incidentText} (affected: ${affectedSeats.join(", ") || "none"})`,
+        const exposed = game.seats.filter(seat => {
+          const player = game.players[seat];
+          return !player.infiltration && !game.locations[player.location].safehouse &&
+            eff.regions.includes(cityDef(player.location).region);
         });
+        const affected = exposed.filter(seat => hasCover(game.players[seat]));
+        for (const seat of affected) queueCoverLoss(world, seat, 1, `Incident: ${def.incidentTitle} (${def.name})`);
+        const describe = (seats: SeatId[]) => `${def.incidentText} (affected: ${seats.join(", ") || "none"})`;
+        // Older reports listed burned holders even though their cover loss did nothing.
+        const reported = order.incidentDetails?.get(game.nextSeq) === describe(exposed) ? exposed : affected;
+        log(game, { ...incident, title: def.incidentTitle, detail: describe(reported) });
         break;
       }
       case "teams-compromised": {
@@ -282,7 +290,7 @@ export function resolveIncidentWave(world: World, initialCities: CityId[], place
             if (hasRule(world.campaign, "K") && isTeamActive(team) && game.locations.washington.pursuit) {
               game.locations.washington.pursuit = false;
               game.supplies.pursuitTokens += 1;
-              if (order !== "through-card") checkAndCompletePursuitObjective(world, game.active);
+              if (!order.disclosure) checkAndCompletePursuitObjective(world, game.active);
             }
           }
         }
@@ -300,7 +308,8 @@ export function resolveIncidentWave(world: World, initialCities: CityId[], place
 }
 
 export type IncidentDisclosure =
-  | { kind: "placement"; city: CityId; seq: number }
+  | { kind: "placement"; city: CityId }
+  | { kind: "empty" }
   | { kind: "bottom"; card: string }
   | { kind: "temporary"; seat: SeatId; source: string };
 
@@ -314,7 +323,7 @@ export function revealIncident(world: World, step: IncidentDisclosure): void {
   const frame = peekFrame(world.stack);
   const game = world.game!;
   const start = game.nextSeq;
-  const order = step.kind === "placement" ? new Map([[step.seq, step.city]]) : "through-card";
+  const order = { disclosure: step };
   withFrameScope(world.stack, () => {
     if (frame?.t === "wait-draw-threat") drawOneThreatCard(world, order);
     else if (frame?.t === "decide" && frame.decision.t === "escalation" && frame.decision.step === "add-agents") {
@@ -330,7 +339,11 @@ export function revealIncident(world: World, step: IncidentDisclosure): void {
     if (entry?.t !== "incident-cover" || entry.city !== step.city) throw new Error("Incident placement does not match its cover loss");
   } else {
     const drawn = game.log.findLast(e => e.t === "incident" && e.seq >= start);
-    if (drawn?.t !== "incident" || drawn.bottomCard !== step.card) throw new Error("Incident does not match its bottom card");
+    if (step.kind === "empty") {
+      if (drawn || game.threatDeck.length) throw new Error("Incident expected an empty Threat deck");
+    } else if (drawn?.t !== "incident" || drawn.bottomCard !== step.card) {
+      throw new Error("Incident does not match its bottom card");
+    }
   }
 }
 
@@ -1142,7 +1155,7 @@ export function drawTwoPlayerCards(world: World, earlyDiscard = false): void {
 export function advanceEscalationStep(
   world: World,
   dec: Extract<Decision, { t: "escalation" }>,
-  order: IncidentOrder = "cover-first",
+  order: IncidentOrder = {},
 ): void {
   const game = world.game!;
 
@@ -1368,7 +1381,7 @@ export function startThreatStep(world: World): void {
 }
 
 /** Flips 1 Threat/Infection card during Step 5 (Draw Threat Cards). */
-export function drawOneThreatCard(world: World, order: IncidentOrder = "cover-first"): void {
+export function drawOneThreatCard(world: World, order: IncidentOrder = {}): void {
   const game = world.game!;
   if (game.threatsLeft <= 0 || game.outcome) return;
   game.threatsLeft -= 1;

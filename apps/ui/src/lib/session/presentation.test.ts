@@ -821,3 +821,93 @@ test("a legacy Incident chain that empties the deck still shows the last bottom 
   expect(shown.game!.locations.london.incidents).toBe(2);
   expect(activeAliasOf(shown, player.seat)!.coverScratched).toBe(0);
 });
+
+function januaryThreat() {
+  const before = toSave(createMilestoneScenario("january-play", { playerCount: 2, seed: 42 })).world;
+  before.stack = stackForPhase("playing.threat");
+  const game = before.game!;
+  game.threatsLeft = 2;
+  const full = (id: "paris" | "washington") => {
+    game.supplies.agents -= 3 - game.locations[id].agents;
+    game.locations[id].agents = 3;
+  };
+  full("paris");
+  const bottom = (city: string) => game.threatDeck.push(...game.threatDeck.splice(game.threatDeck.findIndex(c => c.city === city), 1));
+  const command = { type: "DRAW_THREAT", player: "p2" } as const;
+  return { before, game, bottom, full, command };
+}
+
+test("an older backup still opens when the next Incident landed on a burned player after a scratch", () => {
+  const { before, game, full, bottom, command } = januaryThreat();
+  const first = game.players["seat-1"];
+  activeAliasOf(before, first.seat)!.burned = true;
+  first.passport = first.activeAlias = null;
+  first.needsTempAlias = true;
+  game.players["seat-2"].location = "paris";
+  full("washington");
+  game.locations.washington.safehouse = false;
+  game.supplies.safehouses++;
+  game.locations.washington.incidents++;
+  game.supplies.incidentOutbreakTokens--;
+  bottom("buenos-aires");
+  bottom("algiers");
+  const incidentPlacements = new Map([[game.nextSeq + 4, "washington"]]);
+  const session = createSeasonEngine(new Map([[command, { incidentPlacements }]])).createSession(createEngineState({ world: before }));
+  const result = session.dispatch(command);
+  if (!result.ok) throw new Error(result.error);
+  const after = session.state.world;
+  const record = createRecording(toSave(before), { id: "before-return" });
+  recordGameStep(record, before, after, command);
+  const save = parseCampaignSave(saveCampaign(after, null, record));
+  const scratches = loadReplay(save.record!).frames.filter(frame => frame.moment?.kind === "scratch");
+  expect(scratches.map(frame => frame.world.game!.locations.washington.incidents)).toEqual([1, 2]);
+  expect(scratches[1]!.world.game!.gameEndArea.map(card => card.city)).toEqual(["algiers", "buenos-aires"]);
+});
+
+test("a last Threat with no bottom card still places its Incident before a legacy scratch", () => {
+  const { before, game, command } = januaryThreat();
+  game.players["seat-2"].location = "paris";
+  game.threatDiscard.push(...game.threatDeck.splice(1));
+  game.threatStrataSizes = [1];
+  const session = createSeasonEngine(new Map([[command, { lateIncidentCover: true }]])).createSession(createEngineState({ world: before }));
+  const result = session.dispatch(command);
+  if (!result.ok) throw new Error(result.error);
+  const after = session.state.world;
+  const saved = parseCampaignSave(saveCampaign(after, presentTransition(before, after)!));
+  const visible = disclosedWorld(resumePresentation(saved)!).game!;
+  expect(visible.threatDeck).toHaveLength(0);
+  expect(visible.locations.paris.incidents).toBe(1);
+  expect(visible.gameEndArea).toHaveLength(0);
+});
+
+test("players see Sleeper Cells before the resulting scratch and Followed only at the end of the turn", () => {
+  for (const followed of [true, false]) {
+    const { before, game, command, full, bottom } = januaryThreat();
+    const city = followed ? "tokyo" : "atlanta";
+    const player = game.players["seat-2"];
+    game.supplies.agents += game.locations[city].agents;
+    game.locations[city].agents = 0;
+    if (followed) {
+      game.threatsLeft = 1;
+      player.location = "tokyo";
+      activeAliasOf(before, player.seat)!.liabilities.push({ id: "followed-neutral", region: null });
+      bottom("saigon");
+    } else {
+      full("washington");
+      game.locations.washington.safehouse = false;
+      game.supplies.safehouses++;
+      game.locations.atlanta.incidents++;
+      game.locations.washington.incidents++;
+      game.supplies.incidentOutbreakTokens -= 2;
+      bottom("algiers");
+    }
+    const session = createGameSession({ world: before });
+    const result = session.dispatch(command);
+    if (!result.ok) throw new Error(result.error);
+    const pending = presentTransition(before, session.state.world)!;
+    const scratch = pending.moments.findIndex(m => m.kind === "scratch");
+    const at = pending.cues.findIndex(group => group?.some(c => c.cue === "agents-changed" && c.city === city));
+    expect(at).toBe(followed ? pending.moments.length : scratch);
+    expect(disclosedWorld(pending, scratch).game!.locations[city].agents).toBe(followed ? 0 : 1);
+  }
+});

@@ -30,6 +30,7 @@ import {
   evaluateObjectivesResolved,
   finishTurn,
   flipOpeningThreat,
+  type IncidentHistory,
   prepareObjectives,
   prepareThreatAndBoardSetup,
   resolveIncidentWave,
@@ -632,14 +633,12 @@ function refusal(world: World, cmd: Command, undoDepth: number, recorded?: Recor
   }
 }
 
-export interface RecordedRules {
+export interface RecordedRules extends IncidentHistory {
   legacyTracking?: boolean;
   simultaneousPassports?: boolean;
   immediatePassportReturn?: boolean;
   earlyInfections?: boolean;
   earlyEscalationDiscard?: boolean;
-  lateIncidentCover?: boolean;
-  incidentPlacements?: Map<number, string>;
   originalTrainingText?: boolean;
   oneSeatJanuary?: boolean;
   assignedTemporaries?: boolean;
@@ -723,7 +722,7 @@ function runAutoFrame(draft: EngineState, frame: EffectFrame, rules: RecordedRul
       returnBurnedPassport(world, frame.seat, frame.passport, frame.alias);
       break;
     case "incident-wave":
-      resolveIncidentWave(world, frame.cities, frame.placed, rules.incidentPlacements);
+      resolveIncidentWave(world, frame.cities, frame.placed, rules);
       break;
     case "scratch-cover":
       resolveOneCoverScratch(world, frame.seat, frame.source, frame.more, rules.immediatePassportReturn);
@@ -948,7 +947,7 @@ function applyCommand(draft: EngineState, cmd: Command, rules?: RecordedRules): 
       break;
 
     case "DECIDE":
-      applyDecide(world, cmd.answer, rules?.immediatePassportReturn, rules?.lateIncidentCover ? "legacy" : rules?.incidentPlacements);
+      applyDecide(world, cmd.answer, rules?.immediatePassportReturn, rules);
       break;
 
     case "UNDO": {
@@ -971,7 +970,7 @@ function applyCommand(draft: EngineState, cmd: Command, rules?: RecordedRules): 
       break;
 
     case "DRAW_THREAT":
-      drawOneThreatCard(world, rules?.lateIncidentCover ? "legacy" : rules?.incidentPlacements);
+      drawOneThreatCard(world, rules);
       break;
 
     case "CONTINUE":

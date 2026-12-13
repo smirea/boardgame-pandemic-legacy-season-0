@@ -490,21 +490,24 @@ export function presentTransition(
   const incidents: IncidentDisclosure[][] = [];
   const log = entriesSince(after.game?.log ?? [], before.game?.log.at(-1)?.seq ?? -1);
   const lastIncident = log.findLast(e => e.t === "incident" || e.t === "incident-cover");
+  const exhausted = !lastIncident && before.game && after.game && !after.game.threatDeck.length &&
+    after.game.stats.incidents > before.game.stats.incidents
+    ? log.find(e => e.t === "threat" || (e.t === "escalation" && e.step === "add-agents")) : undefined;
   // Teams Compromised records the recall and any Pursuit reading before the bottom card's log entry.
   const recall = log.find(e => e.t === "team-move" && e.by === "teams-compromised");
   const drawn = new Set<string>();
   for (const entry of log) {
     if (entry.t === "incident") drawn.add(entry.bottomCard);
-    if (entry.t === "cover" && entry.result === "temp-discard" && (lastIncident || before.stack.some(f => f.t === "incident-wave"))) {
+    if (entry.t === "cover" && entry.result === "temp-discard" && (lastIncident || exhausted || before.stack.some(f => f.t === "incident-wave"))) {
       (incidents[moments.length] ??= []).push({ kind: "temporary", seat: entry.seat, source: entry.source });
     }
-    if (entry.t === "incident-cover" || (lastIncident?.t === "incident" && entry === (recall ?? lastIncident))) {
+    if (entry.t === "incident-cover" || entry === exhausted || (lastIncident?.t === "incident" && entry === (recall ?? lastIncident))) {
       const steps = incidents[moments.length] ??= [];
-      if (entry.t === "incident-cover") steps.push({ kind: "placement", city: entry.city, seq: entry.seq });
+      if (entry.t === "incident-cover") steps.push({ kind: "placement", city: entry.city });
+      else if (entry === exhausted) steps.push({ kind: "empty" });
       else if (lastIncident?.t === "incident") steps.push({ kind: "bottom", card: lastIncident.bottomCard });
       for (const cue of queue) {
         if (cue.cue === "threat-drawn" || (cue.cue === "escalation" && cue.step === "add-agents") ||
-          (cue.cue === "agents-changed" && (entry.t !== "incident-cover" || cue.city === entry.city)) ||
           (cue.cue === "incident" && (drawn.has(cue.bottomCard) || entry === recall)) ||
           (entry === recall && ((cue.cue === "team-move" && cue.by === "teams-compromised") || cue.cue === "pursuit-changed"))) signal(cue);
       }
@@ -540,10 +543,27 @@ export function presentTransition(
     }
   }
   if (!moments.length) return null;
+  const pending: Presentation = { version, before, filed, assessments, incidents, targetDiscards, readings: entries, moments, index: 0, cues: scheduled };
+  if (incidents.length) {
+    // An agent count can rise more than once across a wave. Only the visible part belongs before a scratch.
+    const agents = [...queue].filter(cue => cue.cue === "agents-changed");
+    for (const [i, steps] of incidents.entries()) {
+      if (!steps || i === moments.length || !agents.length) continue;
+      const board = disclosedWorld(pending, i).game!;
+      for (const [j, cue] of agents.entries()) {
+        const to = board.locations[cue.city].agents;
+        if (cue.from === to) continue;
+        (scheduled[i] ??= []).push({ ...cue, to });
+        queue.delete(cue);
+        agents[j] = { ...cue, from: to };
+        if (to !== cue.to) queue.add(agents[j]!);
+      }
+    }
+  }
   for (const cue of queue) {
     if (cue.cue !== "reading-modal") signal(cue);
   }
-  return { version, before, filed, assessments, incidents, targetDiscards, readings: entries, moments, index: 0, cues: scheduled };
+  return pending;
 }
 
 export function disclosedWorld(pending: Presentation, index = pending.index): World {

@@ -819,7 +819,7 @@ export function checkDecide(world: World, seat: SeatId | null, answer: Answer): 
   }
 }
 
-export function applyDecide(world: World, answer: Answer, immediatePassportReturn = false, order: IncidentOrder = "cover-first"): void {
+export function applyDecide(world: World, answer: Answer, immediatePassportReturn = false, order: IncidentOrder = {}): void {
   const game = world.game!;
   const c = world.campaign;
   const top = topDecision(world)!;

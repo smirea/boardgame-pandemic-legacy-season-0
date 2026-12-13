@@ -186,6 +186,9 @@ export function recordingEngine(steps: readonly RecordedStep[]) {
       if (p.length === 2 && "threatDiscard" in v && Array.isArray(v.threatDiscard) &&
         v.threatDiscard.some(card => card?.kind === "infection")) rules.earlyInfections = true;
       if (p[2] !== "log" || !("t" in v)) continue;
+      if (v.t === "incident" && "detail" in v && typeof v.detail === "string" && "seq" in v && typeof v.seq === "number") {
+        (rules.incidentDetails ??= new Map()).set(v.seq, v.detail);
+      }
       if (v.t === "incident-cover" && "city" in v && typeof v.city === "string" && "seq" in v && typeof v.seq === "number") {
         (rules.incidentPlacements ??= new Map()).set(v.seq, v.city);
       }
