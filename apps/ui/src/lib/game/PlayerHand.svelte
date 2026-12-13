@@ -18,7 +18,9 @@
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
   import { restoreTrigger } from "./tableFocus.svelte.ts";
-  import InspectSlip from "#lib/symbols/InspectSlip.svelte";
+  import { prefersReducedMotion } from "svelte/motion";
+  import { scale } from "svelte/transition";
+  import { claimActiveSlip, releaseActiveSlip } from "#lib/surfaces/portal.ts";
   import OperativeProfile from "./OperativeProfile.svelte";
   import { turnActions } from "./history.ts";
   import { nameOf, orders } from "./orders.ts";
@@ -171,7 +173,76 @@
   let departureY: number | undefined;
   const towardFan = (y: number) => spreadUp ? -y : y;
 
+  let person: HTMLButtonElement;
+  let dossier = $state<HTMLElement>();
+  let profile = $state<"open" | "closing" | "closed">("closed");
+  const expanded = $derived(profile === "open");
+  let closing: ReturnType<typeof setTimeout> | undefined;
+  let restoring = false;
+  let pointerInside = false;
+
+  function inspect() {
+    clearTimeout(closing);
+    if (choosing || document.querySelector("[data-turn-intro]")) return;
+    lastStack = undefined;
+    profile = "open";
+  }
+
+  function dismiss() {
+    clearTimeout(closing);
+    profile = "closed";
+  }
+
+  function leaveProfile() {
+    pointerInside = false;
+    clearTimeout(closing);
+    if (!expanded) return;
+    closing = setTimeout(() => {
+      profile = "closing";
+    }, 160);
+  }
+
+  function activate() {
+    person.focus({ preventScroll: true });
+    dismiss();
+    restoring = true;
+    onportrait(seat);
+  }
+
+  $effect(() => {
+    if (!expanded || !dossier) return;
+    claimActiveSlip(dismiss, dossier);
+    const observer = new MutationObserver(() => {
+      if (document.querySelector("[data-turn-intro]")) dismiss();
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    window.addEventListener("blur", dismiss);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("blur", dismiss);
+      clearTimeout(closing);
+      releaseActiveSlip(dismiss);
+    };
+  });
+
+  $effect(() => {
+    if (choosing) dismiss();
+  });
+
+  function followProfile(event: PointerEvent) {
+    // Removing a cover fires pointerenter even when the pointer stayed still.
+    if (!pointerInside) {
+      pointerInside = true;
+      inspect();
+    }
+    if (!small || !expanded || position === 2) return;
+    const stack = handRoot.querySelector(".cards:not([inert])")?.getBoundingClientRect();
+    if (stack && event.clientX >= stack.left && event.clientX <= stack.right &&
+        event.clientY >= stack.top && event.clientY <= stack.bottom) browse(event);
+  }
+
   function browse(event: FocusEvent | PointerEvent) {
+    if (profile !== "closed") dismiss();
     if (!small) {
       if (actions && event instanceof FocusEvent && event.target instanceof HTMLElement) {
         dismissed = undefined;
@@ -238,65 +309,77 @@
   data-ping-fallback={`seat:${seat}`}
   style:--color={stock.palette.seat[color].color}
   style:--count={Math.max(1, fanPlan.count)}
-  style:--anchor={`${Math.max(15, position * 50)}%`}
+  style:--anchor={`${browsing && !spreadUp ? 30 + position * 35 : Math.max(15, position * 50)}%`}
   aria-label={`${name}'s hand`}
   {@attach feedback("PlayerHand", () => ({ seat, small, color, count: owner.hand.length }))}
 >
   <span hidden id={handId}>{description}</span>
-  <InspectSlip palette={stock.palette} headline={name} disabled={choosing} placement={small && !spreadUp ? "bottom" : "top"} unframed>
-    {#snippet trigger()}
-      <button class="person" class:targeted type="button" data-ping={`seat:${seat}`} {@attach !small ? guide?.mark("passport") : undefined} onclick={() => onportrait(seat)} aria-label={`${targeted ? "Choose" : "Inspect"} ${name}`} aria-describedby={handId}>
-        <span class="portrait">
-          <AgentPortrait label={name} palette={stock.palette} seat={color} transparent fill />
-          {#if remaining !== null}
-            <span class="actions" aria-hidden="true">
-              {#key remaining}<b data-ink>{remaining}</b>{/key}
-              <InlineSymbol id="action" />
-            </span>
-          {/if}
-          {#if tokens}
-            <span class="coins" class:empty={!owner.actionTokens} aria-hidden="true">
-              <InlineSymbol id="action-token" />{#key owner.actionTokens}<span data-ink>{owner.actionTokens}</span>{/key}
-            </span>
-          {/if}
-        </span>
-        <span class="identity">
-          <strong class:long={name.length > 10}>{name}</strong>
-          {#key cityName}<span data-ink>{cityName}</span>{/key}
-          {#if !small && last && actionLabel}
-            {#key last.seq}<span class="last" data-ink>{actionLabel}</span>{/key}
-          {:else if !small && !owner.needsTempAlias}
-            <span class="role">{operative.trade}</span>
-          {/if}
-          <span class="count">
-            {#if duty}{#key duty}<b data-ink class:next={turn === 1}>{duty}</b>{/key}{/if}
-            {#key owner.hand.length}<span data-ink>{owner.hand.length}/{owner.handLimit}</span>{/key}
+  <div class="profile-slot" class:previewing={profile !== "closed"} data-ping={`seat:${seat}`} onpointerleave={leaveProfile} onpointermove={followProfile}>
+    <button bind:this={person} class="person" class:targeted type="button" {@attach !small ? guide?.mark("passport") : undefined}
+      onfocus={(event) => {
+        if (!restoring && event.currentTarget.matches(":focus-visible")) inspect();
+        restoring = false;
+      }}
+      onblur={dismiss} onclick={activate}
+      aria-label={`${targeted ? "Choose" : "Inspect"} ${name}`} aria-describedby={expanded ? handId + "-profile" : handId}>
+      <span class="portrait">
+        <AgentPortrait label={name} palette={stock.palette} seat={color} transparent fill />
+        {#if remaining !== null}
+          <span class="actions" aria-hidden="true">
+            {#key remaining}<b data-ink>{remaining}</b>{/key}
+            <InlineSymbol id="action" />
           </span>
-          {#if status}
-            <span class="role">{status}</span>
-          {:else if cover}
-            <span class="cover" aria-hidden="true">
-              <InlineSymbol id="cover" />
-              {#each Array(cover.coverTrackLength) as _, i (i)}
-                <i class:scratched={i < cover.coverScratched}></i>
-              {/each}
-            </span>
-          {/if}
-          {#if !small && groups.length}
-            <span class="groups" aria-hidden="true">
-              {#each groups as id (id)}
-                <span><InlineSymbol {id} />{owner.assembly.cards[id].length}</span>
-              {/each}
-            </span>
-          {/if}
-        </span>
-        {#if small && last && actionLabel}
-          {#key last.seq}<span class="last" data-ink>{actionLabel}</span>{/key}
         {/if}
-      </button>
-    {/snippet}
-    <OperativeProfile {view} {seat} palette={stock.palette} />
-  </InspectSlip>
+        {#if tokens}
+          <span class="coins" class:empty={!owner.actionTokens} aria-hidden="true">
+            <InlineSymbol id="action-token" />{#key owner.actionTokens}<span data-ink>{owner.actionTokens}</span>{/key}
+          </span>
+        {/if}
+      </span>
+      <span class="identity">
+        <strong class:long={name.length > 10}>{name}</strong>
+        {#key cityName}<span data-ink>{cityName}</span>{/key}
+        {#if !small && last && actionLabel}
+          {#key last.seq}<span class="last" data-ink>{actionLabel}</span>{/key}
+        {:else if !small && !owner.needsTempAlias}
+          <span class="role">{operative.trade}</span>
+        {/if}
+        <span class="count">
+          {#if duty}{#key duty}<b data-ink class:next={turn === 1}>{duty}</b>{/key}{/if}
+          {#key owner.hand.length}<span data-ink>{owner.hand.length}/{owner.handLimit}</span>{/key}
+        </span>
+        {#if status}
+          <span class="role">{status}</span>
+        {:else if cover}
+          <span class="cover" aria-hidden="true">
+            <InlineSymbol id="cover" />
+            {#each Array(cover.coverTrackLength) as _, i (i)}
+              <i class:scratched={i < cover.coverScratched}></i>
+            {/each}
+          </span>
+        {/if}
+        {#if !small && groups.length}
+          <span class="groups" aria-hidden="true">
+            {#each groups as id (id)}
+              <span><InlineSymbol {id} />{owner.assembly.cards[id].length}</span>
+            {/each}
+          </span>
+        {/if}
+      </span>
+      {#if small && last && actionLabel}
+        {#key last.seq}<span class="last" data-ink>{actionLabel}</span>{/key}
+      {/if}
+    </button>
+    {#if expanded}
+      <div class="dossier" class:right={position === 2} class:up={!small || spreadUp}
+        id={handId + "-profile"} bind:this={dossier}
+        transition:scale={{ start: small ? 0.42 : 0.62, opacity: 1, duration: prefersReducedMotion.current ? 0 : 175 }}>
+        <OperativeProfile {view} {seat} palette={stock.palette} />
+        <button class="inspect" type="button" tabindex="-1" aria-label={`Inspect ${name}`}
+          onmousedown={(event) => event.preventDefault()} onclick={activate}></button>
+      </div>
+    {/if}
+  </div>
   {#if fanPlan.slots.length}
     <div class="cards" inert={!row.length} {@attach small && row.length ? trackStack : undefined} onpointermove={browse} onfocusin={browse} onfocusout={leaveStack}>
       <div class="fan" class:holding={!!motion} class:separate={fanPlan.separate}
@@ -344,7 +427,7 @@
                       <InlineSymbol id={city.affiliation} />
                       <span>
                         {stock.palette.affiliation[city.affiliation].label}
-                        {#if !small}<span class="region">{pack.regionNames[city.region]}</span>{/if}
+                        <span class="region">{pack.regionNames[city.region]}</span>
                       </span>
                     </span>
                   {/if}
@@ -383,8 +466,20 @@
     position: relative;
     width: 8.5rem;
     filter: drop-shadow(0 0.25rem 0.25rem var(--signal-attention-halo));
-    transition: translate var(--duration-standard) var(--ease-mechanical);
   }
+  .profile-slot { position: relative; flex: none; }
+  section:has(.dossier), .profile-slot:has(.dossier) { z-index: var(--z-hover); }
+  .profile-slot.previewing:has(.dossier) .person > * { visibility: hidden; }
+  .profile-slot.previewing:has(.dossier) .person { outline: none; }
+  .profile-slot:not(.previewing) .dossier { display: none; }
+  .dossier { position: absolute; top: 0; left: 0; width: max-content; transform-origin: top left; }
+  .dossier.up { top: auto; bottom: 0; transform-origin: bottom left; }
+  .dossier.right { left: auto; right: 0; transform-origin: top right; }
+  .dossier.up.right { transform-origin: bottom right; }
+  .small .dossier { --dossier-width: 17.625rem; }
+  .small:has(.long) .dossier { --dossier-width: 18.625rem; }
+  .person:focus-visible + .dossier { --dossier-outline: 2px solid var(--signal-attention); }
+  .inspect { position: absolute; inset: 0; z-index: 1; cursor: pointer; }
   .actions, .last {
     display: flex; align-items: center; gap: var(--space-1);
     padding: var(--space-0-5) var(--space-1-5); background: var(--surface-chrome);
@@ -407,7 +502,6 @@
   }
   .coins.empty { color: var(--ink-primary); }
   .small .coins { font-size: var(--font-size-label); right: 0; }
-  .person:is(:hover, :focus-visible) .portrait { translate: 0 -0.25rem; }
   .identity {
     display: grid; gap: var(--space-1); line-height: 1.05; width: 8.5rem;
     font-size: var(--font-size-body); text-shadow: var(--shadow-slip);
@@ -473,6 +567,10 @@
     .affiliation { text-align: left; min-height: 2.25rem; }
     .region { display: block; }
   }
+  @container (width < 7rem) {
+    .browsing .affiliation { flex-wrap: wrap; height: auto; font-size: var(--font-size-label); }
+    .browsing .region { display: block; }
+  }
   .title {
     display: none; top: 0; left: 50%; translate: -50% 0; width: max-content; min-width: 100%; max-width: 8rem;
     padding: var(--space-0-5) var(--space-1); box-shadow: var(--shadow-slip);
@@ -529,10 +627,11 @@
     max-width: none;
   }
   .browsing .fan {
-    top: 100%; width: min(38rem, calc(var(--count) * 4.375rem - var(--space-1)));
+    top: 100%; width: min(52.5rem, calc(var(--count) * 7.5rem - var(--space-1)));
     gap: var(--space-1); padding: 0;
   }
   .browsing.spreadUp .fan { top: auto; bottom: 100%; --entry-shift: 0.5rem; }
+  .browsing .affiliation { min-height: 2.625rem; }
   .browsing .card {
     margin: 0; transform: none;
     @media (prefers-reduced-motion: no-preference) {
