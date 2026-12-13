@@ -27,11 +27,15 @@
         { keys: ["Space"], label: "Next line, begin turn, draw or end spent actions" },
         { keys: ["Z"], label: "Undo the last action" },
         { keys: ["Esc"], label: "Close the top sheet or step aside to the board" },
+        { keys: ["Right-click"], label: "Back up one step in an order or clear a pin" },
       ],
     },
     {
       heading: "Map & table talk",
       rows: [
+        { keys: ["Click city"], label: "Travel to a marked city or see local actions" },
+        { keys: ["Click piece"], label: "Neutralize a local agent, treat a cube or select a van" },
+        { keys: ["Hover", "Focus"], label: "See City card orders or inspect a portrait" },
         { keys: ["Arrows", "Letters"], label: "Aim at a city while the map has focus" },
         { keys: ["G"], label: "Ping the map or element at your pointer" },
         { keys: ["D"], label: "Draw on the map" },

@@ -759,6 +759,12 @@
     else detail = { kind: "decks" };
   }
 
+  function cancelOrder(event: MouseEvent) {
+    if (event.defaultPrevented || event.shiftKey || covered || obscured ||
+        (event.target instanceof Element && event.target.closest("a, input, textarea, [contenteditable]"))) return;
+    if ((choice || aiming || swap || pinned) && dismissTop()) event.preventDefault();
+  }
+
   export function dismissTop() {
     if (covered || obscured) return false;
     if (aiming) eventSelection?.showMap();
@@ -793,7 +799,7 @@
   </div>
 {/snippet}
 
-<div class="table" onkeydown={orderKey} {@attach feedback("GameTable", () => ({ phase: view.phase, turn: game?.turn }))}>
+<div class="table" onkeydown={orderKey} oncontextmenu={cancelOrder} {@attach feedback("GameTable", () => ({ phase: view.phase, turn: game?.turn }))}>
   {#if game && viewer && choice && !aiming}
     <div style="display: contents" inert={!!detail}>
       {#key choice.choices}
