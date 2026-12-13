@@ -142,6 +142,7 @@ export function counterIntelligenceMove(card: ThreatCard) {
   return `Moved ${threatLabel(card)} from Threat discard to Game End area`;
 }
 
+export const ASSET_SLOTS = 3;
 export const BRIEFCASE_BONUS = 6;
 export const BRIEFCASE_STICKERS = 6;
 

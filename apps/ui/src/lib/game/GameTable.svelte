@@ -470,7 +470,7 @@
     } else begin(label, items, undefined, source);
   }
 
-  function commit(command: Command) {
+  export function commit(command: Command) {
     if (passive) return;
     const submitter = document.activeElement;
     const origin = command.type === "PLAY" ? inspection.trigger ?? submitter :

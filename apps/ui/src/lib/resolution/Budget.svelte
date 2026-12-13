@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { briefcaseAward, pack, type BoughtEntry, type CityId, type Command, type PlayerView, type Purchase } from "@repo/game";
+  import { ASSET_SLOTS, briefcaseAward, pack, type BoughtEntry, type CityId, type Command, type PlayerView, type Purchase } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { isEqual } from "es-toolkit";
   import { tick, untrack } from "svelte";
@@ -68,8 +68,7 @@
     const owner = view.table.seats.find(entry => entry.seat === seat);
     const player = players.find(entry => entry.seat === seat);
     const holder = owner && player && owner.name !== player.name ? `${owner.name} (${player.name})` : owner?.name ?? "Reserve";
-    // checkPurchase counts every attached asset against the three slots, including spent ones.
-    return { target, alias, holder, cover: identityDetails(alias).cover, free: 3 - alias.assets.length };
+    return { target, alias, holder, cover: identityDetails(alias).cover, free: ASSET_SLOTS - alias.assets.length };
   }));
   // Reserve space for a covering player without repaging a focused choice on handover.
   const aliasSize = $derived(view.table.seats.some(seat => seat.name.length > 10) ||

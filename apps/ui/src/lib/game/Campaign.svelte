@@ -255,6 +255,7 @@
 
   function agree(choice: Proposal) {
     if (choice.type === "ADVANCE") session.advance(session.revision);
+    else if (choice.type === "DECIDE" && desk && !stage) desk.commit({ ...choice, player: view.viewer });
     else session.send({ ...choice, player: view.viewer });
   }
 

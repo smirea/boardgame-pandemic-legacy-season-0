@@ -1,5 +1,5 @@
 import {
-  accessSwap, accessTokens, formatSecuritySymbol, isRoomDiscovered, pack, passageRoom, roomInstruction, roomTitle, viewOptions,
+  accessSwap, accessTokens, ASSET_SLOTS, formatSecuritySymbol, isRoomDiscovered, pack, passageRoom, roomInstruction, roomTitle, viewOptions,
   type CardId, type CorridorReachability, type InfiltrationEdgeDef, type InfiltrationSiteId,
   type OptionItem, type PlayerView, type RoomId,
 } from "@repo/game";
@@ -139,7 +139,7 @@ function rewardLabel(view: PlayerView, id: RoomId) {
       const passport = game.players[game.active].passport;
       const allied = passport && view.campaign.passports[passport].aliases.allied;
       if (!allied || !allied.created || allied.burned) return "No Allied alias";
-      return allied.assets.length >= 3 ? "Allied Assets 3/3" : "Free Asset";
+      return allied.assets.length >= ASSET_SLOTS ? `Allied Assets ${allied.assets.length}/${ASSET_SLOTS}` : "Free Asset";
     }
     case "pearl-archives":
     case "pearl-directors-office": {

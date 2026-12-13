@@ -20,3 +20,9 @@ Choose brings the security sheet down and left from the existing order entrance 
 Neon found that the desk’s yellow outline disappeared against the paper and that Confirm lacked the description on the proposed answer. After the correction, Table & Turns and One screen at both sizes showed a 2px solid #101d26 outline on the focused answer and Confirm. Both referenced the permanence and voting text. A second Enter stayed on the answer. Tab then Enter reached 139 for Decline and 242 for Accept with no document scroll. This checked the browser’s description reference, without a screen reader.
 
 The existing strip can also submit Agree while a local preview is open. If others still need to vote, that draft remains visible until the player closes it or agreement resolves. The sheet has no ballot state.
+
+## Closing a draft on agreement
+
+Integration after `f26cb269`. I opened copies of the earned offer in Table & Turns and One screen at 1440×932 and 1728×1117. Two Enters left Decline local and focused its review. With Tab and Space I sent Decline at one size and backed out and sent Accept at the other. I reversed the sizes in One screen. Both accounts of the meeting played. No branch was selected on the active campaign in this rehearsal.
+
+With a fresh three-person table on that position, Clare proposed Accept, Martin waited and Nina previewed Decline. Agree with Clare originally left Nina looking at “Your choice · Decline” above her signed Accept. A desk decision now uses the same submission for Agree as for Confirm. I repeated with Nina at both laptop sizes and Clare at the opposite size. The local preview and Confirm went away, Withdraw had focus, and the two votes waited for Martin. Nina withdrew, returned to Waiting and agreed again. Martin's vote brought all three to 242. No document overflow. Local connections only.

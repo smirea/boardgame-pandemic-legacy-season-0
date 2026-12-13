@@ -17,6 +17,7 @@ import {
   surveillanceMarks,
   trialBlankSummary,
   unusedTrialCards,
+  ASSET_SLOTS,
 } from "./helpers";
 import type {
   Affiliation,
@@ -3212,7 +3213,7 @@ export function checkPurchase(world: World, purchase: Purchase): string | null {
       const alias = c.passports[purchase.passport]?.aliases[purchase.affiliation];
       if (!alias || !alias.created) return "That alias has not been created yet";
       if (alias.burned) return "Cannot add assets to a burned alias";
-      if (alias.assets.length >= 3) return "That alias has no empty Asset slots";
+      if (alias.assets.length >= ASSET_SLOTS) return "That alias has no empty Asset slots";
       if (def.needsCity) {
         if (!purchase.city) return `${def.name} requires a city`;
         const cityErr = badCity(purchase.city);

@@ -22,6 +22,7 @@ import type {
 } from "./index";
 import {
   advanceThroughMonth,
+  ASSET_SLOTS,
   burnActiveAlias,
   createGameSession,
   enterCity,
@@ -105,7 +106,7 @@ function attachAssetSafe(
   const c = world.campaign;
   const al = c.passports[passport].aliases[affiliation];
   if (!c.seating.some(s => s.passport === passport)) return;
-  if (!al.created || al.burned || al.assets.length >= 3) throw new Error(`Cannot equip ${passport}/${affiliation} with assets`);
+  if (!al.created || al.burned || al.assets.length >= ASSET_SLOTS) throw new Error(`Cannot equip ${passport}/${affiliation} with assets`);
   if (al.assets.some((a) => a.id === asset)) return;
   const idx = c.availableAssets.indexOf(asset);
   if (idx !== -1) c.availableAssets.splice(idx, 1);

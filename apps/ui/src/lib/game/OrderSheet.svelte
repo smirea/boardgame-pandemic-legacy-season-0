@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tick } from "svelte";
-  import { actionArrival, assetForAction, pack, withPassengers, type Command, type OptionItem, type PlayerView, type RoomId, type TeamId } from "@repo/game";
+  import { actionArrival, ASSET_SLOTS, assetForAction, pack, withPassengers, type Command, type OptionItem, type PlayerView, type RoomId, type TeamId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { agentLabel, atAgentLimit, cubeLabel, incidentWarning, surveillanceLabel } from "#lib/board/cityInfo.ts";
   import { CITY_POS, SHEET_W } from "#lib/board/mapData.ts";
@@ -251,7 +251,7 @@
     {@const { holder, alias, cover } = candidate}
     <strong><InlineSymbol id={alias.affiliation} labeled /> {alias.name}</strong>
     <span class="identity">{holder} · Cover {cover}</span>
-    <span class="identity">Asset slots · {alias.assets.length} used · {3 - alias.assets.length} free</span>
+    <span class="identity">Asset slots · {alias.assets.length} used · {ASSET_SLOTS - alias.assets.length} free</span>
   {:else if answer && (answer.t === "hand-limit" || answer.t === "discard-card")}
     {@const card = view.game!.players[view.decisionOwner!].hand.find(entry => entry.id === answer.card)!.card}
     {#if card.kind === "city"}<InlineSymbol id={pack.cityById[card.city].affiliation} labeled /> {/if}{label}

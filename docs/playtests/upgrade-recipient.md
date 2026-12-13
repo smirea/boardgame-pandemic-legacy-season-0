@@ -29,3 +29,7 @@ Repeated with three seats, the same six purchases, 10-character seat names endin
 | 1728×1117 | 932 | 935 | 1026 |
 
 At both sizes, hit testing three pixels above the lower edge of each bottom-row button reached the button or its contents on both pages. The host had ordinary motion and Kit had reduced motion. In One screen the 28-character seats and 36-character duplicate aliases fit on three pages at both sizes. Escape returned to the last White reserve on page three. The two new backups parsed with zero violations. All six checks passed with 223 tests.
+
+## Combined purchase
+
+I re-opened a copy of the earned October retry budget before the first purchase. In built Table and One screen at both laptop sizes, Dr. Robert offered Jo's Viktor with seven cover and two free slots and Kit’s Elena with four cover and two free slots. Selecting Elena opened Choose a city. I chose Prague and placed the asset for two units. Both Open passport and Refund named Elena and Prague. Refunding made Dr. Robert available again. Both documents fit. The capacity used for eligibility, the visible count, the goggles and the Armory now comes from the same engine value, including assets already spent.

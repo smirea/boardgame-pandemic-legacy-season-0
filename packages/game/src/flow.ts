@@ -25,6 +25,7 @@ import {
   queueCoverLoss,
   scratchOneCoverNow,
   revealAdjacentSecurityTokens,
+  ASSET_SLOTS,
 } from "./helpers";
 import type {
   Affiliation,
@@ -1683,7 +1684,7 @@ export function enterInfiltrationRoom(
         alliedAlias &&
         alliedAlias.created &&
         !alliedAlias.burned &&
-        alliedAlias.assets.length < 3 &&
+        alliedAlias.assets.length < ASSET_SLOTS &&
         c.availableAssets.length > 0
       ) {
         pushDecision(world, { t: "room-choice", seat, room: "lg-armory" });

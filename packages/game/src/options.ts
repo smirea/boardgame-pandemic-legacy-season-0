@@ -42,6 +42,7 @@ import {
   roomTitle,
   seatOfPlayer,
   topDecision,
+  ASSET_SLOTS,
 } from "./helpers";
 import type {
   AssetId,
@@ -397,7 +398,7 @@ function addDecisionOptions(
       for (const color of PASSPORT_COLORS) {
         for (const aff of ["allied", "neutral", "soviet"] as const) {
           const al = c.passports[color].aliases[aff];
-          if (al.created && !al.burned && al.assets.length < 3) {
+          if (al.created && !al.burned && al.assets.length < ASSET_SLOTS) {
             any = true;
             push(
               `free-goggles:${color}:${aff}`,
@@ -1659,7 +1660,7 @@ function addUpkeepOptions(
     for (const color of PASSPORT_COLORS) {
       for (const aff of ["allied", "neutral", "soviet"] as const) {
         const al = c.passports[color].aliases[aff];
-        if (!al.created || al.burned || al.assets.length >= 3) continue;
+        if (!al.created || al.burned || al.assets.length >= ASSET_SLOTS) continue;
         if (!def.needsCity) {
           pushBuy(
             `buy:asset:${assetId}:${color}:${aff}`,

@@ -1,5 +1,5 @@
 import { pack } from "./content/pack";
-import { hasRule } from "./helpers";
+import { ASSET_SLOTS, hasRule } from "./helpers";
 import type { PassportColor } from "./ids";
 import { PASSPORT_COLORS } from "./ids";
 import type { World } from "./state";
@@ -37,8 +37,8 @@ export function violations(world: World): string[] {
       if (al.coverScratched < 0 || al.coverScratched > al.coverTrack.length) {
         errs.push(`Cover scratched out of bounds on ${color}/${aff}: ${al.coverScratched}/${al.coverTrack.length}`);
       }
-      if (al.assets.length > 3) {
-        errs.push(`More than 3 assets on ${color}/${aff}: ${al.assets.length}`);
+      if (al.assets.length > ASSET_SLOTS) {
+        errs.push(`More than ${ASSET_SLOTS} assets on ${color}/${aff}: ${al.assets.length}`);
       }
       for (const a of al.assets) {
         const def = pack.assetById[a.id];

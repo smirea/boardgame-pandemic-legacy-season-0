@@ -21,3 +21,9 @@ Capture the settled 320×320 offscreen pilot canvases. Originally the cream rim 
 At both sizes Drive or ferry took Agent 3 from Washington to New York. Undo restored Washington, four actions and the prior log. In One screen focus returned to Drive or ferry after travel and Undo held focus after reversal. Also took Commercial flight to Johannesburg and reversed it at both sizes before the last refinement to balance opposing hat and hair limits. Repeated the final 1440 One screen run in a same-origin 1440×932 frame when the preview window stopped resizing. Document dimensions matched the viewports.
 
 No new control, moving object, cue, interruption handling or save change. The existing [pawn path](../design/motion.md) carries the fitted portrait on the vehicle between cities. All six root checks passed with 222 tests. No multiplayer or earned campaigns. No visual tests committed.
+
+## Combined frames
+
+After `39a23b14`, in built Wardrobe, I captured alpha on the 348-square hair prints immediately before the shelf trimmed them. Cycling all twelve operatives showed no edge pixel above half opacity on any of their twenty cuts, including Ponytail and Ribbon braid. The [earlier sweep](portrait-fit-sweep.md) measured ten affected shelf prints. This check excludes intentional close-ups of skin for marks.
+
+On both laptop sizes all 200 Simone Compare → Hats portraits painted at 116×118 with no edge contact above half opacity. The uncovered Ponytail had two clear columns on the left, Ribbon braid three rows below. I inspected Ellis in Day suit with Tango rose and Simone in Pageboy, Picture hat and Greatcoat with the same flower. Both passports used the 268×408 print, keeping the petals and both brim tips visible. This checks the actual draft photo and complements the earlier pilot and issued-booklet runs. No document scroll.

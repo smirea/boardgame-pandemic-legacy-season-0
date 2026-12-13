@@ -40,6 +40,7 @@ import {
   surveillanceMarks,
   scratchOneCoverNow,
   topDecision,
+  ASSET_SLOTS,
 } from "./helpers";
 import type {
   Affiliation,
@@ -595,7 +596,7 @@ export function checkDecide(world: World, seat: SeatId | null, answer: Answer): 
       if (!ans.passport || !ans.affiliation) return "Specify passport and affiliation";
       const al = c.passports[ans.passport].aliases[ans.affiliation];
       if (!al.created || al.burned) return "Alias is not active";
-      if (al.assets.length >= 3) return "Alias has no empty Asset slots";
+      if (al.assets.length >= ASSET_SLOTS) return "Alias has no empty Asset slots";
       return null;
     }
 
