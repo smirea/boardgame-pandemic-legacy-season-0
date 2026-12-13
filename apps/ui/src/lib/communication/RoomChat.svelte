@@ -1,6 +1,5 @@
 <script lang="ts">
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { onMount } from "svelte";
   import { fly } from "svelte/transition";
   import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
@@ -28,7 +27,8 @@
   const hint = $props.id();
   const count = $derived(draft.trim().length);
   const excess = $derived(count - CHAT_LIMIT);
-  const valid = $derived(count > 0 && excess <= 0 && tableConnected(session));
+  const ready = $derived(count > 0 && tableConnected(session));
+  let refusals = $state(0);
 
   function boundary(cursor: number, direction: -1 | 1) {
     let room = viewport * 0.41;
@@ -51,14 +51,22 @@
   function submitLine(event: KeyboardEvent) {
     if (event.key !== "Enter" || event.isComposing || event.shiftKey) return;
     event.preventDefault();
-    if (!event.repeat && valid) field.form?.requestSubmit();
+    if (!event.repeat) field.form?.requestSubmit();
   }
 
-  onMount(() => field.focus());
+  function open() {
+    refusals = 0;
+    field.focus();
+  }
 
   function send(event: SubmitEvent) {
     event.preventDefault();
-    if (!valid) return;
+    if (!ready) return;
+    if (excess > 0) {
+      refusals++;
+      field.focus();
+      return;
+    }
     session.sendChat(draft);
     draft = "";
     through = undefined;
@@ -68,7 +76,7 @@
 
 <svelte:window bind:innerHeight={viewport} />
 
-<section aria-label="Room chat" transition:fly={{ y: -10, duration: prefersReducedMotion() ? 0 : 170 }} {@attach feedback("RoomChat")}>
+<section aria-label="Room chat" onintrostart={open} transition:fly={{ y: -10, duration: prefersReducedMotion() ? 0 : 170 }} {@attach feedback("RoomChat")}>
   <header>
     <h2>Room chat</h2>
     <button type="button" aria-label="Close room chat" onclick={onclose}>×</button>
@@ -95,16 +103,23 @@
     </footer>
   {/if}
   <form onsubmit={send}>
-    <textarea bind:this={field} bind:value={draft} rows="2" onkeydown={submitLine} aria-label="Message to this room"
+    <textarea bind:this={field} bind:value={draft} rows="2" onkeydown={submitLine} oninput={() => refusals = 0} aria-label="Message to this room"
       aria-invalid={excess > 0} aria-describedby={count > CHAT_LIMIT * 0.75 ? hint : undefined} placeholder="Message the table" autocomplete="off"></textarea>
-    <button type="submit" disabled={!valid}>{excess > 0 ? "Unsent" : "Send"}</button>
+    <button type="submit" disabled={!ready} aria-describedby={excess > 0 ? hint : undefined}>Send</button>
   </form>
-  {#if count > CHAT_LIMIT * 0.75}
-    <p id={hint} class="limit" class:over={excess > 0} role="status">
-      {#if excess > 0}Message not sent. Remove {excess} {excess === 1 ? "character" : "characters"}.{/if}
+  <p id={hint} class="limit" class:over={excess > 0} role="status">
+    {#if count > CHAT_LIMIT * 0.75}
+      {#if excess > 0}
+        {#if refusals}
+          {#key refusals}<b data-response>Not sent.</b>{/key}
+        {:else}
+          Too long.
+        {/if}
+        Remove {excess} {excess === 1 ? "character" : "characters"}.
+      {/if}
       {count}/{CHAT_LIMIT}
-    </p>
-  {/if}
+    {/if}
+  </p>
 </section>
 
 <style>
@@ -126,8 +141,9 @@
   strong { font-family: var(--font-typewriter); }
   footer { font-size: var(--font-size-control); }
   form { margin-top: var(--space-2); }
-  .limit { font-size: var(--font-size-label); text-align: right; }
+  .limit { font-size: var(--font-size-label); font-variant-numeric: tabular-nums; text-align: right; }
   .over { margin-top: var(--space-2); text-align: left; color: var(--ink-stamp-soviet); font-weight: 700; }
+  .over b { display: inline-block; padding-inline: var(--space-1); background: var(--ink-stamp-soviet); color: var(--surface-manila); }
   textarea[aria-invalid=true] { outline: 2px solid var(--ink-stamp-soviet); }
   textarea { resize: none; flex: 1; min-width: 0; padding: var(--space-2); background: var(--surface-sticker); }
   form button { background: var(--ink-paper); color: var(--surface-manila); padding: var(--space-2) var(--space-3); }
