@@ -415,6 +415,7 @@ export class GameSession implements SessionView {
         this.errorCode = error.code;
         this.fatal =
           "The host is running a different version of the game. Reload both browsers to reconnect.";
+        if (this.mode === "join") this.#net.close();
       } else if (error.fatal) {
         this.errorCode = error.code;
         this.fatal = error.message;
