@@ -2,11 +2,10 @@
   import type { PrintFailures } from "./print.ts";
   export { printNotice };
 
-  function returnFocus(button: HTMLButtonElement, selector: string | (() => void)) {
+  function returnFocus(button: HTMLButtonElement, selector: string) {
     const scope = button.closest("dialog, main");
     return () => {
       if (document.activeElement === button) {
-        if (typeof selector === "function") return selector();
         scope?.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true });
       }
     };
@@ -117,11 +116,11 @@
   }
 </script>
 
-{#snippet printNotice(failures: PrintFailures, focusTarget: string | (() => void))}
+{#snippet printNotice(failures: PrintFailures, focusTarget?: string, compact = false)}
   {#if failures.size}
     <div class="notice">
-      <span role="alert">Unavailable · {[...new Set(failures.values())].join(", ")}</span>
-      <button type="button" onclick={event => failures.retry(returnFocus(event.currentTarget, focusTarget))}>Retry images</button>
+      <span class:sr-only={compact} role="alert">Unavailable · {[...new Set(failures.values())].join(", ")}</span>
+      <button type="button" onclick={event => failures.retry(focusTarget ? returnFocus(event.currentTarget, focusTarget) : undefined)}>Retry images</button>
     </div>
   {/if}
 {/snippet}
@@ -171,6 +170,7 @@
   .notice button:hover { color: var(--signal-attention); }
   .scan { display: contents; }
   .missing .scan, .missing .print { display: none; }
+  :global([data-hand-card]) > .playing-card:has(+ :global(.loading)) .unavailable { display: none; }
   .unavailable {
     display: grid;
     place-items: center;

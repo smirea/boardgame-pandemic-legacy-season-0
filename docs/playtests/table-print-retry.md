@@ -25,3 +25,17 @@ At 1728×1117 with ordinary motion, Replay End showed four failed copies. Start 
 Retry images uses the existing print notice click binding. The declarative binding count is unchanged. Only the bitmap inside each existing slot changes. No new motion, cue, command or shared state. A departing face releases its callback and a jump mounts a new campaign with its own failure list. The checks covered local play and recordings. They did not cover network peers or bare archive images outside PlayingCard.
 
 All six root commands passed with `bun run` — `lint:ci`, `lint:design`, `lint:arch`, `typecheck`, `test` (207 passed) and `build`.
+
+## Review corrections after `2c29d231`
+
+Neon identified four problems. I reproduced the table retry floating over Field files, two titles in the same 116×162 hand slot, and focus falling to the body when I replaced the failed Prologue hand with July without activating Retry. The original notice also occupied the network drawing controls’ row.
+
+The visible layer now owns the notice. Table and cover collect failures separately. Field files and the pause menu suppress the table notice. The compact table button keeps its alert available to assistive technology. The full notice appears above inspections. A hand relies on its existing loading title. Clearing the last failure checks focus even without a retry click.
+
+I repeated the blocked Prologue exercise on the rebuilt app at 1440×932 in ordinary motion and 1728×1117 in reduced motion. The document remained within both viewports.
+
+- In Table & Turns I focused the first teammate’s cards and measured a clear gap to Retry. Only one title occupied the failed hand slot. Field files hid the table notice and closing it restored Retry. At the smaller size I also opened the box, opened Commercial flight, partially recovered the inspection and repeated the focused July replacement. Table menu took focus on replacement.
+- In solo play I drove to Atlanta and recovered both images. In a locally hosted room with the synthetic backup, the toolbar ended at y=130 and Retry began at y=136 at the smaller size. At the larger size the corresponding positions were 155 and 163. Draw activated. Opening chat hid Retry. Closing chat and retrying in the Event inspection restored both copies and focused the inspection.
+- In Replay I used Play and Home with both requests blocked. After unblocking, Enter restored both images and focused Position in the game. Right advanced the larger replay to frame 1. Chrome reported no new exceptions. All six checks passed again, including 207 tests.
+
+No second peer joined the hosted room. I did not repeat the July draw sequence after the corrections or exercise a live funding vote. The changes add no input bindings or motion.

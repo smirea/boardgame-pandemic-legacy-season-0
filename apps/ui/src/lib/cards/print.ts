@@ -18,8 +18,14 @@ import {
 
 export class PrintFailures extends SvelteMap<() => void, string> {
   #onRecovery?: () => void;
+  #onEmpty?: (list: PrintFailures) => void;
 
-  retry(onRecovery: () => void) {
+  constructor(onEmpty?: (list: PrintFailures) => void) {
+    super();
+    this.#onEmpty = onEmpty;
+  }
+
+  retry(onRecovery?: () => void) {
     this.#onRecovery = onRecovery;
     for (const retry of this.keys()) retry();
   }
@@ -27,6 +33,7 @@ export class PrintFailures extends SvelteMap<() => void, string> {
   override delete(retry: () => void) {
     const removed = super.delete(retry);
     if (removed && !this.size) {
+      this.#onEmpty?.(this);
       this.#onRecovery?.();
       this.#onRecovery = undefined;
     }

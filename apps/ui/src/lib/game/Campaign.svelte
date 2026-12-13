@@ -43,8 +43,8 @@
   } = $props();
 
   // The desk cache survives replay seeks. Only this mounted table owns its retry callbacks.
-  const failures = new PrintFailures();
-  const assets = $derived({ ...shared, failures });
+  const tableAssets = $derived({ ...shared, failures: new PrintFailures(printsCleared) });
+  const assets = $derived({ ...shared, failures: new PrintFailures(printsCleared) });
   let root = $state<HTMLElement>();
   let desk = $state<ReturnType<typeof GameTable>>();
   const communication = $derived(desk?.communication());
@@ -212,8 +212,12 @@
     session.send({ type: "DECIDE", player: view.viewer, answer: { t: "forecast", order } });
   }
 
-  function focusAfterPrint() {
-    const target = root?.querySelector<HTMLElement>('[role="dialog"]:not([inert], [inert] *)') ??
+  const failures = $derived(covered ? assets.failures : tableAssets.failures);
+  const showRetry = $derived(!folder && !paused && failures.size > 0);
+
+  function printsCleared(list: PrintFailures) {
+    if (list !== failures || !root?.querySelector(".print-retry :focus")) return;
+    const target = root?.querySelector<HTMLElement>('[role="dialog"]:not([inert], [inert] *), section.aim button') ??
       root?.closest(".playback")?.querySelector<HTMLInputElement>('.bge-transport input[type="range"]') ??
       root?.querySelector<HTMLElement>('button[aria-label$="Table menu"]:not([inert] *), .cover button:enabled:not([inert] *)');
     target?.focus({ preventScroll: true });
@@ -291,7 +295,7 @@
     writing={!covered && !!communication?.writing} sequence={covered}>
     {#snippet children(marks)}
       <div class="base" inert={covered || !!folder}>
-        <GameTable bind:this={desk} {marks} {session} {assets} {covered} obscured={paused || !!folder} {onmenu} {onfiles} {seatStatus} onbox={stage && !inventory ? undefined : () => inventory = true} onpassport={stage ? undefined : (seat) => booklets = passportForSeat(view, seat)} passive={settling || stage !== null || session.readOnly} />
+        <GameTable bind:this={desk} {marks} {session} assets={tableAssets} {covered} obscured={paused || !!folder} {onmenu} {onfiles} {seatStatus} onbox={stage && !inventory ? undefined : () => inventory = true} onpassport={stage ? undefined : (seat) => booklets = passportForSeat(view, seat)} passive={settling || stage !== null || session.readOnly} />
       </div>
     {/snippet}
   </TableTalk>
@@ -357,8 +361,10 @@
       <TravelNotice visit={travel.current} {palette} paused={paused || revealing || stage !== null || inspecting} busy={travel.busy} focusMenu={() => desk?.focusMenu()} onfinish={travel.advance} />
     {/key}
   {/if}
-  {#if failures.size}
-    <div class="print-retry" data-preview>{@render printNotice(failures, focusAfterPrint)}</div>
+  {#if showRetry}
+    <div class="print-retry" class:raised={covered || inspecting} data-preview>
+      {@render printNotice(failures, undefined, !covered && !inspecting)}
+    </div>
   {/if}
   {#if session.notice}
     <button class="notice" data-preview type="button" onclick={() => session.dismissNotice()}>{session.notice.text}</button>
@@ -385,7 +391,9 @@
   .votes.inplay { bottom: 12.5rem; max-width: calc(100% - 36rem); animation: uncover 200ms ease-out; }
   .attendance { position: absolute; left: var(--space-4); top: 4.5rem; z-index: var(--z-menu); color: var(--ink-paper); background: var(--surface-saffron); box-shadow: var(--shadow-slip); }
   .attendance:hover { color: var(--ink-paper); background: var(--surface-manila); }
-  .print-retry { position: absolute; top: 5.65rem; left: 11.5rem; z-index: var(--z-host); box-shadow: var(--shadow-slip); }
+  .print-retry { position: absolute; top: 8.5rem; left: var(--space-3); z-index: var(--z-hud); box-shadow: var(--shadow-slip); }
+  .campaign:not(:has(:global(section.aim))) .print-retry.raised { top: var(--space-1); left: 50%; translate: -50% 0; z-index: var(--z-host); }
+  .campaign:has(:global([aria-label="Table talk"] [aria-expanded="true"])) .print-retry:not(.raised) { visibility: hidden; }
   .notice { position: absolute; top: 50%; left: 50%; translate: -50% -50%; z-index: var(--z-host); padding: var(--space-4); background: var(--ink-paper); box-shadow: var(--shadow-slip); color: var(--signal-attention); }
   @keyframes uncover { from { opacity: 0; } }
 </style>
