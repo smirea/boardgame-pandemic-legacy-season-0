@@ -71,9 +71,23 @@
   let list = $state(false);
   const aiming = $derived(plan.kind === "cities" && plan.map && !list && plan.cities.size > 8);
   const flight = $derived(aiming && !!destinations);
+  const spread = $derived(
+    (plan.kind === "groups" && plan.groups.length > 8)
+    || (plan.kind === "cards" && plan.cards.size > 8)
+    || (plan.kind === "cities" && plan.cities.size > 8 && (!plan.map || list))
+  );
   const placement = $derived.by(() => {
-    if (!destinations || plan.kind !== "cities" || !plan.map || plan.cities.size > 8) return;
-    const xs = [...plan.cities.keys()].map(id => CITY_POS[id].x);
+    if (room || spread || aiming) return;
+    const xs: number[] = [];
+    if (plan.kind === "cities") {
+      if (!plan.map) return;
+      for (const id of plan.cities.keys()) xs.push(CITY_POS[id].x);
+    } else {
+      // A chosen city stays in view through alternative costs and passenger selection.
+      const id = destination(view, first);
+      if (!id || !order.choices.every(item => destination(view, item.command) === id)) return;
+      xs.push(CITY_POS[id].x);
+    }
     if (Math.max(...xs) < SHEET_W * 0.75) return;
     // Pacific crossings can put destinations on both edges of the map.
     return Math.min(...xs) < SHEET_W * 0.25 ? "center" : "left";
@@ -100,12 +114,6 @@
     const selected = order.carry;
     onchange({ ...order, carry: selected.includes(id) ? selected.filter(team => team !== id) : [...selected, id] });
   }
-
-  const spread = $derived(
-    (plan.kind === "groups" && plan.groups.length > 8)
-    || (plan.kind === "cards" && plan.cards.size > 8)
-    || (plan.kind === "cities" && plan.cities.size > 8 && (!plan.map || list))
-  );
 </script>
 
 <section bind:this={sheet} data-order-sheet class:spread class:flight class:routes={destinations && plan.kind === "cities" && !aiming}

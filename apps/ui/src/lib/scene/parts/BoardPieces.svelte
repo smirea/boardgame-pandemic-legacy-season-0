@@ -161,17 +161,24 @@
     }
 
     const slot = tokenLayout(pieces);
-    for (const { city, safehouse, vans, teamIds } of pieces) {
+    const byFleet = pieces.toSorted((a, b) => (b.vans?.length ?? 0) - (a.vans?.length ?? 0));
+    for (const { city, vans, teamIds } of byFleet) {
+      if (!vans?.length) continue;
+      const halfHeight = 15;
+      const pair = vans.length > 1 ? slot(city, [-49, -15], 25, halfHeight * 2, 0, -5, 2) : undefined;
+      vans.forEach((affiliation, i) => {
+        const spot = pair && i < 2
+          ? { x: pair.x, y: pair.y + (i === 0 ? -halfHeight : halfHeight) }
+          : slot(city, [48, -8], 25, halfHeight, 0, -5, 1);
+        const team = teamIds?.[i];
+        place(`van-${affiliation}`, city, spot, -0.06, 0, i, team ? { key: "team:" + team, team } : undefined);
+      });
+    }
+    for (const item of byFleet) {
+      const { city, safehouse } = item;
       if (safehouse) {
         place(safehouse === "permanent" ? "safehouse" : "temporary", city, slot(city, [-38, 2], 17, 17, 0, -5));
       }
-      vans?.forEach((affiliation, i) => {
-        const spot = slot(city, [51, -8], 29, 18, 0, -5);
-        const team = teamIds?.[i];
-        place(`van-${affiliation}`, city, spot, -0.16, 0, i, team ? { key: "team:" + team, team } : undefined);
-      });
-    }
-    for (const item of pieces) {
       const at = CITY_POS[item.city];
       const west = at.x < 120;
       const eyes = item.surveillance ?? 0;
@@ -185,7 +192,7 @@
       if (item.agents) {
         const id = ("agent-" + item.agents) as MiniatureId;
         if (!miniatures[id]) throw new Error("Invalid agent count for " + item.city);
-        const agent = slot(item.city, [west ? 45 : -45, 2], 26, 16, 9, -4);
+        const agent = slot(item.city, [west ? 45 : -45, 2], 26, 16, 9, -4, 1);
         place(id, item.city, agent, 0, 0, 0, { key: "agents:" + item.city });
       }
       if (item.cubes) {
@@ -315,7 +322,7 @@
   <T.Group
     position={[spot.x, spot.y + tokenLift(key), spot.z]}
     rotation.y={piece.rotation}
-    scale={tokenZoom(key) * (piece.scale ?? 1)}
+    scale={tokenZoom(key) * (piece.scale ?? 1) * (miniatures[id].kind === "van" ? 0.9 : 1)}
     userData={tag3D(miniatures[id].label + " · " + piece.location, "src/lib/scene/parts/Miniature.svelte", () => ({
       id, location: piece.location,
       ...(piece.cubeCount ? { cubeCount: piece.cubeCount } : {}),
