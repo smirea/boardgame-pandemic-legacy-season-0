@@ -86,7 +86,7 @@
         {/if}
         {#if report.returned || report.retained}
           <div class="ledger" data-ping="report:cards">
-            {#if report.returned}<p>The game {training ? "returned" : "will return"} {report.returned} {report.returned === 1 ? "card" : "cards"} from Game End to the Threat discard.</p>{/if}
+            {#if report.returned}<p>The game will return {report.returned} {report.returned === 1 ? "card" : "cards"} from Game End to the Threat discard.</p>{/if}
             {#if report.retained}<p>The game will keep {report.retained} Infection {report.retained === 1 ? "card" : "cards"} in reserve.</p>{/if}
           </div>
         {/if}

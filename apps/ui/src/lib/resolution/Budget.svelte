@@ -361,8 +361,8 @@
                         <span><InlineSymbol id={target.affiliation} labeled /> {alias.name}</span>
                         {#if alias.occupation}<small>{pack.occupationById[alias.occupation].name}</small>{/if}
                         <small>Cover {cover} · <b>{free}</b> asset {free === 1 ? "slot" : "slots"} free</small>
-                        {#if assets.length}<small>{assets.join(", ")}</small>{/if}
                       </span>
+                      {#if assets.length}<small>{assets.join(", ")}</small>{/if}
                     </button>
                   {/each}
                 </div>
@@ -593,8 +593,10 @@
   .product p { font-size: var(--font-size-card-title); }
   img { width: 6.5rem; height: 7rem; object-fit: cover; padding: var(--space-1); background: var(--surface-sticker); box-shadow: var(--shadow-slip); rotate: -3deg; }
   .symbol { font-size: var(--font-size-poster); }
+  .place:has(.recipients) { gap: var(--space-2); padding-block: var(--space-3); }
+  .place:has(.recipients) h3 { padding-top: var(--space-1); }
   .recipients { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-1); }
-  .recipients button { display: flex; align-items: center; text-align: left; gap: var(--space-2); line-height: 1.12; padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2); border-left: 0.3rem solid var(--seat); }
+  .recipients button { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; text-align: left; column-gap: var(--space-2); line-height: 1.12; padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2); border-left: 0.3rem solid var(--seat); }
   .recipients .white { position: relative; }
   .recipients .white::before {
     content: "";
@@ -605,6 +607,7 @@
     outline: 1px solid var(--seat-white-rim);
   }
   .recipients button > span { display: grid; min-width: 0; overflow-wrap: anywhere; font-size: var(--font-size-label); }
+  .recipients button > small { grid-column: 1 / -1; }
   .recipients strong { font-size: var(--font-size-body); }
   .entry small { display: block; margin-top: var(--space-1); }
   .locate { font-family: var(--font-typewriter); font-weight: 700; background: var(--surface-sticker); border-bottom: thin solid currentColor; padding: var(--space-3); }
