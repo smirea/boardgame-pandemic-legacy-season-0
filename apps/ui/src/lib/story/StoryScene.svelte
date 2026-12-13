@@ -6,29 +6,30 @@
 <script lang="ts">
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { useCovers } from "@stefan.inc/boardgame-engine/svelte";
-  import { onMount, untrack } from "svelte";
+  import { setContext, untrack } from "svelte";
   import AssessmentSlip from "#lib/files/AssessmentSlip.svelte";
   import AudioMixer from "#lib/audio/AudioMixer.svelte";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import CastPortrait from "#lib/characters/CastPortrait.svelte";
   import type { StorySceneProps } from "#lib/game/surfaces.ts";
-  import { Stage, attachStageRaf } from "#lib/motion/stage.svelte.ts";
+  import { actor, liveMotion, watchLayout } from "#lib/motion/layout.svelte.ts";
   import { deskBackdropUrl } from "#lib/surfaces/materials.ts";
   import ReadingPrint from "./ReadingPrint.svelte";
   import { sheetCount } from "./boxPlan.ts";
   import { storyLine } from "./reading.ts";
 
-  let { reading, line, sheet, assessment, speed = 1, onadvance, autoplayVoice = true }: StorySceneProps = $props();
+  let { reading, line, sheet, assessment, speed = 1, onadvance, autoplayVoice = true, restored = false }: StorySceneProps & { restored?: boolean } = $props();
   const palette = sharedPalette ??= readPalette();
   const current = $derived(storyLine(reading.ref, line));
-  const id = $derived(`${reading.id}/${reading.ref}/${line}`);
+  const documentKey = $derived(`${reading.id}/${reading.ref}`);
+  const id = $derived(`${documentKey}/${line}`);
   const position = $derived(`${id}/${sheet ?? 0}`);
   const moreSheets = $derived(sheet !== undefined && sheet + 1 < sheetCount(reading));
   let page = $state(0);
   const reviewing = $derived(sheet !== undefined && page < sheet);
   let previousSheet = untrack(() => sheet);
   $effect(() => {
-    if (sheet && previousSheet !== undefined && sheet > previousSheet) soundscape.playFoley("paper-slide");
+    if (sheet && (campaign?.moving() ?? true) && previousSheet !== undefined && sheet > previousSheet) soundscape.playFoley("paper-slide");
     previousSheet = sheet;
   });
   const portrait = $derived(current?.pose && !current.memo ? current.pose : undefined);
@@ -38,12 +39,30 @@
   const solo = $derived(!assessment && (!portrait || portraitInPrint));
   const speaking = $derived(soundscape.auditioningBeatId === id);
   const voiceFailed = $derived(current?.line.voiceUrl === soundscape.voiceError);
-  const stage = new Stage();
-  const paper = $derived(stage.poses.paper?.p ?? 0);
-  const entrance = $derived(stage.poses.actor?.p ?? 0);
+  const campaign = liveMotion();
+  let scene = $state<HTMLElement>();
+  let decoded = $state(false);
+  const change = () => [position, decoded, portraitInPrint, captionInPrint, page];
+  const prepare = campaign?.prepare ?? watchLayout(() => scene, change, {
+    speed: () => speed, reduced: () => soundscape.prefersReduced, quiet: () => restored,
+  });
+  setContext("prepareReading", prepare);
+  if (campaign) {
+    $effect.pre(() => {
+      change();
+      untrack(prepare);
+    });
+  }
   const mixer = $props.id();
   const covers = useCovers();
   let openMixer = $state<HTMLElement>();
+  let retry = $state<HTMLButtonElement>();
+  let sound: HTMLButtonElement;
+
+  $effect.pre(() => {
+    if (!soundscape.recordingsFailed && retry?.matches(":focus")) sound.focus({ preventScroll: true });
+  });
+
   $effect(() => {
     const current = openMixer;
     if (current) return covers?.add(() => current.hidePopover());
@@ -51,9 +70,6 @@
   let submitted = $state.raw<{ position: string; advance: () => void }>();
   let pressedFor: string | undefined;
   let lastAdvance = -Infinity;
-
-  $effect(() => { stage.speed = speed; });
-  onMount(() => attachStageRaf(stage));
 
   $effect.pre(() => {
     if (submitted && (submitted.advance !== onadvance || submitted.position !== position)) submitted = undefined;
@@ -81,23 +97,7 @@
 
   $effect(() => {
     const moment = id;
-    const reduced = soundscape.prefersReduced;
-    untrack(() => {
-      stage.reset();
-      stage.add("paper", { p: reduced ? 1 : 0 });
-      stage.add("actor", { p: reduced ? 1 : 0 });
-      if (reduced) return;
-      const ms = { routine: 160, beat: 220, setpiece: 300, showstopper: 420 }[current?.beat.pacing ?? "routine"];
-      stage.play({ name: moment, steps: [{ together: [
-        { move: "paper", to: { p: 1 }, ms, ease: "toss" },
-        { move: "actor", to: { p: 1 }, ms: ms + 60, ease: "snap" },
-      ] }] }, "passing");
-    });
-  });
-
-  $effect(() => {
-    const moment = id;
-    if (autoplayVoice) untrack(() => { if (!sheet && soundscape.unlocked) replay(); });
+    if (autoplayVoice && !restored) untrack(() => { if (!sheet && soundscape.unlocked && (campaign?.moving() ?? true)) replay(); });
     return () => {
       if (soundscape.auditioningBeatId === moment) soundscape.stopVoice();
     };
@@ -105,30 +105,32 @@
 </script>
 
 <section
-  class="scene" class:solo class:reduced={soundscape.prefersReduced} data-speaker={current?.actor.id}
+  bind:this={scene} data-choreography={campaign ? undefined : ""}
+  class="scene" class:solo class:reduced={soundscape.prefersReduced || restored || (campaign && !campaign.moving())} data-speaker={current?.actor.id}
   aria-label={reading.title} style:background-image={`url(${deskBackdropUrl(palette)})`}
   {@attach feedback("StoryScene", () => ({ ref: reading.ref, line }))}
 >
-  <div class="print" style:transform={`translateY(${(1 - paper) * 2}rem) rotate(${(paper - 1) * 4}deg)`} style:opacity={paper}>
-    {#key id}
+  <div class="print">
+    {#key documentKey}
       <ReadingPrint {reading} {line} {sheet} bind:page {palette} {current} bind:captionInPrint bind:portraitInPrint />
     {/key}
   </div>
   <div class="stage" class:scoring={assessment && portrait && !portraitInPrint}>
     {#if assessment}
-      <div class="tally" style:opacity={entrance} style:transform={`translateY(${(1 - entrance) * 3}rem)`}>
-        {#key id}<AssessmentSlip score={assessment} {palette} {speed} animate={!soundscape.prefersReduced} />{/key}
+      <div class="tally" data-motion={actor("sheet", assessment.which)}>
+        {#key assessment.which}<AssessmentSlip score={assessment} {palette} {speed} animate={!soundscape.prefersReduced && (campaign?.moving() ?? true)} />{/key}
       </div>
     {/if}
     {#if current && portrait && !portraitInPrint}
-      <div class="picture" class:written={current.medium !== null} style:opacity={entrance} style:transform={`translateY(${(1 - entrance) * 3}rem)`}>
-        {#key id}
-          <CastPortrait pose={portrait} name={current.actor.name} />
-        {/key}
-      </div>
+      {#key portrait.src}
+        <div class="picture" class:posed={decoded} class:written={current.medium !== null} data-motion={decoded ? actor("portrait", portrait.src) : undefined}>
+          <CastPortrait pose={portrait} name={current.actor.name} bind:ready={decoded} />
+        </div>
+      {/key}
     {/if}
     {#if current && (portrait || recorded)}
-      <article aria-live="polite" aria-atomic="true">
+      {#key id}
+      <article data-motion={actor("dialogue", id)} aria-live="polite" aria-atomic="true">
         {#if recorded}
           <div class="tape" class:rolling={speaking && !soundscape.voiceLoading && !soundscape.prefersReduced} aria-hidden="true">
             {#each [0, 1] as reel (reel)}
@@ -144,8 +146,9 @@
         </h2>
         <p class:sr-only={captionInPrint} class:long={current.line.text.length > 350}>{current.line.text}</p>
       </article>
+      {/key}
     {/if}
-    <footer>
+    <footer data-motion={actor("panel", "transport")}>
       {#if current?.line.voiceUrl}
         <button type="button" disabled={!soundscape.canSpeak} onclick={replay}>{voiceFailed ? "Retry voice" : "Replay line"}</button>
         {#if speaking}
@@ -155,9 +158,11 @@
         {/if}
       {/if}
       {#if soundscape.recordingsFailed}
-        <button type="button" onclick={() => soundscape.retryRecordings()}>Retry score & effects</button>
+        <button bind:this={retry} type="button" aria-disabled={soundscape.retryingRecordings} onclick={() => soundscape.retryRecordings()}>
+          {soundscape.retryingRecordings ? "Loading sound…" : "Retry score & effects"}
+        </button>
       {/if}
-      <button type="button" popovertarget={mixer}>{soundscape.muted ? "Muted" : "Sound"}</button>
+      <button bind:this={sound} type="button" popovertarget={mixer}>{soundscape.muted ? "Muted" : "Sound"}</button>
       <div popover="auto" id={mixer} onbeforetoggle={event => openMixer = event.newState === "open" ? event.currentTarget : undefined}>
         <AudioMixer />
       </div>
@@ -186,17 +191,18 @@
   }
   [data-speaker=morris] { --accent: var(--surface-vermilion); }
   [data-speaker=sabik] { --accent: var(--light-window); }
-  .scene:not(.solo)::before {
+  .scene::before {
     content: ""; position: absolute; inset: 0; z-index: -1; background: var(--surface-lagoon);
-    clip-path: polygon(66% 0,100% 0,100% 100%,42% 100%); opacity: 0.62;
+    clip-path: polygon(66% 0,100% 0,100% 100%,42% 100%); opacity: 0.62; transition: opacity var(--duration-standard) var(--ease-mechanical);
   }
+  .scene.solo::before { opacity: 0; }
   .print, .picture { min-height: 0; min-width: 0; }
   .stage { display: grid; grid-template-rows: minmax(0, 1fr) auto auto; min-height: 0; }
   .tally { display: grid; align-items: center; justify-content: center; }
   .scoring { grid-template-columns: max-content minmax(0, 1fr); column-gap: var(--space-4); }
   .scoring article, .scoring footer { grid-column: 1 / -1; }
-  .picture { margin-top: var(--space-8); display: grid; place-items: center; grid-template-rows: minmax(0, 1fr); container-type: size; }
-  .picture::before { content: ""; position: absolute; width: min(86cqw, 93cqh); aspect-ratio: 1;
+  .picture { position: relative; isolation: isolate; margin-top: var(--space-8); display: grid; place-items: center; grid-template-rows: minmax(0, 1fr); container-type: size; }
+  .picture.posed::before { content: ""; position: absolute; width: min(86cqw, 93cqh); aspect-ratio: 1;
     border-radius: 50%; background: var(--accent); z-index: -1; }
   .written :global(img) { filter: sepia(0.75) contrast(1.15); }
   .tape {

@@ -34,6 +34,8 @@
 
 <script lang="ts">
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { actor } from "#lib/motion/layout.svelte.ts";
+  import { getContext } from "svelte";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import HeldCard from "#lib/cards/HeldCard.svelte";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
@@ -57,6 +59,7 @@
     portraitInPrint?: boolean;
     captionInPrint?: boolean;
   } = $props();
+  const prepare = getContext<(() => void) | undefined>("prepareReading");
   const caption = $derived(current?.line.voiceUrl ? current.line.text : undefined);
   const ref = $derived(normalizeReadingRef(reading.ref));
   const moment = $derived(`${reading.id}/${ref}/${line}`);
@@ -98,6 +101,8 @@
   const heading = $derived(divider ? text.split("\n", 1)[0] : legacy && text.match(/^([A-Z][A-Z ’'0-9-]+)\n/)?.[1]);
   const body = $derived(heading ? text.slice(heading.length).trimStart() : text);
   const fields = $derived(printedFields(ref, reverse, body));
+  const side = $derived(splitBriefing(ref) ? line : transcript ? Number(reverse) : 0);
+  const leaf = $derived(!!inserts || splitBriefing(ref) || (transcript && !!print));
   const eventNote = $derived.by(() => {
     if (!legacy) return;
     const instruction = text.match(/add the following Event card(s?)\b/i);
@@ -113,7 +118,6 @@
     void moment;
     localTranscript = undefined;
     flipped = false;
-    ready = false;
     page = sheet ?? 0;
     columns = 1;
   });
@@ -146,6 +150,7 @@
   }
 
   function turn() {
+    if (transcript) prepare?.();
     flipped = !flipped;
     page = 0;
     columns = 1;
@@ -153,6 +158,7 @@
   }
 
   function togglePrint() {
+    prepare?.();
     if (!transcript && !sides[1]) flipped = false;
     localTranscript = !transcript;
     soundscape.playFoley("paper-slide");
@@ -168,10 +174,10 @@
   }
 </script>
 
-{#key moment}
 <div class="evidence" class:filing={!!eventNote} class:archived={current === undefined} class:plain={!print && pages === 1}
   {@attach feedback("ReadingPrint", () => ({ ref, line }))}>
-  <div class="object">
+  {#key print && !transcript ? (splitBriefing(ref) ? line : "card") : inserts ? page : text}
+  <div class="object" data-motion={prepare ? actor(leaf ? "leaf" : "paper", `${reading.id}/${ref}/${transcript}/${inserts ? page : side}/${ref === "debrief/123" ? line : 0}`) : undefined}>
     {#if print && !transcript}
       {#if text}
         <p class="sr-only">{text}
@@ -224,6 +230,7 @@
       </PaperSheet>
     {/if}
   </div>
+  {/key}
   {#if eventNote}<p class="destination">{eventNote}</p>{/if}
   <nav aria-label="Inspect locally">
     {#if print}
@@ -243,7 +250,6 @@
     {/if}
   </nav>
 </div>
-{/key}
 
 <style>
   .evidence { height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) 3.5rem; gap: var(--space-3); }

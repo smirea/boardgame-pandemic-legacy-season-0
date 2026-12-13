@@ -1,5 +1,6 @@
 <script lang="ts">
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { actor } from "#lib/motion/layout.svelte.ts";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import { setPackageRate } from "#lib/packages/motion.svelte.ts";
   import GameBox from "#lib/packages/GameBox.svelte";
@@ -44,7 +45,7 @@
 
 <div class="briefing" {@attach feedback("Briefing", () => ({ kind: moment.kind }))}>
   {#if moment.kind === "draw"}
-    <button type="button" class="deck" class:ops={moment.source === "operations"} style:background-image={`url(${paperTextureUrl(palette, "security")})`} disabled={!step} onclick={step}>
+    <button type="button" class="deck" data-motion={actor("deck", moment.source)} class:ops={moment.source === "operations"} style:background-image={`url(${paperTextureUrl(palette, "security")})`} disabled={!step} onclick={step}>
       <svg viewBox="0 0 250 350" preserveAspectRatio="none" aria-hidden="true">
         <circle cx="166" cy="120" r="70" fill="var(--surface-saffron)" />
         <path d="M-5 176 L130 -5 H176 L-5 250 Z M50 355 L255 50 V355 Z" fill="var(--surface-desk)" />
@@ -81,7 +82,7 @@
   {:else if moment.kind === "ready"}
     {@const setup = moment.destination === "setup"}
     {@const form = view.game?.pendingTop}
-    <article>
+    <article data-motion={actor("paper", moment.destination)}>
       <PaperSheet {palette} stock="manila" tilt={-1} crease elevated>
         <div class="ready">
           <h1>{view.campaign.monthName}</h1>
@@ -112,7 +113,6 @@
     border: 0.45rem solid var(--surface-sticker); color: var(--surface-sticker); transform: rotate(-5deg);
     box-shadow: 0 0.25rem var(--surface-manila-deep), 0 0.4rem var(--surface-security-paper), 0 0.65rem var(--surface-manila-deep), 0 1rem var(--surface-security-paper), 0 1.15rem var(--surface-manila-deep), var(--shadow-document);
     transition: transform 300ms var(--ease-mechanical);
-    animation: arrive 450ms var(--ease-mechanical) both;
   }
   svg { position: absolute; inset: 0; width: 100%; height: 100%; }
   .ops { background-color: var(--surface-lagoon); }
@@ -121,7 +121,7 @@
   .band, .edge { position: absolute; font-weight: 700; }
   .band { top: var(--space-4); left: var(--space-4); letter-spacing: 0.2em; }
   .edge { bottom: var(--space-6); right: var(--space-6); color: var(--surface-saffron); font-size: var(--font-size-card-title); }
-  article { width: 30rem; animation: arrive 450ms var(--ease-mechanical); }
+  article { width: 30rem; }
   .ready { padding: var(--space-10); display: grid; justify-items: center; gap: var(--space-4); }
   .ready p { font-family: var(--font-typewriter); }
   .filed { width: 100%; border-block: 1px solid var(--border-paper); padding-block: var(--space-3); font-variant-numeric: tabular-nums; }
@@ -134,5 +134,4 @@
   .stamp span { display: block; font-size: var(--font-size-body); margin-bottom: var(--space-1); color: var(--ink-primary); }
   .needed { border-left: 0.25rem solid var(--signal-attention); color: var(--signal-attention); }
   .go:enabled:hover { color: var(--signal-attention); }
-  @keyframes arrive { from { opacity: 0; transform: translateY(3rem) rotate(-10deg) scale(0.92); } }
 </style>

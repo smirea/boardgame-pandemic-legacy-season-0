@@ -36,6 +36,7 @@
   let page = $state(0);
   const sheets = $derived(sheetCount(reading));
   let revision = $state(0);
+  let restored = $state(false);
   let readOnly = $state(false);
   let filed = $state(false);
   let door41 = $state(false);
@@ -67,6 +68,7 @@
 
   function show(entry: ReadingEntry, index = 0, sequence: readonly ReadingEntry[] = []) {
     soundscape.stopVoice();
+    restored = false;
     requests = 0;
     complete = false;
     if (reading === entry && line === index) revision++;
@@ -79,6 +81,7 @@
   }
 
   function advance() {
+    restored = false;
     requests = 0;
     if (page + 1 < sheets) page++;
     else if (current && line + 1 < current.beat.dialogue.length) line++;
@@ -225,7 +228,7 @@
         <label><input type="checkbox" bind:checked={door41} /> Door 41 sticker</label>
       {/if}
       <label><input type="checkbox" bind:checked={soundscape.prefersReduced} disabled={prefersReducedMotion()} /> Reduced motion</label>
-      <button type="button" onclick={() => { revision++; complete = false; requests = 0; }}>Rejoin</button>
+      <button type="button" onclick={() => { restored = true; revision++; complete = false; requests = 0; }}>Rejoin</button>
       <label><input type="checkbox" bind:checked={hold} disabled={requests > 0} /> Hold advances</label>
       {#if hold}
         <button type="button" disabled={!requests} onclick={advance}>Deliver ({requests})</button>
@@ -238,7 +241,7 @@
       {#if filed}
         <div class="filed"><ReadingPrint reading={shown} {line} {palette} /></div>
       {:else}
-        <StoryScene reading={shown} {line} sheet={sheets > 1 ? page : undefined} {autoplayVoice} onadvance={readOnly || complete ? undefined : requestAdvance} />
+        <StoryScene {restored} reading={shown} {line} sheet={sheets > 1 ? page : undefined} {autoplayVoice} onadvance={readOnly || complete ? undefined : requestAdvance} />
       {/if}
     {/key}
     {#if history.length}

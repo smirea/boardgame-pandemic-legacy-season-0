@@ -90,3 +90,17 @@ These are the leaf paths of the action, Event and decision rows. A payment alway
 ## Evidence
 
 Earlier observations are in [transitions](../playtests/transition-check.md), [hands](../playtests/hand-check.md), [travel](../playtests/arrival-check.md), [transfers](../playtests/transfer-check.md) and [sites](../playtests/room-check.md). Engine counts do not prove visual continuity. Keep fresh built observations, unresolved paths and the revision tested in `docs/playtests/motion-check.md`.
+
+## Author a handoff
+
+A Svelte component that spans the change owns the layout. The campaign already provides this for the shared reading. Use [layout.svelte.ts](../../apps/ui/src/lib/motion/layout.svelte.ts) with a stable physical key for the object. A new line is a new dialogue slip. It does not imply a new speaker.
+
+```svelte
+<div class="picture" data-motion={decoded ? actor("portrait", portrait.src) : undefined}>
+  <CastPortrait pose={portrait} name={current.actor.name} bind:ready={decoded} />
+</div>
+```
+
+On a local turn call `prepare()` before changing the page. On accepted shared steps the campaign already does that. A deck followed by a paper or leaf turns at the measured midpoint. Only the authorized face is in the live reading. The departing face is inert, has no listeners, is hidden from accessibility and goes away on settlement. Keep motion on an untransformed wrapper and any permanent tilt on its contents. Avoid nested owners. Leave direct manipulation, card flights and on-map pieces with their existing stages.
+
+Scene and line arrivals are active in Story and the live briefing. The debug Rejoin control and discontinuous session projections start at rest. See [observations](../playtests/motion-check.md) for the cases exercised.

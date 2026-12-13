@@ -1,0 +1,258 @@
+import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
+import { getContext, onDestroy, setContext, tick, untrack } from "svelte";
+import type { SessionView } from "#lib/session/session.svelte.ts";
+import type { Channels, Step } from "./sequence.ts";
+import { attachStageRaf, Stage } from "./stage.svelte.ts";
+
+const directions = {
+  portrait: { x: 0.38, y: 0.025, turn: 0, ms: 335 },
+  dialogue: { x: 0, y: 0.22, turn: 0, ms: 205 },
+  deck: { x: -0.12, y: 0.14, turn: -5, ms: 250 },
+  paper: { x: -0.08, y: 0.08, turn: -3, ms: 275 },
+  leaf: { x: 0.025, y: 0.015, turn: 1, ms: 210 },
+  sheet: { x: 0.08, y: 0.025, turn: 2, ms: 245 },
+  panel: { x: 0, y: 0.055, turn: 0, ms: 180 },
+  stamp: { x: 0, y: -0.08, turn: -3, ms: 165 },
+  token: { x: 0, y: -0.28, turn: -5, ms: 235 },
+};
+
+type Role = keyof typeof directions;
+type Frame = { node: HTMLElement; role: Role; rect: DOMRect; opacity: number; accent: string };
+type Options = { reduced?: () => boolean; speed?: () => number; quiet?: () => boolean };
+
+export function actor(role: Role, identity: string | number) {
+  return role + "/" + identity;
+}
+
+function measure(root: HTMLElement) {
+  const frames = new Map<string, Frame>();
+  for (const node of root.querySelectorAll<HTMLElement>("[data-motion]")) {
+    if (node.closest("[data-departing]") || node.closest("[data-choreography]") !== root) continue;
+    const key = node.dataset.motion!;
+    const role = key.split("/", 1)[0] as Role;
+    if (!Object.hasOwn(directions, role)) throw new Error("Unknown motion role " + role);
+    if (frames.has(key)) throw new Error("Duplicate motion actor " + key);
+    const rect = node.getBoundingClientRect();
+    if (!rect.width || !rect.height) continue;
+    const style = getComputedStyle(node);
+    frames.set(key, { node, role, rect, opacity: Number(style.opacity), accent: style.getPropertyValue("--accent") });
+  }
+  return frames;
+}
+
+function release(node: HTMLElement) {
+  for (const property of ["translate", "scale", "rotate", "opacity"]) node.style.removeProperty(property);
+}
+
+function departing(root: HTMLElement, frame: Frame) {
+  const { node, rect, accent } = frame;
+  const copy = node.cloneNode(true) as HTMLElement;
+  copy.inert = true;
+  copy.setAttribute("aria-hidden", "true");
+  copy.dataset.departing = frame.role;
+  for (const item of [copy, ...copy.querySelectorAll("*")]) {
+    for (const attribute of ["id", "name", "autofocus", "data-motion", "popover", "popovertarget"]) item.removeAttribute(attribute);
+  }
+  const origin = root.getBoundingClientRect();
+  Object.assign(copy.style, {
+    position: "absolute", pointerEvents: "none", inset: "auto", margin: "0", zIndex: "var(--z-cover)",
+    left: rect.left - origin.left + "px", top: rect.top - origin.top + "px",
+    width: rect.width + "px", height: rect.height + "px", transition: "none", animation: "none",
+  });
+  copy.style.setProperty("--accent", accent);
+  root.append(copy);
+  return copy;
+}
+
+const rest = { x: 0, y: 0, scale: 1, turn: 0, flip: 0, opacity: 1 };
+function offset(frame: Frame, exit: boolean) {
+  const { role, rect } = frame;
+  const { x, y, turn } = directions[role];
+  return { flip: 0, x: x * rect.width * (exit && role !== "portrait" ? -1 : 1),
+    y: y * rect.height * (exit ? -1 : 1), turn: exit ? -turn : turn,
+    scale: role === "stamp" ? 1.14 : role === "token" ? 0.8 : 1, opacity: 0 };
+}
+
+function difference(a: DOMRect, b: DOMRect) {
+  return { x: a.left + a.width / 2 - b.left - b.width / 2, y: a.top + a.height / 2 - b.top - b.height / 2,
+    scale: Math.min(a.width / b.width, a.height / b.height) };
+}
+
+class Layout {
+  stage = new Stage();
+  #nodes = new Map<string, HTMLElement>();
+  #detach = attachStageRaf(this.stage, () => this.#paint());
+  #next = 0;
+  #retired = new Set<string>();
+  #targets = new WeakMap<HTMLElement, { key: string; width: number; height: number }>();
+
+  #paint() {
+    for (const key of this.#retired) {
+      if (this.stage.poses[key]!.done !== 1) continue;
+      delete this.stage.poses[key];
+      this.#retired.delete(key);
+    }
+    for (const [key, node] of this.#nodes) {
+      const pose = this.stage.poses[key]!;
+      if (pose.done === 1) {
+        if (node.hasAttribute("data-departing")) node.remove();
+        else release(node);
+        this.#nodes.delete(key);
+        delete this.stage.poses[key];
+        continue;
+      }
+      if (!node.isConnected) continue;
+      node.style.translate = pose.x + "px " + pose.y + "px";
+      node.style.rotate = pose.flip ? "y " + pose.flip + "deg" : pose.turn + "deg";
+      node.style.scale = String(pose.scale);
+      node.style.opacity = String(pose.opacity);
+    }
+  }
+
+  #move(node: HTMLElement, name: string, from: Channels, to: Channels, ms: number, delay = 0) {
+    const move = "item" + this.#next++;
+    this.#nodes.set(move, node);
+    this.stage.add(move, { ...from, done: 0 });
+    const steps: Step[] = delay ? [{ wait: delay }] : [];
+    steps.push({ move, to, ms, ease: "toss" }, { move, to: { done: 1 }, ms: 0 });
+    this.stage.play({ name, steps }, "passing");
+  }
+
+  reconcile(root: HTMLElement, before: Map<string, Frame>) {
+    // Measure the resting layout without a previous run's transform. Both reads happen before paint.
+    for (const [id, node] of this.#nodes) {
+      if (node.hasAttribute("data-departing")) continue;
+      const target = this.#targets.get(node);
+      if (target && node.isConnected && node.dataset.motion === target.key &&
+        node.offsetWidth === target.width && node.offsetHeight === target.height) continue;
+      release(node);
+      this.#nodes.delete(id);
+      this.#retired.add(id);
+    }
+    const after = measure(root);
+    const deck = [...before.values()].find(frame => frame.role === "deck");
+    const print = [...after.values()].find(frame => frame.role === "paper" || frame.role === "leaf");
+    const leaf = [...before.values()].find(frame => frame.role === "leaf");
+    const source = deck ?? (print?.role === "leaf" && leaf?.node !== print.node ? leaf : undefined);
+    const turning = source && print && !before.has(print.node.dataset.motion!);
+    for (const [key, frame] of before) {
+      if (after.has(key) || frame.opacity === 0 || frame.role === "panel") continue;
+      const copy = departing(root, frame);
+      if (turning && frame === source) {
+        const delta = difference(print.rect, frame.rect);
+        this.#move(copy, "Lift the visible face", { ...rest, opacity: frame.opacity },
+          { ...rest, x: delta.x / 2, y: delta.y / 2 - 18, scale: (1 + delta.scale) / 2, flip: -90 }, 140);
+      } else {
+        this.#move(copy, "Withdraw " + frame.role, { ...rest, opacity: frame.opacity },
+          offset(frame, true), frame.role === "portrait" ? 220 : 145);
+      }
+    }
+    for (const [key, frame] of after) {
+      const previous = before.get(key);
+      const { role, node, rect } = frame;
+      if ([...this.#nodes.values()].includes(node)) continue;
+      this.#targets.set(node, { key, width: node.offsetWidth, height: node.offsetHeight });
+      if (turning && frame === print) {
+        const delta = difference(source.rect, rect);
+        this.#move(node, "Turn to the newly issued face",
+          { ...rest, x: delta.x / 2, y: delta.y / 2 - 18, scale: (1 + delta.scale) / 2, flip: 90 }, rest, 195, 140);
+      } else if (previous) {
+        if (role === "panel") continue;
+        const delta = difference(previous.rect, rect);
+        if (Math.abs(delta.x) + Math.abs(delta.y) < 1 && Math.abs(delta.scale - 1) < 0.005 && previous.opacity === 1) continue;
+        this.#move(node, "Reposition " + role,
+          { ...rest, ...delta, opacity: previous.opacity }, rest, 195);
+      } else {
+        const replacing = !!root.querySelector(`[data-departing="${role}"]`);
+        this.#move(node, "Present " + role, offset(frame, false), rest, directions[role].ms,
+          replacing && role === "dialogue" ? 95 : replacing && role === "portrait" ? 125 : 0);
+      }
+    }
+    this.#paint();
+  }
+
+  clear() {
+    this.stage.reset();
+    for (const node of this.#nodes.values()) {
+      if (node.hasAttribute("data-departing")) node.remove();
+      else release(node);
+    }
+    this.#nodes.clear();
+    this.#retired.clear();
+    for (const id of Object.keys(this.stage.poses)) delete this.stage.poses[id];
+  }
+
+  dispose() {
+    this.clear();
+    this.#detach();
+  }
+}
+
+export function watchLayout(root: () => HTMLElement | undefined, change: () => unknown, options: Options = {}) {
+  const layout = new Layout();
+  let active = true;
+  let pending = false;
+  let first = true;
+  function clear() {
+    if (document.hidden) layout.clear();
+  }
+  $effect(() => {
+    document.addEventListener("visibilitychange", clear);
+    return () => document.removeEventListener("visibilitychange", clear);
+  });
+  $effect(() => { layout.stage.speed = options.speed?.() ?? 1; });
+  function prepare() {
+    const element = root();
+    if (!element || pending) return;
+    untrack(() => {
+      pending = true;
+      const before = first ? new Map<string, Frame>() : measure(element);
+      first = false;
+      void tick().then(() => {
+        pending = false;
+        if (!active || !element.isConnected) return;
+        if (document.hidden || options.reduced?.() || prefersReducedMotion() || options.quiet?.()) layout.clear();
+        else layout.reconcile(element, before);
+      });
+    });
+  }
+  $effect.pre(() => {
+    change();
+    options.reduced?.();
+    prepare();
+  });
+  onDestroy(() => {
+    active = false;
+    layout.dispose();
+  });
+  return prepare;
+}
+
+const playback = Symbol("campaign motion");
+
+type CampaignMotion = { moving: () => boolean; prepare: () => void };
+
+export function campaignMotion(session: () => SessionView, root: () => HTMLElement | undefined, change: () => unknown, reduced: () => boolean) {
+  let accepted = $state<string>();
+  const moving = () => accepted === session().revision && !document.hidden &&
+    (session().mode !== "join" || session().status === "connected");
+  const prepare = watchLayout(root, () => [change(), session().revision], {
+    speed: () => session().playbackRate, reduced, quiet: () => !moving(),
+  });
+  $effect(() => {
+    const source = session();
+    if (source.mode === "join" && source.status !== "connected") {
+      accepted = undefined;
+      return;
+    }
+    return source.onTransition(() => {
+      accepted = source.revision;
+      untrack(prepare);
+    });
+  });
+  setContext<CampaignMotion>(playback, { moving, prepare });
+}
+
+export function liveMotion() {
+  return getContext<CampaignMotion | undefined>(playback);
+}

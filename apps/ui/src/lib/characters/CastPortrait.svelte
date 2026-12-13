@@ -2,11 +2,11 @@
   import StoryArt from "#lib/story/StoryArt.svelte";
   import type { CharacterPose } from "./cast.ts";
 
-  let { pose, name }: { pose: CharacterPose; name: string } = $props();
+  let { pose, name, ready = $bindable(false) }: { pose: CharacterPose; name: string; ready?: boolean } = $props();
 </script>
 
 {#key pose.src}
-  <StoryArt kind="portrait" load={() => pose.src}>
+  <StoryArt kind="portrait" bind:ready load={() => pose.src}>
     {#snippet children(src)}
       <img {src} alt={name} />
     {/snippet}

@@ -5,6 +5,7 @@
   import { tick, untrack } from "svelte";
   import { deriveAudioSnapshot, evaluationMusic } from "#lib/audio/contract.ts";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
+  import { campaignMotion } from "#lib/motion/layout.svelte.ts";
   import { storyLine } from "#lib/story/reading.ts";
   import AliasChoice from "#lib/campaign/AliasChoice.svelte";
   import ThreatSpread from "#lib/cards/ThreatSpread.svelte";
@@ -98,6 +99,7 @@
     if (view.phase === "lobby" || view.phase === "setup.events" || view.phase === "setup.aliases") return view.phase;
     return null;
   });
+  campaignMotion(() => session, () => root, () => stage, () => soundscape.prefersReduced);
   const travel = trackTravel(() => session);
   let reviewing = $state(false);
   const vote = $derived(stage === "forge" ? reviewing : session.ballots.length > 0 || moment?.kind === "ready" || stage === "briefcase" || stage === "decision" ||
@@ -195,7 +197,7 @@
 
 <svelte:window onkeydown={key} />
 
-<div class="campaign" bind:this={root} {@attach feedback("Campaign", () => ({ stage, month: view.campaign.month, phase: view.phase }))}>
+<div class="campaign" data-choreography bind:this={root} {@attach feedback("Campaign", () => ({ stage, month: view.campaign.month, phase: view.phase }))}>
   {#if inspect && stage !== "passports" && (stage !== "forge" || aside)}
     <div class="peek" class:aside inert={inspecting}>
       {#if aside && !view.game}<button type="button" onclick={() => onfiles("intelligence")}>Field files</button>{/if}
@@ -282,9 +284,9 @@
   .campaign, .base, .cover, .surface { position: absolute; inset: 0; }
   .campaign { isolation: isolate; overflow: hidden; }
   .base { z-index: 0; }
-  .cover { z-index: var(--z-cover); background: color-mix(in srgb, var(--surface-desk) 85%, transparent); backdrop-filter: blur(0.4rem); transition: opacity 260ms var(--ease-mechanical); animation: uncover 240ms ease-out; }
+  .cover { z-index: var(--z-cover); background: color-mix(in srgb, var(--surface-desk) 85%, transparent); backdrop-filter: blur(0.4rem); transition: opacity 260ms var(--ease-mechanical); }
   .cover.aside { opacity: 0; pointer-events: none; }
-  .surface { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; animation: uncover 320ms ease-out; }
+  .surface { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; }
   .records { position: absolute; inset: 0; z-index: var(--z-menu); }
   .forecast { width: min(95vw, 104rem); height: min(72vh, 44rem); }
   .files { width: min(88rem, 96vw); height: min(52rem, 88vh); }
