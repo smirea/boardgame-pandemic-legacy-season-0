@@ -4,14 +4,17 @@ import { entryText } from "#lib/game/history.ts";
 import { RESERVE, type Game } from "./board.ts";
 
 export const PILES = {
-  player: { x: 1030, y: 682, turn: -5 },
-  playerDiscard: { x: 1144, y: 680, turn: 4 },
-  first: { x: 1290, y: 748, turn: -2 },
-  threat: { x: 112, y: 644, turn: -5 },
-  threatDiscard: { x: 216, y: 650, turn: 3 },
+  player: { x: 655, y: 808, turn: -3 },
+  playerDiscard: { x: 759, y: 808, turn: 2 },
+  first: { x: 870, y: 819, turn: -2 },
+  threat: { x: 1000, y: 808, turn: -3 },
+  threatDiscard: { x: 1205, y: 808, turn: 2 },
   end: { x: 112, y: 792, turn: 0 },
   reserve: { ...RESERVE, turn: 0 },
 };
+
+export const THREAT_READ = { x: 1030, y: 682, width: 156 };
+export const THREAT_ROW = { right: 1470, width: 108 };
 
 export type Pile = keyof typeof PILES;
 export type DeckPrompt = { pile: "player" | "threat"; label: string };
@@ -25,7 +28,7 @@ export type CardMove = {
   city?: CityId;
   objective?: { id: string; hidden: boolean };
   bottom?: boolean;
-  spread?: boolean;
+  rowSize?: number;
   drawNumber?: string;
   bottomResult?: string;
   shuffleCount?: number;
@@ -118,7 +121,7 @@ export function cardMoves(before: PlayerView, after: PlayerView, cues: readonly 
   const old = locations(before);
   const next = locations(after);
   const draws = new Map(cues.flatMap((cue) => cue.cue === "card-drawn" ? cue.cards.map((id) => [id, cue] as const) : []));
-  // Old recordings reveal two at once. A split draw has already turned over the first print.
+  // A split draw in a saved game or recording has already turned over the first print.
   const order = new Set([...(prev.firstDraw ? [prev.firstDraw.id] : []), ...draws.keys(), ...next.keys(), ...old.keys()]);
   for (const id of order) {
     const prior = old.get(id);
@@ -188,7 +191,7 @@ export function cardMoves(before: PlayerView, after: PlayerView, cues: readonly 
       ? `${prev.threatsDrawnThisTurn + 1} of ${prev.threatsDrawnThisTurn + prev.threatsLeft}` : undefined;
     moves.push({
       id: card.id, print: threatCard(card), from: "threat", to: "threatDiscard", city: card.city, bottom,
-      spread: before.phase !== "setup.threat", drawNumber, cue,
+      rowSize: before.phase === "setup.threat" ? prev.openingThreatsLeft : bottom ? 1 : prev.threatsLeft, drawNumber, cue,
       bottomResult: report ? entryText(after, report) : undefined,
     });
   }

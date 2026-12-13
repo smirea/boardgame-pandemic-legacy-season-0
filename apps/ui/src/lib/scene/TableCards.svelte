@@ -14,7 +14,7 @@
   import EscalationSequence from "./EscalationSequence.svelte";
   import { cardAnchor, handSlot, type BoardMotion } from "./boardMotion.svelte.ts";
   import { deskToSheet, GAME_BOX, MONTH_TRACK, SHEET_SCALE } from "./layout.ts";
-  import { PILES, type DeckPrompt, type Destination, type Pile } from "./cardMoves.ts";
+  import { PILES, THREAT_READ, THREAT_ROW, type DeckPrompt, type Destination, type Pile } from "./cardMoves.ts";
 
   let { motion, assets, root, deckPrompt = null, tally, reserveItems, risks, deckSheet, slipDisabled = false, onriskhover, ondeck, onthreat, oninspect, showBox }: {
     motion: BoardMotion;
@@ -115,7 +115,7 @@
   function pile(key: Pile): Pose {
     const spot = PILES[key];
     const { x, y } = surface.toScreen(spot);
-    const width = surface.toScreen({ ...spot, x: spot.x + (key === "first" ? 106 : 84) }).x - x;
+    const width = surface.toScreen({ ...spot, x: spot.x + (key === "first" ? 94 : 84) }).x - x;
     return { x, y, turn: spot.turn, width, flip: 0 };
   }
   function endpoint(place: Destination, id: string, source?: ReturnType<typeof cardAnchor>): Pose {
@@ -142,21 +142,25 @@
   const progress = $derived(motion.table.stage.poses.flight!.p!);
   const beat = $derived(motion.table.stage.poses.beat!.p!);
   const spread = $derived(stock.threatDiscard.filter(card => motion.spread.includes(card.id)));
+  function sized(spot: { x: number; y: number; width: number }): Pose {
+    const { x, y } = surface.toScreen(spot);
+    return { x, y, width: surface.toScreen({ ...spot, x: spot.x + spot.width }).x - x, turn: 0, flip: 0 };
+  }
   function discardSlot(index: number) {
-    const home = pile("threatDiscard");
-    const width = home.width * 1.85;
-    const exposed = spread.slice(0, index).reduce((x, card) =>
-      x + (card.print.face.kind === "infection" ? 0.96 : 0.32), 0.25);
-    const open = { ...home, width, turn: 0, x: home.x + width * exposed };
-    return motion.gathering ? between(open, home, beat, 0) : open;
+    const { x, y } = PILES.threatDiscard;
+    const { right, width } = THREAT_ROW;
+    // Reserve all the slots on the first draw so earlier cards stay still.
+    const step = Math.min(width * 1.04, (right - x - width / 2) / Math.max(1, motion.rowSize - 1));
+    const open = sized({ x: x + index * step, y, width });
+    return motion.gathering ? between(open, pile("threatDiscard"), beat, 0) : open;
   }
 
   const moving = $derived.by(() => {
     if (!flight) return;
-    const { from, to, city, id, source, bottom } = flight;
+    const { from, to, id, source, bottom } = flight;
     const start = endpoint(from, id, source);
     const onward = motion.waiting.find(move => move.arrival === flight);
-    const end = flight.spread ? discardSlot(spread.length) : endpoint(to, id, onward?.throughHand ? undefined : onward?.source);
+    const end = flight.rowSize ? discardSlot(spread.length) : endpoint(to, id, onward?.throughHand ? undefined : onward?.source);
     const p = Math.max(0, Math.min(1, progress));
     if (to === "threat") {
       end.flip = 180;
@@ -167,13 +171,10 @@
     }
     if (from === "player" || from === "threat" || flight.objective?.hidden) start.flip = -180;
     else if (from !== "reserve" && !flight.packet) return between(start, end, p);
-    if (flight.deal) return between(start, end, p);
-    const target = city ? surface.toScreen(CITY_POS[city]) : null;
-    const feature = flight.spread || flight.bottom || flight.print.face.kind === "escalation";
-    const read = {
-      x: surface.width * (target ? target.x > surface.width * 0.41 ? 0.255 : 0.56 : 0.43),
-      y: surface.height * 0.46, turn: 0, flip: 0,
-      width: feature ? Math.min(surface.width * 0.235, surface.height * 0.35) : Math.min(surface.width * 0.18, surface.height * 0.235),
+    if (flight.deal || (from === "player" && typeof to === "object")) return between(start, end, p);
+    const read = from === "threat" ? sized(THREAT_READ) : {
+      x: surface.width * 0.43, y: surface.height * 0.46, turn: 0, flip: 0,
+      width: Math.min(surface.width * 0.18, surface.height * 0.235),
     };
     if (escalation) {
       read.x = surface.width * 0.29;
@@ -186,9 +187,7 @@
       if (!bottom) return between(start, read, p * 2);
       return p < 0.1 ? between(start, pull, p * 10) : between(pull, read, (p - 0.1) / 0.4);
     }
-    if (!target) return between(read, end, (p - 0.5) * 2);
-    const site = { ...target, y: target.y - 32, width: 48, turn: -4, flip: 0 };
-    return p < 0.77 ? between(read, site, (p - 0.5) / 0.27) : between(site, end, (p - 0.77) / 0.23);
+    return between(read, end, (p - 0.5) * 2);
   });
 
   function shownCard(card: BoardMotion["showing"][number], index: number, p: number): Pose {
@@ -367,18 +366,16 @@
   {/each}
 {/if}
 
-{#if deckPrompt && stock[deckPrompt.pile] > 0 && hoveredPile !== deckPrompt.pile}
+{#if deckPrompt && !flight && stock[deckPrompt.pile] > 0 && hoveredPile !== deckPrompt.pile}
   {@const pose = pile(deckPrompt.pile)}
-  {@const laid = deckPrompt.pile === "threat" && spread.length ? discardSlot(0) : null}
-  {@const margin = remToPx(7.5)}
-  {@const clampedX = Math.max(margin, Math.min(surface.width - margin, pose.x))}
+  {@const offset = deckPrompt.pile === "threat" ? remToPx(3) : 0}
   <div
     class="deck-prompt"
     aria-hidden="true"
     data-ambient-animation
-    style:left={pxToRem(clampedX)}
-    style:top={pxToRem(laid ? laid.y - laid.width * 0.7 : pose.y - pose.width * 0.7)}
-    style:--arrow-shift={pxToRem(pose.x - clampedX)}
+    style:left={pxToRem(pose.x + offset)}
+    style:top={pxToRem(pose.y - pose.width * 0.7)}
+    style:--arrow-shift={pxToRem(-offset)}
   >
     <span>{deckPrompt.label}</span>
   </div>
@@ -482,7 +479,7 @@
     {/each}
   {/if}
   <div class="flight" data-in-flight={flight.id} class:packet={(flight.shuffleCount ?? flight.packet?.length ?? 0) > 1} class:under={flight.bottom && moving.flip < -175} style={position(moving)} aria-hidden="true">
-    <div class="side">
+    <div class="side" style:--reading={Math.max(0, 1 - 10 * Math.abs(progress - 0.5))}>
       <PlayingCard stock={assets} card={flight.print} />
       {#if flight.packet}
         {@const trial = flight.to === "playerDiscard"}
@@ -491,7 +488,7 @@
           {trial ? "To Player discard" : flight.to === "reserve" ? "To the reserve" : "To Threat discard"}
         </div>
       {:else if flight.cue?.cue === "incident"}
-        <div class="bottom-card">
+        <div class="draw-result">
           <strong>
             {#if flight.cue.cities}
               {flight.cue.cities.length} simultaneous Incidents
@@ -627,22 +624,20 @@
   .flight { transform-style: preserve-3d; }
   .flight.packet { box-shadow: 1px 2px var(--surface-manila), 2px 3px var(--ink-paper), 3px 5px var(--surface-manila), var(--shadow-slip); }
   .flight.under { z-index: 0; }
-  .side { position: absolute; inset: 0; backface-visibility: hidden; container-type: inline-size; }
+  .side { position: absolute; inset: 0; backface-visibility: hidden; }
   .draw-result, .bottom-card {
-    display: none; position: absolute; inset-inline: -2%; padding: var(--space-1) var(--space-2);
+    display: flex; opacity: var(--reading); position: absolute; inset-inline: -2%; padding: var(--space-1) var(--space-2);
     text-align: center; justify-content: center; flex-direction: column; line-height: 1.15;
     font-size: var(--font-size-body); box-shadow: var(--shadow-slip); font-variant-numeric: tabular-nums;
   }
   .draw-result {
-    bottom: -1%; height: 30%; background: var(--surface-chrome); color: var(--surface-manila);
+    top: 100%; inset-inline: -22%; background: var(--surface-chrome); color: var(--surface-manila);
     border-top: 0.25rem solid var(--ink-stamp-soviet); text-wrap: balance;
   }
   .draw-result b { font-family: var(--font-display); font-size: var(--font-size-overlay-title); }
-  .draw-result strong { text-transform: uppercase; color: var(--signal-attention); }
+  .draw-result strong { font-size: var(--font-size-label); text-transform: uppercase; color: var(--signal-attention); }
   .bottom-card { bottom: 100%; text-wrap: balance; background: var(--ink-stamp-soviet); color: var(--surface-manila); }
-  @container (min-width: 10rem) {
-    .draw-result, .bottom-card { display: flex; opacity: clamp(0, (100cqw - 10rem) / 2rem, 1); }
-  }
+
   .reverse { transform: rotateY(180deg); }
   .inspection { left: 41%; top: 45%; transform: translate(-50%, -50%); width: min(20rem, 32vh); }
   .status-stack {

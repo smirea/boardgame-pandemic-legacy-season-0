@@ -52,6 +52,7 @@ export class BoardMotion {
   introduction = $state.raw<{ view: PlayerView; done: () => void }>();
   increase = $state.raw<{ from: number; to: number }>();
   spread = $state.raw<string[]>([]);
+  rowSize = $state(0);
   gathering = $state(false);
   reserved = $state.raw<Flight[]>([]);
   showing = $state.raw<Kept[]>([]);
@@ -135,6 +136,7 @@ export class BoardMotion {
     this.introduction = undefined;
     this.increase = undefined;
     this.spread = [];
+    this.rowSize = 0;
     this.gathering = false;
     this.flight = undefined;
     this.showing = [];
@@ -364,7 +366,7 @@ export class BoardMotion {
     const reduced = context.reduceMotion() || catchingUp;
     const pending = new Set(cues);
     const deliver = (cue?: AnimationCue) => {
-      if (cue && pending.delete(cue)) this.effects.ingest([cue], view, table, spectator);
+      if (cue && pending.delete(cue)) this.effects.ingest([cue], view, table, spectator, batch.before, cues);
     };
     const board = boardOf(view.game);
     const change = async (target: Board, duration = 480) => {
@@ -455,11 +457,8 @@ export class BoardMotion {
         this.gathering = false;
       }
       this.spread = [];
+      this.rowSize = 0;
     };
-    if (this.spread.length && flights.some(move => move.from === "threatDiscard")) {
-      await gather();
-      if (!context.alive()) return;
-    }
     for (const item of cues) {
       if (item.cue === "event-played" || item.cue === "escalation") deliver(item);
     }
@@ -481,6 +480,10 @@ export class BoardMotion {
     }
     for (const flight of flights) {
       const { from, to, cue, print } = flight;
+      if (this.spread.length && (from === "threatDiscard" || (to === "threatDiscard" && !flight.rowSize))) {
+        await gather();
+        if (!context.alive()) return;
+      }
       if (flight.placements?.length) {
         const cities = flight.placements;
         this.placement = { kind: "incident", cities };
@@ -517,6 +520,7 @@ export class BoardMotion {
         if (slot) flight.source = cardAnchor(slot);
       }
       this.waiting = this.waiting.filter((move) => move !== flight);
+      if (flight.rowSize && !this.spread.length) this.rowSize = flight.rowSize;
       this.flight = flight;
       if (from === "reserve" && to === "threatDiscard") this.stock = { ...this.stock, infections: view.campaign.reserve.infections };
       if (from === "player" || from === "threat") this.stock = { ...this.stock, [from]: Math.max(0, this.stock[from] - 1) };
@@ -525,26 +529,26 @@ export class BoardMotion {
         this.stock = { ...this.stock, [from]: to === "threat" ? [] : this.stock[from].filter(c => !lifted.has(c.id)) };
       }
       const escalation = print.face.kind === "escalation" && from === "player";
-      const reveal = !flight.deal && (from === "player" || from === "threat" || from === "reserve" || !!flight.packet);
+      const direct = from === "player" && typeof to === "object";
+      const reveal = !flight.deal && !direct && (from === "player" || from === "threat" || from === "reserve" || !!flight.packet);
       let focused = false;
       const focus = () => {
         if (focused) return;
         focused = true;
         if (escalation && !catchingUp && (!spectator || soundscape.replaySpeed <= 1)) soundscape.playStinger("escalation");
-        if (batch.hold === "threat" && from === "threat" && !flight.spread) release();
+        if (batch.hold === "threat" && from === "threat" && view.phase === "setup.threat") release();
         if (cue?.cue === "incident") {
           const effect = print.face.kind === "infection" ? "No Incident effect" : cue.title;
           const recall = recallRoute(view, cue.bottomCard);
           this.placement = { kind: "incident", cities: cue.cities ?? [cue.city], bottom: { title: print.title, effect, recall } };
         }
-        if (!flight.city) return;
-        if (cue) deliver(cue);
-        else if (!reduced) table.pulseCity(flight.city);
+        if (cue?.cue === "threat-drawn") deliver(cue);
       };
       const readingTime = escalation ? 2050 : cue?.cue === "incident" ? 1550
-        : from !== "threat" || batch.before.phase === "setup.threat" ? 325
+        : from !== "threat" ? 325
+        : batch.before.phase === "setup.threat" ? 750
         : flight.bottom || batch.hold === "incident" ? 1350
-        : cues.some(item => item.cue === "agents-changed" && item.city === flight.city && item.to < 3) ? 520 : 950;
+        : cues.some(item => item.cue === "agents-changed" && item.city === flight.city && item.to < 3) ? 1050 : 1250;
       if (reduced) {
         table.stage.poses.flight!.p = 0.5;
         focus();
@@ -560,8 +564,7 @@ export class BoardMotion {
           { move: "flight", to: { p: 0.42 }, ms: 395, ease: "glide" },
           { move: "flight", to: { p: 0.72 }, ms: 610, ease: "linear" },
         );
-        if (flight.city) steps.push({ move: "flight", to: { p: 0.77 }, ms: 285, ease: "glide" });
-        steps.push({ move: "flight", to: { p: 1 }, ms: escalation ? 510 : flight.deal ? 190 : flight.city ? 255 : 345, ease: "glide" });
+        steps.push({ move: "flight", to: { p: 1 }, ms: escalation ? 510 : flight.deal ? 190 : direct ? 430 : 345, ease: "glide" });
         await this.#play("flight", "Place " + print.title, steps, (p) => { if (p >= 0.5) focus(); });
       }
       if (!context.alive()) return;
@@ -581,7 +584,7 @@ export class BoardMotion {
         pile.splice(at, 0, ...(flight.packet ?? [{ id: flight.id, print }]));
         this.stock = { ...this.stock, [to]: pile };
       }
-      if (flight.spread) {
+      if (flight.rowSize) {
         this.spread = [...this.spread, flight.id];
       }
       this.flight = undefined;
@@ -601,7 +604,7 @@ export class BoardMotion {
     // A single gesture can retire multiple restrictions. Keep simultaneous effects together.
     const changes = [...pending].filter(cue => cue.cue !== "turn-changed");
     for (const cue of changes) pending.delete(cue);
-    if (changes.length) this.effects.ingest(changes, view, table, spectator);
+    if (changes.length) this.effects.ingest(changes, view, table, spectator, batch.before, cues);
     const travel = this.#sync(view, !reduced, batch.modes);
     // A cover loss or an empty deck can leave a placement with no bottom-card flight.
     const remainingIncidents = batch.hold === "incident" ? board.pieces.flatMap((piece, i) =>
@@ -634,7 +637,7 @@ export class BoardMotion {
       table.stage.tick(100_000);
       announce();
     }
-    if (this.spread.length && view.phase !== "playing.threat" && view.game?.pendingTop?.t !== "escalation") {
+    if (this.spread.length && view.phase !== "playing.threat" && view.phase !== "setup.threat" && view.game?.pendingTop?.t !== "escalation") {
       await gather();
       if (!context.alive()) return;
     }

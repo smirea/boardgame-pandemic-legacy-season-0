@@ -46,6 +46,11 @@ function cityName(city: CityId): string {
   return def.name;
 }
 
+function drawnCity(ctx: CueHandlerContext, city: CityId) {
+  return ctx.cues.some(cue => (cue.cue === "threat-drawn" && cue.city === city)
+    || (cue.cue === "escalation" && cue.step === "add-agents"));
+}
+
 function passportFor(view: PlayerView, seat: SeatId): PassportColor | null {
   return view.campaign.seating.find((s) => s.seat === seat)?.passport ?? null;
 }
@@ -141,11 +146,7 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
   },
   "threat-drawn": {
     visual: "stage-sequence",
-    run: (item, ctx) => {
-      soundscape.playFoley("card-flip");
-      ctx.table?.frameCity(item.city, 0.075);
-      ctx.table?.pulseCity(item.city, `Threat drawn: ${cityName(item.city)}`);
-    },
+    run: () => soundscape.playFoley("card-flip"),
   },
   "event-played": {
     visual: "stage-sequence",
@@ -168,6 +169,7 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
     visual: "board-diff",
     run: (item, ctx) => {
       soundscape.playFoley(item.to > item.from ? "agent-add" : "agent-neutralize");
+      if (drawnCity(ctx, item.city)) return;
       ctx.table?.pulseCity(
         item.city,
         item.to > item.from ? `Agent placed in ${cityName(item.city)}` : `Agent neutralized in ${cityName(item.city)}`,
@@ -178,6 +180,7 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
     visual: "board-diff",
     run: (item, ctx) => {
       soundscape.playFoley(item.to > item.from ? "cube-add" : "cube-treat");
+      if (drawnCity(ctx, item.city)) return;
       ctx.table?.pulseCity(
         item.city,
         item.to > item.from ? `MEDUSA spread in ${cityName(item.city)}` : `MEDUSA treated in ${cityName(item.city)}`,
@@ -590,11 +593,11 @@ export class LiveCueSequencer {
     table.setDread(nextDread, "Atmosphere synchronized", { kind: "passing" });
   }
 
-  ingest(cues: readonly AnimationCue[], view: PlayerView, table: Table | null = null, spectator = false, before?: PlayerView): void {
+  ingest(cues: readonly AnimationCue[], view: PlayerView, table: Table | null = null, spectator = false, before?: PlayerView, sequence = cues): void {
     const bindings = cues.map(item => bindingFor(item?.cue));
     const reduced = table?.reduced;
     const ctx: CueHandlerContext = {
-      before, view, cues,
+      before, view, cues: sequence,
       table: reduced ? null : table,
       spectator,
       pushLine: (text, kind) => this.#pushLine(text, kind),

@@ -1730,7 +1730,7 @@ function briefcaseOptions(out: OptionItem[], world: World, player: PlayerId, und
 
 export function playerDrawLabel(left: number, second: boolean) {
   if (left < (second ? 1 : 2)) return "End mission";
-  return second ? "Draw second card" : "Draw first card";
+  return second ? "Draw second card" : "Draw 2 cards";
 }
 
 export function offersFor(world: World, player: PlayerId, undoDepth = 0): OptionItem[] {
@@ -1928,7 +1928,7 @@ function collectOffers(world: World, player: PlayerId, undoDepth: number, compac
         key: "draw-cards",
         label: playerDrawLabel(world.game!.playerDeck.length, !!world.game!.firstDraw),
         category: "turn",
-        command: { type: "DRAW_PLAYER_CARDS", player, reveal: world.game?.firstDraw ? 2 : 1 },
+        command: { type: "DRAW_PLAYER_CARDS", player },
       });
       break;
 
