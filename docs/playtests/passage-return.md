@@ -19,3 +19,11 @@ Built Chrome, four synthetic seats, seed 42. Import the save from the Infiltrati
 These checks cover the campaign reading return. The standalone Infiltration page bypasses Campaign and can retain its token. Opening the Loading Dock picker explicitly puts Skip first inside that picker. Taking Cairo directly from Archives without another reading left the room focused with List discards available. These are separate from the handoff after Continue.
 
 Passed lint:ci, lint:design, lint:arch, typecheck, test (222 passed) and build.
+
+## Closing the blueprint during a reading
+
+Neon found a missing fallback on `639d2e43`. Reproduced in built Table & Turns at 1440 reduced. During the Door 8 reading, press Escape, click Return to map, press Escape again and Continue. With the room and original trigger gone, focus reached Turn 1. The return now uses the enabled primary order when the room is absent. It excludes the separate decline control.
+
+Rebuilt and repeated the interruption in Table and as a seated guest at 1440 reduced (Archives) and 1728 ordinary (Director's Office), then One screen at 1728 reduced (Archives) and 1440 ordinary (Director's Office). All six reached Choose with the map still visible. Enter opened the picker. Its first item was Cairo or Decline respectively. The shared observer kept the action log focused. The guest also reached Access Panel when token selection reopened the blueprint after inspection, and Archives when the blueprint stayed open. No document overflow. All six checks passed again with 222 tests.
+
+Outside room choices, Neon observed a guest spending the last action on Door 4 return to a disabled corridor token. The ordinary non-decision return is unchanged.

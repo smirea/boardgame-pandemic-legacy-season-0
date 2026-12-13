@@ -148,6 +148,10 @@
     stage === "annual" || stage === "over" || stage === "finished" || stage === "setup.events" || stage === "setup.aliases" ||
     stage === "forge" || stage === "decision" || stage === "forecast" || stage === "lobby"));
   function nextOrder() {
+    if (decision?.t === "room-choice") {
+      return root?.querySelector<HTMLElement>(".blueprint .room:has(.acting)") ??
+        root?.querySelector<HTMLElement>("[data-orders] .go:enabled");
+    }
     return root?.querySelector<HTMLElement>("[data-orders] .go:enabled, [data-orders] [data-decision]:enabled");
   }
   const beforeBriefing = rememberTrigger(() => briefing, {
@@ -156,16 +160,15 @@
       if (covered || paused || inspecting) return false;
       if (desk?.focusReveals()) return true;
       if (!decision && view.phase !== "playing.surveillance") return false;
-      const target = decision?.t === "room-choice"
-        ? decision.seat === view.viewerSeat && root?.querySelector<HTMLElement>(".blueprint .room:has(.acting)")
-        : nextOrder();
+      if (decision?.t === "room-choice" && decision.seat !== view.viewerSeat) return false;
+      const target = nextOrder();
       if (!target) return false;
       target.focus({ preventScroll: true });
       return target === document.activeElement;
     },
     fallback: () => {
       if (covered || paused || inspecting) return;
-      const target = (decision?.t === "room-choice" ? null : nextOrder()) ??
+      const target = nextOrder() ??
         root?.querySelector<HTMLElement>(".blueprint .room:has(.acting), [data-orders] .row:enabled, [data-orders] [data-vote-return]");
       target?.focus({ preventScroll: true });
     },
