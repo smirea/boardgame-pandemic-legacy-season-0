@@ -53,6 +53,12 @@
   let recipient = $state<string>();
   let location = $state<CityId>();
   let confirm = $state(false);
+  let pendingFinish = $state<string>();
+  const canFinish = $derived(!!finish && canAdvance(session));
+  $effect.pre(() => {
+    if (!canFinish || approvals?.mine || pendingFinish !== session.revision || session.notice) pendingFinish = undefined;
+    if (!canFinish || approvals?.mine) confirm = false;
+  });
   let placing = $state(false);
   const placed = $derived(wanted ? undefined : latest);
   const title = $derived(wanted ?? (placed && itemLabel(placed)));
@@ -227,6 +233,12 @@
     void focusAfterChange(open ? ".buttons button" : ".finish");
   }
 
+  function submitFinish() {
+    if (!finish || !canFinish || pendingFinish) return;
+    if (!oncommand(finish.command) && session.mode === "join") pendingFinish = session.revision;
+    review(false);
+  }
+
   function escape(event: KeyboardEvent) {
     if (event.key !== "Escape" || event.defaultPrevented || event.repeat || applied || (update ?? sheet).closest("[inert]")) return;
     if (placing) showCities(false);
@@ -392,18 +404,25 @@
           {#if approvals}
             <p aria-live="polite">
               {#key approvals.count}<b data-ink>{approvals.count} of {approvals.total} agreed</b>{/key}
-              {#if !approvals.mine && approvals.count + 1 === approvals.total} · Your vote finishes upgrades{/if}
+              {#if !approvals.mine && !pendingFinish}
+                {#if approvals.count + 1 === approvals.total} · Your vote finishes upgrades
+                {:else if confirm} · You haven’t voted{/if}
+              {/if}
             </p>
           {/if}
           {#if approvals?.mine}
             <p class="finish" tabindex="-1" data-vote>You agreed. Waiting for the other players.</p>
-          {:else if confirm && finish}
+          {:else if pendingFinish}
+            <p class="finish" tabindex="-1" data-vote role="status">Vote sent. Waiting for host…</p>
+          {:else if confirm && canFinish}
             <div class="buttons" data-preview>
-              <button type="button" data-vote onclick={() => review(false)}>Review</button>
-              <button type="button" data-vote class="commit" onclick={() => { if (finish) oncommand(finish.command); review(false); }}>Confirm finish →</button>
+              <button type="button" data-vote onclick={() => review(false)}>Cancel</button>
+              <button type="button" data-vote class="commit" onclick={submitFinish}>
+                {approvals ? "Vote to finish" : "Finish upgrades"} →
+              </button>
             </div>
           {:else}
-            <button type="button" data-vote class="commit finish" disabled={!finish} onclick={() => review(true)}>Finish upgrades →</button>
+            <button type="button" data-vote class="commit finish" disabled={!canFinish} onclick={() => review(true)}>Review upgrades →</button>
           {/if}
         {/if}
       </div>
@@ -560,6 +579,7 @@
   .back { padding: var(--space-2); }
   .commit { padding: var(--space-3) var(--space-5); font-size: var(--font-size-card-title); color: var(--ink-primary); background: var(--surface-desk); }
   .commit:enabled:hover { background: var(--ink-stamp-neutral); }
+  .buttons .commit { padding-inline: var(--space-3); }
   .order .commit { align-self: flex-end; }
   .placed { display: grid; gap: var(--space-2); }
   .placed strong { font-size: var(--font-size-sheet-title); }

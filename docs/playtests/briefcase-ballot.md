@@ -21,3 +21,11 @@ Closing the guest channel with an unsent message held in the lobby closed the sl
 ## Motion handoff
 
 The initial heading receives focus when the stage replaces the reading. The existing print moves from thumbnail to inspection and back. Escape discards an unsent draft. A sent choice stays on that sheet through close and reopen until the host records a vote or the revision, viewer or ability to act changes. The existing portrait strip takes the recorded mark and Withdraw takes focus from the dismissed ballot. A room update alone leaves the sheet in place. No new cue, sound or recording step.
+
+## Reviewing upgrades
+
+Two people at the December table mistook the first press for a completed vote. I used the same synthetic January budget above for this check. On the built Table & Turns and One screen at both sizes, Review upgrades revealed Cancel and Finish upgrades on the receipt. Focus went to Cancel. Escape or Cancel restored Review upgrades. Only the second action led to the retry lobby. The warning about forfeiting three points stayed visible.
+
+At the private shared table, both reviewers saw “0 of 3 agreed · You haven’t voted” with Cancel and Vote to finish. I held the guest’s outgoing message at 1728. The guest saw “Vote sent. Waiting for host…” while both vote strips and counts stayed unchanged. Releasing it showed one agreement with a Finish mark, focused Withdraw and left the host at 1440 on Cancel with an unsubmitted review. Withdrawal restored Review upgrades. The guest opened a Visa preview in Dr. Carter’s passport. The host voted. The booklet remained open on the same identity with Choose a city focused. Escape returned to its recipient. After the guest voted, the third person saw “2 of 3 agreed · Your vote finishes upgrades.” Tab and Enter reached the retry lobby for all three with Replay January focused. No button overflow or document scroll.
+
+Review unfolds the existing local controls in the receipt. Cancel puts them away. Sending replaces the controls with status in the same slot. The shared count and portrait change only on acknowledgment. A disconnected guest cannot submit. No new animation, cue or sound.
