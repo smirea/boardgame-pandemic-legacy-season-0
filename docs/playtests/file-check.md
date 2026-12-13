@@ -46,3 +46,13 @@ Compared the [manual](../../apps/ui/src/lib/files/manual.ts), [files and reserve
 No document scroll on sampled live screens. Chrome’s resource log showed only the corresponding voice request on the restored 07-01 and 221 readings. No listening, exhaustive tooltip or network audit, continuous campaign or production check. All six root checks passed, including 179 tests.
 
 Neon XHigh reviewed the source, archive and prior reports. The review clarified where the recordings ended and which imports ran in One screen. The reviewer did not repeat the browser runs.
+
+## Filing at the table
+
+December 13, integrated after `06cb0b5a`. Before the correction, the Prologue ready vote still had an empty Intelligence file, and the final debrief could omit a completed Annual Review. Submitted forms could leave the previous decision at the top of the stack during its consequences. Use the field files while the intervening reading or handling is on the table to see the problem.
+
+- Checked the 14 archived attempts through the October retry result on copies. All 2,798 commands and 3,484 positions verified. The 11 submissions with follow-on readings (six questionnaires, three reports, the transmission and the deployment) cleared the submitted decision at the first follow-on position. Coop’s Notes moved into Intelligence at the close of 00-05. The filing cue and the document now arrive together.
+- Opened the built Table at 1440×932 and 1728×1117. Inspected Files at the Prologue vote, the January 01-05 assessment and January report during handling, April transmission, August deployment, and two staged December endings. During the Annual Review neither file listed the score. At the next reading Personnel held the correct signed report, −690 on the CIA sample and −680 on the other branch. Sample totals belong to the rehearsals.
+- In One screen at both sizes, used the keyboard to continue from 00-05 to setup and from the Annual Review to the closing debrief. Opened the corresponding file during the new step. The notes and the respective final score were present, with no document overflow. The unfinished reading withheld each record. No new input or gesture. The existing folder receives the form once and a restored cursor reconstructs the same file quietly.
+
+All six checks passed, 222 tests. These are private restore and transition checks. The December cases use controlled starts. No claim about live peer timing or audible playback in this pass.

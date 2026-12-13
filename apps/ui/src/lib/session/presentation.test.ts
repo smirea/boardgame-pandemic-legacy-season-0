@@ -90,6 +90,7 @@ test("the table can read its accepted assessment before agreeing to reveal the b
   const transition = presentTransition(before, after)!;
   const visible = viewFor(disclosedWorld(transition), "p2");
   expect(visible.campaign.psychAnswers).toEqual(answers);
+  expect(visible.game!.pendingTop).toBeNull();
   expect(visible.campaign.personnelFile).toEqual(after.campaign.personnelFile);
   expect(visible.game?.threatDeckCount).toBe(viewFor(before, "p2").game?.threatDeckCount);
   expect(before.campaign.personnelFile).toHaveLength(0);
@@ -112,6 +113,10 @@ test("an interrupted recording ends at the shared reading and hides later cards 
   expect(replay.frames.at(-1)?.moment).toEqual(resumed.moments[resumed.index]);
   expect(replay.frames.every((frame) => frame.world.game === null)).toBe(true);
   const complete = loadReplay(saveCampaign(after, null, record).record);
+  const notes = complete.frames.findLast(frame => frame.moment?.kind === "reading" && frame.moment.reading.ref === "legacy/00-05")!;
+  expect(notes.world.campaign.intelFile).toHaveLength(0);
+  const ready = complete.frames.find(frame => frame.moment?.kind === "ready")!;
+  expect(ready.world.campaign.intelFile.map(item => item.id)).toContain("legacy/00-05");
   expect(complete.frames.at(-1)?.world.game?.openingThreatsLeft).toBe(9);
 });
 
@@ -314,9 +319,21 @@ test("opening box 0005 reveals its instructions before a player destroys the rem
   expect(disclosedWorld(pending, tear).campaign.readings.at(-1)?.ref).toBe("box/0005");
 });
 
-test("a player cannot see the final scoring rubric before the annual review", () => {
-  const view = viewFor(createGameSession().state.world, "p1");
-  expect(view.campaignStats.projectedScore).toBeNull();
+test("the annual score and its Personnel copy become available together after the review", () => {
+  const before = toSave(createMilestoneScenario("december-cia", { seed: 42, playerCount: 3 })).world;
+  endGameNow(before, "Player deck exhausted");
+  before.stack = stackForPhase("over");
+  const session = createGameSession({ world: before });
+  session.dispatch({ type: "CONTINUE", player: "p1" });
+  const after = session.state.world;
+  const sequence = presentTransition(before, after)!;
+  const review = sequence.moments.findIndex(m => m.kind === "annual");
+  const during = viewFor(disclosedWorld(sequence, review), "p1");
+  expect(during.campaignStats.projectedScore).toBeNull();
+  expect(during.campaign.personnelFile).toEqual(before.campaign.personnelFile);
+  const shown = viewFor(disclosedWorld(sequence, review + 1), "p1");
+  expect(shown.campaign.personnelFile).toEqual(after.campaign.personnelFile);
+  expect(shown.campaignStats.projectedScore!.total).toBe(after.campaign.finalScore!);
 });
 
 function disruptFirstSite(month: "february-play" | "april-play" | "june-infiltration") {

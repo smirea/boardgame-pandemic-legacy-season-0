@@ -151,6 +151,10 @@ function addRule(campaign: Campaign, rule: RuleId): void {
 }
 
 export function issueLegacySupply(campaign: Campaign, ref: string) {
+  if (ref === "legacy/00-05") {
+    campaign.intelFile.push({ id: ref, title: "Coop's Notes", text: pack.legacyArchive[ref]!.back });
+    return true;
+  }
   if (ref === "legacy/03-07") {
     campaign.discretionaryBudgetBoxesLeft = 3;
     return true;
@@ -2223,13 +2227,6 @@ function applyLegacyCard(world: World, cardId: string): boolean {
     case "legacy/00-03":
     case "legacy/00-04":
       game?.objectives.push(printedObjective(cardId));
-      return false;
-    case "legacy/00-05":
-      c.intelFile.push({
-        id: "legacy/00-05",
-        title: "Coop's Notes",
-        text: pack.legacyArchive["legacy/00-05"]!.back,
-      });
       return false;
 
     // --- January ---

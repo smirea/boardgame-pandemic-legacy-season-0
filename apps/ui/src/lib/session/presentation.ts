@@ -287,19 +287,24 @@ function filedDecision(before: World, after: World, cues: readonly AnimationCue[
     const sheet = next.personnelFile.slice(current.personnelFile.length).find(item => item.id === decision.cardId);
     if (!sheet) return;
     for (const cue of cues) if (cue.cue === "personnel-filed" && cue.id === sheet.id) signal(cue);
-    const psychAnswers = { ...current.psychAnswers };
-    for (const { number } of decision.questions) psychAnswers[number] = next.psychAnswers[number]!;
-    return { ...before, campaign: { ...current, personnelFile: [...current.personnelFile, sheet], psychAnswers } };
+    const filed = structuredClone(before);
+    popFrame(filed.stack);
+    filed.campaign.personnelFile.push(sheet);
+    for (const { number } of decision.questions) filed.campaign.psychAnswers[number] = next.psychAnswers[number]!;
+    return filed;
   }
   if (decision?.t !== "transmission-report" && decision?.t !== "deployment-report" && decision?.t !== "file-report") return;
   const sheet = next.intelFile.slice(current.intelFile.length).find(item => decision.t === "file-report"
     ? decision.options.some(number => item.id === "operations/" + number)
     : item.id === decision.cardId);
   if (!sheet) return;
-  const campaign = { ...current, intelFile: [...current.intelFile, sheet] };
-  if (decision.t === "transmission-report") campaign.transmissionMethod = next.transmissionMethod;
-  if (decision.t === "deployment-report") campaign.deploymentReport = next.deploymentReport;
-  return { ...before, campaign };
+  for (const cue of cues) if (cue.cue === "intel-filed" && cue.id === sheet.id) signal(cue);
+  const filed = structuredClone(before);
+  popFrame(filed.stack);
+  filed.campaign.intelFile.push(sheet);
+  if (decision.t === "transmission-report") filed.campaign.transmissionMethod = next.transmissionMethod;
+  if (decision.t === "deployment-report") filed.campaign.deploymentReport = next.deploymentReport;
+  return filed;
 }
 
 function loadingDockSticker(entry: ReadingEntry, readings: readonly ReadingEntry[]) {
@@ -550,7 +555,7 @@ export function presentTransition(
       if (score) {
         for (const cue of queue) if (cue.cue === "personnel-filed" && cue.id === entry.ref) signal(cue);
       }
-      if (entry.kind === "operations") {
+      if (entry.kind === "operations" || entry.ref === "legacy/00-05") {
         for (const cue of queue) {
           if (cue.cue === "intel-filed" && cue.id === entry.ref) signal(cue);
           if (cue.cue === "restriction-changed" && cue.action === "added" &&
@@ -579,6 +584,7 @@ export function presentTransition(
       }
       if (/^legacy\/(sealed-)?12-08$/.test(entry.ref)) {
         moments.push({ kind: "annual", score: computeFinalScoreBreakdown(after) });
+        for (const cue of queue) if (cue.cue === "personnel-filed" && cue.id === entry.ref) signal(cue);
       }
     }
   }
@@ -723,6 +729,11 @@ export function disclosedWorld(pending: Presentation, index = pending.index): Wo
             cue.restriction === pack.restrictionByOps[number]) issueRestriction(world, number);
         }
       }
+    } else if (moment.kind === "annual") {
+      const sheet = pending.assessments?.find(item => item.id === campaign.readings.at(-1)?.ref);
+      if (!sheet) throw new Error("Missing Annual Review in Personnel");
+      campaign.personnelFile.push(sheet);
+      campaign.finalScore = moment.score.total;
     } else if (moment.kind === "scratch") {
       const alias = campaign.passports[moment.color].aliases[moment.affiliation];
       alias.coverScratched = moment.index + 1;
