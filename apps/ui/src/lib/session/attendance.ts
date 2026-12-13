@@ -60,8 +60,12 @@ export function drawNarrationMaster(seats: TableSeat[], attendance: Attendance |
   return (held.find(s => s.player === person) ?? held[0]!).player;
 }
 
+export function isCoverCheck(moment: Moment | null | undefined): moment is Extract<Moment, { kind: "scratch" | "mark" }> {
+  return moment?.kind === "scratch" || moment?.kind === "mark";
+}
+
 export function storyLeader(moment: Moment | null, master: PlayerId | null, attendance: Attendance | null) {
-  if (!attendance || !moment || moment.kind === "ready" || moment.kind === "scratch") return null;
+  if (!attendance || !moment || moment.kind === "ready" || isCoverCheck(moment)) return null;
   if (!master) throw new Error("Missing Narration Master for shared story");
   return controller(attendance, master);
 }

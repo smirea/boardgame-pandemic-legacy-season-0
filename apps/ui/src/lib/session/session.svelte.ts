@@ -71,7 +71,7 @@ import {
   type Presentation,
 } from "./presentation.ts";
 import {
-  currentRequest, drawNarrationMaster, heldSeats, permission, requestSeatChange, storyLeader, voterSeats,
+  currentRequest, drawNarrationMaster, heldSeats, isCoverCheck, permission, requestSeatChange, storyLeader, voterSeats,
   type Assignment, type Attendance, type SeatIntent,
 } from "./attendance.ts";
 import { preserveSoloReceipts, wardrobeViewer } from "./wardrobeViewer.ts";
@@ -235,7 +235,7 @@ function operativeFor(
     return world.table.seats.some((s) => s.player === person) ? `observer-${person}` : person;
   }
   if (!attendance && selected && seats.some((s) => s.player === selected)) return selected;
-  const scratch = moment?.kind === "scratch" && world.campaign.seating.find((s) => s.passport === moment.color);
+  const scratch = isCoverCheck(moment) && world.campaign.seating.find((s) => s.passport === moment.color);
   const owner = seats.find((s) => s.seat === (scratch ? scratch.seat : decisionOwner(world)));
   if (owner) return owner.player;
   const game = world.game;
@@ -611,7 +611,7 @@ export class GameSession implements SessionView {
     if (!seats.length) return;
     const leader = storyLeader(this.moment, this.narrationMaster, this.attendance);
     if (leader && leader !== player) return;
-    if (this.moment?.kind === "scratch") {
+    if (isCoverCheck(this.moment)) {
       const seat = seatForPassport(this.view, this.moment.color);
       if (seat && !seats.some((s) => s.seat === seat)) return;
     }

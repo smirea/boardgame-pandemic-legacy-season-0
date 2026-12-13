@@ -186,12 +186,16 @@
     return sheet === undefined && page + 1 < pages;
   }
 
+  export function focusPrevious() {
+    previous?.focus({ preventScroll: true });
+  }
+
   export function move(delta: -1 | 1) {
     const next = page + delta;
     if (next < 0 || next >= pages || (sheet !== undefined && next > sheet)) return;
     prepare?.(true);
     page = next;
-    if (delta > 0 && page === sheet) previous?.focus({ preventScroll: true });
+    if (delta > 0 && page === sheet) focusPrevious();
     soundscape.playFoley("paper-slide");
   }
 </script>

@@ -16,7 +16,8 @@
       const scene = panel.closest("[data-story-scene]");
       const target = (reader?.origin && document.getElementById(reader.origin)) ||
         (scene ?? panel.parentElement)?.querySelector<HTMLButtonElement>(`button[aria-describedby="${CSS.escape(panel.id)}"]`) ||
-        scene?.querySelector<HTMLButtonElement>("[data-story-advance]");
+        scene?.querySelector<HTMLButtonElement>("[data-story-advance]") ||
+        scene?.querySelector<HTMLButtonElement>("[data-story-sound]");
       target?.focus({ preventScroll: true });
     }
     reader?.dismiss();

@@ -93,6 +93,7 @@ test("Shared readings follow the Narration Master through seat cover without tra
   expect(storyLeader({ ...line, sheet: 1 }, "c", covered)).toBe("b");
   expect(storyLeader({ kind: "ready", destination: "setup" }, "c", covered)).toBeNull();
   expect(storyLeader({ kind: "scratch", color: "green", affiliation: "allied", index: 0 }, "c", covered)).toBeNull();
+  expect(storyLeader({ kind: "mark", color: "green", affiliation: "allied", index: 0 }, "c", covered)).toBeNull();
 });
 
 test("A person covering a second operative gets one vote and cannot approve for someone else", () => {

@@ -136,11 +136,13 @@
     lastAdvance = event.timeStamp;
     if (localPage) {
       paper?.move(1);
+      if (!onadvance && !paper?.hasLocalPage()) paper?.focusPrevious();
       return;
     }
     if (reviewing) {
       prepare(true);
       page = sheet!;
+      if (!onadvance) paper?.focusPrevious();
       soundscape.playFoley("paper-slide");
       return;
     }
@@ -230,7 +232,7 @@
           {soundscape.retryingRecordings ? "Loading sound…" : "Retry score & effects"}
         </button>
       {/if}
-      <button bind:this={sound} type="button" popovertarget={mixer}>{soundscape.muted ? "Muted" : "Sound"}</button>
+      <button bind:this={sound} data-story-sound type="button" popovertarget={mixer}>{soundscape.muted ? "Muted" : "Sound"}</button>
       <div data-table-modal tabindex="-1" popover="auto" id={mixer} onbeforetoggle={event => openMixer = event.newState === "open" ? event.currentTarget : undefined}>
         <AudioMixer />
       </div>

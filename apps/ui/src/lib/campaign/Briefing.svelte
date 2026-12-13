@@ -57,8 +57,10 @@
     <div class="spread">
       <TrialCities {cities} {assets} deal />
       <RuleLinks topics={["trial", "teams"]} />
-      <button type="button" class="go" data-motion={actor("dialogue", "trial-continue")} data-briefing-step
-        disabled={!step} onclick={step}>Continue →</button>
+      {#if step}
+        <button type="button" class="go" data-motion={actor("dialogue", "trial-continue")} data-briefing-step
+          onclick={step}>Continue →</button>
+      {/if}
     </div>
   {:else if moment.kind === "handling"}
     <GameBox {view} {palette} task={moment.task} step={moment.step} oncomplete={step} />
@@ -68,6 +70,7 @@
   {:else if moment.kind === "scratch" || moment.kind === "mark"}
     {@const seat = seatForPassport(view, moment.color)}
     {@const mine = session.mode === "solo" || !seat || view.viewerSeat === seat}
+    {@const owner = voterSeats(view.table.seats, session.attendance).find(person => person.seat === seat)}
     {@const progress = moment.progress && `${moment.progress.current} of ${moment.progress.total}`}
     {#key moment.color + moment.affiliation}
       <PassportDesk {view} {palette} color={moment.color} initial={moment.affiliation}
@@ -76,20 +79,28 @@
     {/key}
     {#if moment.kind === "mark"}
       {@const pip = view.campaign.passports[moment.color].aliases[moment.affiliation].revealedCoverTrack[moment.index]}
-      <button type="button" class="go stamp" data-present data-scratch-next disabled={!step}
-        onkeydown={e => { if (e.repeat && (e.key === "Enter" || e.key === " ")) e.preventDefault(); }} onclick={step}>
+      {#snippet result()}
         {#if pip === "burned"}
           <strong>Alias burned permanently</strong>
           {#if view.phase.startsWith("playing.")}
             <span>Discard the hand and lose any remaining actions. Move to Washington.<br />Return the passport. Choose a temporary alias next turn.</span>
           {/if}
-          Continue →
         {:else}
-          {[coverMeanings[pip!], progress, "Continue →"].filter(Boolean).join(" · ")}
+          {[coverMeanings[pip!], progress].filter(Boolean).join(" · ")}
         {/if}
-      </button>
+      {/snippet}
+      {#if mine && step}
+        <button type="button" class="go stamp" data-present data-scratch-next
+          onkeydown={e => { if (e.repeat && (e.key === "Enter" || e.key === " ")) e.preventDefault(); }} onclick={step}>
+          {@render result()}{pip === "burned" ? "" : " · "}Continue →
+        </button>
+      {:else}
+        <p class="go stamp" data-present data-scratch-status tabindex="-1" role="status">
+          {@render result()}
+          {#if owner && !session.readOnly}<span>Waiting for {owner.name} to continue</span>{/if}
+        </p>
+      {/if}
     {:else}
-      {@const owner = voterSeats(view.table.seats, session.attendance).find(person => person.seat === seat)}
       <p class="go stamp" data-ink data-scratch-status tabindex="-1" class:needed={mine && !!step && !revealing} role="status">
         {#if moment.cause}<span>{[describe(view, moment.cause), progress].filter(Boolean).join(" · ")}</span>{/if}
         {#if mine && revealing}Revealing the marked circle…
