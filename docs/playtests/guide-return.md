@@ -21,4 +21,14 @@ Inspection uses the current table projection and makes no command calls. These c
 
 ## Motion inventory
 
-No new input bindings or motion paths. The guide still rises over the current surface. Closing returns to the opener or the current cover if the opener went away. The signing button stays mounted and hidden during the board fade. A manual step dismisses the guide alongside the recorded transition. A jump replaces the table quietly. Play waits for either open sheet and resumes on dismissal unless paused.
+One additional Campaign focusout binding (454 total against the 453 baseline), no new motion path. The guide still rises over the current surface. Closing returns to the opener or the current cover if the opener went away. The signing button stays mounted and hidden during the board fade. A manual step dismisses the guide alongside the recorded transition. A jump replaces the table quietly. Play waits for either open sheet and resumes on dismissal unless paused.
+
+## After independent review
+
+Neon reproduced three additional focus losses on `2c602bc7`. Repeated the following on the rebuilt client with the same synthetic data.
+
+- At 1440, open Table menu → Field guide in the lobby, briefing and temporary alias choice. Use the footer to reach the last page. Also return to the first in the briefing. When a footer arrow disabled itself the guide dialog regained focus. Escape returned to the menu opener. Space reopened the menu in the lobby and alias choice without starting or choosing anything.
+- At 1728, in the recorded Prologue, Right and End on the last page and Space on the first left the guide open on frame zero. Step forward dismissed it and held focus on frame one.
+- On the larger January host, disconnect the guest at the signing desk. The Seats button stays mounted and hidden during inspection. Close with tips on and Escape with tips off both returned to Seats. Open Passport → Change, then Seats → Field guide. Reconnect the guest while reading. Escape at 1728 and Close at 1440 both focused the selected Research Assistant slip. Escape from the picker returned to Change occupation.
+
+Both viewport checks had zero document overflow. The six checks passed again with 234 tests.

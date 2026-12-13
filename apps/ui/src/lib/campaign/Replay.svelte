@@ -74,7 +74,7 @@
   }
 
   function key(event: KeyboardEvent) {
-    if (event.defaultPrevented) return;
+    if (event.defaultPrevented || (guide.handbook && event.target === document.body)) return;
     if (event.target instanceof HTMLElement) {
       if (event.target.closest("input, select, textarea, [data-replay-inspection]")) return;
       const button = event.target.closest("button");

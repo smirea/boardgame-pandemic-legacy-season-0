@@ -105,6 +105,8 @@
     return root?.querySelector<HTMLElement>(".attendance") ??
       root?.querySelector<HTMLElement>('.peek [aria-label="Table menu"], .cover [data-lobby-menu]') ??
       root?.querySelector<HTMLElement>('.cover :is([data-briefing-step]:enabled, [data-open-passport], [data-turn], [aria-label="Passports"] .close, [data-review]):not([inert] *, [hidden] *, [hidden])') ??
+      root?.querySelector<HTMLElement>('.cover [aria-label="Occupation"] button[aria-pressed="true"]:not([aria-disabled], [inert] *)') ??
+      root?.querySelector<HTMLElement>(".cover .book .exit:enabled:not([inert] *)") ??
       root?.querySelector<HTMLElement>(".cover [data-vote-return]:not([inert] *)");
   }
   $effect.pre(() => {
@@ -144,6 +146,15 @@
       target?.focus({ preventScroll: true });
     },
   });
+  function keepGuideFocus(event: FocusEvent) {
+    if (event.relatedTarget) return;
+    // A page turn can disable the focused arrow and leave shortcuts aimed at the table.
+    void tick().then(() => {
+      if (guide?.handbook && document.activeElement === document.body) {
+        handbook.element?.focus({ preventScroll: true });
+      }
+    });
+  }
   function onfiles(section: Folder) {
     folder = section;
   }
@@ -451,7 +462,7 @@
   {#if guide?.handbook}
     <div class="records" data-replay-inspection>
       <Scrim bind:element={handbook.element} label="Field guide" onclose={() => guide.closeHandbook()} rise>
-        <div class="handbook">
+        <div class="handbook" onfocusout={keepGuideFocus}>
           <FieldGuide {palette} initial={guide.handbook} onclose={() => guide.closeHandbook()} />
         </div>
       </Scrim>
@@ -460,8 +471,8 @@
   {#if vote && !settling && !aside && !folder && !guide?.handbook && session.mode !== "solo"}
     <div class="votes" class:inplay={!stage} inert={inspecting}><VoteStrip {session} {view} {palette} onagree={agree} editing={communication?.editing} onedit={hand => desk?.editSwap(hand)} /></div>
   {/if}
-  {#if onmenu && seatStatus && covered && !folder && !guide?.handbook}
-    <button type="button" class="attendance" data-preview data-seat-menu onclick={openSeats}>{seatStatus}</button>
+  {#if onmenu && seatStatus && covered}
+    <button type="button" class="attendance" hidden={!!folder || !!guide?.handbook} inert={inspecting} data-preview data-seat-menu onclick={openSeats}>{seatStatus}</button>
   {/if}
   {#if travel.current}
     {#key travel.current}
