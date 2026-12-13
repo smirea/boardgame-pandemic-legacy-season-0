@@ -17,3 +17,9 @@ B02, B04, T05 and M00–03. Built locally from d6df3366 and the shortcut fix. Us
 ## Motion inventory delta
 
 No new input bindings or travel. The order sheet accepts focus on its paper so removing it returns focus to its row. Chat keeps its short vertical slide from the rail and back, with immediate dismissal under reduced motion. The outgoing inert chat yields Escape to the next explanation. Sound closes its native popover back to its trigger. Existing inspection slips keep first refusal. Blocked global keys start no table motion or shared command.
+
+## Mixer focus after review
+
+Neon found the native popover still visible over Keyboard shortcuts and focus stranded in the debug shell. Reproduced the focus loss in Story & Sound. With the correction, clicking Local sound and toggling F8 kept focus inside the mixer in Tutorials at 1440 and Story & Sound at 1728. Escape returned to Sound in both.
+
+In One screen and a new connected Prologue at both sizes, pressed ? from the mixer heading or a slider. The mixer closed before the shortcut sheet opened. Escape, ? or Close returned to Sound with the mixer closed. Both peers stayed on Coop’s opening line. Checked normal and reduced motion with zero document scroll. The mixer also closes when its reading pauses. No new motion bindings.

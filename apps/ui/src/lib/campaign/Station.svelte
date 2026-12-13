@@ -169,7 +169,11 @@
   const keys = createTabletopKeyHandler({
     // Orders still allow map aiming, and TableTalk owns Escape and / while chat is open.
     modalSelector: `${DEFAULT_MODAL_SELECTOR}, [data-order-sheet], [data-room-chat]:not([inert])`,
-    onToggleHotkeys: () => shortcuts = !shortcuts,
+    onToggleHotkeys: () => {
+      // Return focus to the invoker before the shortcuts sheet records it and makes the table inert.
+      live?.querySelector<HTMLElement>("[data-table-modal]:popover-open")?.hidePopover();
+      shortcuts = !shortcuts;
+    },
     onUndo: () => pressShortcut(live!, "Z"),
     onAdvance: () => pressShortcut(live!, "Space"),
   });

@@ -110,6 +110,10 @@
 
   $effect(() => {
     const current = openMixer;
+    if (paused) {
+      current?.hidePopover();
+      return;
+    }
     if (current) return covers?.add(() => {
       current.hidePopover();
       sound.focus({ preventScroll: true });
@@ -226,7 +230,7 @@
         </button>
       {/if}
       <button bind:this={sound} type="button" popovertarget={mixer}>{soundscape.muted ? "Muted" : "Sound"}</button>
-      <div data-table-modal popover="auto" id={mixer} onbeforetoggle={event => openMixer = event.newState === "open" ? event.currentTarget : undefined}>
+      <div data-table-modal tabindex="-1" popover="auto" id={mixer} onbeforetoggle={event => openMixer = event.newState === "open" ? event.currentTarget : undefined}>
         <AudioMixer />
       </div>
       {#if onadvance}
