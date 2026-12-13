@@ -155,15 +155,17 @@
     prefer: () => {
       if (covered || paused || inspecting) return false;
       if (desk?.focusReveals()) return true;
-      if (decision?.t === "room-choice" || (!decision && view.phase !== "playing.surveillance")) return false;
-      const target = nextOrder();
-      target?.focus({ preventScroll: true });
-      return !!target && target === document.activeElement;
+      if (!decision && view.phase !== "playing.surveillance") return false;
+      const target = decision?.t === "room-choice"
+        ? decision.seat === view.viewerSeat && root?.querySelector<HTMLElement>(".blueprint .room:has(.acting)")
+        : nextOrder();
+      if (!target) return false;
+      target.focus({ preventScroll: true });
+      return target === document.activeElement;
     },
     fallback: () => {
       if (covered || paused || inspecting) return;
-      const room = decision?.t === "room-choice" ? root?.querySelector<HTMLElement>(".blueprint .room:has(.acting)") : null;
-      const target = room ?? nextOrder() ??
+      const target = (decision?.t === "room-choice" ? null : nextOrder()) ??
         root?.querySelector<HTMLElement>(".blueprint .room:has(.acting), [data-orders] .row:enabled, [data-orders] [data-vote-return]");
       target?.focus({ preventScroll: true });
     },
