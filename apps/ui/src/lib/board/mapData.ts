@@ -127,27 +127,42 @@ export function cityObjectiveMarks(state?: CityStickerState) {
   return objectiveMarks.filter(mark => state?.[mark.key]);
 }
 
+const stackedTagCities = new Set<CityId>(["london", "havana", "delhi", "calcutta"]);
+
 export function cityStickers(id: CityId, state?: CityStickerState) {
   const tile = CITY_TILES[id].box;
   const marks = cityObjectiveMarks(state);
   const label = labelBox(id, marks.length > 0);
-  const above = marks.length > 0 && labelOffset(id) < 0;
-  const y = above ? CITY_POS[id].y - 11 : tile.y - 0.5;
+  const above = labelOffset(id) < 0;
+  const y = above ? CITY_POS[id].y + 31.5 : tile.y - 0.5;
   const intensity = state?.exposedIntensity;
   const halfW = intensity ? 16 : 10.5;
-  const edge = above ? CITY_POS[id].x + 23 : tile.x + tile.width - 11;
-  const exposed = intensity == null ? undefined : { x: edge + halfW, y, halfW, halfH: 10.5 };
+  const baseX = CITY_POS[id].x + (labelShifts[id] ?? 0);
+  const exposed = intensity == null ? undefined
+    : { x: above ? baseX : tile.x + tile.width - 11 + halfW, y, halfW, halfH: 10.5 };
   const center = state?.controlCenter ? {
-    x: exposed ? exposed.x + exposed.halfW + 13 : above ? edge + 10 : CITY_POS[id].x + 30, y, halfW: 10, halfH: 10,
+    x: above
+      ? id === "tokyo"
+        ? (exposed ? exposed.x - exposed.halfW - 13 : baseX - 12)
+        : (exposed ? exposed.x + exposed.halfW + 13 : baseX)
+      : (exposed ? exposed.x + exposed.halfW + 13 : CITY_POS[id].x + 30),
+    y, halfW: 10, halfH: 10,
   } : undefined;
   const gap = 2;
-  const width = marks.reduce((sum, mark) => sum + mark.width + gap, -gap);
-  let left = label.x - width / 2;
-  const tags = marks.map(mark => {
-    const x = left + mark.width / 2;
-    left += mark.width + gap;
-    return { ...mark, x, y: label.y + label.halfH + 7.5, halfW: mark.width / 2, halfH: 6.5 };
-  });
+  const tags = marks.length > 1 && stackedTagCities.has(id)
+    ? marks.map((mark, i) => ({
+        ...mark, x: label.x, y: label.y + label.halfH + 7.5 + i * (13 + gap), halfW: mark.width / 2, halfH: 6.5,
+      }))
+    : (() => {
+        const width = marks.reduce((sum, mark) => sum + mark.width + gap, -gap);
+        const shift = id === "prague" && marks.length > 1 ? 6 : 0;
+        let left = label.x - width / 2 + shift;
+        return marks.map(mark => {
+          const x = left + mark.width / 2;
+          left += mark.width + gap;
+          return { ...mark, x, y: label.y + label.halfH + 7.5, halfW: mark.width / 2, halfH: 6.5 };
+        });
+      })();
   return { label, exposed, center, tags };
 }
 

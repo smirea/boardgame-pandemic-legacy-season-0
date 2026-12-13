@@ -1,5 +1,5 @@
 import { pack, type Affiliation, type AnimationCue, type CityId, type PlayerView, type RegionId, type TeamId } from "@repo/game";
-import { classifyTravelMode, type TravelMode } from "#lib/board/mapData.ts";
+import { cityObjectiveMarks, classifyTravelMode, type TravelMode } from "#lib/board/mapData.ts";
 import type { MapStickerState } from "#lib/board/mapTexture.ts";
 
 export type BoardCityPieces = {
@@ -46,8 +46,18 @@ export type Board = {
   supplies: Game["supplies"] | null;
 };
 
+function layoutStickers(stickers: MapStickerState) {
+  return pack.cities.flatMap(({ id }) => {
+    const s = stickers[id];
+    if (!s) return [];
+    const flags = `${s.exposedIntensity == null ? "" : s.exposedIntensity ? "E" : "e"}${s.controlCenter ? "C" : ""}${cityObjectiveMarks(s).map(m => m.key).join(",")}`;
+    return flags ? [`${id}:${flags}`] : [];
+  });
+}
+
 export function samePieces(a: Board, b: Board) {
-  const physical = ({ pieces, stickers, satellites, checkpoints }: Board) => JSON.stringify([pieces, stickers, satellites, checkpoints]);
+  const physical = ({ pieces, stickers, satellites, checkpoints }: Board) =>
+    JSON.stringify([pieces, layoutStickers(stickers), satellites, checkpoints]);
   return physical(a) === physical(b);
 }
 

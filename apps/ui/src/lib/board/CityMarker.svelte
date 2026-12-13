@@ -11,10 +11,12 @@
     stickers?: CityStickerState;
   } = $props();
 
-  const width = $derived.by(() => {
+  const bounds = $derived.by(() => {
     const { tags } = cityStickers(city, stickers);
-    const span = Math.max(124, ...tags.map(tag => Math.abs(tag.x - CITY_POS[city].x) + tag.halfW + 10));
-    return 4 * span;
+    const { x, y } = CITY_POS[city];
+    const spanX = Math.max(124, ...tags.map(tag => Math.abs(tag.x - x) + tag.halfW + 10));
+    const spanY = Math.max(stickers ? 72 : 65.5, ...tags.map(tag => Math.abs(tag.y - y) + tag.halfH + 8));
+    return { width: Math.ceil(4 * spanX), height: Math.ceil(4 * spanY) };
   });
 
   function paint(canvas: HTMLCanvasElement) {
@@ -30,7 +32,7 @@
   }
 </script>
 
-<canvas aria-label={pack.cityById[city].name} {width} height={stickers ? 288 : 262} {@attach paint}></canvas>
+<canvas aria-label={pack.cityById[city].name} width={bounds.width} height={bounds.height} {@attach paint}></canvas>
 
 <style>
   canvas { display: block; width: 100%; }

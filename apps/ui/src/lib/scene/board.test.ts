@@ -1,6 +1,8 @@
-import { createMilestoneScenario, toSave, viewFor, type CityId, type ObjectiveView } from "@repo/game";
+import { createMilestoneScenario, pack, toSave, viewFor, type CityId, type ObjectiveView } from "@repo/game";
 import { expect, test } from "bun:test";
-import { boardOf } from "./board.ts";
+import { CITY_RIM, labelOffset, type MapStickerState } from "#lib/board/mapData.ts";
+import { boardOf, samePieces } from "./board.ts";
+import { tokenLayout } from "./tokenLayout.ts";
 
 test("Only active, disclosed objectives mark their cities, and pursuit follows its current positions", () => {
   const world = toSave(createMilestoneScenario("january-play", { playerCount: 2 })).world;
@@ -35,5 +37,43 @@ test("Only active, disclosed objectives mark their cities, and pursuit follows i
   for (const status of ["completed", "failed"] as const) {
     const objectives = missions.map(o => ({ ...o, status }));
     expect(boardOf({ ...game, objectives }).stickers).toEqual(boardOf({ ...game, objectives: [] }).stickers);
+  }
+});
+
+test("Non-layout sticker changes do not trigger piece transfers while objective marks do", () => {
+  const world = toSave(createMilestoneScenario("january-play", { playerCount: 2 })).world;
+  const game = viewFor(world, "p1").game!;
+  const base = boardOf(game);
+  const visualOnly = {
+    ...base,
+    stickers: { ...base.stickers, paris: { ...base.stickers.paris, eliminated: true, contaminated: true, bugged: true, counterSurveillance: true } },
+  };
+  expect(samePieces(base, visualOnly)).toBe(true);
+  const marked = { ...base, stickers: { ...base.stickers, paris: { ...base.stickers.paris, target: true } } };
+  expect(samePieces(base, marked)).toBe(false);
+});
+
+test("Crowded European quarantine and control-center objectives keep space for vans and tokens without throwing", () => {
+  const europe = pack.cities.filter(c => c.region === "europe").map(c => c.id);
+  for (const state of [
+    { exposedIntensity: 2, quarantine: true },
+    { controlCenter: true, bugCenter: true },
+    { exposedIntensity: 2, quarantine: true, controlCenter: true, bugCenter: true },
+  ]) {
+    const stickers: MapStickerState = Object.fromEntries(europe.map(id => [id, state]));
+    for (const target of europe) {
+      const pieces = europe.map(city => ({
+        city,
+        vans: city === target ? (["allied", "neutral"] as const) : ([] as const),
+        agents: 3, cubes: 3, surveillance: 3,
+        pawns: city === target ? 2 : 0,
+        safehouse: city === target ? ("temporary" as const) : null,
+      }));
+      const layout = tokenLayout(pieces, stickers);
+      expect(layout.parkVans(target, 2)).toHaveLength(2);
+      expect(layout.safehouse(target)).toBeDefined();
+      expect(layout.placeEyes(target, 3, -Math.sign(labelOffset(target)) * (CITY_RIM + 10))).toHaveLength(3);
+      expect(layout.placeAgents(target, 3)).toHaveLength(3);
+    }
   }
 });

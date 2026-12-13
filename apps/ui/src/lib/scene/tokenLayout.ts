@@ -4,7 +4,7 @@ import type { MapStickerState } from "#lib/board/mapTexture.ts";
 import { RESERVE, type BoardCityPieces } from "./board.ts";
 import { CAMERA, deskToSheet, foldHeight, CAMPAIGN_MONTHS, MONTH_TRACK, monthTileCenter, standAnchor, THREAT_RATES, THREAT_TRACK } from "./layout.ts";
 
-type Footprint = SheetPoint & { halfW: number; halfH: number; city?: CityId; van?: boolean; stand?: boolean; weight?: number; printed?: boolean };
+type Footprint = SheetPoint & { halfW: number; halfH: number; city?: CityId; van?: boolean; stand?: boolean; weight?: number; printed?: boolean; tag?: boolean };
 type Kind = "agent" | "pursuit" | "van" | "eyes" | "safehouse";
 type Offset = readonly [x: number, y: number];
 
@@ -89,8 +89,11 @@ export function tokenLayout(pieces: readonly BoardCityPieces[], stickers?: MapSt
     const state = stickers?.[id];
     const { label, exposed, center, tags } = cityStickers(id, state);
     taken.push({ ...label, halfW: Math.max(label.halfW + 2, pack.cityById[id].name.length * 5 + 11), halfH: 12, printed: true });
-    for (const mark of [exposed, center, ...tags]) {
-      if (mark) taken.push({ ...mark, printed: true });
+    for (const mark of [exposed, center]) {
+      if (mark) taken.push({ ...mark, weight: 40 });
+    }
+    for (const tag of tags) {
+      taken.push({ ...tag, tag: true, weight: 80 });
     }
   }
   const reservedHouses = new Map<CityId, SheetPoint & { size: number }>();
@@ -158,7 +161,7 @@ export function tokenLayout(pieces: readonly BoardCityPieces[], stickers?: MapSt
         const w = halfW + other.halfW - Math.abs(other.x - x);
         const h = halfH + other.halfH - Math.abs(other.y - y);
         if (w > 0 && h > 0) {
-          if (other.printed || (kind === "safehouse" && clearObstacles && other.stand)) continue candidate;
+          if (other.printed || (clearObstacles && (other.tag || (kind === "safehouse" && other.stand)))) continue candidate;
           if (other.city) {
             // A token can use the corners of the rim's bounding box.
             const nearestX = Math.max(0, Math.abs(other.x - x) - halfW);
@@ -190,7 +193,8 @@ export function tokenLayout(pieces: readonly BoardCityPieces[], stickers?: MapSt
   }
 
   function slot(city: CityId, preferred: Offset, halfW: number, halfH: number, shiftX = 0, shiftY = 0, kind?: Kind) {
-    const choice = reserve(city, preferred, halfW, halfH, shiftX, shiftY, kind);
+    const choice = reserve(city, preferred, halfW, halfH, shiftX, shiftY, kind)
+      ?? reserve(city, preferred, halfW, halfH, shiftX, shiftY, kind, 1, false);
     if (!choice) throw new Error("No space on the map for a token at " + city);
     return choice;
   }
@@ -312,7 +316,7 @@ export function tokenLayout(pieces: readonly BoardCityPieces[], stickers?: MapSt
             const ow = halfW + other.halfW - Math.abs(other.x - px);
             const oh = halfH + other.halfH - Math.abs(other.y - fy);
             if (ow > 0 && oh > 0) {
-              if (other.printed) {
+              if (other.printed || other.tag) {
                 blocked = true;
                 break;
               }

@@ -177,7 +177,7 @@
             x: cluster.x + (item.cubes === 1 ? 0 : dx),
             y: cluster.y + (item.cubes === 3 ? 10 : 0) + dy,
           } : slot(city, [40 + dx, dy], cubeRadius, cubeRadius, 0, -3);
-          place("cube", item.city, at, rot, 0, i, i === 0 ? { cubeCount: item.cubes } : undefined);
+          place("cube", item.city, at, rot, 0, i, cluster && i === 0 ? { cubeCount: item.cubes } : undefined);
         }
       }
       for (let i = 0; i < (item.incidents ?? 0); i++) place("incident", item.city, slot(item.city, [-34, 10], 13, 13), 0, 0, i);
