@@ -376,14 +376,14 @@
             </p>
           {/if}
           {#if approvals?.mine}
-            <p class="finish" tabindex="-1">You agreed. Waiting for the other players.</p>
+            <p class="finish" tabindex="-1" data-vote>You agreed. Waiting for the other players.</p>
           {:else if confirm && finish}
             <div class="buttons" data-preview>
-              <button type="button" onclick={() => review(false)}>Review</button>
-              <button type="button" class="commit" onclick={() => { if (finish) oncommand(finish.command); review(false); }}>Confirm finish →</button>
+              <button type="button" data-vote onclick={() => review(false)}>Review</button>
+              <button type="button" data-vote class="commit" onclick={() => { if (finish) oncommand(finish.command); review(false); }}>Confirm finish →</button>
             </div>
           {:else}
-            <button type="button" class="commit finish" disabled={!finish} onclick={() => review(true)}>Finish upgrades →</button>
+            <button type="button" data-vote class="commit finish" disabled={!finish} onclick={() => review(true)}>Finish upgrades →</button>
           {/if}
         {/if}
       </div>
