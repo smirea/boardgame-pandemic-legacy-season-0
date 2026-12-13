@@ -104,3 +104,11 @@ Built Table & Turns and One screen with `1b594179` through `2f638e8f` and the re
 | 1728×1117 | 630, 809, 202 | 661, 908, 140 | 661, 908, 140 |
 
 At the early clicks the card was still rising at y559 or y595. Repeated Undo during the reading hold in both modes. No jump to the old hover slot, and no page overflow. The moving origin now converges on the measured home from the progress at reversal. The normal descent and quiet restoration paths are unchanged. This measurement covers a change of size and position from hover, without a second person changing the hand at the same instant.
+
+## Early reversal after Share intel
+
+On `a892e441`, start the same January layout but swap Johannesburg with Washington in the deck. Give Washington to Agent 1. Immediately choose Commercial flight and Toronto, and confirm while Washington is moving. Use Undo in the first few frames after Toronto lifts. For repeatability in a disposable browser I activated the actual choice buttons during the transfer, used Enter on Spend 1 action and invoked the Undo button on the second or third sampled frame of `data-showing`. These timings intentionally put pressure on the join.
+
+The still-rising motion could run beyond the old slot as the rest of the fan closed. At 1440×932 Toronto's left edge went 551 → 628 → 491. At 1728×1117 it went 661 → 740 → 589. The old measurement at landing alone missed both reversals.
+
+After bounding the position of the source and keeping a reversed lift on the ascent side of the reading pose, Table & Turns and One screen at both sizes went from 551 to 491 and 661 to 589 without passing the old origin on the right in any sampled frame. The final CSS widths were 116 and 139. In One screen at 1728 I sampled x=661, 660, 659, 658, then 659, 661, 657, 638, 620, 605, 594 and 589 as the card lifted, braked and came home. This check measured the handoff on a local table. It does not time a remote Undo.

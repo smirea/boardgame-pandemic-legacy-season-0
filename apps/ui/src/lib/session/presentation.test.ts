@@ -22,6 +22,7 @@ import {
   readDebrief,
   readLegacyPause,
   recordGameStep,
+  replayRecording,
   stackForPhase,
   topDecision,
   toSave,
@@ -862,6 +863,30 @@ test("an older backup still opens when the next Incident landed on a burned play
   const scratches = loadReplay(save.record!).frames.filter(frame => frame.moment?.kind === "scratch");
   expect(scratches.map(frame => frame.world.game!.locations.washington.incidents)).toEqual([1, 2]);
   expect(scratches[1]!.world.game!.gameEndArea.map(card => card.city)).toEqual(["algiers", "buenos-aires"]);
+});
+
+test("older recordings preserve a burned holder's pending loss while a teammate chooses a discard", () => {
+  const { before, game, bottom, command } = januaryThreat();
+  game.players["seat-1"].location = "atlanta";
+  game.locations.washington.safehouse = false;
+  game.supplies.safehouses++;
+  activeAliasOf(before, "seat-1")!.coverTrack[0] = "discard";
+  bottom("new-york");
+  const session = createGameSession({ world: before });
+  const result = session.dispatch(command);
+  if (!result.ok) throw new Error(result.error);
+  // The original Recognized rule scheduled everyone in the region, even a holder awaiting replacement.
+  const initial = toSave(before);
+  const after = toSave(session).world;
+  for (const world of [initial.world, after]) {
+    const second = world.game!.players["seat-2"];
+    activeAliasOf(world, second.seat)!.burned = true;
+    second.passport = second.activeAlias = null;
+    second.needsTempAlias = true;
+  }
+  const record = createRecording(initial, { id: "pending-replacement" });
+  recordGameStep(record, initial.world, after, command);
+  expect(replayRecording(record).world).toEqual(after);
 });
 
 test("a last Threat with no bottom card still places its Incident before a legacy scratch", () => {

@@ -261,11 +261,11 @@ export function resolveIncidentWave(world: World, initialCities: CityId[], place
           return !player.infiltration && !game.locations[player.location].safehouse &&
             eff.regions.includes(cityDef(player.location).region);
         });
-        const affected = exposed.filter(seat => hasCover(game.players[seat]));
-        for (const seat of affected) queueCoverLoss(world, seat, 1, `Incident: ${def.incidentTitle} (${def.name})`);
         const describe = (seats: SeatId[]) => `${def.incidentText} (affected: ${seats.join(", ") || "none"})`;
-        // Older reports listed burned holders even though their cover loss did nothing.
-        const reported = order.incidentDetails?.get(game.nextSeq) === describe(exposed) ? exposed : affected;
+        // A historical recording can pause before an already burned holder's no-op loss leaves the stack.
+        const reported = order.incidentDetails?.get(game.nextSeq) === describe(exposed)
+          ? exposed : exposed.filter(seat => hasCover(game.players[seat]));
+        for (const seat of reported) queueCoverLoss(world, seat, 1, `Incident: ${def.incidentTitle} (${def.name})`);
         log(game, { ...incident, title: def.incidentTitle, detail: describe(reported) });
         break;
       }

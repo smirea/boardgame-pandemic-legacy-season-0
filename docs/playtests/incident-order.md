@@ -63,3 +63,15 @@ Built with the corrections following `2d5f7ae9`. Use January play, two people, s
 - With one Threat left to draw, put both people in empty Tokyo, first waiting for a replacement, second with Followed (Neutral), and Saigon at the bottom. Paris and Saigon arrived before the single scratch in Table & Turns at 1440×932 and 1728×1117. In a local room the 1440 guest got the active scratch at 4.06 seconds. The 1728 host and 1440 observer saw the waiting status. Enter twice and Continue handed the turn to the host with Begin turn focused, one new Tokyo agent and one affected identity. No page overflow. Historical recordings keep the former affected list in the saved report.
 
 The recording CLI checked the three earlier and three current one-command cases. Each also matched its recorded world by command replay. All 12 earned copies through September passed 2,908 frames. The isolated exhaustion and burned-holder sequences are synthetic.
+
+## Recognition with a second seat awaiting a replacement
+
+After `a892e441`. I loaded the actual `flow.ts` from `2d5f7ae9` in memory to export a one-step fixture from the original engine. Start a two-person January, seed 42. Give Paris three agents, use New York for the bottom card, put Agent 1 in Atlanta with Discard next and Agent 2 in Washington without a safehouse after burning. The original command listed both players and paused on Agent 1's choice before discarding the second loss. The newer engine had stopped scheduling losses for burned operatives. Matching the old report alone did not restore the old pause.
+
+Reconstruction now retained the historical stack and matched the full exported world. The recording coverage CLI verified 1/1. In built Table & Turns and One screen at 1440×932 and 1728×1117 I imported the fixture, chose List discards, paid Los Angeles and returned to Draw threat with one left. No action was requested from Agent 2. In playback, 3/4 had the loss, 4/4 had the discard. Going back and forward reproduced those states, with no document overflow. New draws still skip burned holders.
+
+### Empty deck on a resumed wave
+
+I could not reproduce the reported loss of a token in the two specified endings. In the same seed use only Paris above Cairo and put a token and three agents each in London, Madrid and Prague. Paris has three agents. London holds Agent 1 with Discard next. Sleeper Cells pauses on London. After import of that pause and payment, Madrid and Paris both reached two tokens before Prague ran out. For the other ending omit Prague, use one draw, put Agent 2 with Followed in empty Tokyo and distribute the other agents until the supply is empty. The next failure was the Tokyo placement. In both versions the real decision returned `over` directly. There was no pending presentation to hide the placements. Begin debrief was a separate command starting with both Madrid tokens.
+
+In Table & Turns both windows displayed four new Incidents, the correct cause and Begin debrief. I checked Madrid's two tokens in the disclosed state at the opening debrief and in the Tokyo tally. These are synthetic stress cases. Neither establishes normal campaign reachability.

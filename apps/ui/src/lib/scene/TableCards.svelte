@@ -96,8 +96,8 @@
     const target = home ? cardAnchor(home) : returning ? payment?.source ?? card.source : card.source;
     let slot = endpoint(card.hand, card.id, target);
     if (card.reverseAt && card.source) {
-      // The fan can close under a raised card. Retarget its original arc without moving the reversal point.
-      slot = between(slot, endpoint(card.hand, card.id, card.source), p / card.reverseAt, 0);
+      // Upward momentum can briefly carry p past the reversal point while the hand closes below it.
+      slot = between(slot, endpoint(card.hand, card.id, card.source), Math.min(1, p / card.reverseAt), 0);
     }
     const count = motion.showing.length;
     const width = Math.min(surface.height * 0.193, surface.width * 0.6 / count);
@@ -106,7 +106,8 @@
       x: surface.width * 0.45 + (index - (count - 1) / 2) * width * 1.07,
       y: surface.height * (slot.y < surface.height / 2 ? 0.33 : 0.64),
     };
-    return between(slot, read, Math.min(p, 1 - p) * 2);
+    const lift = card.reverseAt === undefined ? Math.min(p, 1 - p) : Math.min(p, 0.5);
+    return between(slot, read, lift * 2);
   }
 
   function position(pose: Pose) {
