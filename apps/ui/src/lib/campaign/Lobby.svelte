@@ -15,7 +15,7 @@
     session: SessionView;
     view: PlayerView;
     palette: Palette;
-    onmenu?: () => void;
+    onmenu?: (event: MouseEvent & { currentTarget: HTMLButtonElement }) => void;
     onfiles: () => void;
   } = $props();
   const seats = $derived(view.table.seats);
@@ -60,7 +60,7 @@
   <div class="coast"></div>
   <header class:shared={!solo}>
     {#if onmenu}
-      <button type="button" class="back" onclick={onmenu}>☰ &nbsp; {session.roomTitle}</button>
+      <button type="button" class="back" data-lobby-menu onclick={onmenu}>☰ &nbsp; {session.roomTitle}</button>
     {:else}
       <span class="back">{session.roomTitle}</span>
     {/if}
@@ -113,7 +113,7 @@
               </div>
             {/if}
             {#if onmenu && !isPresent(session.attendance, person.player)}
-              <button type="button" onclick={onmenu}>Away · Manage seats</button>
+              <button type="button" data-seat-menu onclick={onmenu}>Away · Manage seats</button>
             {:else if !solo && mine}
               <button type="button" onclick={() => session.send({ type: "LEAVE", player: person.player })}>{holder === person.player ? "Leave seat" : "Remove seat"}</button>
             {:else if holder !== person.player}

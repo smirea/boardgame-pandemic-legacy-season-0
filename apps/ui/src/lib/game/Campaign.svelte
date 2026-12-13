@@ -92,15 +92,27 @@
     const away = view.table.seats.filter((s) => !isPresent(room, s.player));
     return away.length ? `${away.length} away · Seats` : null;
   });
-  let openedSeats = false;
+  let seatOpener: HTMLButtonElement | undefined;
+  function openSeats(event: MouseEvent & { currentTarget: HTMLButtonElement }) {
+    seatOpener = event.currentTarget;
+    onmenu?.();
+  }
   $effect.pre(() => {
     if (paused) return;
-    const wasOpen = openedSeats;
-    openedSeats = false;
-    if (seatStatus || (!wasOpen && !root?.querySelector(".attendance:focus"))) return;
+    void session.attendance;
+    void view.table.seats;
+    const origin = seatOpener ?? root?.querySelector<HTMLButtonElement>("[data-seat-menu]:focus");
+    seatOpener = undefined;
+    if (!origin) return;
     void tick().then(() => {
-      if (paused || !covered || inspecting) return;
-      restoreTrigger(root?.querySelector(".peek [aria-label], .cover [data-vote-return]"));
+      if (paused || inspecting || !root?.isConnected) return;
+      if (origin.isConnected) return restoreTrigger(origin);
+      if (!covered) return restoreTrigger(null, { fallback: () => desk?.focusMenu() });
+      const target = root.querySelector(".attendance") ??
+        root.querySelector('.peek [aria-label="Table menu"], .cover [data-lobby-menu]') ??
+        root.querySelector('.cover :is([data-briefing-step]:enabled, [data-open-passport], [aria-current="page"], [aria-label="Passports"] .close, [data-review])') ??
+        root.querySelector(".cover [data-vote-return]");
+      restoreTrigger(target);
     });
   });
   let inventory = $state(false);
@@ -360,7 +372,7 @@
               <ThreatSpread {view} stock={assets} onorder={canAdvance(session) ? orderThreats : undefined} />
             </div>
           {:else if stage === "lobby"}
-            <Lobby {session} {view} {palette} {onmenu} onfiles={() => onfiles("intelligence")} />
+            <Lobby {session} {view} {palette} onmenu={onmenu && openSeats} onfiles={() => onfiles("intelligence")} />
           {:else if stage === "decision"}
             <div class="paperwork" class:group={session.mode !== "solo"}>
               <FieldFiles {view} {palette} section="decision" ballot={fileBallot} {proposals} solo={session.mode === "solo"}
@@ -395,7 +407,7 @@
     <div class="votes" class:inplay={!stage} inert={inspecting}><VoteStrip {session} {view} {palette} onagree={agree} editing={communication?.editing} onedit={hand => desk?.editSwap(hand)} /></div>
   {/if}
   {#if onmenu && seatStatus && covered && !folder}
-    <button type="button" class="attendance" data-preview onclick={() => { openedSeats = true; onmenu?.(); }}>{seatStatus}</button>
+    <button type="button" class="attendance" data-preview data-seat-menu onclick={openSeats}>{seatStatus}</button>
   {/if}
   {#if travel.current}
     {#key travel.current}

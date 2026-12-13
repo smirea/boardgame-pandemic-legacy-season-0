@@ -17,19 +17,23 @@
   let list: HTMLElement;
   $effect.pre(() => {
     void room;
+    void seats;
     const origin = document.activeElement;
     if (!origin || !list?.contains(origin)) return;
-    const seat = origin.closest<HTMLElement>("[data-seat]")?.dataset.seat;
+    const row = origin.closest<HTMLElement>("[data-seat]");
+    if (!row) return;
+    const index = Array.from(list.children).indexOf(row);
     void tick().then(() => {
       if (!list?.isConnected || origin.isConnected || document.activeElement !== document.body) return;
       const target = list.querySelector<HTMLElement>(".approval strong") ??
-        list.querySelector<HTMLElement>(`.seat[data-seat="${seat}"] p`);
-      target?.focus({ preventScroll: true });
+        list.querySelector<HTMLElement>(`.seat[data-seat="${row.dataset.seat}"] p`) ??
+        (list.children[index] ?? list.lastElementChild)?.querySelector<HTMLElement>("p") ?? list;
+      target.focus({ preventScroll: true });
     });
   });
 </script>
 
-<section bind:this={list} aria-label="Players" {@attach feedback("Seats")}>
+<section bind:this={list} tabindex="-1" aria-label="Players" {@attach feedback("Seats")}>
   {#each seats as entry, i (entry.seat)}
     {@const color = passportForSeat(view, entry.seat)}
     {@const person = people[i]!}
