@@ -226,6 +226,7 @@
   $effect.pre(() => {
     if (!replayFiles) return;
     void session.revision;
+    folder = undefined;
     return () => { folder = undefined; };
   });
   const inspect = $derived(stage !== null && stage !== "lobby");
@@ -357,8 +358,8 @@
       {#if aside && view.campaign.month && (view.phase === "lobby" || view.phase === "setup.legacy")}
         <span class="funding" data-response>{fundingNote(view.campaign) ?? `Funding ${view.campaign.funding}`}</span>
       {/if}
-      {#if (replayFiles && !aside) || (aside && !view.game)}
-        <button type="button" onclick={(event) => { files.trigger = event.currentTarget; onfiles("intelligence"); }}>Field files</button>
+      {#if replayFiles || (aside && !view.game)}
+        <button type="button" hidden={aside && !!view.game} onclick={(event) => { files.trigger = event.currentTarget; onfiles("intelligence"); }}>Field files</button>
       {/if}
       {#if inspect}
         <button bind:this={back} type="button" onclick={() => { if (inventory) inventory = false; else aside = !aside; }}>{inventory ? "Close box" : aside ? `Return to ${returnTo}` : "Inspect board"} · Esc</button>

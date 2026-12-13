@@ -15,3 +15,12 @@ I first opened Field files → Field manual in Table & Turns and the live import
 I used 1440×932 and 1728×1117, ordinary and reduced motion. Neither document dimension overflowed. Space, Right and End on the focused signing dialog left playback at 2/75. Serialized contents of both IndexedDB databases hashed identically before and after replay inspection. All six root checks passed, including 231 tests. This rehearsal covered the opening through the February retry. It did not play March.
 
 The existing peek controls open the same rising sheet over the current cover. Closing fades it back to the opener. A jump replaces the table quietly and an adjacent step dismisses the sheet. The board still uses the cover fade and return path. One local key binding keeps sheet input out of Replay shortcuts. The two button bindings are reused.
+
+## Returning from the board at signing
+
+Neon found two focus losses on the first pass. I repeated both sequences in the rebuilt January recording at 1440×932 with ordinary motion and 1728×1117 with reduced motion.
+
+- At 1/75, Inspect board → Field files → Step forward dismissed the sheet on entry to signing and left Step forward focused at 2/75.
+- At 2/75, open Field files, Escape to its button, Escape to inspect the board, open the board’s Field files, then Escape twice. Focus returned to the signing screen’s Field files button. Space reopened the sheet with Play still idle at 2/75.
+
+The signing opener stays mounted but hidden while the board is in view. Entering a recorded lobby or signing frame clears any folder left open on the preceding frame. Neither sequence scrolled the document. All six checks passed again.
