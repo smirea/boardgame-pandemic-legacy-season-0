@@ -16,6 +16,8 @@
     type DeckTally,
     drawWindow,
     percent,
+    playerDiscardGroups,
+    threatPrints,
     type ThreatEntry,
   } from "./tally.ts";
 
@@ -40,24 +42,32 @@
   let sheet = $state<HTMLElement>();
   let focus = $state<number>();
   let hovered = $state<string>();
-  const active = $derived(pile === "player" || pile === "threat" ? hovered : pile);
+  const discards = $derived(playerDiscardGroups(tally.player.discardEntries));
+  const active = $derived(hovered ?? (pile === "player" || pile === "threat" ? undefined : pile));
+  function threatPreview(entries: readonly ThreatEntry[], ordered = false) {
+    return threatPrints(entries, ordered).map(({ entry, count }) => ({ face: threatCard(entry.card), count }));
+  }
+
   const preview = $derived.by(() => {
     if (!active) return;
-    if (active === "playerDiscard") {
-      const cards = tally.player.discardEntries.flatMap(entry => Array<Card>(entry.count).fill(playerCard(entry.card)));
+    if (active === "playerDiscard" || active.startsWith("discard:")) {
+      const entries = active === "playerDiscard" ? tally.player.discardEntries
+        : discards.find(group => active === `discard:${group.kind}`)?.entries;
+      if (!entries) return;
+      const cards = entries.map(entry => ({ face: playerCard(entry.card), count: entry.count }));
       return { label: "Player discard", cards };
     }
     if (active === "threatDiscard" || active === "end") {
       const end = active === "end";
-      return { label: end ? "Game end area" : "Threat discard", cards: (end ? tally.threat.end : tally.threat.discard).map(entry => threatCard(entry.card)) };
+      return { label: end ? "Game end area" : "Threat discard", cards: threatPreview(end ? tally.threat.end : tally.threat.discard) };
     }
     if (pile === "threat") {
       const layer = tally.threat.layers.find(item => item.key === active);
-      if (layer) return { label: layer.title, cards: layer.entries.map(entry => threatCard(entry.card)) };
+      if (layer) return { label: layer.title, cards: threatPreview(layer.entries, layer.ordered) };
       return;
     }
     const group = tally.player.cities.find(item => item.affiliation === active);
-    if (group) return { label: SYMBOL_BY_ID[group.affiliation].label + " cities", cards: group.cities.map(city => getCard(`player/${city.id}`)) };
+    if (group) return { label: SYMBOL_BY_ID[group.affiliation].label + " cities", cards: group.cities.map(city => ({ face: getCard(`player/${city.id}`), count: 1 })) };
     const other = tally.player.others.find(item => item.kind === active);
     if (!other) return;
     const { kind, label, count } = other;
@@ -66,15 +76,15 @@
       if (game.firstDraw) visible.push(game.firstDraw);
       const out = new Set(visible.flatMap(({ card }) => card.kind === "event" ? [card.event] : []));
       const cards = game.pickedEvents.filter(id => !out.has(id)).map(id => getCard(`event/${id}`)).sort(byTitle);
-      if (cards.length === count) return { label, cards };
+      if (cards.length === count) return { label, cards: cards.map(face => ({ face, count: 1 })) };
     }
     // The team knows how many Satellites remain, but not which regions were shuffled in.
     const face = kind === "escalation" || kind === "relapse" ? getCard(`player/${kind}`) : null;
-    return { label, cards: Array<Card | null>(count).fill(face) };
+    return { label, cards: [{ face, count }] };
   });
-  const count = $derived(preview?.cards.length ?? 0);
-  const cols = $derived(Math.min(count, Math.ceil(Math.sqrt(count * 1.5))));
-  const rows = $derived(count ? Math.ceil(count / cols) : 0);
+  const faces = $derived(preview?.cards.length ?? 0);
+  const cols = $derived(Math.min(faces, Math.ceil(Math.sqrt(faces * 1.5))));
+  const rows = $derived(faces ? Math.ceil(faces / cols) : 0);
   const risks = $derived(game.insights.threat.atRisk);
   const crowded = $derived(pile === "threat" && (risks.length > 0 || tally.threat.layers.length > 1 ||
     tally.threat.count + tally.threat.discard.length + tally.threat.end.length > 48));
@@ -123,26 +133,52 @@
     </p>
   {:else}
     <p class="names" class:columns={!ordered}>
-      {#each entries as entry, i (entry.key)}
+      {#each threatPrints(entries, ordered) as { entry, count }, i (entry.key)}
         <span class:next={ordered && i < taken} onpointerenter={() => focus = i} onpointerleave={() => focus = undefined}>
           {#if ordered}<b>{i + 1}</b>{/if}
-          {@render marking(entry.city, entry.infection)}{entry.name}
+          {@render marking(entry.city, entry.infection)}{entry.name}{count > 1 ? ` ×${count}` : ""}
         </span>
       {/each}
     </p>
   {/if}
 {/snippet}
 
+{#snippet playerNames(entries: DeckTally["player"]["discardEntries"])}
+  <p class="names discarded" class:columns={entries.every(entry => entry.card.kind === "city")}>
+    {#each entries as entry, i (entry.key)}
+      <span onpointerenter={() => focus = i} onpointerleave={() => focus = undefined}>
+        {#if entry.card.kind === "city"}{@render marking(entry.card.city)}{:else}<InlineSymbol id={entry.icon} />{/if}
+        {entry.label}{entry.count > 1 ? ` ×${entry.count}` : ""}
+      </span>
+    {/each}
+  </p>
+{/snippet}
+
+{#snippet playerGroup(key: string, icon: typeof discards[number]["icon"], label: string, count: number, entries?: DeckTally["player"]["discardEntries"])}
+  <div class="group" class:selected={active === key} onpointerenter={() => hovered = key}>
+    <h4><InlineSymbol id={icon} /> {label} <b>{count}</b></h4>
+    {#if entries}{@render playerNames(entries)}{/if}
+  </div>
+{/snippet}
+
+{#snippet discardGroups(compact: boolean)}
+  <div class:compact>
+    {#each discards as group (group.kind)}
+      {@const label = "label" in group ? group.label : SYMBOL_BY_ID[group.kind].label + " cities"}
+      {@render playerGroup(`discard:${group.kind}`, group.icon, label, group.count, compact || group.kind === "escalation" || group.kind === "relapse" ? undefined : group.entries)}
+    {/each}
+  </div>
+{/snippet}
+
 {#snippet contents(key: keyof Piles)}
   {#if key === "playerDiscard"}
-    <p class="names discarded">
-      {#each tally.player.discardEntries as entry (entry.key)}
-        <span onpointerenter={() => focus = preview?.cards.indexOf(playerCard(entry.card))} onpointerleave={() => focus = undefined}>
-          {#if entry.card.kind === "city"}{@render marking(entry.card.city)}{:else}<InlineSymbol id={entry.icon} />{/if}
-          {entry.label}{entry.count > 1 ? ` ×${entry.count}` : ""}
-        </span>
-      {/each}
-    </p>
+    {#if pile === "playerDiscard"}
+      {@render discardGroups(false)}
+    {:else if tally.player.discard > 12}
+      {@render discardGroups(true)}
+    {:else}
+      {@render playerNames(tally.player.discardEntries)}
+    {/if}
   {:else}
     {@render names(key === "end" ? tally.threat.end : tally.threat.discard)}
   {/if}
@@ -150,9 +186,9 @@
 
 {#snippet folder(key: keyof Piles, title: string, destination: Pile, filed: readonly { id: string }[])}
   <div class="group" class:selected={active === key && filed.length > 0} onpointerenter={() => hovered = key}>
-    <button type="button" data-ping={key === "end" ? "deck:game-end" : `deck:${destination}-discard`}
+    <button type="button" onpointerenter={() => hovered = key} data-ping={key === "end" ? "deck:game-end" : `deck:${destination}-discard`}
       disabled={!same(stock[key], filed)} onclick={() => onfiles(destination)}>{title} · {filed.length} →</button>
-    {#if filed.length && (key !== "playerDiscard" || filed.length <= 15)}{@render contents(key)}{/if}
+    {#if filed.length}{@render contents(key)}{/if}
   </div>
 {/snippet}
 
@@ -211,14 +247,10 @@
         </p>
       {/if}
       {#each tally.player.cities as group (group.affiliation)}
-        <h4 class:selected={active === group.affiliation} onpointerenter={() => hovered = group.affiliation}>
-          <InlineSymbol id={group.affiliation} /> {SYMBOL_BY_ID[group.affiliation].label} cities <b>{group.cities.length}</b>
-        </h4>
+        {@render playerGroup(group.affiliation, group.affiliation, SYMBOL_BY_ID[group.affiliation].label + " cities", group.cities.length)}
       {/each}
       {#each tally.player.others as other (other.kind)}
-        <h4 class:selected={active === other.kind} onpointerenter={() => hovered = other.kind}>
-          <InlineSymbol id={other.icon} /> {other.label} <b>{other.count}</b>
-        </h4>
+        {@render playerGroup(other.kind, other.icon, other.label, other.count)}
       {/each}
       {@render folder("playerDiscard", "Player discard", "player", game.playerDiscard)}
     </section>
@@ -257,6 +289,11 @@
       {/if}
     </section>
   {:else}
+    {#if pile === "playerDiscard" || pile === "threatDiscard"}
+      {@const player = pile === "playerDiscard"}
+      <button type="button" onpointerenter={() => hovered = pile} disabled={!same(stock[pile], game[pile])}
+        onclick={() => onfiles(player ? "player" : "threat")}>Open discard folder →</button>
+    {/if}
     {@render contents(pile)}
     {#if pile === "threatDiscard"}<p class="note">An Escalation returns these to the top.</p>{/if}
     {#if pile === "end"}<p class="note">Set aside until game end.</p>{/if}
@@ -264,14 +301,17 @@
   {#if preview?.cards.length}
     <div class="preview" data-preview {@attach anchoredTopLayer(() => sheet?.closest<HTMLElement>("[data-top-layer]"), { placement: "beside", gap: "0" })}>
       <CardSpread label={preview.label} items={preview.cards} keyOf={(_, index) => index} {cols} from={0}>
-        {#snippet card(face, index)}
+        {#snippet card({ face, count }, index)}
           <div class="face" class:focused={focus === index} style:--rows={rows} style:--cols={cols}
-            style:--origin={`${index % cols / Math.max(1, cols - 1) * 100}% ${Math.floor(index / cols) / Math.max(1, rows - 1) * 100}%`}>
-            {#if face}
-              <PlayingCard stock={assets} card={face} marks={face.face.kind === "city" ? marks(face.face.city) : NO_MARKS} thumbnail />
-            {:else}
-              <PlayingCard stock={assets} card={null} reverse thumbnail />
-            {/if}
+            style:--origin={`${cols === 1 ? "var(--anchor-edge)" : index % cols / (cols - 1) * 100 + "%"} ${rows === 1 ? 75 : Math.floor(index / cols) / (rows - 1) * 100}%`}>
+            <div class="print">
+              {#if face}
+                <PlayingCard stock={assets} card={face} marks={face.face.kind === "city" ? marks(face.face.city) : NO_MARKS} thumbnail />
+              {:else}
+                <PlayingCard stock={assets} card={null} reverse thumbnail />
+              {/if}
+              {#if count > 1}<b class="copies" aria-label={`${count} copies`}>×{count}</b>{/if}
+            </div>
           </div>
         {/snippet}
       </CardSpread>
@@ -286,10 +326,19 @@
   .preview :global(.bge-spread) { position: relative; }
   .face { width: min(13rem, calc((var(--anchor-room) - 2rem) / var(--cols) - 0.4rem), calc((var(--anchor-bottom) - 3rem) / var(--rows) / 1.4 - 0.4rem)); }
   .face:hover, .face.focused { position: relative; z-index: 1; }
-  .face:hover :global(.playing-card), .face.focused :global(.playing-card) {
-    pointer-events: none; transform-origin: var(--origin); transform: scale(min(3, var(--rows), max(1.6, var(--cols) / 2.5))); box-shadow: var(--shadow-lifted);
+  .print { position: relative; pointer-events: none; }
+  .copies {
+    position: absolute; bottom: var(--space-1); right: var(--space-1);
+    padding: var(--space-0-5) var(--space-1-5); border: 1px solid var(--surface-manila); border-radius: var(--space-1);
+    background: var(--ink-paper); color: var(--surface-manila); box-shadow: var(--shadow-slip);
+    font-family: var(--font-ui); font-size: var(--font-size-body); line-height: 1.15; font-variant-numeric: tabular-nums;
   }
-  .group, section > h4 { padding: var(--space-1-5) var(--space-1); border-top: 1px solid var(--border-paper); }
+  .face:hover .print, .face.focused .print {
+    transform-origin: var(--origin); transform: scale(min(3, max(1.25, var(--rows)), max(1.6, var(--cols) / 2.5))); box-shadow: var(--shadow-lifted);
+  }
+  .compact { display: grid; grid-template-columns: 1fr 1fr; margin-top: var(--space-1); }
+  .compact .group { padding-block: var(--space-1); }
+  .group { padding: var(--space-1-5) var(--space-1); border-top: 1px solid var(--border-paper); }
   .selected { background: var(--surface-sticker); }
   h3, h4 { display: flex; align-items: center; gap: var(--space-2); font-family: var(--font-display); font-weight: 700; line-height: 1.15; text-transform: uppercase; font-size: var(--font-size-body); }
   h4 b { margin-left: auto; }

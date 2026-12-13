@@ -61,6 +61,7 @@ export function anchoredTopLayer(
 
       const onLeft = a.left > vw - a.right;
       if (preferred === "beside") {
+        node.style.setProperty("--anchor-edge", onLeft ? "100%" : "0%");
         node.style.setProperty("--anchor-bottom", pxToRem(a.bottom));
         node.style.setProperty("--anchor-room", pxToRem(Math.max(a.left, vw - a.right) - gap - viewportMargin));
       }

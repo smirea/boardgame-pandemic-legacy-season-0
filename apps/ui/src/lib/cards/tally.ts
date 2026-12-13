@@ -28,6 +28,23 @@ export type ThreatLayer = {
   entries: ThreatEntry[];
 };
 
+type SpecialKind = Exclude<PlayerCard["kind"], "city">;
+
+const specialKinds = [
+  { kind: "event", icon: "debrief", label: "Event" },
+  { kind: "escalation", icon: "agent", label: "Escalation" },
+  { kind: "satellite", icon: "satellite", label: "Satellite" },
+  { kind: "relapse", icon: "relapse", label: "Relapse" },
+  { kind: "symptom", icon: "medusa", label: "Symptom" },
+] as const satisfies readonly { kind: SpecialKind; icon: AnySymbolId; label: string }[];
+
+function specialGroups(counts: Partial<Record<SpecialKind, number>>) {
+  return specialKinds.flatMap(({ kind, icon, label }) => {
+    const count = counts[kind];
+    return count ? [{ kind, icon, label: count === 1 || kind === "relapse" ? label : label + "s", count }] : [];
+  });
+}
+
 export type DiscardEntry = {
   key: string;
   label: string;
@@ -66,7 +83,7 @@ export type DeckTally = {
     };
     satellite: { next: number; drawn: number; left: number } | null;
     cities: { affiliation: Affiliation; cities: { id: CityId; name: string }[] }[];
-    others: { kind: "event" | "escalation" | "satellite" | "relapse"; icon: AnySymbolId; label: string; count: number }[];
+    others: ReturnType<typeof specialGroups>;
     discard: number;
     discardEntries: DiscardEntry[];
   };
@@ -85,6 +102,18 @@ const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompar
 
 function entryOf(card: ThreatCard): ThreatEntry {
   return { card, key: card.id, city: card.city, name: pack.cityById[card.city].name, infection: card.kind === "infection" };
+}
+
+export function threatPrints(entries: readonly ThreatEntry[], ordered: boolean) {
+  const prints = new Map<string, { entry: ThreatEntry; count: number }>();
+  for (const entry of entries) {
+    const { card } = entry;
+    const key = ordered ? entry.key : card.kind === "city" ? card.city : `infection:${card.city}:${card.startingIntensity}`;
+    const print = prints.get(key);
+    if (print) print.count++;
+    else prints.set(key, { entry, count: 1 });
+  }
+  return [...prints.values()];
 }
 
 function playerDiscardEntries(cards: readonly { id: string; card: PlayerCard }[]): DiscardEntry[] {
@@ -124,6 +153,22 @@ function playerDiscardEntries(cards: readonly { id: string; card: PlayerCard }[]
   const cityList = [...cities.values()].sort((a, b) => a.label.localeCompare(b.label));
   const specialList = [...specials.values()].sort((a, b) => a.label.localeCompare(b.label));
   return [...cityList, ...specialList];
+}
+
+export function playerDiscardGroups(entries: readonly DiscardEntry[]) {
+  const counts: Partial<Record<SpecialKind, number>> = {};
+  for (const { card, count } of entries) {
+    if (card.kind !== "city") counts[card.kind] = (counts[card.kind] ?? 0) + count;
+  }
+  return [
+    ...pack.affiliations.flatMap(affiliation => {
+      const cities = entries.filter(entry => entry.card.kind === "city" && entry.icon === affiliation);
+      return cities.length ? [{ kind: affiliation, icon: affiliation, count: cities.reduce((n, entry) => n + entry.count, 0), entries: cities }] : [];
+    }),
+    ...specialGroups(counts).map(group => ({
+      ...group, entries: entries.filter(entry => entry.card.kind === group.kind),
+    })),
+  ];
 }
 
 function threatLayers(game: Game): ThreatLayer[] {
@@ -181,12 +226,7 @@ export function deckTally(game: Game): DeckTally {
         affiliation,
         cities: unseen.filter(city => city.affiliation === affiliation).map(({ id, name }) => ({ id, name })).sort(byName),
       })).filter(group => group.cities.length),
-      others: ([
-        { label: kinds.event === 1 ? "Event" : "Events", count: kinds.event, kind: "event", icon: "debrief" },
-        { label: kinds.escalation === 1 ? "Escalation" : "Escalations", count: kinds.escalation, kind: "escalation", icon: "agent" },
-        { label: kinds.satellite === 1 ? "Satellite" : "Satellites", count: kinds.satellite, kind: "satellite", icon: "satellite" },
-        { label: "Relapse", count: kinds.relapse, kind: "relapse", icon: "relapse" },
-      ] satisfies DeckTally["player"]["others"]).filter(kind => kind.count),
+      others: specialGroups(kinds),
       discard: game.playerDiscard.length,
       discardEntries: playerDiscardEntries(game.playerDiscard),
     },

@@ -208,9 +208,13 @@
         {#if tallyNotice}<p class="tally-note" role="status">{tallyNotice}</p>{/if}
         {@const tally = deckTally(view.game)}
         <div class="tips">
-          {#each ["player", "threat"] as const as pile (pile)}
-            {@const label = pile === "player" ? "Player deck" : "Threat deck"}
-            <InspectSlip palette={stock.palette} headline={`${label} · ${tally[pile].count}`} placement="top" align={pile === "player" ? "right" : "left"} interactive wide>
+          {#each [
+            ["player", "Player deck", tally.player.count],
+            ["playerDiscard", "Player discard", tally.player.discard],
+            ["threat", "Threat deck", tally.threat.count],
+            ["threatDiscard", "Threat discard", tally.threat.discard.length],
+          ] as const as [pile, label, total] (pile)}
+            <InspectSlip palette={stock.palette} headline={`${label} · ${total}`} placement="top" align={pile.startsWith("player") ? "right" : "left"} interactive wide>
               {#snippet trigger()}<span>{label}</span>{/snippet}
               <DeckTally assets={stock} {pile} {tally} game={view.game} stock={stockOf(view.game)} live={view.game}
                 onfiles={pile => tallyNotice = `Opened ${pile} pile folder`} onknown={openKnownFromTally} />

@@ -96,7 +96,10 @@
     player: groups.find((g) => g.id === "cities")!.cards[0]!,
     threat: groups.find((g) => g.id === "threat")!.cards[0]!,
   };
-  let pinned = $state<"player" | "threat" | "reserve" | "risk">();
+  let pinned = $state<Exclude<InspectablePile, "end"> | "reserve" | "risk">();
+  $effect(() => {
+    if ((pinned === "playerDiscard" || pinned === "threatDiscard") && !stock[pinned].length) pinned = undefined;
+  });
   function toggle(key: NonNullable<typeof pinned>) {
     pinned = pinned === key ? undefined : key;
   }
@@ -305,6 +308,8 @@
               pinned = undefined;
               item.click();
             } else toggle(item.key);
+          } else if (deckSheet && (item.key === "playerDiscard" || item.key === "threatDiscard")) {
+            toggle(item.key);
           } else if (inspecting?.pile === item.key) {
             inspecting = undefined;
             event.currentTarget.blur();
@@ -332,7 +337,7 @@
       {@const listed = item.key === "playerDiscard" ? tally.player.discard : item.key === "end" ? tally.threat.end.length : tally.threat.discard.length}
       <div class="discard-pile" style={position(pose)}>
         <InspectSlip palette={assets.palette} headline={`${item.label} · ${listed}`} placement="top" interactive wide
-          align={item.key === "playerDiscard" ? "right" : "left"}
+          align={item.key === "playerDiscard" ? "right" : "left"} pinned={pinned === item.key} ondismiss={() => pinned = undefined}
           disabled={slipDisabled || !!inspecting || !!flight} trigger={pileButton}>
           {@render deckSheet(item.key)}
         </InspectSlip>
