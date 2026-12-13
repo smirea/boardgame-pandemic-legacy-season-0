@@ -24,6 +24,8 @@ Give an important loss the same care as a reward. Players handle seals, peel lay
 
 Motion connects positions and decisions. Preserve a card across a draw, a pause, an interruption and its final destination. Never replace the table with a flash of final state. Shorten travel and retain the order and outcome for reduced motion. Respect reading speed, conversation and silence. No animation should make a routine turn laborious.
 
+Every player action has a visible response. Use a short press, lift or settle for small actions. When an object changes hands, track the same object from the place it leaves to the place it comes to rest. A speaker slides in when they arrive and out when they leave. Allow a dialogue panel to enter, change lines and depart without dropping the cast or the set for a frame. Preserve the outgoing picture until the incoming one can be shown. A local skip, a faster reader or a late asset must leave the current shared state intact.
+
 ## Build an instrument for iteration
 
 Use [Cards](../../../apps/ui/src/routes/debug/cards/+page.svelte) as a model for a complete collection with state controls. At the top of every system page state the few player-facing principles someone can check there. Let a reviewer find a case, reproduce it, change conditions, run it again and return to the full collection. A debug control may prepare an unusual state. The game component and interaction are the ones that ship. Keep exhaustive, spoiler-rich collections confined to debug.
