@@ -21,3 +21,11 @@ Escape left the alert in place. Tab reached Return home. Shift+Tab and Enter ope
 Reloaded the host with Known threats open at 1440×932 and Field manual selected at 1728×1117. The guest showed the retry notice, kept the same live DOM node and focused inspection, then cleared the notice on reconnect. No second board appeared.
 
 The table and menu still use their normal inspection transitions while mounted. A permanent switch removes their shared root immediately, without waiting for a global Scrim fade or a foreground frame. Replay uses the same teardown on a jump. This exercise covered loopback tab replacement and a temporary host loss. It did not simulate a protocol mismatch or measure GPU memory.
+
+## Keyboard and replay follow-up
+
+After review of `995a29f8`, repeated the isolated workbench first. Escape closed the active menu and focused its trigger. In a four-step Prologue recording, opened Field files before End, Home and Close replay at both sizes. Each jump removed the dialog immediately and left one board. Close replay left zero canvases and focused Replays.
+
+At 1440×932 played through two draws followed by a Threat draw. Repeated with filled hands, seed 18, drawing Forecast and A Holdover from the War and discarding Bombay. After a jump back from Field files, Space restarted the recording. The board was busy at 2/4 and reached 4/4 before closing. At normal speed the second draw settled before the next frame. These timings do not establish how long autoplay would wait for a reveal longer than its interval.
+
+In a private room at each size, opened the table menu, then duplicated the active host and separately the active guest into another tab with the same session. Both retired menus left zero canvases and zero dialogs. The host focused Download backup. Enter produced a JSON download at the smaller size. The guest focused Try this room again and recovered the code. For both roles and sizes, Escape reached a window bubble listener with its default action intact. The alert stayed in place. Tab and Enter returned the displaced host to the poster.

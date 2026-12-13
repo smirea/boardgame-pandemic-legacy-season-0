@@ -54,8 +54,9 @@
     return () => clearTimeout(timer);
   });
 
-  function focusControl(button: HTMLButtonElement) {
-    button.focus();
+  function enterAlert(alert: HTMLElement) {
+    menu = false;
+    alert.querySelector("button")?.focus();
   }
 
   function open(request: ActiveGameSession, fresh: boolean, name?: string) {
@@ -147,8 +148,7 @@
       event.preventDefault();
       return;
     }
-    if (event.key !== "Escape" || event.repeat || !menu) return;
-    covers.closeTop();
+    if (event.key !== "Escape" || event.repeat || !menu || !covers.closeTop()) return;
     event.stopPropagation();
     event.preventDefault();
   }
@@ -182,17 +182,17 @@
 
 <div class="station">
   {#if fatal}
-    <div data-preview class="status" role="alert">
+    <div data-preview class="status" role="alert" {@attach enterAlert}>
       <p>{fatal}</p>
       {#if session && session.mode !== "join"}
         <button type="button" onclick={() => downloadJson(session!.roomTitle + ".json", session!.exportSave())}>Download backup</button>
       {/if}
       {#if retryOpen}
-        <button type="button" {@attach focusControl} onclick={retryOpen}>Retry opening</button>
+        <button type="button" onclick={retryOpen}>Retry opening</button>
       {:else if session?.errorCode === "invalid-state"}
         <button type="button" onclick={() => location.reload()}>Reload game</button>
       {:else if session?.room && session.mode === "join"}
-        <button type="button" {@attach focusControl} onclick={() => leave(true, session!.room!)}>Try this room again</button>
+        <button type="button" onclick={() => leave(true, session!.room!)}>Try this room again</button>
       {/if}
       <button type="button" onclick={() => leave(true)}>Return home</button>
     </div>
@@ -208,7 +208,7 @@
         <p>{session?.room ? `Connecting to ${session.room}…` : "Unfolding the map…"}</p>
       {/if}
       {#if session?.mode === "join"}
-        <button type="button" {@attach focusControl} onclick={() => leave(true, session!.room!)}>Edit room details</button>
+        <button type="button" {@attach (button) => { button.focus(); }} onclick={() => leave(true, session!.room!)}>Edit room details</button>
       {/if}
       <button type="button" onclick={() => leave()}>Return home</button>
     </div>
