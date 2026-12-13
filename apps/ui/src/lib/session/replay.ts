@@ -21,7 +21,7 @@ export function loadReplay(raw: unknown): LoadedReplay {
     const step = record.steps[i]!;
     const before = states[i]!;
     const after = states[i + 1]!;
-    const cues = buildAnimationCues(before, after);
+    const cues = buildAnimationCues(before, after, step.command ?? undefined);
     const sequence = step.command?.type === "UNDO" ? null : presentTransition(before, after, cues, limit?.step === i + 1 ? limit : undefined);
     const moments = sequence?.moments ?? [];
     const stop = limit?.step === i + 1 ? readingIndex(moments, limit) : undefined;

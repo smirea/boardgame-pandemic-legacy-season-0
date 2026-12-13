@@ -250,6 +250,7 @@ export function presentTransition(
     if (queue.delete(cue)) (scheduled[moments.length] ??= []).push(cue);
   }
 
+  for (const cue of queue) if (cue.cue === "cards-revealed") signal(cue);
   const filed = filedDecision(before, after, cues, signal);
   const marks = new Map<string, { color: PassportColor; affiliation: Affiliation; next: number; end: number }>();
   for (const color of PASSPORT_COLORS) {

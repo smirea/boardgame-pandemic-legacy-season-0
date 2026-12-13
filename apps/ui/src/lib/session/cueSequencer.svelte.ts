@@ -130,6 +130,10 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
       ctx.table?.pulseCity(item.to, `Team ${verb} to ${cityName(item.to)}`);
     },
   },
+  "cards-revealed": {
+    visual: "stage-sequence",
+    run: () => soundscape.playFoley("card-flip"),
+  },
   "card-drawn": {
     visual: "stage-sequence",
     run: () => soundscape.playFoley("card-deal"),

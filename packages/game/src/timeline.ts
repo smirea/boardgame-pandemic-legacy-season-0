@@ -1,6 +1,7 @@
 import { entriesSince } from "@stefan.inc/boardgame-engine";
 import { pack } from "./content/pack";
-import { briefcaseAward, cityOfCard, isCoverPip, phaseOf, topDecision, unusedTrialCards, visibleResult } from "./helpers";
+import type { Command } from "./engine";
+import { briefcaseAward, cityOfCard, isCoverPip, keepsFlightCard, phaseOf, topDecision, unusedTrialCards, visibleResult } from "./helpers";
 import type {
   Affiliation,
   AssetId,
@@ -37,6 +38,7 @@ export type AnimationCue =
   | { cue: "door-opened"; door: DoorId }
   | { cue: "pawn-move"; seat: SeatId; from: CityId; to: CityId; by: string }
   | { cue: "team-move"; team: TeamId; from: CityId | null; to: CityId; by: string }
+  | { cue: "cards-revealed"; seat: SeatId; cards: CardId[] }
   | { cue: "card-drawn"; seat: SeatId; cards: CardId[] }
   | { cue: "threat-drawn"; city: CityId; card: string; effect: string }
   | { cue: "event-played"; seat: SeatId; event: EventId; detail: string }
@@ -117,7 +119,7 @@ function objectiveLosses(before: World, after: World): CardLoss[] {
 }
 
 /** Computes ordered UI animation cues for a transition from `before` to `after`. */
-export function buildAnimationCues(before: World, after: World): AnimationCue[] {
+export function buildAnimationCues(before: World, after: World, command?: Command): AnimationCue[] {
   const cues: AnimationCue[] = [];
   const phaseBefore = phaseOf(before);
   const phaseAfter = phaseOf(after);
@@ -301,6 +303,26 @@ export function buildAnimationCues(before: World, after: World): AnimationCue[] 
 
   for (const entry of newLogs) {
     switch (entry.t) {
+      case "action": {
+        const game = before.game;
+        if (!game || command?.type !== "ACTION" || command.action.a !== entry.action) break;
+        const { action } = command;
+        const { seat } = entry;
+        let shown: CardId[] = [];
+        if (action.a === "commercial-flight") {
+          const city = cityOfCard(game, action.card);
+          if (city && keepsFlightCard(game, city)) shown = [action.card];
+        } else if (action.a === "identify-target-city") {
+          // Evasive still discards the extra card when the Electrician shows the regional set.
+          const retained = after.game!.players[seat].hand;
+          shown = action.cards.filter(id => retained.includes(id));
+        } else if (action.a === "infiltrate") {
+          shown = action.revealCards;
+        }
+        const cards = shown.filter(id => game.players[seat].hand.includes(id) && cityOfCard(game, id));
+        if (cards.length) cues.unshift({ cue: "cards-revealed", seat, cards });
+        break;
+      }
       case "turn":
         cues.push({ cue: "turn-changed", turn: entry.turn, seat: entry.seat });
         break;

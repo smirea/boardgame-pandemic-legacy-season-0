@@ -1077,7 +1077,7 @@ export const createSeasonEngine = (history?: ReadonlyMap<Command, RecordedRules>
     const prevSeq = before.world.game?.log.at(-1)?.seq ?? -1;
     return entriesSince(after.world.game.log, prevSeq);
   },
-  deriveCues: (before, after) => buildAnimationCues(before.world, after.world),
+  deriveCues: (before, after, command) => buildAnimationCues(before.world, after.world, command),
 });
 
 export const gameEngine = createSeasonEngine();

@@ -159,7 +159,7 @@ export function inspectRecording(record: GameRecording) {
         if (adjusted) warnings.push(state.world.campaign.readings !== result.state.world.campaign.readings
           ? `Step ${index} preserved the recorded replacement objective order.`
           : `Step ${index} preserved the original D144 checkpoint return.`);
-        cues = (adjusted ? buildAnimationCues(before, state.world) : result.cues).map(item => item.cue);
+        cues = (adjusted ? buildAnimationCues(before, state.world, command) : result.cues).map(item => item.cue);
         // Legacy gear also changes the snapshots inside the engine's private undo stack.
         if (migratedUndo && command.type === "UNDO") {
           const replay = replayRecording({ ...record, steps: record.steps.slice(0, index + 1) });
