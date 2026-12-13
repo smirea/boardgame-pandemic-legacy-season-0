@@ -161,10 +161,10 @@ export const EDGE_SIGNS: readonly EdgeSign[] = board.edgeRoutes.map((stub) => {
   const to = cityId(stub.to);
   const routeKey = `${city}|${to}`;
   const layout: Record<string, Pick<EdgeSign, "at" | "angle" | "align" | "width" | "lines">> = {
-    "san-francisco|tokyo": { width: 56, at: { x: leftAnchor, y: 243 }, angle: 0, align: "left", lines: ["← TOKYO"] },
+    "san-francisco|tokyo": { width: 46, at: { x: leftAnchor, y: 267 }, angle: 0, align: "left", lines: ["← TOKYO"] },
     "san-francisco|saigon": { width: 60, at: { x: leftAnchor, y: 316 }, angle: 0, align: "left", lines: ["← SAIGON"] },
     "los-angeles|sydney": { width: 62, at: { x: leftAnchor, y: 443 }, angle: 0, align: "left", lines: ["← SYDNEY"] },
-    "tokyo|san-francisco": { width: 64, at: { x: rightAnchor - 2, y: 247 }, angle: 0, align: "right", lines: ["SAN", "FRANCISCO →"] },
+    "tokyo|san-francisco": { width: 56, at: { x: rightAnchor - 1, y: 296 }, angle: 0, align: "right", lines: ["SAN", "FRANCISCO →"] },
     "saigon|san-francisco": { width: 100, at: { x: 1516, y: 408 }, angle: stub.label.angle, align: "center", lines: ["SAN FRANCISCO →"] },
     "sydney|los-angeles": { width: 60, at: { x: rightAnchor - 2, y: 724 }, angle: 0, align: "right", lines: ["LOS", "ANGELES →"] },
   };
@@ -206,19 +206,19 @@ export const REGION_BORDERS: readonly (readonly SheetPoint[])[] = board.regionBo
 
 export function labelOffset(id: CityId) {
   switch (id) {
-    case "san-francisco": return -62;
+    case "san-francisco":
     case "new-york":
     case "pyongyang":
     case "tokyo":
-    case "baghdad": return -56;
-    case "delhi": return -33;
+    case "baghdad": return -(CITY_RADIUS + 15);
     default: return CITY_RADIUS + 15;
   }
 }
 
 export function cityLabel(id: CityId): SheetPoint {
   const { x, y } = CITY_POS[id];
-  return { x: id === "delhi" ? x - 58 : x, y: y + labelOffset(id) };
+  const shiftX = id === "san-francisco" ? 10 : id === "los-angeles" ? 7 : 0;
+  return { x: x + shiftX, y: y + labelOffset(id) };
 }
 
 /** The city whose tile is under a point on the sheet, with a little slack round the tile so its edge is not a miss. */

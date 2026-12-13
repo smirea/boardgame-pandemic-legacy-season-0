@@ -132,19 +132,6 @@
     "pacific-rim": { x: 1465, y: 628 },
   };
 
-  const AGENT_SLOTS = [
-    [{ dx: 0, dy: 0, rot: 0 }],
-    [
-      { dx: -11, dy: 2, rot: -0.18 },
-      { dx: 11, dy: -2, rot: 0.24 },
-    ],
-    [
-      { dx: -13, dy: -9, rot: -0.26 },
-      { dx: 13, dy: -9, rot: 0.22 },
-      { dx: 0, dy: 12, rot: 0.04 },
-    ],
-  ] as const;
-
   const cubeRadius = Math.ceil(CUBE_BADGE_WIDTH / (2 * SHEET_SCALE));
   const CUBE_SLOTS = [
     { dx: -10, dy: 0, rot: 0 },
@@ -173,7 +160,7 @@
       result.push({ id, location, city, ...identity, rotation, key, spot: { ...spot, size: at.size, y: spot.y + lift } });
     }
 
-    const { slot, parkVans, safehouse: houseSpot } = tokenLayout(pieces);
+    const { slot, placeAgents, parkVans, safehouse: houseSpot } = tokenLayout(pieces);
     const byFleet = pieces.toSorted((a, b) => (b.vans?.length ?? 0) - (a.vans?.length ?? 0));
     for (const { city, vans, teamIds } of byFleet) {
       if (!vans?.length) continue;
@@ -189,19 +176,6 @@
       if (safehouse) {
         place(safehouse === "permanent" ? "safehouse" : "temporary", city, houseSpot(city));
       }
-      const at = CITY_POS[item.city];
-      const west = at.x < 120;
-      if (item.agents) {
-        const formation = AGENT_SLOTS[item.agents - 1];
-        if (!formation) throw new Error("Invalid agent count for " + item.city);
-        const halfW = item.agents === 1 ? 13 : 24;
-        const halfH = item.agents === 3 ? 22 : item.agents === 2 ? 15 : 13;
-        const cluster = slot(item.city, [west ? 45 : -45, 2], halfW, halfH, 0, -2, "agent");
-        for (let i = 0; i < formation.length; i++) {
-          const { dx, dy, rot } = formation[i]!;
-          place("agent", item.city, { x: cluster.x + dx, y: cluster.y + dy }, rot, 0, i);
-        }
-      }
       const eyes = item.surveillance ?? 0;
       if (eyes) {
         const row = slot(item.city, [0, -Math.sign(labelOffset(item.city)) * (CITY_RIM + 10)], eyes * 10, 10, 0, 0, "eyes");
@@ -209,6 +183,10 @@
           const dx = i - (eyes - 1) / 2;
           place("surveillance", item.city, { x: row.x + dx * 20, y: row.y }, 0, 0, i);
         }
+      }
+      if (item.agents) {
+        const agents = placeAgents(item.city, item.agents);
+        agents.forEach((at, i) => place("agent", item.city, { x: at.x, y: at.y }, at.rot, 0, i));
       }
       if (item.cubes) {
         const halfW = cubeRadius + (item.cubes > 1 ? 10 : 0);

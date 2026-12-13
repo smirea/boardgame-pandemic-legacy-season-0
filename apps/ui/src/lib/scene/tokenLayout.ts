@@ -37,14 +37,20 @@ const crossings = EDGE_SIGNS.map(({ width, lines, at, align, angle }) => {
   const height = SIGN_FACE.size + SIGN_FACE.leading * (lines.length - 1) + SIGN_FACE.stroke;
   return crossing(along(start), along(start + width), height / 2 + 3);
 });
-for (const { id } of pack.cities) {
-  const label = cityLabel(id);
-  if (label.y < CITY_POS[id].y) crossings.push(crossing(CITY_POS[id], label, 2));
-}
 for (const { a, edge, points } of ROUTE_LINES) {
   if (!edge) continue;
   crossings.push(crossing(CITY_POS[a], points[0]!, 4));
   for (let i = 1; i < points.length; i++) crossings.push(crossing(points[i - 1]!, points[i]!, 4));
+}
+const citySpokes = new Map<CityId, number[]>();
+for (const { id, connections } of pack.cities) {
+  const a = CITY_POS[id];
+  citySpokes.set(id, connections.map((other) => {
+    const b = CITY_POS[other];
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    return Math.abs(dx) > 900 ? Math.atan2(dy, dx > 0 ? -1 : 1) : Math.atan2(dy, dx);
+  }));
 }
 for (const { id, box } of REGION_LABELS) {
   if (id !== "pacific-rim") continue;
@@ -227,5 +233,124 @@ export function tokenLayout(pieces: readonly BoardCityPieces[]) {
     return crowded;
   }
 
-  return { slot, parkVans, safehouse };
+  function placeAgents(city: CityId, count: number) {
+    const at = CITY_POS[city];
+    const spokes = citySpokes.get(city) ?? [];
+    const halfW = 8;
+    const halfH = 9;
+    const shiftY = -2;
+    type Pattern = { offsets: readonly { r: number; da: number; rot: number }[]; penalty: number };
+    const patterns: Pattern[] = count === 1
+      ? [
+          { offsets: [{ r: 25.5, da: 0, rot: 0 }], penalty: 0 },
+          { offsets: [{ r: 30, da: 0, rot: 0 }], penalty: 220 },
+          { offsets: [{ r: 35, da: 0, rot: 0 }], penalty: 500 },
+        ]
+      : count === 2
+        ? [
+            { offsets: [{ r: 26.5, da: -0.34, rot: -0.18 }, { r: 26.5, da: 0.34, rot: 0.2 }], penalty: 0 },
+            { offsets: [{ r: 30.5, da: -0.3, rot: -0.18 }, { r: 30.5, da: 0.3, rot: 0.2 }], penalty: 220 },
+            { offsets: [{ r: 35.5, da: -0.27, rot: -0.18 }, { r: 35.5, da: 0.27, rot: 0.2 }], penalty: 500 },
+          ]
+        : [
+            // Primary: smooth rim-hugging arc directly around the city circle.
+            { offsets: [{ r: 27.5, da: -0.62, rot: -0.24 }, { r: 27.5, da: 0, rot: 0.04 }, { r: 27.5, da: 0.62, rot: 0.22 }], penalty: 0 },
+            // Compact rim wedge: two inner pawns hug the rim, third nestles behind them for narrow side gaps.
+            { offsets: [{ r: 26, da: -0.36, rot: -0.2 }, { r: 26, da: 0.36, rot: 0.2 }, { r: 36, da: 0, rot: 0.04 }], penalty: 18 },
+            { offsets: [{ r: 31.5, da: -0.56, rot: -0.24 }, { r: 31.5, da: 0, rot: 0.04 }, { r: 31.5, da: 0.56, rot: 0.22 }], penalty: 240 },
+            { offsets: [{ r: 36.5, da: -0.5, rot: -0.24 }, { r: 36.5, da: 0, rot: 0.04 }, { r: 36.5, da: 0.5, rot: 0.22 }], penalty: 520 },
+          ];
+
+    let bestScore = Infinity;
+    let bestPawns: { x: number; y: number; rot: number }[] | undefined;
+
+    for (const pattern of patterns) {
+      if (pattern.penalty >= bestScore) continue;
+      for (let deg = 0; deg < 360; deg += 5) {
+        const theta = (deg * Math.PI) / 180;
+        const pawns: { x: number; y: number; rot: number }[] = [];
+        let score = pattern.penalty;
+        let blocked = false;
+
+        for (const item of pattern.offsets) {
+          const a = theta + item.da;
+          const px = at.x + Math.cos(a) * item.r;
+          const py = at.y + Math.sin(a) * item.r;
+          const fy = py + shiftY;
+          if (px - halfW < MAP_FRAME.x || px + halfW > MAP_FRAME.x + MAP_FRAME.width ||
+              fy - halfH < MAP_FRAME.y || fy + halfH > MAP_FRAME.y + MAP_FRAME.height) {
+            blocked = true;
+            break;
+          }
+          for (const overlaps of crossings) {
+            if (overlaps(px, fy, halfW, halfH)) {
+              blocked = true;
+              break;
+            }
+          }
+          if (blocked) break;
+
+          for (const other of taken) {
+            if (other.city === city) continue;
+            const ow = halfW + other.halfW - Math.abs(other.x - px);
+            const oh = halfH + other.halfH - Math.abs(other.y - fy);
+            if (ow > 0 && oh > 0) {
+              if (other.printed) {
+                blocked = true;
+                break;
+              }
+              if (other.city) {
+                const d = Math.hypot(other.x - px, other.y - py);
+                if (d < CITY_RIM + halfW + 5) {
+                  blocked = true;
+                  break;
+                }
+              }
+              score += ow * oh * (other.weight ?? 2) * 10;
+            }
+            if (other.city) {
+              const d = Math.hypot(other.x - px, other.y - py);
+              if (d < item.r + 14) {
+                blocked = true;
+                break;
+              }
+              if (d < 80) score += (80 - d) ** 2 * 0.16;
+            }
+          }
+          if (blocked) break;
+
+          // Gently prefer sitting in open wedges between outgoing route spokes.
+          for (const spoke of spokes) {
+            let diff = Math.abs(a - spoke) % (Math.PI * 2);
+            if (diff > Math.PI) diff = Math.PI * 2 - diff;
+            if (diff < 0.22) score += (0.22 - diff) * 60;
+          }
+          // Slightly prefer lateral arcs over sitting dead-north where standees rise.
+          score += Math.max(0, -Math.sin(a) - 0.55) * 18;
+          pawns.push({ x: px, y: py, rot: item.rot });
+        }
+
+        if (!blocked && score < bestScore) {
+          bestScore = score;
+          bestPawns = pawns;
+        }
+      }
+    }
+
+    if (!bestPawns) {
+      const fallback = slot(city, [-38, 2], count === 1 ? 10 : 20, count === 3 ? 18 : 12, 0, -2, "agent");
+      return Array.from({ length: count }, (_, i) => ({
+        x: fallback.x + (i - (count - 1) / 2) * 12,
+        y: fallback.y + (count === 3 && i === 1 ? 8 : 0),
+        rot: (i - (count - 1) / 2) * 0.2,
+      }));
+    }
+
+    for (const p of bestPawns) {
+      taken.push({ x: p.x, y: p.y + shiftY, halfW, halfH, weight: 4 });
+    }
+    return bestPawns;
+  }
+
+  return { slot, placeAgents, parkVans, safehouse };
 }

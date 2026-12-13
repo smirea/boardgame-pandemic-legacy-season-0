@@ -212,15 +212,6 @@ export function paintCityMarker(
   paint.font=`800 ${CITY_NAME_SIZE}px ${palette.font.display}`;
   spaced(paint,0.15);
   const { x: lx, y: ly } = cityLabel(id);
-  if (ly < cy) {
-    const length = Math.hypot(lx - cx, ly - cy);
-    paint.beginPath();
-    paint.moveTo(cx + (lx - cx) * CITY_RADIUS / length, cy + (ly - cy) * CITY_RADIUS / length);
-    paint.lineTo(lx, ly);
-    paint.strokeStyle = palette.ink;
-    paint.lineWidth = 1.4;
-    paint.stroke();
-  }
   const span=paint.measureText(name).width+7;
   if(sticker?.target) {
     paint.fillStyle=palette.stampDeep;

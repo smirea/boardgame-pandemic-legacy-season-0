@@ -28,7 +28,7 @@
 </script>
 
 {#if piece.kind === "agent"}
-  <T.Group scale={0.96} rotation.y={-0.2}>
+  <T.Group scale={0.85} rotation.y={-0.2}>
     <T.Mesh position.y={0.0005} castShadow receiveShadow>
       <T.CylinderGeometry args={[0.0068, 0.0072, 0.001, 24]} />
       <T.MeshStandardMaterial color={palette.stampDeep} roughness={0.42} />
