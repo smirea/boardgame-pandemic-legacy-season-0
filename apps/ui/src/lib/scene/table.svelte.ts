@@ -213,35 +213,35 @@ export class Table {
     const nextAt: Record<PassportColor, CityId> = { ...this.at, ...options.at };
     const movedSeats = this.activeSeats.filter((seat) => nextAt[seat] !== this.at[seat]);
 
+    if (!options.animate || poolChanged) this.#crossings.clear();
     if (movedSeats.length > 0 || poolChanged) {
       if (options.animate && movedSeats.length > 0 && !poolChanged) {
-        const prevAt = { ...this.at };
-        this.at = nextAt;
+        const prevAt = this.at;
         const movingSet = new Set(movedSeats);
         for (const seat of movedSeats) {
           const actor = `pawn-${seat}`;
           const here = this.stage.poses[actor];
           const originCity = prevAt[seat];
           const destCity = nextAt[seat];
-          const shuffles: Shuffle[] = this.activeSeats
-            .filter(
-              (other) =>
-                !movingSet.has(other) && (prevAt[other] === originCity || prevAt[other] === destCity),
-            )
-            .map((other) => ({
+          const shuffles: Shuffle[] = [];
+          for (const other of this.activeSeats) {
+            if (movingSet.has(other) || (prevAt[other] !== originCity && prevAt[other] !== destCity)) continue;
+            this.#crossings.delete(other);
+            shuffles.push({
               actor: `pawn-${other}`,
               to: this.#standing(other, nextAt),
               why:
                 prevAt[other] === destCity
                   ? `slides over to make room in ${cityName(destCity)}`
                   : `takes the space left in ${cityName(prevAt[other])}`,
-            }));
+            });
+          }
           const mode = options.modes?.[seat] ?? classifyTravelMode(originCity, destCity);
           const crossing = this.#crossings.get(seat);
           this.#crossings.delete(seat);
           if (here) {
             // A retry can itself interrupt Undo. Keep the untraveled remainder behind the returning launch.
-            const returning = mode === "sea" && crossing?.from === destCity && this.elapsed < crossing.landing;
+            const returning = mode === "sea" && crossing?.from === destCity && this.elapsed < crossing.landing && this.pawnTraveling(seat);
             let turns: Spot[] = [];
             let behind: Spot[] = [];
             if (returning) {
@@ -277,9 +277,9 @@ export class Table {
             travelMs = Math.max(travelMs, trip.duration);
           }
         }
+        this.at = nextAt;
       } else {
         this.at = nextAt;
-        this.#crossings.clear();
         for (const seat of SEATS) {
           const stand = this.#standing(seat, nextAt);
           const pose = this.stage.poses[`pawn-${seat}`];
