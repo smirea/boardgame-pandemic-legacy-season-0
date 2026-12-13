@@ -94,8 +94,7 @@
     session?.close();
     session = undefined;
     playback = undefined;
-    soundscape.stopVoice();
-    soundscape.stopScore();
+    soundscape.endSession();
   }
 
   async function leave(force = false, retry?: string) {

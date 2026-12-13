@@ -7,15 +7,20 @@ export type { NoiseColor, SampleId } from "./bake.ts";
 /** A bus has a dry input and a reverb send; both land on the bus fader. */
 export type Bus = { dry: GainNode; send: GainNode };
 
-export type Rig = {
+type SoundBank = {
   ctx: BaseAudioContext;
   recordings: Promise<AudioBuffer | null>;
+  impulses: Record<"plate" | "room" | "hall", AudioBuffer>;
+  noise: Record<NoiseColor, AudioBuffer>;
+  samples: Record<SampleId, AudioBuffer>;
+};
+
+export type Rig = SoundBank & {
+  output: GainNode;
   music: Bus;
   stinger: Bus;
   sfx: Bus;
   voice: GainNode;
-  noise: Record<NoiseColor, AudioBuffer>;
-  samples: Record<SampleId, AudioBuffer>;
   faders: {
     master: GainNode;
     music: GainNode;
@@ -75,6 +80,20 @@ function toBuffer(ctx: BaseAudioContext, baked: Baked, sr: number): AudioBuffer 
   return buffer;
 }
 
+export function buildRig(ctx: BaseAudioContext, destination: AudioNode, assets: BakedAssets, sr = BAKE_RATE): Rig {
+  if (ctx.sampleRate !== sr) throw new Error("Bake the room impulses at the context sample rate");
+  const noise = {} as Record<NoiseColor, AudioBuffer>;
+  for (const color of ["white", "pink", "brown"] as const) noise[color] = toBuffer(ctx, assets.noise[color], sr);
+  const samples = {} as Record<SampleId, AudioBuffer>;
+  for (const id of SAMPLE_IDS) samples[id] = toBuffer(ctx, assets.samples[id], sr);
+  const impulses = {
+    plate: toBuffer(ctx, assets.plate, sr),
+    room: toBuffer(ctx, assets.room, sr),
+    hall: toBuffer(ctx, assets.hall, sr),
+  };
+  return connectMixer(destination, { ctx, recordings: tableRecordings(ctx), noise, samples, impulses });
+}
+
 /**
  * Builds the whole mixer on any context, live or offline:
  * music → plate → fader → voice duck ─┐
@@ -82,8 +101,7 @@ function toBuffer(ctx: BaseAudioContext, baked: Baked, sr: number): AudioBuffer 
  * sfx → room → fader ─────────────────┼→ master → glue compressor → limiter → out
  * voice → fader ──────────────────────┘
  */
-export function buildRig(ctx: BaseAudioContext, destination: AudioNode, assets: BakedAssets, sr = BAKE_RATE): Rig {
-  if (ctx.sampleRate !== sr) throw new Error("Bake the room impulses at the context sample rate");
+function connectMixer(destination: AudioNode, { ctx, recordings, noise, samples, impulses }: SoundBank): Rig {
   const gain = (value: number) => {
     const node = ctx.createGain();
     node.gain.value = value;
@@ -110,12 +128,12 @@ export function buildRig(ctx: BaseAudioContext, destination: AudioNode, assets: 
   master.connect(glue).connect(limiter).connect(trim).connect(destination);
   trim.connect(analyser);
 
-  const makeBus = (impulse: Baked, wet: number, fader: GainNode): Bus => {
+  const makeBus = (impulse: AudioBuffer, wet: number, fader: GainNode): Bus => {
     const dry = gain(1);
     const send = gain(1);
     const verb = ctx.createConvolver();
     verb.normalize = false;
-    verb.buffer = toBuffer(ctx, impulse, sr);
+    verb.buffer = impulse;
     const wetGain = gain(wet);
     dry.connect(fader);
     send.connect(verb).connect(wetGain).connect(fader);
@@ -132,20 +150,17 @@ export function buildRig(ctx: BaseAudioContext, destination: AudioNode, assets: 
   const voiceFader = gain(0);
   voiceFader.connect(master);
 
-  const music = makeBus(assets.plate, 0.45, musicFader);
-  const stinger = makeBus(assets.hall, 0.6, stingerFader);
-  const sfx = makeBus(assets.room, 0.35, sfxFader);
+  const music = makeBus(impulses.plate, 0.45, musicFader);
+  const stinger = makeBus(impulses.hall, 0.6, stingerFader);
+  const sfx = makeBus(impulses.room, 0.35, sfxFader);
   const voice = gain(1);
   voice.connect(voiceFader);
 
-  const noise = {} as Record<NoiseColor, AudioBuffer>;
-  for (const color of ["white", "pink", "brown"] as const) noise[color] = toBuffer(ctx, assets.noise[color], sr);
-  const samples = {} as Record<SampleId, AudioBuffer>;
-  for (const id of SAMPLE_IDS) samples[id] = toBuffer(ctx, assets.samples[id], sr);
-
   return {
     ctx,
-    recordings: tableRecordings(ctx),
+    recordings,
+    impulses,
+    output: trim,
     music,
     stinger,
     sfx,
@@ -167,6 +182,15 @@ let focused = true;
 let duckLevel = 1;
 let hushLevel = 1;
 const unlockCallbacks = new Set<() => void>();
+
+export function resetSessionMix() {
+  duckLevel = hushLevel = 1;
+  if (!live) return;
+  // A suspended clock freezes scheduled notes, reverb tails and fader automation together.
+  live.rig.output.disconnect();
+  live.rig = connectMixer(live.ctx.destination, live.rig);
+  applyMix();
+}
 
 function audible(): boolean {
   if (audioSettings.muted) return false;

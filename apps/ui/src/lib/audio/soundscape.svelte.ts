@@ -10,6 +10,7 @@ import {
   liveRig,
   onAudioUnlocked,
   readMeter,
+  resetSessionMix,
   setMusicDuck,
   setReplayHush,
   tableRecordings,
@@ -299,6 +300,23 @@ class SoundscapeEngine {
     this.#composer?.stop();
   }
 
+  endSession() {
+    this.stopScore();
+    this.#composer = null;
+    this.#stingerUntil = this.#breathUntil = this.#meterUntil = 0;
+    this.#stingerDip = 1;
+    this.ducked = false;
+    this.stopVoice();
+    this.#stopMeter();
+    this.stepIndex = 0;
+    this.replaySpeed = 1;
+    this.#fatigue = new Fatigue();
+    this.#lastFoleyClock = this.lastFoleyAt = 0;
+    this.lastFoley = this.lastStinger = null;
+    this.snapshot = { ...DEFAULT_AUDIO_SNAPSHOT };
+    resetSessionMix();
+  }
+
   toggleScore() {
     if (this.playing) this.stopScore();
     else this.startScore();
@@ -329,9 +347,10 @@ class SoundscapeEngine {
     this.lastStinger = kind;
     const rig = this.unlocked && isAudible() ? liveRig() : null;
     if (!rig) return;
-    playStingerCue(rig, kind, { key: this.#key() });
+    const key = this.#key();
     void rig.recordings.then((audio) => {
-      if (!audio) return;
+      if (!audio || rig !== liveRig()) return;
+      playStingerCue(rig, kind, { key });
       const now = rig.ctx.currentTime;
       // Overlapping phrases share the longest hold. The audio clock pauses with the tab.
       this.#stingerUntil = Math.max(this.#stingerUntil, now + STINGER_SECONDS[kind]);
