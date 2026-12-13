@@ -64,7 +64,6 @@
         </article>
       {/each}
     </div>
-    {#if canAdvance(session)}<p>You can return a card until everyone has one.</p>{/if}
   {:else if color && choices.length}
     <h2 data-present tabindex="-1" data-vote-return>{nameOf(view, view.viewerSeat!)} · Choose an identity</h2>
     <div>
@@ -85,13 +84,16 @@
     {#if returns.length && canAdvance(session)}
       <div>
         {#each returns as { owner, command } (owner.seat)}
-          <button type="button" onclick={() => session.send(command)}>Return temporary card for {owner.name}</button>
+          <button type="button" class="return-card" onclick={() => session.send(command)}>Return temporary card for {owner.name}</button>
         {/each}
       </div>
     {/if}
   {:else}
     <h2 data-present tabindex="-1" data-vote-return>Awaiting identities</h2>
     {#key waiting}<p data-ink>{waiting}</p>{/key}
+  {/if}
+  {#if canAdvance(session) && commands.some(command => command.temporary !== undefined)}
+    <p>You can return a temporary alias until everyone has an identity.</p>
   {/if}
 </section>
 
@@ -100,7 +102,9 @@
   div { display: flex; align-items: start; gap: var(--space-6); }
   h2, strong { font-family: var(--font-display); font-size: var(--font-size-display); font-weight: 700; line-height: 1.15; text-transform: uppercase; }
   button { width: 21rem; line-height: 1.3; display: grid; justify-items: center; gap: var(--space-2); cursor: pointer; transition: transform 260ms var(--ease-mechanical); }
-  button:not([aria-disabled="true"]):is(:hover, :focus-visible) { transform: translateY(-0.75rem); }
+  button:not(.return-card, [aria-disabled="true"]):is(:hover, :focus-visible) { transform: translateY(-0.75rem); }
+  .return-card { min-height: 2.75rem; align-items: center; color: var(--surface-saffron); }
+  .return-card:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: 0.2em; }
   h2 { max-width: 88vw; text-align: center; overflow-wrap: anywhere; }
   .temporary { padding-bottom: var(--space-16); }
   .temporary article { position: relative; width: min(21.5vw, 38vh); }
