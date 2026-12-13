@@ -6,6 +6,7 @@ import {
   topDecision,
   type World,
 } from "@repo/game";
+import { isEqual } from "es-toolkit";
 import type { PeerId } from "@stefan.inc/game-networking";
 import { createPeerId, peerId } from "@stefan.inc/game-networking";
 import { parseSketchMsg, type Stroke } from "@stefan.inc/boardgame-engine";
@@ -105,71 +106,46 @@ export function storedName(): string {
   return name || "Agent";
 }
 
-export function storedUndo(saveId: string | null, world: World): World[] {
+export function storedUndo(raw: unknown, world: World): World[] {
   const phase = phaseOf(world);
-  if (!saveId || !world.game || !phase.startsWith("playing.")) return [];
-  const kept = LS.get("undo", null);
-  if (!kept || typeof kept !== "object" || kept.saveId !== saveId) return [];
-  const entries = parseUndo(kept.entries);
-  if (entries.length === 0) return [];
+  if (!world.game || !phase.startsWith("playing.")) return [];
+  const entries = parseUndo(raw);
   const game = world.game;
-  const valid = entries.every(
-    (entry, index) =>
-      entry.game !== null &&
+  const valid = entries.every((entry, index) => {
+    const prior = entry.game;
+    const next = entries[index + 1] ?? world;
+    return prior !== null &&
       phaseOf(entry) === phase &&
       entry.campaign.month === world.campaign.month &&
       entry.campaign.attempt === world.campaign.attempt &&
+      entry.campaign.branch === world.campaign.branch &&
       entry.campaign.results.length === world.campaign.results.length &&
-      entry.game.turn === game.turn &&
-      entry.game.active === game.active &&
-      entry.game.log.length <= game.log.length &&
-      (index === 0 || entries[index - 1]!.game!.log.length <= entry.game.log.length),
-  );
+      isEqual(entry.table.seats, world.table.seats) &&
+      prior.turn === game.turn &&
+      prior.active === game.active &&
+      !!next.game &&
+      (prior.log.length < next.game.log.length || (prior.log.length === next.game.log.length && !isEqual(entry, next))) &&
+      prior.log.every((event, i) => isEqual(event, game.log[i]));
+  });
   return valid ? entries : [];
 }
 
-export function saveStoredUndo(saveId: string | null, entries: readonly World[]): void {
-  if (!saveId) return;
-  try {
-    if (entries.length === 0) {
-      if (LS.get("undo", null)?.saveId === saveId) LS.set({ undo: null });
-    } else {
-      LS.set({ undo: { saveId, entries: [...entries] } });
-    }
-  } catch {
-    // Undo persistence is best-effort and must not block campaign saves.
-  }
-}
-
-export function ballotsContext(
+export function validateStoredBallots(
+  raw: unknown,
   world: World,
   moment: Moment | null,
   assignments: readonly Assignment[],
-): string {
-  return JSON.stringify({
-    phase: phaseOf(world),
-    month: world.campaign.month,
-    attempt: world.campaign.attempt,
-    results: world.campaign.results.length,
-    door14: world.campaign.door14State,
-    seats: world.table.seats.map((seat) => [seat.seat, seat.player]),
-    assignments: assignments.map((assignment) => [assignment.player, assignment.by]),
-    moment: moment ? [moment.kind, moment.kind === "ready" ? moment.destination : null] : null,
-    decision: topDecision(world),
-    game: world.game
-      ? [
-          world.game.turn,
-          world.game.active,
-          world.game.log.length,
-          world.game.pickedEvents,
-          world.game.discretionaryCheckedThisGame,
-          world.game.upkeep?.bought.length ?? 0,
-        ]
-      : null,
-  });
+  undoDepth: number,
+): Ballots {
+  try {
+    return restoreBallots(raw, world, moment, assignments, undoDepth);
+  } catch {
+    // An unreadable local vote must not lock the table out of a valid save.
+    return [];
+  }
 }
 
-export function validateStoredBallots(
+function restoreBallots(
   raw: unknown,
   world: World,
   moment: Moment | null,
@@ -217,37 +193,6 @@ export function validateStoredBallots(
   return restored;
 }
 
-export function storedBallots(
-  saveId: string | null,
-  world: World,
-  moment: Moment | null,
-  assignments: readonly Assignment[],
-  undoDepth: number,
-): Ballots {
-  if (!saveId) return [];
-  const kept = LS.get("ballots", null);
-  if (!kept || typeof kept !== "object" || kept.saveId !== saveId) return [];
-  if (kept.context !== ballotsContext(world, moment, assignments)) return [];
-  return validateStoredBallots(kept.entries, world, moment, assignments, undoDepth);
-}
-
-export function saveStoredBallots(
-  saveId: string | null,
-  context: string | null,
-  ballots: Ballots,
-): void {
-  if (!saveId) return;
-  try {
-    if (!ballots.length || !context) {
-      if (LS.get("ballots", null)?.saveId === saveId) LS.set({ ballots: null });
-    } else {
-      LS.set({ ballots: { saveId, context, entries: [...ballots] } });
-    }
-  } catch {
-    // Ballot persistence is best-effort and must not block campaign saves.
-  }
-}
-
 export function storedDrawings(saveId: string | null): Record<string, Stroke[]> {
   if (!saveId) return {};
   const all = LS.get("drawings", {});
@@ -284,8 +229,8 @@ export function saveStoredDrawings(saveId: string | null, byPlayer: Record<strin
 
 export function clearStoredCampaignExtras(saveId: string): void {
   saveStoredDrawings(saveId, {});
-  saveStoredUndo(saveId, []);
-  saveStoredBallots(saveId, null, []);
+  if (LS.get("undo", null)?.saveId === saveId) LS.set({ undo: null });
+  if (LS.get("ballots", null)?.saveId === saveId) LS.set({ ballots: null });
   const intros = LS.get("introductions", {});
   const key = `save/${saveId}`;
   if (key in intros) {

@@ -80,18 +80,15 @@ import { preserveSoloReceipts, wardrobeViewer } from "./wardrobeViewer.ts";
 import { parseCampaignSave } from "./backup.ts";
 import { loadReplay } from "./replay.ts";
 import { recordedResult, replayLibrary } from "./replays.ts";
-import { describePhase, saveLibrary } from "./saves.ts";
+import { describePhase, saveLibrary, type LocalSave } from "./saves.ts";
 import {
-  ballotsContext,
   readActiveSession,
-  saveStoredBallots,
   saveStoredDrawings,
-  saveStoredUndo,
-  storedBallots,
   storedDrawings,
   storedId,
   storedName,
   storedUndo,
+  validateStoredBallots,
   writeActiveSession,
 } from "./stored.ts";
 
@@ -108,6 +105,7 @@ export type GameSessionOptions = {
   saveId?: string;
   title?: string;
   save?: CampaignSave | null;
+  local?: LocalSave["local"];
   undo?: World[];
   player?: string;
   persist?: boolean;
@@ -470,11 +468,12 @@ export class GameSession implements SessionView {
 
     if (options.mode !== "join") {
       const save = options.save ? parseCampaignSave(options.save) : null;
+      const local = this.#persist && options.local?.saveId === this.saveId ? options.local : undefined;
       if (save) this.#restoreCampaign(save);
       const undo = options.undo
         ? options.undo
-        : this.#persist && save && !this.#presentation
-          ? storedUndo(this.saveId, save.world)
+        : local && save && !this.#presentation
+          ? storedUndo(local.undo, save.world)
           : [];
       this.#engine = createEngineSession({
         seed: Math.floor(Math.random() * 2 ** 31),
@@ -490,9 +489,9 @@ export class GameSession implements SessionView {
         );
       });
       const initialMoment = this.#presentation?.moments[this.#presentation.index] ?? null;
-      const restoredBallots = this.#persist && save && this.mode === "host"
-        ? storedBallots(
-            this.saveId,
+      const restoredBallots = local && save && this.mode === "host"
+        ? validateStoredBallots(
+            local.ballots,
             this.#engine.state.world,
             initialMoment,
             this.#assignments,
@@ -509,7 +508,7 @@ export class GameSession implements SessionView {
             this.#drawingsTimer = null;
             this.#saveDrawingsNow();
           }
-          saveLibrary.putSoon({ id: this.saveId, name: this.roomTitle, save: this.exportSave()! }, { stash: true });
+          saveLibrary.putSoon({ id: this.saveId, name: this.roomTitle, save: this.#localSave() }, { stash: true });
           void saveLibrary.flush();
         };
         window.addEventListener("pagehide", this.#onPageHide);
@@ -583,6 +582,7 @@ export class GameSession implements SessionView {
     if (!this.#engine || !this.ballots.some((b) => b.player === player)) return;
     this.ballots = this.ballots.filter((b) => b.player !== player);
     this.#publishEngineState(this.#engine.state, [], "room");
+    this.#flushPersistenceNow();
   }
 
   #agreed(choice: Proposal): boolean {
@@ -592,7 +592,10 @@ export class GameSession implements SessionView {
     const seats = voterSeats(world.table.seats, this.attendance);
     const { ballots, agreed } = vote(seats, this.ballots, choice);
     this.ballots = ballots;
-    if (!agreed) this.#publishEngineState(this.#engine.state, [], "room");
+    if (!agreed) {
+      this.#publishEngineState(this.#engine.state, [], "room");
+      this.#flushPersistenceNow();
+    }
     return agreed;
   }
 
@@ -795,6 +798,14 @@ export class GameSession implements SessionView {
     this.#feedbackMarks.clear();
   }
 
+  #localSave(): LocalSave {
+    const save: LocalSave = this.exportSave()!;
+    if (!this.#persist || !this.saveId) return save;
+    const undo = this.exportUndo();
+    if (undo.length || this.ballots.length) save.local = { saveId: this.saveId, undo, ballots: this.ballots };
+    return save;
+  }
+
   #restoreCampaign(save: CampaignSave, fork = false): void {
     this.#pendingReplays.clear();
     this.#assignments = save.assignments ?? [];
@@ -855,11 +866,9 @@ export class GameSession implements SessionView {
       }
       if (this.#dirtyWrite || this.#writingLoop) {
         this.#dirtyWrite = false;
-        saveLibrary.putSoon({ id: previousSaveId, name: this.roomTitle, save: this.exportSave()! }, { stash: true });
+        saveLibrary.putSoon({ id: previousSaveId, name: this.roomTitle, save: this.#localSave() }, { stash: true });
         void saveLibrary.flush();
       }
-      saveStoredUndo(previousSaveId, []);
-      saveStoredBallots(previousSaveId, null, []);
       this.saveId = crypto.randomUUID();
       const active = readActiveSession();
       if (active && (active.mode === "solo" || active.mode === "host")) {
@@ -984,7 +993,7 @@ export class GameSession implements SessionView {
       !this.#creating &&
       (this.#dirtyWrite || this.#writingLoop || this.savingError)
     ) {
-      saveLibrary.putSoon({ id: this.saveId, name: this.roomTitle, save: this.exportSave()! }, { stash: true });
+      saveLibrary.putSoon({ id: this.saveId, name: this.roomTitle, save: this.#localSave() }, { stash: true });
       void saveLibrary.flush();
     }
     clearTimeout(this.#settling);
@@ -1030,7 +1039,7 @@ export class GameSession implements SessionView {
       const version = this.#pendingWriteVersion;
       const id = this.saveId;
       const name = this.roomTitle;
-      const save = this.exportSave()!;
+      const save = this.#localSave();
       const queued = [...this.#pendingReplays.values()];
       const library = this.#temporary?.library ?? saveLibrary;
       const write = () => library.put({ id, name, save });
@@ -1241,18 +1250,6 @@ export class GameSession implements SessionView {
     // The first durable write includes every initial seat. Failed starts must never enter recovery.
     if (this.#creating) return;
     this.#host?.setState(envelope);
-    if (this.#persist && this.saveId && !this.replaced) {
-      if (update !== "room") {
-        saveStoredUndo(this.saveId, pending ? [] : state.undo);
-      }
-      if (this.mode === "host") {
-        saveStoredBallots(
-          this.saveId,
-          ballotsContext(state.world, envelope.moment, this.#assignments),
-          envelope.ballots,
-        );
-      }
-    }
     if (update !== "room") {
       if (this.mode === "host") this.#publishRoom();
       clearTimeout(this.#settling);

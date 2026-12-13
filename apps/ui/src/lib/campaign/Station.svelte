@@ -150,7 +150,7 @@
       if (opening !== entry) return;
       assets = bundle;
       const next = new GameSession({
-        ...request, name, player, save: saved?.save ?? null,
+        ...request, name, player, save: saved?.save ?? null, local: saved?.local,
         persist: !isolated, temporary: isolated ? { library, replays: localRecords } : undefined,
       });
       if (!isolated && fresh && request.mode !== "join") {

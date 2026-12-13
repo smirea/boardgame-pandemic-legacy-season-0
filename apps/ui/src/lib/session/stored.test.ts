@@ -3,20 +3,16 @@ import {
   createGameSession,
   createMilestoneScenario,
   optionsFor,
-  parseUndo,
   removePlayerDeckCard,
   toSave,
   type Command,
 } from "@repo/game";
+import { campaignLibrary } from "./saves.ts";
 import { LS } from "#lib/storage.ts";
 import {
-  ballotsContext,
   clearStoredCampaignExtras,
   readActiveSession,
-  saveStoredBallots,
   saveStoredDrawings,
-  saveStoredUndo,
-  storedBallots,
   storedDrawings,
   storedUndo,
   validateStoredBallots,
@@ -35,7 +31,7 @@ function resetStorage() {
 afterEach(resetStorage);
 
 describe("undo persistence", () => {
-  test("restores a valid in-turn undo stack and lets UNDO revert to the saved pre-action world", () => {
+  test("restores a valid in-turn undo stack and lets UNDO revert to the saved pre-action world", async () => {
     const staged = createMilestoneScenario("march-medusa", { seed: 42, playerCount: 2 });
     const active = staged.state.world.game!.active;
     const player = staged.state.world.table.seats.find((seat) => seat.seat === active)!.player;
@@ -49,18 +45,34 @@ describe("undo persistence", () => {
     expect(staged.state.undo).toHaveLength(1);
     expect(staged.state.world.game!.players[active].location).not.toBe(beforeCity);
 
-    saveStoredUndo("save-a", staged.state.undo);
-    const restoredUndo = storedUndo("save-a", staged.state.world);
+    const library = campaignLibrary(true);
+    const local = { saveId: "save-a", undo: staged.state.undo, ballots: [] };
+    await library.put({ id: "save-a", save: { ...toSave(staged), local } });
+    const { save, local: saved } = (await library.get("save-a"))!;
+    const restoredUndo = storedUndo(saved?.undo, save.world);
+    await library.put({ id: "save-b", save: { ...toSave(staged), local } });
+    expect((await library.get("save-b"))!.local).toBeUndefined();
+    expect(JSON.parse(JSON.stringify(save))).toEqual(JSON.parse(JSON.stringify(toSave(staged))));
+    const imported = await library.importJson({ ...save, local });
+    expect((await library.get(imported.summary.id))!.local).toBeUndefined();
+    library.dispose();
     expect(restoredUndo).toHaveLength(1);
 
-    const resumed = createGameSession({ save: toSave(staged), undo: restoredUndo });
+    const resumed = createGameSession({ save, undo: restoredUndo });
     expect(resumed.state.undo).toHaveLength(1);
     resumed.dispatch({ type: "UNDO", player });
     expect(resumed.state.world.game!.players[active].location).toBe(beforeCity);
     expect(resumed.state.undo).toHaveLength(0);
   });
 
-  test("rejects undo entries for a different save, turn, phase, or corrupted payload", () => {
+  test("A pending action cannot grant Undo to the last committed position", () => {
+    const staged = createMilestoneScenario("march-medusa", { seed: 42, playerCount: 3 });
+    const before = staged.state.world;
+    staged.dispatch({ type: "ACTION", player: "p1", action: { a: "drive", to: "atlanta" } });
+    expect(storedUndo(staged.state.undo, before)).toEqual([]);
+  });
+
+  test("rejects undo entries for a different turn, phase, branch, actor, history or corrupted payload", () => {
     const staged = createMilestoneScenario("march-medusa", { seed: 42, playerCount: 2 });
     const active = staged.state.world.game!.active;
     const player = staged.state.world.table.seats.find((seat) => seat.seat === active)!.player;
@@ -68,20 +80,27 @@ describe("undo persistence", () => {
       (opt) => opt.command.type === "ACTION" && opt.command.action.a === "drive",
     )!;
     staged.dispatch(move.command);
-    saveStoredUndo("save-a", staged.state.undo);
-
-    expect(storedUndo("save-b", staged.state.world)).toEqual([]);
+    const { undo, world } = staged.state;
+    const differentBranch = structuredClone(world);
+    differentBranch.campaign.branch = "sabik";
+    expect(storedUndo(undo, differentBranch)).toEqual([]);
+    const differentActor = structuredClone(world);
+    differentActor.table.seats[0]!.player = "someone-else";
+    expect(storedUndo(undo, differentActor)).toEqual([]);
+    const differentHistory = structuredClone(world);
+    differentHistory.game!.log[0]!.seq++;
+    expect(storedUndo(undo, differentHistory)).toEqual([]);
 
     const nextTurn = structuredClone(staged.state.world);
     nextTurn.game!.turn += 1;
-    expect(storedUndo("save-a", nextTurn)).toEqual([]);
+    expect(storedUndo(undo, nextTurn)).toEqual([]);
 
     const differentPhase = structuredClone(staged.state.world);
     differentPhase.stack[differentPhase.stack.length - 1] = { t: "wait-begin-turn" };
-    expect(storedUndo("save-a", differentPhase)).toEqual([]);
+    expect(storedUndo(undo, differentPhase)).toEqual([]);
 
-    expect(parseUndo("not-an-array")).toEqual([]);
-    expect(parseUndo([{ bogus: true }])).toEqual([]);
+    expect(storedUndo("not-an-array", world)).toEqual([]);
+    expect(storedUndo([{ bogus: true }], world)).toEqual([]);
   });
 
   test("restores a persisted in-turn undo stack from an Event played outside Do Actions when phase matches", () => {
@@ -109,8 +128,7 @@ describe("undo persistence", () => {
     expect(played.ok).toBe(true);
     expect(session.state.undo).toHaveLength(1);
 
-    saveStoredUndo("save-threat", session.state.undo);
-    const restored = storedUndo("save-threat", session.state.world);
+    const restored = storedUndo(session.state.undo, session.state.world);
     expect(restored).toHaveLength(1);
 
     const resumed = createGameSession({ save: toSave(session), undo: restored });
@@ -120,7 +138,7 @@ describe("undo persistence", () => {
 });
 
 describe("host ballot persistence", () => {
-  test("restores a pending lobby START_GAME vote and drops it once context or legality changes", () => {
+  test("restores a pending lobby START_GAME vote and drops it once context or legality changes", async () => {
     const lobby = createGameSession({ seed: 7 });
     lobby.dispatch({ type: "JOIN", player: "p1", name: "Anna" });
     lobby.dispatch({ type: "JOIN", player: "p2", name: "Bruno" });
@@ -128,19 +146,22 @@ describe("host ballot persistence", () => {
     lobby.dispatch({ type: "ASSIGN_PASSPORT", player: "p2", seat: "seat-2", passport: "green" });
 
     const voteStart: Command = { type: "START_GAME", player: "p1" };
-    const ctx = ballotsContext(lobby.state.world, null, []);
-    saveStoredBallots("save-lobby", ctx, [voteStart]);
-
-    expect(storedBallots("save-lobby", lobby.state.world, null, [], 0)).toEqual([voteStart]);
+    const library = campaignLibrary(true);
+    const id = "save-lobby";
+    const local = { saveId: id, ballots: [voteStart], undo: [] };
+    await library.put({ id, save: { ...toSave(lobby), local } });
+    const { save, local: saved } = (await library.get(id))!;
+    expect(validateStoredBallots(saved?.ballots, save.world, null, [], 0)).toEqual([voteStart]);
 
     // A full unanimous set would already agree, so restoration rejects it instead of silently executing or stalling.
     expect(
       validateStoredBallots([voteStart, { type: "START_GAME", player: "p2" }], lobby.state.world, null, [], 0),
     ).toEqual([]);
 
-    // Adding a third player changes ballotsContext, invalidating stale votes.
     lobby.dispatch({ type: "JOIN", player: "p3", name: "Claire" });
-    expect(storedBallots("save-lobby", lobby.state.world, null, [], 0)).toEqual([]);
+    await library.put({ id, save: toSave(lobby) });
+    expect((await library.get(id))!.local).toBeUndefined();
+    library.dispose();
   });
 
   test("restores a pending ready-moment ADVANCE vote and drops it outside a ready moment", () => {
@@ -151,13 +172,9 @@ describe("host ballot persistence", () => {
       kind: "ready" as const,
       destination: "setup" as const,
     };
-    const ctx = ballotsContext(lobby.state.world, readyMoment, []);
-    saveStoredBallots("save-ready", ctx, [{ type: "ADVANCE", player: "p1" }]);
-
-    expect(storedBallots("save-ready", lobby.state.world, readyMoment, [], 0)).toEqual([
-      { type: "ADVANCE", player: "p1" },
-    ]);
-    expect(storedBallots("save-ready", lobby.state.world, null, [], 0)).toEqual([]);
+    const votes = [{ type: "ADVANCE", player: "p1" }] as const;
+    expect(validateStoredBallots(votes, lobby.state.world, readyMoment, [], 0)).toEqual(votes);
+    expect(validateStoredBallots(votes, lobby.state.world, null, [], 0)).toEqual([]);
   });
 
   test("a saved Share Intel vote is discarded even when the transfer is still legal", () => {
@@ -169,9 +186,7 @@ describe("host ballot persistence", () => {
     );
     expect(share).toBeDefined();
 
-    const ctx = ballotsContext(staged.state.world, null, []);
-    saveStoredBallots("save-exchange", ctx, [share!.command]);
-    expect(storedBallots("save-exchange", staged.state.world, null, [], 0)).toEqual([]);
+    expect(validateStoredBallots([share!.command], staged.state.world, null, [], 0)).toEqual([]);
   });
 });
 

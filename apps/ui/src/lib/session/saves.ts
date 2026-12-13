@@ -1,6 +1,7 @@
-import { pack, phaseOf, type PlayerView } from "@repo/game";
+import { pack, phaseOf, type PlayerView, type World } from "@repo/game";
 import { createMemorySaveBackend, createSaveLibrary } from "@stefan.inc/boardgame-engine/browser";
 import { parseCampaignSave } from "./backup.ts";
+import type { Ballots } from "./agreement.ts";
 import type { CampaignSave } from "./presentation.ts";
 import { DEBUG_ID } from "#lib/storage.ts";
 
@@ -77,15 +78,43 @@ function describeSave(save: CampaignSave) {
   };
 }
 
+type SessionExtras = {
+  saveId: string;
+  undo: World[];
+  ballots: Ballots;
+};
+
+export type LocalSave = CampaignSave & { local?: SessionExtras };
+
 export function campaignLibrary(isolated = false) {
-  return createSaveLibrary<CampaignSave, CampaignSaveMeta>({
+  const library = createSaveLibrary<LocalSave, CampaignSaveMeta>({
     dbName: "season0-saves",
     debugId: DEBUG_ID || null,
-    ...(isolated ? { backend: createMemorySaveBackend<CampaignSave, CampaignSaveMeta>(), pendingStorage: null } : {}),
-    parseSave: parseCampaignSave,
+    ...(isolated ? { backend: createMemorySaveBackend<LocalSave, CampaignSaveMeta>(), pendingStorage: null } : {}),
+    parseSave(raw) {
+      const save = parseCampaignSave(raw);
+      const local = (raw as LocalSave).local;
+      return local ? { ...save, local } : save;
+    },
     describe: describeSave,
     debounceMs: 400,
   });
+  return {
+    ...library,
+    async get(id: string) {
+      const entry = await library.get(id);
+      if (!entry) return null;
+      const { local, ...save } = entry.save;
+      return { summary: entry.summary, save, local: local?.saveId === id ? local : undefined };
+    },
+    async importJson(raw: unknown, name?: string) {
+      const value = typeof raw === "string" ? JSON.parse(raw) : raw;
+      if (value && typeof value === "object" && "local" in value) {
+        return library.importJson(parseCampaignSave(value), name);
+      }
+      return library.importJson(value, name);
+    },
+  };
 }
 
 export const saveLibrary = campaignLibrary();
