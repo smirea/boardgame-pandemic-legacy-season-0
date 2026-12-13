@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { actor, watchLayout } from "#lib/motion/layout.svelte.ts";
   import { tick } from "svelte";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { pack, type PlayerView, type ThreatCard } from "@repo/game";
@@ -21,6 +22,8 @@
   const decisionKey = $derived(editable ? JSON.stringify([view.viewer, view.viewerSeat, source.map(c => c.id)]) : null);
   let draft = $derived<{ order?: string[]; picked?: string } | undefined>(decisionKey ? {} : undefined);
   const cards = $derived(draft?.order?.map(id => source.find(c => c.id === id)!) ?? source);
+  let spread = $state<HTMLElement>();
+  watchLayout(() => spread, () => cards);
   const unchanged = $derived(cards.every((card, i) => card.id === source[i]?.id));
   let dragging = $state<string>();
   let destination = $state<number>();
@@ -53,7 +56,7 @@
   }
 </script>
 
-<section aria-label="Threat deck" {@attach feedback("ThreatSpread", () => ({ editable, count: cards.length }))}>
+<section data-choreography bind:this={spread} aria-label="Threat deck" {@attach feedback("ThreatSpread", () => ({ editable, count: cards.length }))}>
   <header>
     <h2>{forecast ? "Forecast" : "Known threats"}</h2>
     {#if onclose}<button type="button" onclick={onclose}>Close</button>{/if}
@@ -62,7 +65,7 @@
     <div class="tray">
       <ol style:--columns={Math.ceil(cards.length / rows)} style:--rows={rows}>
         {#each cards as card, i (card.id)}
-          <li class:target={destination === i}>
+          <li data-motion={actor("slot", card.id)} class:target={destination === i}>
             <strong>{i === 0 ? "1 · Top" : i + 1}</strong>
             {#if editable && cards.length > 1}
               <button
@@ -143,8 +146,8 @@
   header button, footer button { padding: var(--space-2) var(--space-4); font-weight: 600; }
   button:disabled { opacity: 0.5; cursor: default; }
   header button:hover, footer button:enabled:hover { background: var(--signal-attention); color: var(--ink-paper); }
-  .piece { display: block; cursor: grab; border-radius: 3.5% / 2.5%; }
+  .piece { transition: translate var(--duration-fast) var(--ease-mechanical); display: block; cursor: grab; border-radius: 3.5% / 2.5%; }
   .piece :global(*) { pointer-events: none; }
-  .piece:hover, .piece[aria-pressed="true"] { translate: 0 calc(-1 * var(--space-1)); }
+  .piece:is(:hover,:focus-visible), .piece[aria-pressed="true"] { translate: 0 calc(-1 * var(--space-1)); }
   .target .piece, .piece[aria-pressed="true"] { outline: 0.2rem solid var(--signal-attention); outline-offset: var(--space-1); }
 </style>

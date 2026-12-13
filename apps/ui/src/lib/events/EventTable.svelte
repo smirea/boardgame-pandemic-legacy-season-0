@@ -122,7 +122,7 @@
           {/if}
           {#if location}<small>{location}{destination ? " → " + destination : ""}</small>{/if}
         </span>
-        {#if item.selected}<b aria-hidden="true">✓</b>{/if}
+        {#if item.selected}<b data-response aria-hidden="true">✓</b>{/if}
       </button>
     {/snippet}
     {reason}
@@ -144,12 +144,12 @@
   <div class="work">
     {#if card}
       <aside>
-        <div class="face"><PlayingCard {stock} card={inspecting ?? card} /></div>
+        {#key inspecting ?? card}<div class="face" data-preview><PlayingCard {stock} card={inspecting ?? card} /></div>{/key}
         {#if inspecting}<strong>{inspecting.title}</strong>{/if}
       </aside>
       <div class="targets" bind:this={targets} class:hands={groups.length > 1 && groups.every(g => "hand" in g)} style:--hands={groups.length}>
         {#if onplay && selection.paused}
-          <div class="rule held" tabindex="-1" role="status">
+          <div data-preview class="rule held" tabindex="-1" role="status">
             <h3>Event paused</h3>
             <p>{selection.paused}</p>
             <small>Your selection will return if the targets are still available.</small>

@@ -68,7 +68,7 @@
 
 <svelte:window bind:innerHeight={viewport} />
 
-<section aria-label="Room chat" in:fly={{ y: -10, duration: prefersReducedMotion() ? 0 : 170 }} {@attach feedback("RoomChat")}>
+<section aria-label="Room chat" transition:fly={{ y: -10, duration: prefersReducedMotion() ? 0 : 170 }} {@attach feedback("RoomChat")}>
   <header>
     <h2>Room chat</h2>
     <button type="button" aria-label="Close room chat" onclick={onclose}>×</button>
@@ -77,7 +77,7 @@
     {#each messages.slice(offset, end + capacity) as message, i (message.id)}
       {@const color = message.seat && passportForSeat(session.view, message.seat)}
       {@const hidden = i + offset < start || i + offset >= end}
-      <article bind:offsetHeight={heights[message.id]} class:measuring={hidden} aria-hidden={hidden}>
+      <article data-response={!hidden ? "" : undefined} bind:offsetHeight={heights[message.id]} class:measuring={hidden} aria-hidden={hidden}>
         {#if color}
           <span style:border-color={palette.seat[color].color}><AgentPortrait {palette} seat={color} size="xs" transparent /></span>
         {/if}

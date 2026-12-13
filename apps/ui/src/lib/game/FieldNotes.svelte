@@ -52,14 +52,14 @@
           onclick={() => { onpreview(); oninspect(o); }}>
           <PaperSheet {palette} stock="manila" tilt={i === 1 ? 1.5 : -1} seed={i + 3}>
             <div>
-              <strong>{o.title}</strong>
+              {#key o.status}<strong data-ink>{o.title}</strong>{/key}
               {#if needsTeams}
                 {#each locations as point, j}
                   {@const city = pack.cityById[point.city]}
                   <span>
                     <InlineSymbol id={city.affiliation} />
                     {city.name} · {palette.affiliation[city.affiliation].label}
-                    <em>{point.required && point.active >= point.required ? "✓ " : ""}{point.active}/{point.required}</em>
+                    {#key point.active}<em data-ink>{point.required && point.active >= point.required ? "✓ " : ""}{point.active}/{point.required}</em>{/key}
                     {#if marked && j === locations.length - 1}<b aria-label="Clear map marks">×</b>{/if}
                   </span>
                 {/each}
@@ -94,6 +94,7 @@
   div { padding: var(--space-2) var(--space-3); display: grid; gap: var(--space-1); line-height: 1.1; border-left: 0.25rem solid var(--ink-stamp-soviet); }
   strong { font-family: var(--font-display); font-weight: 700; font-size: var(--font-size-card-title); }
   span { display: flex; gap: var(--space-1-5); align-items: center; font-size: var(--font-size-label); text-transform: capitalize; }
+  div { transition: background-color var(--duration-fast), color var(--duration-fast), border-color var(--duration-fast); }
   .marked div { background: var(--surface-sticker); border-color: var(--ink-stamp-allied); }
   b { margin-left: auto; }
   .danger, .leads { text-transform: none; font-variant-numeric: tabular-nums; }

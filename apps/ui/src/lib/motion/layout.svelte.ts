@@ -13,6 +13,8 @@ const directions = {
   sheet: { x: 0.08, y: 0.025, turn: 2, ms: 245 },
   panel: { x: 0, y: 0.055, turn: 0, ms: 180 },
   stamp: { x: 0, y: -0.08, turn: -3, ms: 165 },
+  book: { x: -0.08, y: 0.03, turn: -6, ms: 355 },
+  slot: { x: 0, y: 0, turn: 0, ms: 190 },
   token: { x: 0, y: -0.28, turn: -5, ms: 235 },
 };
 
@@ -44,12 +46,24 @@ function release(node: HTMLElement) {
   for (const property of ["translate", "scale", "rotate", "opacity"]) node.style.removeProperty(property);
 }
 
-function departing(root: HTMLElement, frame: Frame) {
+function bookCover(root: HTMLElement, key: string, rect: DOMRect) {
+  const home = root.querySelector<HTMLElement>(`[data-home="${CSS.escape(key)}"]`);
+  if (!home) throw new Error("No passport cover for " + key);
+  return { ...rest, ...difference(home.getBoundingClientRect(), rect), turn: parseFloat(getComputedStyle(home).rotate) || 0, opacity: 0 };
+}
+
+function departing(root: HTMLElement, frame: Frame, key: string) {
   const { node, rect, accent } = frame;
   const copy = node.cloneNode(true) as HTMLElement;
+  const canvases = node.querySelectorAll("canvas");
+  copy.querySelectorAll("canvas").forEach((canvas, i) => {
+    const original = canvases[i]!;
+    if (original.width && original.height) canvas.getContext("2d")?.drawImage(original, 0, 0);
+  });
   copy.inert = true;
   copy.setAttribute("aria-hidden", "true");
   copy.dataset.departing = frame.role;
+  copy.dataset.departingKey = key;
   for (const item of [copy, ...copy.querySelectorAll("*")]) {
     for (const attribute of ["id", "name", "autofocus", "data-motion", "popover", "popovertarget"]) item.removeAttribute(attribute);
   }
@@ -84,7 +98,7 @@ class Layout {
   #detach = attachStageRaf(this.stage, () => this.#paint());
   #next = 0;
   #retired = new Set<string>();
-  #targets = new WeakMap<HTMLElement, { key: string; width: number; height: number }>();
+  #targets = new WeakMap<HTMLElement, { key: string; width: number; height: number; left: number; top: number }>();
 
   #paint() {
     for (const key of this.#retired) {
@@ -105,7 +119,7 @@ class Layout {
       node.style.translate = pose.x + "px " + pose.y + "px";
       node.style.rotate = pose.flip ? "y " + pose.flip + "deg" : pose.turn + "deg";
       node.style.scale = String(pose.scale);
-      node.style.opacity = String(pose.opacity);
+      if (!node.dataset.motion?.startsWith("slot/")) node.style.opacity = String(pose.opacity);
     }
   }
 
@@ -124,7 +138,8 @@ class Layout {
       if (node.hasAttribute("data-departing")) continue;
       const target = this.#targets.get(node);
       if (target && node.isConnected && node.dataset.motion === target.key &&
-        node.offsetWidth === target.width && node.offsetHeight === target.height) continue;
+        node.offsetWidth === target.width && node.offsetHeight === target.height &&
+        node.offsetLeft === target.left && node.offsetTop === target.top) continue;
       release(node);
       this.#nodes.delete(id);
       this.#retired.add(id);
@@ -136,9 +151,11 @@ class Layout {
     const source = deck ?? (print?.role === "leaf" && leaf?.node !== print.node ? leaf : undefined);
     const turning = source && print && !before.has(print.node.dataset.motion!);
     for (const [key, frame] of before) {
-      if (after.has(key) || frame.opacity === 0 || frame.role === "panel") continue;
-      const copy = departing(root, frame);
-      if (turning && frame === source) {
+      if (after.has(key) || frame.opacity === 0 || frame.role === "panel" || frame.role === "slot") continue;
+      const copy = departing(root, frame, key);
+      if (frame.role === "book") {
+        this.#move(copy, "Close the passport", { ...rest, opacity: frame.opacity }, bookCover(root, key, frame.rect), 235);
+      } else if (turning && frame === source) {
         const delta = difference(print.rect, frame.rect);
         this.#move(copy, "Lift the visible face", { ...rest, opacity: frame.opacity },
           { ...rest, x: delta.x / 2, y: delta.y / 2 - 18, scale: (1 + delta.scale) / 2, flip: -90 }, 140);
@@ -148,10 +165,21 @@ class Layout {
       }
     }
     for (const [key, frame] of after) {
-      const previous = before.get(key);
+      let previous = before.get(key);
       const { role, node, rect } = frame;
+      if (!previous) {
+        for (const [id, copy] of this.#nodes) {
+          if (copy.dataset.departingKey !== key) continue;
+          previous = { ...frame, rect: copy.getBoundingClientRect(), opacity: Number(getComputedStyle(copy).opacity) };
+          this.#nodes.delete(id);
+          this.#retired.add(id);
+          copy.remove();
+          break;
+        }
+      }
       if ([...this.#nodes.values()].includes(node)) continue;
-      this.#targets.set(node, { key, width: node.offsetWidth, height: node.offsetHeight });
+      if (role === "slot" && !previous) continue;
+      this.#targets.set(node, { key, width: node.offsetWidth, height: node.offsetHeight, left: node.offsetLeft, top: node.offsetTop });
       if (turning && frame === print) {
         const delta = difference(source.rect, rect);
         this.#move(node, "Turn to the newly issued face",
@@ -159,10 +187,14 @@ class Layout {
       } else if (previous) {
         if (role === "panel") continue;
         const delta = difference(previous.rect, rect);
-        if (Math.abs(delta.x) + Math.abs(delta.y) < 1 && Math.abs(delta.scale - 1) < 0.005 && previous.opacity === 1) continue;
+        if (Math.abs(delta.x) + Math.abs(delta.y) < 1 && Math.abs(delta.scale - 1) < 0.005 && (role === "slot" || previous.opacity === 1)) continue;
         this.#move(node, "Reposition " + role,
           { ...rest, ...delta, opacity: previous.opacity }, rest, 195);
       } else {
+        if (role === "book") {
+          this.#move(node, "Open the passport", bookCover(root, key, rect), rest, directions.book.ms);
+          continue;
+        }
         const replacing = !!root.querySelector(`[data-departing="${role}"]`);
         this.#move(node, "Present " + role, offset(frame, false), rest, directions[role].ms,
           replacing && role === "dialogue" ? 95 : replacing && role === "portrait" ? 125 : 0);
@@ -251,6 +283,12 @@ export function campaignMotion(session: () => SessionView, root: () => HTMLEleme
     });
   });
   setContext<CampaignMotion>(playback, { moving, prepare });
+  return moving;
+}
+
+export function quietArrival() {
+  const campaign = liveMotion();
+  return untrack(() => !!campaign && !campaign.moving());
 }
 
 export function liveMotion() {

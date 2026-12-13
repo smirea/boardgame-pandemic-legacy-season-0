@@ -142,7 +142,7 @@
 
 <div class="station">
   {#if fatal}
-    <div class="status" role="alert">
+    <div data-preview class="status" role="alert">
       <p>{fatal}</p>
       {#if session && session.mode !== "join"}
         <button type="button" onclick={() => downloadJson(session!.roomTitle + ".json", session!.exportSave())}>Download backup</button>
@@ -157,7 +157,7 @@
       <button type="button" onclick={() => leave(true)}>Return home</button>
     </div>
   {:else if opening || (session && !session.view)}
-    <div class="status" role="status">
+    <div data-preview class="status" role="status">
       {#if session?.mode === "join" && online.current === false}
         <p>Offline · Waiting to reconnect to {session.room}…</p>
       {:else if session?.waitingForHost}
@@ -177,7 +177,7 @@
       <SessionMenu {session} palette={assets.palette} onclose={() => menu = false} onexit={(force) => leave(force)} />
     {/if}
     {#if !menu && (session.savingError || (session.mode !== "solo" && session.status !== "connected"))}
-      <button class="warning" type="button" onclick={() => menu = true}>
+      <button data-preview class="warning" type="button" onclick={() => menu = true}>
         {session.savingError || `${session.mode === "join" && online.current === false ? "Offline" : session.connectionLabel} · ${session.room}`}
       </button>
     {/if}
@@ -189,11 +189,9 @@
 <style>
   .station, .live { position: absolute; inset: 0; isolation: isolate; overflow: hidden; }
   .station { background: var(--surface-desk); }
-  .live { animation: light 400ms ease-out both; }
   .status { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--space-4); }
   .status p { max-width: 36rem; font-size: var(--font-size-sheet-title); text-align: center; overflow-wrap: anywhere; }
   button { cursor: pointer; padding: var(--space-2) var(--space-4); background: var(--surface-chrome); }
   button:hover { color: var(--signal-attention); }
   .warning { position: absolute; z-index: var(--z-menu); left: 50%; top: var(--space-3); transform: translateX(-50%); color: var(--signal-warning); }
-  @keyframes light { from { opacity: 0; } }
 </style>

@@ -232,13 +232,16 @@
     const previous = table.previousBoard;
     if (!previous) return [];
     const old = new Map(placements(previous.pieces, previous.satellites, previous.checkpoints).map((p) => [p.key, p]));
+    const destinations = new Set(placed.map(p => p.key));
+    const transfers = [...old.values()].filter(p => !destinations.has(p.key) &&
+      (p.id === "checkpoint" || p.id === "temporary" || p.id === "incident"));
     const moves: { piece: Placement; from: Placement["spot"]; to: Placement["spot"]; returning: boolean }[] = [];
     function travel(piece: Placement, from: Placement["spot"], to: Placement["spot"]) {
       moves.push({ piece, from, to, returning: to === supply });
     }
     for (const piece of placed) {
-      const before = old.get(piece.key);
-      old.delete(piece.key);
+      const before = old.get(piece.key) ?? transfers.find(p => p.id === piece.id && old.has(p.key));
+      if (before) old.delete(before.key);
       if (piece.cubeCount) {
         // Only count the cubes still together while the others travel.
         travel({ ...piece, cubeCount: Math.min(before?.cubeCount ?? 0, piece.cubeCount) }, before?.spot ?? supply, piece.spot);

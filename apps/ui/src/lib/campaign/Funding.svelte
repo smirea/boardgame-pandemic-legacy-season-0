@@ -32,7 +32,7 @@
 
 <section tabindex="-1" data-vote-return aria-label={`Event funding · ${chosen.length} of ${limit} funded`}
   {@attach feedback("Funding", () => ({ limit, boxes, chosen }))}>
-  <div class="pool" class:large={events.length > 10}>
+  <div data-present class="pool" class:large={events.length > 10}>
     {#each events as event (event)}
       {@const selected = chosen.includes(event)}
       {@const locked = !editable || (!selected && limit === chosen.length)}
@@ -40,15 +40,15 @@
         onpointerenter={() => hover = event} onfocus={() => hover = event}
         onclick={() => { if (!locked) update(selected ? chosen.filter((e) => e !== event) : [...chosen, event], boxes); }}>
         <PlayingCard stock={assets} card={getCard(`event/${event}`)} />
-        {#if selected}<span aria-hidden="true">✓</span>{/if}
+        {#if selected}<span data-response aria-hidden="true">✓</span>{/if}
       </button>
     {/each}
   </div>
   <aside>
     <h1>Event funding</h1>
     {#if focus}
-      <div class="preview"><PlayingCard stock={assets} card={getCard(`event/${focus}`)} /></div>
-      <p>{chosen.length} of {limit} funded</p>
+      {#key focus}<div class="preview" data-preview><PlayingCard stock={assets} card={getCard(`event/${focus}`)} /></div>{/key}
+      {#key chosen.length}<p data-ink>{chosen.length} of {limit} funded</p>{/key}
     {/if}
     <footer>
       {#if campaign.discretionaryBudgetBoxesLeft}

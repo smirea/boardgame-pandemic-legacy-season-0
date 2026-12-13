@@ -20,7 +20,7 @@
     {@const color = passportForSeat(view, entry.seat)}
     {@const person = people[i]!}
     {@const away = !isPresent(room, entry.player)}
-    <div class="seat" class:away style:--color={palette.seat[color].color}>
+    <div data-preview class="seat" class:away style:--color={palette.seat[color].color}>
       <span><AgentPortrait {palette} seat={color} size="xs" transparent /></span>
       <p>
         <strong>{entry.name}</strong>
@@ -40,7 +40,7 @@
     {@const id = request.vote.id}
     {@const target = seats.find((s) => s.seat === request.seat)!}
     {@const approved = request.vote.votes[me] === "yes"}
-    <div class="approval" aria-live="polite">
+    <div data-preview class="approval" aria-live="polite">
       <strong>{request.candidate.id === target.player ? `Return ${target.name}’s seat?` : `Let ${request.candidate.name} cover ${target.name}?`}</strong>
       <p>Current game votes will reset.</p>
       <div class="voters">
@@ -50,7 +50,7 @@
           <span style:--color={color && palette.seat[color].color}>
             {#if color}<AgentPortrait {palette} seat={color} size="xs" transparent />{/if}
             {person?.name ?? room.present.find((p) => p.id === voter)?.name}
-            {request.vote.votes[voter] === "yes" ? "✓" : "…"}
+            {#key request.vote.votes[voter]}<b data-response>{request.vote.votes[voter] === "yes" ? "✓" : "…"}</b>{/key}
           </span>
         {/each}
       </div>

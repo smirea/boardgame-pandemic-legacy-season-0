@@ -69,9 +69,9 @@
       </div>
     {/if}
     {#if session.savingError}
-      <p role="alert">{session.savingError}</p>
+      <p data-response role="alert">{session.savingError}</p>
       {#if confirming}
-        <p>Leave this table without saving your latest progress?</p>
+        <p data-preview>Leave this table without saving your latest progress?</p>
         <div>
           <button type="button" onclick={() => confirming = false}>Cancel</button>
           <button type="button" disabled={saving} onclick={() => leave(true)}>Leave without saving</button>
@@ -80,7 +80,7 @@
         <button type="button" onclick={() => confirming = true}>Leave without saving…</button>
       {/if}
     {:else if status}
-      <p role="status">{status}</p>
+      {#key status}<p data-response role="status">{status}</p>{/key}
     {/if}
     <div>
       <button type="button" disabled={saving || leaving} onclick={() => leave()}>{leaving ? "Leaving…" : session.mode === "join" ? "Leave room" : "Save and leave"}</button>

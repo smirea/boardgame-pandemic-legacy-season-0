@@ -4,6 +4,7 @@
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import Briefcase from "#lib/resolution/Briefcase.svelte";
   import { controller, isPresent } from "#lib/session/attendance.ts";
+  import { actor } from "#lib/motion/layout.svelte.ts";
   import { passportForSeat } from "#lib/game/seatHelpers.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import { canAdvance, type SessionView } from "#lib/session/session.svelte.ts";
@@ -44,7 +45,7 @@
     <button type="button" class="back" onclick={onmenu}>☰ &nbsp; {session.roomTitle}</button>
     <button type="button" onclick={onfiles}>Field files</button>
     {#if session.room}
-      <button type="button" onclick={invite}>{session.locked ? "Private room" : "Room"} · {session.room} &nbsp; {copied || "Copy invitation ↗"}</button>
+      <button type="button" onclick={invite}>{session.locked ? "Private room" : "Room"} · {session.room} &nbsp; {#key copied}<span data-response>{copied || "Copy invitation ↗"}</span>{/key}</button>
     {/if}
   </header>
   <main>
@@ -60,8 +61,8 @@
         {#if person}
           {@const mine = session.localPlayers.includes(person.player)}
           {@const holder = controller(session.attendance, person.player)}
-          <article style:--color={palette.seat[color].color}>
-            <div class="portrait"><AgentPortrait {palette} seat={color} transparent size="xl" /></div>
+          <article data-motion={actor("slot", person.player)} style:--color={palette.seat[color].color}>
+            {#key color}<div data-present class="portrait"><AgentPortrait {palette} seat={color} transparent size="xl" /></div>{/key}
             <div class="plate">
               {#if mine}
                 <input autocomplete="off" disabled={!canAdvance(session)} aria-label={`Name for ${seat}`} value={person.name} maxlength="28"
@@ -99,7 +100,7 @@
             {/if}
           </article>
         {:else if !solo || seat === SEAT_IDS.find((s) => !seats.some((person) => person.seat === s))}
-          <div class="empty">
+          <div class="empty" data-present>
             {#if seated}
               <button type="button" onclick={() => session.seatAction({ kind: "add", seat })}>
                 <span aria-hidden="true">+</span>{solo ? "Add player" : "Add operative"}
@@ -116,7 +117,7 @@
     </div>
     <footer>
       {#if skipping === session.revision && january}
-        <p>Begin the permanent campaign? You can repeat training until you leave it.</p>
+        <p data-response>Begin the permanent campaign? You can repeat training until you leave it.</p>
         <button type="button" onclick={() => skipping = undefined}>Stay here</button>
         <button type="button" data-vote class="primary" onclick={() => session.send(january!.command)}>Begin January →</button>
       {:else}

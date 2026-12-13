@@ -1,5 +1,6 @@
 import { getsLateAttempt, type AnimationCue, type CityId, type PassportColor, type PlayerView } from "@repo/game";
 import { CueSequencer, type CueRunContext } from "@stefan.inc/boardgame-engine/svelte";
+import { playerCard } from "#lib/cards/catalog.ts";
 import { passportForSeat } from "#lib/game/seatHelpers.ts";
 import type { Step } from "#lib/motion/sequence.ts";
 import { LiveCueSequencer, partitionCues } from "#lib/session/cueSequencer.svelte.ts";
@@ -11,9 +12,20 @@ export function handSlot(root: HTMLElement, hand: Hand, id: string) {
   return root.querySelector<HTMLElement>(`[data-seat="${hand.seat}"] [data-hand-card="${CSS.escape(id)}"]`);
 }
 
-type Flight = CardMove & { source?: DOMRect };
+export function cardAnchor(node: HTMLElement) {
+  const rect = node.getBoundingClientRect();
+  const matrix = new DOMMatrixReadOnly(getComputedStyle(node).transform);
+  return {
+    x: rect.x + rect.width / 2, y: rect.y + rect.height / 2,
+    width: node.offsetWidth * Math.hypot(matrix.a, matrix.b),
+    turn: Math.atan2(matrix.b, matrix.a) * 180 / Math.PI,
+  };
+}
+
+type Flight = CardMove & { source?: ReturnType<typeof cardAnchor> };
+type Kept = { id: string; hand: Hand; print: ReturnType<typeof playerCard>; source?: ReturnType<typeof cardAnchor> };
 type Modes = NonNullable<Parameters<Table["syncFromView"]>[0]["modes"]>;
-type Batch = { view: PlayerView; flights: Flight[]; spectator: boolean; modes: Modes };
+type Batch = { view: PlayerView; flights: Flight[]; shown: Map<AnimationCue, Kept[]>; spectator: boolean; modes: Modes };
 
 // A peer can receive the latest projection with only its final transition's cues.
 function missedTransition(prev: Game, game: Game, cues: readonly AnimationCue[]) {
@@ -44,6 +56,7 @@ export class BoardMotion {
   stock = $state.raw(stockOf(null));
   flight = $state.raw<Flight>();
   reserved = $state.raw<Flight[]>([]);
+  showing = $state.raw<Kept[]>([]);
   waiting = $state.raw<Flight[]>([]);
   pendingReports = $state.raw<{ before: PlayerView; until: Flight }[]>([]);
   #last?: PlayerView;
@@ -55,6 +68,7 @@ export class BoardMotion {
     this.table = table;
     table.stage.add("transfer", { p: 1 });
     table.stage.add("flight", { p: 1 });
+    table.stage.add("show", { p: 1 });
     table.stage.add("beat", { p: 1 });
   }
 
@@ -80,6 +94,7 @@ export class BoardMotion {
     if (!keepTransfer) this.table.previousBoard = undefined;
     this.effects.reset();
     this.flight = undefined;
+    this.showing = [];
     this.reserved = [];
     this.waiting = [];
     this.pendingReports = [];
@@ -88,7 +103,7 @@ export class BoardMotion {
   restore(view: PlayerView) {
     this.#cancel();
     this.table.resetMotion();
-    for (const actor of ["transfer", "flight", "beat"]) this.table.stage.poses[actor]!.p = 1;
+    for (const actor of ["transfer", "flight", "show", "beat"]) this.table.stage.poses[actor]!.p = 1;
     this.#last = view;
     this.board = boardOf(view.game);
     this.stock = stockOf(view.game);
@@ -120,7 +135,8 @@ export class BoardMotion {
       return;
     }
     const modes: Modes = {};
-    let returning: { id: string; source: DOMRect } | undefined;
+    let returning: Flight | undefined;
+    const stationary = new Set<string>();
     for (const cue of cues) {
       if (cue.cue === "pawn-move") modes[passportForSeat(view, cue.seat)] = travelMode(cue);
     }
@@ -130,15 +146,30 @@ export class BoardMotion {
           modes[passportForSeat(view, entry.seat)] = travelMode(entry);
         }
       }
-      const card = root.querySelector("[data-in-flight]");
-      if (card && this.flight) returning = { id: this.flight.id, source: card.getBoundingClientRect() };
+      const card = root.querySelector<HTMLElement>("[data-in-flight]");
+      if (card && this.flight) returning = { ...this.flight, source: cardAnchor(card) };
+      for (const move of this.waiting) stationary.add(move.id);
+      const returningToHand = this.showing;
       this.#cancel(!!this.table.previousBoard && samePieces(this.table.previousBoard, boardOf(game)));
+      this.showing = returningToHand;
     }
     this.#last = view;
-    const flights = cardMoves(before, view, cues).map((move): Flight => ({
-      ...move,
-      source: returning?.id === move.id ? returning.source : typeof move.from === "object" ? handSlot(root, move.from, move.id)?.getBoundingClientRect() : undefined,
-    }));
+    const shown = new Map<AnimationCue, Kept[]>();
+    for (const cue of cues) {
+      if (cue.cue !== "cards-revealed") continue;
+      const hand = { seat: cue.seat };
+      shown.set(cue, cue.cards.map(id => {
+        const held = prev.players[cue.seat].hand.find(item => item.id === id);
+        if (!held || held.card.kind !== "city") throw new Error("Revealed City card absent from prior hand: " + id);
+        const slot = handSlot(root, hand, id);
+        return { id, hand, print: playerCard(held.card), source: slot ? cardAnchor(slot) : undefined };
+      }));
+    }
+    const flights = cardMoves(before, view, cues).filter(move => !stationary.has(move.id)).map((move): Flight => {
+      const slot = typeof move.from === "object" && handSlot(root, move.from, move.id);
+      const source = returning?.id === move.id ? returning.source : slot ? cardAnchor(slot) : undefined;
+      return { ...move, source };
+    });
     const incident = flights.findLast(move => move.cue?.cue === "incident");
     if (incident) this.pendingReports = [...this.pendingReports, { before, until: incident }];
     this.waiting = [...this.waiting, ...flights.filter((move) => move.source && typeof move.from === "object" &&
@@ -148,7 +179,7 @@ export class BoardMotion {
     this.#pace();
     // A shared page can advance again before a previous card flight has landed.
     if (overlay.length) this.effects.ingest(overlay, view, this.table, spectator);
-    this.#queue.enqueue(sequenced, { view, flights, spectator, modes }, async (items, batch, context) => {
+    this.#queue.enqueue(sequenced, { view, flights, shown, spectator, modes }, async (items, batch, context) => {
       try {
         await this.#perform(items, batch, context);
       } catch (error) {
@@ -171,7 +202,7 @@ export class BoardMotion {
   }
 
   // Advance on the very frame the shared desk stage lands, even at inspection speed or after a GPU stall.
-  #play(actor: "beat" | "transfer" | "flight", name: string, steps: Step[], onframe?: (p: number) => void, reverse = false) {
+  #play(actor: "beat" | "transfer" | "flight" | "show", name: string, steps: Step[], onframe?: (p: number) => void, reverse = false) {
     const table = this.table;
     if (!reverse) table.stage.poses[actor]!.p = 0;
     table.stage.play({ name, steps }, "passing");
@@ -215,6 +246,34 @@ export class BoardMotion {
       this.board = target;
     };
 
+    if (this.showing.length) {
+      if (!reduced) {
+        const p = table.stage.poses.show!.p!;
+        table.stage.poses.show!.p = Math.min(p, 1 - p);
+        await this.#play("show", "Return the shown cards", [
+          { move: "show", to: { p: 0 }, ms: 185, ease: "glide" },
+        ], undefined, true);
+        if (!context.alive()) return;
+      }
+      this.showing = [];
+    }
+    for (const [cue, cards] of batch.shown) {
+      deliver(cue);
+      if (catchingUp || !cards.length) continue;
+      this.showing = cards;
+      if (reduced) {
+        table.stage.poses.show!.p = 0.5;
+        await this.#progress("beat", "Read the shown cards", 290);
+      } else {
+        await this.#play("show", "Show the selected cards together and return them", [
+          { move: "show", to: { p: 0.5 }, ms: 215, ease: "glide" },
+          { wait: 290, why: "Read the selected faces" },
+          { move: "show", to: { p: 1 }, ms: 195, ease: "glide" },
+        ]);
+      }
+      if (!context.alive()) return;
+      this.showing = [];
+    }
     if (table.previousBoard) {
       this.#sync(view, !reduced, batch.modes);
       if (!reduced) {

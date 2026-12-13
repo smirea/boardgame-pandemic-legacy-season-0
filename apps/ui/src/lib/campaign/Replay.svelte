@@ -83,7 +83,7 @@
       <Campaign {session} {assets} onmenu={onexit} />
     {/key}
   </div>
-  <div class="controls">
+  <div class="controls" data-preview>
     <ReplayTransport {frame} {total} {playing} {speed} markers={replay.markers.filter(marker => marker.frame <= frame)} turn={current.world.game?.turn ?? (frame === total ? recordedResult(replay.record, current.world)?.turns : 0) ?? 0}
       clock={formatReplayClock(elapsed)} onseek={seek} onplay={toggle} onturn={turn}
       onspeed={() => session.playbackRate = REPLAY_SPEEDS[(REPLAY_SPEEDS.findIndex((v) => v === speed) + 1) % REPLAY_SPEEDS.length]!} />

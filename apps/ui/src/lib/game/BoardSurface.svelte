@@ -114,6 +114,20 @@
     return () => { for (const button of held) delete button.dataset.arriving; };
   });
 
+  $effect(() => {
+    if (!root) return;
+    void view;
+    const held: HTMLElement[] = [];
+    for (const card of motion.showing) {
+      const button = handSlot(root, card.hand, card.id);
+      if (!button) continue;
+      button.dataset.showingCard = "";
+      held.push(button);
+    }
+    return () => { for (const button of held) delete button.dataset.showingCard; };
+  });
+
+  $effect(() => { motion.effects.stage.speed = session.playbackRate; });
   onDestroy(() => motion.dispose());
 </script>
 
@@ -149,5 +163,6 @@
     overscroll-behavior: contain;
     touch-action: none;
   }
+  :global(button[data-showing-card] > *) { visibility: hidden; }
   :global(button[data-arriving]) { visibility: hidden; }
 </style>

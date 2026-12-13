@@ -118,7 +118,7 @@
       {@const label = ballot && summary(ballot)}
       <div class:voted={person.voted} class:differs={mine && ballot && !sameProposal(mine, ballot)} style:--color={person.color}>
         <span><AgentPortrait {palette} seat={passportForSeat(view, seat)} size="xs" transparent /></span>
-        <p><strong>{person.name}</strong><br />{away ? "Away" : ballot ? `✓ ${label}` : "Waiting"}</p>
+        {#key away ? "away" : label}<p data-response><strong>{person.name}</strong><br />{away ? "Away" : ballot ? `✓ ${label}` : "Waiting"}</p>{/key}
         {#if eligible && ballot && person.player === session.player}
           <button type="button" data-withdraw onclick={() => session.withdraw()}>Withdraw</button>
         {:else if !exchange && ballot && ballot.type !== "FINISH_UPKEEP" && onagree && eligible && (!mine || !sameProposal(mine, ballot)) && session.ballots.find((b) => sameProposal(b, ballot)) === ballot}
@@ -145,6 +145,8 @@
   .exchange span { border: none; font-size: var(--font-size-label); }
   .exchange button { font-weight: 700; }
   .exchange:not(.answer) button { color: var(--ink-stamp-allied); }
+  div > span { transition: translate var(--duration-fast) var(--ease-mechanical); }
+  .voted > span { translate: 0 -0.2rem; }
   .voted p { color: var(--signal-positive); }
   .differs p { color: var(--signal-warning); }
   strong { color: var(--ink-primary); }

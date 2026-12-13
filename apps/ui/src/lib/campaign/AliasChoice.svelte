@@ -35,8 +35,8 @@
 <section {@attach feedback("AliasChoice", () => ({ color }))}>
   {#if temporary}
     {@const choosing = view.viewerSeat && !game.aliasesChosen.includes(view.viewerSeat)}
-    <h2 tabindex="-1" data-vote-return aria-live="polite">{choosing ? nameOf(view, view.viewerSeat!) + " · Choose a temporary alias" : "Waiting for " + waiting}</h2>
-    <div class="temporary">
+    <h2 data-present tabindex="-1" data-vote-return aria-live="polite">{choosing ? nameOf(view, view.viewerSeat!) + " · Choose a temporary alias" : "Waiting for " + waiting}</h2>
+    <div data-present class="temporary">
       {#each temporaryAliases as { occupation, card } (occupation)}
         {@const holder = game.seats.find(s => game.players[s].tempAlias === occupation)}
         {@const take = commands.find(c => c.temporary === occupation)}
@@ -51,14 +51,14 @@
           </button>
           {#if holder}
             {#if release && canAdvance(session)}
-              <button type="button" class="holder" aria-label={`Return ${card.title} for ${nameOf(view, holder)}`}
+              <button type="button" class="holder" data-ink aria-label={`Return ${card.title} for ${nameOf(view, holder)}`}
                 onclick={event => {
                   const cardButton = event.currentTarget.previousElementSibling;
                   if (cardButton instanceof HTMLButtonElement) cardButton.focus({ preventScroll: true });
                   session.send(release.command);
                 }}>{nameOf(view, holder)} · Return</button>
             {:else}
-              <strong class="holder">{nameOf(view, holder)}</strong>
+              <strong class="holder" data-ink>{nameOf(view, holder)}</strong>
             {/if}
           {/if}
         </article>
@@ -66,12 +66,12 @@
     </div>
     {#if canAdvance(session)}<p>You can return a card until everyone has one.</p>{/if}
   {:else if color && choices.length}
-    <h2 tabindex="-1" data-vote-return>{nameOf(view, view.viewerSeat!)} · Choose an identity</h2>
+    <h2 data-present tabindex="-1" data-vote-return>{nameOf(view, view.viewerSeat!)} · Choose an identity</h2>
     <div>
       {#each choices as command (command.affiliation)}
         {@const alias = view.campaign.passports[color].aliases[command.affiliation]}
         {@const { occupation, specialty, cover, assets, liabilities } = identityDetails(alias)}
-        <button type="button" disabled={!canAdvance(session)} onclick={() => session.send(command)}>
+        <button data-present type="button" disabled={!canAdvance(session)} onclick={() => session.send(command)}>
           <AgentPortrait {palette} seat={color} affiliation={command.affiliation} transparent size="xl" />
           <strong><InlineSymbol id={command.affiliation} /> {alias.name}</strong>
           <small>{specialty ? specialty.name + " · " : ""}Cover {cover}</small>
@@ -90,8 +90,8 @@
       </div>
     {/if}
   {:else}
-    <h2 tabindex="-1" data-vote-return>Awaiting identities</h2>
-    <p>{waiting}</p>
+    <h2 data-present tabindex="-1" data-vote-return>Awaiting identities</h2>
+    {#key waiting}<p data-ink>{waiting}</p>{/key}
   {/if}
 </section>
 

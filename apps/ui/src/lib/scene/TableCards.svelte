@@ -6,7 +6,7 @@
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import type { CardStock } from "#lib/cards/print.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
-  import { handSlot, type BoardMotion } from "./boardMotion.svelte.ts";
+  import { cardAnchor, handSlot, type BoardMotion } from "./boardMotion.svelte.ts";
   import { PILES, type Destination, type Pile } from "./cardMoves.ts";
 
   let { motion, assets, root, ondeck, onthreat, oninspect }: {
@@ -42,14 +42,19 @@
     const width = surface.toScreen({ ...spot, x: spot.x + (key === "first" ? 106 : 84) }).x - x;
     return { x, y, turn: spot.turn, width, flip: 0 };
   }
-  function endpoint(place: Destination, id: string, source?: DOMRect): Pose {
+  function endpoint(place: Destination, id: string, source?: ReturnType<typeof cardAnchor>): Pose {
     if (typeof place === "string" && !source) return pile(place);
     const bounds = root.getBoundingClientRect();
-    const rect = source ?? (typeof place === "object" ? handSlot(root, place, id)?.getBoundingClientRect()
-      ?? root.querySelector(`[data-seat="${place.seat}"]`)?.getBoundingClientRect() : undefined);
-    if (!rect) return { x: surface.width * 0.41, y: surface.height * 0.94, width: 76, turn: 0, flip: 0 };
-    return { x: rect.left + rect.width / 2 - bounds.left, y: rect.top + rect.height / 2 - bounds.top,
-      width: rect.width, turn: 0, flip: 0 };
+    if (source) return { ...source, x: source.x - bounds.left, y: source.y - bounds.top, flip: 0 };
+    if (typeof place === "string") return pile(place);
+    const slot = handSlot(root, place, id);
+    if (slot) {
+      const anchor = cardAnchor(slot);
+      return { ...anchor, x: anchor.x - bounds.left, y: anchor.y - bounds.top, flip: 0 };
+    }
+    const seat = root.querySelector(`[data-seat="${place.seat}"]`)?.getBoundingClientRect();
+    if (!seat) return pile("reserve");
+    return { x: seat.x + seat.width / 2 - bounds.left, y: seat.y + seat.height / 2 - bounds.top, width: 76, turn: 0, flip: 0 };
   }
   function between(a: Pose, b: Pose, t: number): Pose {
     const arc = Math.sin(t * Math.PI);
@@ -84,6 +89,18 @@
     return p < 0.77 ? between(read, site, (p - 0.5) / 0.27) : between(site, end, (p - 0.77) / 0.23);
   });
 
+  function shownCard(card: BoardMotion["showing"][number], index: number, p: number): Pose {
+    const slot = endpoint(card.hand, card.id, p < 0.5 ? card.source : undefined);
+    const count = motion.showing.length;
+    const width = Math.min(surface.height * 0.193, surface.width * 0.6 / count);
+    const read = {
+      width, turn: 0, flip: 0,
+      x: surface.width * 0.45 + (index - (count - 1) / 2) * width * 1.07,
+      y: surface.height * (slot.y < surface.height / 2 ? 0.33 : 0.64),
+    };
+    return between(slot, read, Math.min(p, 1 - p) * 2);
+  }
+
   function position(pose: Pose) {
     return `left:${pose.x}px;top:${pose.y}px;width:${pose.width}px;transform:translate(-50%, -50%) rotate(${pose.turn}deg) rotateY(${pose.flip}deg)`;
   }
@@ -115,17 +132,22 @@
   {@const reserve = pile("reserve")}
   <button class="reserve" type="button" aria-label="Inspect supplies" onclick={oninspect}
     style:left={reserve.x + "px"} style:top={reserve.y + "px"}>
-    <span><InlineSymbol id="agent" />{supplies.agents}</span>
-    <span><InlineSymbol id="incident" />{supplies.incidentOutbreakTokens}</span>
+    {#key supplies.agents}<span data-ink><InlineSymbol id="agent" />{supplies.agents}</span>{/key}
+    {#key supplies.incidentOutbreakTokens}<span data-ink><InlineSymbol id="incident" />{supplies.incidentOutbreakTokens}</span>{/key}
     {#if supplies.diseaseCubes || motion.board.pieces.some((p) => p.cubes)}
-      <span><InlineSymbol id="medusa" />{supplies.diseaseCubes}</span>
+      {#key supplies.diseaseCubes}<span data-ink><InlineSymbol id="medusa" />{supplies.diseaseCubes}</span>{/key}
     {/if}
   </button>
 {/if}
 {#if inspecting && piles.some((p) => p.print === inspecting)}
   <div class="inspection"><PlayingCard stock={assets} card={inspecting} /></div>
 {/if}
-{#each motion.waiting as held (held)}
+{#each motion.showing as card, i (card.id)}
+  <div class="flight" data-showing={card.id} style={position(shownCard(card, i, motion.table.stage.poses.show!.p!))} aria-hidden="true">
+    <PlayingCard stock={assets} card={card.print} />
+  </div>
+{/each}
+{#each motion.waiting.filter(held => !motion.showing.some(card => card.id === held.id)) as held (held)}
   <div class="flight" data-waiting={held.id} style={position(endpoint(held.from, held.id, held.source))} aria-hidden="true">
     <PlayingCard stock={assets} card={held.print} />
   </div>
@@ -172,6 +194,7 @@
   .pile {
     cursor: pointer; border-radius: 4%; background: var(--surface-manila); box-shadow: 0 var(--depth) var(--surface-manila-deep), var(--shadow-lifted);
   }
+  .pile { transition: box-shadow var(--duration-fast), translate var(--duration-fast); }
   .pile.stock { z-index: 1; }
   .pile:hover, .pile:focus-visible { outline: 2px solid var(--signal-attention); outline-offset: 3px; }
   .flight, .inspection { z-index: var(--z-draw); pointer-events: none; }

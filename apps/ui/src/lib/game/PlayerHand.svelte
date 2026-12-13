@@ -5,6 +5,7 @@
 <script lang="ts">
   import { AFFILIATIONS, pack, type PlayerView, type SeatId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { actor } from "#lib/motion/layout.svelte.ts";
   import { cityContext } from "#lib/board/cityInfo.ts";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import { agentRoster } from "#lib/agents/identity.svelte.ts";
@@ -147,17 +148,17 @@
       <AgentPortrait palette={stock.palette} seat={color} transparent fill />
       {#if tokens}
         <span class="coins" class:empty={!owner.actionTokens} aria-hidden="true">
-          <InlineSymbol id="action-token" />{owner.actionTokens}
+          <InlineSymbol id="action-token" />{#key owner.actionTokens}<span data-ink>{owner.actionTokens}</span>{/key}
         </span>
       {/if}
     </span>
     <span class="identity">
       <strong class:long={name.length > 10}>{name}</strong>
-      <span>{cityName}</span>
+      {#key cityName}<span data-ink>{cityName}</span>{/key}
       {#if !small && !owner.needsTempAlias}<span class="role">{operative.trade}</span>{/if}
       <span class="count">
-        {#if duty}<b class:next={turn === 1}>{duty}</b>{/if}
-        {hand.length}/{owner.handLimit}
+        {#if duty}{#key duty}<b data-ink class:next={turn === 1}>{duty}</b>{/key}{/if}
+        {#key hand.length}<span data-ink>{hand.length}/{owner.handLimit}</span>{/key}
       </span>
       {#if status}
         <span class="role">{status}</span>
@@ -185,7 +186,7 @@
           {@const request = requests?.get(item.id)}
           {@const d = i - (hand.length - 1) / 2}
           <button
-            type="button" class="card" data-hand-card={item.id} class:requested={!!request} class:chosen={selected.includes(item.id)}
+            type="button" class="card" data-motion={actor("slot", seat + "/" + item.id)} data-hand-card={item.id} class:requested={!!request} class:chosen={selected.includes(item.id)}
             disabled={offers && !offers.includes(item.id)}
             aria-label={`${offers?.includes(item.id) ? "Offer " : ""}${item.card.title} · ${name}${item.marks.locked ? " · Cannot discard" : ""}`}
             aria-describedby={item.card.face.kind === "city" || request ? `${handId}-${i}` : undefined}
@@ -245,7 +246,7 @@
   }
   .coins.empty { color: var(--ink-primary); }
   .small .coins { font-size: var(--font-size-label); right: 0; }
-  .person:hover .portrait { translate: 0 -0.25rem; }
+  .person:is(:hover, :focus-visible) .portrait { translate: 0 -0.25rem; }
   .identity {
     display: grid; gap: var(--space-1); line-height: 1.05; width: 8.5rem;
     font-size: var(--font-size-body); text-shadow: var(--shadow-slip);
@@ -278,7 +279,7 @@
   .card {
     flex: 1 1 0; min-width: 0; max-width: 7.25rem; cursor: pointer; position: relative; container-type: inline-size;
     transform: translateY(var(--rise)) rotate(calc(var(--tilt) * 0.2));
-    transition-property: flex-grow, max-width, transform;
+    top: 0; transition-property: flex-grow, max-width, transform, top, opacity;
     transition-duration: var(--duration-standard); transition-timing-function: var(--ease-mechanical);
   }
   .affiliation, .title {
@@ -320,7 +321,7 @@
   @keyframes ask { from { opacity: 0; transform: translateY(50%); } }
   .small .request { top: 100%; bottom: auto; max-width: none; }
   .card:disabled { opacity: 0.48; cursor: default; }
-  .card.chosen { translate: 0 -0.6rem; }
+  .card.chosen { top: -0.6rem; }
   section:not(.small) .card:is(:hover, :focus-visible) { flex-grow: 1.5; max-width: 10.5rem; transform: none; }
   .small { gap: var(--space-1); position: relative; }
   .browsing { z-index: var(--z-hover); }

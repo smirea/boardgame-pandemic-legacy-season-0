@@ -99,7 +99,7 @@
     if (view.phase === "lobby" || view.phase === "setup.events" || view.phase === "setup.aliases") return view.phase;
     return null;
   });
-  campaignMotion(() => session, () => root, () => stage, () => soundscape.prefersReduced);
+  const moving = campaignMotion(() => session, () => root, () => stage, () => soundscape.prefersReduced);
   const travel = trackTravel(() => session);
   let reviewing = $state(false);
   const vote = $derived(stage === "forge" ? reviewing : session.ballots.length > 0 || moment?.kind === "ready" || stage === "briefcase" || stage === "decision" ||
@@ -197,7 +197,7 @@
 
 <svelte:window onkeydown={key} />
 
-<div class="campaign" data-choreography bind:this={root} {@attach feedback("Campaign", () => ({ stage, month: view.campaign.month, phase: view.phase }))}>
+<div class="campaign" data-running={moving() ? "" : undefined} data-choreography bind:this={root} {@attach feedback("Campaign", () => ({ stage, month: view.campaign.month, phase: view.phase }))}>
   {#if inspect && stage !== "passports" && (stage !== "forge" || aside)}
     <div class="peek" class:aside inert={inspecting}>
       {#if aside && !view.game}<button type="button" onclick={() => onfiles("intelligence")}>Field files</button>{/if}
@@ -268,7 +268,7 @@
     <div class="votes" class:inplay={!stage} inert={inspecting}><VoteStrip {session} {view} {palette} onagree={agree} editing={communication?.editing} onedit={hand => desk?.editSwap(hand)} /></div>
   {/if}
   {#if seatStatus && covered && !folder}
-    <button type="button" class="attendance" onclick={onmenu}>{seatStatus}</button>
+    <button type="button" class="attendance" data-preview onclick={onmenu}>{seatStatus}</button>
   {/if}
   {#if travel.current}
     {#key travel.current}
@@ -276,7 +276,7 @@
     {/key}
   {/if}
   {#if session.notice}
-    <button class="notice" type="button" onclick={() => session.dismissNotice()}>{session.notice.text}</button>
+    <button class="notice" data-preview type="button" onclick={() => session.dismissNotice()}>{session.notice.text}</button>
   {/if}
 </div>
 

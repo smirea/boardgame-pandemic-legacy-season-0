@@ -149,7 +149,7 @@
             </div>
             {#if page === "resume"}
               {#each saves.slice(offset, offset + size) as saved (saved.id)}
-                <div class="line item">
+                <div class="line item" data-response>
                   <button type="button" onclick={() => open("new", saved)}>
                     <strong>{saved.name}</strong>
                     <small>{saved.subtitle} · {new Date(saved.updatedAt).toLocaleDateString()}</small>
@@ -163,7 +163,7 @@
               </label>
             {:else if page === "replay"}
               {#each records.slice(offset, offset + size) as record (record.id)}
-                <button class="item" type="button" onclick={() => onreplay(record.id)}>
+                <button data-response class="item" type="button" onclick={() => onreplay(record.id)}>
                   <strong>{record.monthName} · {record.occasion ?? record.evaluation ?? "In progress"}</strong>
                   <small>{record.occasion ? "" : `${record.turns} ${record.turns === 1 ? "turn" : "turns"} · `}{record.players.join(", ")} · {new Date(record.startedAt).toLocaleDateString()}</small>
                 </button>
@@ -173,7 +173,7 @@
               <form onsubmit={(event) => { event.preventDefault(); void enter(); }}>
                 {#if page === "join"}
                   {#each rooms.slice(offset, offset + size) as listing (listing.room)}
-                    <button class="item" type="button" aria-pressed={code === listing.room} onclick={() => code = listing.room}>
+                    <button data-response class="item" type="button" aria-pressed={code === listing.room} onclick={() => code = listing.room}>
                       <strong>{listing.info.title} · {listing.room}</strong>
                       <small>{listing.info.hostName} · {listing.info.status} {listing.locked ? "· Password required" : ""}</small>
                     </button>
@@ -182,7 +182,7 @@
                   <label>Room code <input bind:value={code} required autocomplete="off" maxlength="64" /></label>
                 {:else}
                   {#if selected}
-                    <p>{selected.subtitle}</p>
+                    {#key selected.subtitle}<p data-response>{selected.subtitle}</p>{/key}
                     <div class="line modes">
                       <button type="button" aria-pressed={page === "new"} onclick={() => page = "new"}>One screen</button>
                       <button type="button" aria-pressed={page === "host"} onclick={() => page = "host"}>Host online</button>
@@ -199,7 +199,7 @@
                 </button>
               </form>
             {/if}
-            {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
+            {#if problem}<p data-preview class="problem" role="alert">{problem}</p>{/if}
           </div>
         </PaperSheet>
       </aside>
