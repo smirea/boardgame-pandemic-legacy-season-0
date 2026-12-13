@@ -1,0 +1,23 @@
+# When a room moves to another tab
+
+D04, D06, V04 · Built from the working tree on `9f5ae8c5`. Used Chrome, the local Bun signaling server and disposable profiles. No campaign data from a player.
+
+## Open and close a table
+
+Exported the four-seat Prologue turn from Table & Turns and imported it in the isolated Campaign workbench. Opened Field files, selected Field manual, dismissed it and opened the table menu. Escape returned focus to the menu trigger. Confirmed End actions and used Save and leave. The workbench had zero canvases after exit.
+
+Opened that one-step recording at 1440×932 with normal motion and 1728×1117 with reduced motion. End and Home kept one board with 15 canvases. At the larger size the counter went from 0/1 to 1/1 and back. Space played to 1/1. Close replay returned focus to Replays with no canvases left.
+
+## Replace the guest
+
+Hosted the imported turn in a password-protected room. For the second fixture, marked six threats known with the engine's `peekThreatTop` before import. The observer could not inspect them. Requested Agent 1 and approved the request on the host. The guest could now open Threat deck and inspect all six.
+
+At both sizes, repeated the same-profile join with Field manual selected and separately with Known threats open. Disabled Chrome automation's focus emulation to observe a hidden document. In the first DOM mutation callback that saw the replacement alert, the old tab was hidden, focus was on Try this room again and the combined count of live tables, canvases, Scrims and open popovers was zero. Rechecked after more than 3.6 seconds and brought the tab forward with focus emulation restored. Only the warning and two buttons remained, with no document overflow. Repeated with the table menu open at the smaller size. In sampled replacements the window keydown listener count dropped from 17 to 3. Rejoining restored 17.
+
+Escape left the alert in place. Tab reached Return home. Shift+Tab and Enter opened the join form with the same room code. Re-entering the password moved the room back. Return home also worked by pointer and keyboard. The new tab had one live board. Leave room and the host's Save and leave returned to the poster.
+
+## Lose the host temporarily
+
+Reloaded the host with Known threats open at 1440×932 and Field manual selected at 1728×1117. The guest showed the retry notice, kept the same live DOM node and focused inspection, then cleared the notice on reconnect. No second board appeared.
+
+The table and menu still use their normal inspection transitions while mounted. A permanent switch removes their shared root immediately, without waiting for a global Scrim fade or a foreground frame. Replay uses the same teardown on a jump. This exercise covered loopback tab replacement and a temporary host loss. It did not simulate a protocol mismatch or measure GPU memory.

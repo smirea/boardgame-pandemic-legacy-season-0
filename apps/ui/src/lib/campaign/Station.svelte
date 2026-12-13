@@ -17,12 +17,14 @@
   import { readActiveSession, writeActiveSession, type ActiveGameSession } from "#lib/session/stored.ts";
   import Home from "./Home.svelte";
   import Replay from "./Replay.svelte";
+  import { tableRoot } from "./tableRoot.ts";
   import SessionMenu from "./SessionMenu.svelte";
 
   let { isolated = false }: { isolated?: boolean } = $props();
   const library = untrack(() => isolated ? campaignLibrary(true) : saveLibrary);
   const player = untrack(() => isolated ? createPeerId() : undefined);
   const covers = provideCovers();
+  const mountTable = tableRoot(table);
   const localRecords = new Map<string, GameRecording>();
   let assets = $state.raw<DeskAssetBundle>();
   let session = $state.raw<GameSession>();
@@ -167,6 +169,17 @@
   });
 </script>
 
+{#snippet table()}
+  {#if session && assets}
+    <div class="live" inert={menu}>
+      <Campaign {session} {assets} paused={menu} onmenu={() => menu = true} />
+    </div>
+    {#if menu}
+      <SessionMenu {session} palette={assets.palette} onclose={() => menu = false} onexit={(force) => leave(force)} />
+    {/if}
+  {/if}
+{/snippet}
+
 <div class="station">
   {#if fatal}
     <div data-preview class="status" role="alert">
@@ -202,12 +215,7 @@
   {:else if assets && playback}
     <Replay {assets} replay={playback} onexit={() => leave()} />
   {:else if session && assets}
-    <div class="live" inert={menu}>
-      <Campaign {session} {assets} paused={menu} onmenu={() => menu = true} />
-    </div>
-    {#if menu}
-      <SessionMenu {session} palette={assets.palette} onclose={() => menu = false} onexit={(force) => leave(force)} />
-    {/if}
+    <div class="surface" {@attach mountTable}></div>
     {#if !menu && (session.savingError || (session.mode !== "solo" && session.status !== "connected"))}
       <button data-preview class="warning" type="button" onclick={() => menu = true}>
         {session.savingError || `${session.mode === "join" && online.current === false ? "Offline" : session.connectionLabel} · ${session.room}`}
@@ -219,7 +227,7 @@
 </div>
 
 <style>
-  .station, .live { position: absolute; inset: 0; isolation: isolate; overflow: hidden; }
+  .station, .surface, .live { position: absolute; inset: 0; isolation: isolate; overflow: hidden; }
   .station { background: var(--surface-desk); }
   .status { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--space-4); }
   .status p { max-width: 36rem; font-size: var(--font-size-sheet-title); text-align: center; overflow-wrap: anywhere; }
