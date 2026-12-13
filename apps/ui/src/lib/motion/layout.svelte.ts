@@ -22,6 +22,9 @@ const directions = {
 
 type Role = keyof typeof directions;
 type Frame = { node: HTMLElement; role: Role; rect: DOMRect; opacity: number; accent: string; pose: typeof rest; cover?: ReturnType<typeof bookCover> };
+class Frames extends Map<string, Frame> {
+  receipts = new Set<string>();
+}
 type Options = { skipInitial?: boolean; reduced?: () => boolean; speed?: () => number; quiet?: () => boolean };
 
 export function actor(role: Role, identity: string | number) {
@@ -47,12 +50,13 @@ function paint(node: HTMLElement, pose: Channels) {
 }
 
 function measure(root: HTMLElement, active = new Map<HTMLElement, typeof rest>()) {
-  const frames = new Map<string, Frame>();
+  const frames = new Frames();
   for (const node of root.querySelectorAll<HTMLElement>("[data-motion]")) {
     if (node.closest("[data-departing], [data-motion-hidden], [data-pending-print]") || node.closest("[data-choreography]") !== root) continue;
     const key = node.dataset.motion!;
     const role = key.split("/", 1)[0] as Role;
     if (!Object.hasOwn(directions, role)) throw new Error("Unknown motion role " + role);
+    if (role === "receipt") frames.receipts.add(key);
     if (frames.has(key)) throw new Error("Duplicate motion actor " + key);
     const pose = active.get(node);
     const rect = restingBounds(node, pose);
@@ -162,7 +166,7 @@ class Layout {
     this.stage.play({ name, steps }, "passing");
   }
 
-  reconcile(root: HTMLElement, before: Map<string, Frame>) {
+  reconcile(root: HTMLElement, before: Frames) {
     // Measure the resting layout without a previous run's transform. Both reads happen before paint.
     for (const node of this.#nodes.values()) if (!node.hasAttribute("data-departing")) release(node);
     const after = measure(root);
@@ -209,7 +213,7 @@ class Layout {
       const { origin, return: fallback } = frame.node.dataset;
       if (frame.role === "panel" && !origin) continue;
       const home = (origin && after.get(origin)) || (fallback && after.get(fallback));
-      if (frame.role === "receipt" && !home) continue;
+      if (frame.role === "receipt" && (!home || after.receipts.has(key))) continue;
       if (pending && (frame === leaf || frame === deck)) {
         const copy = departing(pending, frame, key);
         copy.style.zIndex = "0";
@@ -250,13 +254,14 @@ class Layout {
       }
       if ([...this.#nodes.values()].includes(node)) continue;
       if (role === "slot" && !previous) continue;
+      if (role === "receipt" && !previous && before.receipts.has(key)) continue;
       this.#targets.set(node, { key, rect });
       if (turning && frame === print && !previous) {
         const delta = difference(source.rect, rect);
         this.#move(node, "Turn to the newly issued face",
           { ...rest, x: delta.x / 2, y: delta.y / 2 - 18, scale: (1 + delta.scale) / 2, flip: 90 }, rest, 195, lift);
       } else if (previous) {
-        if (role === "panel") continue;
+        if (role === "panel" && before.has(key)) continue;
         const delta = difference(previous.rect, rect);
         const pose = previous.pose;
         const from = { ...pose, x: pose.x + delta.x, y: pose.y + delta.y, scale: pose.scale * delta.scale };
@@ -322,7 +327,7 @@ export function watchLayout(root: () => HTMLElement | undefined, change: () => u
       pending = true;
       const initial = first;
       const hidden = element.querySelector("[data-motion-hidden]");
-      const before = initial ? new Map<string, Frame>() : layout.capture(element);
+      const before = initial ? new Frames() : layout.capture(element);
       first = false;
       void tick().then(() => {
         pending = false;

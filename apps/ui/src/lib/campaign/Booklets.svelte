@@ -45,6 +45,7 @@
     onclose: () => void;
     upgrade?: {
       affiliation: Affiliation;
+      origin?: string;
       preview?: AliasView["assets"][number];
       action?: Snippet;
     };
@@ -103,7 +104,7 @@
   {:else if upgrade}
     {@const page = passport.aliases[upgrade.affiliation]}
     {@const alias = upgrade.preview ? { ...page, assets: [...page.assets, upgrade.preview] } : page}
-    <PassportEditor {palette} {color} {alias} wardrobe={view.campaign.wardrobe}
+    <PassportEditor {palette} {color} {alias} origin={upgrade.origin} wardrobe={view.campaign.wardrobe}
       infections={passport.chronicInfections} action={upgrade.action} onfit={controls ? dress : undefined}
       exit={{ label: "Upgrades", onclick: onclose }} />
   {:else}

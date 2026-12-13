@@ -50,8 +50,8 @@
     return [initial, player?.activeAlias, ...issued].find((a) => a && issued.includes(a));
   });
 
-  const restored = () => !!scratch && !!campaign && !campaign.moving();
-  watchLayout(() => desk, () => [color, selected, task], { quiet: restored });
+  const restored = () => !onclose && !!campaign && !campaign.moving();
+  const prepare = watchLayout(() => desk, () => [color, selected, task], { quiet: restored });
   const fit = $derived(selected && !scratch && !aliases[selected].burned ? onfit : undefined);
   $effect.pre(() => {
     if (!fit && !scratch && desk?.querySelector("[data-change-outfit]:focus")) focusAfterFit();
@@ -71,7 +71,9 @@
     scratch.onreveal();
   }
   function choose(affiliation: Affiliation) {
-    if (!pending) chosen = { color, affiliation: selected === affiliation ? null : affiliation };
+    if (pending) return;
+    prepare(true);
+    chosen = { color, affiliation: selected === affiliation ? null : affiliation };
   }
 </script>
 
@@ -215,5 +217,6 @@
   }
   @keyframes land { from { transform: translateY(-36%) scale(1.14); opacity: 0; } }
   .restored .closed { animation: none; }
+  .restored :global([data-response]) { transition: none; }
   @media (prefers-reduced-motion: reduce) { .closed { animation-delay: 0ms; } }
 </style>

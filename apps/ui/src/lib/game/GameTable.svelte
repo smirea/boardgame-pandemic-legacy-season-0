@@ -77,7 +77,23 @@
   $effect(() => { table.stage.speed = session.playbackRate; });
   const view = $derived(session.view!);
   const game = $derived(view.game);
-  const reported = $derived(board?.beforeIncident() ?? view);
+  let blueprint = $state<ReturnType<typeof Blueprint>>();
+  const crossing = $derived(blueprint?.beforeDiscovery());
+  const reported = $derived(crossing ?? board?.beforeIncident() ?? view);
+  let sidebar = $state<HTMLElement>();
+  $effect.pre(() => {
+    if (!crossing) return;
+    return () => {
+      const origin = sidebar?.querySelector(":focus");
+      if (!origin) return;
+      void tick().then(() => {
+        if (!sidebar?.isConnected || covered || obscured || document.activeElement !== document.body || origin.isConnected) return;
+        const target = sidebar.querySelector<HTMLElement>(".go:enabled, [data-decision]:enabled") ??
+          sidebar.querySelector<HTMLElement>("[data-vote-return]");
+        target?.focus({ preventScroll: true });
+      });
+    };
+  });
   const history = $derived(visibleHistory(reported));
   const recalled = $derived(recalledCities(reported, history[0]?.t === "turn" ? history[1] : history[0]));
   const issued = $derived(operations(view));
@@ -88,6 +104,9 @@
   const team = $derived(game?.seats.filter((id) => id !== viewer) ?? []);
   const palette = $derived(assets.palette);
   let detail = $state.raw<Detail | null>(null);
+  $effect.pre(() => {
+    if (detail?.kind === "card") return () => campaign?.prepare(true);
+  });
   const eventSelection = $derived(detail?.kind === "card" && detail.card.face.kind === "event"
     ? new EventSelection(() => view, detail.seat, detail.id) : null);
   const eventPlayer = $derived.by(() => {
@@ -410,7 +429,7 @@
   }
 
   function uses(id: string, seat: SeatId) {
-    if (passive || !game?.players[seat].hand.some(c => c.id === id)) return [];
+    if (passive || crossing || !game?.players[seat].hand.some(c => c.id === id)) return [];
     return view.options.filter(o => o.command.type !== "PLAY" && involves(o, id));
   }
 
@@ -464,7 +483,7 @@
     {#if site && !aiming}
       {#key site}
         <div class="blueprint" inert={!!detail} transition:fly={{ x: -70, y: 36, duration: table.reduced ? 0 : 330 }}>
-          <Blueprint {view} {palette} {site} corridors={game.corridors} selected={selectedRoom} selectedToken={firstToken}
+          <Blueprint bind:this={blueprint} {view} {palette} {site} corridors={game.corridors} selected={selectedRoom} selectedToken={firstToken}
             ontransition={listener => session.onTransition(listener)} speed={session.playbackRate}
             onclose={() => showSite()}
             onroom={passive ? undefined : room}
@@ -507,9 +526,9 @@
         {/each}
       </div>
     </div>
-    <div class="right" inert={!!detail}>
+    <div bind:this={sidebar} class="right" inert={!!detail}>
       <FieldNotes view={reported} {recalled} {palette} {choosing} {pinned} onpreview={id => preview = id} oninspect={inspectObjective} />
-      <Orders bind:this={panel} {view} {history} localPlayers={session.localPlayers} presenting={!!session.moment} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} {passive} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} onforecast={() => detail = { kind: "known" }} onchoose={begin} oncommand={commit} onlog={() => { inspectedEntry = undefined; page = 0; detail = { kind: "log" }; }} />
+      <Orders bind:this={panel} view={crossing ?? view} {history} localPlayers={session.localPlayers} presenting={!!session.moment} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} passive={passive || !!crossing} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} onforecast={() => detail = { kind: "known" }} onchoose={begin} oncommand={commit} onlog={() => { inspectedEntry = undefined; page = 0; detail = { kind: "log" }; }} />
     </div>
     <div class="bottom" inert={!!detail}>
       <PlayerHand {view} {requests} seat={viewer} stock={assets} offers={swap?.seat === viewer ? swap.cards : undefined} {selected} onportrait={person} oncard={card} />
@@ -562,7 +581,7 @@
                 {@const item = detail}
                 {@const choices = uses(item.id, item.seat)}
                 <div class="pair">
-                  <div class="print" data-motion={actor("panel", "inspection")} data-origin={actor("slot", item.seat + "/" + item.id)}><PlayingCard stock={assets} card={item.card} /></div>
+                  <div class="print" data-motion={actor("panel", "inspection/" + item.seat + "/" + item.id)} data-origin={actor("slot", item.seat + "/" + item.id)}><PlayingCard stock={assets} card={item.card} /></div>
                   <div>
                     <p>{nameOf(view, item.seat)}</p>
                     <h2>{item.card.title}</h2>
@@ -788,6 +807,7 @@
   .known { width: min(95vw, 104rem); height: min(72vh, 44rem); }
   .stored { height: 66vh; }
   .public-print { margin: 0 auto; width: 37vh; }
+  :global(.bge-scrim[inert]) .print { visibility: hidden; }
   .print { width: 19rem; flex: none; }
   article.wide { width: min(72rem, 92vw); }
   .entries { flex: 1; }

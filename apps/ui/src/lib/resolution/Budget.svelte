@@ -113,6 +113,7 @@
   }
 
   function closePassport() {
+    campaign?.prepare(true);
     if (recipient) location = undefined;
     recipient = undefined;
     receiptIndex = undefined;
@@ -166,7 +167,7 @@
   {#if last > 0}
     <div class="pages">
       <button type="button" aria-label={`Previous ${label} page`} aria-disabled={page === 0} onclick={() => page > 0 && turn(page - 1)}>←</button>
-      <small>{label} · {page + 1} / {last + 1}</small>
+      {#key page}<small data-response>{label} · {page + 1} / {last + 1}</small>{/key}
       <button type="button" aria-label={`Next ${label} page`} aria-disabled={page === last} onclick={() => page < last && turn(page + 1)}>→</button>
     </div>
   {/if}
@@ -266,25 +267,29 @@
           <b>{ledger.budget}</b>
         </header>
         <div class="bought" aria-live="polite">
-          {#each entries.slice(receiptPage * pageSize, (receiptPage + 1) * pageSize) as item (JSON.stringify([item.index, item.purchase]))}
-            <div class="entry" data-motion={item.motion}
-              data-origin={actor("slot", "upgrade/" + item.name)} data-preview-origin={actor("slot", "placement/" + item.name)}>
-              {#if item.purchase.t === "asset"}
-                <button class="revisit" type="button" aria-label={"Open passport · " + item.destination + " · " + item.name}
-                  onclick={event => { opener = event.currentTarget; receiptIndex = item.index; confirm = false; }}>
-                  {item.name}<small>{item.destination} →</small>
-                </button>
-              {:else}
-                <p>{item.name}<small>{item.destination}</small></p>
-              {/if}
-              <b>{item.cost ? `−${item.cost}` : "Free"}</b>
-              {#if item.refund}
-                <button type="button" aria-label={`Refund ${item.name} · ${item.destination} · ${item.cost}`} onclick={() => item.refund && oncommand(item.refund)}>Refund</button>
-              {/if}
-            </div>
+          {#each entries as item (item.motion)}
+            {#if Math.floor(item.index / pageSize) !== receiptPage}
+              <span hidden data-motion={item.motion}></span>
+            {:else}
+              <div class="entry" data-motion={item.motion}
+                data-origin={actor("slot", "upgrade/" + item.name)} data-preview-origin={actor("slot", "placement/" + item.name)}>
+                {#if item.purchase.t === "asset"}
+                  <button class="revisit" type="button" aria-label={"Open passport · " + item.destination + " · " + item.name}
+                    onclick={event => { campaign?.prepare(true); opener = event.currentTarget; receiptIndex = item.index; confirm = false; }}>
+                    {item.name}<small>{item.destination} →</small>
+                  </button>
+                {:else}
+                  <p>{item.name}<small>{item.destination}</small></p>
+                {/if}
+                <b>{item.cost ? `−${item.cost}` : "Free"}</b>
+                {#if item.refund}
+                  <button type="button" aria-label={`Refund ${item.name} · ${item.destination} · ${item.cost}`} onclick={() => item.refund && oncommand(item.refund)}>Refund</button>
+                {/if}
+              </div>
+            {/if}
           {/each}
         </div>
-        {@render pages("Receipt", receiptPage, lastPage, page => receiptPage = page)}
+        {@render pages("Receipt", receiptPage, lastPage, page => { campaign?.prepare(true); receiptPage = page; })}
         <h3 aria-live="polite">Remaining {#key balance}<b data-ink>{balance}</b>{/key}</h3>
         <div class="briefcase"><Briefcase {view} {oncommand} /></div>
         {#if !view.viewerSeat}
@@ -326,6 +331,7 @@
         controls={wardrobeControls(session, view, passport.passport)}
         upgrade={{
           affiliation: passport.affiliation,
+          origin: receiptIndex === undefined ? undefined : entries[receiptIndex]?.motion,
           preview: order && { id: order.asset, city: city ?? null, dead: false, boxesChecked: 0 },
           action: order ? placement : undefined,
         }} />

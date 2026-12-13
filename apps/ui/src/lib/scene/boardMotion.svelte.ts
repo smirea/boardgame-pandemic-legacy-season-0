@@ -148,7 +148,7 @@ export class BoardMotion {
     for (const cue of cues) {
       if (cue.cue === "pawn-move") modes[passportForSeat(view, cue.seat)] = travelMode(cue);
     }
-    if (game.totalLogCount < prev.totalLogCount || (game.turn === prev.turn && game.actionsLeft > prev.actionsLeft)) {
+    if (game.totalLogCount < prev.totalLogCount || (game.totalLogCount === prev.totalLogCount && game.turn === prev.turn && view.undoDepth < before.undoDepth && game.actionsLeft > prev.actionsLeft)) {
       for (const entry of prev.recentLog) {
         if (entry.t === "move" && entry.from === game.players[entry.seat].location && entry.to === prev.players[entry.seat].location) {
           modes[passportForSeat(view, entry.seat)] = travelMode(entry);
@@ -217,6 +217,11 @@ export class BoardMotion {
     const table = this.table;
     if (!reverse) table.stage.poses[actor]!.p = 0;
     table.stage.play({ name, steps }, "passing");
+    return this.#landing(actor, onframe, reverse);
+  }
+
+  #landing(actor: "beat" | "transfer" | "flight" | "show", onframe?: (p: number) => void, reverse = false) {
+    const table = this.table;
     return new Promise<void>((resolve) => {
       const finish = () => {
         table.onframe = undefined;
@@ -260,8 +265,9 @@ export class BoardMotion {
     if (this.showing.length) {
       if (!reduced) {
         const p = table.stage.poses.show!.p!;
-        table.stage.poses.show!.p = Math.min(p, 1 - p);
-        await this.#play("show", "Return the shown cards", [
+        // During descent the original run is already returning to the hand with the right velocity.
+        if (p > 0.5 && p < 1) await this.#landing("show");
+        else if (p <= 0.5) await this.#play("show", "Return the shown cards", [
           { move: "show", to: { p: 0 }, ms: 185, ease: "glide" },
         ], undefined, true);
         if (!context.alive()) return;

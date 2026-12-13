@@ -3,7 +3,7 @@
   import { actor } from "#lib/motion/layout.svelte.ts";
   import PassportBook from "./PassportBook.svelte";
 
-  let props: ComponentProps<typeof PassportBook> = $props();
+  let { origin, ...props }: ComponentProps<typeof PassportBook> & { origin?: string } = $props();
   let spread: HTMLElement;
 
   onMount(() => {
@@ -15,7 +15,7 @@
 
 <div class="desk">
   <div class="spread" bind:this={spread} data-motion={actor("panel", "editor")}
-    data-origin={actor("slot", props.color + "-" + props.alias.affiliation)} data-return={actor("slot", "seat/" + props.color)}>
+    data-origin={origin ?? actor("slot", props.color + "-" + props.alias.affiliation)} data-return={actor("slot", "seat/" + props.color)}>
     <PassportBook {...props} />
   </div>
 </div>

@@ -42,6 +42,10 @@
     });
   });
 
+  export function beforeDiscovery() {
+    return motion.previous?.view;
+  }
+
   function focusToken() {
     sheet?.querySelector<HTMLButtonElement>('.hit[aria-pressed="false"]')?.focus({ preventScroll: true });
   }
@@ -93,15 +97,18 @@
       {@const flap = motion.flaps.find(f => f.id === area.id && motion.progress(f.id) < 0.5)}
       {@const details = presenting ? [] : area.details}
       {@const current = active && area.seats.includes(active)}
-      {@const pickTokens = compound && !!ontoken && targets.size && (
+      {@const prior = motion.previous?.plan.areas.find(a => a.id === area.id)}
+      {@const choice = !presenting && area.choice}
+      {@const pickTokens = !presenting && compound && !!ontoken && targets.size && (
         (area.choice && area.id === "pearl-access-panel") ||
         (area.id === "pearl-monitoring-room" && current && picking?.t === "reveal-pearl-tokens")
       )}
-      {@const available = target && onroom && (acting || area.choice)}
+      {@const available = !presenting && target && onroom && (acting || choice)}
       {@const chosen = selected && area.ids.includes(selected)}
       {@const occupants = area.seats.map(s => nameOf(view, s)).join(", ")}
       {@const overlay = area.replaced ? motion.progress("overlay") : 1}
-      {@const mission = area.objective?.status === "active" ? area.objective.description : area.objective?.status}
+      {@const shown = prior?.open ? prior : area}
+      {@const mission = shown.objective?.status === "active" ? shown.objective.description : shown.objective?.status}
       <div
         class="area"
         style:left={`${area.x / viewW * 100}%`} style:top={`${area.y / viewH * 100}%`}
@@ -116,7 +123,7 @@
               type="button" class="room"
               class:sealed={!area.open} class:covered={!!flap} class:current={current && !presenting} class:chosen class:legal={!presenting && (!!target || !!pickTokens)}
               class:occupied={occupants} class:sticker={area.replaced}
-              aria-label={flap?.label ?? [area.label, presenting ? "" : occupants, mission, area.reward, area.open && area.effect, (area.choice || pickTokens) && "Choose", ...details].filter(Boolean).join(" · ")}
+              aria-label={flap?.label ?? [area.label, presenting ? "" : occupants, mission, shown.reward, area.open && shown.effect, (choice || pickTokens) && "Choose", ...details].filter(Boolean).join(" · ")}
               aria-pressed={!!chosen}
               aria-disabled={!available && !pickTokens}
               onclick={() => pickTokens ? focusToken() : available && target && onroom?.(target)}
@@ -125,33 +132,33 @@
                 {#if area.replaced}
                   <span class="patch" style:--left={1 - overlay}>
                     <span class="label">{area.label}</span>
-                    <span class="decision">{area.spent ? "Filed" : "LION’S TOOTH"}</span>
+                    <span class="decision">{shown.spent ? "Filed" : "LION’S TOOTH"}</span>
                   </span>
                 {:else}
                   <span class="label">
-                    {#if area.objective}<InlineSymbol id="target" />{/if}
+                    {#if shown.objective}<InlineSymbol id="target" />{/if}
                     {area.label}
                   </span>
                 {/if}
                 {#if area.hazard}
                   <span class="hazard">{area.mopUp ? "Mop up" : "Entry"} −{area.hazard} <InlineSymbol id="cover" /></span>
-                {:else if area.choice || pickTokens}
+                {:else if choice || pickTokens}
                   <span data-ink class="decision">Choose</span>
-                {:else if area.objective}
+                {:else if shown.objective}
                   <span class="objective">
-                    {#if area.objective.status === "active"}
-                      Discard {area.objective.infiltrationDiscardCount}
-                      {#if area.objective.infiltrationDiscardAffiliation}
-                        <InlineSymbol id={area.objective.infiltrationDiscardAffiliation} />
+                    {#if shown.objective.status === "active"}
+                      Discard {shown.objective.infiltrationDiscardCount}
+                      {#if shown.objective.infiltrationDiscardAffiliation}
+                        <InlineSymbol id={shown.objective.infiltrationDiscardAffiliation} />
                       {/if}
-                    {:else}{area.objective.status}{/if}
+                    {:else}{shown.objective.status}{/if}
                   </span>
-                {:else if area.reward && (compound || occupants)}
-                  <span class="reward">{area.reward}</span>
+                {:else if shown.reward && (compound || occupants)}
+                  <span class="reward">{shown.reward}</span>
                 {:else if !compound && !occupants}
-                  <span class="note">{area.effect}</span>
+                  <span class="note">{shown.effect}</span>
                 {/if}
-                {#if area.visitors.length && !occupants}<span class="visit" aria-hidden="true">✓</span>{/if}
+                {#if (prior ?? area).visitors.length && !occupants}<span class="visit" aria-hidden="true">✓</span>{/if}
                 {#if occupants}
                   <span class="people" aria-hidden="true">
                     {#each area.seats as seat (seat)}
@@ -171,23 +178,23 @@
               {:else}
                 <span class="seal">{area.label}</span>
               {/if}
-              {#if unlock}<span class="decision">Unlock</span>{/if}
+              {#if !presenting && unlock}<span class="decision">Unlock</span>{/if}
             </button>
           {/snippet}
           {#if !flap}
           {#each details as detail, i (i)}<p><b>{detail}</b></p>{/each}
-          {#if area.reward}<b>{area.reward}</b>{/if}
-          {#if area.effect}
-            <RulesCopy text={area.effect} />
+          {#if shown.reward}<b>{shown.reward}</b>{/if}
+          {#if shown.effect}
+            <RulesCopy text={shown.effect} />
           {:else}
             Enter the connected room to open this door.
           {/if}
-          {#if area.objective}
-            <p>{area.objective.title} · {area.objective.status}</p>
-            {#if compound}<RulesCopy text={area.objective.description} />{/if}
+          {#if shown.objective}
+            <p>{shown.objective.title} · {shown.objective.status}</p>
+            {#if compound}<RulesCopy text={shown.objective.description} />{/if}
           {/if}
-          {#if occupants}<p>Here · {occupants}</p>{/if}
-          {#if area.visitors.length}<p>Recent visits · {area.visitors.join(", ")}</p>{/if}
+          {#if !presenting && occupants}<p>Here · {occupants}</p>{/if}
+          {#if !presenting && area.visitors.length}<p>Recent visits · {area.visitors.join(", ")}</p>{/if}
           {:else}<p>Opening…</p>{/if}
         </InspectSlip>
       </div>
@@ -210,7 +217,7 @@
       {@const name = presenting ? "Passage" : path.name}
       {@const detail = presenting ? undefined : path.detail}
       {@const marking = path.tokens.length ? path.tokens.map(t => motion.face(t) && t.symbol ? formatSecuritySymbol(t.symbol) : "Face down").join(" + ") : path.marking}
-      {@const ready = acting && path.route?.legal && onedge}
+      {@const ready = !presenting && acting && path.route?.legal && onedge}
       <div class="checkpoint" class:moving={path.tokens.some(t => motion.transform(t.id))} class:vertical={path.edge.id === "p-e7" || path.edge.id === "p-e8"}
         style:left={`${path.x / viewW * 100}%`} style:top={`${path.y / viewH * 100}%`}>
         <InspectSlip {palette} headline={name} compact align="center" tone={presenting ? "normal" : path.route?.legal ? "legal" : path.route ? "refusal" : "normal"}>
@@ -226,7 +233,7 @@
               </button>
             {:else}
               {#each path.tokens as token (token.id)}
-                {@const pick = !!ontoken && compound && targets.has(token.id)}
+                {@const pick = !presenting && !!ontoken && compound && targets.has(token.id)}
                 {@const front = motion.face(token)}
                 <span class="disc" data-slot={token.id}>
                   <span inert style:transform={motion.transform(token.id)}>

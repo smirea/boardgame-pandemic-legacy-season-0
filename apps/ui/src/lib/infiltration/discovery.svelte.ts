@@ -60,11 +60,19 @@ export class Discovery {
   readonly stage = new Stage();
   flaps = $state.raw<Area[]>([]);
   #last?: Snapshot;
+  #previous = $state.raw<Snapshot>();
+  #pending = $state(false);
   #discAt = $state<Record<string, string>>({});
   #batches = new WeakMap<PlayerView, readonly AnimationCue[]>();
 
   accept = (cues: readonly AnimationCue[], view: PlayerView) => {
     this.#batches.set(view, cues);
+    const site = this.#last?.plan.def.id;
+    if (site && this.#last?.view !== view && cues.some(c => ((c.cue === "infiltration-step" || c.cue === "security-token-revealed") && c.site === site) ||
+      (site === "pearl" && (c.cue === "pearl-door-opened" || c.cue === "pearl-tunnel-unlocked" || c.cue === "pearl-door41-placed")))) {
+      if (!this.presenting) this.#previous = this.#last;
+      this.#pending = true;
+    }
   };
 
   reset() {
@@ -73,10 +81,16 @@ export class Discovery {
     this.flaps = [];
     this.#discAt = {};
     this.#last = undefined;
+    this.#previous = undefined;
+    this.#pending = false;
+  }
+
+  get previous() {
+    return this.presenting ? this.#previous : undefined;
   }
 
   get presenting() {
-    return Object.values(this.stage.poses).some(pose =>
+    return this.#pending || Object.values(this.stage.poses).some(pose =>
       (pose.progress ?? 1) < 1 || !!(pose.x || pose.y || pose.lift || pose.dx || pose.dy));
   }
 
@@ -100,6 +114,8 @@ export class Discovery {
 
   update(sheet: HTMLElement, plan: Plan, view: PlayerView, subscribed: boolean) {
     const last = this.#last;
+    if (!this.presenting) this.#previous = last;
+    this.#pending = false;
     if (last?.view === view && last.plan.def.id === plan.def.id) return;
     const cues = this.#batches.get(view);
     this.#batches.delete(view);

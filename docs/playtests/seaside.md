@@ -240,7 +240,7 @@ The July recording ends at the next lobby with 244 commands and starts with the 
 
 | Witness | Lead decision |
 | --- | --- |
-| Morgan 2804 · a closed keypad was named in the refusal | Fix before resuming. Recreated the Office → Annex move with Leningrad from a copy. The engine turned both tokens. The text was ahead of the second flip. [Checked both sizes](motion-check.md#the-august-crossing). |
+| Morgan 2804 · a closed keypad was named in the refusal | Fixed in the [site presentation](motion-check.md#integrated-results-after-the-august-report). The route reason and history waited for both flips when repeated on a copy. [Checked both sizes](motion-check.md#the-august-crossing). |
 | Jo 2722–25, Morgan 2815, Kit 2286–94 · memo, reels, cramped instructions | Keep any seated reader able to advance. The revised recording already matches the memo location. Fix the space before the quote, keep instructions together and preserve the route back to the reading. |
 | Morgan 2772, 2778, 2831, 2881–82, Jo 2610, 2712 and Kit 2267 · surveillance and burn | Show the cost near the choice, count the scratches in a series and explain the irreversible consequence when shown. Check observer state and overlap. Never identify future pips. |
 | Jo 2542 and Kit 2114 · spare identity | The [shared fitting check](opening-check.md#claiming-a-portrait-and-signing-the-photo-in-view) shows the last fitter and refuses a changed photograph. Walter now suggests Nikolai Petrov on the spare. |

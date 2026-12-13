@@ -1,6 +1,6 @@
 # Motion at the table
 
-Implementation inventory at `139bca0`. Contains campaign spoilers. Paths start at [lib](../../apps/ui/src/lib/). The two entry routes and layout plus 105 library Svelte files contain 388 declarative input bindings in 64 files. This counts click, pointer, mouse, keyboard, focus, touch, drag, wheel, toggle, form, value, checked, group and popover bindings individually. A press and the matching release belong to one gesture. Debug fixtures reuse these objects. Debug-only selectors and preparation controls do not play campaign effects.
+Input inventory counted at `139bca0`. Status describes the motion branch plus the integration dependencies named below. Contains campaign spoilers. Paths start at [lib](../../apps/ui/src/lib/). The two entry routes and layout plus 105 library Svelte files contain 388 declarative input bindings in 64 files. This counts click, pointer, mouse, keyboard, focus, touch, drag, wheel, toggle, form, value, checked, group and popover bindings individually. A press and the matching release belong to one gesture. Debug fixtures reuse these objects. Debug-only selectors and preparation controls do not play campaign effects.
 
 The ledger below groups the bindings by what the player does and includes changes with no input on this client. The engine vocabulary at this checkpoint has 27 commands, 43 actions, 17 Events, 26 answer tags and 56 cues with the public reveal contract in `ab25a6e`. The conductor adds eight moment kinds. A command can have several destinations. A cue can have none on a restore.
 
@@ -14,7 +14,7 @@ The ledger below groups the bindings by what the player does and includes change
 
 ## Ledger
 
-Each row names the owner and the trigger, then the source, path and resting destination. **Keep** means an existing path to exercise, **wired** means the new path is implemented. See the evidence for exercised cases and outstanding verification. Verify in the named system at both laptop sizes, including a mid-frame, a second input before settlement and reduced motion. In reduced motion keep face, order, destination and reading time, omit translation, tilt, spring, shake and ambient loops. Restore, seek, hidden tabs and reconnect must settle to the projected state silently.
+Each row names the owner and the trigger, then the source, path and resting destination. **Keep** identifies an existing path. **Wired** identifies an implemented change. Neither label certifies an entire family. The [motion rehearsal](../playtests/motion-check.md) lists the exact exercises, sizes and omissions. Unlisted combinations remain unverified. Verify in the named system at both laptop sizes, including a mid-frame, a second input before settlement and reduced motion. In reduced motion keep face, order, destination and reading time, omit translation, tilt, spring, shake and ambient loops. Restore, seek, hidden tabs and reconnect must settle to the projected state silently.
 
 ### Entry, seats and tools
 
@@ -128,3 +128,7 @@ The ledger describes implementation coverage. A row may combine several gestures
 A kept-card payment can be the first cue of a reading. `BoardMotion.revealing` covers the accepted group through its return. Campaign waits to show the latest moment and the board waits to play that moment’s overlay sound. Seeking or restoring cancels both. Do not delay the command or infer a payment from an action.
 
 Mark a hidden campaign cover with `data-motion-hidden` so an update cannot lift its contents onto the board. Mark an undecoded card wrapper with `data-pending-print` and call `prepare` when StoryArt signals readiness. The prior face stays inert in the print area while retry controls remain live. During a turn the projected width can be zero. Layout keeps the full face, current rotation, translation and scale separately and continues from whichever face is visible.
+
+Use a different inspection key for each seat and card. Capture the visible face on close and hide the old print inside an inert Scrim. Its dimmer may remain for a few frames. The return copy owns the journey until it lands or is interrupted.
+
+The receipt list includes every purchase key even while the budget is covered. An off-page receipt has a hidden marker. Measure all keys for membership and only visible nodes for geometry. A purchase or refund changes membership. Paging, opening an editor or returning from one only changes visibility. Give a reopened editor the receipt key as its origin. In PassportDesk a shared scratch or result can arrive without a local scratch handler. Check the campaign motion state on those arrivals and explicitly prepare a private booklet choice.

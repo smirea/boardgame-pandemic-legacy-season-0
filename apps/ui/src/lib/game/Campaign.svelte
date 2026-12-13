@@ -118,6 +118,17 @@
     if (aside || inventory) back?.focus({ preventScroll: true });
   });
   const covered = $derived(stage !== null && !aside);
+  const readingDoor = $derived(!session.readOnly && moment?.kind === "reading" && moment.reading.ref.startsWith("pearl/door-"));
+  rememberTrigger(() => readingDoor, { fallback: () => {
+    root?.querySelector<HTMLElement>(".blueprint .room:has(.acting)")?.focus({ preventScroll: true });
+  } });
+  $effect(() => {
+    if (!readingDoor || !covered || !root || paused) return;
+    const focus = document.activeElement;
+    if (focus === document.body || focus?.closest(".base[inert]")) {
+      root.querySelector<HTMLElement>(".cover .advance")?.focus({ preventScroll: true });
+    }
+  });
   const inspecting = $derived(!!folder || !!communication?.inspecting);
   const inspect = $derived(stage !== null && stage !== "lobby");
   const returnTo = $derived.by(() => {
