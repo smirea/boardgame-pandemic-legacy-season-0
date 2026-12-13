@@ -48,7 +48,7 @@ Each row names the owner and the trigger, then the source, path and resting dest
 
 | Owner | Gestures or changes | Path | Check |
 | --- | --- | --- | --- |
-| campaign/Briefing, story/ReadingPrint | draw, reading-modal, Legacy or Operations | Deck top to oriented reading, front/back, setup/objective, transcript and return | Wired · Story |
+| campaign/Briefing, story/ReadingPrint, tutorial/NotePanel | reading-modal, Legacy or Operations, term hover, focus or select, Esc | The engine draws. A reading arrives as `paper` or `leaf` keyed by reading, side or shared page and spoken line, so a new voiced line turns its own sheet. Front/back, setup/objective and return. A note opens above the dialogue on its spoken cue or from its term and closes with the line. | Wired · Story |
 | story/StoryScene, characters/CastPortrait, StoryArt | reading, next line, next speaker, narration, tape, memo, portrait decode/error/retry | Keep same set and cast, slide departed cast out and new cast in, change dialogue on desk | Wired · Story |
 | story/ReadingPrint, PackageInsert | Letter, insert, clipped photo, private previous/next, shared sheet, return to shared page | Turn a local leaf before advancing the table, retain the shared cursor and focus on the same transport | Wired · Story |
 | campaign/Briefing, files/AssessmentSlip | Assessment, continue, ready, setup or upkeep vote | Reading to graded slip to signed handoff, leave without replaying the grade | Wired · Story |
@@ -176,6 +176,6 @@ GameTable presents each blueprint as one keyed sheet. The sheet retires beneath 
 
 ### Door 47 and the next task
 
-Keep `slot/entrance-47` on the same print from the blue back through the manifest and reading. The enclosing `slot/entrance-sheet` withdraws with its contents but never fades in over them. A failed scan exposes Retry. Use the disclosed room piece on later visits, with only the stickers issued so far. [Transfer measurements](../playtests/entrance-card-check.md#integrated-transfer) cover the handoff.
+Keep `slot/entrance-47` on the same illustrated card from the blue back through the manifest and reading. The enclosing `slot/entrance-sheet` withdraws with its contents but never fades in over them. The card carries no source scan. A failed lid, folio or delivery image exposes Retry. Use the disclosed room piece on later visits, with only the stickers issued so far. [Transfer measurements](../playtests/entrance-card-check.md#integrated-transfer) cover the handoff.
 
 The objective stack tears after a half-height pull. Short and cancelled pulls settle on the same stack. Preview another on a city upgrade opens the existing city spread directly. Escape returns to the placement slip. [Built checks](../playtests/seaside.md#august-on-the-way-out) include both gestures.

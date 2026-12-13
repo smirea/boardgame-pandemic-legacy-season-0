@@ -158,7 +158,7 @@ Every record in `docs/game/records/legacy/` and `pack.legacyArchive`, audited on
 | `legacy/11-06` | `ACT` | ACT / ACT | [x] | [x] | Cut F pursuit setup prose. Engine places Pursuit token in Sydney & adds Nov Obj 3 to Objectives rail. |
 | `legacy/11-07` | `ACT` | SKIP / ACT | [x] | [x] | Cut F (`PAUSE`) & B (`Open Door 28 / Destroy 0005 without opening it / recyclable paper`). `GameBox` opens Door `28` and runs Box `0005` destruction directly. |
 | `legacy/12-01` | `TRIM` | SKIP / TRIM→ACT | [x] | [x] | Cut F (`STOP`) & B Deployment Report lookup (`D126`/`D209`/`D140`/`D120`). Keep Morris 1-line intro (`legacy-12-01`), then engine auto-routes to matching debrief. |
-| `legacy/12-02` | `KEEP` | KEEP / KEEP | [x] | [x] | Keep both F & B Morris December briefing (`legacy-12-02` combines both cleanly. No manual card-flip needed). |
+| `legacy/12-02` | `KEEP` | KEEP / KEEP | [x] | [x] | Keep both F & B Morris December briefing as two voiced lines on their own sheets (`legacy-12-02-morris`, then `legacy-12-02`). No manual card-flip needed. |
 | `legacy/12-03` | `ACT` | ACT / ACT | [x] | [x] | Cut F PEARL setup prose. Engine sets up PEARL & adds Dec Obj 1 (Laboratory) to Objectives rail. |
 | `legacy/12-04` | `ACT` | ACT / ACT | [x] | [x] | Cut F pursuit setup prose. Engine places Pursuit token in San Francisco & adds Dec Obj 2 (Capture Sabik) to Objectives rail. |
 | `legacy/12-05` | `ACT` | ACT / ACT | [x] | [x] | Cut F Control Center shuffling prose. Engine picks hidden Control Center city & adds Dec Obj 3 (no Identify) to Objectives rail. |
@@ -228,7 +228,8 @@ The original 221 references had 212 voiced and 11 written lines. The five remove
 | `legacy/11-03#0` | `morris/stern` | `legacy-11-03` | `TRIM` | [x] | [x] | Cut the final “One more thing.” The separate D231 reveal remains conditional on Help from Sabik. |
 | `legacy/11-07#0` | `narrator` | `WRITTEN` | `ACT` | [x] | [x] | Cut `"Open Door 28. Then destroy 0005 without opening it."` — pure logistics replaced directly by `GameBox` Door `28` + Box `0005` destruction. |
 | `legacy/12-01#0` | `morris/clinical` | `legacy-12-01` | `KEEP` | [x] | [x] | Preserve 1-line Deployment follow-up intro. Engine auto-routes to `D126`/`D209`/`D140`/`D120`. |
-| `legacy/12-02#0` | `morris/stern` | `legacy-12-02` | `KEEP` | [x] | [x] | Preserve combined CIA December briefing (`gen-voices.ts` merges F+B cleanly). |
+| `legacy/12-02#0` | `morris/stern` | `legacy-12-02-morris` | `KEEP` | [x] | [x] | Preserve the front of the CIA December briefing (line 0 of 2). Note on “genome from PEARL” at 2.16s. |
+| `legacy/12-02#1` | `morris/stern` | `legacy-12-02` | `KEEP` | [x] | [x] | Preserve the back (line 1 of 2). Note on “fleeing to Soviet territory” at 10.26s. |
 | `legacy/12-06#0` | `narrator` | `legacy-12-06` | `KEEP` | [x] | [x] | Preserve brief dramatic stand-down beat (`"December 1962. The operation has concluded..."`) while cutting physical card stop-rules. |
 | `legacy/12-07#0` | `narrator` | `legacy-12-07` | `SKIP` | [x] | [x] | Cut invented lookup-table bridge (`"At last. Compile the final mission record..."`). Engine routes directly to earned epilogue `D243`–`D252`. |
 | `legacy/12-08#0` | `narrator` | `legacy-12-08` | `ACT` | [x] | [x] | Replace invented tally prompt with `AnnualReview` tally screen + auto-route to `D236`–`D240`. |
