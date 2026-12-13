@@ -1628,8 +1628,8 @@ function restoreSetup(world: World): boolean {
   // Prologue replay after already having read 00-01..00-05: recreate prologue objectives
   if (c.month === 0 && c.legacyIndex >= 5) {
     game.objectives = [
-      makeObjectiveFromTemplate(legacyObjectiveTemplate("legacy/00-03")),
-      makeObjectiveFromTemplate(legacyObjectiveTemplate("legacy/00-04")),
+      printedObjective("legacy/00-03"),
+      printedObjective("legacy/00-04"),
     ];
     return true;
   }
@@ -1651,6 +1651,10 @@ function restoreSetup(world: World): boolean {
 function parseCardMonth(cardId: string): number {
   const m = cardId.match(/(\d{2})-\d{2}$/);
   return m ? Number(m[1]) : 99;
+}
+
+export function printedObjective(cardId: string): ActiveObjective {
+  return makeObjectiveFromTemplate(legacyObjectiveTemplate(cardId));
 }
 
 function legacyObjectiveTemplate(cardId: string): ActiveObjectiveTemplate {
@@ -2219,7 +2223,7 @@ function applyLegacyCard(world: World, cardId: string): boolean {
       return false;
     case "legacy/00-03":
     case "legacy/00-04":
-      game?.objectives.push(makeObjectiveFromTemplate(legacyObjectiveTemplate(cardId)));
+      game?.objectives.push(printedObjective(cardId));
       return false;
     case "legacy/00-05":
       c.intelFile.push({
@@ -2237,7 +2241,7 @@ function applyLegacyCard(world: World, cardId: string): boolean {
       return false;
     case "legacy/01-03":
     case "legacy/01-04":
-      game?.objectives.push(makeObjectiveFromTemplate(legacyObjectiveTemplate(cardId)));
+      game?.objectives.push(printedObjective(cardId));
       return false;
     case "legacy/01-05":
       if (game) {
@@ -2264,7 +2268,7 @@ function applyLegacyCard(world: World, cardId: string): boolean {
       return false;
     case "legacy/02-03":
     case "legacy/02-04":
-      game?.objectives.push(makeObjectiveFromTemplate(legacyObjectiveTemplate(cardId)));
+      game?.objectives.push(printedObjective(cardId));
       return false;
     case "legacy/02-05":
     case "legacy/02-06":
@@ -2282,7 +2286,7 @@ function applyLegacyCard(world: World, cardId: string): boolean {
       return false;
     case "legacy/03-02":
     case "legacy/03-03":
-      game?.objectives.push(makeObjectiveFromTemplate(legacyObjectiveTemplate(cardId)));
+      game?.objectives.push(printedObjective(cardId));
       return false;
     case "legacy/03-04":
       if (game) {
@@ -2323,7 +2327,7 @@ function applyLegacyCard(world: World, cardId: string): boolean {
       return false;
     case "legacy/04-19":
     case "legacy/04-20":
-      game?.objectives.push(makeObjectiveFromTemplate(legacyObjectiveTemplate(cardId)));
+      game?.objectives.push(printedObjective(cardId));
       return false;
     case "legacy/04-21":
       openDoor(world, "11");
@@ -2342,7 +2346,7 @@ function applyLegacyCard(world: World, cardId: string): boolean {
     case "legacy/05-03":
     case "legacy/05-04":
     case "legacy/05-05":
-      game?.objectives.push(makeObjectiveFromTemplate(legacyObjectiveTemplate(cardId)));
+      game?.objectives.push(printedObjective(cardId));
       return false;
     case "legacy/05-06": {
       const ans = c.transmissionMethod ?? "airborne";
@@ -2388,7 +2392,7 @@ function applyLegacyCard(world: World, cardId: string): boolean {
     case "legacy/06-03":
     case "legacy/06-04":
     case "legacy/06-05":
-      game?.objectives.push(makeObjectiveFromTemplate(legacyObjectiveTemplate(cardId)));
+      game?.objectives.push(printedObjective(cardId));
       return false;
     case "legacy/06-06":
       if (game) {
@@ -2428,7 +2432,7 @@ function applyLegacyCard(world: World, cardId: string): boolean {
     case "legacy/07-02":
     case "legacy/07-03":
     case "legacy/07-04":
-      game?.objectives.push(makeObjectiveFromTemplate(legacyObjectiveTemplate(cardId)));
+      game?.objectives.push(printedObjective(cardId));
       return false;
     case "legacy/07-05":
       if (game) {
@@ -2457,7 +2461,7 @@ function applyLegacyCard(world: World, cardId: string): boolean {
     case "legacy/08-02":
     case "legacy/08-03":
     case "legacy/08-04":
-      game?.objectives.push(makeObjectiveFromTemplate(legacyObjectiveTemplate(cardId)));
+      game?.objectives.push(printedObjective(cardId));
       return false;
     case "legacy/08-09":
       evaluatePsych3(world);
@@ -2481,7 +2485,7 @@ function applyLegacyCard(world: World, cardId: string): boolean {
     case "legacy/09-03":
     case "legacy/09-04":
     case "legacy/09-05":
-      game?.objectives.push(makeObjectiveFromTemplate(legacyObjectiveTemplate(cardId)));
+      game?.objectives.push(printedObjective(cardId));
       return false;
     case "legacy/09-09":
       if (game) {
@@ -2539,7 +2543,7 @@ function applyLegacyCard(world: World, cardId: string): boolean {
     case "legacy/10-02":
     case "legacy/10-03":
     case "legacy/10-04":
-      game?.objectives.push(makeObjectiveFromTemplate(legacyObjectiveTemplate(cardId)));
+      game?.objectives.push(printedObjective(cardId));
       return false;
     case "legacy/10-05":
       evaluatePsych4(world);
@@ -2571,7 +2575,7 @@ function applyLegacyCard(world: World, cardId: string): boolean {
     case "legacy/11-04":
     case "legacy/11-05":
     case "legacy/11-06":
-      game?.objectives.push(makeObjectiveFromTemplate(legacyObjectiveTemplate(cardId)));
+      game?.objectives.push(printedObjective(cardId));
       return false;
     case "legacy/11-07":
       openDoor(world, "28");
@@ -2591,14 +2595,14 @@ function applyLegacyCard(world: World, cardId: string): boolean {
     case "legacy/sealed-11-03":
     case "legacy/sealed-11-04":
       if (game) {
-        game.objectives.push(makeObjectiveFromTemplate(legacyObjectiveTemplate(cardId)));
+        game.objectives.push(printedObjective(cardId));
         pushEffect(world, { t: "prepare-objectives" });
       }
       return false;
     case "legacy/sealed-11-06":
       readOperationsCard(world, 74);
       readOperationsCard(world, 75);
-      game?.objectives.push(makeObjectiveFromTemplate(legacyObjectiveTemplate(cardId)));
+      game?.objectives.push(printedObjective(cardId));
       return false;
     case "legacy/sealed-11-05":
       return false;
@@ -2632,7 +2636,7 @@ function applyLegacyCard(world: World, cardId: string): boolean {
     case "legacy/sealed-12-03":
     case "legacy/sealed-12-04":
     case "legacy/sealed-12-05":
-      game?.objectives.push(makeObjectiveFromTemplate(legacyObjectiveTemplate(cardId)));
+      game?.objectives.push(printedObjective(cardId));
       return false;
     case "legacy/12-06":
     case "legacy/sealed-12-06":

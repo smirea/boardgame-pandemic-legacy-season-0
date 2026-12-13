@@ -743,17 +743,21 @@ function drawTrial(world: World, objective: ActiveObjective, reserved: Set<CardI
   const { trialRegion, trialCount } = objective;
   const pool = pack.cities.filter(city => city.region === trialRegion && !reserved.has(`city:${city.id}`));
   if (!trialRegion || !trialCount || pool.length < trialCount) throw new Error(`Invalid trial setup for ${objective.id}`);
-  const game = world.game!;
   const picked = shuffle(world.campaign.rng, pool).slice(0, trialCount);
-  objective.trialCardIds = picked.map(city => {
-    const id = `city:${city.id}`;
-    game.playerCards[id] ??= { id, kind: "city", city: city.id };
-    reserved.add(id);
+  dealTrialCities(world.game!, objective, picked.map(city => city.id));
+  for (const id of objective.trialCardIds) reserved.add(id);
+}
+
+export function dealTrialCities(game: Game, objective: ActiveObjective, cities: CityId[]): void {
+  if (objective.trialCardIds.length || cities.length !== objective.trialCount) throw new Error(`Invalid trial deal for ${objective.id}`);
+  objective.trialCardIds = cities.map(city => {
+    const id = `city:${city}`;
+    game.playerCards[id] ??= { id, kind: "city", city };
     return id;
   });
   log(game, {
     t: "note",
-    text: `Trial cities for ${objective.title}: ${picked.map(city => city.name).join(", ")}`,
+    text: `Trial cities for ${objective.title}: ${cities.map(city => cityDef(city).name).join(", ")}`,
   });
 }
 

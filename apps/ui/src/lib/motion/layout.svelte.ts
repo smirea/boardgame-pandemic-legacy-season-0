@@ -293,6 +293,14 @@ class Layout {
         const liftOver = node.hasAttribute("data-lift-over") && Math.abs(from.x) > rect.width;
         this.#move(node, "Reposition " + role, from, rest, liftOver ? 510 : 195, 0, liftOver ? -rect.height * 0.7 : 0);
       } else {
+        if (node.dataset.dealFrom) {
+          const stack = after.get(node.dataset.dealFrom);
+          if (!stack) throw new Error("Missing deck for " + key);
+          const delta = difference(stack.rect, rect);
+          this.#move(node, "Deal from the stack", { ...rest, ...delta, flip: 90, opacity: 0 }, rest,
+            355, 100 + Number(node.dataset.dealIndex) * 85, -rect.height * 0.18);
+          continue;
+        }
         const origin = (node.dataset.previewOrigin && before.get(node.dataset.previewOrigin)) ||
           (node.dataset.origin && before.get(node.dataset.origin));
         if (origin) {

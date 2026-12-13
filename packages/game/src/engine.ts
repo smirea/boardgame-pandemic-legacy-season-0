@@ -330,6 +330,16 @@ function defaultPassportForSeat(world: World, seat: SeatId): PassportColor {
   return PASSPORT_COLORS.find((c) => !taken.has(c)) ?? preferred;
 }
 
+export function seatGame(world: World, assignedTemporaries = false): void {
+  const seating = buildGameSeating(world);
+  world.campaign.seating = seating.map((s) => ({
+    seat: s.seat,
+    passport: s.passport ?? defaultPassportForSeat(world, s.seat),
+  }));
+  recordSharedSections(world.campaign);
+  createGame(world, seating, assignedTemporaries);
+}
+
 function buildGameSeating(world: World): { seat: SeatId; passport: PassportColor | null }[] {
   const seatOrder = SEAT_IDS.filter((s) => world.table.seats.some((ts) => ts.seat === s));
   return seatOrder.map((seat) => {
@@ -894,13 +904,7 @@ function applyCommand(draft: EngineState, cmd: Command, rules?: RecordedRules): 
     }
 
     case "START_GAME": {
-      const seating = buildGameSeating(world);
-      world.campaign.seating = seating.map((s) => ({
-        seat: s.seat,
-        passport: s.passport ?? defaultPassportForSeat(world, s.seat),
-      }));
-      recordSharedSections(world.campaign);
-      createGame(world, seating, rules?.assignedTemporaries);
+      seatGame(world, rules?.assignedTemporaries);
       world.stack.length = 0;
       pushEffect(
         world,

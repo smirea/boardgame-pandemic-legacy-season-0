@@ -97,7 +97,7 @@
   const settling = $derived(awaitingReveal || (view.phase === "setup.events" || view.phase === "over" ||
     view.phase === "finished" || (moment?.kind === "ready" && moment.destination === "upkeep")) && desk?.resolving());
   const surfaces = {
-    draw: "briefing", reading: "briefing", handling: "briefing", ready: "briefing",
+    draw: "briefing", trials: "briefing", reading: "briefing", handling: "briefing", ready: "briefing",
     scratch: "briefing", mark: "briefing", tally: "tally", annual: "annual",
   } as const satisfies Record<Moment["kind"], "briefing" | "tally" | "annual">;
   const stage = $derived.by(() => {

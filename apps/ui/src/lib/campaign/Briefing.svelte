@@ -11,6 +11,7 @@
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import { coverMeanings } from "#lib/passports/passportData.ts";
   import PassportDesk from "#lib/passports/PassportDesk.svelte";
+  import TrialCities from "./TrialCities.svelte";
   import StoryScene from "#lib/story/StoryScene.svelte";
   import { voterSeats } from "#lib/session/attendance.ts";
   import { describe } from "#lib/game/history.ts";
@@ -56,6 +57,13 @@
         <strong>{moment.source === "legacy" ? "Legacy" : "Operations"}</strong>
         <span class="edge">{step ? "Draw card ↗" : "Waiting for draw"}</span>
       </button>
+    </div>
+  {:else if moment.kind === "trials"}
+    {@const cities = view.game!.objectives.flatMap(objective => objective.trialCities)}
+    <div class="spread">
+      <TrialCities {cities} {assets} deal />
+      <button type="button" class="go" data-motion={actor("dialogue", "trial-continue")} data-briefing-step
+        disabled={!step} onclick={step}>Continue →</button>
     </div>
   {:else if moment.kind === "handling"}
     <GameBox {view} {palette} task={moment.task} step={moment.step} oncomplete={step} />
@@ -129,6 +137,7 @@
 <style>
   .briefing { position: absolute; inset: 0; display: grid; place-items: center; }
   button:enabled { cursor: pointer; }
+  .spread { display: grid; justify-items: center; gap: var(--space-10); }
   .stack { width: 18rem; }
   .deck {
     width: 100%; aspect-ratio: 5/7; position: relative; border-radius: 0.7rem;

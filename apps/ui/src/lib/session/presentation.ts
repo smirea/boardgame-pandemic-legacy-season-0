@@ -10,6 +10,7 @@ import {
   clearGameEndArea,
   clearRestrictions,
   computeFinalScoreBreakdown,
+  dealTrialCities,
   discardFromHand,
   discardTrialCards,
   discardableHandCards,
@@ -23,13 +24,17 @@ import {
   issueDoor,
   issueLegacySupply,
   issueRestriction,
+  objectiveCities,
   pack,
   phaseOf,
   popFrame,
+  printedObjective,
   readingForPlayers,
   replaceLegacyDeck,
   returnBurnedPassport,
   revealIncident,
+  seatGame,
+  stackForPhase,
   type IncidentDisclosure,
   toSave,
   topDecision,
@@ -66,6 +71,7 @@ export type Tally = {
 export type Moment =
   | { kind: "draw"; source: "legacy" | "operations" }
   | { kind: "reading"; reading: ReadingEntry; line: number; sheet?: number; assessment?: AssessmentScore }
+  | { kind: "trials" }
   | { kind: "handling"; task: PackageTask; step: HandlingStep }
   | { kind: "scratch" | "mark"; color: PassportColor; affiliation: Affiliation; index: number; cause?: string; progress?: { current: number; total: number } }
   | { kind: "tally"; report: Tally }
@@ -73,10 +79,11 @@ export type Moment =
   | { kind: "ready"; destination: "setup" | "upkeep" };
 
 export type Presentation = {
-  version: 5 | 6 | 7 | 8 | 9;
+  version: 5 | 6 | 7 | 8 | 9 | 10;
   before: World;
   filed?: World;
   incidents?: IncidentDisclosure[][];
+  objectiveDraws?: Partial<Record<number, CityId[]>>;
   trialDiscard?: { index: number; id: string; status: "completed" | "failed" };
   targetDiscards?: Partial<Record<number, string>>;
   assessments?: World["campaign"]["personnelFile"];
@@ -86,7 +93,7 @@ export type Presentation = {
   cues: AnimationCue[][];
 };
 
-export type ReadingPosition = { index: number; version?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 };
+export type ReadingPosition = { index: number; version?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 };
 export type CampaignSave = Save & {
   assignments?: readonly Assignment[];
   record?: GameRecording;
@@ -239,6 +246,15 @@ function filedDecision(before: World, after: World, cues: readonly AnimationCue[
     applyDecide(filed, { t: decision.t, choice: "ignore" });
     return filed;
   }
+  if (decision?.t === "create-aliases" && PASSPORT_COLORS.every(color => next.passports[color].aliases[decision.affiliation].created)) {
+    const filed = structuredClone(before);
+    popFrame(filed.stack);
+    for (const color of PASSPORT_COLORS) {
+      const { name, occupation } = next.passports[color].aliases[decision.affiliation];
+      Object.assign(filed.campaign.passports[color].aliases[decision.affiliation], { created: true, name, occupation });
+    }
+    return filed;
+  }
   if (decision?.t === "psych-questions") {
     const sheet = next.personnelFile.slice(current.personnelFile.length).find(item => item.id === decision.cardId);
     if (!sheet) return;
@@ -268,7 +284,9 @@ export function presentTransition(
   const entries = after.campaign.readings.filter((item) => item.id > lastRead);
   // Before v7 a resume can have a different tear order. The original December briefing only gains a page.
   const oldOrder = resume && (resume.version ?? 1) < 7 && !entries.some(entry => entry.ref === "legacy/12-02");
-  const version = oldOrder ? (resume.version === 6 ? 6 : 5) : resume && (resume.version ?? 1) < 9 ? 8 : 9;
+  const version = oldOrder ? (resume.version === 6 ? 6 : 5)
+    : !resume || resume.version === 10 ? 10 : resume.version === 9 ? 9 : 8;
+  const objectiveDraws: Partial<Record<number, CityId[]>> = {};
   const moments: Moment[] = [];
   const queue = new Set(cues.filter(cue => cue.cue !== "card-destroyed" ||
     (version >= 7 || !cue.objectives) && (version >= 9 || !cue.infection && cue.ref !== "legacy/05-06")));
@@ -452,6 +470,13 @@ export function presentTransition(
           for (let sheet = 0; sheet < sheets; sheet++) moments.push({ ...moment, sheet });
         } else moments.push(moment);
       }
+      const issued = after.game?.objectives.find(o =>
+        entry.ref === "legacy/" + o.cardCode && !before.game?.objectives.some(prior => prior.id === o.id));
+      if (issued) {
+        const cities = issued.kind === "disrupt-trial" ? objectiveCities(after, issued) : [];
+        objectiveDraws[entry.id] = cities;
+        if (version >= 10 && cities.length) moments.push({ kind: "trials" });
+      }
       const target = before.game?.objectives.find(o => o.kind === "unknown-city" && o.hiddenCardId &&
         entry.ref === `debrief/${failureDebrief(o, before.campaign.attempt)}` && after.game?.playerDiscard.includes(o.hiddenCardId));
       if (target) {
@@ -551,7 +576,7 @@ export function presentTransition(
     }
   }
   if (!moments.length) return null;
-  const pending: Presentation = { version, before, filed, assessments, incidents, trialDiscard, targetDiscards, readings: entries, moments, index: 0, cues: scheduled };
+  const pending: Presentation = { version, before, filed, assessments, incidents, objectiveDraws, trialDiscard, targetDiscards, readings: entries, moments, index: 0, cues: scheduled };
   if (incidents.length) {
     // An agent count can rise more than once across a wave. Only the visible part belongs before a scratch.
     const agents = [...queue].filter(cue => cue.cue === "agents-changed");
@@ -599,6 +624,16 @@ export function disclosedWorld(pending: Presentation, index = pending.index): Wo
       campaign.nextReadingId = entry.id + 1;
       if (campaign.legacyOrder[campaign.legacyIndex] === entry.ref) campaign.legacyIndex++;
       if (entry.kind === "legacy") issueLegacySupply(campaign, entry.ref);
+      const cities = pending.objectiveDraws?.[entry.id];
+      if (cities) {
+        if (!world.game) {
+          seatGame(world);
+          world.stack = stackForPhase("setup.legacy");
+        }
+        const objective = printedObjective(entry.ref);
+        if (cities.length) dealTrialCities(world.game!, objective, cities);
+        world.game!.objectives.push(objective);
+      }
       const target = pending.targetDiscards?.[entry.id];
       if (target) {
         const objective = world.game?.objectives.find(o => o.id === target);
@@ -699,7 +734,7 @@ export function readingPosition(index: number, version: Presentation["version"])
 
 export function readingIndex(moments: readonly Moment[], cursor: ReadingPosition) {
   if (!Number.isSafeInteger(cursor.index) || cursor.index < 0) throw new Error("Invalid reading position");
-  if (cursor.version === 9 || cursor.version === 8) return cursor.index;
+  if (cursor.version && cursor.version >= 8) return cursor.index;
   const back = moments.findIndex(m => m.kind === "reading" && m.reading.ref === "legacy/12-02" && m.line === 1);
   if (cursor.version === 7 || cursor.version === 6 || cursor.version === 5) {
     return back !== -1 && cursor.index >= back ? cursor.index + 1 : cursor.index;

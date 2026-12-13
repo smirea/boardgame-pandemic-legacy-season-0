@@ -1,12 +1,12 @@
 # Motion at the table
 
-Contains campaign spoilers. Paths start at [lib](../../apps/ui/src/lib/). The first survey at `139bca0` counted 388 bindings in 64 components. The integration through `9dd74b9f` has **418 declarative input bindings in 67 of 109 Svelte files**. This is a count of inputs. Several can act on the same object, and shared events can move it without local input.
+Contains campaign spoilers. Paths start at [lib](../../apps/ui/src/lib/). The first survey at `139bca0` counted 388 bindings in 64 components. The integration including the trial draw has **419 declarative input bindings in 67 of 110 Svelte files**. This is a count of inputs. Several can act on the same object, and shared events can move it without local input.
 
-Count the compiled Svelte syntax tree of 106 library files, the two entry routes and their root layout. Walk the template fragments, including snippets. Count the click, key, pointer, capture, focus, form, drag and popover handlers and value or group bindings on elements, window, document and body. Include lost pointer capture. Count Threlte input separately. Do not count a callback passed between two app components again. This gives 391 DOM bindings plus 23 on `T.Group` and 4 on `T.Mesh`. Programmatic listeners and debug-only switches sit outside this number.
+Count the compiled Svelte syntax tree of 107 library files, the two entry routes and their root layout. Walk the template fragments, including snippets. Count the click, key, pointer, capture, focus, form, drag and popover handlers and value or group bindings on elements, window, document and body. Include lost pointer capture. Count Threlte input separately. Do not count a callback passed between two app components again. This gives 391 DOM bindings plus 23 on `T.Group` and 4 on `T.Mesh`. Programmatic listeners and debug-only switches sit outside this number.
 
 | Area | Files with bindings | Bindings |
 | --- | ---: | ---: |
-| Entry routes and campaign | 11 | 76 |
+| Entry routes and campaign | 11 | 77 |
 | Table, board scene and pieces | 22 | 114 |
 | Cards, Events and sites | 6 | 31 |
 | Files, packages and story | 10 | 78 |
@@ -14,7 +14,7 @@ Count the compiled Svelte syntax tree of 106 library files, the two entry routes
 | Communication, symbols and audio | 5 | 40 |
 | Resolution | 4 | 25 |
 
-The ledger below groups the bindings by what the player does and includes changes with no input on this client. The engine vocabulary at this checkpoint has 27 commands, 43 actions, 17 Events, 26 answer tags and 56 cues with the public reveal contract in `ab25a6e`. The conductor adds eight moment kinds. A command can have several destinations. A cue can have none on a restore.
+The ledger below groups the bindings by what the player does and includes changes with no input on this client. The engine vocabulary at this checkpoint has 27 commands, 43 actions, 17 Events, 26 answer tags and 56 cues with the public reveal contract in `ab25a6e`. The conductor adds nine moment kinds. A command can have several destinations. A cue can have none on a restore.
 
 ## Ownership
 
@@ -66,6 +66,7 @@ Each row names the owner and the trigger, then the source, path and resting dest
 | campaign/Booklets, passports/PassportDesk, PassportBook, PassportEditor, PassportIdentity | Open, change booklet, turn, browse, credentials, change-alias, alias-created, alias-changed | Stack to open desk and back, separate browsing from activation | Wired · Passports |
 | passports/CoverStrip, PassportDesk, campaign/Briefing | cover-mitigation, scratch, mark, cover-scratch, alias-burned, chronic-infection-added, choose-liability, liability-added, kill-contact, contact-killed | Foil to exposed mark, then owner page and consequence | Wired · Passports |
 | passports/TravelNotice, travel/Reveal, Impression, Poster, Proof | First visit, repeat, simultaneous arrival, inspect, acknowledge, close | City to passport impression, major reward to wardrobe | Wired · Travel |
+| campaign/Briefing, TrialCities | Finish a trial objective reading, inspect, continue | Each face leaves the measured Player stack from its edge and arcs to its own slot over 355 ms. Start after 100 ms, then 85 ms apart. A fast advance takes each face from its current position. Restore and reduced motion lay them flat. The same faces return with funding. | Wired · [Trial draw](../playtests/trial-setup-check.md#the-shared-draw) |
 | campaign/Funding, AliasChoice | PICK_EVENTS, CONFIRM_EVENTS, discretionary spending, CHOOSE_ALIAS, pick-temp-alias, temp-alias-picked | Selected pool to funded row to deck, selected identity to seat | Wired · Setup |
 | game/Orders, OrderSheet, GameTable, CitySpread, scene/CityAim | ACTION, choose, aim, alternative, passenger, cost, refusal, revise, confirm, cancel, pin | Hand, piece or order to legal highlight to payment or return | Wired · Table |
 | game/PlayerHand, cards/HeldCard | Expand own or teammate hand, keyboard fan, inspect, select, offer, withdraw, trade, overflow, discard | [Retain the space](../playtests/hand-continuity-check.md) under a departing card while queued payments are still there. Let the rest of that hand close together after the last departure. | Wired · Hands |

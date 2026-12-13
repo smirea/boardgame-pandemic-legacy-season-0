@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import {
   activeAliasOf,
+  advanceThroughMonth,
   buildAnimationCues,
   createEngineState,
   createGameSession,
@@ -56,6 +57,25 @@ test("saving between quarantine steps preserves the Exposed City sticker until t
   expect(removed.campaign.cities.cairo.exposedIntensity).toBeNull();
   expect(removed.campaign.cities.lagos.exposedIntensity).toBe(1);
   expect(removed.campaign.infectionCards).toEqual(after.campaign.infectionCards);
+});
+
+test("the shared trial draw becomes public after its instructions and survives a suspended briefing without opening Threats", () => {
+  const session = createMilestoneScenario("january-upkeep", { playerCount: 2, seed: 42 });
+  advanceThroughMonth(session);
+  if (session.state.world.campaign.month === 1) advanceThroughMonth(session);
+  const before = session.state.world;
+  session.dispatch({ type: "START_GAME", player: "p1" });
+  const after = session.state.world;
+  const trial = after.game!.objectives.find(o => o.kind === "disrupt-trial")!;
+  const pending = presentTransition(before, after)!;
+  const instruction = pending.moments.findLastIndex(m => m.kind === "reading" && m.reading.ref === "legacy/" + trial.cardCode);
+  expect(instruction).toBeGreaterThan(-1);
+  expect(disclosedWorld(pending, instruction).game?.playerCards[trial.trialCardIds[0]!]).toBeUndefined();
+  const resume = resumePresentation(parseCampaignSave(saveCampaign(after, { ...pending, index: instruction + 1 })))!;
+  const publicGame = viewFor(disclosedWorld(resume), "p2").game;
+  expect(publicGame?.objectives.find(o => o.id === trial.id)?.trialCities).toEqual(objectiveCities(after, trial));
+  expect(publicGame?.threatDeckCount).toBe(0);
+  expect(publicGame?.objectives).toHaveLength(1);
 });
 
 test("the table can read its accepted assessment before agreeing to reveal the board setup", () => {

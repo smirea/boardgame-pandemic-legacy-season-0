@@ -2,6 +2,7 @@
   import { maxPickableEvents, pack, type EventId, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
+  import TrialCities from "./TrialCities.svelte";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import { getCard } from "#lib/cards/catalog.ts";
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
@@ -35,15 +36,7 @@
   {@attach feedback("Funding", () => ({ limit, boxes, chosen }))}>
   <div data-present class="cards" class:briefed={trials.length > 0}>
     {#if trials.length}
-      <div class="trials" role="group" aria-label="Trial cities">
-        <h2>Trial cities</h2>
-        {#each trials as city (city)}
-          <div data-trial-city={city}>
-            <PlayingCard stock={assets} card={getCard(`player/${city}`)} />
-            <span>{pack.cityById[city].name}</span>
-          </div>
-        {/each}
-      </div>
+      <TrialCities cities={trials} {assets} />
     {/if}
     <div class="pool" class:large={events.length > 10}>
       {#each events as event (event)}
@@ -85,10 +78,6 @@
   section { display: flex; align-items: center; justify-content: center; gap: var(--space-10); width: 100%; }
   .cards { max-width: 56rem; display: grid; gap: var(--space-5); }
   .briefed { width: 56rem; }
-  .trials { display: flex; align-items: center; justify-content: center; gap: var(--space-4); text-align: center; }
-  .trials h2 { font-weight: 700; font-size: var(--font-size-sheet-title); font-family: var(--font-display); text-transform: uppercase; }
-  .trials div { width: 8rem; }
-  .trials span { display: block; margin-top: var(--space-1); font-size: var(--font-size-control); }
   .briefed .large button { width: 7.6rem; }
   .pool { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; max-width: 56rem; gap: var(--space-4); }
   button { position: relative; cursor: pointer; }
