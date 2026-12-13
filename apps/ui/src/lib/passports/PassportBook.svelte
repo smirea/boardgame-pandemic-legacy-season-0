@@ -187,7 +187,7 @@
     grid-template-rows: minmax(0, 1fr) auto;
     gap: var(--space-4);
   }
-  .edit { justify-self: center; rotate: -1.8deg; }
+  .edit { justify-self: center; margin-inline: var(--space-10); rotate: -1.8deg; }
   .corner {
     --peel: 2.9rem;
     position: absolute;
