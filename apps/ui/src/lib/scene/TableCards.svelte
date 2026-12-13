@@ -90,7 +90,9 @@
   function discardSlot(index: number) {
     const home = pile("threatDiscard");
     const width = home.width * 1.85;
-    const open = { ...home, width, turn: 0, x: home.x + width * (0.25 + index * 0.32) };
+    const exposed = spread.slice(0, index).reduce((x, card) =>
+      x + (card.print.face.kind === "infection" ? 0.96 : 0.32), 0.25);
+    const open = { ...home, width, turn: 0, x: home.x + width * exposed };
     return motion.gathering ? between(open, home, beat, 0) : open;
   }
 
@@ -257,15 +259,15 @@
 
 {#if deckPrompt && stock[deckPrompt.pile] > 0 && hoveredPile !== deckPrompt.pile}
   {@const pose = pile(deckPrompt.pile)}
-  {@const halfHeight = pose.width * 0.7}
+  {@const laid = deckPrompt.pile === "threat" && spread.length ? discardSlot(0) : null}
   {@const margin = remToPx(7.5)}
   {@const clampedX = Math.max(margin, Math.min(surface.width - margin, pose.x))}
   <div
-    class="deck-prompt"
+    class="deck-prompt" class:below={!!laid}
     aria-hidden="true"
     data-ambient-animation
     style:left={pxToRem(clampedX)}
-    style:top={pxToRem(pose.y - halfHeight)}
+    style:top={pxToRem(laid ? laid.y + laid.width * 0.7 : pose.y - pose.width * 0.7)}
     style:--arrow-shift={pxToRem(pose.x - clampedX)}
   >
     <span>{deckPrompt.label}</span>
@@ -445,6 +447,8 @@
     border-style: solid;
     border-color: var(--ink-paper) transparent transparent transparent;
   }
+  .deck-prompt.below { transform: translate(-50%, var(--space-3)); }
+  .below::after { top: auto; bottom: 100%; rotate: 180deg; }
   @media (prefers-reduced-motion: no-preference) {
     .deck-prompt {
       animation: deck-bounce 1.25s ease-in-out infinite;
