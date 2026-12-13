@@ -24,3 +24,11 @@ In One screen and online, Tab or Shift+Tab and Enter kept the selected reserve f
 The existing Builder and Lobby rows in the [motion inventory](../design/motion.md) still apply. No new input, cue or measurement anchor. A handover leaves the open booklet in place or changes the mirror to the remaining signer. Focus follows a removed control only when the browser drops it. The editor still returns to its seat. A restored rack had been animating the existing check marks. At `bed66981`, reloading the covering guest at both sizes showed one rack and three resting checks with no active transitions. Fitting Paper crane still animated the new check’s opacity and position. Exercised normal and reduced motion.
 
 All six root checks passed, including 190 tests. Local signaling only. No earned save, production relay or full campaign used.
+
+## Observer focus and filing after review
+
+Neon found three remaining focus drops on `1b66f022`. The first fix had stopped watching another signer’s signature. Changing portraits also removed incompatible pieces, and disconnecting could disable filing without changing any ballot.
+
+In Table & Turns, sent a fitting and a signature while a tile had focus. Then repeated in separate online profiles with the two-seat January milestone and no extra stamps. At both 1440×932 and 1728×1117, Lin and spectator Dana watched Rue. Switching Helen to Frank removed Pearl drops and returned focus to Rue’s seat. Switching back kept a surviving Frank tile focused. With Helen focused on both clients, Rue signed first. Both landed on Rue’s signed seat. On Reserve 1, Rue chose Simone while Lin focused Pencil. Focus moved to Reserve 1 with Rue’s fitter credit. Tab and Enter selected Reserve 2.
+
+After all four signatures, closing the host while Lin focused **File four passports** moved focus to **Four aliases signed**. Tab reached Lin’s review card at both sizes. In a connected room, filing moved focus to Withdraw and Enter returned it to File four passports. Repeated the handover with the occupation picker open. Identity received focus, then Escape reached Passport. All six checks passed again with 190 tests.

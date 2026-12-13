@@ -25,6 +25,7 @@
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import { seatForPassport } from "#lib/game/seatHelpers.ts";
+  import { rememberVote } from "#lib/game/tableFocus.svelte.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import { canAdvance, type SessionView } from "#lib/session/session.svelte.ts";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
@@ -102,7 +103,8 @@
   const player = $derived(signer(seat));
   const key = $derived(seat + "-" + affiliation);
   let submitting = $state.raw<{ key: string; revision: string; notice: SessionView["notice"] }>();
-  const ownsDraft = $derived(!signed[seat] && canHandle(seat) && (!session || canAdvance(session)));
+  const canParticipate = $derived(!session || canAdvance(session));
+  const ownsDraft = $derived(!signed[seat] && canHandle(seat) && canParticipate);
   const pending = $derived(submitting?.key === key);
   const canEdit = $derived(ownsDraft && !pending);
   const defaults = $derived(defaultAliasEntries(affiliation, signed, wardrobe));
@@ -251,9 +253,13 @@
     if (!event.repeat) dress();
   }
 
+  // A disconnect can disable filing without changing the table's ballots.
+  rememberVote(() => builder, () => canParticipate);
+
   $effect.pre(() => {
     if (opened && !inspecting) opened = undefined;
-    // A handover can remove draft controls without changing the booklet or signing stage.
+    // Remote signatures and fits can remove a focused shelf even for an observer.
+    void view;
     void key;
     void stage;
     void ownsDraft;
@@ -326,7 +332,7 @@
         <div class="review-actions">
           <button type="button" class="inspect" onclick={live.onstepaside}>Inspect board</button>
           {#if file}
-            <button type="button" class="authorize" data-file data-vote disabled={!canAdvance(session) || voted}
+            <button type="button" class="authorize" data-file data-vote disabled={!canParticipate || voted}
               onclick={() => session?.send(file!.command)}>{voted ? "Waiting for the table" : "File four passports →"}</button>
           {/if}
         </div>
