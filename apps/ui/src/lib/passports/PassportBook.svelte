@@ -16,7 +16,7 @@
   import { VISA_STAMPS_PER_PAGE } from "./passportData.ts";
 
   let { palette, wardrobe, color, alias, draft = false, infections = 0, used = [], scratch, onfit,
-    nameField, signature, edit, picker, action, exit }: {
+    nameField, signature, edit, picker, action, exit, busy = false }: {
     palette: Palette;
     wardrobe: Wardrobe;
     color: PassportColor;
@@ -31,7 +31,8 @@
     edit?: Snippet;
     picker?: Snippet;
     action?: Snippet;
-    exit?: { label: string; onclick: () => void };
+    busy?: boolean;
+    exit?: { label: string; onclick: () => void; awayFromPhoto?: boolean };
   } = $props();
 
   const stamps = $derived(booklet(wardrobe, { color, affiliation: alias.affiliation }).stamps);
@@ -52,8 +53,17 @@
       stage.reset();
     }
   });
+  $effect(() => {
+    if (!book) return;
+    if (busy && (document.activeElement === document.body || book.contains(document.activeElement))) {
+      book.focus({ preventScroll: true });
+    } else if (!busy && document.activeElement === book) {
+      book.querySelector<HTMLButtonElement>("[data-turn]")?.focus({ preventScroll: true });
+    }
+  });
+  const canTurn = $derived(!scratch && !picker && !busy);
   function turn(to: number) {
-    if (to < 0 || to > tally || to === current || scratch) return;
+    if (to < 0 || to > tally || to === current || !canTurn) return;
     const corner = to > current ? "next" : "previous";
     void tick().then(() => {
       const corners = [...book?.querySelectorAll<HTMLButtonElement>(".leaf:not([inert]) > [data-turn]") ?? []];
@@ -82,7 +92,7 @@
     return "Visas" + (tally > 2 ? " " + number : "");
   }
   function keydown(e: KeyboardEvent) {
-    if (e.altKey || e.ctrlKey || e.metaKey || scratch || e.defaultPrevented ||
+    if (e.altKey || e.ctrlKey || e.metaKey || !canTurn || e.defaultPrevented ||
       (e.target instanceof Element && e.target.closest("textarea, input, select"))) return;
     if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
       e.preventDefault();
@@ -91,7 +101,7 @@
   }
 </script>
 
-<div class="book" role="group" aria-label={alias.name + " passport"} bind:this={book}
+<div class="book" role="group" tabindex="-1" aria-busy={busy} aria-label={alias.name + " passport"} bind:this={book}
   {@attach feedback("PassportBook", () => ({ color, affiliation: alias.affiliation, page: current }))}
   style:--paper={'url("' + stickerPaperTextureUrl(palette) + '")'}
   onkeydown={keydown}>
@@ -100,7 +110,7 @@
       {#each [0, 1] as side (side)}
         {@const rotation = angle(side, number === current)}
         <div class="leaf" class:right={side === 1} class:above={rotation !== 0}
-          inert={number !== current}
+          inert={number !== current || busy || (!!picker && side === 0)}
           style:transform={'rotateY(' + rotation + 'deg)'}>
           <div class="face">
             {#if number > 0}
@@ -123,7 +133,7 @@
               </div>
             {/if}
           </div>
-          {#if !scratch && number === current}
+          {#if canTurn && number === current}
             {#if side === 1 && number < tally}
               <button type="button" class="corner" data-turn="next" aria-label={"Next page · " + title(number + 1)}
                 onclick={() => turn(number + 1)}></button>
@@ -136,7 +146,9 @@
       {/each}
     {/each}
   </div>
-  {#if exit && !scratch}<button type="button" class="exit" onclick={exit.onclick}>{exit.label} →</button>{/if}
+  {#if exit && !scratch && !busy && (!exit.awayFromPhoto || current > 0 || !onfit)}
+    <button type="button" class="exit" onclick={exit.onclick}>{exit.label} →</button>
+  {/if}
 </div>
 
 <style>

@@ -247,7 +247,7 @@
   }
 
   function sign(event: MouseEvent) {
-    if (!canEdit || !valid || !photoReady || event.detail > 1) return;
+    if (picking || !canEdit || !valid || !photoReady || event.detail > 1) return;
     refused = undefined;
     inking = key;
     pen.reset();
@@ -324,7 +324,7 @@
     if (!inspecting) return;
     event.stopPropagation();
     event.preventDefault();
-    if (event.repeat) return;
+    if (event.repeat || pending) return;
     if (picking) closeOccupations();
     else dress();
   }
@@ -334,6 +334,7 @@
 
   $effect.pre(() => {
     if (opened && !inspecting) opened = undefined;
+    if (choosing && (!inspecting || !picking)) choosing = undefined;
     // Remote signatures and fits can remove a focused shelf even for an observer.
     void view;
     void key;
@@ -360,8 +361,10 @@
   {#key key}
     {#if inspecting}
       <PassportEditor {palette} {wardrobe} color={seat} alias={proof} draft={!signed[seat]}
-        infections={view?.campaign.passports[seat].chronicInfections} onfit={review ? undefined : dress}
-        exit={review ? { label: "Review passports", onclick: dress } : undefined}
+        infections={view?.campaign.passports[seat].chronicInfections} onfit={canEdit && !picking ? dress : undefined}
+        busy={pending}
+        exit={picking ? { label: "Cancel", onclick: closeOccupations }
+          : { label: review ? "Review passports" : "Back to operatives", onclick: dress, awayFromPhoto: true }}
         nameField={ownsDraft ? aliasField : undefined} signature={ownsDraft ? signHere : undefined}
         edit={ownsDraft ? changeJob : undefined} picker={picking ? occupationSlips : undefined} />
     {:else if review && live && session}
@@ -471,7 +474,7 @@
       {#if seat !== turn}
         <button type="button" onclick={() => focus = undefined}>Return to {who} →</button>
       {:else if signingHere}
-        <div><strong>{who}</strong>Choose a look, then open Passport to sign.</div>
+        <div><strong>{who}</strong>Choose a look. Open Passport, select Change on the occupation slip, then sign.</div>
       {:else}
         <div>Waiting for <strong>{who}</strong></div>
       {/if}
