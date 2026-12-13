@@ -69,7 +69,7 @@
             <strong>{i === 0 ? "1 · Top" : i + 1}</strong>
             {#if editable && cards.length > 1}
               <button
-                class="piece"
+                class="piece" data-briefing-step
                 type="button"
                 draggable="true"
                 aria-label={`${name(card)}, ${i + 1} of ${cards.length}${i === 0 ? ", top" : ""}`}
@@ -111,7 +111,7 @@
         <p>{draft?.picked ? "Choose a position or use ← and → to move the card." : "Drag a card or use ← and → to move it."}</p>
         <button type="button" disabled={unchanged} onclick={() => draft = {}}>Reset</button>
       {/if}
-      <button type="button" class="commit" onclick={() => onorder?.(cards.map(c => c.id))}>Confirm order</button>
+      <button type="button" class="commit" data-briefing-step onclick={() => onorder?.(cards.map(c => c.id))}>Confirm order</button>
     {:else if forecast && owner}
       <p>{owner.name} chooses the order.</p>
     {/if}

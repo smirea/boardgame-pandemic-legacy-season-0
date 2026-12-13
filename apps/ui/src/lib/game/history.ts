@@ -143,11 +143,27 @@ export function describe(view: PlayerView, text: string) {
       });
 }
 
+function lostBase(text: string) {
+  const match = text.match(/removed safehouse in ([^()]+)\)?$/);
+  return match && pack.cities.find(c => c.name === match[1]);
+}
+
 function removedBase(view: PlayerView, text: string) {
-  const match = text.match(/removed safehouse in (.+)$/);
-  if (!match) return;
-  const city = pack.cities.find(c => c.name === match[1]);
+  const city = lostBase(text);
   if (city && view.game?.cities[city.id].permanentSafehouse) return `${city.name} safehouse removed · Returns next setup`;
+}
+
+export function compromisedSafehouses(view: PlayerView) {
+  const game = view.game!;
+  const losses = new Set<CityId>();
+  for (let i = game.recentLog.length - 1; i >= 0; i--) {
+    const entry = game.recentLog[i];
+    if (entry.t === "turn") break;
+    if (entry.t !== "note" && entry.t !== "incident") continue;
+    const city = lostBase(entry.t === "note" ? entry.text : entry.detail);
+    if (city && !game.cities[city.id].safehouse) losses.add(city.id);
+  }
+  return [...losses].reverse();
 }
 
 function noteText(view: PlayerView, text: string, detail: boolean) {

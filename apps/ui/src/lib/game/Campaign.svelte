@@ -143,15 +143,17 @@
   const briefing = $derived(!session.readOnly && (report?.dealing || (awaitingReveal && !!decision && !placingIncident) ||
     stage === "briefing" || stage === "tally" ||
     stage === "annual" || stage === "over" || stage === "finished" || stage === "setup.events" || stage === "setup.aliases" ||
-    stage === "forge" || stage === "decision" || stage === "lobby"));
+    stage === "forge" || stage === "decision" || stage === "forecast" || stage === "lobby"));
   const beforeBriefing = rememberTrigger(() => briefing, {
     returnButton: () => root?.querySelector<HTMLElement>("[data-orders] [data-vote-return]") ?? undefined,
-    prefer: () => desk?.focusReveals(), fallback: () => {
-    if (covered || paused || inspecting) return;
-    const target = root?.querySelector<HTMLElement>("[data-orders] .go:enabled, [data-orders] [data-decision]:enabled") ??
-      root?.querySelector<HTMLElement>(".blueprint .room:has(.acting), [data-orders] .row:enabled, [data-orders] [data-vote-return]");
-    target?.focus({ preventScroll: true });
-  } });
+    prefer: () => desk?.focusReveals(),
+    fallback: () => {
+      if (covered || paused || inspecting) return;
+      const target = root?.querySelector<HTMLElement>("[data-orders] .go:enabled, [data-orders] [data-decision]:enabled") ??
+        root?.querySelector<HTMLElement>(".blueprint .room:has(.acting), [data-orders] .row:enabled, [data-orders] [data-vote-return]");
+      target?.focus({ preventScroll: true });
+    },
+  });
   $effect(() => {
     if (!briefing || !covered || !root || paused || inspecting) return;
     if (beforeBriefing.current?.matches("[data-orders] [data-vote-return]")) beforeBriefing.current = null;
@@ -318,7 +320,7 @@
           {:else if stage === "briefcase"}
             <Briefcase {view} {palette} initial oncommand={canAdvance(session) ? cmd => session.send(cmd) : undefined} />
           {:else if stage === "forecast"}
-            <div class="forecast">
+            <div class="forecast" tabindex="-1" data-vote-return>
               <ThreatSpread {view} stock={assets} onorder={canAdvance(session) ? orderThreats : undefined} />
             </div>
           {:else if stage === "lobby"}

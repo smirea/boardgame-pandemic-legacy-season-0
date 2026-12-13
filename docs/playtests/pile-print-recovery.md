@@ -30,3 +30,9 @@ Neon found three additional cases. I rebuilt on loopback port 28544 and ran all 
 - In a second private July room I put Forecast in Agent 3’s hand and the blocked Satellite on Player discard. The guest inspected Leningrad Infection and clicked Retry. The inspection survived the host’s drive to Atlanta. Playing Forecast replaced the missing Satellite and focus settled on the enlarged Infection. The two Player draws left it there. As Toronto landed on Threat discard the enlargement closed and focus moved to the Toronto pile button at 1440. At 1728 I also replaced a recovered Satellite with Cover of Darkness through the debug save loader. Focus returned to Player discard with the new name.
 
 The inspection follows the physical card ID at its pile and retires when the board becomes inert. No additional input bindings.
+
+## Forecast handoff
+
+On integration I staged Forecast for the active player in an October copy, with the Asia Satellite at the top of Player discard. At both laptop sizes in Table I blocked the satellite image, opened the pile, tabbed to Retry images and pressed Enter. The title and enlargement stayed present while the request failed. Replacing the active position with the resulting Forecast via the debug save loader cleared the enlargement and put focus on Atlanta, the top card. Right arrow moved Atlanta to second. Confirm order returned to End actions.
+
+In a separate One screen run at both sizes, unblocking the file and pressing Enter on Retry returned focus to the enlarged Satellite. Escape dismissed it. Playing Forecast from the hand then gave the same first-card focus, reorder and handoff. No document scroll.

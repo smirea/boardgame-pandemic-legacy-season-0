@@ -236,7 +236,11 @@
               Incident in {pack.cityById[flight.cue.city].name}
             {/if}
           </strong>
-          {flight.print.face.kind === "infection" ? "Infection · No effect" : "Bottom Threat card"}
+          {#if flight.print.face.kind === "infection"}
+            Infection · No effect
+          {:else}
+            Effect from the bottom card
+          {/if}
         </div>
       {:else if flight.from === "threat"}
         {#if flight.cue?.cue === "threat-drawn"}

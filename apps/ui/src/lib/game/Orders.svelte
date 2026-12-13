@@ -10,7 +10,7 @@
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import { actionHint, actionRows, decisionTitles, escalationStep, liabilityTarget, nameOf, readable, supplyWarning, teamLabel } from "./orders.ts";
-  import { entryText, type visibleHistory } from "./history.ts";
+  import { compromisedSafehouses, entryText, type visibleHistory } from "./history.ts";
   import { restoreTrigger } from "./tableFocus.svelte.ts";
 
   let { view, history, localPlayers, stock, oncard, oninspect, passive, presenting, choosing, firstToken, viewingTokens, onsecurity, onchoose, oncommand, onforecast, onlog }: {
@@ -40,8 +40,10 @@
   const phaseLabel = $derived(view.phase.startsWith("setup.") ? "Setup" : view.phase === "postgame" ? "Debrief"
     : view.phase === "upkeep" ? "Upgrades" : `Turn ${game.turn}`);
   const alert = $derived(supplyWarning(view));
+  const resolvingThreats = $derived(view.phase === "playing.threat" || view.phase === "playing.surveillance" || game.pendingTop?.t === "escalation");
+  const losses = $derived(resolvingThreats ? compromisedSafehouses(view) : []);
   const outbreak = $derived.by(() => {
-    if (view.phase !== "playing.threat" && view.phase !== "playing.surveillance" && game.pendingTop?.t !== "escalation") return;
+    if (!resolvingThreats) return;
     const start = game.recentLog.findLastIndex(e => e.t === "outbreak" && !e.chain);
     if (start <= game.recentLog.findLastIndex(e => e.t === "turn")) return;
     const [origin, ...chain] = game.recentLog.slice(start).flatMap(e => e.t === "outbreak" ? [pack.cityById[e.city].name] : []);
@@ -118,9 +120,19 @@
     {/if}
     {#if outbreak}
       {#key outbreak.seq}
-        <div class="outbreak" data-present role="status">
+        <div class="loss" data-present role="status">
           <strong><InlineSymbol id="outbreak" /> Outbreak in {outbreak.origin}</strong>
           {#if outbreak.chain.length}<p>Spread to {outbreak.chain.join(", ")}</p>{/if}
+        </div>
+      {/key}
+    {/if}
+    {#if losses.length}
+      {#key losses.join()}
+        <div class="loss" data-present role="status">
+          <strong><InlineSymbol id="safehouse" /> {losses.length === 1 ? "Safehouse lost" : "Safehouses lost"}</strong>
+          {#each losses as id (id)}
+            <p>{pack.cityById[id].name}{game.cities[id].permanentSafehouse ? " · Returns next setup" : ""}</p>
+          {/each}
         </div>
       {/key}
     {/if}
@@ -363,8 +375,8 @@
   .row[aria-disabled="true"] { cursor: help; }
   .blocked .row { color: var(--ink-paper-muted); }
   .row:hover, .row:focus-visible { background: var(--surface-sticker); translate: -0.25rem 0; }
-  .outbreak { padding: var(--space-2) var(--space-3); line-height: 1.2; }
-  .outbreak strong { color: var(--ink-stamp-soviet); }
+  .loss { padding: var(--space-2) var(--space-3); line-height: 1.2; }
+  .loss strong { color: var(--ink-stamp-soviet); }
   .alert { text-wrap: balance; background: var(--ink-stamp-soviet); color: var(--surface-manila); font-weight: 700; line-height: 1.17; padding: var(--space-1-5) var(--space-3); }
   .print { width: 6rem; justify-self: center; box-shadow: var(--shadow-slip); transform: rotate(-2deg); transition: transform var(--duration-fast); }
   .print:hover, .print:focus-visible { transform: rotate(0) scale(1.06); }

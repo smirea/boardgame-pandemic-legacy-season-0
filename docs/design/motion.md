@@ -1,13 +1,13 @@
 # Motion at the table
 
-Contains campaign spoilers. Paths start at [lib](../../apps/ui/src/lib/). The first survey at `139bca0` counted 388 bindings in 64 components. The integration including room and print recovery has **421 declarative input bindings in 67 of 110 Svelte files**. This is a count of inputs. Several can act on the same object, and shared events can move it without local input.
+Contains campaign spoilers. Paths start at [lib](../../apps/ui/src/lib/). The first survey at `139bca0` counted 388 bindings in 64 components. The integration including room and print recovery has **419 declarative input bindings in 67 of 110 Svelte files**. This is a count of inputs. Several can act on the same object, and shared events can move it without local input.
 
-Count the compiled Svelte syntax tree of 107 library files, the two entry routes and their root layout. Walk the template fragments, including snippets. Count the click, key, pointer, capture, focus, form, drag and popover handlers and value or group bindings on elements, window, document and body. Include lost pointer capture. Count Threlte input separately. Do not count a callback passed between two app components again. This gives 394 DOM bindings plus 23 on `T.Group` and 4 on `T.Mesh`. Programmatic listeners and debug-only switches sit outside this number.
+Count the compiled Svelte syntax tree of 107 library files, the two entry routes and their root layout. Walk the template fragments, including snippets. Count the click, key, pointer, capture, focus, form, drag and popover handlers and value or group bindings on elements, window, document and body. Include lost pointer capture. Count Threlte input separately. Do not count a callback passed between two app components again. This gives 392 DOM bindings plus 23 on `T.Group` and 4 on `T.Mesh`. Programmatic listeners and debug-only switches sit outside this number.
 
 | Area | Files with bindings | Bindings |
 | --- | ---: | ---: |
 | Entry routes and campaign | 11 | 79 |
-| Table, board scene and pieces | 22 | 114 |
+| Table, board scene and pieces | 22 | 112 |
 | Cards, Events and sites | 6 | 31 |
 | Files, packages and story | 10 | 78 |
 | Passports and travel | 9 | 54 |
@@ -15,6 +15,8 @@ Count the compiled Svelte syntax tree of 107 library files, the two entry routes
 | Resolution | 4 | 25 |
 
 The ledger below groups the bindings by what the player does and includes changes with no input on this client. The engine vocabulary at this checkpoint has 27 commands, 43 actions, 17 Events, 26 answer tags and 56 cues with the public reveal contract in `ab25a6e`. The conductor adds nine moment kinds. A command can have several destinations. A cue can have none on a restore.
+
+Table pile inspection uses the actual discard ID. Keep it enlarged across Retry images and return focus to the pile if a replacement card arrives. A Forecast cover takes focus on the first available reorder choice. The bottom card supplies the Incident effect. After it lands, keep a lost safehouse in the orders column through the remaining draws.
 
 ## Ownership
 
