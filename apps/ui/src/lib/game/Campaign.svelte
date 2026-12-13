@@ -324,6 +324,9 @@
   {@attach feedback("Campaign", () => ({ stage, month: view.campaign.month, phase: view.phase }))}>
   {#if inspect && stage !== "passports" && (stage !== "forge" || aside)}
     <div class="peek" class:aside inert={inspecting}>
+      {#if aside && view.campaign.month && (view.phase === "lobby" || view.phase === "setup.legacy")}
+        <span class="funding" data-response>Funding {view.campaign.funding}</span>
+      {/if}
       {#if aside && !view.game}<button type="button" onclick={() => onfiles("intelligence")}>Field files</button>{/if}
       <button bind:this={back} type="button" onclick={() => { if (inventory) inventory = false; else aside = !aside; }}>{inventory ? "Close box" : aside ? `Return to ${returnTo}` : "Inspect board"} · Esc</button>
       {#if onmenu && !aside && stage !== "finished"}<button type="button" onclick={onmenu} aria-label="Table menu">☰</button>{/if}
@@ -423,6 +426,7 @@
   .paperwork.group { bottom: 6.25rem; }
   .peek { position: absolute; top: var(--space-3); right: var(--space-4); z-index: var(--z-menu); display: flex; gap: var(--space-1); }
   .peek.aside { top: 5.75rem; right: 17rem; }
+  .funding { display: flex; align-items: center; padding-inline: var(--space-3); background: var(--surface-manila); color: var(--ink-paper); font-variant-numeric: tabular-nums; font-weight: 700; }
   button { padding: var(--space-2) var(--space-3); background: var(--surface-desk); cursor: pointer; }
   button:hover { color: var(--signal-attention); }
   .votes { position: absolute; bottom: var(--space-4); left: 50%; width: max-content; max-width: 95%; transform: translateX(-50%); z-index: var(--z-menu); }

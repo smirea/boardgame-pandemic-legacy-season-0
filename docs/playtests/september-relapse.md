@@ -19,3 +19,7 @@ The first projection fix let 145 cover the moving card for about 0.9 s. Now Cont
 - Compared resume and capped Replay at every valid cursor of the three failure forks in formats 2, 9 and 10. All 280 positions agreed on the flag, registration and discard multiplicity. Current one-take positions 0–10 held zero copies, 11–33 held one. Two takes shifted these ranges to 0–8 and 9–31. Zero takes held none throughout. These are generated historical cursors, separate from original player recordings.
 
 Exercised ordinary and reduced motion at 1440×932 and 1728×1117. Document heights stayed 932 and 1117. The six root checks passed with 224 logic tests. This rehearsal covers disclosure and custody. It does not establish natural travel, campaign balance or remote synchronization.
+
+## September command 116
+
+On a private copy of the played September attempt, accepting the final Dock card led through 105, 230, 09-10 and 09-11. All six saved positions matched playback. In the built Table at 1440×932 the Player discard still showed Lima 263 ms into the transfer and Relapse at 1,198 ms. In One screen I continued the last reading at 1440×932 reduced motion and 1728×1117 ordinary motion. Both had the card in flight at about 220 ms. It had landed by 402 and 1,147 ms respectively. Both returned focus to End actions with the return to Novosibirsk identified.

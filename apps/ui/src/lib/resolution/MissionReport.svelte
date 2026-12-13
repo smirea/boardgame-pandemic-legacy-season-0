@@ -62,8 +62,8 @@
           <div class="ledger">
             <p>
               Funding <b>{result.fundingBefore} {fundingDelta < 0 ? "−" : "+"} {Math.abs(fundingDelta)} = {total}</b>
-              {#if result.fundingBefore === result.fundingAfter}
-                · unchanged at <b>{result.fundingAfter}</b> ({total > result.fundingAfter ? "maximum" : "minimum"})
+              {#if total < result.fundingAfter}
+                · minimum <b>{result.fundingAfter}</b>
               {:else if total > result.fundingAfter}
                 · capped at <b>{result.fundingAfter}</b>
               {/if}

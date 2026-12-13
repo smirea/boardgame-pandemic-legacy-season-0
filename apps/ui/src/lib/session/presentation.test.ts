@@ -670,6 +670,19 @@ test("a placed counter-surveillance sticker stays on the map during the followin
   expect(disclosedWorld(restored).campaign.readings).toEqual(before.campaign.readings);
 });
 
+test("funding changes when the table finishes the debrief that awards it", () => {
+  const before = toSave(createMilestoneScenario("may-morris")).world;
+  before.campaign.funding = 6;
+  const after = structuredClone(before);
+  readDebrief(after, 200);
+  openBox(after, "0006");
+  const sequence = presentTransition(before, after)!;
+  const last = sequence.moments.findLastIndex(m => m.kind === "reading" && m.reading.ref === "debrief/200");
+  expect(disclosedWorld(sequence, last).campaign.funding).toBe(6);
+  expect(disclosedWorld(sequence, last + 1).campaign.funding).toBe(7);
+  expect(sequence.cues[last + 1]).toContainEqual({ cue: "funding-changed", from: 6, to: 7 });
+});
+
 test("old November saves and recordings resume on the same card with the destroyed restrictions gone on either path", () => {
   for (const [choice, index, next] of [["decline", 4, "legacy/11-03"], ["accept", 11, "legacy/sealed-11-02"]] as const) {
     const session = createMilestoneScenario("november-offer", { playerCount: 2, seed: 42 });

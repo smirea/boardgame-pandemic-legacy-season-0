@@ -9,6 +9,7 @@ import {
   buildAnimationCues,
   clearGameEndArea,
   clearRestrictions,
+  changesFunding,
   computeFinalScoreBreakdown,
   dealTrialCities,
   debriefReturns,
@@ -26,6 +27,7 @@ import {
   issueBox,
   issueDoor,
   issueLegacySupply,
+  issueReadingFunding,
   issueRelapse,
   issueRestriction,
   log,
@@ -535,6 +537,9 @@ export function presentTransition(
           for (let sheet = 0; sheet < sheets; sheet++) moments.push({ ...moment, sheet });
         } else moments.push(moment);
       }
+      if (changesFunding(entry.ref)) {
+        for (const cue of queue) if (cue.cue === "funding-changed") signal(cue);
+      }
       const issued = after.game?.objectives.find(o =>
         entry.ref === "legacy/" + o.cardCode && !before.game?.objectives.some(prior => prior.id === o.id));
       if (issued) {
@@ -704,6 +709,7 @@ export function disclosedWorld(pending: Presentation, index = pending.index): Wo
       campaign.nextReadingId = entry.id + 1;
       if (campaign.legacyOrder[campaign.legacyIndex] === entry.ref) campaign.legacyIndex++;
       if (entry.kind === "legacy") issueLegacySupply(campaign, entry.ref);
+      issueReadingFunding(world, entry.ref);
       if (entry.ref === "legacy/09-11") issueRelapse(world);
       if (entry.kind === "debrief") returnDebriefPieces(world, entry.ref);
       const cities = pending.objectiveDraws?.[entry.id];

@@ -195,7 +195,29 @@ function addLiabilitiesFromDoor(campaign: Campaign, door: DoorId): void {
   }
 }
 
-function adjustFunding(world: World, delta: number, reason: string): void {
+const readingAwards = new Map<string, { delta: number; reason: string }>([
+  ["debrief/121", { delta: -1, reason: "Debrief 121" }],
+  ["debrief/135", { delta: -1, reason: "Debrief 135" }],
+  ["debrief/154", { delta: 1, reason: "Debrief 154 (Airborne confirmed)" }],
+  ["debrief/200", { delta: 1, reason: "Debrief 200" }],
+  ["legacy/11-02", { delta: 2, reason: "Legacy 11-02 (Full Agent Status)" }],
+  ["debrief/140", { delta: 2, reason: "Debrief 140 (Pollen confirmed)" }],
+  ["debrief/126", { delta: -1, reason: "Debrief 126" }],
+  ["debrief/120", { delta: -1, reason: "Debrief 120" }],
+  ["debrief/209", { delta: -2, reason: "Debrief 209" }],
+]);
+
+export function changesFunding(ref: string) {
+  return readingAwards.has(ref);
+}
+
+// Pocket 14 has its own presentation step after the award.
+export function issueReadingFunding(world: World, ref: string): boolean {
+  const award = readingAwards.get(ref);
+  return !!award && adjustFunding(world, award.delta, award.reason);
+}
+
+function adjustFunding(world: World, delta: number, reason: string): boolean {
   const c = world.campaign;
   const raw = c.funding + delta;
   if (raw > 10 && c.door14State === "unopened") {
@@ -206,8 +228,7 @@ function adjustFunding(world: World, delta: number, reason: string): void {
         text: `Funding reached max 10 (${reason}); opening Door 14!`,
       });
     }
-    openDoor(world, "14");
-    return;
+    return true;
   }
   c.funding = Math.max(1, Math.min(10, raw));
   const capNote = raw > 10 ? " (capped at 10)" : raw < 1 ? " (floored at 1)" : "";
@@ -217,6 +238,7 @@ function adjustFunding(world: World, delta: number, reason: string): void {
       text: `Funding ${delta >= 0 ? `+${delta}` : delta} → ${c.funding}${capNote} (${reason})`,
     });
   }
+  return false;
 }
 
 export function openDoor(world: World, door: DoorId): void {
@@ -940,6 +962,7 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
   const ref = `debrief/${num}`;
   pushReading(world, "debrief", ref, `Debrief ${num}`, entry.fullText);
   returnDebriefPieces(world, ref);
+  if (issueReadingFunding(world, ref)) openDoor(world, "14");
 
   const c = world.campaign;
   const game = world.game;
@@ -1079,13 +1102,6 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
       break;
 
     // --- May ---
-    case 121: // Animal Contact -> -1 funding
-    case 135: // Saliva -> -1 funding
-      adjustFunding(world, -1, `Debrief ${num}`);
-      break;
-    case 154: // Airborne -> +1 funding
-      adjustFunding(world, 1, "Debrief 154 (Airborne confirmed)");
-      break;
     case 213: // Waterborne -> 0
       break;
     case 223:
@@ -1118,9 +1134,6 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
     case 189: // Ops 62 in Intel -> gain Ops 81 Help from Sabik!
       readOperationsCard(world, 81);
       c.helpFromSabikBoxesLeft = 3;
-      break;
-    case 200: // Ops 63 in Intel -> +1 funding
-      adjustFunding(world, 1, "Debrief 200");
       break;
     case 221:
       break;
@@ -1419,16 +1432,6 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
       break;
 
     // --- December ---
-    case 140: // Pollen -> +2 funding
-      adjustFunding(world, 2, "Debrief 140 (Pollen confirmed)");
-      break;
-    case 126: // Jellyfish -> -1 funding
-    case 120: // We don't know -> -1 funding
-      adjustFunding(world, -1, `Debrief ${num}`);
-      break;
-    case 209: // CIA branch Agent Sabik -> -2 funding
-      adjustFunding(world, -2, "Debrief 209");
-      break;
     case 109: // Sabik branch Agent Sabik -> 0
       break;
     case 107: {
@@ -2556,7 +2559,7 @@ function applyLegacyCard(world: World, cardId: string): boolean {
       return true;
     case "legacy/11-02":
       clearRestrictions(world);
-      adjustFunding(world, 2, "Legacy 11-02 (Full Agent Status)");
+      if (issueReadingFunding(world, cardId)) openDoor(world, "14");
       return false;
     case "legacy/11-03":
       openDoor(world, "U");
@@ -2984,7 +2987,7 @@ export function resolveGameEndSteps(world: World, recorded?: { originalTrainingT
     reason: `Step 1 (Check Objectives): ${completedCount} completed, ${failedCount} failed -> ${evaluation}`,
     evaluation,
   });
-  adjustFunding(world, fundingDelta, `${evaluation} in ${pack.monthNames[c.month]}`);
+  if (adjustFunding(world, fundingDelta, `${evaluation} in ${pack.monthNames[c.month]}`)) openDoor(world, "14");
 
   // Door 14 can pause play between the tally and the instruction that rules out a retry.
   if (c.month === 12 && firstFailure(c, evaluation) && !recorded?.earlyDecemberRetirement) {
