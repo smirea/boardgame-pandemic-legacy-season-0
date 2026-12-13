@@ -41,11 +41,6 @@
     {@const pursuit = travel?.pursuit}
     {@const critical = state && atCubeLimit(state)}
     {@const warnings = [state && full && prefix + "-risk", critical && prefix + "-outbreak"].filter(Boolean).join(" ")}
-    {#snippet pursuitCount()}
-      {#if pursuit}
-        <span class="pursuit"><InlineSymbol id="pursuit" labeled={dense} />{dense ? "1" : "1 Pursuit"}</span>
-      {/if}
-    {/snippet}
     <button type="button" disabled={unavailable?.has(city.id)} aria-describedby={warnings || undefined}
       aria-label={travel && [city.name, cityContext(city.id), agentLabel(travel), state && surveillanceLabel(state), cubes && cubeLabel(state), state?.contaminated && "Contaminated", pursuit && "1 Pursuit token", blocked && "No Neutralize"].filter(Boolean).join(" · ")}
       aria-pressed={typeof selected === "string" ? selected === city.id : !!selected?.includes(city.id)} onclick={() => onpick(city.id)}>
@@ -54,7 +49,7 @@
       </svg>
       {#if travel}
         <span class="route">
-          <span class="city"><InlineSymbol id={city.affiliation} labeled />{city.name}{#if state}{@render pursuitCount()}{/if}</span>
+          <span class="city"><InlineSymbol id={city.affiliation} labeled />{city.name}</span>
           <span class="counts">
             <span class:full>
               <InlineSymbol id="agent" />{agentLabel(travel)}
@@ -68,9 +63,8 @@
               {/if}
               {#if state.contaminated}<InlineSymbol id="contaminated" labeled />{/if}
               {#if blocked}<strong>No Neutralize</strong>{/if}
-            {:else}
-              {@render pursuitCount()}
             {/if}
+            {#if pursuit}<span class="pursuit"><InlineSymbol id="pursuit" />1 Pursuit</span>{/if}
           </span>
         </span>
       {:else}
@@ -91,7 +85,6 @@
   button svg { flex: none; }
   .route { padding-block: var(--space-0-5); font-weight: 600; }
   .city, .counts, .counts > span { display: flex; align-items: center; gap: var(--space-1); }
-  .pursuit { display: inline-flex; align-items: center; gap: var(--space-0-5); white-space: nowrap; font-family: var(--font-display); font-size: var(--font-size-label); font-variant-numeric: tabular-nums; }
   .counts { flex-wrap: wrap; gap: var(--space-0-5) var(--space-1); font-size: var(--font-size-label); font-family: var(--font-display); font-variant-numeric: tabular-nums; }
   .counts > span { gap: var(--space-0-5); white-space: nowrap; }
   .warnings { display: flex; flex-wrap: wrap; column-gap: var(--space-3); font-family: var(--font-display); font-size: var(--font-size-body); }

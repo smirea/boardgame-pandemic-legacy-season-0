@@ -561,7 +561,16 @@
   .order .sheet { gap: var(--space-4); }
   /* Leave the last row clear of the shared vote strip. */
   .place.many { --city-width: 10rem; padding-inline: var(--space-2); }
-  .many :global(button[aria-pressed]) { font-size: var(--font-size-label); gap: var(--space-0-5); }
+  .many :global(button[aria-pressed]) {
+    display: grid;
+    grid-template-columns: auto auto 1fr auto;
+    column-gap: var(--space-1);
+    row-gap: 0;
+    font-size: var(--font-size-label);
+  }
+  .many :global(button[aria-pressed] > svg) { grid-row: 1 / span 2; height: 100%; }
+  .many :global(button[aria-pressed="true"])::after { grid-column: 4; grid-row: 1 / span 2; }
+  .many .count { grid-area: 2 / 2 / 3 / 4; margin-left: 0; }
   .count { margin-left: auto; white-space: nowrap; font-family: var(--font-display); font-size: var(--font-size-label); font-variant-numeric: tabular-nums; }
   .product { justify-content: flex-start; gap: var(--space-5); }
   .product h2 { margin-bottom: var(--space-2); }
