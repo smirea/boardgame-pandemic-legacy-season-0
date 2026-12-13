@@ -201,8 +201,10 @@ export function recordingEngine(steps: readonly RecordedStep[]) {
     let shortfall = false;
     for (const { p, v } of patch) {
       if (!v || typeof v !== "object") continue;
-      if (p[2] === "results" && "seats" in v && Array.isArray(v.seats) &&
-        v.seats.some(seat => seat?.passport === null) && !v.seats.some(seat => seat?.burned)) rules.unnamedBurns = true;
+      if (p[2] === "results" && "seats" in v && Array.isArray(v.seats) && v.seats.some(seat => seat?.passport === null)) {
+        // Older results omitted losses or named the first page burned even before the deal.
+        rules.burnNames = new Map(v.seats.filter(seat => seat?.burned).map(seat => [seat.seat, seat.burned.alias]));
+      }
       if (p[2] === "results" && "month" in v && v.month === 12 && "evaluation" in v && v.evaluation === "FAILING" &&
         !patch.some(change => change.p[2] === "objectiveRetirement")) rules.earlyDecemberRetirement = true;
       if (p[2] === "readings" && "ref" in v && v.ref === "prologue-end" &&

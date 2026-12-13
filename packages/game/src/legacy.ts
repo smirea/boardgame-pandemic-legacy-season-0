@@ -2903,7 +2903,7 @@ export function failureDebrief(objective: ActiveObjective, attempt: number) {
   return attempt === 2 ? objective.debriefFailAttempt2 ?? objective.debriefFail : objective.debriefFail;
 }
 
-export function resolveGameEndSteps(world: World, recorded?: { originalTrainingText?: boolean; discardUnspecifiedTarget?: boolean; earlyDecemberRetirement?: boolean; unnamedBurns?: boolean }): void {
+export function resolveGameEndSteps(world: World, recorded?: { originalTrainingText?: boolean; discardUnspecifiedTarget?: boolean; earlyDecemberRetirement?: boolean; burnNames?: ReadonlyMap<SeatId, string> }): void {
   const c = world.campaign;
   const game = world.game!;
 
@@ -3050,7 +3050,7 @@ export function resolveGameEndSteps(world: World, recorded?: { originalTrainingT
             ? pack.occupationById[p.tempAlias].name
             : "Burned";
       const holder = { seat, passport: p.passport, alias };
-      return recorded?.unnamedBurns ? holder : seatWithBurn(c, game, holder);
+      return recorded?.burnNames?.size === 0 ? holder : seatWithBurn(c, game, holder, recorded?.burnNames?.get(seat));
     }),
   });
 

@@ -1035,9 +1035,12 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     expect(session.state.world.campaign.helpFromSabikBoxesLeft).toBeNull();
   });
 
-  test("burning one identity before the deal leaves the holder's other identities available at setup", () => {
+  test("a pre-deal burn leaves the surviving identity available and the mission records its later surrender", () => {
     const world = toSave(createMilestoneScenario("november-offer", { playerCount: 3, seed: 42 })).world;
     world.campaign.helpFromSabikBoxesLeft = 2;
+    for (const passport of Object.values(world.campaign.passports)) {
+      for (const page of Object.values(passport.aliases)) page.coverScratched = page.coverTrack.indexOf("empty");
+    }
     const { allied } = world.campaign.passports.black.aliases;
     allied.coverScratched = allied.coverTrack.indexOf("burned");
     const session = createGameSession({ world });
@@ -1045,6 +1048,25 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     const after = session.state.world;
     expect(after.campaign.passports.black.aliases.allied.burned).toBe(true);
     expect(after.game!.players["seat-1"]).toMatchObject({ passport: "black", needsTempAlias: false });
+
+    while (phaseOf(session.state.world) === "setup.threat") {
+      send(session, { type: "FLIP_OPENING_THREAT", player: "p1" });
+    }
+    send(session, { type: "CONFIRM_EVENTS", player: "p1" });
+    for (const { player } of after.table.seats) {
+      const choice = optionsFor(session.state.world, player, 0).find(o => o.command.type === "CHOOSE_ALIAS");
+      if (choice) send(session, choice.command);
+    }
+    const starter = after.table.seats.find(s => s.seat === session.state.world.game!.active)!;
+    send(session, { type: "BEGIN_TURN", player: starter.player });
+    const mission = toSave(session).world;
+    const active = mission.game!.players["seat-1"].activeAlias!;
+    const name = mission.campaign.passports.black.aliases[active].name;
+    burnActiveAlias(mission, "seat-1");
+    endGameNow(mission, "Player deck exhausted");
+    const ended = createGameSession({ world: stagePhase(mission, "over") });
+    send(ended, { type: "CONTINUE", player: "p1" });
+    expect(ended.state.world.campaign.results.at(-1)!.seats[0]!.burned).toEqual({ passport: "black", alias: name });
   });
 
   function juneLoss() {
@@ -1090,6 +1112,9 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     const cues = buildAnimationCues(world, session.state.world);
     expect(cues.flatMap(cue => cue.cue === "alias-burned" ? [cue.alias] : [])).toEqual(["allied", "neutral"]);
     expect(cues.filter(cue => cue.cue === "pawn-move" && cue.by === "burned")).toHaveLength(1);
+    expect(session.state.world.campaign.results.at(-1)!.seats[1]!.burned).toEqual({
+      passport: "green", alias: world.campaign.passports.green.aliases.allied.name,
+    });
   });
 
   test("burning an alias discards the hand, returns pawn to Washington, and prompts for an unused Temporary Alias next turn", () => {

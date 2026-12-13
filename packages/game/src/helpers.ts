@@ -192,11 +192,16 @@ export function pushReading(
   return id;
 }
 
-export function seatWithBurn(campaign: Campaign, game: Game, holder: GameResult["seats"][number]) {
-  if (holder.passport || holder.burned || campaign.month === 0) return holder;
-  // A single loss can scratch several pages. The first burn returns the booklet.
-  const loss = game.log.find(entry => entry.t === "burned" && entry.seat === holder.seat);
-  if (loss?.t !== "burned") return holder;
+export function seatWithBurn(campaign: Campaign, game: Game, holder: GameResult["seats"][number], recordedName?: string) {
+  if (holder.passport || campaign.month === 0) return holder;
+  const burns = game.log.filter(entry => entry.t === "burned").filter(entry => entry.seat === holder.seat);
+  const first = burns[0];
+  if (!first || (holder.burned && burns.length === 1)) return holder;
+  // The Inquiry can burn a page before opening Threats without taking the booklet.
+  // A single in-play loss can burn several pages. Only its first flame returns it.
+  const start = game.log.find(entry => entry.t === "threat" || entry.t === "turn")?.seq ?? 0;
+  const pages = campaign.passports[first.passport].aliases;
+  const loss = recordedName === pages[first.alias].name ? first : burns.find(entry => entry.seq >= start) ?? first;
   const name = campaign.passports[loss.passport].aliases[loss.alias].name;
   return name ? { ...holder, burned: { passport: loss.passport, alias: name } } : holder;
 }
