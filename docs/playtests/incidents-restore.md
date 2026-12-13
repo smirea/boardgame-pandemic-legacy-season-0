@@ -29,3 +29,7 @@ After the correction, Table & Turns refused the swapped Escalation and opened th
 ## Compatibility and limits
 
 Reopened 75 current milestone saves across two, three and four seats. The engine from `9729a2e1` produced seven v1 saves from the lobby through the Threat step. All seven restored in their original phases. The engine from `d2fd4b85` produced the earlier Paris sequence with cover after the bottom card. Both the paused and completed saves restored, and all three recorded commands verified. No private campaign, shared room or remote service was used.
+
+## Integrated Paris checks
+
+Repeated the Paris setup at `d39a0ee6`. At both laptop sizes Table & Turns refused the save with the second decision removed as an invalid Incident wave. A valid first pause let Agent 1 discard Saigon and handed control to Agent 2 to discard Jakarta. The next draw had one Threat left. In One screen, imported the second pause with an empty Threat deck. After discarding Jakarta the log recorded the empty deck and gameplay continued to the next draw. These checks exercise restoration, separate from timing the first token and any later decision.

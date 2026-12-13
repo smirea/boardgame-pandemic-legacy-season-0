@@ -22,3 +22,12 @@ Checked 1440×932 and 1728×1117 with ordinary and reduced motion. No document o
 Retry images reuses the PlayingCard notice. The production binding count is unchanged. Only the failed bitmap or scan is replaced in its slot. Turning the page retires that print and its retry. The active page owns focus and the usual page transition. The Event footer reserves space for the notice. The issued references and anonymous Player back are painted locally and have no separate image to retry.
 
 All six root checks passed, including 190 tests.
+
+## Integrated artwork and pencil marks
+
+Replayed the following in the built app at `d39a0ee6` on both laptop sizes. Used failed image requests in disposable clients.
+
+- Blocked the map and Airlift. Picked Counter-Intelligence and Paris. Retry stayed focused on continued failure and with only Airlift restored. After both loaded, Counter-Intelligence was focused, Paris remained selected, the notice was gone and Play Event moved the Threat discard from 26 to 25 and Game End from zero to one.
+- Blocked the map and `70bec37606e4-49.webp` in Files. Full reserve still found 03-07 with one box checked. No pencil mark floated over the missing image. Clicking Retry images with requests still blocked retained focus. After recovery, the same search and one pencil stroke remained with Read text focused. Enter displayed the additional Event rule. Enter again restored the marked card.
+
+Both routes fit the document without scrolling.
