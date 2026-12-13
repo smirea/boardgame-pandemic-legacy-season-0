@@ -504,3 +504,10 @@ C09, E05, E09, E11, H03, H07, M11, M12S, P05, V04. Rehearsals on copies in the b
 - On copies of the actual December positions, End actions after command 49 named both forfeited actions and the return to Novosibirsk. At zero actions after 81 the Gatehouse passage identified the missing South America match and the Courtyard lacked #9. After 118 the passages named New York as a possible reveal. After 123 the Courtyard showed New York and Santiago together. After 125 the Archives picker showed Lima 7, Peking 2 and Tokyo 1. See [site planning](site-planning.md) for shared controls.
 
 The existing order, event and assignment sheets keep their entry, cancellation and handoff. No new inputs or animated objects. The private copies exercise these positions only.
+
+### Following the two December launches
+
+C04, C09, E11, M12S, P05, V04. On the integrated build with `3e2d1c3a`, load copies at commands 51 and 156 and draw the second card. Both positions were played in Debug Table and One screen. The live campaign remained at the result. In each sample the old log stayed through the flight. The region and the rule (+1 in every city in that region while active, capped at three) appeared together when the Satellite landed.
+
+- Jo, Pacific Rim. At 1440×932 in Debug the card was flying at 492 ms and the notice appeared at 1,593 ms. At 1728×1117 with reduced motion the notice arrived at 514 ms. In One screen at 1440 reduced it arrived at 431 ms. The next order was Draw threat, with two left.
+- Morgan, Europe. At 1440 in Debug the Satellite was flying at 494 ms and the notice arrived at 1,593 ms. At 1728 in One screen it appeared at 1,527 ms. The discard prompt for eight cards was available and the detail stayed in the log. Times are sample frames from just before input. [Controlled checks](satellite-launch.md) cover the reverse order, inspection and an interrupted sequence.
