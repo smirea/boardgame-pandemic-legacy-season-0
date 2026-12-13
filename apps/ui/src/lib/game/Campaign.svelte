@@ -101,6 +101,9 @@
   let booklets = $state<PassportColor>();
   const settling = $derived(awaitingReveal || (view.phase === "setup.events" || view.phase === "over" ||
     view.phase === "finished" || (moment?.kind === "ready" && moment.destination === "upkeep")) && desk?.resolving());
+  export function replaySettling() {
+    return settling;
+  }
   const surfaces = {
     draw: "briefing", trials: "briefing", reading: "briefing", handling: "briefing", ready: "briefing",
     scratch: "briefing", mark: "briefing", tally: "tally", annual: "annual",
@@ -144,12 +147,22 @@
     stage === "briefing" || stage === "tally" ||
     stage === "annual" || stage === "over" || stage === "finished" || stage === "setup.events" || stage === "setup.aliases" ||
     stage === "forge" || stage === "decision" || stage === "forecast" || stage === "lobby"));
+  function nextOrder() {
+    return root?.querySelector<HTMLElement>("[data-orders] .go:enabled, [data-orders] [data-decision]:enabled");
+  }
   const beforeBriefing = rememberTrigger(() => briefing, {
     returnButton: () => root?.querySelector<HTMLElement>("[data-orders] [data-vote-return]") ?? undefined,
-    prefer: () => desk?.focusReveals(),
+    prefer: () => {
+      if (covered || paused || inspecting) return false;
+      if (desk?.focusReveals()) return true;
+      if (!decision && view.phase !== "playing.surveillance") return false;
+      const target = nextOrder();
+      target?.focus({ preventScroll: true });
+      return !!target && target === document.activeElement;
+    },
     fallback: () => {
       if (covered || paused || inspecting) return;
-      const target = root?.querySelector<HTMLElement>("[data-orders] .go:enabled, [data-orders] [data-decision]:enabled") ??
+      const target = nextOrder() ??
         root?.querySelector<HTMLElement>(".blueprint .room:has(.acting), [data-orders] .row:enabled, [data-orders] [data-vote-return]");
       target?.focus({ preventScroll: true });
     },

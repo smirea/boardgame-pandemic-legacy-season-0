@@ -18,6 +18,7 @@
 
   const session = new ReplaySessionView();
   const total = $derived(replay.frames.length - 1);
+  let campaign = $state<ReturnType<typeof Campaign>>();
   let frame = $state(0);
   let playing = $state(false);
   const speed = $derived(session.playbackRate);
@@ -89,10 +90,10 @@
   $effect(() => {
     const rate = speed;
     untrack(() => soundscape.hushForReplay(rate));
-    if (!playing) return;
+    if (!playing || campaign?.replaySettling()) return;
     const moment = current.moment;
     const ms = moment?.kind === "reading" ? Math.max(3200, Math.min(12000, moment.reading.text.length * 45))
-      : moment?.kind === "tally" || moment?.kind === "annual" ? 5200
+      : moment?.kind === "tally" || moment?.kind === "annual" || (!moment && session.view?.phase === "over") ? 5200
       : moment?.kind === "trials" || (moment?.kind === "handling" && moment.step === "delivery") ? 4200 : 1500;
     const timer = setTimeout(() => seek(frame + 1, "play"), ms / rate);
     return () => clearTimeout(timer);
@@ -104,7 +105,7 @@
 <div class="playback" {@attach feedback("Replay", () => ({ frame, total, playing }))}>
   <div class="screen">
     {#key epoch}
-      <Campaign {session} {assets} />
+      <Campaign bind:this={campaign} {session} {assets} />
     {/key}
   </div>
   <div class="controls" data-preview>
