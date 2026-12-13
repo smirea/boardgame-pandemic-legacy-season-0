@@ -52,3 +52,14 @@ Rechecked in the built app after `5303fd76` with private three-person copies of 
 - In One screen at both sizes, let the Pacific Rim announcement finish, begin the next turn, end actions and draw Europe then Paris. At reduced motion, every sampled frame of the second announcement read opacity one over the reading interval (750–2,966 ms and 754–2,980 ms from the start of the capture), with zero document overflow. The former one-millisecond exit left a negative velocity for the next launch. The playback logic check now covers a settled actor starting again. Interrupting an active actor still carries its velocity.
 
 These staged pairs exercise visibility and focus. They do not measure screen reader speech or a physical display’s refresh rate.
+
+## When another command follows the draw
+
+On the build after `ac8983df`, kept the two commands for drawing separate. In private copies with an ordinary-motion guest and reduced-motion host, the host acted again while the guest was looking at Algiers. The guest’s view of the drawing player’s hand now uses the result of the pair until it lands. Subsequent commands have their own transfers.
+
+- At 1440×932 the guest saw six cards while Leningrad moved and seven as Paris moved. Before correction the count dropped back to six during Paris when the 1728×1117 host discarded Hanoi. Now seven remained until Paris landed. Hanoi then traveled to the discard and the count stayed at seven. The host saw eight at the hand limit and seven after discarding.
+- With the sizes exchanged the host pressed Draw threat as soon as a plain pair settled. The guest saw three, four and five in sequence. The enlarged Algiers stayed open through Paris and the São Paulo Threat. It used to close as the second command took over.
+- One screen at 1728×1117 kept the first seat at the bottom while Leningrad and the Pacific Rim Satellite moved after One Quiet Night. The second seat took over on landing at 1,520 ms. The earlier handoff occurred during the first lift.
+- In Table & Turns at both sizes and One screen at 1440×932, drew Leningrad followed by Prague with a matching Monitored liability. Previously the scratch appeared over Leningrad and Prague disappeared. The scratch now waited until the first frame without a traveling card, 2,371–2,430 ms from the start of the capture. The reduced hand in the earlier saved scratch was also reproducible in logic. The regression checks both cards and the still-hidden mark on restore.
+
+Reloaded a copy saved on that scratch at both sizes. The hand showed five (two Allied, three Soviet), the scratch was available, and no card was moving. From position zero in 1× Replay, the second card moved before the read-only scratch appeared, at 3,485 ms with reduced motion on 1440 and 4,595 ms with ordinary motion on 1728. The five cards remained visible to the summary. There was no live scratch control in replay and no document overflow.

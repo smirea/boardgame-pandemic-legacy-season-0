@@ -87,12 +87,12 @@
 
   export function pendingDraw() {
     const prior = motion.pendingDraw;
-    if (!prior || !motion.pendingPair || !view.game) return prior;
-    return { ...prior, players: landedHands(prior, view.game) };
+    const after = motion.pendingPair?.view.game;
+    return prior && after ? { ...prior, players: landedHands(prior, after) } : prior;
   }
 
   export function pendingPair() {
-    return motion.pendingPair;
+    return motion.pendingPair?.before;
   }
 
   export function pendingReport() {

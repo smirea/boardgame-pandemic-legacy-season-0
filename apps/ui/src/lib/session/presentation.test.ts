@@ -220,6 +220,27 @@ test("a mitigated loss leaves both the next scratch and its cue attributed to th
   expect(buildAnimationCues(before, after).flatMap(c => c.cue === "cover-scratch" ? [c.source] : [])).toEqual([actualLoss]);
 });
 
+test("a restored Monitored scratch shows both City cards in hand without revealing the mark", () => {
+  const { world } = toSave(createMilestoneScenario("january-play", { playerCount: 2 }));
+  world.stack = stackForPhase("playing.draw");
+  const { active, playerDeck } = world.game!;
+  const player = world.table.seats.find(s => s.seat === active)!.player;
+  const alias = activeAliasOf(world, active)!;
+  alias.liabilities.push({ id: "monitored-neutral", region: null });
+  const neutral = new Set(["city:khartoum", "city:leopoldville"]);
+  playerDeck.sort((a, b) => Number(neutral.has(b)) - Number(neutral.has(a)));
+  const session = createGameSession({ world });
+  session.dispatch({ type: "DRAW_PLAYER_CARDS", player, reveal: 1 });
+  const before = session.state.world;
+  session.dispatch({ type: "DRAW_PLAYER_CARDS", player });
+  const after = session.state.world;
+  const transition = presentTransition(before, after)!;
+  const saved = parseCampaignSave(saveCampaign(after, transition));
+  const visible = disclosedWorld(resumePresentation(saved)!);
+  expect(visible.game!.players[active].hand).toEqual(after.game!.players[active].hand);
+  expect(activeAliasOf(visible, active)!.coverScratched).toBe(alias.coverScratched);
+});
+
 test("the next scratch shows completed cover choices and keeps its own mark secret", () => {
   const world = toSave(createMilestoneScenario("january-play", { playerCount: 2 })).world;
   const seat = world.game!.active;

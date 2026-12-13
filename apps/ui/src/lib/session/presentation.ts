@@ -16,6 +16,7 @@ import {
   discardFromHand,
   discardTrialCards,
   discardableHandCards,
+  drawTwoPlayerCards,
   entriesSince,
   exposeCity,
   failureDebrief,
@@ -349,7 +350,13 @@ export function presentTransition(
   for (const cue of queue) if (cue.cue === "cards-revealed") signal(cue);
   const spread = entries.length > 0 && cues.find(cue => cue.cue === "pursuit-spread");
   let filed: World | undefined;
-  if (spread && after.game) {
+  if (topFrame(before)?.t === "wait-draw-cards" && cues.some(c => c.cue === "card-drawn") &&
+      cues.some(c => c.cue === "cover-scratch")) {
+    filed = structuredClone(before);
+    popFrame(filed.stack);
+    drawTwoPlayerCards(filed);
+    for (const cue of queue) if (cue.cue === "card-drawn") signal(cue);
+  } else if (spread && after.game) {
     filed = structuredClone(before);
     popFrame(filed.stack);
     const result = placeEscalationPursuit(filed);
