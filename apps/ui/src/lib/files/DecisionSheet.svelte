@@ -132,7 +132,7 @@
     {:else if onanswer}
       <span>{decision.t === "file-report" ? "Keep one copy and destroy the other." :
         decision.t === "psych-questions" ? "Personnel file" : "Intelligence file"}</span>
-      <button type="button" class="send" data-vote disabled={!complete} onclick={() => draft && onanswer?.(draft)}>{solo ? (decision.t === "file-report" ? "File report" : "Submit answers") : "Propose to group"}</button>
+      <button type="button" class="send" data-vote disabled={!complete} onclick={() => draft && onanswer?.(draft)}>{solo ? (decision.t === "file-report" ? "File report" : "Vote") : "Propose to group"}</button>
     {:else}
       <span>Read only</span>
     {/if}
