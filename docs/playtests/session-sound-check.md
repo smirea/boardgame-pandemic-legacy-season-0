@@ -28,3 +28,7 @@ Ran the following at 1440×932 with normal motion and 1728×1117 with reduced mo
 Also muted and unmuted during the same draw at 1440×932 without leaving. The phrase resumed, duck gain reached 0.499 and then recovered to 0.996. In Story at both sizes, Start score → Alias Burned changed the live music readout from 100% to 12%, then 50%, then 100%.
 
 All six root checks passed with `bun run` for `lint:ci`, `lint:design`, `lint:arch`, `typecheck`, `test` (182 passed) and `build`.
+
+## Lead integration
+
+Repeated on the built application after `b67c61a` at both sizes using a synthetic original-deck December draw and an instrumented private Chrome profile. With voice and the ending cue active, the menu showed 20 future starts and a music duck target of 0.5. On Save and leave, the old output went from two connections to zero and the new mix started at unity. Confirmed both immediate exit and Mute all → exit → wait over five seconds → New campaign → Play on one screen → Unmute. The suspended context retained scheduled nodes, but their output stayed disconnected and the new lobby's duck gain was 1 in all four runs. Verified graph connections and levels, not speaker delivery.
