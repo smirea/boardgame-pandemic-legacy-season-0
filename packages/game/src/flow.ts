@@ -11,7 +11,7 @@ import {
   ensureHandLimitDecisions,
   findAsset,
   giveActionTokens,
-  giveSymptomCard,
+  giveSymptoms,
   hasCheckpoint,
   hasLiability,
   hasRule,
@@ -111,6 +111,7 @@ export function addAgentsToCity(world: World, city: CityId, count: number): City
 }
 
 export interface IncidentHistory {
+  discardOnlyInfectionReport?: boolean;
   lateIncidentCover?: boolean;
   incidentPlacements?: Map<number, string>;
   incidentDetails?: Map<number, string>;
@@ -349,10 +350,15 @@ export function revealIncident(world: World, step: IncidentDisclosure): void {
 }
 
 /** Places 1 Disease cube in `city`, or resolves Outbreak + Chain Reaction Outbreaks (Rules Y, Z, AA). */
-export function resolveDiseaseInfection(world: World, originCity: CityId): void {
+export function resolveDiseaseInfection(
+  world: World,
+  originCity: CityId,
+  report?: (effect: string) => void,
+): void {
   const game = world.game!;
   if (game.locations[originCity].diseaseCubes < 3) {
     if (game.supplies.diseaseCubes <= 0) {
+      report?.("Disease cube supply empty");
       endGameNow(
         world,
         `Needed to add a Disease cube in ${cityDef(originCity).name} but Disease cube supply is empty`,
@@ -361,6 +367,7 @@ export function resolveDiseaseInfection(world: World, originCity: CityId): void 
     }
     game.locations[originCity].diseaseCubes += 1;
     game.supplies.diseaseCubes -= 1;
+    report?.("+1 Disease cube");
     return;
   }
 
@@ -371,6 +378,7 @@ export function resolveDiseaseInfection(world: World, originCity: CityId): void 
   while (queue.length > 0 && !game.outcome) {
     const { city, chain } = queue.shift()!;
     if (game.supplies.incidentOutbreakTokens <= 0) {
+      if (!chain) report?.("Outbreak token supply empty");
       endGameNow(
         world,
         `Needed to place an Outbreak token in ${cityDef(city).name} but Incident/Outbreak supply is empty`,
@@ -380,6 +388,7 @@ export function resolveDiseaseInfection(world: World, originCity: CityId): void 
     game.locations[city].outbreaks += 1;
     game.supplies.incidentOutbreakTokens -= 1;
     game.stats.outbreaks += 1;
+    if (!chain) report?.("Outbreak");
     log(game, { t: "outbreak", city, chain });
 
     for (const neighbor of cityDef(city).connections) {
@@ -717,7 +726,7 @@ function placeOpeningInfections(world: World) {
 }
 
 /** Flips 1 of the 9 opening Threat cards (3×3 agents, 3×2 agents, 3×1 agent). */
-export function flipOpeningThreat(world: World): void {
+export function flipOpeningThreat(world: World, recordedEffect?: string): void {
   const game = world.game!;
   if (game.openingThreatsLeft <= 0 || game.outcome) return;
   const idx = 9 - game.openingThreatsLeft; // 0..8
@@ -727,12 +736,15 @@ export function flipOpeningThreat(world: World): void {
   game.openingThreatsLeft -= 1;
 
   if (card.kind === "city") {
+    const before = game.supplies.agents;
     addAgentsToCity(world, card.city, agentsToAdd);
+    const placed = before - game.supplies.agents;
+    const requested = `opening setup: +${agentsToAdd} agent(s)`;
     log(game, {
       t: "threat",
       card: card.id,
       city: card.city,
-      effect: `opening setup: +${agentsToAdd} agent(s)`,
+      effect: recordedEffect === requested ? requested : `opening setup: +${placed} agent(s)`,
     });
   }
   if (!game.openingThreatsLeft && !game.outcome) placeOpeningInfections(world);
@@ -1071,9 +1083,7 @@ function triggerRelapse(world: World, when: string, deferHandLimit = false): voi
     const p = game.players[seat];
     if (!p.passport) continue;
     const count = world.campaign.passports[p.passport].chronicInfections * 2;
-    for (let i = 0; i < count; i++) {
-      giveSymptomCard(world, seat);
-    }
+    giveSymptoms(world, seat, count, "Relapse");
   }
   if (!deferHandLimit) ensureHandLimitDecisions(world);
 }
@@ -1251,12 +1261,16 @@ export function advanceEscalationStep(
         });
       }
     } else {
-      log(game, {
-        t: "escalation",
-        step: "add-agents",
-        detail: `Bottom card was Infection (${cityDef(bottom.city).name}); placed in Threat discard`,
+      const city = cityDef(bottom.city).name;
+      resolveDiseaseInfection(world, bottom.city, effect => {
+        log(game, {
+          t: "escalation",
+          step: "add-agents",
+          detail: order.discardOnlyInfectionReport
+            ? `Bottom card was Infection (${city}); placed in Threat discard`
+            : `Bottom Infection · ${city} · ${effect} · Threat discard`,
+        });
       });
-      resolveDiseaseInfection(world, bottom.city);
       if (!game.outcome) {
         pushDecision(world, {
           t: "escalation",

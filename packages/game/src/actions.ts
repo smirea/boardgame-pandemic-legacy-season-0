@@ -26,7 +26,7 @@ import {
   findInfiltrationEdge,
   formatSecuritySymbol,
   giveActionTokens,
-  giveSymptomCard,
+  giveSymptoms,
   hasAsset,
   hasLiability,
   hasPendingWork,
@@ -1286,8 +1286,7 @@ export function applyAction(world: World, seat: SeatId, action: Action, discardU
         detail: `${obj.title} (disrupted ${disrupted.length}/${cities.length})`,
       });
       if (hasLiability(world, seat, "incautious")) {
-        giveSymptomCard(world, seat);
-        giveSymptomCard(world, seat);
+        giveSymptoms(world, seat, 2, "Incautious");
         ensureHandLimitDecisions(world);
       }
       readDebrief(world, obj.debriefComplete, {

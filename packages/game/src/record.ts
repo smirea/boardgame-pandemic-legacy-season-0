@@ -197,6 +197,8 @@ export function recordingEngine(steps: readonly RecordedStep[]) {
     const readings = new Set<string>();
     const returned = new Set<string>();
     let inquiry = false;
+    let symptomSource = false;
+    let shortfall = false;
     for (const { p, v } of patch) {
       if (!v || typeof v !== "object") continue;
       if (p[2] === "readings" && "ref" in v && v.ref === "prologue-end" &&
@@ -205,6 +207,16 @@ export function recordingEngine(steps: readonly RecordedStep[]) {
       if (p.length === 2 && "threatDiscard" in v && Array.isArray(v.threatDiscard) &&
         v.threatDiscard.some(card => card?.kind === "infection")) rules.earlyInfections = true;
       if (p[2] !== "log" || !("t" in v)) continue;
+      if (v.t === "move" || (v.t === "action" && "action" in v && v.action === "disrupt-trial")) symptomSource = true;
+      if (v.t === "note" && "text" in v && typeof v.text === "string") {
+        if (v.text.startsWith("RELAPSE triggered")) symptomSource = true;
+        if (v.text.startsWith("Symptom supply empty")) shortfall = true;
+      }
+      if (command.type === "FLIP_OPENING_THREAT" && v.t === "threat" && "effect" in v && typeof v.effect === "string") {
+        rules.openingEffect = v.effect;
+      }
+      if (v.t === "escalation" && "detail" in v && typeof v.detail === "string" &&
+        v.detail.endsWith("; placed in Threat discard")) rules.discardOnlyInfectionReport = true;
       if (v.t === "incident" && "detail" in v && typeof v.detail === "string" && "seq" in v && typeof v.seq === "number") {
         (rules.incidentDetails ??= new Map()).set(v.seq, v.detail);
       }
@@ -223,6 +235,7 @@ export function recordingEngine(steps: readonly RecordedStep[]) {
       if (command.type !== "FLIP_OPENING_THREAT" && v.t === "note" &&
         "text" in v && typeof v.text === "string" && v.text.startsWith("Rule B setup:")) rules.earlyInfections = true;
     }
+    if (symptomSource && !shortfall) rules.silentSymptomShortfall = true;
     if (!rules.incidentPlacements && patch.some(({ p }) => p[2] === "stats" && p[3] === "incidents")) rules.lateIncidentCover = true;
     if (phaseAfter === "finished" || readings.has("legacy/12-06") || readings.has("legacy/sealed-12-06")) {
       const bonus = patch.find(({ p }) => p[2] === "door19BonusPending");

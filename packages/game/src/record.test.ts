@@ -177,3 +177,27 @@ test("Resuming an older funding vote preserves its blind recording and replays t
   expect(recordingFrames(continued).slice(-2)).toEqual([saved.world, after]);
   expect(replayRecording(continued).world).toEqual(after);
 });
+
+test("Replay preserves both historical and current city entries with an empty Symptom supply", () => {
+  const save = toSave(createMilestoneScenario("january-play", { seed: 7, playerCount: 2 }));
+  save.world.campaign.rules.push("J");
+  const drive: Command = { type: "ACTION", player: "p2", action: { a: "drive", to: "new-york" } };
+  const original = createGameSession({ save });
+  expect(original.dispatch(drive).ok).toBe(true);
+  const old = toSave(original);
+  // Before shortfalls were reported, entering with an empty supply was identical to an ordinary move.
+  save.world.campaign.cities["new-york"].contaminated = true;
+  old.world.campaign.cities["new-york"].contaminated = true;
+  const recording = createRecording(save, { startedAt: 0 });
+  recordGameStep(recording, save.world, old.world, drive, { at: 1 });
+  const resumed = createGameSession({ save: old });
+  for (const command of [
+    { type: "ACTION", player: "p2", action: { a: "drive", to: "washington" } },
+    structuredClone(drive),
+  ] as const) {
+    const before = resumed.state.world;
+    expect(resumed.dispatch(command).ok).toBe(true);
+    recordGameStep(recording, before, resumed.state.world, command, { at: 2 });
+  }
+  expect(replayRecording(recording).world).toEqual(resumed.state.world);
+});

@@ -463,6 +463,20 @@ export function giveSymptomCard(world: World, seat: SeatId): boolean {
   return true;
 }
 
+// A replay draft lives for one command. Adding an unrecorded note would shift subsequent card IDs.
+export const silentSymptomDrafts = new WeakSet<Game>();
+
+export function giveSymptoms(world: World, seat: SeatId, count: number, source: string): void {
+  const game = world.game!;
+  for (let i = 0; i < count; i++) {
+    if (giveSymptomCard(world, seat)) continue;
+    if (!silentSymptomDrafts.has(game)) {
+      log(game, { t: "note", text: `Symptom supply empty · ${seat} short ${count - i} of ${count} (${source})` });
+    }
+    break;
+  }
+}
+
 export function returnAllSymptoms(game: Game, seat: SeatId): number {
   const player = game.players[seat];
   const symptoms = player.hand.filter((id) => isSymptomCard(game, id));
@@ -602,9 +616,9 @@ export function cityEntrySymptomEffect(
   world: World,
   seat: SeatId,
   to: CityId,
-): { clearsSymptoms: boolean; symptomsGained: number } {
+) {
   const game = world.game;
-  if (!game) return { clearsSymptoms: false, symptomsGained: 0 };
+  if (!game) return { clearsSymptoms: false, symptomsGained: 0, requested: 0 };
   const isRedArmyDoctorInSoviet =
     currentOccupation(world, seat) === "red-army-doctor" && cityDef(to).affiliation === "soviet";
   const armyDoc = findAsset(world, seat, "army-doctor");
@@ -613,13 +627,13 @@ export function cityEntrySymptomEffect(
   // Official Errata (BGG #2543098): Red Army Doctor entering a Soviet city (and Army Doctor contact)
   // takes no Symptom cards from Disease cubes / Contamination and returns all existing Symptoms.
   if (isRedArmyDoctorInSoviet || isArmyDoctorCity) {
-    return { clearsSymptoms: true, symptomsGained: 0 };
+    return { clearsSymptoms: true, symptomsGained: 0, requested: 0 };
   }
 
-  let symptomsGained = 0;
-  if (hasRule(world.campaign, "H") && game.locations[to].diseaseCubes > 0) symptomsGained += 1;
-  if (hasRule(world.campaign, "J") && world.campaign.cities[to].contaminated) symptomsGained += 1;
-  return { clearsSymptoms: false, symptomsGained: Math.min(symptomsGained, game.supplies.symptoms.length) };
+  let requested = 0;
+  if (hasRule(world.campaign, "H") && game.locations[to].diseaseCubes > 0) requested += 1;
+  if (hasRule(world.campaign, "J") && world.campaign.cities[to].contaminated) requested += 1;
+  return { clearsSymptoms: false, requested, symptomsGained: Math.min(requested, game.supplies.symptoms.length) };
 }
 
 export function agentsRemovedOnEntry(world: World, seat: SeatId, to: CityId, by: string) {
@@ -673,9 +687,7 @@ export function enterCity(
   if (symptomEffect.clearsSymptoms) {
     returnAllSymptoms(game, seat);
   } else {
-    for (let i = 0; i < symptomEffect.symptomsGained; i++) {
-      giveSymptomCard(world, seat);
-    }
+    giveSymptoms(world, seat, symptomEffect.requested, cityDef(to).name);
   }
   const removal = agentsRemovedOnEntry(world, seat, to, options.by);
   if (removal) {

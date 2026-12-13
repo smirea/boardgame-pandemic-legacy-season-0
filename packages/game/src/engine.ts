@@ -56,6 +56,7 @@ import {
   resolvePassportLoss,
   returnBurnedPassport,
   seatOfPlayer,
+  silentSymptomDrafts,
   topDecision,
   topFrame,
 } from "./helpers";
@@ -649,6 +650,8 @@ export interface RecordedRules extends IncidentHistory {
   keepDecemberBonus?: boolean;
   originalInfectionNote?: boolean;
   restoreUndoSeats?: boolean;
+  silentSymptomShortfall?: boolean;
+  openingEffect?: string;
   legacyTracking?: boolean;
   simultaneousPassports?: boolean;
   immediatePassportReturn?: boolean;
@@ -931,7 +934,7 @@ function applyCommand(draft: EngineState, cmd: Command, rules?: RecordedRules): 
     }
 
     case "FLIP_OPENING_THREAT":
-      flipOpeningThreat(world);
+      flipOpeningThreat(world, rules?.openingEffect);
       break;
 
     case "PICK_EVENTS":
@@ -1021,6 +1024,7 @@ function seasonHandlers(history?: ReadonlyMap<Command, RecordedRules>) {
       const rules = history?.get(cmd);
       if (active && rules) active.set(draft, rules);
       if (rules?.resumeTrials) prepareTrialCities(draft.world);
+      if (rules?.silentSymptomShortfall && draft.world.game) silentSymptomDrafts.add(draft.world.game);
       applyCommand(draft, cmd, rules);
     },
     runAuto(draft: EngineState, frame: EffectFrame) {
