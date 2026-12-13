@@ -28,7 +28,7 @@ In One screen and a new connected Prologue at both sizes, pressed ? from the mix
 
 On e63ba7d4 in Campaign debug full view, hosted a private table, pressed /, typed “z ?”, tabbed to Send and pressed ? then Escape. The draft survived but focus landed on the document body. The inert table loses the entire chat rail, including its opener.
 
-Rechecked the built fix in Campaign debug, then in two disposable browsers with local signaling at 1440×932 and 1728×1117. Swapped ordinary and reduced motion between seats. No document scroll.
+Rechecked the built fix in Campaign debug, then in two disposable browsers with local signaling at 1440×932 and 1728×1117. No document scroll.
 
 - On Coop’s first line and while inspecting the board, opened help from Send, × or the chat heading. Escape, ? and Close returned to the restored Room chat button. Pressing / again showed the draft, including literal spaces, z and ?. Space and Z inside help left the reading and board unchanged. With Sound above chat, opening help from Local sound closed the mixer and returned to Sound on dismissal. From the table menu, dismissal returned to Keyboard shortcuts.
 - Imported separate two-seat turn-one milestones with seed 41. In shared Prologue, repeated the chat checks on the active and waiting seats. Both kept four actions and the acting player’s tour stayed on step one. In shared January, the other player’s Z left the move to New York intact. Both browsers reached Draw second card after the host spent four actions and pressed Space twice. Help from chat on the draw step left the same card due.
@@ -38,9 +38,17 @@ No new bindings or motion. The existing shortcut sheet rises and fades. Once it 
 
 ### Interrupted dismissal
 
-Neon reproduced two cases on fc1d5f87. Reopening help 40 ms into its 180 ms fade lost the original trigger. Opening help from Full view with chat open sent focus back to chat. Reproduced both in Campaign debug and rechecked the fixes at both sizes, ordinary motion at 1440 and reduced at 1728.
+Neon reproduced two cases on fc1d5f87. Reopening help 40 ms into its 180 ms fade lost the original trigger. Opening help from Full view with chat open sent focus back to chat. Reproduced both in Campaign debug and rechecked the fixes at both sizes.
 
 - Full view retained focus after dismissal. Reopening during the fade focused Keyboard shortcuts again and kept the original return target. Checked Send in debug and the January board, × in the connected Prologue briefing, and the heading and Send during board inspection. The draft retained “z ?”. The same interruption from Local sound returned to Sound.
 - On the January board, the restored Ping and Draw buttons also took focus when they opened help. A repeated ? keydown left the dialog up. Space and Z there left four actions and Close returned to the chat opener.
 
 No new bindings or travel. A second press reverses the existing fade. Holding ? no longer toggles help repeatedly.
+
+### Map tools on the same rail
+
+Neon cleared both interruption findings on 3d72ff7f and found two more rail cases. Reproduced in Campaign debug on the seed 41 January board with actions spent. Undo last mark returned to the document body. Pressing G then ? and Escape left focus on the hidden drawing layer.
+
+Rechecked in debug and hosted the built game at 1440×932 and 1728×1117. Drew a mark with D, Space and Right, pressed Escape and tabbed twice to Undo last mark. The 40 ms reopen returned there. Help during G, D and E cancelled the tool and returned to its visible button. Reopening from Send kept “z ?” in the draft. Neither the action count nor the document scroll changed.
+
+In One screen, Space on the restored Ping button activated Ping. Escape returned to Ping. End actions exposed Draw first card and Space drew one card. The same fade and rail return apply throughout, with no new key binding or tool activation on dismissal.

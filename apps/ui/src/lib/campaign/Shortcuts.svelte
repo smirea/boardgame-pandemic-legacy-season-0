@@ -4,11 +4,11 @@
   import { tick } from "svelte";
   import { tableInspection } from "#lib/game/tableFocus.svelte.ts";
 
-  let { live, railKey, onclose }: { live?: HTMLElement; railKey?: string; onclose: () => void } = $props();
+  let { live, railSelector, onclose }: { live?: HTMLElement; railSelector?: string; onclose: () => void } = $props();
   const inspection = tableInspection(() => true, undefined, {
     prefer: () => {
-      if (!railKey) return false;
-      const opener = live?.querySelector<HTMLElement>(`button[aria-keyshortcuts="${CSS.escape(railKey)}"]:enabled:not([inert] *)`);
+      if (!railSelector) return false;
+      const opener = live?.querySelector<HTMLElement>(`nav[aria-label='Table talk'] > button${railSelector}:enabled:not([inert] *)`);
       opener?.focus({ preventScroll: true });
       return document.activeElement === opener;
     },
