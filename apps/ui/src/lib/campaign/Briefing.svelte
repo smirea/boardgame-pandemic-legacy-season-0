@@ -136,7 +136,7 @@
           {/if}
           <div class="ready-actions">
             {#if guide && setup && view.campaign.month <= 1}
-              <button type="button" class="guide-open" onclick={() => guide.showHandbook(view.campaign.month >= 1 ? "characters" : "concepts")}>
+              <button type="button" class="guide-open" data-ping="hud:guide" onclick={() => guide.showHandbook(view.campaign.month >= 1 ? "characters" : "concepts")}>
                 Field guide
               </button>
             {/if}

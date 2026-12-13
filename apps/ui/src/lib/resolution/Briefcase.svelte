@@ -140,6 +140,8 @@
   });
 
   function inspect(node: HTMLElement) {
+    const signals = node.closest(".campaign")?.querySelector<HTMLElement>("[data-ping-layer]");
+    const lower = signals && centeredTopLayer()(signals);
     void tick().then(() => node.querySelector<HTMLElement>("input:enabled, .close")?.focus({ preventScroll: true }));
     function outside(event: Event) {
       if (event.target instanceof Node && event.target !== notice && !node.contains(event.target)) dismiss();
@@ -147,6 +149,9 @@
     document.addEventListener("focusin", outside, true);
     document.addEventListener("keydown", key, true);
     return () => {
+      lower?.();
+      signals?.removeAttribute("popover");
+      signals?.removeAttribute("data-top-layer");
       document.removeEventListener("focusin", outside, true);
       document.removeEventListener("keydown", key, true);
     };
@@ -194,7 +199,7 @@
         {/if}
       </div>
     </div>
-    <div class="slip" data-present={initial ? "" : undefined} data-preview={!initial ? "" : undefined}>
+    <div class="slip" data-ping="briefcase:slip" data-present={initial ? "" : undefined} data-preview={!initial ? "" : undefined}>
       <PaperSheet palette={paper} stock="manila" tilt={2} crease elevated>
         <div class="sheet">
           <h1 {@attach enter} data-vote-return tabindex="-1"><RuleTerm topic="briefcase" text="The briefcase" /></h1>
@@ -251,7 +256,7 @@
     {/if}
   </div>
   {#if open}
-    <div class="inspection" data-ping-fallback="briefcase:revisit" data-ping-no-feedback popover="manual" {@attach centeredTopLayer()} {@attach inspect}
+    <div class="inspection" data-table-modal data-ping-fallback="briefcase:revisit" data-ping-no-feedback popover="manual" {@attach centeredTopLayer()} {@attach inspect}
       onclick={event => { if (event.target === event.currentTarget) close(); }}>
       {@render decision()}
     </div>

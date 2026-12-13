@@ -16,6 +16,13 @@ export const PING_DOM_OPTIONS: UiPingDomOptions = {
   alwaysReachableSelector: PING_ALWAYS_REACHABLE_SELECTOR,
 };
 
+// While inspecting the board, the inert cover still has measurable targets. Scope
+// painting to the live table without treating it as a modal for map hit testing.
+export const PING_VIEW_OPTIONS: UiPingDomOptions = {
+  ...PING_DOM_OPTIONS,
+  modalSelector: `${PING_MODAL_SELECTOR}, .campaign > .scope > .base:not([inert])`,
+};
+
 function splitTokens(raw: string | undefined): string[] {
   return raw ? raw.split(/\s+/).filter(Boolean) : [];
 }

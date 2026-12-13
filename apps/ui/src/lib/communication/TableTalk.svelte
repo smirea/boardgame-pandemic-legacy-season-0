@@ -11,7 +11,7 @@
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
   import { roomAuthor, tableConnected, type SessionView } from "#lib/session/session.svelte.ts";
   import MapInk from "./MapInk.svelte";
-  import { PING_DOM_OPTIONS, targetsForElement } from "./ping.ts";
+  import { PING_DOM_OPTIONS, PING_VIEW_OPTIONS, targetsForElement } from "./ping.ts";
   import RoomChat, { chatParts, messageCount } from "./RoomChat.svelte";
 
   let { session, palette, surface, hidden, children, writing = true, sequence = false }: {
@@ -221,7 +221,9 @@
   function putAway() {
     const current = active;
     cancel();
-    rail?.querySelector<HTMLButtonElement>(`[data-tool="${current}"]:enabled`)?.focus();
+    if (current !== "ping" || document.activeElement === layer) {
+      rail?.querySelector<HTMLButtonElement>(`[data-tool="${current}"]:enabled`)?.focus();
+    }
   }
 
   function undoMark() {
@@ -272,14 +274,14 @@
   }
 
   function interceptPingDown(event: PointerEvent) {
-    if (!ping || !canPing || !event.isPrimary || event.button !== 0) return;
+    if (!event.isPrimary || event.button !== 0) return;
+    clearSuppression();
+    if (!ping || !canPing) return;
     if (event.target instanceof Node && rail?.contains(event.target)) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     suppressedPointer = event.pointerId;
     suppressedClick = true;
-    if (suppressTimer) clearTimeout(suppressTimer);
-    suppressTimer = setTimeout(clearSuppression, 400);
     pointer = { x: event.clientX, y: event.clientY };
     keyboard = false;
     pingAtPoint(event.clientX, event.clientY);
@@ -291,10 +293,11 @@
     event.preventDefault();
     event.stopImmediatePropagation();
     suppressedPointer = null;
+    suppressTimer = setTimeout(clearSuppression, 400);
   }
 
   function interceptPingClick(event: MouseEvent) {
-    if (!suppressedClick) return;
+    if (!suppressedClick || event.detail === 0) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     clearSuppression();
@@ -376,6 +379,14 @@
     event.preventDefault();
   }
 
+  function cancelPing(event: KeyboardEvent) {
+    if (ping && event.key === "Escape" && !event.isComposing) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      putAway();
+    }
+  }
+
   function suspend() {
     cancel();
     clearSuppression();
@@ -407,8 +418,12 @@
   });
   $effect(() => {
     if (!canPing) untrack(suspend);
-    else if (!visible) untrack(() => { cancel(); arrival = undefined; chat = false; });
-    else if (!enabled) untrack(cancel);
+    else {
+      void sequence;
+      void enabled;
+      untrack(cancel);
+      if (hidden) { arrival = undefined; chat = false; }
+    }
   });
   $effect(() => {
     const host = scope?.parentElement;
@@ -428,12 +443,14 @@
     const observer = new MutationObserver(check);
     for (let el = scope.parentElement; el; el = el.parentElement) observer.observe(el, { attributeFilter: ["inert"] });
     check();
+    window.addEventListener("keydown", cancelPing, true);
     window.addEventListener("pointerdown", interceptPingDown, true);
     window.addEventListener("pointerup", interceptPingEnd, true);
     window.addEventListener("pointercancel", interceptPingEnd, true);
     window.addEventListener("click", interceptPingClick, true);
     return () => {
       observer.disconnect();
+      window.removeEventListener("keydown", cancelPing, true);
       window.removeEventListener("pointerdown", interceptPingDown, true);
       window.removeEventListener("pointerup", interceptPingEnd, true);
       window.removeEventListener("pointercancel", interceptPingEnd, true);
@@ -465,12 +482,13 @@
     {@render marks()}
   {/if}
 </div>
+<div class="signals" data-ping-layer>
 {#if uiPings.length}
-  <UiPings pings={uiPings} domOptions={PING_DOM_OPTIONS} />
+  <UiPings pings={uiPings} domOptions={PING_VIEW_OPTIONS} />
 {/if}
-{#if visible && (enabled || online)}
-  <nav class:sequence bind:this={rail} aria-label="Table talk" {@attach guide?.mark("tools")} {@attach feedback("TableTalk", () => ({ tool: active }))}>
-    {#if online}
+{#if canPing}
+  <nav class:sequence class:inspection={hidden} bind:this={rail} aria-label="Table talk" {@attach guide?.mark("tools")} {@attach feedback("TableTalk", () => ({ tool: active }))}>
+    {#if visible && online}
       <button type="button" class="chat" bind:this={chatButton}
         aria-label={["Room chat", unsent && "unsent draft", notice].filter(Boolean).join(", ")}
         aria-keyshortcuts="/" aria-expanded={chat} class:unread={!!notice} onclick={toggleChat}>
@@ -487,15 +505,16 @@
       <span aria-hidden="true">{unsent ? "Chat · Unsent draft" : "Chat"} <kbd>/</kbd></span>
       <div class="sr-only" role="status">{notice ? `Room chat, ${notice}` : ""}</div>
     {/if}
-    {#if enabled}
-    {#each buttons as item (item.tool)}
+    {#each enabled ? buttons : [buttons[0]] as item (item.tool)}
       <button type="button" data-tool={item.tool} aria-label={item.label} aria-keyshortcuts={item.key}
         aria-pressed={active === item.tool} disabled={item.tool === "eraser" && !own}
+        onmousedown={(event) => { if (item.tool === "ping") event.preventDefault(); }}
         onclick={(e) => select(item.tool, e.detail === 0)}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d={item.path} /></svg>
       </button>
       <span aria-hidden="true">{item.label} <kbd>{item.key}</kbd></span>
     {/each}
+    {#if enabled}
     <button type="button" aria-label="Undo last mark" disabled={!canUndo} onclick={undoMark}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 10l6 6M3 10h11a6 6 0 0 1 6 6v3" /></svg>
     </button>
@@ -506,9 +525,19 @@
     {/if}
   </nav>
 {/if}
+</div>
 
 <style>
-  .scope { display: contents; }
+  .scope, .signals { display: contents; }
+  .signals:popover-open {
+    display: block; position: fixed; inset: 0; width: 100%; height: 100%; margin: 0;
+    border: none; padding: 0; background: transparent; pointer-events: none;
+  }
+  .signals:popover-open nav { pointer-events: auto; }
+  nav.sequence { flex-direction: column; }
+  :global(.campaign:has(> .cover [data-lobby-menu])) nav.sequence:not(:has(.chat), .inspection) { top: var(--space-16); }
+  .sequence button { width: 2.75rem; }
+  .sequence button ~ button { border-left: none; border-top: 1px solid var(--border-strong); }
   :global([data-ping-armed]), :global([data-ping-armed] *) { cursor: crosshair; }
   :global([data-ping-armed] nav[aria-label="Table talk"] button:enabled) { cursor: pointer; }
   .map-ink { position: absolute; inset: 0; pointer-events: none; isolation: isolate; outline: none; }
@@ -519,6 +548,7 @@
     background: var(--surface-chrome); box-shadow: var(--shadow-slip); color: var(--surface-manila);
   }
   nav.sequence { top: var(--space-3); left: var(--space-3); z-index: var(--z-menu); --chat-top: 7.875rem; }
+  nav.inspection { top: var(--space-2); left: var(--space-2); z-index: var(--z-ping); }
   @media (prefers-reduced-motion: no-preference) {
     nav { transition: top var(--duration-standard) var(--ease-mechanical), left var(--duration-standard) var(--ease-mechanical); }
   }
@@ -533,7 +563,6 @@
   .chat :is(em, small) { display: block; font-style: normal; font-size: inherit; }
   .chat:has(em) { color: var(--signal-attention); }
   .chat.unread { background: var(--signal-attention); color: var(--ink-paper); }
-  .sequence .chat { width: 2.75rem; }
   .sequence .chat :is(kbd, b), .sequence .chat:is(.unread, :has(em)) svg { display: none; }
   .sequence .chat:is(.unread, :has(em)) b { display: block; font-family: var(--font-display); }
   .chat kbd { color: inherit; margin: 0; }

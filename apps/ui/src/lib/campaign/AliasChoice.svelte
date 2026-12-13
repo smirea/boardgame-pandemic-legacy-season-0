@@ -74,7 +74,7 @@
         {#if !session.readOnly}
           <div class="guide-links">
             <RuleLinks topics={["temporary", "surveillance", "alias"]} />
-            <button type="button" class="open-guide" onclick={() => guide.showHandbook("characters")}>Field guide</button>
+            <button type="button" class="open-guide" data-ping="hud:guide" onclick={() => guide.showHandbook("characters")}>Field guide</button>
           </div>
         {/if}
       </div>
@@ -122,7 +122,7 @@
     {#if !session.readOnly}
       <div class="guide-links">
         <RuleLinks topics={["alias", "cover", "change"]} />
-        {#if guide}<button type="button" class="open-guide" onclick={() => guide.showHandbook("characters")}>Field guide</button>{/if}
+        {#if guide}<button type="button" class="open-guide" data-ping="hud:guide" onclick={() => guide.showHandbook("characters")}>Field guide</button>{/if}
       </div>
     {/if}
     <div>

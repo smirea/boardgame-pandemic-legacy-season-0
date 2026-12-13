@@ -390,7 +390,7 @@
           {/each}
         </div>
         <div class="review-actions">
-          {#if guide}<button type="button" class="inspect" onclick={() => guide.showHandbook("characters")}>Field guide</button>{/if}
+          {#if guide}<button type="button" class="inspect" data-ping="hud:guide" onclick={() => guide.showHandbook("characters")}>Field guide</button>{/if}
           <button type="button" class="inspect" onclick={live.onstepaside}>Inspect board</button>
           {#if file}
             <button type="button" class="authorize" data-file data-vote data-briefing-step disabled={!canParticipate || voted}
@@ -452,7 +452,7 @@
             </div>
             {@render workbenchTools?.(here)}
           {:else if live}
-            {#if guide && !showForgeGuide}<button type="button" class="inspect" data-field-guide onclick={() => guide.showHandbook("characters")}>Field guide</button>{/if}
+            {#if guide && !showForgeGuide}<button type="button" class="inspect" data-field-guide data-ping="hud:guide" onclick={() => guide.showHandbook("characters")}>Field guide</button>{/if}
             <button type="button" class="inspect" onclick={live.onstepaside}>Inspect board</button>
           {/if}
         {/snippet}
@@ -463,7 +463,7 @@
     <div class="forge-guide" aria-live="polite">
       <RuleCard {palette} topic={forgeSteps[forgePage]!}>
         {#snippet controls()}
-          <button type="button" data-tip-guide onclick={() => guide.showHandbook("characters")}>Field guide</button>
+          <button type="button" data-tip-guide data-ping="hud:guide" onclick={() => guide.showHandbook("characters")}>Field guide</button>
           {#if forgePage + 1 < forgeSteps.length}<button type="button" onclick={dismissForgeGuide}>Skip</button>{/if}
           <span>{forgePage + 1} / {forgeSteps.length}</span>
           <button type="button" aria-disabled={!forgePage} aria-label="Previous tip" onclick={() => { if (forgePage) forgePage--; }}>←</button>
