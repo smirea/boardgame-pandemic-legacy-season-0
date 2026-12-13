@@ -47,7 +47,9 @@
     : "");
   const report = $derived(sequence && (session.moment?.kind === "tally" ||
     (session.view?.phase === "over" && !session.moment)));
-  const finished = $derived(sequence && session.view?.phase === "finished" && !session.moment);
+  const finalSurface = $derived(session.view?.phase === "finished" && !session.moment
+    ? sequence ? "review" : "board"
+    : null);
   let arrival = $state<string>();
   let ping = $state(false);
   let point = $state.raw<Point2D | null>(null);
@@ -241,7 +243,7 @@
   }
 
   $effect.pre(() => {
-    if (!report && !finished) return;
+    if (!report && !finalSurface) return;
     if (untrack(() => rail?.querySelector("section:focus-within"))) chatButton?.focus({ preventScroll: true });
     chat = false;
   });
@@ -340,7 +342,7 @@
     <span aria-hidden="true">Undo mark</span>
     {/if}
     {#if chat}
-      <RoomChat bind:this={roomChat} {report} {finished} {session} {palette} {unread} bind:draft onclose={toggleChat} />
+      <RoomChat bind:this={roomChat} {report} finished={finalSurface === "review"} {session} {palette} {unread} bind:draft onclose={toggleChat} />
     {/if}
   </nav>
 {/if}
