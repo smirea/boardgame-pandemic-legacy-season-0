@@ -81,6 +81,19 @@ function indexManual() {
 export const pages = indexManual();
 
 type Note = (typeof pack.rulebookClarifications)[number];
+
+function retrySetup(text: string, read: Set<string>) {
+  const both = ["debrief/227", "debrief/116", "debrief/212", "debrief/220"].some(ref => read.has(ref));
+  const trial = both || read.has("debrief/163");
+  const center = both || read.has("debrief/177") || read.has("debrief/108");
+  if (trial && center) return text;
+  const general = text.split(";")[0] + ".";
+  if (!trial && !center) return general;
+  if (trial) return general + " Debrief 163 replaced Disrupt the First Trial for the second half of February.";
+  const number = read.has("debrief/177") ? 177 : 108;
+  return general + ` Debrief ${number} called for replacing Bug Control Center if it failed.`;
+}
+
 function visibleNote(item: Note, c: Campaign, read: Set<string>): string | null {
   if (item.id === "rule-b-late-february-delay" && !c.rules.includes("B")) {
     return c.rules.includes("F") && c.month === 2 ? item.text.split("—")[0] + "." : null;
@@ -93,13 +106,13 @@ function visibleNote(item: Note, c: Campaign, read: Set<string>): string | null 
     case "contacts-definition": return text.replace("Late-campaign instructions", "Instructions");
     case "cover-foil-tracks": return text.split(" All copies")[0]!;
     case "medical-conference-coordinator":
-      if (!c.rules.includes("H")) return text.split(" Because")[0]!;
+      if (!c.rules.includes("J")) return text.split(" Because")[0]!;
       return c.rules.includes("K") ? text : text.split(" and does not clear")[0] + ".";
     case "rule-e-action-token-sources":
       return isRoomDiscovered(c, "pearl", "pearl-records-room") ? text : text.split(";")[0] + ".";
     case "rule-f-exposed-trials-only": {
       const exposed = c.rules.includes("Y") ? text.split(" Destroy")[0]! : text.split("—")[0] + ".";
-      return read.has("legacy/02-05") ? exposed + text.match(/ Destroy [^(]+/)![0].trimEnd() + "." : exposed;
+      return read.has("legacy/02-05") ? exposed + " Destroy unused blank Infection cards as instructed." : exposed;
     }
     case "rule-f-failed-debrief-stickers": return null; // Each affected debrief has its own correction.
     case "rule-h-red-army-doctor": return c.openedBoxes.includes("0002") ? text : null;
@@ -126,24 +139,27 @@ function visibleNote(item: Note, c: Campaign, read: Set<string>): string | null 
       return c.rules.includes("U") ? room : room.split(" without vent")[0] + ".";
     }
     case "rule-v-get-out-from-any-room": return c.rules.includes("R") ? text : text.split(";")[0] + ".";
+    case "escalation-step-2-existing-agents":
+      return read.has("legacy/02-10") ? text : text.replace(/ or moving an Incident token[^)]+/, "");
     case "incidents-unlimited-chaining": return c.rules.includes("Z") ? text : text.replace("Unlike disease Outbreaks (Rule Z), ", "");
     case "events-encoded-messages-no-symptoms":
       if (!read.has("legacy/01-08")) return null;
       return c.rules.includes("H") ? text : text.split(", **but")[0] + ".";
     case "step-1-attempt-2-objective-setup":
-      return read.has("legacy/04-20") ? text : text.split(";")[0] + ".";
+      return retrySetup(text, read);
     default: return text;
   }
 }
 
 type Citation = { authority: string; attribution: string; text: string; source: string };
 
-function annotation(title: string, source: string, note: Citation, sources: readonly string[] = [note.source]): Leaf {
+function annotation(title: string, source: string, note: Citation, text: string, sources: readonly string[]): Leaf {
   return {
     title,
     source: `${source} · ${note.authority.replaceAll("-", " ")}`,
-    text: `${print(note.text)}\n\n— ${print(note.attribution)}`,
-    links: sources.map(url => {
+    text: `${print(text)}\n\n— ${print(note.attribution)}`,
+    // A thread can discuss the example even when the manual omits it.
+    links: (text === note.text ? sources : []).map(url => {
       const match = url.match(/^https:\/\/boardgamegeek.com\/thread\/\d+/);
       if (!match) throw new Error(`Unknown manual citation ${url}`);
       return match[0];
@@ -180,7 +196,9 @@ export function manual(view: PlayerView): Leaf[] {
     if (!text) continue;
     const title = note.sticker === "B" && !c.rules.includes("B") ? "Late February setup" : note.section;
     const source = `Page ${String(note.page).padStart(2, "0")}`;
-    leaves.push({ ...annotation(title, source, { ...note, text }, note.sources), id: note.id });
+    // The September ruling shares its thread with the Debrief 230 cleanup note.
+    const sources = note.id === "rule-l-september-all-or-nothing" && c.finalScore === null ? [] : note.sources;
+    leaves.push({ ...annotation(title, source, note, text, sources), id: note.id });
   }
   for (const [ref, records] of Object.entries(pack.recordClarifications)) {
     // Occupation, asset, restriction and these two Legacy notes are printed with the applicable rule above.
@@ -188,9 +206,12 @@ export function manual(view: PlayerView): Leaf[] {
     for (const note of records) {
       if (ref === "legacy/09-11" && !c.openedDoors.includes("43")) continue;
       const title = print(ref);
-      const text = ref === "debrief/100" ? note.text.replace(/; completed Debrief 203[^)]*/, "") :
+      const text = ref === "debrief/230" && c.finalScore === null ?
+        "Debrief 230 omits a cleanup instruction. You may destroy the three unused Starting Intensity 3 Infection cards." :
+        ref === "debrief/156" ? note.text.replace(", matching the completed-trial debrief", "") :
+        ref === "debrief/100" ? note.text.replace(/; completed Debrief 203[^)]*/, "") :
         ref === "debrief/206" ? note.text.replace("Same copy-paste typo as Debrief 190: printed", "Printed") : note.text;
-      leaves.push(annotation(title, "Correction", { ...note, text }));
+      leaves.push(annotation(title, "Correction", note, text, [note.source]));
     }
   }
   return leaves;
