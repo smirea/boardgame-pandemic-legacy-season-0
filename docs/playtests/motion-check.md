@@ -11,3 +11,9 @@ Synthetic fixtures only. Built with `bun run build` and served by `bun run start
 - At each size returned 503 for the score request before the first gesture. Pressing Enter on Retry score & effects kept focus on that button through a second failure. With the request restored, Enter moved focus to Sound. Before the fix both outcomes left focus on the body.
 
 These observations cover the named transitions. They do not certify every recording, device audio output or every campaign branch.
+
+## First integrated story pass
+
+At `80073b1` I resumed a staged older original December presentation in the built app at 1440×932 and 1728×1117. Before Next line the accessible page had the mission briefing only. Afterward the reverse and its voice were current. At 1440 the old 640 px leaf narrowed through 467 and 114 px. The reverse stayed edge-on until the fold, then widened through 119 and 606 px. Morris stayed at x=688 throughout. The first outgoing caption retained its words while the next came in. No outgoing copy remained at rest.
+
+In Story & Sound, Debrief 123 changed from Cooper's memo to Sabik. At 1440 Sabik passed x=1010 and 919 on the way to x=870. At 1728 he passed x=1213 and 1104 on the way to x=1044. Both reduced-motion runs reached the same second line with no departing copies. The document fit both viewports throughout the sampled states. The transport itself still changed columns in one frame. The animation owner has those measurements for the next pass. This covers these interactions only.
