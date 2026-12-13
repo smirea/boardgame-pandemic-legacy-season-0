@@ -8,12 +8,12 @@
 
 | Chapter | Established outcomes | Current work |
 | --- | --- | --- |
-| M00 · Prologue | [Timeout, judgment, replay and repeat](docs/playtests/opening-outcomes.md#training) | Setup and the optional tour work. Restore Coop’s introduction on both starts and check the action log while a guest catches up. |
+| M00 · Prologue | [Timeout, judgment, replay and repeat](docs/playtests/opening-outcomes.md#training) | [Fast setup](docs/playtests/opening-priority.md#opening-threats-and-the-person-who-must-act) and the tour work. Recheck the new voiced introduction on both starts. |
 | M01 · January | [Failed attempt and successful retry](docs/playtests/opening-outcomes.md#january) | Signatures, Q1–3 and agreement verified in a room. Check the first budget, older saves and the handoff into February. |
 | M02 · February | [African trials](docs/playtests/exposure-check.md) and [retry](docs/playtests/spring-retry-check.md) | Check the trial draw and exposure at the table, including restore and a clean city. |
 | M03 · March | [Evaluation, cover loss and retry](docs/playtests/spring-outcomes.md) | Check the first box, treatment, outbreaks, assessment, budget and transition to April. |
 
-**Shared opening work.** After `bbf5d0bf`, verified [tutorial keyboard return and shared January](docs/playtests/opening-priority.md#closing-a-note-or-a-tour) and reconstructed all 3,237 earned commands Six checks passed with 232 tests.
+**Shared opening work.** After `d6df3366`, checked [opening draw timing, decision owners, Incident warnings and March budget returns](docs/playtests/opening-priority.md#opening-threats-and-the-person-who-must-act) on an isolated build of the table changes. Six checks passed with 232 tests.
 
 **Tutorials and digital readings · December 12.** The [teaching guide](docs/playtests/tutorial-check.md) and [digital edit](docs/design/digital-readings-progress.md) have been exercised at both sizes. T01–07 passed the integrated checks and independent Neon XHigh review through `84a0f95`. The shared campaign and G04 listening work remain separate.
 
@@ -725,6 +725,7 @@ Use this format for results and keep the current checkpoint above short enough t
 | 2026-12-12 · integrated with `b42ec14` | T03–07 B04 G09 · [replacement objectives](docs/design/digital-readings-progress.md#replacement-objectives) | Checked the June failure, retirement, both new goals and the searched files at both sizes. The six staged years included 3,786 restored positions. | All six checks passed with 166 tests. Neon XHigh approved `84a0f95` after checking all 11 goals and the prior save formats. |
 | 2026-12-13 · after `e64c0f64` | M00 M01 T01–07 B02 B05–08 D03–07 F02 G04 V04 | Rehearsed the [combined opening](docs/playtests/opening-priority.md#the-new-opening-and-signatures), verified [silent replacement](docs/playtests/room-retirement.md#january-with-protocol-16) and integrated [music during a stall](docs/playtests/score-stall.md) and [cross-system recovery](docs/playtests/secure-peer-check.md). Counted 432 declarative inputs in 70 components. The secure network rehearsal used older protocols. |
 | 2026-12-13 · after `bbf5d0bf` | M00 M01 T01–02 T05 B02 B09 D05–06 F02 V04 | Rehearsed [closing explanations and the table tour, three-person January and four-person direct entry](docs/playtests/opening-priority.md#closing-a-note-or-a-tour). The completed year still scores 460 across 3,855 current Replay positions. |
+| 2026-12-13 · after `d6df3366` | M00–03 E02 E11–12 B02 B04 C09 | [Three people, nine opening draws and off-turn discards](docs/playtests/opening-priority.md#opening-threats-and-the-person-who-must-act), [risk count](docs/playtests/last-incident-warning.md) and [returning a box](docs/playtests/discretionary-return.md). |
 
 ### Milestone follow-through
 

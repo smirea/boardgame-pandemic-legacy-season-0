@@ -77,7 +77,11 @@
     return !!pair || board?.revealing();
   }
 
-  const report = $derived(board?.pendingReport());
+  const current = $derived(session.view!);
+  const staged = $derived(board?.pendingReport());
+  // Opening draws can be queued. Keep the next draw live without naming a city before its card turns.
+  const openingThreat = $derived(current.phase === "setup.threat" && staged?.view.phase === "setup.threat" ? staged.view.game : null);
+  const report = $derived(openingThreat ? undefined : staged);
   export function pendingReport() {
     return report;
   }
@@ -86,10 +90,12 @@
     return board?.resolving();
   }
   $effect(() => { table.stage.speed = session.playbackRate; });
-  const current = $derived(session.view!);
   const prior = $derived(board?.pendingDraw());
   const pair = $derived(prior && board?.pendingPair());
   const view = $derived.by(() => {
+    if (openingThreat && current.game) return {
+      ...current, game: { ...openingThreat, openingThreatsLeft: current.game.openingThreatsLeft },
+    };
     const live = report?.view ?? current;
     if (!prior || !live.game) return live;
     if (pair) return {
@@ -130,7 +136,7 @@
   });
   const placing = $derived(report?.dealing === false || !!pair);
   const reported = $derived(crossing ?? view);
-  const presenting = $derived(!crossing && (!!pair || !!session.moment || (!!board?.revealing() &&
+  const presenting = $derived(!crossing && !openingThreat && (!!pair || !!session.moment || (!!board?.revealing() &&
     (reported.phase !== "playing.actions" || !!reported.game?.pendingTop))));
   $effect.pre(() => {
     if (!placing) return;

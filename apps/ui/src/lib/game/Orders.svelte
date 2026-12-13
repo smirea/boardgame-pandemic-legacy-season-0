@@ -46,7 +46,7 @@
   const active = $derived(game.players[game.active]);
   const here = $derived(pack.cityById[active.location]);
   const finished = $derived(view.phase === "finished");
-  const lead = $derived(finished ? null : view.phase.startsWith("setup.") || game.pendingTop?.t === "place-counter-surveillance" ? view.decisionOwner : game.active);
+  const lead = $derived(finished ? null : view.phase.startsWith("setup.") || game.pendingTop ? view.decisionOwner : game.active);
   const heading = $derived(finished ? "Campaign complete" : lead ? nameOf(view, lead) : "Together");
   const phaseLabel = $derived(view.phase.startsWith("setup.") ? "Setup" : view.phase === "postgame" ? "Debrief"
     : view.phase === "upkeep" ? "Upgrades" : finished ? pack.monthNames[view.campaign.month] : `Turn ${game.turn}`);

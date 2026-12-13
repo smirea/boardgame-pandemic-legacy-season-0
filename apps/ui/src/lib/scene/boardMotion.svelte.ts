@@ -262,7 +262,7 @@ export class BoardMotion {
     const transfer = flights.some(move => move.objective || move.from === "end" ||
       (move.from === "reserve" && move.to === "playerDiscard" && move.print.face.kind === "relapse"));
     const deal = flights.some(move => move.deal);
-    const threat = before.phase === "playing.threat" && flights.some(move => move.from === "threat");
+    const threat = (before.phase === "playing.threat" || before.phase === "setup.threat") && flights.some(move => move.from === "threat");
     const hold = incident ? "incident" : threat ? "threat" : deal ? "deal" : transfer ? "flight" : shown.size ? "shown" : null;
     const defer = hold !== null || this.revealing;
     const deferred = defer ? overlay : [];
