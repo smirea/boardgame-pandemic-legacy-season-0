@@ -183,9 +183,10 @@
 
   function inspect() {
     clearTimeout(closing);
-    if (choosing || document.querySelector("[data-turn-intro]")) return;
+    if (choosing || document.querySelector("[data-turn-intro]")) return false;
     lastStack = undefined;
     profile = "open";
+    return true;
   }
 
   function dismiss() {
@@ -207,10 +208,13 @@
     dismiss();
     restoring = true;
     onportrait(seat);
+    void tick().then(() => {
+      if (document.activeElement === person) restoring = false;
+    });
   }
 
   $effect(() => {
-    if (!expanded || !dossier) return;
+    if (profile === "closed" || !dossier) return;
     claimActiveSlip(dismiss, dossier);
     const observer = new MutationObserver(() => {
       if (document.querySelector("[data-turn-intro]")) dismiss();
@@ -231,10 +235,7 @@
 
   function followProfile(event: PointerEvent) {
     // Removing a cover fires pointerenter even when the pointer stayed still.
-    if (!pointerInside) {
-      pointerInside = true;
-      inspect();
-    }
+    if (!pointerInside && inspect()) pointerInside = true;
     if (!small || !expanded || position === 2) return;
     const stack = handRoot.querySelector(".cards:not([inert])")?.getBoundingClientRect();
     if (stack && event.clientX >= stack.left && event.clientX <= stack.right &&
@@ -242,6 +243,7 @@
   }
 
   function browse(event: FocusEvent | PointerEvent) {
+    pointerInside = false;
     if (profile !== "closed") dismiss();
     if (!small) {
       if (actions && event instanceof FocusEvent && event.target instanceof HTMLElement) {
@@ -373,10 +375,12 @@
     {#if expanded}
       <div class="dossier" class:right={position === 2} class:up={!small || spreadUp}
         id={handId + "-profile"} bind:this={dossier}
+        onoutroend={() => { if (profile === "closing") profile = "closed"; }}
         transition:scale={{ start: small ? 0.42 : 0.62, opacity: 1, duration: prefersReducedMotion.current ? 0 : 175 }}>
         <OperativeProfile {view} {seat} palette={stock.palette} />
-        <button class="inspect" type="button" tabindex="-1" aria-label={`Inspect ${name}`}
-          onmousedown={(event) => event.preventDefault()} onclick={activate}></button>
+        <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
+        <span class="inspect" aria-hidden="true"
+          onmousedown={(event) => event.preventDefault()} onclick={activate}></span>
       </div>
     {/if}
   </div>
