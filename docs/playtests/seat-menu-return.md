@@ -31,3 +31,7 @@ All six Bun checks passed, including 223 tests. No earned campaign, WAN connecti
 Neon found one more interruption at `305f74d1`. During the menu fade, the inert dialog could still hold focus. Waiting for focus to reach the body skipped the handoff to the live table. The seat handler now uses the existing guarded preference to focus the board menu while the dialog withdraws.
 
 Repeated in the built production app with three assigned profiles on fresh Prologue temporary alias backups. The host and second guest took aliases. The second guest left the room. The host opened 1 away · Seats and the third person took the final alias. Once the board appeared, Escape at 1440×932 with ordinary motion and Back to table at 1728×1117 with reduced motion both focused 1 away · Seats · Table menu. The same button held focus 450 ms later. Enter reopened the menu. Zero overflow on either axis. All six checks passed again with 223 tests.
+
+## Integrated Budget handoff
+
+On the built app after `3ef862e7` I hosted the three-seat February Budget with two players away. From the attendance button I covered the other two seats. The last request became “Martin · Played by you” and held focus. Escape at 1440×932 and Back to table at 1728×1117 with reduced motion both reached Table menu after its fade. Enter reopened the menu. Both documents fit exactly.

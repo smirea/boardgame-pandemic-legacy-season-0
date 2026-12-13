@@ -19,3 +19,7 @@ Staged the four-seat CIA finale to reproduce the missing grade and the line of u
 - Checked 1440×932 and 1728×1117 with no document overflow. Both sheets cleared the replay controls. Ordinary tally rows started 90 ms apart and the total at 760 ms. Reduced motion showed the tally immediately. The failure detail travels with its existing row. The grade sits below the total on the final sheet. Attempt changes replace the entry in place. There is no new input or transfer.
 
 The preceding mission report still said “Repeat December” on this base. The closing cards proceeded to the annual review. The report and future storage of burned aliases are separate work.
+
+## Integrated completed save
+
+I loaded a private copy of the completed three-person campaign in the built Table debug at both laptop sizes. The review listed August, October and December as failed first attempts and October as the zero-point retry. It showed 460, Adequate and Debrief 238. Escape twice went to Inspect board and back with focus on Table menu. There was no document overflow. This save still said “Burned · name unrecorded” although the December log identifies the surrendered page.

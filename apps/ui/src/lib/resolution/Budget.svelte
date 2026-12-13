@@ -562,6 +562,7 @@
   button:hover, button:focus-visible { background: var(--surface-manila-deep); }
   button[aria-pressed="true"] { background: var(--surface-desk); color: var(--ink-primary); }
   .place { --city-width: 13rem; }
+  .city-picker .place { --city-width: 15rem; }
   .order .sheet { gap: var(--space-4); }
   /* Leave the last row clear of the shared vote strip. */
   .place.many { --city-width: 10rem; padding-inline: var(--space-2); }
