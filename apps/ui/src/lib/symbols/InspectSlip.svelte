@@ -18,6 +18,7 @@
     retainOnActivation = false,
     interactive = false,
     compact = false,
+    unframed = false,
     disabled = false,
     ondismiss,
     trigger,
@@ -34,6 +35,7 @@
     retainOnActivation?: boolean;
     interactive?: boolean;
     compact?: boolean;
+    unframed?: boolean;
     disabled?: boolean;
     ondismiss?: () => void;
     trigger: Snippet;
@@ -169,25 +171,30 @@
       class="slip-popover"
       class:passthrough={!interactive}
       class:compact
+      class:unframed
       role="tooltip"
       onpointerenter={interactive ? show : undefined}
       onpointerleave={interactive ? scheduleClose : undefined}
       {@attach anchoredTopLayer(() => anchorEl, { align, placement })}
       {@attach feedback("InspectSlip", () => ({ headline, tone }))}
     >
-      <PaperSheet {palette} {stock} elevated tilt={align === "right" ? 0.5 : -0.6}>
-        <div class="slip-body" data-tone={tone}>
-          <div class="slip-head">
-            {#if stamp}
-              <span class="slip-stamp" data-tone={tone}>{stamp}</span>
-            {/if}
-            <strong class="slip-title">{headline}</strong>
+      {#if unframed}
+        {@render children()}
+      {:else}
+        <PaperSheet {palette} {stock} elevated tilt={align === "right" ? 0.5 : -0.6}>
+          <div class="slip-body" data-tone={tone}>
+            <div class="slip-head">
+              {#if stamp}
+                <span class="slip-stamp" data-tone={tone}>{stamp}</span>
+              {/if}
+              <strong class="slip-title">{headline}</strong>
+            </div>
+            <div class="slip-content">
+              {@render children()}
+            </div>
           </div>
-          <div class="slip-content">
-            {@render children()}
-          </div>
-        </div>
-      </PaperSheet>
+        </PaperSheet>
+      {/if}
     </div>
   {/if}
 </span>
@@ -216,6 +223,8 @@
   .slip-popover.passthrough {
     pointer-events: none;
   }
+
+  .slip-popover.unframed { max-width: none; }
 
   .slip-popover.compact {
     min-width: 0;

@@ -1,6 +1,6 @@
 import {
   isTeamActive, pack, readingFundingDelta, type Action, type Affiliation, type CityId, type EventId, type LogEntry, type PassportColor,
-  type PlayerView, type RegionId, type TeamId,
+  type PlayerView, type RegionId, type SeatId, type TeamId,
 } from "@repo/game";
 import { getCard, infection, threatCard, threatResult } from "#lib/cards/catalog.ts";
 import { needsReading, readingTitle } from "#lib/story/digital.ts";
@@ -39,6 +39,14 @@ export function recalledCities(view: PlayerView, line?: HistoryLine) {
     if (team && isTeamActive(team, move.from)) cities.set(move.from, 1 + (cities.get(move.from) ?? 0));
   }
   return cities;
+}
+
+export function turnActions(view: PlayerView, seat: SeatId) {
+  const game = view.game;
+  if (!game || game.active !== seat || !view.phase.startsWith("playing.")) return [];
+  const start = game.recentLog.findLastIndex(entry => entry.t === "turn" && entry.turn === game.turn);
+  if (start < 0) return [];
+  return game.recentLog.slice(start + 1).flatMap(entry => entry.t === "action" && entry.seat === seat ? [entry] : []);
 }
 
 export function visibleHistory(view: PlayerView) {

@@ -32,6 +32,7 @@ export { default as Station } from "./campaign/Station.svelte";
 export { default as Resolution } from "./resolution/Resolution.svelte";
 export { default as Campaign } from "./game/Campaign.svelte";
 export { default as TableTalk } from "./communication/TableTalk.svelte";
+export { default as OperativeProfile } from "./game/OperativeProfile.svelte";
 export { default as GameTable } from "./game/GameTable.svelte";
 export { default as MissionCalendar } from "./game/MissionCalendar.svelte";
 export { default as Desk } from "./scene/Desk.svelte";

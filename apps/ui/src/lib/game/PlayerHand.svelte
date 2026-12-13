@@ -18,6 +18,8 @@
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
   import { restoreTrigger } from "./tableFocus.svelte.ts";
+  import InspectSlip from "#lib/symbols/InspectSlip.svelte";
+  import OperativeProfile from "./OperativeProfile.svelte";
   import { nameOf } from "./orders.ts";
   import { passportForSeat } from "./seatHelpers.ts";
 
@@ -204,42 +206,47 @@
   {@attach feedback("PlayerHand", () => ({ seat, small, color, count: owner.hand.length }))}
 >
   <span hidden id={handId}>{description}</span>
-  <button class="person" type="button" {@attach !small ? guide?.mark("passport") : undefined} onclick={() => onportrait(seat)} aria-label={`Inspect ${name}`} aria-describedby={handId}>
-    <span class="portrait">
-      <AgentPortrait label={name} palette={stock.palette} seat={color} transparent fill />
-      {#if tokens}
-        <span class="coins" class:empty={!owner.actionTokens} aria-hidden="true">
-          <InlineSymbol id="action-token" />{#key owner.actionTokens}<span data-ink>{owner.actionTokens}</span>{/key}
+  <InspectSlip palette={stock.palette} headline={name} placement={small && !spreadUp ? "bottom" : "top"} unframed>
+    {#snippet trigger()}
+      <button class="person" type="button" {@attach !small ? guide?.mark("passport") : undefined} onclick={() => onportrait(seat)} aria-label={`Inspect ${name}`} aria-describedby={handId}>
+        <span class="portrait">
+          <AgentPortrait label={name} palette={stock.palette} seat={color} transparent fill />
+          {#if tokens}
+            <span class="coins" class:empty={!owner.actionTokens} aria-hidden="true">
+              <InlineSymbol id="action-token" />{#key owner.actionTokens}<span data-ink>{owner.actionTokens}</span>{/key}
+            </span>
+          {/if}
         </span>
-      {/if}
-    </span>
-    <span class="identity">
-      <strong class:long={name.length > 10}>{name}</strong>
-      {#key cityName}<span data-ink>{cityName}</span>{/key}
-      {#if !small && !owner.needsTempAlias}<span class="role">{operative.trade}</span>{/if}
-      <span class="count">
-        {#if duty}{#key duty}<b data-ink class:next={turn === 1}>{duty}</b>{/key}{/if}
-        {#key owner.hand.length}<span data-ink>{owner.hand.length}/{owner.handLimit}</span>{/key}
-      </span>
-      {#if status}
-        <span class="role">{status}</span>
-      {:else if cover}
-        <span class="cover" aria-hidden="true">
-          <InlineSymbol id="cover" />
-          {#each Array(cover.coverTrackLength) as _, i (i)}
-            <i class:scratched={i < cover.coverScratched}></i>
-          {/each}
+        <span class="identity">
+          <strong class:long={name.length > 10}>{name}</strong>
+          {#key cityName}<span data-ink>{cityName}</span>{/key}
+          {#if !small && !owner.needsTempAlias}<span class="role">{operative.trade}</span>{/if}
+          <span class="count">
+            {#if duty}{#key duty}<b data-ink class:next={turn === 1}>{duty}</b>{/key}{/if}
+            {#key owner.hand.length}<span data-ink>{owner.hand.length}/{owner.handLimit}</span>{/key}
+          </span>
+          {#if status}
+            <span class="role">{status}</span>
+          {:else if cover}
+            <span class="cover" aria-hidden="true">
+              <InlineSymbol id="cover" />
+              {#each Array(cover.coverTrackLength) as _, i (i)}
+                <i class:scratched={i < cover.coverScratched}></i>
+              {/each}
+            </span>
+          {/if}
+          {#if !small && groups.length}
+            <span class="groups" aria-hidden="true">
+              {#each groups as id (id)}
+                <span><InlineSymbol {id} />{owner.assembly.cards[id].length}</span>
+              {/each}
+            </span>
+          {/if}
         </span>
-      {/if}
-      {#if !small && groups.length}
-        <span class="groups" aria-hidden="true">
-          {#each groups as id (id)}
-            <span><InlineSymbol {id} />{owner.assembly.cards[id].length}</span>
-          {/each}
-        </span>
-      {/if}
-    </span>
-  </button>
+      </button>
+    {/snippet}
+    <div class="preview"><OperativeProfile {view} {seat} palette={stock.palette} /></div>
+  </InspectSlip>
   {#if fanPlan.slots.length}
     <div class="cards" inert={!row.length} {@attach small && row.length ? trackStack : undefined} onpointermove={browse} onfocusin={browse} onfocusout={leaveStack}>
       <div class="fan" class:holding={!!motion} class:separate={fanPlan.separate}>
@@ -316,6 +323,7 @@
     filter: drop-shadow(0 0.25rem 0.25rem var(--signal-attention-halo));
     transition: translate var(--duration-standard) var(--ease-mechanical);
   }
+  .preview { width: min(44rem, 72vw); height: min(36rem, 64vh); }
   .coins {
     display: inline-flex; align-items: center; gap: var(--space-0-5);
     position: absolute; right: var(--space-1); bottom: 0;
