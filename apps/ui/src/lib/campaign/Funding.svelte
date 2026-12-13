@@ -7,7 +7,6 @@
   import TrialCities from "./TrialCities.svelte";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import { getCard } from "#lib/cards/catalog.ts";
-  import RuleLinks from "#lib/tutorial/RuleLinks.svelte";
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
   import { canAdvance, type SessionView } from "#lib/session/session.svelte.ts";
 
@@ -29,8 +28,8 @@
   const editable = $derived(canAdvance(session));
   const remaining = $derived(limit - chosen.length);
   const voted = $derived(session.ballots.some(b => b.type === "CONFIRM_EVENTS" && b.player === session.player));
-  let hover = $state<EventId>();
-  const focus = $derived(hover && events.includes(hover) ? hover : chosen.at(-1) ?? events[0]);
+  const voting = $derived(session.mode !== "solo" && session.ballots.length > 0);
+  const density = $derived(events.length > 10 ? "large" : events.length > 5 ? "medium" : "compact");
 
   function update(selection: EventId[], discretionaryBoxes: number) {
     const problem = session.send({ type: "PICK_EVENTS", player: view.viewer, events: selection, discretionaryBoxes });
@@ -38,18 +37,22 @@
   }
 </script>
 
-<section tabindex="-1" data-vote-return aria-label={`Event funding · ${chosen.length} of ${limit} funded`}
+<section class:voting class:briefed={trials.length > 0}
+  aria-label={`Event funding · ${chosen.length} of ${limit} funded`}
   {@attach feedback("Funding", () => ({ limit, boxes, chosen }))}>
+  <header data-present>
+    <h1 tabindex="-1" data-vote-return><RuleTerm topic="funding" text="Event funding" /></h1>
+    {#if award}<p class="award">{award}</p>{/if}
+  </header>
   <div data-present class="cards" class:briefed={trials.length > 0}>
     {#if trials.length}
       <TrialCities cities={trials} {assets} />
     {/if}
-    <div class="pool" class:large={events.length > 10}>
+    <div class="pool" class:medium={density === "medium"} class:large={density === "large"}>
       {#each events as event (event)}
         {@const selected = chosen.includes(event)}
         {@const locked = !editable || (!selected && limit === chosen.length)}
         <button type="button" aria-pressed={selected} aria-disabled={locked} aria-label={pack.eventById[event].name}
-          onpointerenter={() => hover = event} onfocus={() => hover = event}
           onclick={() => { if (!locked) update(selected ? chosen.filter((e) => e !== event) : [...chosen, event], boxes); }}>
           <PlayingCard stock={assets} card={getCard(`event/${event}`)} />
           {#if selected}<span data-response aria-hidden="true">✓</span>{/if}
@@ -57,59 +60,96 @@
       {/each}
     </div>
   </div>
-  <aside class:budget={campaign.discretionaryBudgetBoxesLeft}>
-    <h1><RuleTerm topic="funding" text="Event funding" /></h1>
-    {#if award}<p>{award}</p>{/if}
-    {#if focus}
-      {@const card = getCard(`event/${focus}`)}
-      {#key focus}<div class="preview" data-preview><PlayingCard stock={assets} {card} /></div><RuleLinks {card} />{/key}
-      {#key chosen.length}<p data-ink>{chosen.length} of {limit} funded</p>{/key}
-    {/if}
-    <footer>
-      {#if campaign.discretionaryBudgetBoxesLeft}
-        <div>
-          <button type="button" aria-label="Return budget box" aria-describedby={editable && excess > 0 ? returnHintId : undefined}
-            disabled={!editable || !boxes || excess > 0} onclick={() => update(chosen, boxes - 1)}>−</button>
-          <span><RuleTerm topic="discretionary" text="Discretionary" /> · {boxes}/{campaign.discretionaryBudgetBoxesLeft}</span>
-          <button type="button" aria-label="Spend budget box" disabled={!editable || boxes === campaign.discretionaryBudgetBoxesLeft || limit === events.length} onclick={() => update(chosen, boxes + 1)}>+</button>
-        </div>
-        <p id={returnHintId} role="status">
-          {#if editable && excess > 0}Deselect {excess} Event{excess === 1 ? "" : "s"} to return a box.{/if}
-        </p>
+  <footer>
+    {#if campaign.discretionaryBudgetBoxesLeft}
+      <div class="discretionary">
+        <button type="button" aria-label="Return budget box" aria-describedby={editable && excess > 0 ? returnHintId : undefined}
+          disabled={!editable || !boxes || excess > 0} onclick={() => update(chosen, boxes - 1)}>−</button>
+        <span><RuleTerm topic="discretionary" text="Discretionary" /> · {boxes}/{campaign.discretionaryBudgetBoxesLeft}</span>
+        <button type="button" aria-label="Spend budget box" disabled={!editable || boxes === campaign.discretionaryBudgetBoxesLeft || limit === events.length} onclick={() => update(chosen, boxes + 1)}>+</button>
+      </div>
+      {#if editable && excess > 0}
+        <p id={returnHintId} role="status">Deselect {excess} Event{excess === 1 ? "" : "s"} to return a box.</p>
       {/if}
-      <button type="button" class="primary" data-vote disabled={!editable || !confirm || voted} onclick={() => confirm && session.send(confirm.command)}>
-        {remaining ? `Choose ${remaining} more Event${remaining === 1 ? "" : "s"}`
-          : voted || !editable ? "Waiting for the table"
-          : session.ballots.length ? "Agree to deal →" : "Shuffle and deal →"}
-      </button>
-    </footer>
-  </aside>
+    {/if}
+    <button type="button" class="primary" data-vote disabled={!editable || !confirm || voted} onclick={() => confirm && session.send(confirm.command)}>
+      {remaining ? `Choose ${remaining} more Event${remaining === 1 ? "" : "s"}`
+        : voted || !editable ? "Waiting for the table"
+        : session.ballots.length ? "Agree to deal →" : "Shuffle and deal →"}
+    </button>
+  </footer>
 </section>
 
 <style>
-  section { display: flex; align-items: center; justify-content: center; gap: var(--space-10); width: 100%; }
-  .cards { max-width: 56rem; display: grid; gap: var(--space-5); }
-  .briefed { width: 56rem; }
-  .briefed .large button { width: 7.6rem; }
-  .pool { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; max-width: 56rem; gap: var(--space-4); }
+  section {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: var(--space-6);
+    width: 100%;
+    padding: var(--space-6) var(--space-8);
+  }
+  section.briefed { gap: var(--space-4); }
+  section.voting { padding-bottom: var(--space-24); }
+  header { display: grid; justify-items: center; gap: var(--space-1); text-align: center; }
+  h1 { font-family: var(--font-display); font-size: var(--font-size-display); font-weight: 700; text-transform: uppercase; line-height: 1.08; }
+  .award { font-family: var(--font-typewriter); font-variant-numeric: tabular-nums; font-size: var(--font-size-body); }
+  .cards { display: grid; justify-items: center; gap: var(--space-4); width: 100%; }
+  .pool {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: center;
+    justify-content: center;
+    max-width: 78rem;
+    gap: var(--space-5);
+  }
+  .pool.medium { max-width: 64rem; gap: var(--space-4); }
+  .pool.large { max-width: 84rem; gap: var(--space-3); }
   button { position: relative; cursor: pointer; }
-  .pool button { width: 10rem; transition: transform var(--duration-fast) var(--ease-mechanical), opacity var(--duration-fast); box-shadow: var(--shadow-slip); }
-  .large button { width: 8.4rem; }
+  .pool button {
+    width: 13rem;
+    transition: transform var(--duration-fast) var(--ease-mechanical), opacity var(--duration-fast);
+    box-shadow: var(--shadow-slip);
+  }
+  .pool.medium button { width: 11rem; }
+  .pool.large button { width: 8.5rem; }
+  .briefed .pool button { width: 11.5rem; }
+  .briefed .pool.medium button { width: 9rem; }
+  .briefed .pool.large button { width: 8rem; }
   .pool button:hover, .pool button:focus-visible { transform: translateY(-0.6rem) rotate(-2deg); z-index: 1; }
   button[aria-pressed="true"] { outline: 0.25rem solid var(--surface-saffron); border-radius: 0.4rem; }
   button[aria-disabled="true"] { cursor: default; opacity: 0.68; }
-  .pool span { position: absolute; top: -0.75rem; right: -0.5rem; display: grid; place-content: center; width: 2rem; height: 2rem; background: var(--surface-saffron); color: var(--ink-paper); border-radius: 50%; font-weight: 700; }
-  aside { flex: none; display: grid; gap: var(--space-3); width: 20rem; text-align: center; }
-  h1 { font-family: var(--font-display); font-size: var(--font-size-display); font-weight: 700; text-transform: uppercase; }
-  .preview { width: 16rem; margin: auto; box-shadow: var(--shadow-lifted); }
-  p { font-family: var(--font-typewriter); font-variant-numeric: tabular-nums; }
-  footer { display: grid; gap: var(--space-3); }
-  .budget { gap: var(--space-2); }
-  .budget footer { gap: var(--space-1); }
-  footer p { min-height: 1lh; font-family: inherit; font-size: var(--font-size-label); }
-  footer div { display: flex; justify-content: space-between; align-items: center; }
+  .pool span {
+    position: absolute;
+    top: -0.75rem;
+    right: -0.5rem;
+    display: grid;
+    place-content: center;
+    width: 2rem;
+    height: 2rem;
+    background: var(--surface-saffron);
+    color: var(--ink-paper);
+    border-radius: 50%;
+    font-weight: 700;
+  }
+  footer { display: grid; justify-items: center; gap: var(--space-2); text-align: center; }
+  footer p { font-size: var(--font-size-label); color: var(--signal-attention); }
+  .discretionary {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-4);
+    font-variant-numeric: tabular-nums;
+  }
   footer button { padding: var(--space-2) var(--space-4); background: var(--surface-chrome); }
-  .primary { background: var(--surface-saffron); color: var(--ink-paper); font-size: var(--font-size-sheet-title); font-weight: 700; }
+  .primary {
+    min-width: 18rem;
+    padding: var(--space-2-5) var(--space-8);
+    background: var(--surface-saffron);
+    color: var(--ink-paper);
+    font-size: var(--font-size-sheet-title);
+    font-weight: 700;
+    box-shadow: var(--shadow-slip);
+  }
   footer button:enabled:hover { background: var(--signal-attention); color: var(--ink-paper); }
   footer button:disabled { cursor: default; background: var(--surface-chrome); color: var(--ink-primary); }
 </style>
