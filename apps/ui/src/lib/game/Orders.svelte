@@ -1,6 +1,7 @@
 <script lang="ts">
   import { assemblyReadiness, eventRefusal, isFreeAction, mopUpReturn, pack, playerDrawLabel, roomTitle, type AtRiskCity, type Command, type PlayerId, type SeatId, type OptionItem, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { untrack } from "svelte";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import type { Placement } from "#lib/scene/boardMotion.svelte.ts";
   import { securityReveals } from "#lib/infiltration/plan.ts";
@@ -51,7 +52,7 @@
   const heading = $derived(finished ? "Campaign complete" : lead ? nameOf(view, lead) : "Together");
   const phaseLabel = $derived(view.phase.startsWith("setup.") ? "Setup" : view.phase === "postgame" ? "Debrief"
     : view.phase === "upkeep" ? "Upgrades" : finished ? pack.monthNames[view.campaign.month] : `Turn ${game.turn}`);
-  const alert = $derived(supplyWarning(view));
+  const alert = $derived(placement ? null : supplyWarning(view));
   const tokenWarning = $derived(alert?.includes("Incident"));
   const riskCount = $derived.by(() => {
     if (!tokenWarning || resolvingDraw || placement) return 0;
@@ -83,6 +84,18 @@
   const next = $derived(view.options.find((item) => ["BEGIN_TURN", "DRAW_PLAYER_CARDS", "DRAW_THREAT", "FLIP_OPENING_THREAT"].includes(item.command.type)));
   const decisions = $derived(view.options.filter((item) => item.category === "decision"));
   let panel: HTMLElement;
+  let obscured = $state(false);
+  $effect(() => {
+    const el = panel;
+    if (!el) return;
+    const sync = () => { obscured = !!el.closest("[inert]"); };
+    sync();
+    const observer = new MutationObserver(sync);
+    for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+      observer.observe(parent, { attributeFilter: ["inert"] });
+    }
+    return () => observer.disconnect();
+  });
 
   export function orderReturn(origin: Element | null) {
     if (!origin || origin === document.body) return;
@@ -103,20 +116,62 @@
     restoreTrigger(target, { returnButton: () => trigger ?? panel.querySelector<HTMLElement>("[data-vote-return]") ?? undefined });
   }
 
+  let autoBeginStalled = $state(false);
+  const pauseSurveillance = $derived(game.surveillanceLoss > 0 || Boolean(outbreak) || losses.length > 0);
   const drawLabel = $derived.by(() => {
     switch (view.phase) {
       case "playing.draw": return playerDrawLabel(game.playerDeckCount, !!game.firstDraw);
       case "playing.threat": return `Draw threat · ${game.threatsLeft} left`;
       case "setup.threat": return `Reveal threat · ${game.openingThreatsLeft} left`;
-      case "playing.surveillance": return "Begin turn";
+      case "playing.surveillance":
+        return game.surveillanceLoss ? "Check surveillance"
+          : (outbreak || losses.length) ? "Continue"
+          : autoBeginStalled ? "Begin turn"
+          : null;
       default: return null;
+    }
+  });
+  const autoBegin = $derived(
+    view.phase === "playing.surveillance" &&
+    !pauseSurveillance &&
+    !obscured &&
+    !game.pendingTop &&
+    !passive &&
+    !presenting &&
+    !choosing &&
+    !drawingPair &&
+    !resolvingDraw &&
+    !placement &&
+    next?.command.type === "BEGIN_TURN"
+      ? next.command
+      : null,
+  );
+  let lastAutoBegin = "";
+  $effect(() => {
+    const cmd = autoBegin;
+    if (!cmd) {
+      if (view.phase !== "playing.surveillance") {
+        lastAutoBegin = "";
+        autoBeginStalled = false;
+      }
+      return;
+    }
+    const key = `${game.turn}:${game.active}:${cmd.player}:${game.totalLogCount}`;
+    if (lastAutoBegin !== key) {
+      lastAutoBegin = key;
+      autoBeginStalled = false;
+      untrack(() => oncommand(cmd));
+    }
+    if (!autoBeginStalled) {
+      const timer = setTimeout(() => { autoBeginStalled = true; }, 1500);
+      return () => clearTimeout(timer);
     }
   });
   const showDraw = $derived(!!drawLabel && !deckPrompt);
   const showSheet = $derived(Boolean(
     alert || (outbreak && !placement) || (losses.length && !placement) || placement || drawingPair || resolvingDraw
     || finished || (presenting && (passive || game.pendingTop || game.escalationsInPlay?.length))
-    || (view.phase === "playing.actions" && !game.pendingTop) || game.pendingTop || showDraw || undo,
+    || (view.phase === "playing.actions" && !game.pendingTop) || view.phase === "playing.surveillance" || game.pendingTop || showDraw || undo,
   ));
 </script>
 
@@ -367,6 +422,10 @@
           <button type="button" class="go" data-ping="action:next" aria-keyshortcuts="Space" onclick={() => oncommand(next.command)}>{#key drawLabel}<span data-ink>{drawLabel} →</span>{/key}</button>
         {:else}<span data-ping="action:next">{drawLabel}</span>{/if}
       </footer>
+    {:else if view.phase === "playing.surveillance"}
+      <div class="task" role="status">
+        <p>{next && !passive ? "Starting turn…" : `Waiting for ${nameOf(view, game.active)}…`}</p>
+      </div>
     {/if}
     {#if undo || (mine && view.phase === "playing.actions" && !game.pendingTop)}
       <footer>
