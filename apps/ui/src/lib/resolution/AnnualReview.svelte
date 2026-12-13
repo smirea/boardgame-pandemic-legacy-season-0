@@ -145,7 +145,7 @@
   .grade { float: left; }
   .grade h2 { color: var(--ink-stamp-soviet); }
   .grade p, thead, .cover { font-weight: 700; font-size: var(--font-size-label); line-height: 1.4; font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.06em; }
-  .months { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); margin-block: var(--space-4); }
+  .months { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-2); margin-block: var(--space-4); }
   .months div { border-top: 1px solid currentColor; padding-block: var(--space-2); }
   button, label { cursor: pointer; font-size: var(--font-size-body); font-weight: 700; }
   label { display: inline-block; position: relative; margin-top: var(--space-1-5); }
