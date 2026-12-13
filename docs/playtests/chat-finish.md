@@ -52,3 +52,7 @@ In Campaign debug at 1440, send the digits 1 through 7 on separate lines while t
 In a private room, send “wait” followed by those seven lines. Opening showed 2/2 and two unread. The first jump reached 1/2 and the second reached “wait”. Reverse the order with “after” last. The header stayed at one unread through 2/2 and cleared after 1/2. The guest kept the same draft and field focus through both jumps. No extra motion, controls or persistence.
 
 Repeated both orders in built Host online with a reduced-motion guest after Door 14 at 1440×932 and a normal-motion guest on the direct path at 1728×1117. Each draft stayed focused through annual, 240 and the deck warning, folded at completion and reopened intact. Zero document scroll. All six root checks passed again with 227 tests.
+
+## Integrated check on the completed year
+
+After `77198894`, imported a copy of the earned sealed 12-08 reading in a separate three-person room with replacement test names. At 1440×932 the guest sent two lines, then started a draft. At 1728×1117 the host saw the line break and closed chat. As the host advanced through the annual tally and 238, the guest’s text area retained focus and its right edge stayed at 348 px. A second guest drew the last card. Continuing to the 460 review folded chat into Draft. The first guest reopened it with the unsent text intact and Escape returned to Draft. Neither viewport scrolled.

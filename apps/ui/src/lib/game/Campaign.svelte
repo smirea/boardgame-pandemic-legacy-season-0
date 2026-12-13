@@ -14,6 +14,7 @@
   import { canRequest, isPresent } from "#lib/session/attendance.ts";
   import Booklets, { wardrobeControls } from "#lib/campaign/Booklets.svelte";
   import Briefing from "#lib/campaign/Briefing.svelte";
+  import { fundingNote } from "./history.ts";
   import Funding from "#lib/campaign/Funding.svelte";
   import Lobby from "#lib/campaign/Lobby.svelte";
   import FieldFiles from "#lib/files/FieldFiles.svelte";
@@ -343,7 +344,7 @@
   {#if inspect && stage !== "passports" && (stage !== "forge" || aside)}
     <div class="peek" class:aside inert={inspecting}>
       {#if aside && view.campaign.month && (view.phase === "lobby" || view.phase === "setup.legacy")}
-        <span class="funding" data-response>Funding {view.campaign.funding}</span>
+        <span class="funding" data-response>{fundingNote(view.campaign) ?? `Funding ${view.campaign.funding}`}</span>
       {/if}
       {#if aside && !view.game}<button type="button" onclick={() => onfiles("intelligence")}>Field files</button>{/if}
       <button bind:this={back} type="button" onclick={() => { if (inventory) inventory = false; else aside = !aside; }}>{inventory ? "Close box" : aside ? `Return to ${returnTo}` : "Inspect board"} · Esc</button>

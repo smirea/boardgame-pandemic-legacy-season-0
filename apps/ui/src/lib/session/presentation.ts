@@ -9,7 +9,7 @@ import {
   buildAnimationCues,
   clearGameEndArea,
   clearRestrictions,
-  changesFunding,
+  readingFundingDelta,
   computeFinalScoreBreakdown,
   dealTrialCities,
   debriefReturns,
@@ -544,7 +544,7 @@ export function presentTransition(
           for (let sheet = 0; sheet < sheets; sheet++) moments.push({ ...moment, sheet });
         } else moments.push(moment);
       }
-      if (changesFunding(entry.ref)) {
+      if (readingFundingDelta(entry.ref)) {
         for (const cue of queue) if (cue.cue === "funding-changed") signal(cue);
       }
       const issued = after.game?.objectives.find(o =>

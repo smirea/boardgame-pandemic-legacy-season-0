@@ -208,8 +208,8 @@ const readingAwards = new Map<string, { delta: number; reason: string }>([
   ["debrief/209", { delta: -2, reason: "Debrief 209" }],
 ]);
 
-export function changesFunding(ref: string) {
-  return readingAwards.has(ref);
+export function readingFundingDelta(ref: string) {
+  return readingAwards.get(ref)?.delta ?? 0;
 }
 
 // Pocket 14 has its own presentation step after the award.

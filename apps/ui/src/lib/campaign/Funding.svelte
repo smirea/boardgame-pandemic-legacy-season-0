@@ -2,6 +2,7 @@
   import { maxPickableEvents, pack, type EventId, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
+  import { fundingNote } from "#lib/game/history.ts";
   import TrialCities from "./TrialCities.svelte";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import { getCard } from "#lib/cards/catalog.ts";
@@ -14,6 +15,7 @@
     session: SessionView;
   } = $props();
   const campaign = $derived(view.campaign);
+  const award = $derived(fundingNote(campaign));
   const trials = $derived(view.game!.objectives.flatMap(o => o.status === "active" ? o.trialCities : []));
   const events = $derived(campaign.unlockedEvents);
   const chosen = $derived(view.game!.pickedEvents);
@@ -53,6 +55,7 @@
   </div>
   <aside>
     <h1>Event funding</h1>
+    {#if award}<p>{award}</p>{/if}
     {#if focus}
       {#key focus}<div class="preview" data-preview><PlayingCard stock={assets} card={getCard(`event/${focus}`)} /></div>{/key}
       {#key chosen.length}<p data-ink>{chosen.length} of {limit} funded</p>{/key}
