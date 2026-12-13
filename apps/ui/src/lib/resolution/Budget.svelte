@@ -71,11 +71,9 @@
     // checkPurchase counts every attached asset against the three slots, including spent ones.
     return { target, alias, holder, cover: identityDetails(alias).cover, free: 3 - alias.assets.length };
   }));
-  const aliasSize = $derived.by(() => {
-    if (recipientPages.some(({ alias, holder }) => alias.name.length + holder.length > 44)) return 4;
-    if (recipientPages.some(({ alias, holder }) => alias.name.length > 14 || holder.length > 10)) return 6;
-    return 12;
-  });
+  // Reserve space for a covering player without repaging a focused choice on handover.
+  const aliasSize = $derived(view.table.seats.some(seat => seat.name.length > 10) ||
+    recipientPages.some(({ alias }) => alias.name.length > 14) ? 4 : 6);
   const recipientIndex = $derived(recipients.findIndex(order => key(order) === recipient));
   const order = $derived(recipients[recipientIndex]);
   const applied = $derived(receiptIndex !== undefined ? ledger.bought[receiptIndex]?.purchase : undefined);
@@ -151,11 +149,6 @@
     return asset.needsCity ? { ...order, city } : order;
   });
 
-  $effect.pre(() => {
-    if (recipientIndex >= 0) aliasPage = Math.floor(recipientIndex / aliasSize);
-    else if (aliasPage * aliasSize >= recipients.length) aliasPage = 0;
-  });
-
   // A ballot can deliver a fresh view of the same receipt. Only invalidate drafts on an actual change.
   const revision = $derived(JSON.stringify([view.viewer, ledger.budget, ledger.bought]));
   let viewer: string | undefined;
@@ -169,6 +162,8 @@
       receiptIndex = undefined;
       confirm = false;
       receiptPage = lastPage;
+      if (recipientIndex >= 0) aliasPage = Math.floor(recipientIndex / aliasSize);
+      else if (aliasPage * aliasSize >= recipients.length) aliasPage = 0;
       const invalidTarget = (recipient && recipientIndex < 0) || (location && !city);
       if (bought || viewer !== view.viewer || invalidTarget || !selected?.orders.length) reset();
       viewer = view.viewer;
