@@ -29,3 +29,9 @@ Hosted the staged saves on loopback as p1 with an unseated browser at the opposi
 - At 1728 with reduced motion, the last Continue frame had the pawn at (937, 812). The next sampled change showed Archives focused at rest with the pawn at (666, 618).
 
 Passed lint:ci, lint:design, lint:arch, typecheck, test (219 passed) and build (chunk size warning). The shared runs sampled two arrivals on local clients. No earned campaign or remote network was involved.
+
+## Returning from the reading
+
+The combined review found a regression after `24d4fe3e`. On `9ec8827e` with reduced motion, continuing from the reading for Door 11 → Access Panel selected Leave them in place. Door 8 → Archives selected Choose. The new preference for a pending discard or Begin turn was also catching room decisions. The new exception preserves the original control through a room decision. A required token reveal still takes priority. If the trigger has gone away, prefer the occupied room over the decline button.
+
+In the rebuilt app the Access Panel stayed focused in Table at both sizes. One screen retained the occupied Access Panel, Archives and Director’s Office buttons at both sizes with reduced motion. Enter on Access Panel focused the Entrance–Courtyard token. Enter on Archives opened the card picker on Cairo. Ordinary motion also kept focus on Access Panel at 1440 and Archives at 1728 through the reveal and after the pawn settled. No new binding or additional movement.
