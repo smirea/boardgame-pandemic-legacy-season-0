@@ -9,7 +9,7 @@
   import { pack } from "@repo/game";
   import type { CityId, PassportColor, RegionId } from "@repo/game";
   import { agentRoster } from "#lib/agents/identity.svelte.ts";
-  import { cityAt, cityLabel, cityStickers, CITY_POS, SHEET_H, SHEET_W, type SheetPoint } from "#lib/board/mapData.ts";
+  import { cityAt, cityLabel, cityStickers, CITY_POS, CITY_RIM, SHEET_H, SHEET_W, type SheetPoint } from "#lib/board/mapData.ts";
   import { makeCanvas, spaced } from "#lib/board/paint.ts";
   import {
     CITY_NAME_SIZE,
@@ -196,13 +196,16 @@
   interactivity({
     filter(hits) {
       const uv = hits.find(({ object }) => object.name === "FoldedMap")?.uv;
-      const city = uv && cityAt({ x: uv.x * SHEET_W, y: (1 - uv.y) * SHEET_H }, 0);
+      const point = uv && { x: uv.x * SHEET_W, y: (1 - uv.y) * SHEET_H };
+      const city = point && cityAt(point, 0);
+      const marked = point && city && legalCities?.has(city) &&
+        Math.hypot(point.x - CITY_POS[city].x, point.y - CITY_POS[city].y) <= CITY_RIM;
       const target = city || hits.some(({ object }) => hasTarget(object, "boardTarget"));
       return hits.filter(({ object, uv }) => {
         if (target && hasTarget(object, "traveling")) return false;
         const { standeeCity, sharedStand, feedbackMask } = object.userData;
         if (!standeeCity) return true;
-        return (!city || city === standeeCity || sharedStand) && feedbackMask(uv);
+        return (!city || city === standeeCity || (sharedStand && !marked)) && feedbackMask(uv);
       });
     },
   });
@@ -418,8 +421,8 @@
     oncityhover?.(city, city && table.surface ? table.surface.toScreen(CITY_POS[city]) : null);
   });
   let hoveredSeat = $state<PassportColor | null>(null);
-  let hoveredGroupCity = $state<string | null>(null);
-  let bridgeCity = $state<string | null>(null);
+  let hoveredGroupCity = $state<CityId | null>(null);
+  let bridgeCity: CityId | null = null;
   let groupLeaveTimer: ReturnType<typeof setTimeout> | null = null;
   const projectVec = new Vector3();
 
@@ -450,7 +453,7 @@
     }
   }
 
-  function scheduleGroupLeave(city: string) {
+  function scheduleGroupLeave(city: CityId) {
     clearGroupTimer();
     groupLeaveTimer = setTimeout(() => {
       if ((hoveredSeat === null || table.at[hoveredSeat] !== city) && bridgeCity !== city) {
@@ -484,25 +487,20 @@
       invalidate();
       return;
     }
-    if (!hoveredSeat && bridgeCity !== city) onhot(false);
-    if (hoveredGroupCity === city) scheduleGroupLeave(city);
-    invalidate();
-  }
-
-  function handleBridgeHover(city: CityId, over: boolean) {
-    if (over) {
-      clearGroupTimer();
-      bridgeCity = city;
-      hoveredGroupCity = city;
-      onhot(true);
-      invalidate();
-      return;
-    }
-    if (bridgeCity === city) bridgeCity = null;
     if (!hoveredSeat) onhot(false);
     if (hoveredGroupCity === city) scheduleGroupLeave(city);
     invalidate();
   }
+
+  $effect(() => {
+    const city = hoveredGroupCity;
+    if (city && !sharedCityStands.some(group => group.city === city)) {
+      clearGroupTimer();
+      hoveredGroupCity = null;
+      invalidate();
+    }
+    if (bridgeCity !== hoveredGroupCity) bridgeCity = null;
+  });
 
   onDestroy(clearGroupTimer);
 
@@ -862,19 +860,19 @@
       onhoverchange={(over) => handleSharedStandHover(group.city, over)}
     />
   </T.Group>
-  {#if hoveredGroupCity === group.city || ex > 0.02}
+  {#if hoveredGroupCity === group.city}
+    <!-- Keep the fan open between heads without claiming the map or pieces below. -->
     <T.Mesh
       position={[standX, group.pos[1] + 0.0005, group.pos[2] - 0.024]}
       rotation.x={-Math.PI / 2}
       userData={IGNORE_3D_BOUNDS}
-      onpointerenter={(event) => {
-        event.stopPropagation();
-        handleBridgeHover(group.city, true);
+      onpointerenter={() => {
+        clearGroupTimer();
+        bridgeCity = group.city;
       }}
-      onpointerleave={() => handleBridgeHover(group.city, false)}
-      onclick={(event) => {
-        event.stopPropagation();
-        oncityclick(group.city);
+      onpointerleave={() => {
+        if (bridgeCity === group.city) bridgeCity = null;
+        if (hoveredGroupCity === group.city) scheduleGroupLeave(group.city);
       }}
     >
       <T.PlaneGeometry args={[(group.seats.length - 1) * fanStep(group.seats.length) + 0.064, 0.074]} />
