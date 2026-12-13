@@ -7,6 +7,8 @@
   import { actor, liveMotion, quietArrival } from "#lib/motion/layout.svelte.ts";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import Booklets, { wardrobeControls } from "#lib/campaign/Booklets.svelte";
+  import { voterSeats } from "#lib/session/attendance.ts";
+  import { identityDetails } from "#lib/passports/identityDetails.ts";
   import CitySpread from "#lib/game/CitySpread.svelte";
   import { printNotice } from "#lib/cards/PlayingCard.svelte";
   import { PrintFailures } from "#lib/cards/print.ts";
@@ -57,7 +59,23 @@
   const selected = $derived(stock.find(item => item.name === title) ?? available);
   const asset = $derived(selected && selected.id !== "permanent-safehouse" && selected.id !== "counter-surveillance" ? pack.assetById[selected.id] : null);
   const recipients = $derived(selected?.orders.filter(o => o.t === "asset") ?? []);
-  const aliasSize = $derived(recipients.some(o => view.campaign.passports[o.passport].aliases[o.affiliation].name.length > 16) ? 6 : 12);
+  const players = $derived(voterSeats(view.table.seats, session.attendance));
+  const recipientPages = $derived(recipients.map(target => {
+    const game = view.game!;
+    const seat = game.seats.find(id => game.players[id].passport === target.passport)
+      ?? view.campaign.seating.find(entry => entry.passport === target.passport)?.seat;
+    const alias = view.campaign.passports[target.passport].aliases[target.affiliation];
+    const owner = view.table.seats.find(entry => entry.seat === seat);
+    const player = players.find(entry => entry.seat === seat);
+    const holder = owner && player && owner.name !== player.name ? `${owner.name} (${player.name})` : owner?.name ?? "Reserve";
+    // checkPurchase counts every attached asset against the three slots, including spent ones.
+    return { target, alias, holder, cover: identityDetails(alias).cover, free: 3 - alias.assets.length };
+  }));
+  const aliasSize = $derived.by(() => {
+    if (recipientPages.some(({ alias, holder }) => alias.name.length + holder.length > 44)) return 4;
+    if (recipientPages.some(({ alias, holder }) => alias.name.length > 14 || holder.length > 10)) return 6;
+    return 12;
+  });
   const recipientIndex = $derived(recipients.findIndex(order => key(order) === recipient));
   const order = $derived(recipients[recipientIndex]);
   const applied = $derived(receiptIndex !== undefined ? ledger.bought[receiptIndex]?.purchase : undefined);
@@ -133,6 +151,11 @@
     return asset.needsCity ? { ...order, city } : order;
   });
 
+  $effect.pre(() => {
+    if (recipientIndex >= 0) aliasPage = Math.floor(recipientIndex / aliasSize);
+    else if (aliasPage * aliasSize >= recipients.length) aliasPage = 0;
+  });
+
   // A ballot can deliver a fresh view of the same receipt. Only invalidate drafts on an actual change.
   const revision = $derived(JSON.stringify([view.viewer, ledger.budget, ledger.bought]));
   let viewer: string | undefined;
@@ -146,8 +169,6 @@
       receiptIndex = undefined;
       confirm = false;
       receiptPage = lastPage;
-      if (recipientIndex >= 0) aliasPage = Math.floor(recipientIndex / aliasSize);
-      else if (aliasPage * aliasSize >= recipients.length) aliasPage = 0;
       const invalidTarget = (recipient && recipientIndex < 0) || (location && !city);
       if (bought || viewer !== view.viewer || invalidTarget || !selected?.orders.length) reset();
       viewer = view.viewer;
@@ -303,8 +324,7 @@
               {#if recipients.length}
                 <h3>Choose a passport</h3>
                 <div class="recipients" data-present>
-                  {#each recipients.slice(aliasPage * aliasSize, (aliasPage + 1) * aliasSize) as target (key(target))}
-                    {@const alias = view.campaign.passports[target.passport].aliases[target.affiliation]}
+                  {#each recipientPages.slice(aliasPage * aliasSize, (aliasPage + 1) * aliasSize) as { target, alias, holder, cover, free } (key(target))}
                     <button type="button" data-motion={actor("slot", target.passport + "-" + target.affiliation)}
                       onclick={event => {
                       campaign?.prepare(true);
@@ -314,7 +334,12 @@
                       confirm = false;
                     }} class:white={target.passport === "white"} style:--seat={palette.seat[target.passport].color}>
                       <AgentPortrait {palette} seat={target.passport} affiliation={target.affiliation} label={alias.name} size="xs" transparent />
-                      <span>{alias.name}<small><InlineSymbol id={target.affiliation} labeled /> {alias.occupation && pack.occupationById[alias.occupation].name}</small></span>
+                      <span>
+                        <strong>{holder}</strong>
+                        <span><InlineSymbol id={target.affiliation} labeled /> {alias.name}</span>
+                        {#if alias.occupation}<small>{pack.occupationById[alias.occupation].name}</small>{/if}
+                        <small>Cover {cover} · <b>{free}</b> asset {free === 1 ? "slot" : "slots"} free</small>
+                      </span>
                     </button>
                   {/each}
                 </div>
@@ -523,7 +548,7 @@
   img { width: 6.5rem; height: 7rem; object-fit: cover; padding: var(--space-1); background: var(--surface-sticker); box-shadow: var(--shadow-slip); rotate: -3deg; }
   .symbol { font-size: var(--font-size-poster); }
   .recipients { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-1); }
-  .recipients button { display: flex; align-items: center; text-align: left; gap: var(--space-2); line-height: 1.12; padding: var(--space-1) var(--space-2); border-left: 0.3rem solid var(--seat); }
+  .recipients button { display: flex; align-items: center; text-align: left; gap: var(--space-2); line-height: 1.12; padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2); border-left: 0.3rem solid var(--seat); }
   .recipients .white { position: relative; }
   .recipients .white::before {
     content: "";
@@ -533,8 +558,9 @@
     border-left: inherit;
     outline: 1px solid var(--seat-white-rim);
   }
-  .recipients button span { overflow-wrap: anywhere; }
-  .recipients small, .entry small { display: block; margin-top: var(--space-1); }
+  .recipients button > span { display: grid; min-width: 0; overflow-wrap: anywhere; font-size: var(--font-size-label); }
+  .recipients strong { font-size: var(--font-size-body); }
+  .entry small { display: block; margin-top: var(--space-1); }
   .locate { font-family: var(--font-typewriter); font-weight: 700; background: var(--surface-sticker); border-bottom: thin solid currentColor; padding: var(--space-3); }
   .back { padding: var(--space-2); }
   .commit { padding: var(--space-3) var(--space-5); font-size: var(--font-size-card-title); color: var(--ink-primary); background: var(--surface-desk); }
