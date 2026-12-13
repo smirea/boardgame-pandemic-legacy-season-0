@@ -2,11 +2,16 @@
   import { afterNavigate, goto, onNavigate } from "$app/navigation";
   import { page } from "$app/state";
   import { topModal } from "@stefan.inc/boardgame-engine/browser";
-  import { flushSync } from "svelte";
+  import { flushSync, setContext } from "svelte";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import { sections } from "#lib/debug/catalog.ts";
 
   let { children } = $props();
+  const resetHooks = new Set<() => void>();
+  setContext("debugReset", (hook: () => void) => {
+    resetHooks.add(hook);
+    return () => resetHooks.delete(hook);
+  });
   const current = $derived(sections.find(({ href }) => href === page.url.pathname));
   let content = $state<HTMLDivElement>();
   let toggle = $state<HTMLButtonElement>();
@@ -101,7 +106,7 @@
             <option value={section.href}>{section.title}</option>
           {/each}
         </select>
-        <button type="button" onclick={() => { soundscape.endSession(); revision++; content?.scrollTo(0, 0); }}>Reset</button>
+        <button type="button" onclick={() => { for (const hook of resetHooks) hook(); soundscape.endSession(); revision++; content?.scrollTo(0, 0); }}>Reset</button>
         <button type="button" bind:this={toggle} aria-keyshortcuts="F8"
           onmousedown={event => { if (document.activeElement?.closest('[aria-modal="true"]')) event.preventDefault(); }}
           onclick={toggleView}>Full view · F8</button>

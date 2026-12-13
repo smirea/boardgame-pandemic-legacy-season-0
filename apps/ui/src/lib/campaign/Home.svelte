@@ -13,7 +13,7 @@
   import { readPalette } from "#lib/scene/palette.ts";
   import type { ReplaySummary } from "#lib/session/replays.ts";
   import type { CampaignSaveMeta, saveLibrary } from "#lib/session/saves.ts";
-  import { storedName, type ActiveGameSession } from "#lib/session/stored.ts";
+  import { clearStoredCampaignExtras, storedName, type TableSessionRequest } from "#lib/session/stored.ts";
   import { LS } from "#lib/storage.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
@@ -27,7 +27,7 @@
     invitation?: string;
     lastName?: string;
     returnToJoin?: boolean;
-    onopen: (request: ActiveGameSession, fresh: boolean, name: string) => Promise<void>;
+    onopen: (request: TableSessionRequest, fresh: boolean, name: string) => Promise<void>;
     recordings: () => Promise<ReplaySummary[]>;
     onreplay: (id: string) => void;
   } = $props();
@@ -52,6 +52,9 @@
   let saves = $state.raw<Summary[]>([]);
   let records = $state.raw<ReplaySummary[]>([]);
   let offset = $state(0);
+  let renamingId = $state<string | null>(null);
+  let renameDraft = $state("");
+  let confirmingDeleteId = $state<string | null>(null);
   let joinButton: HTMLButtonElement;
   let replayButton: HTMLButtonElement;
   let resumeButton: HTMLButtonElement;
@@ -151,6 +154,9 @@
     page = next;
     offset = 0;
     selected = save;
+    renamingId = null;
+    renameDraft = "";
+    confirmingDeleteId = null;
     title = save?.name ?? "Operation Medusa";
     problem = "";
     password = "";
@@ -224,9 +230,66 @@
     if (!saved) { problem = "This save is missing or incompatible."; return; }
     downloadJson(saved.summary.name + ".json", saved.save);
   }
+
+  async function startRename(saved: Summary) {
+    if (busy) return;
+    problem = "";
+    confirmingDeleteId = null;
+    renamingId = saved.id;
+    renameDraft = saved.name;
+    await tick();
+    folder?.querySelector<HTMLInputElement>("form.rename input")?.focus();
+  }
+
+  async function commitRename(id: string) {
+    if (busy) return;
+    const cleaned = renameDraft.trim();
+    if (!cleaned) {
+      renamingId = null;
+      return;
+    }
+    busy = true;
+    problem = "";
+    try {
+      await library.rename(id, cleaned);
+      saves = await library.list();
+      renamingId = null;
+    } catch (error) {
+      problem = String(error);
+    } finally {
+      busy = false;
+    }
+  }
+
+  async function removeSave(id: string) {
+    if (busy) return;
+    busy = true;
+    problem = "";
+    try {
+      await library.delete(id);
+      if (!isolated) clearStoredCampaignExtras(id);
+      const list = await library.list();
+      saves = list;
+      confirmingDeleteId = null;
+      const nextOffset = offset >= list.length ? Math.max(0, Math.floor((list.length - 1) / size) * size) : offset;
+      await showRows(nextOffset);
+    } catch (error) {
+      problem = String(error);
+    } finally {
+      busy = false;
+    }
+  }
 </script>
 
-<svelte:window onkeydown={(event) => { if (page && event.key === "Escape" && !event.defaultPrevented) void open(null); }} />
+<svelte:window onkeydown={(event) => {
+  if (!page || event.key !== "Escape" || event.defaultPrevented) return;
+  if (renamingId || confirmingDeleteId) {
+    renamingId = null;
+    confirmingDeleteId = null;
+    return;
+  }
+  void open(null);
+}} />
 
 <main {@attach feedback("Home")}>
   <div class="poster" aria-hidden="true"></div>
@@ -259,11 +322,37 @@
             {#if page === "resume"}
               {#each saves.slice(offset, offset + size) as saved (saved.id)}
                 <div class="line item" data-response>
-                  <button type="button" onclick={() => open("new", saved)}>
-                    <strong>{saved.name}</strong>
-                    <small>{saved.subtitle} · {saveTimes.get(saved.id)}</small>
-                  </button>
-                  <button type="button" aria-label={`Download ${saved.name} · ${saveTimes.get(saved.id)}`} onclick={() => backup(saved.id)}>↓</button>
+                  {#if renamingId === saved.id}
+                    <form class="rename" onsubmit={(event) => { event.preventDefault(); void commitRename(saved.id); }}>
+                      <input
+                        bind:value={renameDraft}
+                        required
+                        autocomplete="off"
+                        maxlength="48"
+                        aria-label={`Rename ${saved.name}`}
+                      />
+                      <button type="submit" disabled={busy || !renameDraft.trim()}>Save</button>
+                      <button type="button" disabled={busy} onclick={() => renamingId = null}>Cancel</button>
+                    </form>
+                  {:else if confirmingDeleteId === saved.id}
+                    <div class="confirm">
+                      <strong>Delete “{saved.name}”?</strong>
+                      <div class="tools">
+                        <button type="button" class="danger" disabled={busy} onclick={() => void removeSave(saved.id)}>Delete</button>
+                        <button type="button" disabled={busy} onclick={() => confirmingDeleteId = null}>Cancel</button>
+                      </div>
+                    </div>
+                  {:else}
+                    <button type="button" class="select" onclick={() => open("new", saved)}>
+                      <strong>{saved.name}</strong>
+                      <small>{saved.subtitle} · {saveTimes.get(saved.id)}</small>
+                    </button>
+                    <div class="tools">
+                      <button type="button" aria-label={`Download ${saved.name} · ${saveTimes.get(saved.id)}`} onclick={() => backup(saved.id)}>↓</button>
+                      <button type="button" aria-label={`Rename ${saved.name} · ${saveTimes.get(saved.id)}`} onclick={() => void startRename(saved)}>✎</button>
+                      <button type="button" class="remove" aria-label={`Delete ${saved.name} · ${saveTimes.get(saved.id)}`} onclick={() => { renamingId = null; confirmingDeleteId = saved.id; }}>×</button>
+                    </div>
+                  {/if}
                 </div>
               {:else}<p>No campaigns on this browser yet.</p>{/each}
               {@render pages()}
@@ -426,6 +515,14 @@
   .discovery button { white-space: nowrap; text-decoration: underline; }
   .item { border-top: 1px solid var(--border-paper); padding: var(--space-1) var(--space-2); }
   .item, .item button { text-align: left; line-height: 1.3; }
+  .item .select { flex: 1; min-width: 0; }
+  .tools { display: flex; align-items: center; gap: var(--space-1); flex-shrink: 0; }
+  .tools button { padding: var(--space-1); font-size: var(--font-size-control); line-height: 1; }
+  .remove:hover, .danger { color: var(--ink-stamp-soviet); font-weight: 700; }
+  .rename { display: flex; flex: 1; align-items: center; gap: var(--space-2); padding-top: 0; }
+  .rename input { flex: 1; min-width: 0; padding: var(--space-1) var(--space-2); font-size: var(--font-size-body); }
+  .rename button { font-size: var(--font-size-label); white-space: nowrap; }
+  .confirm { display: flex; flex: 1; justify-content: space-between; align-items: center; gap: var(--space-2); font-size: var(--font-size-label); }
   .item:hover, [aria-pressed="true"] { background: var(--surface-manila-deep); }
   strong, small { display: block; overflow-wrap: anywhere; }
   small { font-size: var(--font-size-label); color: var(--ink-paper-muted); }

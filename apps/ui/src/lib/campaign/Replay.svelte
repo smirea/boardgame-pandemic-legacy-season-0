@@ -10,22 +10,33 @@
   import { replayTurn, type LoadedReplay } from "#lib/session/replay.ts";
   import { recordedResult } from "#lib/session/replays.ts";
   import { ReplaySessionView } from "#lib/session/replay.svelte.ts";
+  import { LS } from "#lib/storage.ts";
   import { getGuide, provideSessionGuide } from "#lib/tutorial/guide.svelte.ts";
 
-  let { replay, assets, onexit }: {
+  let { replay, assets, initialFrame = 0, persist = false, onframe, onexit }: {
     replay: LoadedReplay;
     assets: DeskAssetBundle;
+    initialFrame?: number;
+    persist?: boolean;
+    onframe?: (frame: number) => void;
     onexit: () => void;
   } = $props();
 
   const session = new ReplaySessionView();
+  if (untrack(() => persist)) {
+    const savedSpeed = LS.get("replay", { speed: 1, panel: true, bubbles: true }).speed;
+    if (REPLAY_SPEEDS.includes(savedSpeed as (typeof REPLAY_SPEEDS)[number])) {
+      session.playbackRate = savedSpeed;
+    }
+  }
   const preferences = getGuide();
   const guide = provideSessionGuide(() => session, { review: true });
   guide.enabled = preferences?.enabled ?? true;
   const total = $derived(replay.frames.length - 1);
   const mountCampaign = tableRoot(table);
   let campaign = $state.raw<ReturnType<typeof Campaign>>();
-  let frame = $state(0);
+  const startFrame = untrack(() => Math.max(0, Math.min(replay.frames.length - 1, initialFrame)));
+  let frame = $state(startFrame);
   let playing = $state(false);
   const speed = $derived(session.playbackRate);
   const current = $derived(replay.frames[frame]!);
@@ -49,6 +60,7 @@
     if (!adjacent) epoch++;
     frame = next;
     session.setFrame(replay.frames[next]!, next, adjacent);
+    onframe?.(next);
   }
 
   // The transport sends steps, End and slider input through the same onseek callback.
@@ -93,7 +105,7 @@
     event.preventDefault();
   }
 
-  untrack(() => session.setFrame(replay.frames[0]!, 0, false));
+  untrack(() => session.setFrame(replay.frames[startFrame]!, startFrame, false));
   $effect(() => {
     const rate = speed;
     untrack(() => soundscape.hushForReplay(rate));
@@ -120,7 +132,14 @@
   <div class="controls" data-preview>
     <ReplayTransport {frame} {total} {playing} {speed} markers={replay.markers.filter(marker => marker.frame <= frame)} turn={turnNumber}
       clock={formatReplayClock(elapsed)} onclickcapture={transportClick} onseek={transportSeek} onplay={toggle} onturn={turn}
-      onspeed={() => session.playbackRate = REPLAY_SPEEDS[(REPLAY_SPEEDS.findIndex((v) => v === speed) + 1) % REPLAY_SPEEDS.length]!} />
+      onspeed={() => {
+        const nextSpeed = REPLAY_SPEEDS[(REPLAY_SPEEDS.findIndex((v) => v === speed) + 1) % REPLAY_SPEEDS.length]!;
+        session.playbackRate = nextSpeed;
+        if (persist) {
+          const prefs = LS.get("replay", { speed: 1, panel: true, bubbles: true });
+          LS.set({ replay: { ...prefs, speed: nextSpeed } });
+        }
+      }} />
     <button type="button" onclick={onexit}>Close replay</button>
   </div>
 </div>

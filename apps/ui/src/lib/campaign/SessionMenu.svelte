@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { downloadJson } from "@stefan.inc/boardgame-engine/browser";
+  import { downloadJson, readJsonFile } from "@stefan.inc/boardgame-engine/browser";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { Scrim } from "@stefan.inc/boardgame-engine/svelte";
   import type { Palette } from "#lib/scene/palette.ts";
@@ -21,20 +21,23 @@
   const inspection = tableInspection(() => true);
   const guide = getGuide();
   let status = $state("");
+  let importError = $state("");
   let confirming = $state(false);
   let saving = $state(false);
-
+  let importing = $state(false);
   let leaving = $state(false);
+  let fileInput = $state<HTMLInputElement>();
 
   function back() {
-    if (!leaving) onclose();
+    if (!leaving && !importing) onclose();
   }
 
   async function leave(force = false) {
-    if (saving || leaving) return;
+    if (saving || leaving || importing) return;
     leaving = true;
     confirming = false;
     status = "";
+    importError = "";
     try {
       await onexit(force);
     } finally {
@@ -43,10 +46,11 @@
   }
 
   async function save() {
-    if (saving || leaving) return;
+    if (saving || leaving || importing) return;
     saving = true;
     confirming = false;
     status = "";
+    importError = "";
     try {
       await session.flush();
       status = "Saved to this browser";
@@ -54,6 +58,26 @@
       if (!session.savingError) status = String(error);
     } finally {
       saving = false;
+    }
+  }
+
+  async function importBackup(input: HTMLInputElement) {
+    const file = input.files?.[0];
+    if (!file || saving || leaving || importing) return;
+    importing = true;
+    confirming = false;
+    status = "";
+    importError = "";
+    try {
+      const raw = await readJsonFile(file);
+      session.importSave(raw);
+      await session.flush();
+      status = "Backup imported";
+    } catch (error) {
+      importError = `Could not import backup. ${error instanceof Error ? error.message : String(error)}`;
+    } finally {
+      input.value = "";
+      importing = false;
     }
   }
 </script>
@@ -76,9 +100,23 @@
     <button type="button" class="keys" aria-keyshortcuts="?" onclick={onshortcuts}>Keyboard shortcuts <kbd>?</kbd></button>
     {#if session.mode !== "join"}
       <div>
-        <button type="button" disabled={saving} onclick={save}>{saving ? "Saving…" : "Save now"}</button>
-        <button type="button" onclick={() => downloadJson(session.roomTitle + ".json", session.exportSave())}>Download backup</button>
+        <button type="button" disabled={saving || importing} onclick={save}>{saving ? "Saving…" : "Save now"}</button>
+        <button type="button" disabled={importing} onclick={() => downloadJson(session.roomTitle + ".json", session.exportSave())}>Download backup</button>
+        <button type="button" class="import-backup" disabled={saving || leaving || importing} onclick={() => fileInput?.click()}>
+          {importing ? "Importing…" : "Import backup"}
+        </button>
+        <input
+          bind:this={fileInput}
+          hidden
+          type="file"
+          autocomplete="off"
+          accept="application/json,.json"
+          onchange={(e) => void importBackup(e.currentTarget)}
+        />
       </div>
+    {/if}
+    {#if importError}
+      <p data-response role="alert">{importError}</p>
     {/if}
     {#if session.savingError}
       <p data-response role="alert">{session.savingError}</p>
@@ -95,8 +133,8 @@
       {#key status}<p data-response role="status">{status}</p>{/key}
     {/if}
     <div>
-      <button type="button" disabled={saving || leaving} onclick={() => leave()}>{leaving ? "Leaving…" : session.mode === "join" ? "Leave room" : "Save and leave"}</button>
-      <button type="button" class="resume" disabled={leaving} onclick={back}>Back to table →</button>
+      <button type="button" disabled={saving || leaving || importing} onclick={() => leave()}>{leaving ? "Leaving…" : session.mode === "join" ? "Leave room" : "Save and leave"}</button>
+      <button type="button" class="resume" disabled={leaving || importing} onclick={back}>Back to table →</button>
     </div>
     </section>
   </article>
@@ -110,7 +148,7 @@
   p[role="alert"] { margin-block: var(--space-3); color: var(--signal-warning); }
   div { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin-top: var(--space-5); border-top: 1px solid var(--border-strong); padding-top: var(--space-5); }
   button { cursor: pointer; padding: var(--space-2); background: var(--surface-chrome); }
-  .guide-open { grid-column: 1 / -1; }
+  .guide-open, .import-backup { grid-column: 1 / -1; }
   .keys { display: flex; justify-content: space-between; width: 100%; margin-top: var(--space-5); padding-inline: var(--space-3); }
   .keys:not(:hover) kbd { color: var(--signal-attention); }
   .resume, button:hover { background: var(--surface-saffron); color: var(--ink-paper); }

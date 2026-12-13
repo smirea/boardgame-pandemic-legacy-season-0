@@ -1,9 +1,9 @@
 <script lang="ts">
   import { provideSessionGuide } from "#lib/tutorial/guide.svelte.ts";
   import { downloadJson, readJsonFile } from "@stefan.inc/boardgame-engine/browser";
-  import { MILESTONES, recordingFrames, toSave, violations, type MilestoneId, type World } from "@repo/game";
+  import { MILESTONES, parseUndo, phaseOf, recordingFrames, toSave, violations, type MilestoneId, type World } from "@repo/game";
   import { listScenarios, type PlaytestScenario } from "@repo/game/playtest";
-  import { onMount } from "svelte";
+  import { getContext, onMount, untrack } from "svelte";
   import { coverFixture, endFixture, tableFixture } from "#lib/debug/table.ts";
   import { fixture } from "#lib/debug/infiltration.ts";
   import { rememberTrigger } from "#lib/game/tableFocus.svelte.ts";
@@ -12,6 +12,21 @@
   import { parseCampaignSave } from "#lib/session/backup.ts";
   import { presentTransition, saveCampaign, type CampaignSave } from "#lib/session/presentation.ts";
   import { GameSession } from "#lib/session/session.svelte.ts";
+  import { DEBUG_ID } from "#lib/storage.ts";
+
+  const DEBUG_TABLE_KEY = DEBUG_ID ? `season0-debug-table:${DEBUG_ID}` : "season0-debug-table";
+  type StoredDebugTable = {
+    save: unknown;
+    undo?: unknown[];
+    checkpoint?: unknown;
+    currentId?: string;
+    staged?: string;
+    players?: 2 | 3 | 4;
+    seed?: number;
+    full?: boolean;
+    open?: boolean;
+    selectedLocalPlayer?: string;
+  };
 
   const assets = loadDeskAssets();
   let instance = $state.raw<GameSession>();
@@ -33,11 +48,99 @@
   let staged = $state("prologue-play");
   let handle = $state(false);
   let fileName = $state("");
+  let dirty = false;
+  let initialRevision = "";
+
+  function clearStoredTable() {
+    if (typeof window === "undefined") return;
+    try {
+      sessionStorage.removeItem(DEBUG_TABLE_KEY);
+    } catch {
+      // Ignore restricted sessionStorage contexts.
+    }
+  }
+
+  function persistTable() {
+    if (!dirty || !instance || typeof window === "undefined") return;
+    const save = instance.exportSave();
+    if (!save) return;
+    const base = {
+      currentId: typeof current === "string" ? current : current.id,
+      staged,
+      players,
+      seed,
+      full,
+      open,
+      selectedLocalPlayer: instance.selectedLocalPlayer,
+    };
+    const undo = instance.exportUndo();
+    const candidates: StoredDebugTable[] = [
+      { ...base, save, ...(undo.length ? { undo } : {}), ...(checkpoint ? { checkpoint } : {}) },
+      { ...base, save: { ...save, record: undefined, pendingReplays: undefined }, ...(undo.length ? { undo } : {}) },
+    ];
+    for (const payload of candidates) {
+      try {
+        sessionStorage.setItem(DEBUG_TABLE_KEY, JSON.stringify(payload));
+        return;
+      } catch {
+        // Fall through to the slimmer snapshot if sessionStorage quota is exceeded.
+      }
+    }
+  }
+
+  function restoreStoredTable(): { save: CampaignSave; undo: World[]; selectedLocalPlayer: string } | null {
+    if (typeof window === "undefined") return null;
+    try {
+      const raw = sessionStorage.getItem(DEBUG_TABLE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as StoredDebugTable | null;
+      if (!parsed || typeof parsed !== "object" || !parsed.save) return null;
+      const save = parseCampaignSave(parsed.save);
+      const undo = !save.presentation && phaseOf(save.world) === "playing.actions"
+        ? parseUndo(parsed.undo)
+        : [];
+      if (parsed.players === 2 || parsed.players === 3 || parsed.players === 4) players = parsed.players;
+      if (typeof parsed.seed === "number" && Number.isFinite(parsed.seed)) seed = parsed.seed;
+      if (typeof parsed.full === "boolean") full = parsed.full;
+      if (typeof parsed.open === "boolean") open = parsed.open;
+      if (typeof parsed.staged === "string" && parsed.staged) staged = parsed.staged;
+      if (typeof parsed.currentId === "string") {
+        const milestone = MILESTONES.find((m) => m.id === parsed.currentId);
+        const scenario = scenarios.find((s) => s.id === parsed.currentId);
+        if (milestone) current = milestone.id;
+        else if (scenario) current = scenario;
+      }
+      if (parsed.checkpoint) {
+        try {
+          checkpoint = parseCampaignSave(parsed.checkpoint);
+        } catch {
+          checkpoint = null;
+        }
+      }
+      dirty = true;
+      return {
+        save,
+        undo,
+        selectedLocalPlayer: typeof parsed.selectedLocalPlayer === "string" ? parsed.selectedLocalPlayer : "",
+      };
+    } catch {
+      clearStoredTable();
+      return null;
+    }
+  }
+
+  function markDirty() {
+    dirty = true;
+    persistTable();
+  }
+
+  const registerReset = getContext<((hook: () => void) => () => void) | undefined>("debugReset");
 
   function loadTable(save: CampaignSave) {
     if (!instance) throw new Error("Wait for the table to load.");
     instance.importSave(save);
     guide.closeHandbook();
+    dirty = true;
   }
 
   async function readBackup(file: File) {
@@ -136,12 +239,45 @@
     }
   }
 
+  $effect(() => {
+    const rev = instance?.revision;
+    void open;
+    void checkpoint;
+    void staged;
+    void players;
+    void seed;
+    void full;
+    void instance?.selectedLocalPlayer;
+    if (rev && initialRevision && rev !== initialRevision) dirty = true;
+    untrack(() => persistTable());
+  });
+
   onMount(() => {
-    const session = new GameSession({ mode: "solo", player: "p1", save: tableFixture(current, players, seed, false), persist: false });
+    const unregReset = registerReset?.(() => {
+      dirty = false;
+      clearStoredTable();
+    });
+    const restored = restoreStoredTable();
+    const session = new GameSession({
+      mode: "solo",
+      player: "p1",
+      save: restored?.save ?? tableFixture(current, players, seed, false),
+      ...(restored?.undo.length ? { undo: restored.undo } : {}),
+      persist: false,
+    });
+    if (restored?.selectedLocalPlayer) session.selectLocalPlayer(restored.selectedLocalPlayer);
+    initialRevision = session.revision;
     instance = session;
     const scope = window as typeof window & { __season0?: ReturnType<GameSession["debugApi"]> };
     scope.__season0 = session.debugApi();
-    return () => { delete scope.__season0; session.close(); };
+    const onPageHide = () => persistTable();
+    window.addEventListener("pagehide", onPageHide);
+    return () => {
+      window.removeEventListener("pagehide", onPageHide);
+      unregReset?.();
+      delete scope.__season0;
+      session.close();
+    };
   });
 </script>
 
@@ -169,11 +305,11 @@
         <button type="button" aria-pressed={guide.enabled} onclick={() => guide.toggle()}>Tutorials {guide.enabled ? "on" : "off"}</button>
         <label>Seed <input type="number" min="0" bind:value={seed} /></label>
         <label><input type="checkbox" bind:checked={full} /> Fill milestone hands</label>
-        <button type="button" onclick={() => { instance?.newCampaign(); guide.closeHandbook(); staged = "New table"; open = false; }}>New table</button>
+        <button type="button" onclick={() => { instance?.newCampaign(); guide.closeHandbook(); staged = "New table"; open = false; markDirty(); }}>New table</button>
         <button type="button" onclick={() => load(current)}>Restage</button>
-        <button type="button" onclick={() => checkpoint = instance?.exportSave() ?? null}>Checkpoint</button>
+        <button type="button" onclick={() => { checkpoint = instance?.exportSave() ?? null; markDirty(); }}>Checkpoint</button>
         <button type="button" disabled={!checkpoint} onclick={() => { loadTable(checkpoint!); staged = "Checkpoint"; open = false; }}>Restore</button>
-        <button type="button" onclick={() => open = false}>Return to table</button>
+        <button type="button" onclick={() => { open = false; markDirty(); }}>Return to table</button>
       </header>
       <p>Rehearse on an isolated copy. Restage repeats the selected start with the current seed and people. Scenarios keep their prepared hands.</p>
       <div class="events">

@@ -67,6 +67,7 @@ export default defineConfig({
     exclude: ["@tanstack/svelte-query", "@stefan.inc/boardgame-engine/svelte"],
   },
   server: {
+    watch: { ignored: ["**/build/**"] },
     allowedHosts: env.UI_HOST ? [env.UI_HOST] : undefined,
     port: env.UI_PORT,
     strictPort: true,

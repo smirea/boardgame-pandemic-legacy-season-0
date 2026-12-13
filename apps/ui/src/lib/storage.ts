@@ -8,6 +8,8 @@ export const {
 } = createSvelteLocalStorage<{
   playerId: string | null;
   name: string;
+  undo: { saveId: string; entries: unknown[] } | null;
+  ballots: { saveId: string; context: string; entries: unknown[] } | null;
   checkpoints: { name: string; save: unknown }[];
   drawings: Record<string, Record<string, unknown[]>>;
   replay: { speed: number; panel: boolean; bubbles: boolean };
@@ -20,6 +22,8 @@ export const {
   getDefaults: () => ({
     playerId: null,
     name: "",
+    undo: null,
+    ballots: null,
     checkpoints: [],
     drawings: {},
     replay: { speed: 1, panel: true, bubbles: true },

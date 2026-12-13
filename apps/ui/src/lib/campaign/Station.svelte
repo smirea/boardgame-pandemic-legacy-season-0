@@ -1,7 +1,7 @@
 <script lang="ts">
   import { replaceState } from "$app/navigation";
-  import { page } from "$app/state";
   import type { GameRecording } from "@repo/game";
+  import { normalizeRoomCode } from "@stefan.inc/boardgame-engine";
   import { createTabletopKeyHandler, DEFAULT_MODAL_SELECTOR, downloadJson, pressShortcut } from "@stefan.inc/boardgame-engine/browser";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { provideCovers } from "@stefan.inc/boardgame-engine/svelte";
@@ -15,7 +15,7 @@
   import { describeReplay, replayLibrary } from "#lib/session/replays.ts";
   import { campaignLibrary, saveLibrary } from "#lib/session/saves.ts";
   import { GameSession } from "#lib/session/session.svelte.ts";
-  import { readActiveSession, writeActiveSession, type ActiveGameSession } from "#lib/session/stored.ts";
+  import { readActiveSession, writeActiveSession, type TableSessionRequest } from "#lib/session/stored.ts";
   import { provideSessionGuide } from "#lib/tutorial/guide.svelte.ts";
   import Home from "./Home.svelte";
   import Replay from "./Replay.svelte";
@@ -31,8 +31,8 @@
   const localRecords = new Map<string, GameRecording>();
   let assets = $state.raw<DeskAssetBundle>();
   let session = $state.raw<GameSession>();
-  let playback = $state.raw<LoadedReplay>();
-  type Entry = { id: string } | { request: ActiveGameSession; fresh: boolean; name?: string };
+  let playback = $state.raw<{ id: string; loaded: LoadedReplay; initialFrame: number }>();
+  type Entry = { id: string; frame?: number } | { request: TableSessionRequest; fresh: boolean; name?: string };
   let opening = $state.raw<Entry>();
   let returnToJoin = $state(false);
   let stalled = $state(false);
@@ -48,12 +48,46 @@
   let retryOpen = $state<() => void>();
   let closed = false;
   let lastName = $state<string>();
-  let invitation = $state(untrack(() => page.url.searchParams.get("join") ?? undefined));
+  const initialInvite = untrack(() => {
+    if (typeof window === "undefined") return undefined;
+    const params = new URLSearchParams(location.search);
+    return normalizeRoomCode(params.get("join") ?? params.get("room") ?? "") || undefined;
+  });
+  const initialActive = untrack(() => {
+    if (isolated || typeof window === "undefined") return null;
+    const active = readActiveSession();
+    if (!active) return null;
+    const params = new URLSearchParams(location.search);
+    const explicitJoin = normalizeRoomCode(params.get("join") ?? "") || null;
+    if (explicitJoin && (active.mode === "solo" || active.mode === "replay" || active.room !== explicitJoin)) {
+      return null;
+    }
+    const urlRoom = normalizeRoomCode(params.get("room") ?? "") || null;
+    if (urlRoom && (active.mode === "solo" || active.mode === "replay" || active.room !== urlRoom)) {
+      return null;
+    }
+    return active;
+  });
+  let resuming = $state(Boolean(initialActive));
+  let invitation = $state<string | undefined>(initialActive ? undefined : initialInvite);
   const fatal = $derived(problem || session?.fatal);
 
-  function route(active: boolean) {
-    if (isolated) return;
-    replaceState(active ? "/#table" : "/", {});
+  function updateUrl(params: { room?: string | null; join?: string | null }) {
+    if (isolated || typeof window === "undefined") return;
+    const url = new URL(location.href);
+    if ("room" in params) {
+      if (params.room) url.searchParams.set("room", params.room);
+      else url.searchParams.delete("room");
+    }
+    if ("join" in params) {
+      if (params.join) url.searchParams.set("join", params.join);
+      else url.searchParams.delete("join");
+    }
+    url.hash = "";
+    const next = url.pathname + url.search;
+    if (next !== location.pathname + location.search + location.hash) {
+      replaceState(next, {});
+    }
   }
 
   $effect(() => {
@@ -71,12 +105,12 @@
     alert.querySelector("button")?.focus();
   }
 
-  function open(request: ActiveGameSession, fresh: boolean, name?: string) {
+  function open(request: TableSessionRequest, fresh: boolean, name?: string) {
     return begin({ request, fresh, name });
   }
 
-  function replay(id: string) {
-    return begin({ id });
+  function replay(id: string, frame?: number) {
+    return begin({ id, frame });
   }
 
   async function begin(entry: Entry) {
@@ -89,9 +123,13 @@
       if ("id" in entry) {
         const record = isolated ? localRecords.get(entry.id) : await replayLibrary.get(entry.id);
         if (opening !== entry) return;
+        if (!record) throw new Error(`Replay recording "${entry.id}" not found`);
+        const initialFrame = entry.frame ?? 0;
+        if (!isolated) writeActiveSession({ mode: "replay", replayId: entry.id, frame: initialFrame });
+        updateUrl({ room: null, join: null });
         const bundle = await loadDeskAssets();
         if (opening !== entry) return;
-        playback = loadReplay(record);
+        playback = { id: entry.id, loaded: loadReplay(record), initialFrame };
         assets = bundle;
         return;
       }
@@ -100,16 +138,20 @@
       const saved = request.mode === "join" || fresh ? null : await library.get(request.saveId);
       if (opening !== entry) return;
       if (!fresh && request.mode !== "join" && !saved) throw new Error("The saved campaign is missing or incompatible. Your original file has been kept.");
+      if (!isolated) writeActiveSession(request);
+      updateUrl({ room: request.mode === "solo" ? null : request.room, join: null });
       const bundle = await loadDeskAssets();
       if (opening !== entry) return;
       assets = bundle;
-      session = new GameSession({
+      const next = new GameSession({
         ...request, name, player, save: saved?.save ?? null,
         persist: !isolated, temporary: isolated ? { library, replays: localRecords } : undefined,
       });
+      session = next;
+      if (!isolated && typeof window !== "undefined") {
+        (window as typeof window & { __season0?: ReturnType<GameSession["debugApi"]> }).__season0 = next.debugApi();
+      }
       guide.open(request.mode === "join" ? `room/${request.room}` : `save/${request.saveId}`);
-      if (!isolated) writeActiveSession(request);
-      route(true);
     } catch (error) {
       if (opening !== entry) return;
       problem = "id" in entry ? `Could not open this recording. ${String(error)}` : String(error);
@@ -128,12 +170,16 @@
   }
 
   function close() {
+    resuming = false;
     opening = undefined;
     shortcuts = false;
     if (session) lastName = session.playerName;
     retryOpen = undefined;
     session?.close();
     session = undefined;
+    if (!isolated && typeof window !== "undefined") {
+      delete (window as typeof window & { __season0?: ReturnType<GameSession["debugApi"]> }).__season0;
+    }
     playback = undefined;
     soundscape.endSession();
   }
@@ -153,8 +199,7 @@
     if (!isolated) writeActiveSession(null);
     invitation = retry;
     close();
-    if (retry && !isolated) replaceState(`${page.url.pathname}?join=${encodeURIComponent(retry)}`, {});
-    else route(false);
+    updateUrl({ room: null, join: retry ?? null });
   }
 
   function key(event: KeyboardEvent) {
@@ -207,10 +252,11 @@
   }
 
   onMount(() => {
-    if (!isolated && page.url.hash === "#table") {
-      const saved = readActiveSession();
-      if (saved) void open(saved, false);
-      else route(false);
+    if (initialActive) {
+      const boot = initialActive.mode === "replay"
+        ? replay(initialActive.replayId, initialActive.frame)
+        : open(initialActive, false);
+      void boot.finally(() => { resuming = false; });
     }
     window.addEventListener("keydown", key, true);
     return () => window.removeEventListener("keydown", key, true);
@@ -254,7 +300,7 @@
       {/if}
       <button type="button" onclick={() => leave(true)}>Return home</button>
     </div>
-  {:else if opening || (session && !session.view)}
+  {:else if resuming || opening || (session && !session.view)}
     <div data-preview class="status" role="status">
       {#if session?.mode === "join" && online.current === false}
         <p>Offline · Waiting to reconnect to {session.room}…</p>
@@ -262,6 +308,8 @@
         <p>No host found for {session.room} on the last check. Retrying…</p>
       {:else if stalled}
         <p>Still trying to reach {session?.room}. The room service or the connection to the host may be unavailable.</p>
+      {:else if resuming && !session}
+        <p>{initialActive?.mode === "join" ? `Connecting to ${initialActive.room}…` : initialActive?.mode === "replay" ? "Opening recording…" : "Restoring table…"}</p>
       {:else}
         <p>{session?.room ? `Connecting to ${session.room}…` : "Unfolding the map…"}</p>
       {/if}
@@ -271,7 +319,16 @@
       <button type="button" onclick={() => leave()}>Return home</button>
     </div>
   {:else if assets && playback}
-    <Replay {assets} replay={playback} onexit={() => leave()} />
+    <Replay
+      {assets}
+      replay={playback.loaded}
+      initialFrame={playback.initialFrame}
+      persist={!isolated}
+      onframe={(frame) => {
+        if (!isolated && playback) writeActiveSession({ mode: "replay", replayId: playback.id, frame });
+      }}
+      onexit={() => leave()}
+    />
   {:else if session && assets}
     <div class="surface" {@attach mountTable}></div>
     {#if !menu && (session.savingError || (session.mode !== "solo" && session.status !== "connected"))}

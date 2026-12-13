@@ -1129,25 +1129,27 @@ export function step(state: EngineState, cmd: Command): GameStepResult {
 }
 
 export function createEngineState(
-  options: { seed?: number; save?: Save; world?: World } = {},
+  options: { seed?: number; save?: Save; world?: World; undo?: World[] } = {},
 ): EngineState {
+  const undo = options.undo ? options.undo.map((entry) => structuredClone(entry)) : [];
   if (options.save) {
-    return { world: parseSave(options.save).world, undo: [] };
+    return { world: parseSave(options.save).world, undo };
   }
   if (options.world) {
-    return { world: structuredClone(options.world), undo: [] };
+    return { world: structuredClone(options.world), undo };
   }
-  return { world: createInitialWorld(options.seed ?? 1), undo: [] };
+  return { world: createInitialWorld(options.seed ?? 1), undo };
 }
 
 function liveState(options: Parameters<typeof createEngineState>[0]) {
   const state = createEngineState(options);
   prepareTrialCities(state.world);
+  for (const entry of state.undo) prepareTrialCities(entry);
   return state;
 }
 
 export function createGameSession(
-  options: { seed?: number; save?: Save; world?: World } = {},
+  options: { seed?: number; save?: Save; world?: World; undo?: World[] } = {},
 ): GameSession {
   return gameEngine.createSession(liveState(options));
 }
@@ -1273,6 +1275,19 @@ export function parseSave(raw: unknown): Save {
   }
 
   throw new Error(`Unsupported save version: ${String(obj.version)}`);
+}
+
+export function parseUndo(raw: unknown): World[] {
+  if (!Array.isArray(raw)) return [];
+  try {
+    return raw.map((entry) => {
+      const world = parseSave({ version: 2, world: entry }).world;
+      prepareTrialCities(world);
+      return world;
+    });
+  } catch {
+    return [];
+  }
 }
 
 export function describeMonth(month: number, attempt: 1 | 2): string {
