@@ -13,6 +13,7 @@
     session: SessionView;
   } = $props();
   const campaign = $derived(view.campaign);
+  const trials = $derived(view.game!.objectives.flatMap(o => o.status === "active" ? o.trialCities : []));
   const events = $derived(campaign.unlockedEvents);
   const chosen = $derived(view.game!.pickedEvents);
   const boxes = $derived(view.game!.discretionaryCheckedThisGame);
@@ -32,17 +33,30 @@
 
 <section tabindex="-1" data-vote-return aria-label={`Event funding · ${chosen.length} of ${limit} funded`}
   {@attach feedback("Funding", () => ({ limit, boxes, chosen }))}>
-  <div data-present class="pool" class:large={events.length > 10}>
-    {#each events as event (event)}
-      {@const selected = chosen.includes(event)}
-      {@const locked = !editable || (!selected && limit === chosen.length)}
-      <button type="button" aria-pressed={selected} aria-disabled={locked} aria-label={pack.eventById[event].name}
-        onpointerenter={() => hover = event} onfocus={() => hover = event}
-        onclick={() => { if (!locked) update(selected ? chosen.filter((e) => e !== event) : [...chosen, event], boxes); }}>
-        <PlayingCard stock={assets} card={getCard(`event/${event}`)} />
-        {#if selected}<span data-response aria-hidden="true">✓</span>{/if}
-      </button>
-    {/each}
+  <div data-present class="cards" class:briefed={trials.length > 0}>
+    {#if trials.length}
+      <div class="trials" role="group" aria-label="Trial cities">
+        <h2>Trial cities</h2>
+        {#each trials as city (city)}
+          <div data-trial-city={city}>
+            <PlayingCard stock={assets} card={getCard(`player/${city}`)} />
+            <span>{pack.cityById[city].name}</span>
+          </div>
+        {/each}
+      </div>
+    {/if}
+    <div class="pool" class:large={events.length > 10}>
+      {#each events as event (event)}
+        {@const selected = chosen.includes(event)}
+        {@const locked = !editable || (!selected && limit === chosen.length)}
+        <button type="button" aria-pressed={selected} aria-disabled={locked} aria-label={pack.eventById[event].name}
+          onpointerenter={() => hover = event} onfocus={() => hover = event}
+          onclick={() => { if (!locked) update(selected ? chosen.filter((e) => e !== event) : [...chosen, event], boxes); }}>
+          <PlayingCard stock={assets} card={getCard(`event/${event}`)} />
+          {#if selected}<span data-response aria-hidden="true">✓</span>{/if}
+        </button>
+      {/each}
+    </div>
   </div>
   <aside>
     <h1>Event funding</h1>
@@ -69,6 +83,13 @@
 
 <style>
   section { display: flex; align-items: center; justify-content: center; gap: var(--space-10); width: 100%; }
+  .cards { max-width: 56rem; display: grid; gap: var(--space-5); }
+  .briefed { width: 56rem; }
+  .trials { display: flex; align-items: center; justify-content: center; gap: var(--space-4); text-align: center; }
+  .trials h2 { font-weight: 700; font-size: var(--font-size-sheet-title); font-family: var(--font-display); text-transform: uppercase; }
+  .trials div { width: 8rem; }
+  .trials span { display: block; margin-top: var(--space-1); font-size: var(--font-size-control); }
+  .briefed .large button { width: 7.6rem; }
   .pool { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; max-width: 56rem; gap: var(--space-4); }
   button { position: relative; cursor: pointer; }
   .pool button { width: 10rem; transition: transform var(--duration-fast) var(--ease-mechanical), opacity var(--duration-fast); box-shadow: var(--shadow-slip); }

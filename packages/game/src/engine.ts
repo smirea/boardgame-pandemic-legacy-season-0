@@ -33,6 +33,7 @@ import {
   type IncidentHistory,
   prepareObjectives,
   prepareThreatAndBoardSetup,
+  prepareTrialCities,
   resolveIncidentWave,
   runCheckSurveillance,
   runHassledCheck,
@@ -647,6 +648,8 @@ export interface RecordedRules extends IncidentHistory {
   discardUnspecifiedTarget?: boolean;
   earlyMayReports?: boolean;
   delayedSabikSetup?: boolean;
+  lateTrials?: boolean;
+  resumeTrials?: boolean;
 }
 
 function runAutoFrame(draft: EngineState, frame: EffectFrame, rules: RecordedRules): void {
@@ -664,9 +667,12 @@ function runAutoFrame(draft: EngineState, frame: EffectFrame, rules: RecordedRul
     case "read-legacy-pause":
       readLegacyPause(world, frame.start);
       break;
-    case "read-legacy-setup":
+    case "read-legacy-setup": {
+      const count = world.game!.objectives.length;
       runLegacySetupStep(world, frame.resume);
+      if (!rules.lateTrials && world.game!.objectives.length > count) prepareTrialCities(world, count);
       break;
+    }
     case "prepare-threat-board":
       prepareThreatAndBoardSetup(world, rules.earlyInfections);
       break;
@@ -1000,6 +1006,7 @@ function seasonHandlers(history?: ReadonlyMap<Command, RecordedRules>) {
     apply(draft: EngineState, cmd: Command) {
       const rules = history?.get(cmd);
       if (active && rules) active.set(draft, rules);
+      if (rules?.resumeTrials) prepareTrialCities(draft.world);
       applyCommand(draft, cmd, rules);
     },
     runAuto(draft: EngineState, frame: EffectFrame) {
@@ -1116,10 +1123,16 @@ export function createEngineState(
   return { world: createInitialWorld(options.seed ?? 1), undo: [] };
 }
 
+function liveState(options: Parameters<typeof createEngineState>[0]) {
+  const state = createEngineState(options);
+  prepareTrialCities(state.world);
+  return state;
+}
+
 export function createGameSession(
   options: { seed?: number; save?: Save; world?: World } = {},
 ): GameSession {
-  return gameEngine.createSession(createEngineState(options));
+  return gameEngine.createSession(liveState(options));
 }
 
 export function toSave(source: GameSession | EngineState | World): Save {
@@ -1281,7 +1294,7 @@ export function createGameDebugController(
     getState: () => session.state,
     getSave: () => toSave(session),
     loadSave: (raw) => {
-      session.replaceState(createEngineState({ save: parseSave(raw) }));
+      session.replaceState(liveState({ save: parseSave(raw) }));
     },
     explain: (cmd) => session.check(cmd),
     send: (cmd) => {

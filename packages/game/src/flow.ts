@@ -51,6 +51,7 @@ import { nextInt, shuffle } from "./rng";
 import { peekFrame, popFrame, withFrameScope } from "./stack";
 import type {
   ActiveInfiltrationSite,
+  ActiveObjective,
   Decision,
   EffectFrame,
   Game,
@@ -737,6 +738,31 @@ export function flipOpeningThreat(world: World): void {
   if (!game.openingThreatsLeft && !game.outcome) placeOpeningInfections(world);
 }
 
+function drawTrial(world: World, objective: ActiveObjective, reserved: Set<CardId>): void {
+  if (objective.kind !== "disrupt-trial" || objective.status !== "active" || objective.trialCardIds.length) return;
+  const { trialRegion, trialCount } = objective;
+  const pool = pack.cities.filter(city => city.region === trialRegion && !reserved.has(`city:${city.id}`));
+  if (!trialRegion || !trialCount || pool.length < trialCount) throw new Error(`Invalid trial setup for ${objective.id}`);
+  const game = world.game!;
+  const picked = shuffle(world.campaign.rng, pool).slice(0, trialCount);
+  objective.trialCardIds = picked.map(city => {
+    const id = `city:${city.id}`;
+    game.playerCards[id] ??= { id, kind: "city", city: city.id };
+    reserved.add(id);
+    return id;
+  });
+  log(game, {
+    t: "note",
+    text: `Trial cities for ${objective.title}: ${picked.map(city => city.name).join(", ")}`,
+  });
+}
+
+export function prepareTrialCities(world: World, start = 0): void {
+  if (!world.game || !world.stack.some(frame => frame.t === "setup-player-deck")) return;
+  const reserved = new Set(world.game.objectives.flatMap(o => o.trialCardIds));
+  for (const objective of world.game.objectives.slice(start)) drawTrial(world, objective, reserved);
+}
+
 /**
  * Steps 7–9 & 11 of Setup:
  * - Removes objective target/trial City cards from the 48 City cards
@@ -774,14 +800,14 @@ export function setupPlayerDeck(world: World, { assignedTemporaries, earlyFirstP
   const availableCityCardIds: CardId[] = [];
   for (const ct of pack.cities) {
     const id = `city:${ct.id}`;
-    game.playerCards[id] = { id, kind: "city", city: ct.id };
+    game.playerCards[id] ??= { id, kind: "city", city: ct.id };
     cityCardIdByCity[ct.id] = id;
     availableCityCardIds.push(id);
   }
 
-  const removedIds = new Set<CardId>();
+  const removedIds = new Set(game.objectives.flatMap(o => o.trialCardIds));
 
-  // Set up unknown-city & disrupt-trial objectives by pulling cards out BEFORE dealing!
+  // Older recordings drew trials in objective order alongside hidden targets.
   for (const obj of game.objectives) {
     if (obj.status !== "active") continue;
     if (obj.kind === "unknown-city") {
@@ -801,20 +827,8 @@ export function setupPlayerDeck(world: World, { assignedTemporaries, earlyFirstP
         removedIds.add(cardId);
         obj.hiddenCardId = cardId;
       }
-    } else if (obj.kind === "disrupt-trial" && obj.trialRegion && obj.trialCount) {
-      const pool = pack.cities
-        .filter((ct) => ct.region === obj.trialRegion && !removedIds.has(cityCardIdByCity[ct.id]))
-        .map((ct) => ct.id);
-      const picked = shuffle(c.rng, pool).slice(0, obj.trialCount);
-      obj.trialCardIds = picked.map((cid) => {
-        const cardId = cityCardIdByCity[cid];
-        removedIds.add(cardId);
-        return cardId;
-      });
-      log(game, {
-        t: "note",
-        text: `Trial cities for ${obj.title}: ${picked.map((cid) => cityDef(cid).name).join(", ")}`,
-      });
+    } else {
+      drawTrial(world, obj, removedIds);
     }
   }
 

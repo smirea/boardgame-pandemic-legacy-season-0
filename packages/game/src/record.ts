@@ -156,6 +156,20 @@ export function recordingEngine(steps: readonly RecordedStep[]) {
   for (const { command, patch } of steps) {
     if (!command) continue;
     const rules: RecordedRules = {};
+    // A single recording can cross the upgrade while sitting at funding.
+    // In that case the first command carries the restored draw before its own effects.
+    const firstLog = patch.find(({ p }) => p[1] === "game" && p[2] === "log")?.v;
+    if (firstLog && typeof firstLog === "object" && "text" in firstLog &&
+        typeof firstLog.text === "string" && firstLog.text.startsWith("Trial cities for ")) {
+      rules.resumeTrials = true;
+    }
+    if (patch.some(({ p, v }) => {
+      if (p[1] !== "game" || !v || typeof v !== "object") return false;
+      const objectives = p.length === 2 && "objectives" in v ? v.objectives :
+        p[2] === "objectives" ? (Array.isArray(v) ? v : [v]) : [];
+      return Array.isArray(objectives) && objectives.some(o => o?.kind === "disrupt-trial" &&
+        o.status === "active" && o.trialCardIds?.length === 0);
+    })) rules.lateTrials = true;
     if (command.type === "ACTION" && command.action.a === "tracking-device-peek" &&
       patch.some(({ p, v }) => p[2] === "players" && p[4] === "usedThisTurn" &&
         (v === "tracking-device" || (Array.isArray(v) && v.includes("tracking-device"))))) {
