@@ -22,3 +22,12 @@ The Vite-loaded registry returned all 12 occupation illustrations and eight cont
 The existing PlayingCard notice adds zero declarative input bindings. The failed bitmap returns to its original keyed file, occupation, contact or upgrade slot. A changed page or selection retires its listener. A restored projection of the same page keeps the retry. No additional entrance, receipt transfer or campaign command runs. The editor, placement, upgrade and receipt anchors are unchanged.
 
 All six root checks passed, including 193 tests. No earned campaign data was used.
+
+## Picker focus after review
+
+Reproduced both review findings on `3519bab3`. Repeated the following in the standalone character builder and the imported January setup at 1440×932 with reduced motion and 1728×1117 with ordinary motion. Both documents fit the viewport.
+
+- Draft Research Assistant for April in seat two, then sign Alex in seat one with that occupation. Open April’s picker with the illustration blocked. A failed retry retained focus. After unblocking, Enter returned focus to Medical Conference Coordinator, the first available choice. A second Enter selected it and returned to Change occupation. April stayed unsigned.
+- Block only Research Assistant. Start a 1.5 second retry from Credentials, open the picker and Tab to its Retry images button without activating it. The shared image recovered and focus returned to the selected Research Assistant inside the open dialog. Separately, tabbing to Medical Conference Coordinator before recovery left focus there.
+
+The focus handoff is local to image recovery. The picker opening, selection and signing handlers are unchanged. All six checks passed again with 193 tests.

@@ -131,6 +131,15 @@
   const valid = $derived(!!name.trim() && !conflict);
   const viewer = $derived(view?.wardrobeViewer ?? "bench");
   let editor = $state<HTMLDialogElement>();
+  const illustrations = new PrintFailures();
+  const selectedIllustration = '.occupations button[aria-pressed="true"]:not([aria-disabled])';
+  // The passport can recover a shared image without a click on the picker's own retry.
+  $effect.pre(() => {
+    if (illustrations.size || !editor?.open || !editor.querySelector(".notice :focus")) return;
+    const target = editor.querySelector<HTMLButtonElement>(selectedIllustration)
+      ?? editor.querySelector<HTMLButtonElement>(".occupations button:not([aria-disabled])");
+    target?.focus({ preventScroll: true });
+  });
   let jobButton = $state<HTMLButtonElement>();
   let signButton = $state<HTMLButtonElement>();
   let builder = $state<HTMLElement>();
@@ -291,7 +300,6 @@
         nameField={ownsDraft ? aliasField : undefined} signature={ownsDraft ? signHere : undefined}
         action={ownsDraft ? changeJob : undefined} />
       {#if ownsDraft}
-        {@const illustrations = new PrintFailures()}
         <dialog bind:this={editor} aria-label="Occupation" closedby="any" {@attach feedback("OccupationPicker", () => ({ affiliation }))}>
           <form method="dialog">
             <header>
@@ -314,7 +322,7 @@
                 </button>
               {/each}
             </div>
-            {@render printNotice(illustrations, '.occupations button[aria-pressed="true"]')}
+            {@render printNotice(illustrations, selectedIllustration)}
           </form>
         </dialog>
       {/if}
