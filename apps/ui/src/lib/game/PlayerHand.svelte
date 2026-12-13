@@ -153,7 +153,9 @@
 
   function followHandPointer(event: PointerEvent) {
     if (!actions || (!event.movementX && !event.movementY)) return;
-    dismissed = undefined;
+    if (dismissed && !(event.target instanceof Element && handRoot.contains(event.target) && event.target.closest(".held-card.dismissed"))) {
+      dismissed = undefined;
+    }
     if (!keyboardCard) return;
     const focus = document.activeElement;
     if (focus instanceof HTMLElement && handRoot.contains(focus) &&
