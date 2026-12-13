@@ -3324,7 +3324,7 @@ export function refundPurchase(world: World, index: number): void {
   }
 }
 
-export function closeGame(world: World): void {
+export function closeGame(world: World, recorded?: { keepRecordedSeats?: boolean }): void {
   const game = world.game!;
   const c = world.campaign;
 
@@ -3349,6 +3349,15 @@ export function closeGame(world: World): void {
     };
     world.game = null;
     return;
+  }
+
+  // A saved game may predate named surrenders. Closing it also retires the only log that can identify them.
+  const result = c.results.at(-1);
+  if (!recorded?.keepRecordedSeats && result?.month === c.month && result.attempt === c.attempt) {
+    for (const seat of result.seats) {
+      const recovered = seatWithBurn(c, game, seat).burned;
+      if (recovered && recovered.alias !== seat.burned?.alias) seat.burned = recovered;
+    }
   }
 
   const evaluation = game.outcome?.evaluation ?? "FAILING";

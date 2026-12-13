@@ -170,6 +170,7 @@ export function recordingEngine(steps: readonly RecordedStep[]) {
       return Array.isArray(objectives) && objectives.some(o => o?.kind === "disrupt-trial" &&
         o.status === "active" && o.trialCardIds?.length === 0);
     })) rules.lateTrials = true;
+    if (command.type === "FINISH_UPKEEP" && !patch.some(({ p }) => p[2] === "results")) rules.keepRecordedSeats = true;
     if (command.type === "RESOLVE_DOOR_14" &&
       !patch.some(({ p }) => p[2] === "upkeep" && p[3] === "done")) rules.keepBriefcaseApprovals = true;
     if (command.type === "UNDO" && patch.some(({ p }) =>
