@@ -50,7 +50,7 @@
         { move: "foil", to: { progress: 1 }, ms: rubbed.travel ? 280 : 520 },
       ] }, "passing");
     }
-    if (index !== active || length !== known) {
+    if (!scratch?.onreveal || index !== active || length !== known) {
       reset();
     }
     known = length;
