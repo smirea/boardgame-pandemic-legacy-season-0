@@ -199,6 +199,7 @@
   let choice = $state.raw<Order | null>(null);
   let swap = $state.raw<SwapHand>();
   let menuButton = $state<HTMLButtonElement>();
+  let decksButton = $state<HTMLButtonElement>();
   export function focusMenu() {
     menuButton?.focus({ preventScroll: true });
   }
@@ -428,7 +429,26 @@
   }
 
   $effect.pre(() => {
-    if (detail?.kind === "known" && !resolving() && !supplies?.peekedThreatCards.length) detail = null;
+    if (detail?.kind === "known") {
+      if (pending?.t !== "forecast" && inspection.trigger?.matches("[data-forecast]")) inspection.trigger = decksButton ?? null;
+      if (!resolving() && !supplies?.peekedThreatCards.length) detail = null;
+    }
+  });
+
+  $effect.pre(() => {
+    if (detail?.kind !== "decks") return;
+    void supplies;
+    void piles;
+    void game;
+    const surface = inspection.element;
+    const origin = document.activeElement;
+    if (!surface || !origin || !surface.contains(origin) || !origin.matches("button")) return;
+    void tick().then(() => {
+      if (!surface.isConnected || surface.inert || detail?.kind !== "decks") return;
+      if (origin.isConnected && !origin.matches(":disabled")) return;
+      if (document.activeElement !== document.body && document.activeElement !== origin) return;
+      surface.querySelector<HTMLButtonElement>("button.close")?.focus({ preventScroll: true });
+    });
   });
 
   let lastLog: number | undefined;
@@ -727,7 +747,7 @@
             else showSite(sites[0]);
           }}>{sites.length > 1 ? "Blueprints" : "Blueprint"}</button>
         {/if}
-        <button type="button" onclick={() => detail = { kind: "decks" }}>Decks · {piles.player}/{piles.threat}</button>
+        <button bind:this={decksButton} type="button" onclick={() => detail = { kind: "decks" }}>Decks · {piles.player}/{piles.threat}</button>
         <button type="button" onclick={() => detail = { kind: "history" }}>Readings</button>
         <button type="button" onclick={() => onfiles("intelligence")}>Field files</button>
         {#if onbox}<button type="button" onclick={onbox}>Open box</button>{/if}

@@ -63,3 +63,13 @@ At both sizes I repeated the handoff with each inspection open separately.
 - **Rejoin.** Before Begin turn I took the host to the poster and back twice. At 1440 the same focused manual search survived the retry notice and reconnect. At 1728 the focused spread retained the four remaining labels. The guest’s menu still showed Agent 2 · Played by you and Agent 3 · You.
 
 The role changes here used live approvals. Host reconnection and tab replacement preserved identity and were separate interruptions. The searches cover the ordinary manual, leaving other folders, decision forms and nonempty risk lists outside this run. The mid-flight return used Player draws. I did not combine it with a pending Forecast choice. No controls or bindings changed.
+
+## Returning from an inspection after access changes
+
+Rechecked the integrated game after `0dc8b080` in three fresh local browser sessions on the production Bun build. Two seated players and an observer used an isolated January copy. The host played Forecast and moved Saigon behind Tokyo. We repeated the return at 1440×932 and 1728×1117, swapping host and guest widths.
+
+- Before the Decks repair, returning a seat while its covering player focused Inspect 2 known threats removed the button and left focus on the document body. Escape could still reach Decks.
+- After the repair the observer requested the absent seat, exited the menu, searched the Field manual for `page` and pressed Enter for Match 2 of 104. On approval, focus stayed on the new empty Find in Field manual input at both sizes. Escape returned to Field files. In a separate 1728 run both remote people had this search open while control passed back. Both received an empty, focused search and Escape reached Field files. See the [folder repair](folio-focus.md).
+- The original holder rejoined and requested the seat. The covering player approved first, escaped, opened Decks and tabbed to Inspect 6 known threats. When the host approved, the button disappeared and Close inspection took focus inside the still-open supplies sheet. The discard buttons remained available. Escape returned to Decks. The original holder regained End actions. No document overflow at either size.
+
+The fallback also covers a focused discard that becomes unavailable when a packet starts moving. The observed access change concerns the known-card button. The replacement-tab case is separate.
