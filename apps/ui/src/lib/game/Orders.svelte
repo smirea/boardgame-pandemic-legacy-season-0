@@ -36,7 +36,8 @@
   const game = $derived(view.game!);
   const active = $derived(game.players[game.active]);
   const here = $derived(pack.cityById[active.location]);
-  const shared = $derived(view.phase.startsWith("setup.") || game.pendingTop?.t === "place-counter-surveillance");
+  const lead = $derived(view.phase.startsWith("setup.") || game.pendingTop?.t === "place-counter-surveillance" ? view.decisionOwner : game.active);
+  const heading = $derived(lead ? nameOf(view, lead) : "Together");
   const phaseLabel = $derived(view.phase.startsWith("setup.") ? "Setup" : view.phase === "postgame" ? "Debrief"
     : view.phase === "upkeep" ? "Upgrades" : `Turn ${game.turn}`);
   const alert = $derived(supplyWarning(view));
@@ -110,7 +111,7 @@
 <aside bind:this={panel} data-orders class:crowded aria-label="Active orders and action log" {@attach feedback("Orders", () => ({ phase: view.phase, active: game.active }))}>
   <PaperSheet {palette} stock="manila" seed={28} tilt={0.45} crease>
     <header>
-      {#key shared ? "shared" : game.active}<h2 data-ink class:long={nameOf(view, game.active).length > 12}>{shared ? "Together" : nameOf(view, game.active)}</h2>{/key}
+      {#key lead}<h2 data-ink class:long={heading.length > 12}>{heading}</h2>{/key}
       <span tabindex="-1" data-vote-return>{phaseLabel}</span>
     </header>
     {#if alert}
@@ -283,7 +284,7 @@
           <button class="go" type="button" onclick={() => onchoose(title, decisions)}>Choose city →</button>
         {:else if pending.t === "reveal-pearl-tokens"}
           {@const reveal = securityReveals(pending.remaining, decisions)}
-          <p>{reveal.instruction}</p>
+          <p><strong>Your choice</strong> · {reveal.instruction}</p>
           {#if !viewingTokens}<button class="go" type="button" onclick={onsecurity}>Open blueprint →</button>{/if}
           {#if reveal.stop}
             {@const stop = reveal.stop}

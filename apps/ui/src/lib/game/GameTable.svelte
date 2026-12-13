@@ -101,6 +101,8 @@
   const crossing = $derived.by(() => blueprint && site && !aiming ? blueprint.beforeDiscovery() : undefined);
   const placing = $derived(report?.dealing === false);
   const reported = $derived(crossing ?? view);
+  const presenting = $derived(!!session.moment || (!!board?.revealing() &&
+    (reported.phase !== "playing.actions" || !!reported.game?.pendingTop)));
   $effect.pre(() => {
     if (!placing) return;
     const origin = document.activeElement;
@@ -320,6 +322,16 @@
   const agent = $derived(game?.players[game.active].infiltration);
   const follow = $derived<InfiltrationSiteId | undefined>(tokenChoice ? "pearl" :
     pending?.t === "room-choice" ? pack.roomById[pending.room].site : agent?.site);
+  const spentAtSite = $derived(!passive && !crossing && !!agent && !pending && view.phase === "playing.actions" &&
+    game?.active === view.viewerSeat && game.actionsLeft === 0);
+  $effect(() => {
+    if (!spentAtSite) return;
+    void tick().then(() => {
+      if (!sidebar?.isConnected || covered || obscured || choosing || swap || !spentAtSite) return;
+      if (!document.activeElement?.matches('.blueprint :is(.hit, .hatch)[aria-disabled="true"]')) return;
+      sidebar.querySelector<HTMLElement>('.row[aria-disabled="false"], .go:enabled')?.focus({ preventScroll: true });
+    });
+  });
   const controlsTokens = $derived(tokenChoice && !passive && !!view.viewerSeat && view.decisionOwner === view.viewerSeat);
   const focus = $derived(`${game?.turn}:${game?.active}:${follow}:${controlsTokens}`);
   let override = $state.raw<{ focus: string; site?: InfiltrationSiteId }>();
@@ -645,7 +657,7 @@
     </div>
     <div bind:this={sidebar} class="right" inert={!!detail}>
       <FieldNotes view={reported} {recalled} {palette} {choosing} {pinned} onpreview={id => preview = id} oninspect={inspectObjective} />
-      <Orders bind:this={panel} view={reported} {history} localPlayers={session.localPlayers} presenting={!!session.moment || !!board?.revealing()} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} passive={passive || !!crossing} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} onforecast={() => detail = { kind: "known" }} onchoose={begin} oncommand={commit} onlog={() => { inspectedEntry = undefined; page = 0; detail = { kind: "log" }; }} />
+      <Orders bind:this={panel} view={reported} {history} localPlayers={session.localPlayers} {presenting} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} passive={passive || !!crossing} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} onforecast={() => detail = { kind: "known" }} onchoose={begin} oncommand={commit} onlog={() => { inspectedEntry = undefined; page = 0; detail = { kind: "log" }; }} />
     </div>
     <div class="bottom" inert={!!detail}>
       <PlayerHand view={reported} cards={current.game!.players[viewer].hand} motion={board?.handMotion(viewer)} {requests} seat={viewer} stock={assets} offers={swap?.seat === viewer ? swap.cards : undefined} {selected} onportrait={person} oncard={card} />

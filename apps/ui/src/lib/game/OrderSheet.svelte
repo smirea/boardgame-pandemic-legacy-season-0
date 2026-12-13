@@ -143,7 +143,7 @@
       {#if plan.kind === "single"}
         {@render confirm(plan.item)}
       {:else if plan.kind === "cards"}
-        {@const { item, available } = plan.match(picked)}
+        {@const { item, available, keypad } = plan.match(picked)}
         {@const cards = plan.cards}
         {@const cities = [...cards.keys()]}
         {#if !item && order.choices.length === 1 && !order.choices[0]!.payment?.site}
@@ -152,7 +152,7 @@
         {#if item?.passengers?.length}
           <button class="cancel" type="button" onclick={() => onchange({ ...order, picked: [] })}>Change payment</button>
         {:else}
-          <p>{plan.prompt}{action === "unlock-hatchway" ? " · Keypad total 10+" : ""} · {#key picked.length}<span data-response>{picked.length} selected</span>{/key}</p>
+          <p>{plan.prompt}{keypad ? ` · Keypad ${keypad.minimum}+` : ""} · {#key picked.length}<span data-response>{picked.length} selected</span>{/key}</p>
           <CitySpread {cities}
             selected={cities.filter(city => picked.includes(cards.get(city)!))}
             unavailable={new Set(cities.filter(city => !available.has(cards.get(city)!)))}
@@ -163,7 +163,11 @@
             {/snippet}
           </CitySpread>
         {/if}
-        {#if item}{@render confirm(item)}{/if}
+        {#if item}
+          {@render confirm(item)}
+        {:else if keypad}
+          <p aria-live="polite">{keypad.target} · Keypad {keypad.total}</p>
+        {/if}
       {:else if plan.kind === "cities"}
         {@const cities = plan.cities}
         {#if aiming}

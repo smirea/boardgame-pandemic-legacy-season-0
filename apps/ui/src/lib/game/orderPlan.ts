@@ -9,7 +9,7 @@ type Plan =
   | { kind: "single"; item: OptionItem }
   | { kind: "groups"; groups: Group[] }
   | { kind: "cities"; cities: Map<CityId, OptionItem[]>; map: boolean; prompt?: string }
-  | { kind: "cards"; match: (picked: CardId[]) => { item?: OptionItem; available: Set<CardId> }; cards: Map<CityId, CardId>; prompt: string };
+  | { kind: "cards"; match: (picked: CardId[]) => ReturnType<typeof siteSelection>; cards: Map<CityId, CardId>; prompt: string };
 
 export type OrderSource = (view: PlayerView) => OptionItem[];
 export type Order = Group & { source: OrderSource; plan: Plan; picked: CardId[]; carry: TeamId[]; fromCard?: CardId; previous?: Order };

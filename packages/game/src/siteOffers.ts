@@ -75,7 +75,11 @@ export function siteOffer(player: PlayerId, target: Target, title: string, cards
 }
 
 /** Keep the source order for the discard pile and replay, regardless of click order. */
-export function siteSelection(offer: OptionItem, selected: readonly CardId[]) {
+export function siteSelection(offer: OptionItem, selected: readonly CardId[]): {
+  available: Set<CardId>;
+  item?: OptionItem;
+  keypad?: { total: number; minimum: number; target: string };
+} {
   const { command, payment } = offer;
   if (!payment?.site) throw new Error("Expected a site payment");
   const { pool, count, site } = payment;
@@ -84,12 +88,14 @@ export function siteSelection(offer: OptionItem, selected: readonly CardId[]) {
   const available = new Set<CardId>();
   if (cards.length !== selected.length || (!unlock && cards.length > count)) return { available };
   for (const id of !unlock && cards.length === count ? cards : pool) available.add(id);
-  if (unlock ? keypadTotal(cards) < keypadMinimum : cards.length !== count) return { available };
+  if (unlock && !site.title) throw new Error("Missing hatchway destination");
+  const keypad = unlock && site.title ? { total: keypadTotal(cards), minimum: keypadMinimum, target: site.title } : undefined;
+  if (keypad ? keypad.total < keypad.minimum : cards.length !== count) return { available, keypad };
   if (command.type === "DECIDE" && command.answer.t === "room-choice" && command.answer.choice.room === "pearl-directors-office") {
     return { available, item: officeOffer(command.player, cards) };
   }
   if (site.title && command.type === "ACTION" && (command.action.a === "unlock-hatchway" || command.action.a === "complete-infiltration-objective")) {
-    return { available, item: siteOffer(command.player, command.action, site.title, cards) };
+    return { available, keypad, item: siteOffer(command.player, command.action, site.title, cards) };
   }
   throw new Error("Unknown site payment");
 }
