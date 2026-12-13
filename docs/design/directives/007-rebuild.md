@@ -4,7 +4,7 @@ Owner direction, December 11, 2026. This expands the scope of [005](005-reset.md
 
 ## Sit down at a table
 
-The minimum viewport is **1440×932**. This replaces the old laptop sizes. Keep the viewer's own hand visible even on another person's turn, the active player's actions in view and the recent action log readable. Other players have miniature overlapping hands that fan out on hover or keyboard focus. Use Season 2 as a reference for following another turn. Check the same composition on a larger laptop at 1728×1117.
+The minimum viewport is **1440×932**. This replaces the old laptop sizes. Keep the viewer's own hand visible even on another person's turn, the active player's actions in view and Action log one click away in Table supplies. Let players move between the log and calendar on the same sheet. Other players have miniature overlapping hands that fan out on hover or keyboard focus. Use Season 2 as a reference for following another turn. Check the same composition on a larger laptop at 1728×1117.
 
 The map is the working surface. Let the eye move from a face to its piece, from a card to a destination and from an objective to the thing that would complete it. Keep the room and the warm Riviera light present without crowding the geography. A small movement, mark or sound can convey more than a permanent label. Symbols must be recognizable, with a way to inspect unfamiliar ones.
 

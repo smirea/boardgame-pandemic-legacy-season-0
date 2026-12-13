@@ -73,3 +73,13 @@ Rebuilt the six order and travel files over `a86a1656` in a separate copy while 
 - In a separate three-seat room a guest repeated that sequence, then used Z three times to return to Saigon. From an open Drive list, choosing Hanoi on the map took the same immediate step as choosing the listed city. Starting from the map alone instead offered both Drive and Unrecorded flight. Picking Drive still let the guest inspect the destination before spending. Undid the confirmed move and saw Saigon and three actions again.
 
 The list and confirmation use the existing order sheet. Flight costs come from the engine’s keep rule and the payment attached to each offered move. No new control or transfer.
+
+### Room tools and turn history
+
+Used disposable rooms and fixtures on a built copy of `b1bab434` plus the toolbar and calendar changes. The continuing Riviera room stayed open separately.
+
+- Hid a third seat by leaving a private Prologue room. In the previous build the menu occupied x12–140 at 1440 while Chat began at 58. At 1728 the menu extended to 168 while Chat began at 70. Both attempts to hit the menu center landed on Chat. With the seat label below the menu, the controls ended at 52 and 62. Clicked the text below the menu and Chat separately at both sizes and got the corresponding sheets.
+- In a March copy, Operations 50 sat beside the notice. Opened it, returned to the table, opened Action log and went to Calendar & statistics. The host at 1440 and the guest at 1728 went back to January, read both the second attempt’s grade and its funding 7 → 9, then returned to the March log. Escape returned to Action log. The earlier reports here are synthetic.
+- With all five Operations marks and a remaining-use count, the away and request notices stayed clear at both sizes. Asked to cover the absent player, had a guest approve and brought the original person back at 1440. Return to seat was separate from both Chat and Operations and opened the right menu.
+- Repeated the [four-seat Washington and three-seat Paris checks](shared-stand-aim.md) in Table & Turns. From a full fan at Washington, New York took the drive at 1440. Paris to East Berlin cost one action at 1728. Neither viewport scrolled.
+- In a fresh three-seat Prologue room all three started at Paris. The host at 1728 opened Drive, hovered the group and clicked East Berlin. The 1440 guest read the move in Action log, checked the Prologue calendar and returned to the same entry. Reloaded the host while the room was running. East Berlin and the three remaining actions survived. Z returned the host to Paris with four actions, and the move disappeared from all three logs.

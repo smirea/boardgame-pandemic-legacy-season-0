@@ -835,6 +835,13 @@
               <button type="button" class="close" aria-label="Close inspection"
                 data-table-focus={detail.kind === "calendar" && !reported.campaign.results.some(r => r.month !== reported.campaign.month) ? "" : undefined}
                 onclick={() => { detail = null; page = 0; }}>×</button>
+              {#if detail.kind === "calendar" || detail.kind === "log"}
+                {@const log = detail.kind === "log"}
+                <button type="button" class="record-switch"
+                  onclick={() => detail = log ? { kind: "calendar", month: reported.campaign.month } : { kind: "log" }}>
+                  {log ? "Calendar & statistics →" : "← Action log"}
+                </button>
+              {/if}
               {#if detail.kind === "card"}
                 {@const item = detail}
                 {@const choices = uses(item.id, item.seat)}
@@ -935,7 +942,9 @@
                   <button type="button" class="primary" onclick={() => locate(o)}>Show {o.positions.length > 1 ? "all " : ""}on map →</button>
                 {/if}
               {:else if detail.kind === "calendar"}
-                <MissionCalendar view={reported} initialMonth={detail.month} />
+                <div in:fly={{ x: 12, duration: 165 }}>
+                  <MissionCalendar view={reported} initialMonth={detail.month} />
+                </div>
               {:else if detail.kind === "sites"}
                 <h2>Blueprints</h2>
                 <RuleLinks topics={["infiltration", "security", "tunnel"]} />
@@ -951,7 +960,7 @@
                 <DeckTally game={supplies!} stock={piles} live={game} {onfiles} onknown={() => detail = { kind: "known" }} />
               {:else if detail.kind === "log"}
                 <h2>Action log</h2>
-                <div class="pair">
+                <div class="pair" in:fly={{ x: -12, duration: 165 }}>
                   <div class="entries">
                     {#each sheet as line (line.seq)}
                       {#if line.card}
@@ -1016,11 +1025,16 @@
   .corner { display: flex; align-items: center; gap: var(--space-1-5); }
   .menu {
     display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1-5);
-    min-width: 2.5rem; height: 2.5rem; padding-inline: var(--space-2);
+    position: relative; width: 2.5rem; height: 2.5rem;
     background: var(--surface-chrome); color: var(--surface-manila); box-shadow: var(--shadow-slip);
     font-size: var(--font-size-body); line-height: 1;
   }
   .menu.attention { background: var(--surface-saffron); color: var(--ink-paper); font-size: var(--font-size-label); font-weight: 700; }
+  .menu.attention span {
+    position: absolute; top: 100%; left: 0; white-space: nowrap; padding: var(--space-1) var(--space-2);
+    background: inherit; box-shadow: var(--shadow-slip);
+  }
+  .period:has(.attention) .operations { margin-left: var(--space-32); }
   .menu:hover, .menu:focus-visible { color: var(--signal-attention); }
   .menu.attention:hover, .menu.attention:focus-visible { color: var(--ink-paper); background: var(--surface-manila); }
   .tools-gap { width: 10.25rem; height: 2.5rem; pointer-events: none; }
@@ -1081,6 +1095,12 @@
   button.entry:hover, button.entry:focus-visible { background: var(--surface-sticker); }
   button.entry[aria-pressed="true"] { color: var(--ink-stamp-allied); font-weight: 600; }
   button.entry span { color: var(--ink-stamp-soviet); margin-left: var(--space-1); }
+  .record-switch {
+    position: absolute; top: var(--space-8); right: var(--space-16); z-index: 1;
+    padding: var(--space-1) var(--space-2); font-size: var(--font-size-body); font-weight: 700;
+    color: var(--ink-stamp-allied); border: 1px solid currentColor;
+  }
+  .record-switch:hover, .record-switch:focus-visible { color: var(--ink-primary); background: var(--ink-stamp-allied); }
   .entry { border-top: 1px solid var(--border-paper); font-size: var(--font-size-body); padding: var(--space-1-5) 0; }
   .close { position: absolute; right: var(--space-4); top: var(--space-2); font-size: var(--font-size-display); }
   .primary { padding: var(--space-2) var(--space-4); margin-top: var(--space-4); color: var(--ink-primary); background: var(--ink-stamp-allied); }
