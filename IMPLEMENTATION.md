@@ -13,7 +13,7 @@
 | M02 · February | [African trials](docs/playtests/exposure-check.md) and [retry](docs/playtests/spring-retry-check.md) | [Checked trials, exposure and retry](docs/playtests/february-opening.md) and corrected keyboard return from the Quarantine note. Check the continuing room. |
 | M03 · March | [Evaluation, cover loss and retry](docs/playtests/spring-outcomes.md) | [Checked both attempts and the April handoff](docs/playtests/march-opening.md). [Verified both replay tools at the retry lobby](docs/playtests/replay-files.md#the-two-tools-on-the-recorded-cover). |
 
-**Shared opening work.** After `3d5b0aad`, verified [the opening tours, shortcuts, signing](docs/playtests/opening-priority.md#opening-the-guide-and-getting-back-to-play) and [recorded lobbies](docs/playtests/replay-files.md#the-two-tools-on-the-recorded-cover) on both laptops. Six checks passed with 233 tests.
+**Shared opening work.** After `e63ba7d4`, verified [Coop’s notes and the archived briefing](docs/playtests/opening-priority.md#when-the-notes-are-filed), including a resumed room, and [17 older recordings](docs/playtests/registry-reconciliation.md#boundaries-and-reproduction). Recheck the Field guide when seeking or changing seats and the tally for a face-up Escalation. Six checks passed with 235 tests.
 
 **Tutorials and digital readings · December 12.** The [teaching guide](docs/playtests/tutorial-check.md) and [digital edit](docs/design/digital-readings-progress.md) have been exercised at both sizes. T01–07 passed the integrated checks and independent Neon XHigh review through `84a0f95`. The shared campaign and G04 listening work remain separate.
 
@@ -434,7 +434,7 @@ Follow [008](docs/design/directives/008-tutorials.md), [009](docs/design/directi
 - [x] T02 Show map, opening Threat groups, agents, Incidents, eyes, teams, flight costs and the first turn in live play. Follow actual draws and clear stale guidance without delaying play.
 - [x] T03 Audit every voiced and written dialogue line by reading and speaker. Check matched words, timing, player names and non-mechanical uses. Inspect later mentions without replaying the introduction.
 - [x] T04 Audit each printed family, face and inspection surface. Keep later concepts behind their actual discovery. Verify on-demand terms in the game and in the archive.
-- [x] T05 Verify persistence, local controls, reconnect, replay, interruption and presentation boundaries at both laptop sizes. Record the integrated checks and independent reviews.
+- [ ] T05 Verify persistence, local controls, reconnect, replay, interruption and presentation boundaries at both laptop sizes. Recheck the Field guide after a seek and on a remote change of signer, and keyboard help above chat. Record the integrated checks and independent reviews.
 - [x] T06 Keep all original scans and comparison controls in [Originals](docs/design/directives/009-originals.md). Check source text and description search, all records and loose media, native readings, backs, stickers, handling and loss at both sizes.
 - [x] T07 Review [both faces and every line](docs/design/digital-readings-progress.md). Keep dialogue, meaningful rules, discoveries and decisions. Replace handling, lookups and filing with their actions. Sign passports in seat order and resume on the last signature. Verify audio, disclosure and recovery.
 
@@ -730,6 +730,7 @@ Use this format for results and keep the current checkpoint above short enough t
 | 2026-12-13 · after `d30b8de4` | B04 B05–07 C09 E09 E11 M00–03 V04 | Completed the [Decks inspection](docs/playtests/opening-priority.md#counting-cards-without-giving-away-the-objective), preserved the hidden target and checked discard, calendar and map access. [Input inventory](docs/design/motion.md) includes the Field guide and 452 bindings. |
 | 2026-12-13 · after `8e69e5fa` | M02 M03 T07 B02 V04 | Repeated the [February and March note dismissals](docs/playtests/february-opening.md#return-to-the-selected-quarantine-term) on both laptops. A preview no longer displaces a selected term as focus enters the note. |
 | 2026-12-13 · after `3d5b0aad` | M00–03 E02 F02 F07 B02 B04 D06 T05 V04 | Integrated [ordered signing](docs/playtests/signing-ownership.md), [topmost keyboard controls](docs/playtests/early-hotkeys.md) and [replay inspections](docs/playtests/replay-files.md). The guide returns to the relevant tip. Updated the [453 input bindings](docs/design/motion.md). |
+| 2026-12-13 · after `e63ba7d4` | B02 B04 D05–06 E01–02 M00–03 T03–05 | [Skip training and the filed warning](docs/playtests/opening-priority.md#when-the-notes-are-filed), return from printed notes, [line inventory](docs/playtests/tutorial-briefings.md#current-briefing-inventory), [per-command recording compatibility](docs/playtests/recording-text-compatibility.md). |
 
 ### Milestone follow-through
 

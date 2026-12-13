@@ -4,7 +4,20 @@ The integrated pass adds personnel, discretionary funding, assets and both annua
 
 Campaign spoilers. T03, B04, G01–03 and G09. Isolated Tutorials rehearsal from base `28b9d24` on `annotate-tutorial-briefings`. On handoff or immediately after compaction, read [AGENTS.md](../../AGENTS.md) in full before resuming.
 
-## Audit
+## Current briefing inventory
+
+December 13 · The [digital edit](../design/digital-readings-progress.md) and the first mission share one five-line introduction. The table below counts the live keys in [briefings.ts](../../apps/ui/src/lib/tutorial/briefings.ts). All five new lines stay plain. February and March teach the trial and treatment rules on the objects that introduce them. The evaluation no longer links the group of people to a Team vehicle.
+
+| Source | Lines | Linked | Plain | Timed phrases | Written phrases |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Introduction | 5 | 0 | 5 | 0 | 0 |
+| Legacy | 47 | 24 | 23 | 53 | 0 |
+| Operations | 9 | 0 | 9 | 0 | 0 |
+| Doors | 3 | 2 | 1 | 0 | 2 |
+| Boxes | 7 | 7 | 0 | 0 | 15 |
+| Total | 71 | 33 | 38 | 53 | 17 |
+
+## Original branch audit
 
 Reviewed the [dialogue entries](../../apps/ui/src/lib/tutorial/briefings.ts) by speaker and line. The 70 keys cover Coop (15), Morris (30), Sabik (8) and the narrator (17). Each plain line has an explicit empty list. The 72 phrases use 25 topics.
 

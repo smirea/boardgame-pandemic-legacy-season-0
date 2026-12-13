@@ -737,7 +737,8 @@ export function viewFor(
         }),
       ) as Record<PassportColor, PassportView>,
       seating: c.seating,
-      intelFile: c.intelFile,
+      // Skipping training files Coop's notes before his introductory briefing is read.
+      intelFile: c.month === 1 && !readings.length ? c.intelFile.filter(item => item.id !== "legacy/00-05") : c.intelFile,
       personnelFile: c.personnelFile,
       psychAnswers: c.psychAnswers,
       transmissionMethod: c.transmissionMethod,

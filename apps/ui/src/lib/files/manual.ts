@@ -1,5 +1,6 @@
 import { isRoomDiscovered, pack, type PlayerView, type RuleId } from "@repo/game";
 import { referenceForSeat } from "#lib/cards/catalog.ts";
+import { readingTitle } from "#lib/story/digital.ts";
 import { referenceOwner } from "#lib/game/orders.ts";
 import { passportForSeat } from "#lib/game/seatHelpers.ts";
 import rulebook from "../../../../../docs/game/rules/rulebook.md?raw";
@@ -204,7 +205,7 @@ export function manual(view: PlayerView): Leaf[] {
     if (!read.has(ref) || !/^(legacy|debrief)\//.test(ref) || ref === "legacy/01-08" || ref === "legacy/09-03") continue;
     for (const note of records) {
       if (ref === "legacy/09-11" && !c.openedDoors.includes("43")) continue;
-      const title = print(ref);
+      const title = ref.startsWith("legacy/") ? readingTitle(c.readings.find(r => r.ref === ref)!) : print(ref);
       const text = ref === "legacy/09-11" && !scored ? note.text.replace(/^.*?September\. /, "") :
         ref === "debrief/230" && !scored ?
         "Debrief 230 omits a cleanup instruction. You may destroy the three unused Starting Intensity 3 Infection cards." :

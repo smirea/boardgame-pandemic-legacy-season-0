@@ -42,7 +42,7 @@
     if (topic) reading?.leave(id);
   }
   function blur(event: FocusEvent) {
-    if (topic && reading && !reading.selection && event.relatedTarget instanceof Element &&
+    if (topic && reading && !reading.hasSelection && event.relatedTarget instanceof Element &&
       document.getElementById(reading.description)?.contains(event.relatedTarget)) {
       reading.select(topic, id);
     } else dismiss();
@@ -61,7 +61,7 @@
 </script>
 
 {#if topic && guide?.allows(topic)}
-<button type="button" class="term" class:active bind:this={trigger}
+<button type="button" class="term" class:active bind:this={trigger} id={reading ? id : undefined}
   aria-describedby={active ? reading?.description ?? id : undefined}
   onpointermove={point}
   onpointerleave={() => { if (!pinned && !trigger?.matches(":focus-visible")) dismiss(); }}

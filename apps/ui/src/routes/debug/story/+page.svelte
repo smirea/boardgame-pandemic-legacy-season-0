@@ -150,6 +150,9 @@
                 {disposition}
               {/if}
             </button>
+            {#if item.ref === "campaign/intro"}
+              <button type="button" data-debug-fixture onclick={() => show({ ...item, month: 1 }, 4)}>Skip training · Coop’s notes</button>
+            {/if}
             {#if decoy}<p>{item.text}</p>{/if}
           </div>
         {/each}

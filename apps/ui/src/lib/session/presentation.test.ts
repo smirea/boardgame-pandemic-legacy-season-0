@@ -189,6 +189,22 @@ test("the opening campaign briefing plays once on the first mission whether star
   ]);
 });
 
+test("skipping training releases Coop's notes to the table only after his briefing", () => {
+  const session = createGameSession({ seed: 12 });
+  for (const name of ["Alice", "Ben"]) session.dispatch({ type: "JOIN", name, player: name });
+  session.dispatch({ type: "BEGIN_JANUARY", player: "Alice" });
+  const lobby = session.state.world;
+  session.dispatch({ type: "START_GAME", player: "Alice" });
+  const opening = presentTransition(lobby, session.state.world)!;
+  const january = opening.moments.findIndex(m => m.kind === "reading" && m.reading.ref === "legacy/01-01");
+  for (const viewer of ["Ben", "observer"]) {
+    const notes = (world: typeof lobby) => viewFor(world, viewer).campaign.intelFile.filter(item => item.id === "legacy/00-05");
+    expect(notes(lobby)).toHaveLength(0);
+    for (let i = 0; i < january; i++) expect(notes(disclosedWorld(opening, i))).toHaveLength(0);
+    expect(notes(disclosedWorld(opening, january))).toHaveLength(1);
+  }
+});
+
 test("a shared reading with a delayed reveal never sends the other side before its turn", () => {
   for (const ref of ["legacy/sealed-12-02", "legacy/12-02"]) {
     const before = createGameSession().state.world;

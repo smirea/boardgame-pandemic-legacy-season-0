@@ -35,6 +35,7 @@ export function legacyMonth(ref: string) {
 
 // Card codes belong to the printed deck. In play a Legacy reading goes by what it is.
 export function readingTitle(entry: Pick<ReadingEntry, "kind" | "ref" | "title">) {
+  if (entry.ref === "campaign/intro") return "Mission briefing";
   if (entry.kind !== "legacy") return entry.title;
   const ref = normalizeReadingRef(entry.ref);
   const stock = entry.title.match(/^Legacy Cards .+ \((.+)\)$/)?.[1];
@@ -127,14 +128,16 @@ type BriefingCopy = {
   conversation?: boolean;
 };
 
-export function briefingCopy(entry: ReadingEntry, line: number): BriefingCopy | undefined {
+export function briefingCopy(entry: ReadingEntry, line: number, archived = false): BriefingCopy | undefined {
   const ref = normalizeReadingRef(entry.ref);
   const replacement = replacementObjectives.get(ref)?.objective;
   if (replacement) return { title: replacement.title, detail: replacement.description };
   if (entry.kind === "legacy" && getReadingDisposition(ref) === "auto-handled") {
     const title = legacyTitles[ref];
     if (ref === "legacy/09-11") return { title, detail: "Now in the player discard pile. On a draw or deal, each operative takes two Symptoms for every Chronic Infection on their passport." };
-    if (title) return { title, detail: "The answers you filed determine the result. Restrictions carry over from one mission to the next." };
+    if (["legacy/03-06", "legacy/06-07", "legacy/08-09"].includes(ref)) {
+      return { title, detail: "The answers you filed determine the result. Restrictions carry over from one mission to the next." };
+    }
     return;
   }
   if (ref === "campaign/intro") {
@@ -150,6 +153,7 @@ export function briefingCopy(entry: ReadingEntry, line: number): BriefingCopy | 
       return {
         title: "Agent Charles Sabik",
         subtitle: "Personnel file",
+        quote: archived ? spoken.text : undefined,
         photo: {
           src: getCardArtUrl("story", "sabik-1960-photo"),
           caption: "File photo: Charles Sabik, circa March 1960",
@@ -158,7 +162,10 @@ export function briefingCopy(entry: ReadingEntry, line: number): BriefingCopy | 
     }
     if (line === 4 && entry.month === 1) {
       const notes = "legacy/00-05";
-      return { title: legacyTitles[notes], subtitle: "Intelligence file", detail: pack.legacyArchive[notes]!.backFlavor };
+      return {
+        title: legacyTitles[notes], subtitle: "Intelligence file",
+        quote: archived ? spoken.text : undefined, detail: pack.legacyArchive[notes]!.backFlavor,
+      };
     }
     return { quote: spoken.text, conversation: true };
   }

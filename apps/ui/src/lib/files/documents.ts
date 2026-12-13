@@ -119,7 +119,8 @@ export function intelligence(c: Campaign): Leaf[] {
     const mark = id === "legacy/04-01" && c.transmissionMethod ? reports["transmission-report"][c.transmissionMethod] :
       id === "legacy/08-10" && c.deploymentReport ? reports["deployment-report"][c.deploymentReport] : undefined;
     const card = legacy(id);
-    return { order, title, source: legacyMonth(id), readingRefs: [id], text: mark || id === "legacy/00-05" ? card.backFlavor : text, mark };
+    const source = id === "legacy/00-05" && !refs.has(id) ? "Mission briefing" : legacyMonth(id);
+    return { order, title, source, readingRefs: [id], text: mark || id === "legacy/00-05" ? card.backFlavor : text, mark };
   });
   for (const r of c.readings) {
     if (!["legacy/05-06", "legacy/06-01", "legacy/12-01", "legacy/sealed-12-01"].includes(r.ref)) continue;

@@ -169,7 +169,7 @@
 {/snippet}
 
 <section
-  bind:this={scene} data-choreography={campaign ? undefined : ""}
+  bind:this={scene} data-story-scene data-choreography={campaign ? undefined : ""}
   class="scene" class:conversation class:solo class:reduced={soundscape.prefersReduced} data-speaker={current?.actor.id}
   aria-label={readingTitle(reading)} style:background-image={`url(${deskBackdropUrl(palette)})`}
   {@attach feedback("StoryScene", () => ({ ref: reading.ref, line }))}

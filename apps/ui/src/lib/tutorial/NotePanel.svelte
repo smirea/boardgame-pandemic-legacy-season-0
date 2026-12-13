@@ -13,8 +13,10 @@
 
   function close() {
     if (panel?.contains(document.activeElement)) {
-      const target = panel.parentElement?.querySelector<HTMLButtonElement>(`button[aria-describedby="${CSS.escape(panel.id)}"]`)
-        ?? panel.closest("[data-speaker]")?.querySelector<HTMLButtonElement>("[data-story-advance]");
+      const scene = panel.closest("[data-story-scene]");
+      const target = (reader?.origin && document.getElementById(reader.origin)) ||
+        (scene ?? panel.parentElement)?.querySelector<HTMLButtonElement>(`button[aria-describedby="${CSS.escape(panel.id)}"]`) ||
+        scene?.querySelector<HTMLButtonElement>("[data-story-advance]");
       target?.focus({ preventScroll: true });
     }
     reader?.dismiss();
