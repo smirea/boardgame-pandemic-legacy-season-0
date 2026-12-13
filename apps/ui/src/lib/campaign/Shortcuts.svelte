@@ -3,8 +3,14 @@
   import { HotkeysModal, Scrim, type HotkeySection } from "@stefan.inc/boardgame-engine/svelte";
   import { tableInspection } from "#lib/game/tableFocus.svelte.ts";
 
-  let { onclose }: { onclose: () => void } = $props();
-  const inspection = tableInspection(() => true);
+  let { chatOrigin, onclose }: { chatOrigin?: HTMLElement; onclose: () => void } = $props();
+  const inspection = tableInspection(() => true, undefined, {
+    prefer: () => {
+      const opener = chatOrigin?.querySelector<HTMLElement>("[aria-keyshortcuts='/']:not([inert] *)");
+      opener?.focus({ preventScroll: true });
+      return document.activeElement === opener;
+    },
+  });
 
   const sections: HotkeySection[] = [
     {

@@ -38,6 +38,7 @@
   let stalled = $state(false);
   let menu = $state(false);
   let shortcuts = $state(false);
+  let returnToChat = $state(false);
   const guide = provideSessionGuide(() => session, {
     persist: untrack(() => !isolated), suspended: () => menu || shortcuts,
   });
@@ -165,15 +166,22 @@
     event.preventDefault();
   }
 
+  function toggleShortcuts() {
+    if (!shortcuts) {
+      live?.querySelector<HTMLElement>("[data-table-modal]:popover-open")?.hidePopover();
+      // TableTalk removes both chat and its opener while the table is inert.
+      const focus = document.activeElement;
+      returnToChat = !!focus?.closest("[data-room-chat], [aria-keyshortcuts='/']") ||
+        (!live?.contains(focus) && !!live?.querySelector("[data-room-chat]:not([inert])"));
+    }
+    shortcuts = !shortcuts;
+  }
+
   // Space and Z press the control on screen that declares them, so it stays the only path to its command.
   const keys = createTabletopKeyHandler({
     // Orders still allow map aiming, and TableTalk owns Escape and / while chat is open.
     modalSelector: `${DEFAULT_MODAL_SELECTOR}, [data-order-sheet], [data-room-chat]:not([inert])`,
-    onToggleHotkeys: () => {
-      // Return focus to the invoker before the shortcuts sheet records it and makes the table inert.
-      live?.querySelector<HTMLElement>("[data-table-modal]:popover-open")?.hidePopover();
-      shortcuts = !shortcuts;
-    },
+    onToggleHotkeys: toggleShortcuts,
     onUndo: () => pressShortcut(live!, "Z"),
     onAdvance: () => pressShortcut(live!, "Space"),
   });
@@ -204,11 +212,11 @@
       <Campaign {session} {assets} paused={menu || shortcuts} onmenu={() => menu = true} />
     </div>
     {#if menu}
-      <SessionMenu {session} palette={assets.palette} covered={shortcuts} onshortcuts={() => shortcuts = true}
+      <SessionMenu {session} palette={assets.palette} covered={shortcuts} onshortcuts={toggleShortcuts}
         onclose={() => menu = false} onexit={(force) => leave(force)} />
     {/if}
     {#if shortcuts}
-      <Shortcuts onclose={() => shortcuts = false} />
+      <Shortcuts chatOrigin={returnToChat ? live : undefined} onclose={() => shortcuts = false} />
     {/if}
   {/if}
 {/snippet}

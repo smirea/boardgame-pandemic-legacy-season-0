@@ -23,3 +23,15 @@ No new input bindings or travel. The order sheet accepts focus on its paper so r
 Neon found the native popover still visible over Keyboard shortcuts and focus stranded in the debug shell. Reproduced the focus loss in Story & Sound. With the correction, clicking Local sound and toggling F8 kept focus inside the mixer in Tutorials at 1440 and Story & Sound at 1728. Escape returned to Sound in both.
 
 In One screen and a new connected Prologue at both sizes, pressed ? from the mixer heading or a slider. The mixer closed before the shortcut sheet opened. Escape, ? or Close returned to Sound with the mixer closed. Both peers stayed on Coop’s opening line. Checked normal and reduced motion with zero document scroll. The mixer also closes when its reading pauses. No new motion bindings.
+
+## Returning from keyboard help to chat
+
+On e63ba7d4 in Campaign debug full view, hosted a private table, pressed /, typed “z ?”, tabbed to Send and pressed ? then Escape. The draft survived but focus landed on the document body. The inert table loses the entire chat rail, including its opener.
+
+Rechecked the built fix in Campaign debug, then in two disposable browsers with local signaling at 1440×932 and 1728×1117. Swapped ordinary and reduced motion between seats. No document scroll.
+
+- On Coop’s first line and while inspecting the board, opened help from Send, × or the chat heading. Escape, ? and Close returned to the restored Room chat button. Pressing / again showed the draft, including literal spaces, z and ?. Space and Z inside help left the reading and board unchanged. With Sound above chat, opening help from Local sound closed the mixer and returned to Sound on dismissal. From the table menu, dismissal returned to Keyboard shortcuts.
+- Imported separate two-seat turn-one milestones with seed 41. In shared Prologue, repeated the chat checks on the active and waiting seats. Both kept four actions and the acting player’s tour stayed on step one. In shared January, the other player’s Z left the move to New York intact. Both browsers reached Draw second card after the host spent four actions and pressed Space twice. Help from chat on the draw step left the same card due.
+- In January and again in One screen February and March, Z with no Undo left four actions. Help over Drive or ferry returned to the destination list, then Escape returned to the order. In February and March, Z on the list left three actions and Z after dismissal restored four. Drove between Washington and New York until no actions remained. Space and Z inside help left the turn alone. Escape returned to the unavailable order, Space ended actions, Z left the first draw due and Space drew one card.
+
+No new bindings or motion. The existing shortcut sheet rises and fades. Once it releases focus, the current table’s restored chat opener takes focus without scrolling. A control that already holds focus keeps it. No shared command or draft submission is part of the return.
