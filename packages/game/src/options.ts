@@ -1,7 +1,7 @@
 import { combinations, comparePayments, hatchwaySummary, officeOffer, siteOffer, siteSelection } from "./siteOffers";
 import { canPreparePassport, defaultAliasEntries, signingStage } from "./wardrobe";
 import { assetStacks, placementCities } from "./legacy";
-import { actionCost, assemblyRequirements, cardsByAffiliation, checkpointRequirements, intelExchanges, neutralizeRestriction, priceText, type Action } from "./actions";
+import { actionCost, assemblyRequirements, cardsByAffiliation, checkpointRequirements, intelExchanges, neutralizeRestriction, priceText, TRACKING_DEVICE_LIMIT, type Action } from "./actions";
 import { pack } from "./content/pack";
 import { activeEventsInReserve } from "./flow";
 import {
@@ -1159,7 +1159,7 @@ function addActionOptions(
   pushAct("spend-action-token", "Spend 1 Action token (+1 action, free)", {
     a: "spend-action-token",
   });
-  pushAct("tracking-device", "Use Tracking Device: peek top 2 Threat cards (free)", { a: "tracking-device-peek" });
+  pushAct("tracking-device", `Use Tracking Device: peek top ${TRACKING_DEVICE_LIMIT} Threat cards (free)`, { a: "tracking-device-peek" });
   const calls = world.campaign.helpFromSabikBoxesLeft;
   for (const res of calls ? game.activeRestrictions : []) {
     pushAct(

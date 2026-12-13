@@ -24,7 +24,7 @@
   const accomplished = $derived(complete > 0 && complete === game.objectives.length);
   const reason = $derived(result?.reason ?? game.outcome?.reason);
   const stats = $derived(result ?? game.stats);
-  let beside: HTMLElement;
+  let beside = $state<HTMLElement>();
   const training = $derived(campaign.month === 0);
 </script>
 

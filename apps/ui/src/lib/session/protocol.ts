@@ -60,6 +60,7 @@ export function parseLiveStage(raw: unknown): LiveStage | null {
 
 export type TableSnapshot = {
   liveStage?: LiveStage | null;
+  fundingEdit?: { text: string; reset: boolean };
   view: PlayerView;
   revision: string;
   previousRevision?: string;
@@ -115,6 +116,10 @@ export function parseSnapshot(raw: unknown): WireSnapshot {
   if (snapshot.narrationMaster === null ? !!snapshot.moment :
       !snapshot.view.table.seats.some(s => s.player === snapshot.narrationMaster)) {
     throw new Error("Invalid Narration Master");
+  }
+  if (snapshot.fundingEdit !== undefined && (snapshot.view.phase !== "setup.events" ||
+    typeof snapshot.fundingEdit?.text !== "string" || typeof snapshot.fundingEdit.reset !== "boolean")) {
+    throw new Error("Invalid Event selection update");
   }
   if (snapshot.liveStage !== undefined) parseLiveStage(snapshot.liveStage);
   // Peer patches address this entire packet, including the snapshot prefix.

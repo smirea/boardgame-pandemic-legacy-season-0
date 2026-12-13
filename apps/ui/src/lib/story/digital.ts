@@ -19,6 +19,7 @@ const followThrough: Readonly<Record<string, string>> = {
 const legacyTitles: Readonly<Record<string, string>> = {
   "legacy/00-05": "Coop’s notes",
   "legacy/03-06": "Psychological evaluation",
+  "legacy/03-07": "March debrief",
   "legacy/06-07": "Psychological evaluation",
   "legacy/08-09": "Psychological evaluation",
   "legacy/09-11": "Relapse",

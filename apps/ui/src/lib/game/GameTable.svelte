@@ -56,7 +56,8 @@
     | { kind: "city"; id: CityId }
     | { kind: "objective"; objective: ObjectiveView }
     | { kind: "calendar"; month: number }
-    | { kind: "sites" | "decks" | "history" | "known" };
+    | { kind: "known"; device?: boolean }
+    | { kind: "sites" | "decks" | "history" };
 
   let { session, assets, marks, onmenu, onfiles, onbox, onpassport, seatStatus, passive = false, covered = false, obscured = false }: {
     marks: Snippet;
@@ -498,11 +499,11 @@
         && sameAttempt && !!view.viewerSeat && lastLog !== undefined && latest.seq > lastLog;
       lastLog = latest?.seq;
       if (peek && !passive && game?.peekedThreatCards.length) {
-        detail = { kind: "known" };
+        detail = { kind: "known", device: true };
         return;
       }
       if (sameAttempt && !hidden && game && (eventPlayer || detail?.kind === "decks" ||
-          detail?.kind === "known")) return;
+          (detail?.kind === "known" && !detail.device))) return;
       if (detail?.kind === "card" && continuous && sameAttempt && !hidden && view.phase.startsWith("playing.")) {
         const { seat, id, card } = detail;
         if (game?.players[seat]?.hand.some(item => item.id === id)) {
@@ -900,7 +901,7 @@
       </section>
     {:else if detail}
       <Scrim bind:element={inspection.element}
-        label={detail.kind === "calendar" ? "Calendar and statistics" : eventSelection && detail.kind === "card" ? detail.card.title : detail.kind === "known" ? "Known threats" : "Inspect the table"}
+        label={detail.kind === "calendar" ? "Calendar and statistics" : eventSelection && detail.kind === "card" ? detail.card.title : detail.kind === "known" ? (detail.device ? "Tracking Device" : "Known threats") : "Inspect the table"}
         onclose={() => { detail = null; page = 0; }} clickaway rise={detail.kind !== "calendar" || !table.reduced}>
       {#if eventSelection && detail.kind === "card"}
         {@const event = detail}
@@ -914,7 +915,7 @@
         </div>
       {:else if detail.kind === "known"}
         <div class="known" data-ping-fallback="deck:threat hud:supplies" data-ping-no-feedback>
-          <ThreatSpread view={knowledge} stock={assets} liveStage={session.liveStage?.kind === "forecast" ? session.liveStage : null} onclose={() => detail = null} />
+          <ThreatSpread view={knowledge} stock={assets} device={detail.device} liveStage={session.liveStage?.kind === "forecast" ? session.liveStage : null} onclose={() => detail = null} />
         </div>
       {:else}
         <article class:wide={detail.kind === "decks"}

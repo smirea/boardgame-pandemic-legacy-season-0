@@ -43,6 +43,13 @@
   <header data-present>
     <h1 tabindex="-1" data-vote-return><RuleTerm topic="funding" text="Event funding" /></h1>
     {#if award}<p class="award">{award}</p>{/if}
+    {#if voting}
+      <p class="edit">{#if session.fundingEdit}
+        {#key session.fundingEdit.text}
+          <span data-response>{session.fundingEdit.text}{session.fundingEdit.reset ? " · Votes reset" : ""}</span>
+        {/key}
+      {/if}</p>
+    {/if}
   </header>
   <div data-present class="cards" class:briefed={trials.length > 0}>
     {#if trials.length}
@@ -93,6 +100,7 @@
   section.voting { padding-bottom: var(--space-24); }
   header { display: grid; justify-items: center; gap: var(--space-1); text-align: center; }
   h1 { font-family: var(--font-display); font-size: var(--font-size-display); font-weight: 700; text-transform: uppercase; line-height: 1.08; }
+  .edit { min-height: 1lh; font-size: var(--font-size-body); }
   .award { font-family: var(--font-typewriter); font-variant-numeric: tabular-nums; font-size: var(--font-size-body); }
   .cards { display: grid; justify-items: center; gap: var(--space-4); width: 100%; }
   .pool {

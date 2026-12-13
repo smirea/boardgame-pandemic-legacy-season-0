@@ -61,7 +61,7 @@ import {
 } from "./protocol.ts";
 import { LiveStageRoom, visibleStage } from "./liveStage.ts";
 import { settled } from "#lib/packages/handling.ts";
-import { nextPassport, requiresAgreement, signingOrder, vote, type Ballots, type Proposal } from "./agreement.ts";
+import { describeFundingEdit, nextPassport, requiresAgreement, signingOrder, vote, type Ballots, type Proposal } from "./agreement.ts";
 import {
   disclosedWorld,
   markReading,
@@ -73,7 +73,7 @@ import {
   type Presentation,
 } from "./presentation.ts";
 import {
-  currentRequest, drawNarrationMaster, heldSeats, isCoverCheck, permission, requestSeatChange, storyLeader, voterSeats,
+  controller, currentRequest, drawNarrationMaster, heldSeats, isCoverCheck, permission, requestSeatChange, storyLeader, voterSeats,
   type Assignment, type Attendance, type SeatIntent,
 } from "./attendance.ts";
 import { preserveSoloReceipts, wardrobeViewer } from "./wardrobeViewer.ts";
@@ -162,6 +162,7 @@ export interface SessionView {
   readonly sketch: SvelteSketch;
   readonly attendance: Attendance | null;
   readonly ballots: Ballots;
+  readonly fundingEdit?: TableSnapshot["fundingEdit"];
   readonly liveStage: LiveStage | null;
   setLiveStage(stage: LiveStage | null): void;
   readonly revision: string;
@@ -267,6 +268,7 @@ export class GameSession implements SessionView {
   peers = $state.raw<PeerInfo[]>([]);
   cursors = $state.raw<Record<string, { x: number; z: number; tool?: CursorTool }>>({});
   ballots = $state.raw<Ballots>([]);
+  fundingEdit = $state.raw<TableSnapshot["fundingEdit"]>();
   attendance = $state.raw<Attendance | null>(null);
   #assignments: readonly Assignment[] = [];
   #request: Attendance["request"] = null;
@@ -1201,6 +1203,13 @@ export class GameSession implements SessionView {
     this.#presentation = cmd.type === "UNDO" ? null : presentTransition(before.world, after.world, cues);
     const appearance = cmd.type === "SEEN_GEAR" || cmd.type === "FIT" || cmd.type === "TAKE_SEAT";
     const shown = this.#presentation ? this.#presentation.cues[0] ?? [] : cues.filter(c => c.cue !== "reading-modal");
+    if (cmd.type === "PICK_EVENTS" && this.attendance) {
+      const { name } = roomAuthor(this, controller(this.attendance, cmd.player));
+      this.fundingEdit = {
+        text: `${name} ${describeFundingEdit(before.world.game!, cmd)}`,
+        reset: this.ballots.length > 0 || !!this.fundingEdit?.reset,
+      };
+    } else if (!appearance) this.fundingEdit = undefined;
     this.#publishEngineState(after, shown, appearance ? "appearance" : "decision");
   }
 
@@ -1233,6 +1242,7 @@ export class GameSession implements SessionView {
     this.#liveStage = snapshot.liveStage ?? null;
     this.revision = revision;
     this.ballots = ballots;
+    this.fundingEdit = snapshot.fundingEdit;
     this.attendance = snapshot.attendance;
     this.#syncRosterFromView(view);
     const name = this.#requestedName;
@@ -1264,6 +1274,8 @@ export class GameSession implements SessionView {
     const narrationMaster = master ?? (state.world.game || pending ? drawNarrationMaster(seats, attendance) : null);
     // A command may have resolved the whole packet. Only disclose the current page to the network.
     const envelope: HostEnvelope = {
+      ...(this.fundingEdit && update !== "restore" && !pending && phaseOf(state.world) === "setup.events" &&
+        { fundingEdit: { text: this.fundingEdit.text, reset: this.fundingEdit.reset && (changed || !this.ballots.length) } }),
       liveStage: this.#stages.publish(state.world, attendance, changed || !!pending),
       world: pending ? disclosedWorld(pending) : state.world,
       undoDepth: pending ? 0 : state.undo.length,

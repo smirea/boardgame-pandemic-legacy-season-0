@@ -63,7 +63,7 @@ Every record in `docs/game/records/legacy/` and `pack.legacyArchive`, audited on
 | `legacy/03-04` | `TRIM` | TRIM / ACT | [x] | [x] | Keep F Coop quote (`legacy-03-04`), cut `"Fill out the other side... Personnel file"`. Replace B with `psych-questions` (Q4) UI. |
 | `legacy/03-05` | `KEEP` | KEEP / — | [x] | [x] | Keep F Coop bridge quote (`legacy-03-05`) leading into `AssessmentSlip` tally. |
 | `legacy/03-06` | `ACT` | ACT / ACT | [x] | [x] | Replace F/B Psych Eval #1 scoring table & lookup (`D143`/`D207`/`D228`) with digital `AssessmentSlip` tally + auto-route to debrief & Personnel File. |
-| `legacy/03-07` | `TRIM` | SKIP / TRIM | [x] | [x] | Keep Coop’s quote and the three-use rule. Each use adds one extra setup Event. The budget goes into Reserve. |
+| `legacy/03-07` | `TRIM` | SKIP / TRIM | [x] | [x] | Label Coop’s sheet March debrief. Keep his quote and the three-use rule. Each use adds one extra setup Event. The budget goes into Reserve. |
 | `legacy/03-08` | `ACT` | ACT / — | [x] | [x] | Cut F router prose. `GameBox` opens Doors `A` & `13` and adds `03-09` Event. |
 | `legacy/03-09` | `ACT` | ACT / — | [x] | [x] | Auto-add Event `One Quiet Night` to Event pool. |
 | `legacy/04-01` | `TRIM` | SKIP / TRIM→ACT | [x] | [x] | Cut F (`STOP`) & B `"Check one box and place in Intelligence file"`. Keep Coop quote (`legacy-04-01`) and hand directly to `transmission-report` UI. |

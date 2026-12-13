@@ -4,14 +4,15 @@
   import type { LiveStage } from "#lib/session/protocol.ts";
   import { tick } from "svelte";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { pack, type PlayerView, type ThreatCard } from "@repo/game";
+  import { pack, TRACKING_DEVICE_LIMIT, type PlayerView, type ThreatCard } from "@repo/game";
   import { threatCard } from "./catalog.ts";
   import type { CardStock } from "./print.ts";
   import PlayingCard from "./PlayingCard.svelte";
   import RuleLinks from "#lib/tutorial/RuleLinks.svelte";
 
   type Forecast = Extract<LiveStage, { kind: "forecast" }>;
-  let { view, stock, onorder, onclose, liveStage, onstage }: {
+  let { view, stock, device = false, onorder, onclose, liveStage, onstage }: {
+    device?: boolean;
     liveStage?: Forecast | null;
     onstage?: (stage: Forecast) => void;
     view: PlayerView;
@@ -22,7 +23,8 @@
 
   const pending = $derived(view.game?.pendingTop);
   const forecast = $derived(pending?.t === "forecast" ? pending : null);
-  const source = $derived(forecast?.cards ?? view.game?.peekedThreatCards ?? []);
+  const known = $derived(view.game?.peekedThreatCards ?? []);
+  const source = $derived(forecast?.cards ?? (device ? known.slice(0, TRACKING_DEVICE_LIMIT) : known));
   const editable = $derived(!!onorder && !!forecast && forecast.seat === view.viewerSeat && source.length > 0);
   const owner = $derived(view.table.seats.find(s => s.seat === forecast?.seat));
   const decisionKey = $derived(editable ? JSON.stringify([view.viewer, view.viewerSeat, source.map(c => c.id)]) : null);
@@ -77,7 +79,7 @@
 <section data-choreography bind:this={spread} aria-label="Threat deck"
   data-ping-fallback={forecast ? "hud:forecast deck:threat hud:supplies" : "deck:known-threats deck:threat hud:supplies"} {@attach feedback("ThreatSpread", () => ({ editable, count: cards.length }))}>
   <header>
-    <h2>{forecast ? "Forecast" : "Known threats"}</h2>
+    <h2>{forecast ? "Forecast" : device ? "Tracking Device" : "Known threats"}</h2>
     {#if cards.length}
       <RuleLinks topics={cards.some(c => c.kind === "infection") ? ["threats", "infection"] : ["threats", "incident"]} />
     {/if}

@@ -88,7 +88,7 @@
                 <strong>{person.name}{#if away && ballot}<em> · Away</em>{/if}</strong>
                 <span class="status">
                   {#if ballot}
-                    <span class="sr-only">{differs ? "Differs: " : "Ready: "}</span>{label}
+                    {label}
                   {:else}
                     {away ? "Away" : "Waiting"}
                   {/if}

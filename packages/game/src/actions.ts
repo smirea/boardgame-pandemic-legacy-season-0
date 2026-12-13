@@ -59,6 +59,8 @@ import { readDebrief } from "./legacy";
 import { normalizeThreatStrataSizes, peekThreatTop } from "./odds";
 import type { ActiveObjective, Game, PlayerState, World } from "./state";
 
+export const TRACKING_DEVICE_LIMIT = 2;
+
 export type Action =
   // Core 10 actions
   | { a: "drive"; to: CityId; carryTeams?: TeamId[] }
@@ -352,9 +354,8 @@ export function checkAction(world: World, seat: SeatId, action: Action, legacyTr
       if (!hasAsset(world, seat, "tracking-device")) return "Requires Tracking Device asset";
       if (game.threatDeck.length === 0) return "Threat deck is empty";
       if (legacyTracking) return player.usedThisTurn.includes("tracking-device") ? "Already used Tracking Device this turn" : null;
-      const [first, second] = normalizeThreatStrataSizes(game);
-      if (first === 1 && (second === undefined || second === 1)) {
-        return "Already known. Open Decks and inspect known threats without losing Undo.";
+      if (normalizeThreatStrataSizes(game).slice(0, TRACKING_DEVICE_LIMIT).every(size => size === 1)) {
+        return "Already known. Inspect the Threat deck without losing Undo.";
       }
       return null;
     }
@@ -1013,7 +1014,7 @@ export function applyAction(world: World, seat: SeatId, action: Action, discardU
       break;
 
     case "tracking-device-peek": {
-      peekThreatTop(game, 2);
+      peekThreatTop(game, TRACKING_DEVICE_LIMIT);
       log(game, {
         t: "action",
         seat,

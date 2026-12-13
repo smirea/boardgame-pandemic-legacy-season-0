@@ -242,3 +242,9 @@ The team voted to debrief. Succeeding took Event funding from seven to six. San 
 All agreed to review and finish upgrades. Jo put a permanent safehouse in Kiev for three and Black Book on Julian beside Code 424 for one. All four points were spent. Jo 1102, Kit 957 and Morgan 1190 all stopped in the April lobby with no votes to start. Jo and Kit both noticed “March briefing” on the postgame dialogue. Kit saw “Ready” repeated in the vote result.
 
 Replayed all four attempts and the separate one-command move from training to January. The 175 + 1, 232, 204 and 224 commands reproduced each saved lobby exactly. On the built client over `065c4861` I imported a copy of the April lobby through Continue at both sizes. Both opened April attempt one with three seats. Personnel showed the March evaluation score of two and the Washington condition. I left the original campaign at the lobby.
+
+### Funding changes and the two-card peek
+
+On a copy at March command 11 in a three-person local room, Clare voted to deal. Martin removed Cover of Darkness. All three saw the editor, the removed card, six of seven selected and “Votes reset”. Adding Scramble Teams restored seven without reinstating the vote. Clare voted again and the reset message cleared. The note belongs to the current room and ends with selection. The approved deal remains the saved game fact.
+
+Before command 114 the top three were mixed, with Manila and Leopoldville known beneath them. Learning Prague and Riyadh identified New York as the third card by elimination. In Table & Turns at both sizes I chose Tracking Device and Use free action. The device showed just the first two. I closed it, clicked the physical Threat deck and chose Inspect 5 known threats. That spread still had all five. A separate One screen copy of command 219 showed “March debrief” on Coop's dialogue at both sizes. The original table remains in April.
