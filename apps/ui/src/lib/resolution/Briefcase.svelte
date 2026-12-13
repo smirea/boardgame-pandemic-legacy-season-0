@@ -45,10 +45,11 @@
       : vote?.type === "RESOLVE_DOOR_14" && vote.choice;
     return answer ? choices.find(option => option.choice === answer)?.key : undefined;
   });
-  let sending = $state.raw<Pick<SessionView, "notice">>();
+  let sending = $state.raw<Pick<SessionView, "notice" | "revision">>();
   let mark = $state<string>();
   const selected = $derived(choices.find(option => option.key === mark));
-  const context = $derived(JSON.stringify([session?.revision, view.viewer, view.viewerSeat, view.phase, !!oncommand, choices.map(o => o.key)]));
+  const voter = $derived(session && session.mode !== "solo" ? session.player : view.viewer);
+  const context = $derived(JSON.stringify([voter, view.phase, !!oncommand, choices.map(o => o.key)]));
   $effect.pre(() => {
     void context;
     sending = undefined;
@@ -57,7 +58,8 @@
   });
 
   $effect.pre(() => {
-    if (!sending || !session?.notice || session.notice === sending.notice) return;
+    if (!sending || !session) return;
+    if (sending.revision === session.revision && (!session.notice || session.notice === sending.notice)) return;
     sending = undefined;
     if (!initial && !open) mark = accepted;
   });
@@ -110,9 +112,8 @@
 
   function submit() {
     if (!selected || !oncommand || accepted || sending) return;
-    const notice = session?.notice;
-    const refusal = oncommand(selected.command);
-    if (session?.mode === "join" && !refusal) sending = { notice: notice ?? null };
+    const proposal = session?.mode === "join" ? { notice: session.notice, revision: session.revision } : undefined;
+    if (!oncommand(selected.command)) sending = proposal;
   }
 
   function inspect(node: HTMLElement) {
