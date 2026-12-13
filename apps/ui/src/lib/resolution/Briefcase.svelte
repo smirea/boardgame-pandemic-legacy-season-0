@@ -144,14 +144,30 @@
     const lower = signals && centeredTopLayer()(signals);
     void tick().then(() => node.querySelector<HTMLElement>("input:enabled, .close")?.focus({ preventScroll: true }));
     function outside(event: Event) {
-      if (event.target instanceof Node && event.target !== notice && !node.contains(event.target)) dismiss();
+      if (event.target instanceof Node && event.target !== notice && !signals?.contains(event.target) && !node.contains(event.target)) dismiss();
     }
+    function tab(event: KeyboardEvent) {
+      if (event.key !== "Tab" || event.defaultPrevented) return;
+      const ping = signals?.querySelector<HTMLButtonElement>("[data-tool=ping]");
+      const end = notice ?? node.querySelector<HTMLButtonElement>(".close");
+      if (!ping || !end) return;
+      if (event.target === end && !event.shiftKey) {
+        event.preventDefault();
+        ping.focus({ preventScroll: true });
+      } else if (event.target === ping) {
+        event.preventDefault();
+        if (event.shiftKey) end.focus({ preventScroll: true });
+        else focusChoice();
+      }
+    }
+    document.addEventListener("keydown", tab, true);
     document.addEventListener("focusin", outside, true);
     document.addEventListener("keydown", key, true);
     return () => {
       lower?.();
       signals?.removeAttribute("popover");
       signals?.removeAttribute("data-top-layer");
+      document.removeEventListener("keydown", tab, true);
       document.removeEventListener("focusin", outside, true);
       document.removeEventListener("keydown", key, true);
     };

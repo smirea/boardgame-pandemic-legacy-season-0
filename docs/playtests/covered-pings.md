@@ -18,3 +18,11 @@ December 13, 2026 · D04, T05, B02, B04, V04 · private rehearsal with synthetic
 Keep the existing TableTalk rail and UiPings animation. Ping sits below chat on campaign sheets and beside it on Blueprints. Inspections show Ping alone. Only the active surface receives the ring. The Briefcase raises the same controls and rings into the top layer for the inspection lifetime. The mark follows the visible target or fallback until expiry. Escape cancels the armed pointer first. Surface changes put tools away and leave the draft intact.
 
 All six root checks passed, including 245 tests. This sampled laptop Chrome and the local relay. Public deployment, WAN recovery, alternate browsers, every campaign stage and audio playback were outside this pass.
+
+## After Neon review
+
+Rebuilt and reran the six checks, including all 245 tests. In debug Table, opened Intelligence and returned to a synthetic deployment form. At both sizes the button row ended above Ping. Airlift → Agent 3 → Choose on map hid Ping for destination aiming, leaving the menu clear. Escape returned to the Event with Ping available.
+
+In the protected November pair, opening the Briefcase folded a chat draft away. Tab from the close control reached Ping. Enter armed it, then clicking destruction left Open marked and outlined Revisit on the closed peer. A remote voter ping stayed off the inspected slip. Both open screens received the photograph ring. Escape returned to the lobby and / recovered the draft. The notice path for a failed submission was inspected in code only.
+
+In the protected four-seat alias room, the attendance control started at x=64 after Ping ended at x=56 on the smaller screen. At the larger size the gap was 9.6 px. Once everyone joined, an armed click outlined Research Assistant on all four screens without taking it. All four documents still fit.

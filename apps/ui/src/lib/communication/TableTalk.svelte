@@ -34,7 +34,8 @@
   const online = $derived(session.mode !== "solo");
   let covered = $state(false);
   const canPing = $derived(!covered && !session.readOnly && (!online || tableConnected(session)));
-  const visible = $derived(!hidden && canPing);
+  let raised = $state(false);
+  const visible = $derived(!hidden && !raised && canPing);
   const enabled = $derived(visible && !!surface && writing);
   let layer: HTMLDivElement;
   let scope: HTMLDivElement;
@@ -422,7 +423,7 @@
       void sequence;
       void enabled;
       untrack(cancel);
-      if (hidden) { arrival = undefined; chat = false; }
+      if (!visible) { arrival = undefined; chat = false; }
     }
   });
   $effect(() => {
@@ -482,12 +483,12 @@
     {@render marks()}
   {/if}
 </div>
-<div class="signals" data-ping-layer>
+<div class="signals" data-ping-layer onbeforetoggle={event => raised = event.newState === "open"}>
 {#if uiPings.length}
   <UiPings pings={uiPings} domOptions={PING_VIEW_OPTIONS} />
 {/if}
 {#if canPing}
-  <nav class:sequence class:inspection={hidden} bind:this={rail} aria-label="Table talk" {@attach guide?.mark("tools")} {@attach feedback("TableTalk", () => ({ tool: active }))}>
+  <nav class:sequence class:inspection={!visible} bind:this={rail} aria-label="Table talk" {@attach guide?.mark("tools")} {@attach feedback("TableTalk", () => ({ tool: active }))}>
     {#if visible && online}
       <button type="button" class="chat" bind:this={chatButton}
         aria-label={["Room chat", unsent && "unsent draft", notice].filter(Boolean).join(", ")}
@@ -535,7 +536,9 @@
   }
   .signals:popover-open nav { pointer-events: auto; }
   nav.sequence { flex-direction: column; }
-  :global(.campaign:has(> .cover [data-lobby-menu])) nav.sequence:not(:has(.chat), .inspection) { top: var(--space-16); }
+  .signals:has(nav.sequence .chat) ~ :global(.attendance) { left: var(--space-16); }
+  :global(.campaign:has(> .cover :is([data-lobby-menu], .paperwork))) nav.sequence:not(:has(.chat), .inspection) { top: var(--space-16); }
+  .scope:has(:global(section.aim)) + .signals nav.inspection { display: none; }
   .sequence button { width: 2.75rem; }
   .sequence button ~ button { border-left: none; border-top: 1px solid var(--border-strong); }
   :global([data-ping-armed]), :global([data-ping-armed] *) { cursor: crosshair; }

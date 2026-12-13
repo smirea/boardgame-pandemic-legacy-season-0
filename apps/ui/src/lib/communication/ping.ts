@@ -7,7 +7,7 @@ import {
 export const PING_MODAL_SELECTOR = `:is(${DEFAULT_MODAL_SELECTOR}, .campaign > .cover:not(.aside)):not([inert], [inert] *)`;
 
 export const PING_ALWAYS_REACHABLE_SELECTOR =
-  "[data-ping-always-reachable]:not([inert], [inert] *), .peek:not([inert]), .votes:not([inert])";
+  "[data-ping-always-reachable]:not([inert], [inert] *), .campaign:not(:has([data-table-modal]:popover-open)) > :is(.peek, .votes):not([inert])";
 
 export const PING_DOM_OPTIONS: UiPingDomOptions = {
   boardSelector: ".desk canvas, .map-ink",
