@@ -16,17 +16,17 @@ export function restoreTrigger(origin: Element | null | undefined, options: Rest
 
 export function rememberTrigger(open: () => boolean, options?: RestoreOptions) {
   const active = $derived(open());
-  let trigger: Element | null = null;
+  const trigger = { current: null as Element | null };
   $effect.pre(() => {
     if (!active) return;
-    const origin = document.activeElement;
-    trigger = origin;
+    trigger.current = document.activeElement;
     return () => {
-      trigger = null;
+      const origin = trigger.current;
+      trigger.current = null;
       void tick().then(() => restoreTrigger(origin, options));
     };
   });
-  return () => trigger;
+  return trigger;
 }
 
 export function tableInspection(
@@ -36,7 +36,7 @@ export function tableInspection(
 ) {
   const trigger = rememberTrigger(() => !!open() || continuing());
   const visible = $derived(!aiming() && open());
-  const dialog = $state({ element: null as HTMLElement | null, trigger });
+  const dialog = $state({ element: null as HTMLElement | null, trigger: () => trigger.current });
   $effect(() => {
     const surface = dialog.element;
     if (!visible || !surface) return;

@@ -33,3 +33,11 @@ In the November fixture the original sheet hid Japan and named the Washington di
 Checked both built routes at both sizes with no document overflow. Opened Unrecorded flight directly and through Washington → Use card. Both showed Discard Washington before any destination was picked. Selected Tokyo and Osaka on the map, checked both list targets and reached the same confirmation from the list. In live play at 1728×1117, Tab twice from List destinations reached the map and typing “tok” picked Tokyo. Escape backed out to the same order or card. Confirming Osaka from the card removed Washington, left four cards and three actions, and focused Drive or ferry.
 
 With the Clinic Planner fixture, Unrecorded flight named Atlanta. Moved the London safehouse to Atlanta and discarded Atlanta for the extra payment. Clinic flight showed Discard 1 City card. Choosing Tokyo offered all five remaining cards without preselecting one. Reran all six checks with 179 tests passing.
+
+## Switching an open order and waiting for the host
+
+After review, repeated the November scenario at both laptop sizes. Switched straight from Drive or ferry to Disable satellite. Escape returned to Disable satellite. Confirming instead reached Place checkpoint. Switching from Washington → Use card or from the Atlanta map sheet to End actions reached Draw first card on confirmation. Undo retained focus. The live turn continued through both draws, both Threats and Begin turn.
+
+Started with Swap tokens in Table & Turns. Left the tokens in place, revealed Delhi to enter the Courtyard and declined its offer. From Orders, chose Infiltrate → Access Panel and revealed Delhi again. Confirming focused Leave them in place. Repeated in the built live client at both sizes with a copy from the Courtyard.
+
+On a joined browser I delayed outgoing WebRTC messages locally. A second satellite request produced a stale-order notice. Confirmed End actions with a 6.2-second send delay while that notice was visible. The notice expired before the reply. Another Enter left the sheet closed, the reply focused Draw first card and the observing host retained Save now. Removed the delay and closed both rehearsal tabs. All six checks passed with 179 tests.

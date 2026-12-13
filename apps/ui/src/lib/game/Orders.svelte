@@ -76,7 +76,7 @@
       const position = Math.max(0, index);
       const nearby = [...rows.slice(position), ...rows.slice(0, position).reverse()];
       const target = nearby.find(button => button.ariaDisabled !== "true")
-        ?? panel.querySelector<HTMLElement>(".go:enabled")
+        ?? panel.querySelector<HTMLElement>(".go:enabled, [data-decision]:enabled")
         ?? panel.querySelector<HTMLElement>("[data-vote-return]");
       restoreTrigger(target);
     };
@@ -221,7 +221,7 @@
             </button>
           {/if}
           {#if decline}
-            <button type="button" onclick={() => onchoose(title, [decline])}>{decline.label}</button>
+            <button type="button" data-decision onclick={() => onchoose(title, [decline])}>{decline.label}</button>
           {/if}
         {:else if pending.t === "place-counter-surveillance"}
           <p>{pending.remaining} {pending.remaining === 1 ? "sticker" : "stickers"} left · Cover a surveillance mark.</p>
@@ -232,13 +232,13 @@
           {#if !viewingTokens}<button class="go" type="button" onclick={onsecurity}>Open blueprint →</button>{/if}
           {#if reveal.stop}
             {@const stop = reveal.stop}
-            <button type="button" onclick={() => oncommand(stop.command)}>{stop.label}</button>
+            <button type="button" data-decision onclick={() => oncommand(stop.command)}>{stop.label}</button>
           {/if}
         {:else if pending.t === "room-choice" && pending.room === "pearl-access-panel"}
           {@const skip = decisions.find(o => o.command.type === "DECIDE" && o.command.answer.t === "room-choice" && "skip" in o.command.answer.choice && o.command.answer.choice.skip)}
           <p>{firstToken ? "Pick a second token or tap the first to put it back." : "Choose two face-up tokens to swap."}</p>
           {#if !viewingTokens}<button class="go" type="button" onclick={onsecurity}>Open blueprint →</button>{/if}
-          {#if skip}<button type="button" onclick={() => oncommand(skip.command)}>Leave them in place</button>{/if}
+          {#if skip}<button type="button" data-decision onclick={() => oncommand(skip.command)}>Leave them in place</button>{/if}
         {:else if decisions.length}
           <button class="go" type="button" onclick={() => onchoose(title, decisions)}>Choose →</button>
         {/if}

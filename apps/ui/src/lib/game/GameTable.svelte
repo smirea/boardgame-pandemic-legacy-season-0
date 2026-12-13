@@ -18,7 +18,7 @@
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
   import { Table } from "#lib/scene/table.svelte.ts";
   import { tableConnected, type SessionView } from "#lib/session/session.svelte.ts";
-  import { exchangeOffer } from "#lib/session/agreement.ts";
+  import { exchangeOffer, sameProposal } from "#lib/session/agreement.ts";
   import { askForEvent, requestsInHand } from "#lib/session/eventRequest.ts";
   import ReadingPrint from "#lib/story/ReadingPrint.svelte";
   import { readingMoments } from "#lib/session/presentation.ts";
@@ -138,18 +138,29 @@
   const inspection = tableInspection(() => detail?.kind, () => !!aiming, () => !!choice?.fromCard);
   const choosing = $derived(!!choice || !!detail);
   let panel = $state<ReturnType<typeof Orders>>();
-  let pendingReturn: { origin: Element; submitter: Element; epoch: number; restore: () => void } | undefined;
+  let pendingReturn: {
+    origin: Element;
+    submitter: Element;
+    restore: () => void;
+    command: Command;
+    revision: string;
+    epoch: number;
+    notice: SessionView["notice"];
+  } | undefined;
 
   // A joined seat closes the sheet locally before the host replaces its trigger.
   $effect.pre(() => {
     const revision = session.revision;
     const epoch = session.cueEpoch;
-    void session.status;
-    void session.notice;
-    void session.ballots;
+    const disconnected = session.mode === "join" && session.status !== "connected";
+    const notice = session.notice;
+    const ballots = session.ballots;
     const request = pendingReturn;
+    if (!request) return;
+    if (revision === request.revision && !disconnected && (!notice || notice === request.notice) &&
+      !ballots.some(vote => vote.player === session.player && sameProposal(vote, request.command))) return;
     pendingReturn = undefined;
-    if (!request || epoch !== request.epoch + 1) return;
+    if (disconnected || epoch !== request.epoch + 1) return;
     if (document.activeElement !== request.origin && document.activeElement !== request.submitter) return;
     void tick().then(() => {
       if (session.revision !== revision || covered || obscured || choosing || swap) return;
@@ -300,6 +311,7 @@
   }
 
   function begin(label: string, items: OptionItem[], id?: string) {
+    if (choice) orderTrigger.current = document.activeElement;
     choice = null;
     choose(label, items, id);
   }
@@ -307,12 +319,13 @@
   function commit(command: Command) {
     if (passive) return;
     const submitter = document.activeElement;
-    const opener = choice?.fromCard && !orderTrigger()?.isConnected ? inspection.trigger() : orderTrigger();
+    const opener = choice?.fromCard && !orderTrigger.current?.isConnected ? inspection.trigger() : orderTrigger.current;
     const origin = submitter?.closest("[data-order-sheet]") ? opener : submitter;
     const restore = panel?.orderReturn(origin);
-    const epoch = session.cueEpoch;
+    const { cueEpoch: epoch, revision, notice } = session;
     const problem = session.send(command);
-    pendingReturn = !problem && origin && submitter && restore ? { origin, submitter, epoch, restore } : undefined;
+    pendingReturn = !problem && origin && submitter && restore
+      ? { origin, submitter, restore, command, revision, epoch, notice } : undefined;
     if (!problem) {
       choice = null;
       if (command.type === "PLAY") detail = null;
