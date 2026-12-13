@@ -23,7 +23,7 @@
   import ReadingPrint from "./ReadingPrint.svelte";
   import { sheetCount } from "./boxPlan.ts";
   import { storyLine } from "./reading.ts";
-  import { briefingCopy, nextAction } from "./digital.ts";
+  import { briefingCopy, nextAction, readingTitle } from "./digital.ts";
 
   let { reading, line, sheet, assessment, speed = 1, onadvance, autoplayVoice = true, paused = false, restored = false }: StorySceneProps & { restored?: boolean } = $props();
   const palette = sharedPalette ??= readPalette();
@@ -164,7 +164,7 @@
 <section
   bind:this={scene} data-choreography={campaign ? undefined : ""}
   class="scene" class:conversation class:solo class:reduced={soundscape.prefersReduced} data-speaker={current?.actor.id}
-  aria-label={reading.title} style:background-image={`url(${deskBackdropUrl(palette)})`}
+  aria-label={readingTitle(reading)} style:background-image={`url(${deskBackdropUrl(palette)})`}
   {@attach feedback("StoryScene", () => ({ ref: reading.ref, line }))}
 >
   {#if conversation}

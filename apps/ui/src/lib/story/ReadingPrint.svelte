@@ -42,7 +42,7 @@
   import { lineKey, passagesFor, ruleTerms } from "#lib/tutorial/terms.ts";
 
   import type { storyLine } from "./reading.ts";
-  import { briefingCopy, replacementObjectives } from "./digital.ts";
+  import { briefingCopy, readingTitle, replacementObjectives } from "./digital.ts";
 
   let { reading, line, palette, current, sheet, page = $bindable(0), introduce = false, paused = false, captionInPrint = $bindable(false) }: {
     introduce?: boolean;
@@ -220,7 +220,7 @@
     {:else}
       <PaperSheet {palette} elevated crease stock={reading.kind === "debrief" ? "security" : "manila"}>
         <article class:briefing={!!legacy && !!caption} class:edited={!!copy}>
-          <h2>{heading ?? reading.title}{#if heading && !divider}<small>{reading.title}</small>{/if}</h2>
+          <h2>{heading ?? readingTitle(reading)}{#if heading && !legacy}<small>{reading.title}</small>{/if}</h2>
           <div class="mask">
             {#key text}
               <div class="copy" {@attach measure} style:transform={`translateX(${-100 * page}%)`}>

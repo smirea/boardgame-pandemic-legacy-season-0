@@ -15,6 +15,31 @@ const followThrough: Readonly<Record<string, string>> = {
   "operations/76": "Consider the offer",
 };
 
+const legacyTitles: Readonly<Record<string, string>> = {
+  "legacy/00-05": "Coop’s notes",
+  "legacy/03-06": "Psychological evaluation",
+  "legacy/06-07": "Psychological evaluation",
+  "legacy/08-09": "Psychological evaluation",
+  "legacy/09-11": "Relapse",
+  "legacy/end-of-part-1": "End of part one",
+  "legacy/end-of-legacy-deck": "End of the Legacy deck",
+  "legacy/sealed-end-of-legacy-deck": "End of the Legacy deck",
+};
+
+export function legacyMonth(ref: string) {
+  const month = pack.monthNames[Number(ref.match(/^legacy\/(?:sealed-)?(\d\d)-\d\d$/)?.[1])];
+  if (!month) throw new Error(`No month for Legacy card ${ref}`);
+  return month;
+}
+
+// Card codes belong to the printed deck. In play a Legacy reading goes by what it is.
+export function readingTitle(entry: Pick<ReadingEntry, "kind" | "ref" | "title">) {
+  if (entry.kind !== "legacy") return entry.title;
+  const ref = normalizeReadingRef(entry.ref);
+  const stock = entry.title.match(/^Legacy Cards .+ \((.+)\)$/)?.[1];
+  return legacyTitles[ref] ?? stock ?? `${legacyMonth(ref)} briefing`;
+}
+
 export function nextAction(ref: string) {
   return followThrough[normalizeReadingRef(ref)] ?? "Continue";
 }
@@ -99,10 +124,9 @@ export function briefingCopy(entry: ReadingEntry, line: number): BriefingCopy | 
   const replacement = replacementObjectives.get(ref)?.objective;
   if (replacement) return { title: replacement.title, detail: replacement.description };
   if (entry.kind === "legacy" && getReadingDisposition(ref) === "auto-handled") {
-    if (ref === "legacy/09-11") return { title: "Relapse", detail: "Now in the player discard pile. On a draw or deal, each operative takes two Symptoms for every Chronic Infection on their passport." };
-    if (["legacy/03-06", "legacy/06-07", "legacy/08-09"].includes(ref)) {
-      return { title: "Psychological evaluation", detail: "Your team’s answers determine the result. Restrictions carry over from one mission to the next." };
-    }
+    const title = legacyTitles[ref];
+    if (ref === "legacy/09-11") return { title, detail: "Now in the player discard pile. On a draw or deal, each operative takes two Symptoms for every Chronic Infection on their passport." };
+    if (title) return { title, detail: "Your team’s answers determine the result. Restrictions carry over from one mission to the next." };
     return;
   }
   if (entry.kind !== "debrief" && entry.kind !== "legacy" && entry.kind !== "operations") return;
@@ -118,7 +142,7 @@ export function briefingCopy(entry: ReadingEntry, line: number): BriefingCopy | 
     return { quote: card.flavor || spoken.text, detail };
   }
   const card = pack.legacyArchive[ref]!;
-  if (ref === "legacy/00-05") return { title: "Coop’s notes", quote: spoken.text, detail: card.backFlavor };
+  if (ref === "legacy/00-05") return { title: legacyTitles[ref], quote: spoken.text, detail: card.backFlavor };
   if (ref === "legacy/12-02" || ref === "legacy/sealed-12-02") return { quote: line ? card.backFlavor : card.frontFlavor };
   return { quote: spoken.text, detail, conversation: !detail && !!spoken.pose };
 }

@@ -81,7 +81,6 @@
         <div class="perforation" aria-hidden="true">
           {#each Array(15) as _, i (i)}<i></i>{/each}
         </div>
-        <span class="caption">Legacy {legacy(decision.cardId).code}</span>
         {#if decision.t === "psych-questions"}
           <h2><RuleTerm topic="assessment" text="Personnel assessment" /></h2>
           <p>Decide as a group. Mark one answer per question.</p>
@@ -145,8 +144,7 @@
   .pad { padding: var(--space-4) var(--space-8) var(--space-7); border-left: 1px solid var(--signal-danger-deep); margin-left: var(--space-6); }
   .perforation { display: flex; justify-content: space-between; margin-bottom: var(--space-5); }
   i { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--ink-paper); box-shadow: 0 0.1rem var(--surface-sticker); }
-  .caption, p, legend { font-family: var(--font-typewriter); }
-  .caption { font-size: var(--font-size-label); color: var(--ink-paper-muted); text-transform: uppercase; letter-spacing: 0.12em; }
+  p, legend { font-family: var(--font-typewriter); }
   h2 { font-family: var(--font-display); text-transform: uppercase; font-size: var(--font-size-display); font-weight: 700; line-height: 1.15; }
   .pad h2 { border-bottom: 0.2rem double; padding-bottom: var(--space-2); margin-bottom: var(--space-3); }
   p, legend { line-height: 1.3; }

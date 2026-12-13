@@ -3,7 +3,7 @@ import {
   type PlayerView, type RegionId, type TeamId,
 } from "@repo/game";
 import { getCard, infection, threatCard, threatResult } from "#lib/cards/catalog.ts";
-import { needsReading } from "#lib/story/digital.ts";
+import { needsReading, readingTitle } from "#lib/story/digital.ts";
 import { nameOf, readable, teamLabel, threatNames } from "./orders.ts";
 import { seatForPassport } from "./seatHelpers.ts";
 
@@ -337,10 +337,7 @@ export function entryText(view: PlayerView, entry: HistoryLine, detail = false):
     }
     case "burned": return `${who} · ${capitalize(entry.alias)} cover blown`;
     case "symptom": return `${who} ${entry.action} ${entry.name}`;
-    case "reading": return entry.title.replace(/^Legacy Card sealed-/, "Legacy Card ")
-      .replace(/ \(Infection Card Stock\)$/, detail ? " · Blank Infection cards" : "")
-      .replace("Legacy Card end-of-legacy-deck", "End of the Legacy deck")
-      .replace("Legacy Card end-of-part-1", "End of part one");
+    case "reading": return readingTitle(entry);
     case "event": {
       const title = pack.eventById[entry.event].name;
       const removal = entry.detail.match(/^Removed (.+?)\(s\) (from|in) (.+)$/);

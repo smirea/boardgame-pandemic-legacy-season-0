@@ -36,8 +36,8 @@ function print(text: string) {
     .replace(/ to the right(?=\)|\.)/g, "")
     .replace(/^- /gm, "• ").replace(/ \((AA|X)\)$/gm, "")
     .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/[*`]/g, "")
-    .replace(/ \((alias|tile)\/[^)]+\)/g, "").replace(/ \/ operations\/i\d+/g, "")
-    .replace(/debrief\/(\d+)/g, "Debrief $1").replace(/legacy\/(\d+-\d+)/g, "Legacy $1")
+    .replace(/ \((?:alias|tile|legacy|duplicating legacy)\/[^)]+\)/g, "").replace(/ \/ operations\/i\d+/g, "")
+    .replace(/debrief\/(\d+)/g, "Debrief $1")
     .replace(/^#+ /gm, "").replace(/\n{3,}/g, "\n\n").trim();
 }
 

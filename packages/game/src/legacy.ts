@@ -161,7 +161,7 @@ export function issueRelapse({ campaign, game }: World): void {
   game.playerDiscard.push(id);
   log(game, {
     t: "note",
-    text: "Relapse (09-11) added to Player discard pile (and Player deck for all future games)",
+    text: "Relapse added to Player discard pile (and Player deck for all future games)",
   });
 }
 
@@ -201,7 +201,7 @@ const readingAwards = new Map<string, { delta: number; reason: string }>([
   ["debrief/135", { delta: -1, reason: "Debrief 135" }],
   ["debrief/154", { delta: 1, reason: "Debrief 154 (Airborne confirmed)" }],
   ["debrief/200", { delta: 1, reason: "Debrief 200" }],
-  ["legacy/11-02", { delta: 2, reason: "Legacy 11-02 (Full Agent Status)" }],
+  ["legacy/11-02", { delta: 2, reason: "Full Agent Status" }],
   ["debrief/140", { delta: 2, reason: "Debrief 140 (Pollen confirmed)" }],
   ["debrief/126", { delta: -1, reason: "Debrief 126" }],
   ["debrief/120", { delta: -1, reason: "Debrief 120" }],
@@ -2523,7 +2523,7 @@ function applyLegacyCard(world: World, cardId: string): boolean {
         if (game) {
           log(game, {
             t: "note",
-            text: "Legacy 09-10: No passport has a Chronic Infection sticker — Relapse (09-11) destroyed",
+            text: "No passport has a Chronic Infection sticker — Relapse destroyed",
           });
         }
       }

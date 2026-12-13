@@ -3,7 +3,7 @@ import { getCard, infection, playerCard, type Card } from "#lib/cards/catalog.ts
 import type { Stock } from "#lib/scene/cardMoves.ts";
 import type { FileAnswer } from "#lib/game/surfaces.ts";
 import type { AnySymbolId } from "#lib/symbols/symbols.ts";
-import { filedDebrief, intelligenceClue, replacementObjectives, retiredCardCopy } from "#lib/story/digital.ts";
+import { filedDebrief, intelligenceClue, legacyMonth, replacementObjectives, retiredCardCopy } from "#lib/story/digital.ts";
 import { getCardArtUrl } from "#lib/story/artManifest.generated.ts";
 import { intelligencePrint } from "#lib/cards/intelligence.ts";
 
@@ -119,7 +119,7 @@ export function intelligence(c: Campaign): Leaf[] {
     const mark = id === "legacy/04-01" && c.transmissionMethod ? reports["transmission-report"][c.transmissionMethod] :
       id === "legacy/08-10" && c.deploymentReport ? reports["deployment-report"][c.deploymentReport] : undefined;
     const card = legacy(id);
-    return { order, title, source: `Legacy ${card.code}`, readingRefs: [id], text: mark || id === "legacy/00-05" ? card.backFlavor : text, mark };
+    return { order, title, source: legacyMonth(id), readingRefs: [id], text: mark || id === "legacy/00-05" ? card.backFlavor : text, mark };
   });
   for (const r of c.readings) {
     if (!["legacy/05-06", "legacy/06-01", "legacy/12-01", "legacy/sealed-12-01"].includes(r.ref)) continue;
@@ -129,7 +129,7 @@ export function intelligence(c: Campaign): Leaf[] {
     const may = c.intelFile.find(item => ["operations/62", "operations/63"].includes(item.id));
     const title = r.ref === "legacy/06-01" ? `May · ${may?.title ?? "No report"}`
       : r.ref === "legacy/05-06" ? "Transmission · Follow-up" : "Deployment · Follow-up";
-    leaves.push({ order: r.id, title, source: `Legacy ${card.code}`, readingRefs: [found.targetId], text: debrief(c, found.targetId) });
+    leaves.push({ order: r.id, title, source: legacyMonth(r.ref), readingRefs: [found.targetId], text: debrief(c, found.targetId) });
   }
   return leaves.sort((a, b) => a.order - b.order);
 }
@@ -146,7 +146,7 @@ export function latestAssessment(c: Campaign) {
 
 export function personnel(c: Campaign): Leaf[] {
   return c.personnelFile.map(({ id, title, text }) => {
-    const source = `Legacy ${legacy(id).code}`;
+    const source = legacyMonth(id);
     const questions = assessmentAnswers(text);
     if (questions.length) {
       title = `Assessment · ${questions.map(q => q.number).join(", ")}`;
@@ -217,9 +217,9 @@ export function reserve({ campaign: c, game, phase }: PlayerView, infections = c
     const card = "legacy/03-07";
     const pending = phase === "setup.events" ? game!.discretionaryCheckedThisGame : 0;
     const count = 3 - c.discretionaryBudgetBoxesLeft + pending;
-    const { code, backFlavor, back } = legacy(card);
+    const { backFlavor, back } = legacy(card);
     leaves.push({
-      card, title: `Discretionary Budget · ${count} of 3 checked`, source: `Legacy ${code}`,
+      card, title: `Discretionary Budget · ${count} of 3 checked`, source: "Reserve",
       text: [backFlavor, retiredCardCopy(card, back)].join("\n\n"), readingRefs: [card], pencilMarks: count,
     });
   }
