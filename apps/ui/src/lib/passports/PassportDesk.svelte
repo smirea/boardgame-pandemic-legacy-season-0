@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { AFFILIATIONS, pack, type Affiliation } from "@repo/game";
+  import { AFFILIATIONS, type Affiliation } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { temporaryCard } from "#lib/game/orders.ts";
   import { seatForPassport } from "#lib/game/seatHelpers.ts";
   import type { PassportDeskProps } from "#lib/game/surfaces.ts";
   import { actor, liveMotion, watchLayout } from "#lib/motion/layout.svelte.ts";
@@ -82,17 +83,17 @@
   <aside>
     {#if onclose}<button type="button" class="close" onclick={onclose}>← Return</button>{/if}
     {#if showStatus && player?.tempAlias}
-      {@const job = pack.occupationById[player.tempAlias]}
-      <InspectSlip {palette} headline={job.name} stamp="Temporary alias" compact>
+      {@const job = temporaryCard(player.tempAlias)}
+      <InspectSlip {palette} headline={job.name} stamp="Temporary alias" compact retainOnActivation>
         {#snippet trigger()}
           <button type="button" class="temporary" aria-describedby={temporaryRule}>
             Temporary alias
             <strong>{job.name}</strong>
-            <span hidden id={temporaryRule}>{job.text}</span>
+            <span hidden id={temporaryRule}>{job.label} · {job.ability} {job.cover}</span>
           </button>
         {/snippet}
-        <RulesCopy text={job.text} />
-        <p>For this game only. Discard a Player card instead of losing cover.</p>
+        <InlineSymbol id={job.affiliation} /> <strong>{job.label}</strong> · <RulesCopy text={job.ability} />
+        <p>{job.cover}</p>
       </InspectSlip>
     {:else if showStatus && player?.needsTempAlias}
       <div class="temporary">Temporary alias due at turn start.</div>

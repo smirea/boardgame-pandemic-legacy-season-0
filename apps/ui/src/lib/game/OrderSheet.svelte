@@ -13,11 +13,13 @@
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import CitySpread from "./CitySpread.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
-  import { changingIdentity, decisionTitles, destination, gogglesCandidate, liabilityTarget, nameOf, orderLabel, orders, teamLabel, verb } from "./orders.ts";
+  import type { Mode } from "#lib/session/session.svelte.ts";
+  import { contactChoice, temporaryCard, changingIdentity, decisionTitles, destination, gogglesCandidate, liabilityTarget, nameOf, orderLabel, orders, teamLabel, verb } from "./orders.ts";
   import { pickCard, type Order } from "./orderPlan.ts";
 
-  let { view, palette, order, room, onchange, onchoose, oncommit, oncancel }: {
+  let { view, palette, mode = "solo", order, room, onchange, onchoose, oncommit, oncancel }: {
     view: PlayerView;
+    mode?: Mode;
     palette: Palette;
     order: Order;
     room?: RoomId;
@@ -50,6 +52,8 @@
     const kind = first.action.a;
     return order.choices.every(o => o.command.type === "ACTION" && o.command.action.a === kind) ? kind : undefined;
   });
+  const contacts = $derived(first.type === "DECIDE" && first.answer.t === "kill-contact");
+  const temporary = $derived(first.type === "DECIDE" && first.answer.t === "pick-temp-alias" && temporaryCard(first.answer.occupation));
   const offer = $derived(first.type === "DECIDE" && first.answer.t === "sabik-offer" ? storyLine("operations/76", 0) : null);
   const roomChoice = $derived(first.type === "DECIDE" && first.answer.t === "room-choice" ? first.answer.choice.room : undefined);
   const goggles = $derived(first.type === "DECIDE" && first.answer.t === "free-infrared-goggles");
@@ -79,7 +83,7 @@
   const aiming = $derived(plan.kind === "cities" && plan.map && !list && plan.cities.size > 8);
   const flight = $derived(aiming && !!destinations);
   const spread = $derived(
-    (plan.kind === "groups" && plan.groups.length > 8)
+    (plan.kind === "groups" && plan.groups.length > (contacts ? 4 : 8))
     || (plan.kind === "cards" && plan.cards.size > 8)
     || (plan.kind === "cities" && plan.cities.size > 8 && (!plan.map || list))
   );
@@ -105,7 +109,7 @@
   let sheet: HTMLElement;
 
   export function focusChoice() {
-    if (offer) {
+    if (offer || contacts) {
       sheet.querySelector<HTMLElement>("[data-reply], .choices .choice")?.focus({ preventScroll: true });
       return;
     }
@@ -131,7 +135,7 @@
 </script>
 
 <section bind:this={sheet} data-order-sheet class:offer={!!offer} class:spread class:goggles class:flight class:travelPayment class:routes={destinations && plan.kind === "cities" && !aiming}
-  class:temporary={first.type === "DECIDE" && first.answer.t === "pick-temp-alias"}
+  class:temporary={!!temporary} class:contacts
   class:left={(left && !spread) || placement === "left"} class:center={placement === "center"}
   aria-label={offer ? heading : "Choose an order"} {@attach feedback("OrderSheet", () => ({ title: order.label, count: order.choices.length }))}>
   <PaperSheet {palette} seed={9} stock="security" tilt={-0.6} elevated>
@@ -145,9 +149,15 @@
           <div class="portrait"><CastPortrait pose={offer.pose!} name={offer.actor.name} /></div>
           <blockquote>“{offer.line.text}”</blockquote>
         </div>
+      {/if}
+      {#if offer || contacts}
         <p id={promptId} class="agreement">
-          <strong>The decision is permanent.</strong>
-          Everyone must agree. In a room, each player votes once and can withdraw until all votes match. On One screen, confirm once for the table.
+          <strong>{contacts ? "Cross out one contact permanently." : "The decision is permanent."}</strong>
+          {mode === "solo" ? "Confirm once for the table." : "Everyone must agree. Each player votes once and can withdraw until all votes match."}
+        </p>
+      {:else if temporary}
+        <p id={promptId} class="rule">
+          <InlineSymbol id={temporary.affiliation} /> <strong>{temporary.label}</strong> · {temporary.cover}
         </p>
       {/if}
       {#if goggles || discarding}
@@ -219,15 +229,26 @@
         {/if}
         <div class="choices">
           {#each plan.groups as group (group.choices[0]!.key)}
-            {@const gear = asset(group.choices[0]!)}
+            {@const item = group.choices[0]!}
+            {@const gear = asset(item)}
+            {@const contact = item.command.type === "DECIDE" && contactChoice(view, item.command.answer)}
+            {@const hint = promptId + item.key}
             {#snippet pick()}
-              <button class="choice" type="button" aria-describedby={offer ? promptId : undefined} onclick={() => offer
+              <button class="choice" type="button" aria-describedby={contact ? `${promptId} ${hint}` : offer || temporary ? promptId : undefined} onclick={() => offer
                 ? onchange({ ...order, previous: order, sabikReply: group.choices[0]! })
                 : onchoose(group.choices.length === 1 && !group.choices[0]!.payment?.site ? order.label : group.label, group.choices)}>
-                {@render description(group.choices[0]!, group.label)}
+                {#if contact}
+                  <strong>{contact.title}</strong>
+                  <span class="identity">{contact.owner}</span>
+                  <span hidden id={hint}>{contact.ability}</span>
+                {:else}
+                  {@render description(item, group.label)}
+                {/if}
               </button>
             {/snippet}
-            {#if gear}
+            {#if contact}
+              <InspectSlip {palette} headline={contact.title} placement="left" compact trigger={pick}><RulesCopy text={contact.ability} /></InspectSlip>
+            {:else if gear}
               <InspectSlip {palette} headline={gear.name} compact trigger={pick}><RulesCopy text={gear.text} /></InspectSlip>
             {:else}
               {@render pick()}
@@ -259,9 +280,9 @@
     {@const card = view.game!.players[view.decisionOwner!].hand.find(entry => entry.id === answer.card)!.card}
     {#if card.kind === "city"}<InlineSymbol id={pack.cityById[card.city].affiliation} labeled /> {/if}{label}
   {:else if item.command.type === "DECIDE" && item.command.answer.t === "pick-temp-alias"}
-    {@const role = pack.occupationById[item.command.answer.occupation]}
+    {@const role = temporaryCard(item.command.answer.occupation)}
     <strong>{role.name}</strong>
-    <span class="identity"><RulesCopy text={role.text} /></span>
+    <span class="identity"><RulesCopy text={role.ability} /></span>
   {:else if identity}
     <strong><InlineSymbol id={identity.alias.affiliation} /> {[label, identity.occupationStatus].filter(Boolean).join(" · ")}</strong>
     <span class="identity">{identity.specialty ? identity.specialty.name + " · " : ""}Cover {identity.cover}</span>
@@ -276,7 +297,14 @@
 {#snippet confirm(item: OptionItem)}
   {@const gear = asset(item)}
   {@const selected = withPassengers(item, order.carry)}
-  {#if offer}
+  {@const contact = item.command.type === "DECIDE" && contactChoice(view, item.command.answer)}
+  {#if contact}
+    <div tabindex="-1" data-reply data-response aria-describedby={promptId}>
+      <strong>{contact.title}</strong>
+      <span class="identity" id={promptId + "-owner"}>{contact.owner}</span>
+      <RulesCopy text={contact.ability} />
+    </div>
+  {:else if offer}
     <p tabindex="-1" data-reply data-response aria-describedby={promptId}>Your choice · <strong>{orderLabel(view, item)}</strong></p>
   {:else}
     <p>{@render description(item, orderLabel(view, item))}</p>
@@ -322,13 +350,25 @@
       <p data-response role="status">{item.passengerPursuit.text}</p>
     {/if}
   {/if}
-  <button type="button" data-response class="commit" aria-describedby={offer ? promptId : undefined} onclick={() => oncommit(selected.command)}>{offer ? `Confirm · ${orderLabel(view, item)}` : verb(item.command)} →</button>
+  <button type="button" data-response class="commit"
+    aria-describedby={contact ? `${promptId} ${promptId}-owner` : offer || temporary ? promptId : undefined}
+    onclick={() => oncommit(selected.command)}>
+    {#if offer}Confirm · {orderLabel(view, item)}
+    {:else if contact}{mode === "solo" ? "Cross out" : "Vote to cross out"} {contact.title}
+    {:else}{verb(item.command)}{/if} →
+  </button>
 {/snippet}
 
 <style>
   section { position: absolute; right: 17rem; top: 6rem; width: 15.75rem; z-index: var(--z-pick); }
   section.offer { width: 36rem; }
-  .offer :focus-visible { outline-color: var(--ink-paper); }
+  section.contacts { width: 28rem; }
+  section.contacts.spread { width: min(56rem, 100% - 19rem); top: 6rem; }
+  .contacts .slip { overflow-wrap: anywhere; }
+  .contacts .choices { padding: var(--space-1); }
+  .contacts.spread .choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .contacts .choice { height: 100%; }
+  .contacts :focus-visible, .temporary :focus-visible, .offer :focus-visible { outline-color: var(--ink-paper); }
   .terms { display: grid; grid-template-columns: 10rem 1fr; gap: var(--space-3); align-items: center; }
   .portrait { height: 12rem; align-self: end; }
   blockquote { font-size: var(--font-size-body); line-height: 1.4; }

@@ -1,8 +1,9 @@
 import {
-  actionArrival, aliasHandLimit, assetForAction, decemberChoices, intelTransfer, isFreeAction, isRestrictionActive, pack, safehouseRemovalLabel, viewOptions, type RestrictionId,
+  actionArrival, aliasHandLimit, assetForAction, decemberChoices, intelTransfer, isFreeAction, isRestrictionActive, pack, safehouseRemovalLabel, viewOptions, type RestrictionId, type OccupationId, type PassportColor,
   type Action, type Answer, type IntelAction, type EventId, type CityId, type Command, type Decision, type OptionItem, type ObjectiveView, type PlayerView, type SeatId, type ThreatCard,
 } from "@repo/game";
-import { identityDetails } from "#lib/passports/identityDetails.ts";
+import { temporaryAliases } from "#lib/cards/catalog.ts";
+import { assetDetails, identityDetails } from "#lib/passports/identityDetails.ts";
 import { cityContext } from "#lib/board/cityInfo.ts";
 import { SYMBOL_BY_ID, type AnySymbolId } from "#lib/symbols/symbols.ts";
 
@@ -137,11 +138,37 @@ export function gogglesCandidate(view: PlayerView, answer: Answer) {
   if (answer.t !== "free-infrared-goggles" || answer.skip) return;
   const { passport, affiliation } = answer;
   if (!passport || !affiliation) throw new Error("Missing passport page for Infrared Goggles");
+  const alias = view.campaign.passports[passport].aliases[affiliation];
+  return { alias, holder: passportHolder(view, passport), cover: identityDetails(alias).cover };
+}
+
+function passportHolder(view: PlayerView, passport: PassportColor) {
   const game = view.game!;
   const seat = game.seats.find(id => game.players[id].passport === passport)
     ?? view.campaign.seating.find(entry => entry.passport === passport)?.seat;
+  return seat ? nameOf(view, seat) : "Reserve";
+}
+
+export function temporaryCard(occupation: OccupationId) {
+  const card = temporaryAliases.find(item => item.occupation === occupation)?.card;
+  if (card?.face.kind !== "alias") throw new Error(`Missing temporary alias for ${occupation}`);
+  return { name: card.title, label: SYMBOL_BY_ID[card.face.affiliation].label, ...card.face };
+}
+
+export function contactChoice(view: PlayerView, answer: Answer) {
+  if (answer.t !== "kill-contact") return;
+  const { passport, affiliation, assetIndex } = answer;
   const alias = view.campaign.passports[passport].aliases[affiliation];
-  return { alias, holder: seat ? nameOf(view, seat) : "Reserve", cover: identityDetails(alias).cover };
+  const item = alias.assets[assetIndex]!;
+  const { asset, city } = assetDetails(item, []);
+  if (!city || asset.category !== "contact") throw new Error("Missing contact or city for cross-out");
+  const holder = passportHolder(view, passport);
+  const duplicate = Object.values(view.campaign.passports).some(book =>
+    book.color !== passport && book.aliases[affiliation].name === alias.name &&
+    book.aliases[affiliation].assets.some(other => other.id === item.id && other.city === item.city && !other.dead));
+  const slot = alias.assets.filter(other => other.id === item.id && other.city === item.city && !other.dead).length > 1;
+  const owner = [holder, alias.name, SYMBOL_BY_ID[affiliation].label, duplicate && `${passport} passport`, slot && `Slot ${assetIndex + 1}`].filter(Boolean).join(" · ");
+  return { title: `${asset.name} · ${city}`, owner, ability: asset.text };
 }
 
 export function decisionLabel(view: PlayerView, answer: Answer) {
@@ -157,10 +184,8 @@ export function decisionLabel(view: PlayerView, answer: Answer) {
       if (game.pendingTop?.t === answer.t) return decemberChoices[game.pendingTop.variant][answer.choice].label;
       break;
     case "kill-contact": {
-      const alias = view.campaign.passports[answer.passport].aliases[answer.affiliation];
-      const contact = alias.assets[answer.assetIndex];
-      if (contact) return `Cross out ${pack.assetById[contact.id].name} · ${alias.name}`;
-      break;
+      const { title, owner } = contactChoice(view, answer)!;
+      return `Cross out ${title} · ${owner}`;
     }
     case "free-infrared-goggles": {
       const candidate = gogglesCandidate(view, answer);
