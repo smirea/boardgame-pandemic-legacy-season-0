@@ -17,3 +17,7 @@ Used Chrome at 1440×932 and 1728×1117, normal motion and 1× speed. Each stage
 Separate engine probes kept the Washington restriction first, restored the city refusal when ignored, and counted no Soviet team in Santiago. Changed the face-down card ID in a private projection probe and saw identical objective views. No control, movement, timing, restore or interruption behavior changed. Drive team follows its existing route and the slips read the current positions on inspection.
 
 All six repository checks passed, including 244 tests.
+
+## Review follow-up
+
+With tutorials enabled, Chrome showed an Allied symbol on the second, unqualified “team” after the Neutral van. Changed the shortfall to “still needs one” or “Both cities still need one.” Reopened the built objective at both sizes with neither city covered in Table & Turns, Santiago covered in One screen and São Paulo covered in a hosted room. The rendered requirement showed only the Neutral affiliation in all six inspections, with no document overflow.

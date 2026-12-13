@@ -197,8 +197,8 @@ export function scientistsProgress(game: Game, objective: ActiveObjective, citie
   const names = cities.map(id => cityDef(id).name);
   const missing = cities.filter(id => !activeTeamsInCity(game, id).length);
   const requirement = `${names.join(" and ")} each need 1 active Neutral team at the same time.`;
-  const progress = missing.length === 2 ? "Both cities still need a team."
-    : missing.length ? `${cityDef(missing[0]!).name} still needs a team.` : "Both cities covered.";
+  const progress = missing.length === 2 ? "Both cities still need one."
+    : missing.length ? `${cityDef(missing[0]!).name} still needs one.` : "Both cities covered.";
   return `${requirement} ${progress}`;
 }
 
