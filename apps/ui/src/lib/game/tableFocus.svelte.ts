@@ -43,10 +43,13 @@ export function rememberTrigger(open: () => boolean, options?: RestoreOptions) {
   $effect.pre(() => {
     if (!active) return;
     trigger.current ??= document.activeElement;
+    const campaign = trigger.current?.closest("[data-choreography]");
     return () => {
       const origin = trigger.current;
       trigger.current = null;
-      void tick().then(() => restoreTrigger(origin, options));
+      void tick().then(() => {
+        if (!campaign || campaign.isConnected) restoreTrigger(origin, options);
+      });
     };
   });
   return trigger;
