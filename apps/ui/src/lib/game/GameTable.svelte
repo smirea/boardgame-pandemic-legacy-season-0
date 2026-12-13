@@ -314,6 +314,9 @@
       if (session.revision !== revision || covered || obscured || detail || swap) return;
       if (document.activeElement === request.origin) {
         if (request.command.type === "ACTION" || request.command.type === "PLAY") focusReveals();
+        if (request.command.type === "ACTION" && game?.actionsLeft === 0 && request.origin.matches('[data-orders] .row[aria-disabled="true"]')) {
+          sidebar?.querySelector<HTMLElement>('[data-orders] .go[aria-keyshortcuts="Space"]')?.focus({ preventScroll: true });
+        }
         if (!placing && (request.command.type === "DRAW_THREAT" || request.command.type === "DRAW_PLAYER_CARDS")) request.restore();
         return;
       }
@@ -541,7 +544,7 @@
     swap = undefined;
     pinned = undefined;
     detail = null;
-    if (options.length === 1 && immediate(view, options[0]!, choice?.plan.kind === "cities")) {
+    if (immediate(view, options, choice?.plan.kind === "cities")) {
       commit(options[0]!.command);
       return;
     }

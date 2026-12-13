@@ -7,13 +7,14 @@
   import { REGION_TOKENS } from "#lib/design/tokens.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
 
-  let { cities, selected, unavailable, destinations, teamDestinations, blockedOnArrival, marker, onpick }: {
+  let { cities, selected, unavailable, destinations, teamDestinations, blockedOnArrival, hint, marker, onpick }: {
     cities: readonly CityId[];
     selected?: CityId | readonly CityId[];
     unavailable?: ReadonlySet<CityId>;
     destinations?: PublicCities;
     teamDestinations?: PublicCities;
     blockedOnArrival?: (city: CityId) => boolean;
+    hint?: (city: CityId) => string | undefined;
     marker?: Snippet<[CityId]>;
     onpick: (city: CityId) => void;
   } = $props();
@@ -35,6 +36,7 @@
   {#each entries as city (city.id)}
     {@const state = destinations?.[city.id]}
     {@const travel = state ?? teamDestinations?.[city.id]}
+    {@const step = travel && hint?.(city.id)}
     {@const full = travel && atAgentLimit(travel)}
     {@const blocked = state && blockedOnArrival?.(city.id)}
     {@const cubes = state && state.diseaseCubes > 0}
@@ -42,14 +44,14 @@
     {@const critical = state && atCubeLimit(state)}
     {@const warnings = [state && full && prefix + "-risk", critical && prefix + "-outbreak"].filter(Boolean).join(" ")}
     <button type="button" disabled={unavailable?.has(city.id)} aria-describedby={warnings || undefined}
-      aria-label={travel && [city.name, cityContext(city.id), agentLabel(travel), state && surveillanceLabel(state), cubes && cubeLabel(state), state?.contaminated && "Contaminated", pursuit && "1 Pursuit token", blocked && "No Neutralize"].filter(Boolean).join(" · ")}
+      aria-label={travel && [city.name, cityContext(city.id), agentLabel(travel), state && surveillanceLabel(state), cubes && cubeLabel(state), state?.contaminated && "Contaminated", pursuit && "1 Pursuit token", blocked && "No Neutralize", step].filter(Boolean).join(" · ")}
       aria-pressed={typeof selected === "string" ? selected === city.id : !!selected?.includes(city.id)} onclick={() => onpick(city.id)}>
       <svg width="12" height="28" aria-label={pack.regionNames[city.region]}>
         <rect width="100%" height="100%" fill={`url(#${prefix}-${REGION_TOKENS[city.region].patternId})`} />
       </svg>
       {#if travel}
         <span class="route">
-          <span class="city"><InlineSymbol id={city.affiliation} labeled />{city.name}</span>
+          <span class="city"><InlineSymbol id={city.affiliation} labeled />{city.name}{#if step}<strong>{step}</strong>{/if}</span>
           <span class="counts">
             <span class:full>
               <InlineSymbol id="agent" />{agentLabel(travel)}
@@ -83,8 +85,10 @@
   button:enabled:hover, button:focus-visible, button[aria-pressed="true"] { color: var(--ink-primary); background: var(--surface-desk); }
   button[aria-pressed="true"]::after { content: "✓"; margin-left: auto; }
   button svg { flex: none; }
-  .route { padding-block: var(--space-0-5); font-weight: 600; }
+  .route { flex: 1; padding-block: var(--space-0-5); font-weight: 600; }
   .city, .counts, .counts > span { display: flex; align-items: center; gap: var(--space-1); }
+  .city { flex-wrap: wrap; }
+  .city strong { margin-left: auto; font-size: var(--font-size-label); white-space: nowrap; }
   .counts { flex-wrap: wrap; gap: var(--space-0-5) var(--space-1); font-size: var(--font-size-label); font-family: var(--font-display); font-variant-numeric: tabular-nums; }
   .counts > span { gap: var(--space-0-5); white-space: nowrap; }
   .warnings { display: flex; flex-wrap: wrap; column-gap: var(--space-3); font-family: var(--font-display); font-size: var(--font-size-body); }

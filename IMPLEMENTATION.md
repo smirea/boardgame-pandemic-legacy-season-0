@@ -9,11 +9,11 @@
 | Chapter | Established outcomes | Current work |
 | --- | --- | --- |
 | M00 · Prologue | [Timeout, judgment, replay and repeat](docs/playtests/opening-outcomes.md#training) | [Fast setup](docs/playtests/opening-priority.md#opening-threats-and-the-person-who-must-act) and the tour work. [Voiced briefing](docs/playtests/opening-priority.md#first-briefing-and-signed-answers) verified on both starts. [Riviera won training and entered January](docs/playtests/riviera.md#prologue). [Verified the Event confirmation](docs/playtests/riviera.md#an-event-on-a-teammates-turn). [Rehearsed the handoff votes](docs/playtests/riviera.md#leaving-training). |
-| M01 · January | [Failed attempt and successful retry](docs/playtests/opening-outcomes.md#january) | Signatures, Q1–3 and agreement verified in a room. Check the first budget, older saves and the handoff into February. |
+| M01 · January | [Failed attempt and successful retry](docs/playtests/opening-outcomes.md#january) | Signatures, Q1–3 and agreement verified in a room. [Checked the first budget, earlier saves and February setup](docs/playtests/january-february.md). |
 | M02 · February | [African trials](docs/playtests/exposure-check.md) and [retry](docs/playtests/spring-retry-check.md) | [Checked trials, exposure and retry](docs/playtests/february-opening.md) and corrected keyboard return from the Quarantine note. Check the continuing room. |
 | M03 · March | [Evaluation, cover loss and retry](docs/playtests/spring-outcomes.md) | [Checked both attempts and the April handoff](docs/playtests/march-opening.md). [Verified both replay tools at the retry lobby](docs/playtests/replay-files.md#the-two-tools-on-the-recorded-cover). |
 
-**Shared opening work.** After `8df37060`, [checked the deck handoff, chat drafts and training votes](docs/playtests/riviera.md#space-from-one-deck-to-the-next) in separate copies. The continuing room is playing January. Six checks passed with 237 tests.
+**Shared opening work.** After `8185f991`, [verified flight payments, immediate moves and Undo](docs/playtests/riviera.md#when-an-order-spends-an-action) on copies. The continuing room is playing January. Six checks passed with 237 tests.
 
 **Tutorials and digital readings · December 12.** The [teaching guide](docs/playtests/tutorial-check.md) and [digital edit](docs/design/digital-readings-progress.md) have been exercised at both sizes. T01–07 passed the integrated checks and independent Neon XHigh review through `84a0f95`. The shared campaign and G04 listening work remain separate.
 
@@ -734,6 +734,7 @@ Use this format for results and keep the current checkpoint above short enough t
 | 2026-12-13 · after `2871c4db` | M00 B04 C09 E10 E11 T02 | [Riviera](docs/playtests/riviera.md) ended training on turn 15. Verified both laptop sizes, the deck prompts through nine rapid Threats, [the opening odds](docs/playtests/opening-tally.md), observer limits, first-turn tour and eye symbols. The tally, risk and city facts now advance at the same boundary. |
 | 2026-12-13 · after `efa3871a` | M00 M01 M02 B02 B04 B09 D06 E07 T03–05 | Verified the [active turn on an Event](docs/playtests/event-turn.md), [temporary occupations and tutorial stages](docs/playtests/guide-access.md), [guide return](docs/playtests/guide-return.md) and [recorded alias tools, printed focus and filing cue](docs/playtests/riviera.md#the-file-and-the-guide). The private room is ready for January. |
 | 2026-12-13 · after `8df37060` | B02 B04 C09 E10–11 M00 T05 V04 | [Player to Threat to Begin turn](docs/playtests/riviera.md#space-from-one-deck-to-the-next), synchronized inspections and [training votes](docs/playtests/training-vote.md). Debug restaging closes the guide. [Help returns to the active tool](docs/playtests/early-hotkeys.md#returning-from-keyboard-help-to-chat). |
+| 2026-12-13 · after `8185f991` | M00–02, B02, E05, H07 | [Riviera orders](docs/playtests/riviera.md#when-an-order-spends-an-action) show which destinations spend immediately and which cards a flight costs. [January’s budget and February’s opening](docs/playtests/january-february.md) exercised two seats, older saves and the first trials. |
 
 ### Milestone follow-through
 

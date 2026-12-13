@@ -1,5 +1,5 @@
 import {
-  actionArrival, aliasHandLimit, assetForAction, decemberChoices, intelTransfer, isFreeAction, isRestrictionActive, pack, safehouseRemovalLabel, viewOptions, type RestrictionId, type OccupationId, type PassportColor,
+  actionArrival, aliasHandLimit, assetForAction, decemberChoices, intelTransfer, isFreeAction, isRestrictionActive, keepsFlightCard, pack, safehouseRemovalLabel, viewOptions, type RestrictionId, type OccupationId, type PassportColor,
   type Action, type Answer, type IntelAction, type EventId, type CityId, type Command, type Decision, type OptionItem, type ObjectiveView, type PlayerView, type SeatId, type ThreatCard,
 } from "@repo/game";
 import { temporaryAliases } from "#lib/cards/catalog.ts";
@@ -298,7 +298,9 @@ export function involves(option: OptionItem, card: string) {
   return inputs && Object.values(inputs).some((v) => v === card || (Array.isArray(v) && v.includes(card)));
 }
 
-export function immediate(view: PlayerView, item: OptionItem, aimed: boolean): boolean {
+export function immediate(view: PlayerView, choices: OptionItem[], aimed = false): boolean {
+  if (choices.length !== 1) return false;
+  const item = choices[0]!;
   const cmd = item.command;
   if (cmd.type !== "ACTION") return false;
   if (cmd.action.a === "neutralize-agent") return true;
@@ -306,6 +308,20 @@ export function immediate(view: PlayerView, item: OptionItem, aimed: boolean): b
   if (!aimed || item.blockedOnArrival || item.passengers?.length || cmd.action.a !== "drive" || cmd.action.carryTeams?.length) return false;
   const arrival = actionArrival(view, item, cmd.action.to);
   return !!arrival && !arrival.requested && !arrival.symptomsReturned;
+}
+
+export function routeHint(view: PlayerView, city: CityId, choices: OptionItem[]) {
+  const item = choices[0]!;
+  const cmd = item.command;
+  if (cmd.type !== "ACTION") return;
+  switch (cmd.action.a) {
+    case "commercial-flight":
+      if (keepsFlightCard(view.game!, city)) return "Keep card";
+      return item.payment ? `Discard ${1 + item.payment.count} cards` : "Discard card";
+    case "drive":
+    case "drive-team":
+      return immediate(view, choices, true) ? "Move now" : "Review move";
+  }
 }
 
 export function verb(cmd: Command) {

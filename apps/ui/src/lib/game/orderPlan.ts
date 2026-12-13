@@ -59,8 +59,9 @@ function payments(view: PlayerView, choices: OptionItem[]): Plan | undefined {
   const cards = cityCards(view, new Set(payments.flatMap(p => p.cards)));
   const sizes = [...new Set(payments.map(p => p.cards.length))].sort((a, b) => a - b);
   const count = sizes.length > 2 ? `${sizes[0]}–${sizes.at(-1)}` : sizes.join(" or ");
-  const instruction = choices[0]?.payment?.instruction;
-  return { kind: "cards", cards, match: picked => matchingPayments(payments, picked), prompt: instruction ? readable(view, instruction) : `${prompt} ${count}` };
+  const instruction = first.payment?.instruction;
+  const extra = first.command.type === "ACTION" && first.command.action.a === "commercial-flight";
+  return { kind: "cards", cards, match: picked => matchingPayments(payments, picked), prompt: instruction ? readable(view, instruction) : `${prompt} ${count}${extra ? " more" : ""}` };
 }
 
 function matchingPayments(payments: Payment[], selected: CardId[]) {

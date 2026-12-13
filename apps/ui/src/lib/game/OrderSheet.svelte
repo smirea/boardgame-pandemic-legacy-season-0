@@ -2,7 +2,7 @@
   import { tick } from "svelte";
   import { actionArrival, ASSET_SLOTS, assetForAction, pack, withPassengers, type Command, type OptionItem, type PlayerView, type RoomId, type TeamId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { agentLabel, atAgentLimit, atCubeLimit, cubeLabel, incidentWarning, outbreakWarning, surveillanceLabel } from "#lib/board/cityInfo.ts";
+  import { agentLabel, atAgentLimit, atCubeLimit, cityContext, cubeLabel, incidentWarning, outbreakWarning, surveillanceLabel } from "#lib/board/cityInfo.ts";
   import { CITY_POS, SHEET_W } from "#lib/board/mapData.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import { SITE_LAYOUTS } from "#lib/packages/blueprints.ts";
@@ -14,7 +14,7 @@
   import CitySpread from "./CitySpread.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import type { Mode } from "#lib/session/session.svelte.ts";
-  import { contactChoice, temporaryCard, changingIdentity, decisionTitles, destination, gogglesCandidate, liabilityTarget, nameOf, orderLabel, orders, teamLabel, verb } from "./orders.ts";
+  import { contactChoice, temporaryCard, changingIdentity, decisionTitles, destination, gogglesCandidate, immediate, liabilityTarget, nameOf, orderLabel, orders, routeHint, teamLabel, verb } from "./orders.ts";
   import { pickCard, type Order } from "./orderPlan.ts";
 
   let { view, palette, mode = "solo", order, room, onchange, onchoose, oncommit, oncancel }: {
@@ -58,6 +58,12 @@
   const roomChoice = $derived(first.type === "DECIDE" && first.answer.t === "room-choice" ? first.answer.choice.room : undefined);
   const goggles = $derived(first.type === "DECIDE" && first.answer.t === "free-infrared-goggles");
   const discarding = $derived(first.type === "DECIDE" && (first.answer.t === "hand-limit" || first.answer.t === "discard-card"));
+  const movePrompt = $derived.by(() => {
+    if (plan.kind !== "cities" || (action !== "drive" && action !== "drive-team")) return;
+    const moves = [...plan.cities.values()].map(options => immediate(view, options, true));
+    if (moves.every(Boolean)) return "Choose a city to move now.";
+    if (!moves.some(Boolean)) return "Choose a city to review the move.";
+  });
   const issued = $derived(action && assetForAction(action));
   const discard = $derived.by(() => {
     if (plan.kind !== "cities" || (action !== "unrecorded-flight" && action !== "clinic-planner-flight")) return;
@@ -178,7 +184,8 @@
         {@const cards = plan.cards}
         {@const cities = [...cards.keys()]}
         {#if !item && order.choices.length === 1 && !order.choices[0]!.payment?.site}
-          <p>{orderLabel(view, order.choices[0]!)}</p>
+          {@const option = order.choices[0]!}
+          <p>{@render description(option, orderLabel(view, option))}</p>
         {/if}
         {#if item?.passengers?.length}
           <button class="cancel" type="button" onclick={() => onchange({ ...order, picked: [] })}>Change payment</button>
@@ -201,16 +208,18 @@
         {/if}
       {:else if plan.kind === "cities"}
         {@const cities = plan.cities}
+        {@const prompt = [plan.prompt, movePrompt].filter(Boolean).join(" · ")}
         {#if aiming}
           <p id={promptId}>
             {#if discard}<strong>Discard {discard}</strong>
-            {:else}{plan.prompt ?? `Choose one of the ${cities.size} marked cities.`}{/if}
+            {:else}{prompt || `Choose one of the ${cities.size} marked cities.`}{/if}
           </p>
           <button class="choice" type="button" aria-describedby={promptId} onclick={() => list = true}>List destinations</button>
         {:else}
           {#if discard}<strong>Discard {discard}</strong>{/if}
-          {#if plan.prompt}<p>{plan.prompt}</p>{/if}
+          {#if prompt}<p>{prompt}</p>{/if}
           <CitySpread cities={[...cities.keys()]} {destinations} {teamDestinations} blockedOnArrival={id => !!cities.get(id)![0]!.blockedOnArrival}
+            hint={movePrompt ? undefined : id => routeHint(view, id, cities.get(id)!)}
             onpick={(id) => onchoose(pack.cityById[id].name, cities.get(id)!)}>
             {#snippet marker(id)}
               {@const item = cities.get(id)![0]!}
@@ -283,6 +292,10 @@
     {@const role = temporaryCard(item.command.answer.occupation)}
     <strong>{role.name}</strong>
     <span class="identity"><RulesCopy text={role.ability} /></span>
+  {:else if item.command.type === "ACTION" && item.command.action.a === "commercial-flight"}
+    {@const city = destination(view, item.command)!}
+    <strong><InlineSymbol id={pack.cityById[city].affiliation} /> {cityContext(city)}</strong>
+    <span class="identity">{label}</span>
   {:else if identity}
     <strong><InlineSymbol id={identity.alias.affiliation} /> {[label, identity.occupationStatus].filter(Boolean).join(" · ")}</strong>
     <span class="identity">{identity.specialty ? identity.specialty.name + " · " : ""}Cover {identity.cover}</span>

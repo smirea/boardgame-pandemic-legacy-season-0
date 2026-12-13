@@ -13,7 +13,7 @@
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
   import { decisionNotes } from "#lib/tutorial/references.ts";
   import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
-  import { actionHint, actionRows, decisionTitles, escalationStep, liabilityTarget, nameOf, readable, supplyWarning } from "./orders.ts";
+  import { actionHint, actionRows, decisionTitles, escalationStep, immediate, liabilityTarget, nameOf, readable, supplyWarning } from "./orders.ts";
   import { compromisedSafehouses } from "./history.ts";
   import type { DeckPrompt } from "#lib/scene/cardMoves.ts";
   import { restoreTrigger } from "./tableFocus.svelte.ts";
@@ -184,6 +184,7 @@
         {#each rows as row (row.kind)}
           {@const first = row.choices[0]?.command}
           {@const free = first?.type === "ACTION" && isFreeAction(first.action)}
+          {@const direct = mine && immediate(view, row.choices)}
           <div class="order" class:blocked={!!row.reason}>
             <InspectSlip {palette} headline={row.name} align="right" placement="left" disabled={choosing} compact tone={row.reason ? "refusal" : "legal"}>
               {#snippet trigger()}
@@ -202,13 +203,14 @@
                   {/if}
                   {#if row.reason}<span aria-label="Unavailable">—</span>
                   {:else if free}<small>Free</small>
+                  {:else if direct}<small>Now</small>
                   {:else if mine}<span aria-hidden="true">›</span>{/if}
                 </button>
               {/snippet}
               {#if row.reason}
                 {row.kind === "auth-715-clear" ? readable(view, row.reason) : row.reason}
               {:else}
-                <p>{free ? "Free action" : "One action"}</p>
+                <p>{free ? "Free action" : direct ? "Spend 1 action now" : "One action"}</p>
                 {@const item = row.choices[0]!}
                 {#if row.kind === "create-checkpoint" && item.payment}
                   <p>{item.payment.instruction}</p>

@@ -62,3 +62,14 @@ In Table & Turns, Restage with Field guide open at command 20 used to carry the 
 In a private three-person copy of the victory, host and guest confirmed Begin debrief. Both buttons read Voted to debrief and could no longer submit. Withdraw restored Begin debrief. From chat’s Send button, ? opened keyboard help. Escape returned to the draft button and Enter restored the draft on both clients. The third voter completed the debrief. Continue on the report returned to the training lobby.
 
 Review leaving training left all three people waiting. Vote to leave training then moved focus to Withdraw. The last player used Agree with Nina. The room reached January with three uncast votes and the two chat drafts intact. See [separate failure and reconnect checks](training-vote.md) and [the chat and drawing tools](early-hotkeys.md#returning-from-keyboard-help-to-chat).
+
+### When an order spends an action
+
+Rebuilt the six order and travel files over `a86a1656` in a separate copy while save work continued in the main checkout. Used copies of the Riviera Prologue before Kit’s two commercial flights, plus an invented hand for the restriction cases. No campaign input on the earned copy.
+
+- At 1440 in Table & Turns the sole fare was **Reveal and keep Saigon**. At 1728 the list said **Discard card** for Lima and Tokyo. Reviewed Lima, flew, and used Undo to recover the three-card hand at Saigon.
+- With a Cargo Pilot in Atlanta and Hesitant, the list distinguished keeping London and Toronto from discarding two cards for Mexico City or Tokyo. Mexico City was already committed when the chooser asked for **Discard 1 more**. Picked Atlanta, reviewed the two named discards and flew. Five cards became three and Atlanta was on the discard pile. With Unpredictable too, London correctly cost its card. The Drive list told the player to review the move. Toronto offered all three teams before payment.
+- In One screen at both sizes, kept Saigon, drove to Hanoi, and clicked **Neutralize · Now** twice. After the second removal the turn stayed open at zero with End actions ready. Z restored a removal and one action. Neither window scrolled.
+- In a separate three-seat room a guest repeated that sequence, then used Z three times to return to Saigon. From an open Drive list, choosing Hanoi on the map took the same immediate step as choosing the listed city. Starting from the map alone instead offered both Drive and Unrecorded flight. Picking Drive still let the guest inspect the destination before spending. Undid the confirmed move and saw Saigon and three actions again.
+
+The list and confirmation use the existing order sheet. Flight costs come from the engine’s keep rule and the payment attached to each offered move. No new control or transfer.
