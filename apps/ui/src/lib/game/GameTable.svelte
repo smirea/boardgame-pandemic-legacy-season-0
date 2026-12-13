@@ -71,29 +71,31 @@
     return board?.revealing();
   }
 
-  export function placingIncident() {
-    return !!board?.beforeIncident();
+  export function beforeIncident() {
+    return board?.beforeIncident();
   }
 
   export function resolving() {
     return board?.resolving();
   }
   $effect(() => { table.stage.speed = session.playbackRate; });
-  const view = $derived(session.view!);
+  const current = $derived(session.view!);
+  const view = $derived(beforeIncident() ?? current);
   const game = $derived(view.game);
   const piles = $derived(board?.visibleStock());
   let blueprint = $state<ReturnType<typeof Blueprint>>();
   const crossing = $derived.by(() => blueprint && site && !aiming ? blueprint.beforeDiscovery() : undefined);
-  const placing = $derived(placingIncident());
-  const reported = $derived(crossing ?? board?.beforeIncident() ?? view);
+  const placing = $derived(!!beforeIncident());
+  const reported = $derived(crossing ?? view);
   $effect.pre(() => {
     if (!placing) return;
     const origin = document.activeElement;
-    if (!origin?.closest("[data-orders]")) return;
+    if (!origin?.closest("[data-orders], [data-order-sheet]")) return;
     const restore = untrack(() => panel?.orderReturn(origin));
     return () => {
       void tick().then(() => {
-        if (!covered && !obscured && !detail && document.activeElement === document.body) restore?.();
+        const active = document.activeElement;
+        if (!covered && !obscured && !detail && (active === document.body || (active === origin && origin.matches("[data-vote-return]")))) restore?.();
       });
     };
   });
@@ -540,7 +542,7 @@
       {/key}
     </div>
   {/if}
-  <BoardSurface bind:this={board} covered={covered || obscured || ((!!site || !!detail) && !aiming)} cityOnly={!!aiming} targeting={choice?.plan.kind === "cities"} {table} {assets} {session} {view} legalCities={legal} oncity={city} onperson={person} ondeck={deck} onmonth={(month) => detail = { kind: "calendar", month }} onthreat={threat} oninspect={() => detail = { kind: "decks" }} {onbox} />
+  <BoardSurface bind:this={board} covered={covered || obscured || ((!!site || !!detail) && !aiming)} cityOnly={!!aiming} targeting={choice?.plan.kind === "cities"} {table} {assets} {session} view={current} legalCities={legal} oncity={city} onperson={person} ondeck={deck} onmonth={(month) => detail = { kind: "calendar", month }} onthreat={threat} oninspect={() => detail = { kind: "decks" }} {onbox} />
   {@render marks()}
   {#if game && viewer}
     {#if site && !aiming}
@@ -590,7 +592,7 @@
       </div>
       <div class="team">
         {#each team as seat, i (seat)}
-          <PlayerHand view={crossing ?? view} cards={game.players[seat].hand} motion={board?.handMotion(seat)} {requests} {seat} stock={assets} offers={swap?.seat === seat ? swap.cards : undefined} small position={team.length <= 1 ? 1 : i * 2 / (team.length - 1)} onportrait={person} oncard={card} />
+          <PlayerHand view={reported} cards={current.game!.players[seat].hand} motion={board?.handMotion(seat)} {requests} {seat} stock={assets} offers={swap?.seat === seat ? swap.cards : undefined} small position={team.length <= 1 ? 1 : i * 2 / (team.length - 1)} onportrait={person} oncard={card} />
         {/each}
       </div>
     </div>
@@ -599,7 +601,7 @@
       <Orders bind:this={panel} view={reported} {history} localPlayers={session.localPlayers} presenting={!!session.moment} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} passive={passive || !!crossing} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} onforecast={() => detail = { kind: "known" }} onchoose={begin} oncommand={commit} onlog={() => { inspectedEntry = undefined; page = 0; detail = { kind: "log" }; }} />
     </div>
     <div class="bottom" inert={!!detail}>
-      <PlayerHand view={crossing ?? view} cards={game.players[viewer].hand} motion={board?.handMotion(viewer)} {requests} seat={viewer} stock={assets} offers={swap?.seat === viewer ? swap.cards : undefined} {selected} onportrait={person} oncard={card} />
+      <PlayerHand view={reported} cards={current.game!.players[viewer].hand} motion={board?.handMotion(viewer)} {requests} seat={viewer} stock={assets} offers={swap?.seat === viewer ? swap.cards : undefined} {selected} onportrait={person} oncard={card} />
       <nav aria-label="Table supplies">
         {#if sites.length > 1 || (sites.length && !site)}
           <button bind:this={blueprintButton} type="button" class:blue={!!site} onclick={() => {

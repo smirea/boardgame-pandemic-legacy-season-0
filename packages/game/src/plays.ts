@@ -4,6 +4,7 @@ import { signingStage } from "./wardrobe";
 import {
   activeEventsInReserve,
   advanceEscalationStep,
+  type IncidentOrder,
   checkAndCompletePursuitObjective,
   roomCoverRisks,
   surveillanceRisk,
@@ -818,7 +819,7 @@ export function checkDecide(world: World, seat: SeatId | null, answer: Answer): 
   }
 }
 
-export function applyDecide(world: World, answer: Answer, immediatePassportReturn = false, lateIncidentCover = false): void {
+export function applyDecide(world: World, answer: Answer, immediatePassportReturn = false, order: IncidentOrder = "cover-first"): void {
   const game = world.game!;
   const c = world.campaign;
   const top = topDecision(world)!;
@@ -1134,7 +1135,7 @@ export function applyDecide(world: World, answer: Answer, immediatePassportRetur
 
     case "escalation":
       popFrame(world.stack);
-      advanceEscalationStep(world, top, lateIncidentCover ? "legacy" : "cover-first");
+      advanceEscalationStep(world, top, order);
       break;
 
     case "remove-safehouse": {

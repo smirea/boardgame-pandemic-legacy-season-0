@@ -132,7 +132,7 @@
   const description = $derived([
     ...groups.map(id => `${owner.assembly.cards[id].length} ${stock.palette.affiliation[id].label} City cards`),
     cityName, tokens, duty && (active ? duty : `${duty} in turn order`),
-    `${hand.length} of ${owner.handLimit} cards`, status && `${status} alias`,
+    `${owner.hand.length} of ${owner.handLimit} cards`, status && `${status} alias`,
     cover && `Cover: ${cover.coverScratched} of ${cover.coverTrackLength} marks scratched`,
   ].filter(Boolean).join(". "));
 
@@ -199,7 +199,7 @@
   style:--count={Math.max(1, fanPlan.count)}
   style:--anchor={`${Math.max(15, position * 50)}%`}
   aria-label={`${name}'s hand`}
-  {@attach feedback("PlayerHand", () => ({ seat, small, color, count: hand.length }))}
+  {@attach feedback("PlayerHand", () => ({ seat, small, color, count: owner.hand.length }))}
 >
   <span hidden id={handId}>{description}</span>
   <button class="person" type="button" onclick={() => onportrait(seat)} aria-label={`Inspect ${name}`} aria-describedby={handId}>
@@ -217,7 +217,7 @@
       {#if !small && !owner.needsTempAlias}<span class="role">{operative.trade}</span>{/if}
       <span class="count">
         {#if duty}{#key duty}<b data-ink class:next={turn === 1}>{duty}</b>{/key}{/if}
-        {#key hand.length}<span data-ink>{hand.length}/{owner.handLimit}</span>{/key}
+        {#key owner.hand.length}<span data-ink>{owner.hand.length}/{owner.handLimit}</span>{/key}
       </span>
       {#if status}
         <span class="role">{status}</span>

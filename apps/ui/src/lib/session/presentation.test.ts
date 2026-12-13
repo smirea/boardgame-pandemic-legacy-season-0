@@ -2,7 +2,9 @@ import { expect, test } from "bun:test";
 import {
   activeAliasOf,
   buildAnimationCues,
+  createEngineState,
   createGameSession,
+  createSeasonEngine,
   createMilestoneScenario,
   createRecording,
   discardFromHand,
@@ -787,4 +789,35 @@ test("a restored Recognized scratch shows the triggering Incident and the earlie
   expect(visible.game!.players[temporary.seat].hand).toEqual([]);
   expect(visible.game!.playerDiscard.at(-1)).toBe(temporary.hand[0]);
   expect(activeAliasOf(visible, second.seat)!.coverScratched).toBe(0);
+});
+
+test("a legacy Incident chain that empties the deck still shows the last bottom card before the cover loss", () => {
+  const before = toSave(createMilestoneScenario("january-play", { playerCount: 2, seed: 42 })).world;
+  before.stack = stackForPhase("playing.threat");
+  const game = before.game!;
+  game.threatsLeft = 2;
+  const top = game.threatDeck[0]!;
+  const bottom = game.threatDeck.find(c => c.city === "cairo")!;
+  game.threatDiscard.push(...game.threatDeck.filter(c => c !== top && c !== bottom));
+  game.threatDeck = [top, bottom];
+  game.threatStrataSizes = [2];
+  game.locations.london.incidents++;
+  game.supplies.incidentOutbreakTokens--;
+  for (const id of [top.city, "london"] as const) {
+    game.supplies.agents -= 3 - game.locations[id].agents;
+    game.locations[id].agents = 3;
+  }
+  const player = game.players["seat-2"];
+  player.location = "london";
+  activeAliasOf(before, player.seat)!.coverTrack[0] = "empty";
+  const cmd = { type: "DRAW_THREAT", player: "p2" } as const;
+  const session = createSeasonEngine(new Map([[cmd, { lateIncidentCover: true }]])).createSession(createEngineState({ world: before }));
+  const result = session.dispatch(cmd);
+  if (!result.ok) throw new Error(result.error);
+  const after = session.state.world;
+  const saved = parseCampaignSave(saveCampaign(after, presentTransition(before, after)!));
+  const shown = disclosedWorld(resumePresentation(saved)!);
+  expect(shown.game!.gameEndArea.at(-1)?.city).toBe("cairo");
+  expect(shown.game!.locations.london.incidents).toBe(2);
+  expect(activeAliasOf(shown, player.seat)!.coverScratched).toBe(0);
 });

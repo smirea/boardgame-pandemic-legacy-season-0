@@ -500,10 +500,11 @@ export function presentTransition(
     }
     if (entry.t === "incident-cover" || (lastIncident?.t === "incident" && entry === (recall ?? lastIncident))) {
       const steps = incidents[moments.length] ??= [];
-      if (entry.t === "incident-cover") steps.push({ kind: "placement", city: entry.city });
+      if (entry.t === "incident-cover") steps.push({ kind: "placement", city: entry.city, seq: entry.seq });
       else if (lastIncident?.t === "incident") steps.push({ kind: "bottom", card: lastIncident.bottomCard });
       for (const cue of queue) {
         if (cue.cue === "threat-drawn" || (cue.cue === "escalation" && cue.step === "add-agents") ||
+          (cue.cue === "agents-changed" && (entry.t !== "incident-cover" || cue.city === entry.city)) ||
           (cue.cue === "incident" && (drawn.has(cue.bottomCard) || entry === recall)) ||
           (entry === recall && ((cue.cue === "team-move" && cue.by === "teams-compromised") || cue.cue === "pursuit-changed"))) signal(cue);
       }

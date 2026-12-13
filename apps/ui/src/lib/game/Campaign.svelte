@@ -46,7 +46,8 @@
   const covers = provideCovers();
   const view = $derived(session.view!);
   const palette = $derived(assets.palette);
-  const placingIncident = $derived(!!desk?.placingIncident());
+  const priorIncident = $derived(desk?.beforeIncident());
+  const placingIncident = $derived(!!priorIncident);
   const revealing = $derived(placingIncident || !!desk?.revealing());
   const awaitingReveal = $derived(revealing && (!!session.moment || placingIncident));
   const moment = $derived(revealing ? undefined : session.moment);
@@ -323,7 +324,7 @@
     <div class="records">
       <Scrim bind:element={files.element} label="Field files" onclose={() => folder = undefined} rise>
         <div class="files">
-          <FieldFiles {view} {palette} section={folder} onnavigate={onfiles} onclose={() => folder = undefined} />
+          <FieldFiles view={priorIncident ?? view} {palette} section={folder} onnavigate={onfiles} onclose={() => folder = undefined} />
         </div>
       </Scrim>
     </div>

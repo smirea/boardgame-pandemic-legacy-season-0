@@ -83,7 +83,7 @@
     const target = nearby.find(button => button.ariaDisabled !== "true")
       ?? panel.querySelector<HTMLElement>(".go:enabled, [data-decision]:enabled")
       ?? panel.querySelector<HTMLElement>("[data-vote-return]");
-    restoreTrigger(target);
+    restoreTrigger(target, { returnButton: () => panel.querySelector<HTMLElement>("[data-vote-return]") ?? undefined });
   }
 
   const drawLabel = $derived.by(() => {
