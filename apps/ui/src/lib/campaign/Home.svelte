@@ -9,6 +9,7 @@
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { createRoomCode, createWebRtcTransport } from "@stefan.inc/game-networking";
   import { onMount, tick, untrack } from "svelte";
+  import { online } from "svelte/reactivity/window";
   import { readPalette } from "#lib/scene/palette.ts";
   import type { ReplaySummary } from "#lib/session/replays.ts";
   import type { CampaignSaveMeta, saveLibrary } from "#lib/session/saves.ts";
@@ -19,11 +20,12 @@
   type Page = "new" | "host" | "join" | "resume" | "replay";
   type Summary = SavedGameSummary<CampaignSaveMeta>;
 
-  let { library, isolated = false, invitation, lastName, onopen, recordings, onreplay }: {
+  let { library, isolated = false, invitation, lastName, returnToJoin, onopen, recordings, onreplay }: {
     library: typeof saveLibrary;
     isolated?: boolean;
     invitation?: string;
     lastName?: string;
+    returnToJoin?: boolean;
     onopen: (request: ActiveGameSession, fresh: boolean, name: string) => Promise<void>;
     recordings: () => Promise<ReplaySummary[]>;
     onreplay: (id: string) => void;
@@ -42,15 +44,18 @@
   let problem = $state("");
   let busy = $state(false);
   let selected = $state.raw<Summary>();
+  let refresh = $state(0);
+  let discovery = $state<"checking" | "ready" | "unavailable">("checking");
   let rooms = $state.raw<OpenRoomListing[]>([]);
   let saves = $state.raw<Summary[]>([]);
   let records = $state.raw<ReplaySummary[]>([]);
   let offset = $state(0);
+  let joinButton: HTMLButtonElement;
   let replayButton: HTMLButtonElement;
   let resumeButton: HTMLButtonElement;
   let folder = $state<HTMLDivElement>();
   let request = 0;
-  const size = 5;
+  const size = $derived(page === "join" ? 3 : 5);
   const length = $derived(page === "join" ? rooms.length : page === "replay" ? records.length : saves.length);
   const clock = new Intl.DateTimeFormat(undefined, { dateStyle: "short", timeStyle: "medium" });
 
@@ -80,10 +85,14 @@
   const returningTo = untrack(() => lastReplay.get(onreplay));
   onMount(() => {
     lastReplay.delete(onreplay);
-    if (!page && returningTo) replayButton.focus();
+    if (page === "join") folder?.querySelector("input")?.focus();
+    else if (!page && returningTo) replayButton.focus();
+    else if (!page && returnToJoin) joinButton.focus();
   });
 
   function replay(id: string) {
+    if (busy) return;
+    busy = true;
     lastReplay.set(onreplay, id);
     onreplay(id);
   }
@@ -97,15 +106,38 @@
 
   $effect(() => {
     if (page !== "join") return;
-    const transport = createWebRtcTransport({ signalUrl: new URL(__SIGNAL_URL__, location.href).href });
-    return transport.watchRooms((listing) => {
-      rooms = listing.flatMap((room) => {
-        if (room.room.startsWith("LAB-") !== isolated) return [];
-        const info = parseLobbyRoomInfo(room.info);
-        return info ? [{ ...room, info }] : [];
+    void refresh;
+    rooms = [];
+    offset = 0;
+    if (online.current === false) {
+      discovery = "unavailable";
+      return;
+    }
+    discovery = "checking";
+    // watchRooms reports snapshots only. Keep listening past the maximum reconnect delay.
+    const timer = setTimeout(() => discovery = "unavailable", 5_000);
+    let stop: () => void;
+    try {
+      const transport = createWebRtcTransport({ signalUrl: new URL(__SIGNAL_URL__, location.href).href });
+      stop = transport.watchRooms((listing) => {
+        clearTimeout(timer);
+        discovery = "ready";
+        rooms = listing.flatMap((room) => {
+          if (room.room.startsWith("LAB-") !== isolated) return [];
+          const info = parseLobbyRoomInfo(room.info);
+          return info ? [{ ...room, info }] : [];
+        });
+        if (offset >= rooms.length) offset = 0;
       });
-      if (offset >= rooms.length) offset = 0;
-    });
+    } catch {
+      clearTimeout(timer);
+      discovery = "unavailable";
+      return;
+    }
+    return () => {
+      clearTimeout(timer);
+      stop();
+    };
   });
 
   async function open(next: Page | null, save?: Summary) {
@@ -131,8 +163,12 @@
         const index = Math.max(0, records.findIndex(record => record.id === returningTo));
         await showRows(index - index % size, index);
       } else if (!next) {
+        if (previous === "join") joinButton.focus();
         if (previous === "replay") replayButton.focus();
         if (previous === "resume") resumeButton.focus();
+      } else if (next === "join") {
+        await tick();
+        folder?.querySelector("input")?.focus();
       } else if (save) {
         await tick();
         folder?.querySelector<HTMLButtonElement>(".action")?.focus();
@@ -199,7 +235,7 @@
       <button type="button" onclick={() => open("new")}>New campaign <span aria-hidden="true">→</span></button>
       <button bind:this={resumeButton} type="button" onclick={() => open("resume")}>Continue <span aria-hidden="true">→</span></button>
       <button type="button" onclick={() => open("host")}>Host a table <span aria-hidden="true">→</span></button>
-      <button type="button" onclick={() => open("join")}>Join a table <span aria-hidden="true">→</span></button>
+      <button bind:this={joinButton} type="button" onclick={() => open("join")}>Join a table <span aria-hidden="true">→</span></button>
       <div class="links">
         <button bind:this={replayButton} type="button" onclick={() => open("replay")}>Replays</button>
         <a href="/character-builder">Character builder</a>
@@ -211,7 +247,7 @@
     {#key page}
       <aside>
         <PaperSheet {palette} stock="manila" crease elevated tilt={1.2}>
-          <div class="folder" bind:this={folder}>
+          <div class="folder" class:joining={page === "join"} bind:this={folder}>
             <div class="line">
               <h2>{selected ? "Resume campaign" : headings[page]}</h2>
               <button type="button" class="close" aria-label="Close" onclick={() => open(null)}>×</button>
@@ -242,6 +278,16 @@
             {:else}
               <form onsubmit={(event) => { event.preventDefault(); void enter(); }}>
                 {#if page === "join"}
+                  <div class="line discovery">
+                    <span role="status">
+                      {#if online.current === false}Offline · Room list unavailable
+                      {:else if discovery === "checking"}Looking for tables…
+                      {:else if discovery === "unavailable"}Room list unavailable · Enter a code or retry
+                      {:else if !rooms.length}No tables listed
+                      {/if}
+                    </span>
+                    <button type="button" onclick={() => refresh++}>Refresh list</button>
+                  </div>
                   {#each rooms.slice(offset, offset + size) as listing (listing.room)}
                     <button data-response class="item" type="button" aria-pressed={code === listing.room} onclick={() => code = listing.room}>
                       <strong>{listing.info.title} · {listing.room}</strong>
@@ -353,6 +399,8 @@
   aside { position: absolute; right: 8vw; width: 31rem; animation: open 380ms var(--ease-mechanical); }
   @keyframes open { from { opacity: 0; transform: translate(4rem, 1rem) rotate(4deg); } }
   .folder { display: grid; padding: var(--space-8); gap: var(--space-3); font-family: var(--font-ui); font-variant-numeric: tabular-nums; }
+  .joining { padding-block: var(--space-5); gap: var(--space-2); }
+  .joining form { gap: var(--space-3); }
   .folder :focus-visible { outline-color: var(--surface-lagoon); }
   .line { display: flex; justify-content: space-between; gap: var(--space-3); align-items: center; }
   h2, .close, .action { font-family: var(--font-display); font-size: var(--font-size-display); font-style: italic; font-weight: 800; line-height: 1.1; text-transform: uppercase; }
@@ -365,6 +413,8 @@
   .action { margin-top: var(--space-2); padding: var(--space-3) var(--space-4); background: var(--surface-desk); color: var(--surface-map-margin); font-size: var(--font-size-overlay-title); }
   .action:enabled:hover { color: var(--surface-saffron); }
   .modes button { flex: 1; padding: var(--space-1) var(--space-2); border: 1px solid var(--border-paper); }
+  .discovery { font-size: var(--font-size-label); }
+  .discovery button { white-space: nowrap; text-decoration: underline; }
   .item { border-top: 1px solid var(--border-paper); padding: var(--space-1) var(--space-2); }
   .item, .item button { text-align: left; line-height: 1.3; }
   .item:hover, [aria-pressed="true"] { background: var(--surface-manila-deep); }

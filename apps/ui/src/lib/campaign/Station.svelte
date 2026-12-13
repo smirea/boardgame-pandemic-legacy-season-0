@@ -27,7 +27,10 @@
   let assets = $state.raw<DeskAssetBundle>();
   let session = $state.raw<GameSession>();
   let playback = $state.raw<LoadedReplay>();
-  let opening = $state(false);
+  type Entry = { id: string } | { request: ActiveGameSession; fresh: boolean; name?: string };
+  let opening = $state.raw<Entry>();
+  let returnToJoin = $state(false);
+  let stalled = $state(false);
   let menu = $state(false);
   let problem = $state("");
   let retryOpen = $state<() => void>();
@@ -41,29 +44,62 @@
     replaceState(active ? "/#table" : "/", {});
   }
 
-  async function open(request: ActiveGameSession, fresh: boolean, name?: string) {
-    if (opening) return;
-    if (name) lastName = name;
+  $effect(() => {
+    stalled = false;
+    if (session?.mode !== "join" || session.view || fatal || session.waitingForHost || online.current === false) return;
+    // The transport retries failed signaling and ICE silently. Allow one full negotiation.
+    const timer = setTimeout(() => stalled = true, 15_000);
+    return () => clearTimeout(timer);
+  });
+
+  function focusControl(button: HTMLButtonElement) {
+    button.focus();
+  }
+
+  function open(request: ActiveGameSession, fresh: boolean, name?: string) {
+    return begin({ request, fresh, name });
+  }
+
+  function replay(id: string) {
+    return begin({ id });
+  }
+
+  async function begin(entry: Entry) {
+    if (closed || opening || session || playback) return;
+    returnToJoin = "request" in entry && entry.request.mode === "join";
     problem = "";
     retryOpen = undefined;
-    opening = true;
+    opening = entry;
     try {
-      const entry = request.mode === "join" || fresh ? null : await library.get(request.saveId);
-      if (!fresh && request.mode !== "join" && !entry) throw new Error("The saved campaign is missing or incompatible. Your original file has been kept.");
-      assets = await loadDeskAssets();
-      if (closed) return;
-      const game = new GameSession({
-        ...request, name, player, save: entry?.save ?? null,
+      if ("id" in entry) {
+        const record = isolated ? localRecords.get(entry.id) : await replayLibrary.get(entry.id);
+        if (opening !== entry) return;
+        const bundle = await loadDeskAssets();
+        if (opening !== entry) return;
+        playback = loadReplay(record);
+        assets = bundle;
+        return;
+      }
+      const { request, fresh, name } = entry;
+      if (name) lastName = name;
+      const saved = request.mode === "join" || fresh ? null : await library.get(request.saveId);
+      if (opening !== entry) return;
+      if (!fresh && request.mode !== "join" && !saved) throw new Error("The saved campaign is missing or incompatible. Your original file has been kept.");
+      const bundle = await loadDeskAssets();
+      if (opening !== entry) return;
+      assets = bundle;
+      session = new GameSession({
+        ...request, name, player, save: saved?.save ?? null,
         persist: !isolated, temporary: isolated ? { library, replays: localRecords } : undefined,
       });
-      session = game;
       if (!isolated) writeActiveSession(request);
       route(true);
     } catch (error) {
-      problem = String(error);
-      retryOpen = () => void open(request, fresh, name);
+      if (opening !== entry) return;
+      problem = "id" in entry ? `Could not open this recording. ${String(error)}` : String(error);
+      retryOpen = () => void begin(entry);
     } finally {
-      opening = false;
+      if (opening === entry) opening = undefined;
     }
   }
 
@@ -75,20 +111,8 @@
     });
   }
 
-  async function replay(id: string) {
-    opening = true;
-    try {
-      const record = isolated ? localRecords.get(id) : await replayLibrary.get(id);
-      assets = await loadDeskAssets();
-      playback = loadReplay(record);
-    } catch (error) {
-      problem = `Could not open this recording. ${String(error)}`;
-    } finally {
-      opening = false;
-    }
-  }
-
   function close() {
+    opening = undefined;
     if (session) lastName = session.playerName;
     retryOpen = undefined;
     session?.close();
@@ -117,6 +141,10 @@
   }
 
   function key(event: KeyboardEvent) {
+    if (event.repeat && event.key === "Enter" && (opening || fatal || (session && !session.view))) {
+      event.preventDefault();
+      return;
+    }
     if (event.key !== "Escape" || event.repeat || !menu) return;
     covers.closeTop();
     event.stopPropagation();
@@ -147,11 +175,11 @@
         <button type="button" onclick={() => downloadJson(session!.roomTitle + ".json", session!.exportSave())}>Download backup</button>
       {/if}
       {#if retryOpen}
-        <button type="button" onclick={retryOpen}>Retry opening</button>
+        <button type="button" {@attach focusControl} onclick={retryOpen}>Retry opening</button>
       {:else if session?.errorCode === "invalid-state"}
         <button type="button" onclick={() => location.reload()}>Reload game</button>
       {:else if session?.room && session.mode === "join"}
-        <button type="button" onclick={() => leave(true, session!.room!)}>Try this room again</button>
+        <button type="button" {@attach focusControl} onclick={() => leave(true, session!.room!)}>Try this room again</button>
       {/if}
       <button type="button" onclick={() => leave(true)}>Return home</button>
     </div>
@@ -161,10 +189,15 @@
         <p>Offline · Waiting to reconnect to {session.room}…</p>
       {:else if session?.waitingForHost}
         <p>No host found for {session.room} on the last check. Retrying…</p>
+      {:else if stalled}
+        <p>Still trying to reach {session?.room}. The room service or the connection to the host may be unavailable.</p>
       {:else}
         <p>{session?.room ? `Connecting to ${session.room}…` : "Unfolding the map…"}</p>
       {/if}
-      {#if session}<button type="button" onclick={() => leave()}>Return home</button>{/if}
+      {#if session?.mode === "join"}
+        <button type="button" {@attach focusControl} onclick={() => leave(true, session!.room!)}>Edit room details</button>
+      {/if}
+      <button type="button" onclick={() => leave()}>Return home</button>
     </div>
   {:else if assets && playback}
     <Replay {assets} replay={playback} onexit={() => leave()} />
@@ -181,7 +214,7 @@
       </button>
     {/if}
   {:else}
-    <Home {library} {isolated} {invitation} {lastName} onopen={open} {recordings} onreplay={replay} />
+    <Home {library} {isolated} {invitation} {lastName} {returnToJoin} onopen={open} {recordings} onreplay={replay} />
   {/if}
 </div>
 
