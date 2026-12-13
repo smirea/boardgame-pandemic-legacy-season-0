@@ -35,7 +35,7 @@
   const finish = $derived(view.options.find(o => o.command.type === "FINISH_UPKEEP"));
   let sheet: HTMLElement;
   let update = $state<HTMLElement>();
-  let opener: HTMLButtonElement | undefined;
+  let recipientOpener: HTMLButtonElement | undefined;
   let receiptIndex = $state<number>();
   let receiptPage = $state(0);
   let aliasPage = $state(0);
@@ -71,9 +71,7 @@
   const lastPage = $derived(Math.max(0, Math.ceil(entries.length / pageSize) - 1));
 
   function restoreReceipts(bought: BoughtEntry[]) {
-    if (sheet?.querySelector(".bought")?.contains(document.activeElement)) {
-      void focusAfterChange(available ? 'nav [aria-pressed="true"]' : ".finish");
-    }
+    if (sheet?.querySelector(".bought")?.contains(document.activeElement)) void focusAfterChange();
     previous = bought;
     ids = bought.map(() => serial++);
     returned = undefined;
@@ -145,15 +143,16 @@
       const invalidTarget = (recipient && recipientIndex < 0) || (location && !city);
       if (bought || viewer !== view.viewer || invalidTarget || !selected?.orders.length) reset();
       viewer = view.viewer;
-      if (focused) void focusAfterChange(available ? 'nav [aria-pressed="true"]' : ".finish");
+      if (focused) void focusAfterChange();
     });
   });
 
-  async function focusAfterChange(selector: string) {
+  async function focusAfterChange(selector?: string) {
     await tick();
-    if (document.activeElement === document.body || document.activeElement?.matches(":disabled")) {
-      (update ?? sheet)?.querySelector<HTMLButtonElement>(selector)?.focus();
-    }
+    if (!sheet?.isConnected || (document.activeElement !== document.body && !document.activeElement?.matches(":disabled"))) return;
+    const target = selector ?? (available ? 'nav [aria-pressed="true"]' : ".buttons button, .finish:not(:disabled)");
+    const root = update ?? sheet;
+    (root.querySelector<HTMLElement>(target) ?? root.querySelector<HTMLElement>("[data-vote-return]"))?.focus();
   }
 
   function key(order: Extract<Purchase, { t: "asset" }>) {
@@ -172,10 +171,16 @@
 
   function closePassport() {
     campaign?.prepare(true);
+    const index = receiptIndex;
     if (recipient) location = undefined;
     recipient = undefined;
     receiptIndex = undefined;
-    void tick().then(() => opener?.focus({ preventScroll: true }));
+    void tick().then(() => {
+      if (!sheet?.isConnected) return;
+      const button = index === undefined ? recipientOpener :
+        sheet.querySelector<HTMLButtonElement>(`[data-motion="${entries[index]?.motion}"] .revisit`);
+      button?.focus({ preventScroll: true });
+    });
   }
 
   function choose(item: Article, keyboard: boolean) {
@@ -293,7 +298,7 @@
                     <button type="button" data-motion={actor("slot", target.passport + "-" + target.affiliation)}
                       onclick={event => {
                       campaign?.prepare(true);
-                      opener = event.currentTarget;
+                      recipientOpener = event.currentTarget;
                       wanted = selected.name;
                       recipient = key(target);
                       confirm = false;
@@ -333,7 +338,7 @@
                 data-origin={actor("slot", "upgrade/" + item.name)} data-preview-origin={actor("slot", "placement/" + item.name)}>
                 {#if item.purchase.t === "asset"}
                   <button class="revisit" type="button" aria-label={"Open passport · " + item.destination + " · " + item.name}
-                    onclick={event => { campaign?.prepare(true); opener = event.currentTarget; receiptIndex = item.index; confirm = false; }}>
+                    onclick={() => { campaign?.prepare(true); receiptIndex = item.index; confirm = false; }}>
                     {item.name}<small>{item.destination} →</small>
                   </button>
                 {:else}

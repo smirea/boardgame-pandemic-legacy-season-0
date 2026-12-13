@@ -64,6 +64,14 @@ At 1440×932 and 1728×1117 no receipt translated or departed in these cases. In
 
 In Replays at both sizes, stepped through the six-city recording and its seventh command, a refund of row six. That slip returned from x=1035 to 134 and 1242 to 161. The five surviving keys stayed put. ArrowLeft restored six rows quietly. Engine replay accepted all seven commands and every frame passed `violations`. All six repository checks passed, including 185 tests.
 
+## Focus after replacement
+
+Neon found two ways to lose focus on `da7cf614`. Both reproduced at 1440×932 and 1728×1117. We repeated the following checks at both sizes after the focus fix.
+
+- In the console setup above, substitute `send(o => o.key === "buy:asset:visa-1:black:allied:atlanta")` for `buy("havana")`. Restore two rows and open Carter’s Visa. Run `restore(four); refund(3); refund(2)` together, then press Escape. Focus returned to the replacement Visa button. A plain two-row restore followed by Upgrades returned there too.
+- With the original two-point budget, buy London and Havana. Save that position. Choose Finish upgrades and Shift+Tab from Review to Havana’s refund. Restoring the same position kept the confirmation open and returned focus to Review. In the built campaign, Escape returned to Finish upgrades. After refunding Havana, previewing a Visa and pressing Escape returned to Carter’s portrait.
+- In a disposable room, leave the spectator focused on Carter’s Visa. Take that browser offline and close its reliable channel while the host buys and refunds Havana. On reconnect the old button was detached, both clients had the same two purchases and ten points, and the spectator had focus on the Budget heading. A direct host refund of the focused Visa also moved focus to Budget. At 1728 we repeated the disconnect with the passport open. Escape after reconnect focused the new Visa button.
+
 ## Earlier independent review follow-up
 
 Neon identified three gaps in `1198c55`. The rebuilt app passed all six checks, including 185 tests.
