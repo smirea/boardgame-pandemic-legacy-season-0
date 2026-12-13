@@ -25,3 +25,9 @@ The transport exposes snapshots and silently backs off after transient failures.
 Two new click bindings. Refresh list keeps the folder and focused button in place while the list clears and refills. Edit room details closes the pending peer and brings the existing Join folder from the right to rest with the code focused. Escape returns focus to Join. Retry opening uses the existing recovery control and replaces the status with playback or the same focused retry. Leaving or unmounting invalidates the pending read. Reduced motion skips the folder travel.
 
 All six project checks passed, including 207 tests. No tests changed.
+
+## Review corrections
+
+At `e3e447ac`, Edit room details wrote a LAB code to the debug URL. Reset showed the poster here, but a reload reopened Join. At both sizes after the fix, the code stayed focused for editing, the isolated URL stayed clean, and Reset and reload both showed the poster. The regular route still carried its room code.
+
+I captured a real empty snapshot, paused the local relay, refreshed and delivered that snapshot through the previous socket's message handler. This forced the late delivery for the check. Before the fix it incorrectly ended the search. At both sizes after the fix, the search continued until the current watch got its own snapshot when I resumed the relay. All six checks passed again.

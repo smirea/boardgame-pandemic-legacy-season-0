@@ -8,7 +8,7 @@
   import { downloadJson, readJsonFile, type SavedGameSummary } from "@stefan.inc/boardgame-engine/browser";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { createRoomCode, createWebRtcTransport } from "@stefan.inc/game-networking";
-  import { onMount, tick, untrack } from "svelte";
+  import { getAbortSignal, onMount, tick, untrack } from "svelte";
   import { online } from "svelte/reactivity/window";
   import { readPalette } from "#lib/scene/palette.ts";
   import type { ReplaySummary } from "#lib/session/replays.ts";
@@ -107,6 +107,7 @@
   $effect(() => {
     if (page !== "join") return;
     void refresh;
+    const signal = getAbortSignal();
     rooms = [];
     offset = 0;
     if (online.current === false) {
@@ -120,6 +121,7 @@
     try {
       const transport = createWebRtcTransport({ signalUrl: new URL(__SIGNAL_URL__, location.href).href });
       stop = transport.watchRooms((listing) => {
+        if (signal.aborted) return;
         clearTimeout(timer);
         discovery = "ready";
         rooms = listing.flatMap((room) => {

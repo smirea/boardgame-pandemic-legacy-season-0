@@ -136,7 +136,7 @@
     if (!isolated) writeActiveSession(null);
     invitation = retry;
     close();
-    if (retry) replaceState(`${page.url.pathname}?join=${encodeURIComponent(retry)}`, {});
+    if (retry && !isolated) replaceState(`${page.url.pathname}?join=${encodeURIComponent(retry)}`, {});
     else route(false);
   }
 
