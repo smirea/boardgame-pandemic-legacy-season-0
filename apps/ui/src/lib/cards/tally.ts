@@ -14,7 +14,7 @@ import type { AnySymbolId } from "#lib/symbols/symbols.ts";
 type Campaign = PlayerView["campaign"];
 type Game = NonNullable<PlayerView["game"]>;
 
-export type ThreatEntry = { key: string; city: CityId; name: string; infection: boolean };
+export type ThreatEntry = { card: ThreatCard; key: string; city: CityId; name: string; infection: boolean };
 
 export type ThreatLayer = {
   key: string;
@@ -31,8 +31,9 @@ export type ThreatLayer = {
 export type DiscardEntry = {
   key: string;
   label: string;
+  card: PlayerCard;
   count: number;
-  icon?: AnySymbolId;
+  icon: AnySymbolId;
 };
 
 export type SupplyItem = {
@@ -65,7 +66,7 @@ export type DeckTally = {
     };
     satellite: { next: number; drawn: number; left: number } | null;
     cities: { affiliation: Affiliation; cities: { id: CityId; name: string }[] }[];
-    others: { label: string; count: number }[];
+    others: { kind: "event" | "escalation" | "satellite" | "relapse"; icon: AnySymbolId; label: string; count: number }[];
     discard: number;
     discardEntries: DiscardEntry[];
   };
@@ -82,42 +83,40 @@ export type DeckTally = {
 
 const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
 
-function threatEntry(id: string, city: CityId, infection: boolean): ThreatEntry {
-  return { key: id, city, name: pack.cityById[city].name, infection };
+function entryOf(card: ThreatCard): ThreatEntry {
+  return { card, key: card.id, city: card.city, name: pack.cityById[card.city].name, infection: card.kind === "infection" };
 }
-
-const entryOf = (card: ThreatCard) => threatEntry(card.id, card.city, card.kind === "infection");
 
 function playerDiscardEntries(cards: readonly { id: string; card: PlayerCard }[]): DiscardEntry[] {
   const cities = new Map<string, DiscardEntry>();
   const specials = new Map<string, DiscardEntry>();
-  const addTo = (map: Map<string, DiscardEntry>, key: string, label: string, icon?: AnySymbolId) => {
+  const addTo = (map: Map<string, DiscardEntry>, card: PlayerCard, key: string, label: string, icon: AnySymbolId) => {
     const existing = map.get(key);
     if (existing) existing.count += 1;
-    else map.set(key, { key, label, count: 1, icon });
+    else map.set(key, { key, label, count: 1, icon, card });
   };
 
   for (const { card } of cards) {
     switch (card.kind) {
       case "city": {
         const def = pack.cityById[card.city];
-        addTo(cities, `city:${card.city}`, def.name, def.affiliation);
+        addTo(cities, card, `city:${card.city}`, def.name, def.affiliation);
         break;
       }
       case "event":
-        addTo(specials, `event:${card.event}`, pack.eventById[card.event].name, "debrief");
+        addTo(specials, card, `event:${card.event}`, pack.eventById[card.event].name, "debrief");
         break;
       case "escalation":
-        addTo(specials, "escalation", "Escalation", "incident");
+        addTo(specials, card, "escalation", "Escalation", "agent");
         break;
       case "satellite":
-        addTo(specials, `satellite:${card.region}`, `Satellite · ${pack.regionNames[card.region]}`, "satellite");
+        addTo(specials, card, `satellite:${card.region}`, `Satellite · ${pack.regionNames[card.region]}`, "satellite");
         break;
       case "relapse":
-        addTo(specials, "relapse", "Relapse", "relapse");
+        addTo(specials, card, "relapse", "Relapse", "relapse");
         break;
       case "symptom":
-        addTo(specials, `symptom:${card.name}`, card.name, "medusa");
+        addTo(specials, card, `symptom:${card.name}`, card.name, "medusa");
         break;
     }
   }
@@ -182,12 +181,12 @@ export function deckTally(game: Game): DeckTally {
         affiliation,
         cities: unseen.filter(city => city.affiliation === affiliation).map(({ id, name }) => ({ id, name })).sort(byName),
       })).filter(group => group.cities.length),
-      others: [
-        { label: kinds.event === 1 ? "Event" : "Events", count: kinds.event },
-        { label: kinds.escalation === 1 ? "Escalation" : "Escalations", count: kinds.escalation },
-        { label: kinds.satellite === 1 ? "Satellite" : "Satellites", count: kinds.satellite },
-        { label: "Relapse", count: kinds.relapse },
-      ].filter(kind => kind.count),
+      others: ([
+        { label: kinds.event === 1 ? "Event" : "Events", count: kinds.event, kind: "event", icon: "debrief" },
+        { label: kinds.escalation === 1 ? "Escalation" : "Escalations", count: kinds.escalation, kind: "escalation", icon: "agent" },
+        { label: kinds.satellite === 1 ? "Satellite" : "Satellites", count: kinds.satellite, kind: "satellite", icon: "satellite" },
+        { label: "Relapse", count: kinds.relapse, kind: "relapse", icon: "relapse" },
+      ] satisfies DeckTally["player"]["others"]).filter(kind => kind.count),
       discard: game.playerDiscard.length,
       discardEntries: playerDiscardEntries(game.playerDiscard),
     },

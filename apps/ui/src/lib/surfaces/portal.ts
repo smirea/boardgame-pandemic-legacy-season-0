@@ -2,7 +2,7 @@ import type { Attachment } from "svelte/attachments";
 import { pxToRem, spacePx, type SpaceName } from "#lib/design/tokens.ts";
 
 export type TopLayerAlign = "left" | "right" | "center";
-export type TopLayerPlacement = "bottom" | "top" | "left";
+export type TopLayerPlacement = "bottom" | "top" | "left" | "beside";
 
 const VIEWPORT_MARGIN: SpaceName = "3";
 const ANCHOR_GAP: SpaceName = "2";
@@ -56,10 +56,15 @@ export function anchoredTopLayer(
       const gap = spacePx(gapToken);
       const viewportMargin = spacePx(VIEWPORT_MARGIN);
       const a = anchor.getBoundingClientRect();
-      const box = node.getBoundingClientRect();
       const vw = window.innerWidth;
       const vh = window.innerHeight;
 
+      const onLeft = a.left > vw - a.right;
+      if (preferred === "beside") {
+        node.style.setProperty("--anchor-bottom", pxToRem(a.bottom));
+        node.style.setProperty("--anchor-room", pxToRem(Math.max(a.left, vw - a.right) - gap - viewportMargin));
+      }
+      const box = node.getBoundingClientRect();
       let left =
         align === "right"
           ? a.right - box.width
@@ -67,7 +72,10 @@ export function anchoredTopLayer(
             ? a.left + a.width / 2 - box.width / 2
             : a.left;
       let top = preferred === "top" ? a.top - box.height - gap : a.bottom + gap;
-      if (preferred === "left" && a.left - box.width - gap >= viewportMargin) {
+      if (preferred === "beside") {
+        left = onLeft ? a.left - box.width - gap : a.right + gap;
+        top = Math.min(a.bottom - box.height, a.top + (a.height - box.height) / 2);
+      } else if (preferred === "left" && a.left - box.width - gap >= viewportMargin) {
         left = a.left - box.width - gap;
         top = a.top + (a.height - box.height) / 2;
       } else if (preferred !== "top" && top + box.height > vh - viewportMargin && a.top - box.height - gap >= viewportMargin) {

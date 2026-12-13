@@ -16,7 +16,7 @@
   import type { BoardRiskSpotlight, CityPick } from "#lib/scene/parts/BoardPieces.svelte";
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
   import TableCards from "#lib/scene/TableCards.svelte";
-  import type { DeckPrompt } from "#lib/scene/cardMoves.ts";
+  import type { DeckPrompt, InspectablePile } from "#lib/scene/cardMoves.ts";
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
   import TableLesson from "#lib/tutorial/TableLesson.svelte";
   import { CITY_DECK, type Table } from "#lib/scene/table.svelte.ts";
@@ -66,7 +66,7 @@
     reserveItems?: readonly SupplyItem[];
     risks?: readonly AtRiskCity[];
     riskSpotlights?: readonly BoardRiskSpotlight[];
-    deckSheet?: Snippet<["player" | "threat"]>;
+    deckSheet?: Snippet<[InspectablePile]>;
     onriskhover?: (active: boolean) => void;
     oncity: CityPick;
     onperson: (seat: SeatId) => void;
@@ -195,11 +195,11 @@
     if (!cityOnly || legalCities.has(city)) oncity(city, ...piece);
   };
 
+  let cards = $state<TableCards>();
   function inspect() {
     if (cityOnly) return;
-    if (oninspect) return oninspect();
-    if (view.options.some((o) => o.command.type === "DRAW_PLAYER_CARDS")) onthreat();
-    else ondeck();
+    if (oninspect) oninspect();
+    else cards?.inspectThreat();
   }
 
   $effect(() => {
@@ -276,7 +276,7 @@
   />
   {#if root && table.surface && view.game}
     <div style="display: contents" inert={cityOnly}>
-      <TableCards {root} {motion} {assets} deckPrompt={covered || cityOnly ? null : deckPrompt} {tally} {reserveItems} {risks} {deckSheet} slipDisabled={choosing || covered || cityOnly} {onriskhover} {ondeck} {onthreat} oninspect={inspect} showBox={!!onbox} />
+      <TableCards bind:this={cards} {root} {motion} {assets} deckPrompt={covered || cityOnly ? null : deckPrompt} {tally} {reserveItems} {risks} {deckSheet} slipDisabled={choosing || covered || cityOnly} {onriskhover} {ondeck} {onthreat} {oninspect} showBox={!!onbox} />
     </div>
   {/if}
   {#if guide && !session.readOnly}

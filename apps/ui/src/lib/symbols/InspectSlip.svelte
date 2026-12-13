@@ -17,6 +17,7 @@
     pinned = false,
     retainOnActivation = false,
     interactive = false,
+    delay,
     compact = false,
     wide = false,
     unframed = false,
@@ -35,6 +36,7 @@
     pinned?: boolean;
     retainOnActivation?: boolean;
     interactive?: boolean;
+    delay?: number;
     compact?: boolean;
     wide?: boolean;
     unframed?: boolean;
@@ -84,7 +86,7 @@
       clearTimeout(closeTimer);
       closeTimer = null;
     }
-    if (open || interactive) {
+    if (open || (interactive && !delay)) {
       open = true;
       return;
     }
@@ -92,7 +94,7 @@
     openTimer = setTimeout(() => {
       openTimer = null;
       if (!anchorEl?.closest("[inert]")) open = true;
-    }, 110);
+    }, delay ?? 110);
   }
 
   function scheduleClose() {

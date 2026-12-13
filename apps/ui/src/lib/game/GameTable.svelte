@@ -21,7 +21,7 @@
   import { playerCard, sortHand, type Card } from "#lib/cards/catalog.ts";
   import type { Folder } from "./surfaces.ts";
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
-  import { stockOf, type DeckPrompt } from "#lib/scene/cardMoves.ts";
+  import { stockOf, type DeckPrompt, type InspectablePile } from "#lib/scene/cardMoves.ts";
   import { Table } from "#lib/scene/table.svelte.ts";
   import { tableConnected, type SessionView } from "#lib/session/session.svelte.ts";
   import { sameProposal } from "#lib/session/agreement.ts";
@@ -55,7 +55,7 @@
     | { kind: "objective"; objective: ObjectiveView }
     | { kind: "calendar"; month: number }
     | { kind: "known"; device?: boolean }
-    | { kind: "sites" | "decks" | "history" };
+    | { kind: "sites" | "history" };
 
   let { session, assets, marks, onmenu, onfiles, onbox, onpassport, seatStatus, passive = false, covered = false, obscured = false }: {
     marks: Snippet;
@@ -441,22 +441,6 @@
     if (detail?.kind === "known" && !resolving() && !supplies?.peekedThreatCards.length) detail = null;
   });
 
-  $effect.pre(() => {
-    if (detail?.kind !== "decks") return;
-    void supplies;
-    void piles;
-    void game;
-    const surface = inspection.element;
-    const origin = document.activeElement;
-    if (!surface || !origin || !surface.contains(origin) || !origin.matches("button")) return;
-    void tick().then(() => {
-      if (!surface.isConnected || surface.inert || detail?.kind !== "decks") return;
-      if (origin.isConnected && !origin.matches(":disabled")) return;
-      if (document.activeElement !== document.body && document.activeElement !== origin) return;
-      surface.querySelector<HTMLButtonElement>("button.close")?.focus({ preventScroll: true });
-    });
-  });
-
   let lastLog: number | undefined;
   let lastAttempt: string | undefined;
   let lastViewer: string | undefined;
@@ -501,7 +485,7 @@
         detail = { kind: "known", device: true };
         return;
       }
-      if (sameAttempt && !hidden && game && (eventPlayer || detail?.kind === "decks" ||
+      if (sameAttempt && !hidden && game && (eventPlayer ||
           (detail?.kind === "known" && !detail.device))) return;
       if (detail?.kind === "card" && continuous && sameAttempt && !hidden && view.phase.startsWith("playing.")) {
         const { seat, id, card } = detail;
@@ -796,13 +780,11 @@
   function deck() {
     const next = view.options.find((o) => o.command.type === "DRAW_PLAYER_CARDS");
     if (next && deckPrompt?.pile === "player" && !choosing) commit(next.command);
-    else detail = { kind: "decks" };
   }
 
   function threat() {
     const next = view.options.find((o) => o.command.type === "DRAW_THREAT" || o.command.type === "FLIP_OPENING_THREAT");
     if (next && deckPrompt?.pile === "threat" && !choosing) commit(next.command);
-    else detail = { kind: "decks" };
   }
 
   function cancelOrder(event: MouseEvent) {
@@ -845,8 +827,8 @@
   </div>
 {/snippet}
 
-{#snippet deckSheet(pile: "player" | "threat")}
-  <DeckTally campaign={knowledge.campaign} game={supplies!} stock={piles} live={game!} only={pile} {onfiles} onknown={() => detail = { kind: "known" }} />
+{#snippet deckSheet(pile: InspectablePile)}
+  <DeckTally {assets} game={supplies!} stock={piles} live={game!} tally={quickTally!} {pile} {onfiles} onknown={() => detail = { kind: "known" }} />
 {/snippet}
 
 <div class="table" onkeydown={orderKey} oncontextmenu={cancelOrder} {@attach feedback("GameTable", () => ({ phase: view.phase, turn: game?.turn }))}>
@@ -865,7 +847,7 @@
     resumeOrders={!passive && !choosing && !site && !pinned ? () => panel?.focusOrder() : undefined}
     targeting={choice?.plan.kind === "cities"} {table} {assets} {session} view={current} legalCities={legal}
     {cityHint} cityTelemetry={hoverTelemetry} tally={quickTally} {reserveItems} {risks} {riskSpotlights} deckSheet={supplies ? deckSheet : undefined} onriskhover={active => riskHover = active}
-    oncity={city} onperson={person} ondeck={deck} onmonth={(month) => detail = { kind: "calendar", month }} onthreat={threat} oninspect={() => detail = { kind: "decks" }} {onbox} />
+    oncity={city} onperson={person} ondeck={deck} onmonth={(month) => detail = { kind: "calendar", month }} onthreat={threat} {onbox} />
   {@render marks()}
   {#if game && viewer}
     {#if site && !aiming}
@@ -963,12 +945,11 @@
           <ThreatSpread view={knowledge} stock={assets} device={detail.device} liveStage={session.liveStage?.kind === "forecast" ? session.liveStage : null} onclose={() => detail = null} />
         </div>
       {:else}
-        <article class:wide={detail.kind === "decks"}
+        <article
           data-ping-no-feedback
           data-ping-fallback={
             detail.kind === "card" || detail.kind === "person" ? `seat:${detail.seat}`
             : detail.kind === "objective" ? `objective:${detail.objective.id}`
-            : detail.kind === "decks" ? "hud:supplies"
             : detail.kind === "sites" ? "hud:blueprints"
             : detail.kind === "calendar" ? "hud:calendar hud:readings"
             : detail.kind === "history" ? "hud:readings"
@@ -1088,10 +1069,6 @@
                   {/each}
                   <button type="button" onclick={() => showSite()}>World map</button>
                 </div>
-              {:else if detail.kind === "decks"}
-                <h2>Field supplies</h2>
-                <RuleLinks topics={["threats", "incident", "escalation", "outbreak"]} />
-                <DeckTally campaign={knowledge.campaign} game={supplies!} stock={piles} live={game} {onfiles} onknown={() => detail = { kind: "known" }} />
               {:else}
                 {@const entry = readings.at(-1 - page)}
                 {#if entry}
@@ -1194,7 +1171,6 @@
   .public-print { margin: 0 auto; width: 37vh; }
   :global(.bge-scrim[inert]) .print { visibility: hidden; }
   .print { width: 19rem; flex: none; }
-  article.wide { width: min(72rem, 92vw); }
   .close { position: absolute; right: var(--space-4); top: var(--space-2); font-size: var(--font-size-display); }
   .shortcuts { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-block: var(--space-3); }
   .shortcuts .primary { display: flex; gap: var(--space-2); align-items: center; margin: 0; font-size: var(--font-size-body); }

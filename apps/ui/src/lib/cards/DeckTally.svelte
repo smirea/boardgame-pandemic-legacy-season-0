@@ -1,26 +1,32 @@
 <script lang="ts">
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { pack, type PlayerView } from "@repo/game";
+  import { CardSpread } from "@stefan.inc/boardgame-engine/svelte";
+  import { pack, type CityId, type PlayerView } from "@repo/game";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { SYMBOL_BY_ID } from "#lib/symbols/symbols.ts";
-  import { playerCard } from "./catalog.ts";
+  import RegionPatternDefs from "#lib/design/RegionPatternDefs.svelte";
+  import { REGION_TOKENS } from "#lib/design/tokens.ts";
+  import { anchoredTopLayer } from "#lib/surfaces/portal.ts";
+  import PlayingCard from "./PlayingCard.svelte";
+  import type { CardStock } from "./print.ts";
+  import { NO_MARKS } from "./cityCard.ts";
+  import { getCard, playerCard, threatCard, type Card } from "./catalog.ts";
   import {
     certainWithinLabel,
-    deckTally,
+    type DeckTally,
     drawWindow,
     percent,
-    supplyReserve,
     type ThreatEntry,
   } from "./tally.ts";
 
-  type Campaign = PlayerView["campaign"];
   type Game = NonNullable<PlayerView["game"]>;
   type Pile = "player" | "threat" | "end";
 
   type Piles = Record<"playerDiscard" | "threatDiscard" | "end", readonly { id: string }[]>;
-  let { campaign, game, stock, live, only, onfiles, onknown }: {
-    campaign: Campaign;
-    only?: Exclude<Pile, "end">;
+  let { assets, game, stock, live, tally, pile, onfiles, onknown }: {
+    assets: CardStock;
+    tally: DeckTally;
+    pile: "player" | "threat" | keyof Piles;
     /** The last settled view, so no count runs ahead of a card still in flight. */
     game: Game;
     stock: Piles;
@@ -30,9 +36,61 @@
     onknown: () => void;
   } = $props();
 
-  const tally = $derived(deckTally(game));
-  const reserve = $derived(supplyReserve(campaign, game));
+  const prefix = $props.id();
+  let sheet = $state<HTMLElement>();
+  let focus = $state<number>();
+  let hovered = $state<string>();
+  const active = $derived(pile === "player" || pile === "threat" ? hovered : pile);
+  const preview = $derived.by(() => {
+    if (!active) return;
+    if (active === "playerDiscard") {
+      const cards = tally.player.discardEntries.flatMap(entry => Array<Card>(entry.count).fill(playerCard(entry.card)));
+      return { label: "Player discard", cards };
+    }
+    if (active === "threatDiscard" || active === "end") {
+      const end = active === "end";
+      return { label: end ? "Game end area" : "Threat discard", cards: (end ? tally.threat.end : tally.threat.discard).map(entry => threatCard(entry.card)) };
+    }
+    if (pile === "threat") {
+      const layer = tally.threat.layers.find(item => item.key === active);
+      if (layer) return { label: layer.title, cards: layer.entries.map(entry => threatCard(entry.card)) };
+      return;
+    }
+    const group = tally.player.cities.find(item => item.affiliation === active);
+    if (group) return { label: SYMBOL_BY_ID[group.affiliation].label + " cities", cards: group.cities.map(city => getCard(`player/${city.id}`)) };
+    const other = tally.player.others.find(item => item.kind === active);
+    if (!other) return;
+    const { kind, label, count } = other;
+    if (kind === "event") {
+      const visible = [...game.playerDiscard, ...game.seats.flatMap(seat => game.players[seat].hand)];
+      if (game.firstDraw) visible.push(game.firstDraw);
+      const out = new Set(visible.flatMap(({ card }) => card.kind === "event" ? [card.event] : []));
+      const cards = game.pickedEvents.filter(id => !out.has(id)).map(id => getCard(`event/${id}`)).sort(byTitle);
+      if (cards.length === count) return { label, cards };
+    }
+    // The team knows how many Satellites remain, but not which regions were shuffled in.
+    const face = kind === "escalation" || kind === "relapse" ? getCard(`player/${kind}`) : null;
+    return { label, cards: Array<Card | null>(count).fill(face) };
+  });
+  const count = $derived(preview?.cards.length ?? 0);
+  const cols = $derived(Math.min(count, Math.ceil(Math.sqrt(count * 1.5))));
+  const rows = $derived(count ? Math.ceil(count / cols) : 0);
   const risks = $derived(game.insights.threat.atRisk);
+  const crowded = $derived(pile === "threat" && (risks.length > 0 || tally.threat.layers.length > 1 ||
+    tally.threat.count + tally.threat.discard.length + tally.threat.end.length > 48));
+
+  function byTitle(a: Card, b: Card) {
+    return a.title.localeCompare(b.title);
+  }
+
+  function marks(city: CityId) {
+    return {
+      ...NO_MARKS,
+      ruledOut: game.objectives.some(o => o.status === "active" && o.eliminatedCities.includes(city)),
+      target: game.objectives.some(o => o.revealedTargetCity === city),
+    };
+  }
+
   const known = $derived(game.peekedThreatCards);
   const escalations = $derived(game.escalationsInPlay?.length ?? 0);
 
@@ -41,43 +99,81 @@
   }
 </script>
 
-{#snippet names(entries: readonly ThreatEntry[], ordered = false, taken = 0)}
-  <p class="names">
-    {#each entries as entry, i (entry.key)}
-      <span class:next={ordered && i < taken}>
-        {#if ordered}<i>{i + 1}</i>{/if}
-        {#if entry.infection}<InlineSymbol id="medusa" labeled />{/if}
-        {entry.name}{i < entries.length - 1 ? "," : ""}
-      </span>
-    {/each}
-  </p>
+{#snippet band(region: typeof pack.regions[number])}
+  <svg width="9" height="16" aria-label={pack.regionNames[region]}>
+    <rect width="100%" height="100%" rx="1" fill={`url(#${prefix}-${REGION_TOKENS[region].patternId})`} />
+  </svg>
 {/snippet}
 
-<div class="tally" class:single={!!only} {@attach feedback("DeckTally", () => ({ only, player: tally.player.count, threat: tally.threat.count, risks: risks.length }))}>
-  {#if risks.length && only !== "player"}
+{#snippet marking(city: CityId, infection = false)}
+  {@const def = pack.cityById[city]}
+  {@render band(def.region)}
+  <InlineSymbol id={infection ? "medusa" : def.affiliation} labeled />
+{/snippet}
+
+{#snippet names(entries: readonly ThreatEntry[], ordered = false, taken = 0)}
+  {#if !ordered && entries.length > 12 && crowded}
+    <p class="names">
+      {#each pack.regions as region (region)}
+        {@const group = entries.filter(entry => pack.cityById[entry.city].region === region)}
+        {#if group.length}
+          <span>{@render band(region)}{pack.regionNames[region]} <b>{group.length}</b></span>
+        {/if}
+      {/each}
+    </p>
+  {:else}
+    <p class="names" class:columns={!ordered}>
+      {#each entries as entry, i (entry.key)}
+        <span class:next={ordered && i < taken} onpointerenter={() => focus = i} onpointerleave={() => focus = undefined}>
+          {#if ordered}<b>{i + 1}</b>{/if}
+          {@render marking(entry.city, entry.infection)}{entry.name}
+        </span>
+      {/each}
+    </p>
+  {/if}
+{/snippet}
+
+{#snippet contents(key: keyof Piles)}
+  {#if key === "playerDiscard"}
+    <p class="names discarded">
+      {#each tally.player.discardEntries as entry (entry.key)}
+        <span onpointerenter={() => focus = preview?.cards.indexOf(playerCard(entry.card))} onpointerleave={() => focus = undefined}>
+          {#if entry.card.kind === "city"}{@render marking(entry.card.city)}{:else}<InlineSymbol id={entry.icon} />{/if}
+          {entry.label}{entry.count > 1 ? ` ×${entry.count}` : ""}
+        </span>
+      {/each}
+    </p>
+  {:else}
+    {@render names(key === "end" ? tally.threat.end : tally.threat.discard)}
+  {/if}
+{/snippet}
+
+{#snippet folder(key: keyof Piles, title: string, destination: Pile, filed: readonly { id: string }[])}
+  <div class="group" class:selected={active === key && filed.length > 0} onpointerenter={() => hovered = key}>
+    <button type="button" data-ping={key === "end" ? "deck:game-end" : `deck:${destination}-discard`}
+      disabled={!same(stock[key], filed)} onclick={() => onfiles(destination)}>{title} · {filed.length} →</button>
+    {#if filed.length && (key !== "playerDiscard" || filed.length <= 15)}{@render contents(key)}{/if}
+  </div>
+{/snippet}
+
+<div bind:this={sheet} class="tally" data-ping-fallback={`deck:${pile.startsWith("player") ? "player" : "threat"} hud:supplies`}
+  {@attach feedback("DeckTally", () => ({ pile, player: tally.player.count, threat: tally.threat.count, risks: risks.length }))}>
+  <svg class="defs" width="0" height="0" aria-hidden="true"><defs><RegionPatternDefs {prefix} /></defs></svg>
+  {#if risks.length && pile === "threat"}
     <section class="danger" data-ping-fallback="deck:threat hud:supplies">
       <h3>At risk</h3>
-      <ul class:columns={risks.length > 4} aria-label="Threat risks">
+      <ul aria-label="Threat risks">
         {#each risks as risk (risk.kind + risk.city)}
           <li data-ping={`risk:${risk.kind}:${risk.city}`}>
             <InlineSymbol id={risk.kind} />
-            <span><strong>{pack.cityById[risk.city].name}</strong> · {percent(risk.odds)} {risk.kind}{risk.chainCities.length ? ` → ${risk.chainCities.map(id => pack.cityById[id].name).join(", ")}` : ""}</span>
+            <span><strong>{pack.cityById[risk.city].name}</strong> · {percent(risk.odds)} {risk.kind}</span>
           </li>
         {/each}
       </ul>
     </section>
   {/if}
-  {#if !only}
-    <section class="reserve" aria-label="Pieces in reserve" data-ping-fallback="hud:supplies">
-      {#each reserve as item (item.key)}
-        <span class:hot={item.warn} data-ping={`supply:${item.key}`}><InlineSymbol id={item.icon} /><b>{item.count}</b> {item.label}</span>
-      {/each}
-    </section>
-  {/if}
-  <div class="decks">
-    {#if only !== "threat"}
-    <section aria-label="Player deck" data-ping-fallback="deck:player hud:supplies">
-      {#if !only}<h3 data-ping="deck:player"><span>Player deck</span><b>{tally.player.count}</b></h3>{/if}
+  {#if pile === "player"}
+    <section aria-label="Player deck">
       {#if game.firstDraw}
         <p class="faceup">First draw · {playerCard(game.firstDraw.card).title}</p>
       {:else if escalations}
@@ -108,39 +204,26 @@
       {#if tally.player.setAside}
         <p class="note">
           {#if tally.player.setAside === 1}
-            One city below is a face-down objective, outside the deck.
+            One of these cities is a face-down objective, outside the deck.
           {:else}
-            {tally.player.setAside} cities below are face-down objectives, outside the deck.
+            {tally.player.setAside} of these cities are face-down objectives, outside the deck.
           {/if}
         </p>
       {/if}
       {#each tally.player.cities as group (group.affiliation)}
-        <h4><span><InlineSymbol id={group.affiliation} /> {SYMBOL_BY_ID[group.affiliation].label} cities</span><b>{group.cities.length}</b></h4>
-        <p class="names">
-          {#each group.cities as city, i (city.id)}<span>{city.name}{i < group.cities.length - 1 ? "," : ""}</span>{/each}
-        </p>
+        <h4 class:selected={active === group.affiliation} onpointerenter={() => hovered = group.affiliation}>
+          <InlineSymbol id={group.affiliation} /> {SYMBOL_BY_ID[group.affiliation].label} cities <b>{group.cities.length}</b>
+        </h4>
       {/each}
-      {#if tally.player.others.length}
-        <p class="others">
-          {#each tally.player.others as kind (kind.label)}<span><b>{kind.count}</b> {kind.label}</span>{/each}
-        </p>
-      {/if}
-      {#if !only && tally.player.discardEntries.length}
-        <h4><span>Discard pile</span><b>{tally.player.discard}</b></h4>
-        <p class="names">
-          {#each tally.player.discardEntries as entry, i (entry.key)}
-            <span class="entry">{#if entry.icon}<InlineSymbol id={entry.icon} />{" "}{/if}{entry.label}{#if entry.count > 1}{" "}×{entry.count}{/if}{i < tally.player.discardEntries.length - 1 ? "," : ""}</span>
-          {/each}
-        </p>
-      {/if}
-      <div class="piles" data-preview>
-        <button type="button" data-ping="deck:player-discard" disabled={!same(stock.playerDiscard, game.playerDiscard)} onclick={() => onfiles("player")}>Player discard · {tally.player.discard}</button>
-      </div>
+      {#each tally.player.others as other (other.kind)}
+        <h4 class:selected={active === other.kind} onpointerenter={() => hovered = other.kind}>
+          <InlineSymbol id={other.icon} /> {other.label} <b>{other.count}</b>
+        </h4>
+      {/each}
+      {@render folder("playerDiscard", "Player discard", "player", game.playerDiscard)}
     </section>
-    {/if}
-    {#if only !== "player"}
-    <section aria-label="Threat deck" data-ping-fallback="deck:threat hud:supplies">
-      {#if !only}<h3 data-ping="deck:threat"><span>Threat deck</span><b>{tally.threat.count}</b></h3>{/if}
+  {:else if pile === "threat"}
+    <section aria-label="Threat deck">
       <dl>
         <dt>Threat level</dt>
         <dd>
@@ -152,73 +235,80 @@
         </dd>
       </dl>
       {#each tally.threat.layers as layer (layer.key)}
-        <h4>
-          <span>{layer.title}</span>
-          {#if layer.ordered}
-            {#if layer.taken}<em>{layer.taken === layer.entries.length ? "Drawn next" : `First ${layer.taken} drawn next`}</em>{/if}
-          {:else if layer.odds > 0 && tally.threat.draws}
-            <em>{percent(layer.odds)} each {drawWindow(tally.threat.draws)}</em>
-          {/if}
-          <b>{layer.entries.length}</b>
-        </h4>
-        {@render names(layer.entries, layer.ordered, layer.taken)}
+        <div class="group" class:selected={active === layer.key} onpointerenter={() => hovered = layer.key}>
+          <h4>
+            <span>{layer.title}</span>
+            {#if layer.ordered}
+              {#if layer.taken}<em>{layer.taken === layer.entries.length ? "Drawn next" : `First ${layer.taken} drawn next`}</em>{/if}
+            {:else if layer.odds > 0 && tally.threat.draws}
+              <em>{percent(layer.odds)} each {drawWindow(tally.threat.draws)}</em>
+            {/if}
+            <b>{layer.entries.length}</b>
+          </h4>
+          {@render names(layer.entries, layer.ordered, layer.taken)}
+        </div>
       {:else}
         {#if tally.threat.count}<p class="note">Only seated agents can count the deck.</p>{/if}
       {/each}
-      {#if !only}
-        <h4><span>Discard pile</span>{#if tally.threat.discard.length}<em>An Escalation returns these to the top</em>{/if}<b>{tally.threat.discard.length}</b></h4>
-        {#if tally.threat.discard.length}{@render names(tally.threat.discard)}{/if}
-        {#if tally.threat.end.length}
-          <h4><span>Game end area</span><em>Out of play until mission end</em><b>{tally.threat.end.length}</b></h4>
-          {@render names(tally.threat.end)}
-        {/if}
+      {@render folder("threatDiscard", "Threat discard", "threat", game.threatDiscard)}
+      {@render folder("end", "Game end area", "end", game.gameEndArea)}
+      {#if known.length}
+        <button type="button" class="known" data-ping="deck:known-threats" disabled={!same(known, live.peekedThreatCards)} onclick={onknown}>Inspect {known.length} known threat{known.length === 1 ? "" : "s"} →</button>
       {/if}
-      <div class="piles" data-preview>
-        <button type="button" data-ping="deck:threat-discard" disabled={!same(stock.threatDiscard, game.threatDiscard)} onclick={() => onfiles("threat")}>Threat discard · {tally.threat.discard.length}</button>
-        <button type="button" data-ping="deck:game-end" disabled={!same(stock.end, game.gameEndArea)} onclick={() => onfiles("end")}>Game end area · {tally.threat.end.length}</button>
-        {#if known.length}
-          <button type="button" class="known" data-ping="deck:known-threats" disabled={!same(known, live.peekedThreatCards)} onclick={onknown}>Inspect {known.length} known threat{known.length === 1 ? "" : "s"} →</button>
-        {/if}
-      </div>
     </section>
-    {/if}
-  </div>
+  {:else}
+    {@render contents(pile)}
+    {#if pile === "threatDiscard"}<p class="note">An Escalation returns these to the top.</p>{/if}
+    {#if pile === "end"}<p class="note">Set aside until game end.</p>{/if}
+  {/if}
+  {#if preview?.cards.length}
+    <div class="preview" data-preview {@attach anchoredTopLayer(() => sheet?.closest<HTMLElement>("[data-top-layer]"), { placement: "beside", gap: "0" })}>
+      <CardSpread label={preview.label} items={preview.cards} keyOf={(_, index) => index} {cols} from={0}>
+        {#snippet card(face, index)}
+          <div class="face" class:focused={focus === index} style:--rows={rows} style:--cols={cols}
+            style:--origin={`${index % cols / Math.max(1, cols - 1) * 100}% ${Math.floor(index / cols) / Math.max(1, rows - 1) * 100}%`}>
+            {#if face}
+              <PlayingCard stock={assets} card={face} marks={face.face.kind === "city" ? marks(face.face.city) : NO_MARKS} thumbnail />
+            {:else}
+              <PlayingCard stock={assets} card={null} reverse thumbnail />
+            {/if}
+          </div>
+        {/snippet}
+      </CardSpread>
+    </div>
+  {/if}
 </div>
 
 <style>
-  .tally { display: grid; gap: var(--space-2-5); margin-top: var(--space-2); white-space: normal; font-size: var(--font-size-body); font-variant-numeric: tabular-nums; }
-  .reserve { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3-5); padding-block: var(--space-1-5); border-top: 1px solid var(--border-paper); border-bottom: 1px solid var(--border-paper); font-size: var(--font-size-label); }
-  .reserve span { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
-  .decks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6); align-items: start; }
-  .single { margin-top: 0; gap: var(--space-2); font-size: var(--font-size-label); }
-  .single .decks { grid-template-columns: minmax(0, 1fr); }
-  .single dl { margin-top: 0; }
-  .single .danger ul { columns: 2; column-gap: var(--space-4); }
-  .single .piles { margin-top: var(--space-2); }
-  h3, h4 { display: flex; align-items: baseline; gap: var(--space-3); font-family: var(--font-display); font-weight: 700; line-height: 1.08; text-transform: uppercase; }
-  h3 { font-size: var(--font-size-sheet-title); padding-bottom: var(--space-1); border-bottom: 2px solid; }
-  h4 { font-size: var(--font-size-body); margin-top: var(--space-2-5); padding-top: var(--space-1); border-top: 1px solid var(--border-paper); }
-  h3 b, h4 b { margin-left: auto; }
+  .tally { white-space: normal; font-size: var(--font-size-label); font-variant-numeric: tabular-nums; }
+  .defs { position: absolute; }
+  .preview { position: fixed; inset: auto; margin: 0; padding: var(--space-2); overflow: visible; background: transparent; border: none; }
+  .preview :global(.bge-spread) { position: relative; }
+  .face { width: min(13rem, calc((var(--anchor-room) - 2rem) / var(--cols) - 0.4rem), calc((var(--anchor-bottom) - 3rem) / var(--rows) / 1.4 - 0.4rem)); }
+  .face:hover, .face.focused { position: relative; z-index: 1; }
+  .face:hover :global(.playing-card), .face.focused :global(.playing-card) {
+    pointer-events: none; transform-origin: var(--origin); transform: scale(min(3, var(--rows), max(1.6, var(--cols) / 2.5))); box-shadow: var(--shadow-lifted);
+  }
+  .group, section > h4 { padding: var(--space-1-5) var(--space-1); border-top: 1px solid var(--border-paper); }
+  .selected { background: var(--surface-sticker); }
+  h3, h4 { display: flex; align-items: center; gap: var(--space-2); font-family: var(--font-display); font-weight: 700; line-height: 1.15; text-transform: uppercase; font-size: var(--font-size-body); }
+  h4 b { margin-left: auto; }
   h4 em { font-family: var(--font-ui); font-size: var(--font-size-label); font-style: normal; font-weight: 400; text-transform: none; color: var(--ink-paper-muted); }
-  dl { display: grid; grid-template-columns: 1fr auto; gap: var(--space-0-5) var(--space-4); margin-top: var(--space-2); }
+  dl { display: grid; grid-template-columns: 1fr auto; gap: var(--space-0-5) var(--space-3); margin-bottom: var(--space-2); }
   dd { font-weight: 700; text-align: right; }
-  .hot { color: var(--ink-stamp-soviet); font-weight: 700; }
-  .faceup { margin-top: var(--space-2); font-weight: 600; color: var(--ink-stamp-soviet); }
-  .names { display: flex; flex-wrap: wrap; gap: 0 var(--space-1-5); margin-top: var(--space-1); font-size: var(--font-size-label); line-height: 1.4; }
-  .names span { white-space: nowrap; }
-  .names i { font-style: normal; font-weight: 700; color: var(--ink-paper-muted); }
-  .names .next { font-weight: 700; color: var(--ink-stamp-soviet); }
-  .others { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin-top: var(--space-3); padding-top: var(--space-1-5); border-top: 1px solid var(--border-paper); }
-  .note { margin-top: var(--space-2); font-size: var(--font-size-label); color: var(--ink-paper-muted); }
+  .hot, .faceup, .names .next { color: var(--ink-stamp-soviet); font-weight: 700; }
+  .names { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); margin-top: var(--space-1); }
+  .names span { display: inline-flex; align-items: center; gap: var(--space-0-5); white-space: nowrap; }
+  .columns { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-0-5); }
+  .discarded span:hover, .columns span:hover { text-decoration: underline; }
+  .note { margin-block: var(--space-1); color: var(--ink-paper-muted); }
   .track { display: inline-flex; gap: var(--space-1); }
   .track span { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border: 1px solid var(--border-paper); border-radius: 50%; font-size: var(--font-size-label); font-weight: 600; color: var(--ink-paper-muted); }
   .track .passed { opacity: 0.5; }
   .track .current { background: var(--ink-paper); border-color: var(--ink-paper); color: var(--surface-manila); font-weight: 700; }
   .danger h3 { color: var(--ink-stamp-soviet); }
-  ul { margin-top: var(--space-1); }
-  ul.columns { columns: 3; column-gap: var(--space-6); }
+  ul { margin-top: var(--space-1); columns: 2; column-gap: var(--space-4); }
   li { display: flex; align-items: baseline; gap: var(--space-1-5); break-inside: avoid; padding-block: var(--space-0-5); }
-  .piles { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-4); }
   button { cursor: pointer; background: var(--ink-paper); color: var(--surface-manila); padding: var(--space-1-5) var(--space-3); }
   button:disabled { opacity: 0.5; cursor: default; }
   button:enabled:hover, button:focus-visible { background: var(--ink-stamp-allied); }

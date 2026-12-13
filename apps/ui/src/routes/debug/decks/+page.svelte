@@ -10,7 +10,8 @@
   import { loadCardStock, PrintFailures } from "#lib/cards/print.ts";
   import { isEditableTarget } from "#lib/debug/keys.ts";
   import { stockOf } from "#lib/scene/cardMoves.ts";
-  import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
+  import InspectSlip from "#lib/symbols/InspectSlip.svelte";
+  import { deckTally } from "#lib/cards/tally.ts";
   import { provideGuide } from "#lib/tutorial/guide.svelte.ts";
 
   const failures = new PrintFailures();
@@ -118,7 +119,7 @@
           {#each [2, 3, 4] as n (n)}<option value={n}>{n} players</option>{/each}
         </select>
         <button type="button" onclick={() => seed++}>New deal · {seed}</button>
-        <button class="play" type="button" onclick={() => openTally("Intensified")}>Field supplies</button>
+        <button class="play" type="button" onclick={() => openTally("Intensified")}>Deck tooltips</button>
         <button class="play" type="button" onclick={() => reset("Forecast")}>Threat spread</button>
         <span>Choose a card to draw from that position</span>
       </header>
@@ -186,7 +187,7 @@
       {/if}
     </dialog>
 
-    <dialog class="tally-dialog" bind:this={tallyDialog} aria-label="Field supplies" onbeforetoggle={event => {
+    <dialog class="tally-dialog" bind:this={tallyDialog} aria-label="Deck tooltips" onbeforetoggle={event => {
       if (event.newState === "closed" && !switching && !experiment?.open) world = undefined;
     }}>
       {#if view?.game && world}
@@ -205,19 +206,16 @@
           <button type="button" onclick={() => tallyDialog?.close()}>Close</button>
         </div>
         {#if tallyNotice}<p class="tally-note" role="status">{tallyNotice}</p>{/if}
-        <div class="tally-sheet">
-          <PaperSheet palette={stock.palette} elevated stock="manila" tilt={-0.3}>
-            <div class="tally-body">
-              <DeckTally
-                campaign={view.campaign}
-                game={view.game}
-                stock={stockOf(view.game)}
-                live={view.game}
-                onfiles={pile => tallyNotice = `Opened ${pile} pile folder`}
-                onknown={openKnownFromTally}
-              />
-            </div>
-          </PaperSheet>
+        {@const tally = deckTally(view.game)}
+        <div class="tips">
+          {#each ["player", "threat"] as const as pile (pile)}
+            {@const label = pile === "player" ? "Player deck" : "Threat deck"}
+            <InspectSlip palette={stock.palette} headline={`${label} · ${tally[pile].count}`} placement="top" align={pile === "player" ? "right" : "left"} interactive wide>
+              {#snippet trigger()}<span>{label}</span>{/snippet}
+              <DeckTally assets={stock} {pile} {tally} game={view.game} stock={stockOf(view.game)} live={view.game}
+                onfiles={pile => tallyNotice = `Opened ${pile} pile folder`} onknown={openKnownFromTally} />
+            </InspectSlip>
+          {/each}
         </div>
       {/if}
     </dialog>
@@ -298,8 +296,8 @@
   .tally-dialog { width: min(76rem, 94vw); }
   .tally-dialog .controls { margin-bottom: var(--space-3); flex-wrap: wrap; }
   .tally-note { margin-bottom: var(--space-2); color: var(--signal-attention); font-size: var(--font-size-body); }
-  .tally-sheet { color: var(--ink-paper); }
-  .tally-body { padding: var(--space-6); }
+  .tips { display: flex; justify-content: center; gap: var(--space-6); align-items: end; height: 64vh; }
+  .tips span { padding: var(--space-3); background: var(--surface-manila); color: var(--ink-paper); }
   .spread { height: 66vh; }
   .stage { display: grid; grid-template-columns: min(58vw, 94vh) 21rem; align-items: center; gap: var(--space-6); padding: var(--space-6) 0 var(--space-10); }
   .copy { max-height: 56vh; overflow: auto; line-height: 1.35; }
