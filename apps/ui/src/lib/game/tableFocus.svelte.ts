@@ -16,11 +16,17 @@ export function restoreTrigger(origin: Element | null | undefined, options: Rest
 
 export function rememberTrigger(open: () => boolean, options?: RestoreOptions) {
   const active = $derived(open());
+  let trigger: Element | null = null;
   $effect.pre(() => {
     if (!active) return;
     const origin = document.activeElement;
-    return () => { void tick().then(() => restoreTrigger(origin, options)); };
+    trigger = origin;
+    return () => {
+      trigger = null;
+      void tick().then(() => restoreTrigger(origin, options));
+    };
   });
+  return () => trigger;
 }
 
 export function tableInspection(open: () => boolean | string | undefined, aiming: () => boolean = () => false) {

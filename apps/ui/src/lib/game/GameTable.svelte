@@ -3,7 +3,7 @@
   import { pack, type CityId, type Command, type InfiltrationSiteId, type RoomId, type ObjectiveView, type OptionItem, type SeatId, type TeamId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { Scrim } from "@stefan.inc/boardgame-engine/svelte";
-  import { untrack, type Snippet } from "svelte";
+  import { tick, untrack, type Snippet } from "svelte";
   import { rememberTrigger, tableInspection } from "./tableFocus.svelte.ts";
   import { fly } from "svelte/transition";
   import { EventSelection } from "#lib/events/selection.svelte.ts";
@@ -134,9 +134,35 @@
   const focusLine = $derived(sheet.find(item => item.seq === inspectedEntry) ?? sheet.find(item => item.card));
   const print = $derived(focusLine?.card);
   const offers = $derived(view.options.filter((item) => item.command.type === "ACTION"));
-  rememberTrigger(() => !!choice);
+  const orderTrigger = rememberTrigger(() => !!choice);
   const inspection = tableInspection(() => detail?.kind, () => !!aiming);
   const choosing = $derived(!!choice || !!detail);
+  let panel = $state<ReturnType<typeof Orders>>();
+  let pendingReturn: { origin: Element; submitter: Element; epoch: number; restore: () => void } | undefined;
+
+  // A joined seat closes the sheet locally before the host replaces its trigger.
+  $effect.pre(() => {
+    const revision = session.revision;
+    const epoch = session.cueEpoch;
+    void session.status;
+    void session.notice;
+    void session.ballots;
+    const request = pendingReturn;
+    pendingReturn = undefined;
+    if (!request || epoch !== request.epoch + 1) return;
+    if (document.activeElement !== request.origin && document.activeElement !== request.submitter) return;
+    void tick().then(() => {
+      if (session.revision !== revision || covered || obscured || choosing || swap) return;
+      if (!request.origin.isConnected && document.activeElement === document.body) request.restore();
+    });
+  });
+
+  function orderKey(event: KeyboardEvent) {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    if (!(event.target instanceof Element) || !event.target.closest("[data-orders], [data-order-sheet]")) return;
+    if (event.repeat || event.target === pendingReturn?.origin) event.preventDefault();
+  }
+
   $effect(() => {
     const mark = !choosing && !covered && !site && tracking;
     table.markTargets(mark ? mark.positions.filter(p => preview || !pinned?.city || p.city === pinned.city).map(p => p.city) : []);
@@ -280,7 +306,12 @@
 
   function commit(command: Command) {
     if (passive) return;
+    const submitter = document.activeElement;
+    const origin = submitter?.closest("[data-order-sheet]") ? orderTrigger() : submitter;
+    const restore = panel?.orderReturn(origin);
+    const epoch = session.cueEpoch;
     const problem = session.send(command);
+    pendingReturn = !problem && origin && submitter && restore ? { origin, submitter, epoch, restore } : undefined;
     if (!problem) {
       choice = null;
       if (command.type === "PLAY") detail = null;
@@ -388,7 +419,7 @@
   }
 </script>
 
-<div class="table" {@attach feedback("GameTable", () => ({ phase: view.phase, turn: game?.turn }))}>
+<div class="table" onkeydown={orderKey} {@attach feedback("GameTable", () => ({ phase: view.phase, turn: game?.turn }))}>
   {#if game && viewer && choice && !aiming}
     <div style="display: contents" inert={!!detail}>
       {#key choice.choices}
@@ -449,7 +480,7 @@
     </div>
     <div class="right" inert={!!detail}>
       <FieldNotes view={reported} {recalled} {palette} {choosing} {pinned} onpreview={id => preview = id} oninspect={inspectObjective} />
-      <Orders {view} {history} localPlayers={session.localPlayers} presenting={!!session.moment} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} {passive} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} onforecast={() => detail = { kind: "known" }} onchoose={begin} oncommand={commit} onlog={() => { inspectedEntry = undefined; page = 0; detail = { kind: "log" }; }} />
+      <Orders bind:this={panel} {view} {history} localPlayers={session.localPlayers} presenting={!!session.moment} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} {passive} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} onforecast={() => detail = { kind: "known" }} onchoose={begin} oncommand={commit} onlog={() => { inspectedEntry = undefined; page = 0; detail = { kind: "log" }; }} />
     </div>
     <div class="bottom" inert={!!detail}>
       <PlayerHand {view} {requests} seat={viewer} stock={assets} offers={swap?.seat === viewer ? swap.cards : undefined} {selected} onportrait={person} oncard={card} />

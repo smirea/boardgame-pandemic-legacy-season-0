@@ -73,7 +73,7 @@
   );
 </script>
 
-<section bind:this={sheet} class:spread class:left={left && !spread} aria-label="Choose an order" {@attach feedback("OrderSheet", () => ({ title: order.label, count: order.choices.length }))}>
+<section bind:this={sheet} data-order-sheet class:spread class:left={left && !spread} aria-label="Choose an order" {@attach feedback("OrderSheet", () => ({ title: order.label, count: order.choices.length }))}>
   <PaperSheet {palette} seed={9} stock="security" tilt={-0.6} elevated>
     <div class="slip">
       <header>

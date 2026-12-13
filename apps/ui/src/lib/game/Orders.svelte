@@ -10,6 +10,7 @@
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import { actionHint, actionRows, decisionTitles, escalationStep, liabilityTarget, nameOf, readable, supplyWarning, teamLabel } from "./orders.ts";
   import { entryText, type visibleHistory } from "./history.ts";
+  import { restoreTrigger } from "./tableFocus.svelte.ts";
 
   let { view, history, localPlayers, stock, oncard, oninspect, passive, presenting, choosing, firstToken, viewingTokens, onsecurity, onchoose, oncommand, onforecast, onlog }: {
     view: PlayerView;
@@ -64,6 +65,22 @@
     });
   });
   const decisions = $derived(view.options.filter((item) => item.category === "decision"));
+  let panel: HTMLElement;
+
+  export function orderReturn(origin: Element | null) {
+    if (!origin || !panel.contains(origin)) return;
+    const index = [...panel.querySelectorAll(".row")].indexOf(origin);
+    return () => {
+      if (!panel?.isConnected || passive || presenting || choosing || !localPlayers.length) return;
+      const rows = [...panel.querySelectorAll<HTMLButtonElement>(".row")];
+      const position = Math.max(0, index);
+      const nearby = [...rows.slice(position), ...rows.slice(0, position).reverse()];
+      const target = nearby.find(button => button.ariaDisabled !== "true")
+        ?? panel.querySelector<HTMLElement>(".go:enabled")
+        ?? panel.querySelector<HTMLElement>("[data-vote-return]");
+      restoreTrigger(target);
+    };
+  }
   const drawLabel = $derived.by(() => {
     switch (view.phase) {
       case "playing.draw": return playerDrawLabel(game.playerDeckCount, !!game.firstDraw);
@@ -75,7 +92,7 @@
   });
 </script>
 
-<aside class:crowded aria-label="Active orders and action log" {@attach feedback("Orders", () => ({ phase: view.phase, active: game.active }))}>
+<aside bind:this={panel} data-orders class:crowded aria-label="Active orders and action log" {@attach feedback("Orders", () => ({ phase: view.phase, active: game.active }))}>
   <PaperSheet {palette} stock="manila" seed={28} tilt={0.45} crease>
     <header>
       <h2 class:long={nameOf(view, game.active).length > 12}>{shared ? "Together" : nameOf(view, game.active)}</h2>

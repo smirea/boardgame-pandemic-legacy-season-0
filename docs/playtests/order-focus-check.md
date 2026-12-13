@@ -1,0 +1,27 @@
+# Keyboard focus between orders · 2026-12-12
+
+Partial B02, E03, E05 and V04. Used a staged November game, three people, seed 42, with no campaign progress from playtesters. Built with `bun run build` and served with `bun run start`. Checked the focused element after keyboard input.
+
+## One screen
+
+On `1c26c47`, open Table & Turns in full view with F8 and stage `lab-liabilities-blocks`. Confirming Disable satellite, confirming End actions with three left and pressing Begin turn each left focus on the document body. Tab after End actions entered the map.
+
+Repeated in the built debug table and through Continue → Import a backup → One screen with a copy of the same fixture. At 1440×932 and 1728×1117 the document matched the viewport. Both routes gave the following results.
+
+| Keyboard action | Focus after the change |
+| --- | --- |
+| Enter on Disable satellite, then Enter on Spend 1 action | Place checkpoint, the nearest available preceding order. Three actions remained. |
+| Tab past the unavailable rows and Undo to End actions, then Enter twice | Draw first card |
+| Enter four times | Draw second card, Draw threat with two left, Draw threat with one left, Begin turn |
+| Enter on Begin turn | Drive or ferry for Agent 2 |
+| Enter on Drive or ferry, then Escape | Atlanta, then the same Drive or ferry button |
+
+Also canceled Disable satellite, confirmed it, then reversed it. Escape returned to the satellite row. Undo kept focus with four actions restored. Completing a drive to Atlanta kept focus on Drive or ferry.
+
+## Interruptions and a second browser
+
+In `lab-kit-occupations-events`, the second draw took the hand to nine and focused List discards. Confirming London returned to List discards. Confirming Madrid moved to Draw threat. With Weekend Rendezvous open, Shift+Tab from Back to card reached Washington. Escape returned to Choose on map and a second Escape returned to the Event in hand.
+
+Hosted the staged November game at 1440×932 and joined at 1728×1117. The guest took Agent 1. While the host observed, Save now stayed focused during the satellite removal. An unsent message kept its text and focus through the guest’s end of turn. Repeated Enter presses before the host replied to End actions left a single first draw ready. After the second Threat, the guest landed on the Turn 2 label while waiting. The host took Agent 2 and began the turn. The host reached Drive or ferry while the guest stayed inside the open action log. Escape returned the guest to the log button.
+
+These rehearsals did not force a reconnect, a story interruption or a wardrobe reward during a pending order. All six repository checks passed with 179 tests.
