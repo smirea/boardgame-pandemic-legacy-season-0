@@ -142,7 +142,7 @@
         <button type="button" data-briefing-step bind:this={training} onclick={() => reviewTraining(false)}>Stay here</button>
         <button type="button" data-vote class="primary" disabled={!canVote} onclick={() => session.send(january!.command)}>Begin January →</button>
       {:else}
-        <Briefcase {view} {session} oncommand={(cmd) => session.send(cmd)} />
+        <Briefcase {view} {session} oncommand={canVote ? cmd => session.send(cmd) : undefined} />
         {#if january}
           <button type="button" data-vote={played ? "" : undefined} bind:this={training} data-briefing-step={played ? "" : undefined} class:primary={played}
             disabled={!canVote || vote === "BEGIN_JANUARY"} onclick={() => reviewTraining(true)}>

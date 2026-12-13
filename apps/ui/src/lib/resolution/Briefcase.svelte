@@ -13,11 +13,11 @@
   import { ownsRetryFocus } from "#lib/surfaces/retryFocus.ts";
 
   let { view, session, palette, initial = false, oncommand }: {
-    session?: Pick<SessionView, "ballots" | "player">;
+    session?: Pick<SessionView, "ballots" | "player" | "mode" | "revision">;
     view: PlayerView;
     palette?: Palette;
     initial?: boolean;
-    oncommand?: (command: Command) => void;
+    oncommand?: (command: Command) => void | string | null;
   } = $props();
 
   const photo = contents({ kind: "door", id: "14" })[0]?.art;
@@ -45,14 +45,25 @@
       : vote?.type === "RESOLVE_DOOR_14" && vote.choice;
     return answer ? choices.find(option => option.choice === answer)?.key : undefined;
   });
+  let sending = $state(false);
   let mark = $state<string>();
   const selected = $derived(choices.find(option => option.key === mark));
-  const context = $derived(JSON.stringify([view.viewer, view.viewerSeat, view.phase, !!oncommand, choices.map(o => o.key)]));
+  const context = $derived(JSON.stringify([session?.revision, view.viewer, view.viewerSeat, view.phase, !!oncommand, choices.map(o => o.key)]));
   $effect.pre(() => {
     void context;
+    sending = false;
     open = false;
     mark = accepted;
   });
+
+  function enter(heading: HTMLElement) {
+    void tick().then(() => {
+      if (initial && oncommand && choices.length && !heading.closest("[inert]") &&
+        (document.activeElement === document.body || document.activeElement?.closest("[inert]"))) {
+        heading.focus({ preventScroll: true });
+      }
+    });
+  }
 
   function watchPhoto(image: HTMLImageElement) {
     const stop = watch(image);
@@ -80,27 +91,27 @@
     target?.focus({ preventScroll: true });
   }
 
-  function close() {
-    if (initial) sheet?.querySelector<HTMLInputElement>("input:checked")?.focus({ preventScroll: true });
-    else trigger?.focus({ preventScroll: true });
-    mark = accepted;
+  function dismiss() {
+    if (!sending) mark = accepted;
     open = false;
   }
 
+  function close() {
+    if (initial) sheet?.querySelector<HTMLInputElement>("input:checked")?.focus({ preventScroll: true });
+    else trigger?.focus({ preventScroll: true });
+    dismiss();
+  }
+
   function submit() {
-    if (!selected || !oncommand || accepted) return;
-    const command = selected.command;
-    if (!initial) close();
-    oncommand(command);
+    if (!selected || !oncommand || accepted || sending) return;
+    const refusal = oncommand(selected.command);
+    sending = session?.mode === "join" && !refusal;
   }
 
   function inspect(node: HTMLElement) {
     void tick().then(() => node.querySelector<HTMLElement>("input:enabled, .close")?.focus({ preventScroll: true }));
     function outside(event: Event) {
-      if (event.target instanceof Node && !node.contains(event.target)) {
-        open = false;
-        mark = accepted;
-      }
+      if (event.target instanceof Node && !node.contains(event.target)) dismiss();
     }
     document.addEventListener("focusin", outside, true);
     document.addEventListener("keydown", key, true);
@@ -111,7 +122,7 @@
   }
 
   function key(event: KeyboardEvent) {
-    if (event.key !== "Escape" || event.defaultPrevented || sheet?.closest("[inert]") || (initial && (!mark || accepted))) return;
+    if (event.key !== "Escape" || event.defaultPrevented || sheet?.closest("[inert]") || (initial && (!mark || accepted || sending))) return;
     event.preventDefault();
     event.stopPropagation();
     if (!event.repeat) close();
@@ -129,7 +140,7 @@
 {/snippet}
 
 {#snippet decision()}
-  <section bind:this={sheet} aria-label="New Zealand briefcase"
+  <section data-vote bind:this={sheet} aria-label="New Zealand briefcase"
     {@attach feedback("Briefcase", () => ({ initial, choice: selected?.choice }))}>
     <div class="print" data-present={initial ? "" : undefined} data-preview={!initial ? "" : undefined}>
       <div class="frame" {@attach initial ? undefined : enlarge}>
@@ -148,9 +159,9 @@
     <div class="slip" data-present={initial ? "" : undefined} data-preview={!initial ? "" : undefined}>
       <PaperSheet palette={paper} stock="manila" tilt={2} crease elevated>
         <div class="sheet">
-          <h1 data-vote-return tabindex="-1">The briefcase</h1>
+          <h1 {@attach enter} data-vote-return tabindex="-1">The briefcase</h1>
           {#if choices.length}
-            <fieldset disabled={!oncommand || !!accepted}>
+            <fieldset disabled={!oncommand || !!accepted || sending}>
               <legend>{initial ? "What do you do?" : "Still sealed. What do you do?"}</legend>
               {#each choices as option (option.key)}
                 <label>
@@ -162,8 +173,8 @@
             <div class="review" aria-live="polite">
               {#if selected && !accepted}
                 {#key selected.choice}<p data-response>{selected.choice === "ignore" ? "Keep it in reserve for later." : "This decision is permanent."}</p>{/key}
-                <button type="button" data-vote class="seal" class:danger={selected.choice === "blow-up"} onclick={submit} disabled={!oncommand}>
-                  {selected.choice === "open" ? "Confirm opening" : selected.choice === "blow-up" ? "Confirm destruction" : "Set aside"}
+                <button type="button" data-vote class="seal" class:danger={selected.choice === "blow-up"} onclick={submit} aria-disabled={sending} disabled={!oncommand}>
+                  {sending ? "Waiting for host…" : selected.choice === "open" ? "Confirm opening" : selected.choice === "blow-up" ? "Confirm destruction" : "Set aside"}
                 </button>
               {/if}
             </div>
@@ -171,7 +182,7 @@
             <p>The team is deciding.</p>
           {/if}
           {#if !initial}
-            <button type="button" class="close" onclick={close}>Leave in reserve · Esc</button>
+            <button type="button" class="close" onclick={close}>{sending || accepted ? "Close" : "Leave in reserve"} · Esc</button>
           {/if}
         </div>
       </PaperSheet>
@@ -189,6 +200,7 @@
       onclick={() => { if (open) close(); else open = true; }}>
       <span class="thumbnail" hidden={!!failures.size || delayed}>{@render photograph()}</span>
       <span>Revisit briefcase
+        {#if !open && sending}<small role="status">Waiting for host…</small>{/if}
         {#if !open && failures.size}
           <small role="alert">Photo unavailable</small>
         {:else if !open && delayed}
@@ -235,6 +247,7 @@
   .review { min-height: 6.5rem; padding-top: var(--space-4); }
   .seal { width: 100%; margin-top: var(--space-3); background: var(--surface-desk); color: var(--ink-primary); padding: var(--space-3); font-size: var(--font-size-sheet-title); }
   .seal.danger { background: var(--ink-stamp-soviet); }
+  .seal[aria-disabled="true"] { cursor: wait; background: var(--surface-desk); }
   .seal:hover { box-shadow: var(--shadow-slip); }
   .seal:active { transform: translateY(0.125rem); }
   .close { width: 100%; padding-block: var(--space-1); font-size: var(--font-size-body); text-decoration: underline; }

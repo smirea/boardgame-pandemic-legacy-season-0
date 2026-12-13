@@ -14,7 +14,7 @@
   import { PrintFailures } from "#lib/cards/print.ts";
   import { contactPhoto, watchPrint } from "#lib/passports/prints.ts";
   import type { Palette } from "#lib/scene/palette.ts";
-  import type { SessionView } from "#lib/session/session.svelte.ts";
+  import { canAdvance, type SessionView } from "#lib/session/session.svelte.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
@@ -384,7 +384,7 @@
         </div>
         {@render pages("Receipt", receiptPage, lastPage, page => { campaign?.prepare(true); receiptPage = page; })}
         <h3 aria-live="polite">Remaining {#key balance}<b data-ink>{balance}</b>{/key}</h3>
-        <div class="briefcase"><Briefcase {view} {session} {oncommand} /></div>
+        <div class="briefcase"><Briefcase {view} {session} oncommand={canAdvance(session) ? oncommand : undefined} /></div>
         {#if !view.viewerSeat}
           <p>Watching · Seated players decide</p>
         {:else}

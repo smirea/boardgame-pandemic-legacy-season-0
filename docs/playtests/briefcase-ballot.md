@@ -1,0 +1,23 @@
+# Pocket 14 and the upgrade ballot
+
+Read AGENTS.md fully on entry, handoff and immediately after every compaction. Repeat this instruction in every assignment and handoff.
+
+December 13 · B02, B09, D06–07, G08, MX and V04. Built from the local branch based on `7cb08c58`. Private January rehearsals only, three synthetic players, seed 42, funding 9. Use the Box & Dossiers debrief, its ignored outcome and the following retry lobby as separate backups. Chrome at 1440×932 and 1728×1117 with reduced motion at the larger size. Document heights matched both viewports.
+
+## The first decision
+
+In Box & Dossiers, Escape cleared destruction. Set aside led to a sealed thumbnail. Revisit, Escape and another visit left both choices blank. In One screen, I continued from the failed mission through both readings, the report, peeling Pocket 14, putting away its contents and the card. Continue focused The briefcase. Another Enter left the answer blank. Restoring directly at the decision also focused the heading at both sizes. Tab and Space marked Open. Escape cleared it, another Escape inspected the board and returning restored the radio. Set aside went to Legacy. In a separate run opening led to sealed Pocket 19.
+
+An observer saw “The team is deciding.” Stepping the One screen recording forward and back at each size kept keyboard focus on playback, with three disabled answers on return. At the live table, Agree replaced a local destruction mark with the host's Open, focused Withdraw and removed confirmation. Withdrawal cleared the mark.
+
+## Returning to the photograph
+
+With the host voting Open, the guest confirmed destruction in the lobby. I held the outgoing reliable data channel in the guest browser. A second Enter left exactly one message queued. Escape returned to the thumbnail. Reopening focused Close with destruction still selected, both choices locked and “Waiting for host…” on the slip. The guest portrait still said Waiting. A third player joining preserved that proposal. Releasing the message closed the viewer and focused Withdraw at the same revision. The two portraits showed different votes. Withdrawal cleared both the vote and the mark. An ordinary send also reached Withdraw. After all three agreed on Open, each saw one sealed Pocket 19.
+
+I repeated the delayed send in Budget with the guest at 1728. The host voting during the delay left the proposal intact. I checked the waiting text on the folded thumbnail and reopened slip, focus on Close through acknowledgment, then Withdraw. In a separate One screen budget I failed the photograph with HTTP 503, selected destruction and retried. The same enlarged frame recovered with focus on the checked radio. Escape dropped that unsent mark and returned to Revisit.
+
+Closing the guest channel with an unsent message held in the lobby closed the slip. Offline, Revisit showed two blank disabled radios and Close. Reloading the guest restored two enabled blank choices. No command was resent.
+
+## Motion handoff
+
+The initial heading receives focus when the stage replaces the reading. The existing print moves from thumbnail to inspection and back. Escape discards an unsent draft. A sent choice stays on that sheet through close and reopen until the host records a vote or the revision, viewer or ability to act changes. The existing portrait strip takes the recorded mark and Withdraw takes focus from the dismissed ballot. A room update alone leaves the sheet in place. No new cue, sound or recording step.
