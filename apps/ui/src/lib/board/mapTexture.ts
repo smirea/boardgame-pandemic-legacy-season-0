@@ -148,12 +148,16 @@ function edgeSigns(paint: Paint, palette: Palette) {
     paint.textAlign = sign.align;
     paint.lineWidth = SIGN_FACE.stroke;
     paint.lineJoin = "round";
-    paint.globalAlpha = 0.88;
-    paint.strokeStyle = palette.margin;
-    paint.strokeText(sign.text, 0, 0, sign.width);
-    paint.globalAlpha = 1;
-    paint.fillStyle = palette.ink;
-    paint.fillText(sign.text, 0, 0, sign.width);
+    const startY = -((sign.lines.length - 1) * SIGN_FACE.leading) / 2;
+    sign.lines.forEach((line, index) => {
+      const y = startY + index * SIGN_FACE.leading;
+      paint.globalAlpha = 0.88;
+      paint.strokeStyle = palette.margin;
+      paint.strokeText(line, 0, y, sign.width);
+      paint.globalAlpha = 1;
+      paint.fillStyle = palette.ink;
+      paint.fillText(line, 0, y, sign.width);
+    });
     paint.restore();
   }
   paint.restore();
@@ -327,6 +331,16 @@ export function paintRoutes(paint: Paint, palette: Palette, weight: number, only
     paint.moveTo(from.x, from.y);
     for (const point of route.points) paint.lineTo(point.x, point.y);
     if (!route.edge) paint.lineTo(to.x, to.y);
+    else if (route.points.length >= 2) {
+      const tip = route.points.at(-1)!;
+      const prev = route.points.at(-2)!;
+      const angle = Math.atan2(tip.y - prev.y, tip.x - prev.x);
+      const wing = 7.5 * weight;
+      const spread = 0.48;
+      paint.moveTo(tip.x - wing * Math.cos(angle - spread), tip.y - wing * Math.sin(angle - spread));
+      paint.lineTo(tip.x, tip.y);
+      paint.lineTo(tip.x - wing * Math.cos(angle + spread), tip.y - wing * Math.sin(angle + spread));
+    }
     paint.globalAlpha = 0.72;
     paint.strokeStyle = palette.margin;
     paint.lineWidth = 4 * weight;

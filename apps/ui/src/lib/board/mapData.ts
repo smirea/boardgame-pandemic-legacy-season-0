@@ -140,13 +140,13 @@ if (undrawn.length > 0) {
 export const CITY_RADIUS = 19;
 export const CITY_HEAVY_STROKE = 4;
 export const CITY_RIM = CITY_RADIUS + CITY_HEAVY_STROKE / 2;
-export const SIGN_FACE = { size: 20, stroke: 3.6, spacing: 0.15 };
+export const SIGN_FACE = { size: 15, leading: 15, stroke: 3.4, spacing: 0.2 };
 
 export type EdgeSign = {
   width: number;
   city: CityId;
   to: CityId;
-  text: string;
+  lines: readonly string[];
   at: SheetPoint;
   angle: number;
   align: CanvasTextAlign;
@@ -156,27 +156,21 @@ const EDGE_INSET = 3;
 const leftAnchor = MAP_FRAME.x + EDGE_INSET;
 const rightAnchor = MAP_FRAME.x + MAP_FRAME.width - EDGE_INSET;
 
-// A fully opened stand spans the paper edge at San Francisco, Los Angeles and
-// Tokyo. Name both endpoints where the sign has to clear the stand and its callout.
 export const EDGE_SIGNS: readonly EdgeSign[] = board.edgeRoutes.map((stub) => {
   const city = cityId(stub.city);
   const to = cityId(stub.to);
   const routeKey = `${city}|${to}`;
-  const layout: Record<string, Pick<EdgeSign, "at" | "angle" | "align" | "width"> & { paired?: boolean }> = {
-    "san-francisco|tokyo": { width: 190, at: { x: leftAnchor, y: 86 }, angle: 0, align: "left", paired: true },
-    "san-francisco|saigon": { width: 197, at: { x: leftAnchor, y: 108 }, angle: 0, align: "left", paired: true },
-    "los-angeles|sydney": { width: 72, at: { x: leftAnchor + 3, y: 446 }, angle: 0, align: "left" },
-    "tokyo|san-francisco": { width: 190, at: { x: rightAnchor - 4, y: 78 }, angle: 0, align: "right", paired: true },
-    "saigon|san-francisco": { width: 127, at: { x: 1513, y: 412 }, angle: stub.label.angle, align: "center" },
-    "sydney|los-angeles": { width: 181, at: { x: rightAnchor - 36, y: 838 }, angle: 0, align: "right", paired: true },
+  const layout: Record<string, Pick<EdgeSign, "at" | "angle" | "align" | "width" | "lines">> = {
+    "san-francisco|tokyo": { width: 56, at: { x: leftAnchor, y: 243 }, angle: 0, align: "left", lines: ["← TOKYO"] },
+    "san-francisco|saigon": { width: 60, at: { x: leftAnchor, y: 316 }, angle: 0, align: "left", lines: ["← SAIGON"] },
+    "los-angeles|sydney": { width: 62, at: { x: leftAnchor, y: 443 }, angle: 0, align: "left", lines: ["← SYDNEY"] },
+    "tokyo|san-francisco": { width: 64, at: { x: rightAnchor - 2, y: 247 }, angle: 0, align: "right", lines: ["SAN", "FRANCISCO →"] },
+    "saigon|san-francisco": { width: 100, at: { x: 1516, y: 408 }, angle: stub.label.angle, align: "center", lines: ["SAN FRANCISCO →"] },
+    "sydney|los-angeles": { width: 60, at: { x: rightAnchor - 2, y: 724 }, angle: 0, align: "right", lines: ["LOS", "ANGELES →"] },
   };
   const placed = layout[routeKey];
   if (!placed) throw new Error("Missing Pacific route sign for " + routeKey);
-  const { paired, ...pose } = placed;
-  const from = pack.cityById[city].name.toUpperCase();
-  const destination = pack.cityById[to].name.toUpperCase();
-  const text = !paired ? stub.label.text : pose.align === "left" ? destination + " ← " + from : from + " → " + destination;
-  return { city, to, text, ...pose };
+  return { city, to, ...placed };
 });
 
 export const REGION_LABELS = board.regionLabels.map((label) => ({

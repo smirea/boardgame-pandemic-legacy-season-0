@@ -1,6 +1,6 @@
 <script lang="ts">
   import { operations } from "#lib/files/documents.ts";
-  import { pack, passageRoom, type CityId, type Command, type InfiltrationSiteId, type RoomId, type ObjectiveView, type OptionItem, type SeatId, type TeamId } from "@repo/game";
+  import { pack, passageRoom, playerDrawLabel, type CityId, type Command, type InfiltrationSiteId, type RoomId, type ObjectiveView, type OptionItem, type SeatId, type TeamId } from "@repo/game";
   import { actor, liveMotion } from "#lib/motion/layout.svelte.ts";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { Scrim } from "@stefan.inc/boardgame-engine/svelte";
@@ -19,7 +19,7 @@
   import { playerCard, type Card } from "#lib/cards/catalog.ts";
   import type { Folder } from "./surfaces.ts";
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
-  import { stockOf } from "#lib/scene/cardMoves.ts";
+  import { stockOf, type DeckPrompt } from "#lib/scene/cardMoves.ts";
   import { Table } from "#lib/scene/table.svelte.ts";
   import { tableConnected, type SessionView } from "#lib/session/session.svelte.ts";
   import { exchangeOffer, sameProposal } from "#lib/session/agreement.ts";
@@ -329,7 +329,7 @@
 
   function orderKey(event: KeyboardEvent) {
     if (event.key !== "Enter" && event.key !== " ") return;
-    if (!(event.target instanceof Element) || !event.target.closest("[data-orders], [data-order-sheet]")) return;
+    if (!(event.target instanceof Element) || !event.target.closest("[data-orders], [data-order-sheet], [data-deck-action]")) return;
     if (event.repeat || event.target === pendingReturn?.origin) event.preventDefault();
   }
 
@@ -662,6 +662,22 @@
     else detail = { kind: "person", seat };
   }
 
+  const ordersPassive = $derived(passive || !!crossing || !!pair);
+  const deckPrompt = $derived.by((): DeckPrompt | null => {
+    const activeGame = reported.game;
+    if (!activeGame || ordersPassive || presenting || report?.dealing === false || report?.placement || activeGame.pendingTop) return null;
+    if (reported.phase === "setup.threat" && piles.threat > 0 && reported.options.some(o => o.command.type === "FLIP_OPENING_THREAT")) {
+      return { pile: "threat", label: `Reveal threat · ${activeGame.openingThreatsLeft} left` };
+    }
+    if (reported.phase === "playing.threat" && piles.threat > 0 && reported.options.some(o => o.command.type === "DRAW_THREAT")) {
+      return { pile: "threat", label: `Draw threat · ${activeGame.threatsLeft} left` };
+    }
+    if (reported.phase === "playing.draw" && activeGame.playerDeckCount >= (activeGame.firstDraw ? 1 : 2) && piles.player > 0 && reported.options.some(o => o.command.type === "DRAW_PLAYER_CARDS")) {
+      return { pile: "player", label: playerDrawLabel(activeGame.playerDeckCount, !!activeGame.firstDraw) };
+    }
+    return null;
+  });
+
   function deck() {
     const next = view.options.find((o) => o.command.type === "DRAW_PLAYER_CARDS");
     if (next && !passive) commit(next.command);
@@ -701,6 +717,7 @@
     </div>
   {/if}
   <BoardSurface bind:this={board} covered={covered || obscured || ((!!site || !!detail) && !aiming)} cityOnly={!!aiming}
+    deckPrompt={choosing ? null : deckPrompt}
     resumeOrders={!passive && !choosing && !swap && !site && !pinned ? () => panel?.focusOrder() : undefined}
     targeting={choice?.plan.kind === "cities"} {table} {assets} {session} view={current} legalCities={legal} oncity={city} onperson={person} ondeck={deck} onmonth={(month) => detail = { kind: "calendar", month }} onthreat={threat} oninspect={() => detail = { kind: "decks" }} {onbox} />
   {@render marks()}
@@ -718,17 +735,16 @@
         </div>
       {/key}
     {/if}
-    {@const status = seatStatus ?? (view.campaign.month ? `1962 · ${view.campaign.attempt === 2 ? "Retry" : "First attempt"}` : "Training")}
     <div class="top" inert={!!detail}>
       <div class="period">
-        <div class="date">
-          <button type="button" aria-label={view.campaign.monthName + " · Inspect calendar and statistics"} aria-haspopup="dialog"
-            onclick={e => { e.currentTarget.focus({ preventScroll: true }); detail = { kind: "calendar", month: view.campaign.month }; }}><span>{view.campaign.monthName}</span></button>
+        <div class="corner">
           {#if onmenu}
-            <button bind:this={menuButton} type="button" aria-label={status + " · Table menu"} onclick={onmenu}><small class:attention={!!seatStatus}>{status}  ☰</small></button>
-          {:else}
-            <small>{status}</small>
+            <button bind:this={menuButton} class="menu" class:attention={!!seatStatus} type="button"
+              aria-label={seatStatus ? seatStatus + " · Table menu" : "Table menu"} onclick={onmenu}>
+              {#if seatStatus}<span>{seatStatus}</span>{/if}☰
+            </button>
           {/if}
+          {#if !session.readOnly}<span class="tools-gap" class:online={session.mode !== "solo"} aria-hidden="true"></span>{/if}
         </div>
         {#if issued.length}
           <InspectSlip {palette} headline="Operations" compact disabled={choosing}>
@@ -759,10 +775,7 @@
     </div>
     <div bind:this={sidebar} class="right" inert={!!detail}>
       <FieldNotes view={reported} {recalled} {palette} {choosing} {pinned} onpreview={id => preview = id} oninspect={inspectObjective} />
-      <Orders bind:this={panel} view={reported} risks={supplies!.insights.threat.atRisk} {history} placement={report?.placement} localPlayers={session.localPlayers} {presenting} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} passive={passive || !!crossing || !!pair} drawingPair={!!pair} resolvingDraw={report?.dealing === false} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} onforecast={() => detail = { kind: "known" }} onchoose={begin} oncommand={commit} onlog={() => { inspectedEntry = undefined; page = 0; detail = { kind: "log" }; }} />
-    </div>
-    <div class="bottom" inert={!!detail}>
-      <PlayerHand view={reported} cards={current.game!.players[viewer].hand} motion={board?.handMotion(viewer)} {requests} seat={viewer} stock={assets} offers={swap?.seat === viewer ? swap.cards : undefined} {selected} onportrait={person} oncard={card} />
+      <Orders bind:this={panel} view={reported} risks={supplies!.insights.threat.atRisk} placement={report?.placement} localPlayers={session.localPlayers} {presenting} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} passive={ordersPassive} {deckPrompt} drawingPair={!!pair} resolvingDraw={report?.dealing === false} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} onforecast={() => detail = { kind: "known" }} onchoose={begin} oncommand={commit} />
       <nav aria-label="Table supplies">
         {#if sites.length > 1 || (sites.length && !site)}
           <button bind:this={blueprintButton} type="button" class:blue={!!site} onclick={() => {
@@ -770,14 +783,22 @@
             else showSite(sites[0]);
           }}>{sites.length > 1 ? "Blueprints" : "Blueprint"}</button>
         {/if}
-        <button bind:this={decksButton} type="button" onclick={() => detail = { kind: "decks" }}>Decks · {piles.player}/{piles.threat}</button>
+        <div class="split">
+          <button bind:this={decksButton} type="button" onclick={() => detail = { kind: "decks" }}>Decks · {piles.player}/{piles.threat}</button>
+          {#if onbox}<button type="button" onclick={onbox}>Open box</button>{/if}
+        </div>
         <div class="split">
           <button type="button" onclick={() => detail = { kind: "history" }}>Readings</button>
-          {#if guide}<button type="button" onclick={() => guide.showHandbook(view.campaign.month >= 1 ? "characters" : "concepts")}>Field guide</button>{/if}
+          {#if guide}<button type="button" data-field-guide onclick={() => guide.showHandbook(view.campaign.month >= 1 ? "characters" : "concepts")}>Field guide</button>{/if}
         </div>
-        <button type="button" onclick={() => onfiles("intelligence")}>Field files</button>
-        {#if onbox}<button type="button" onclick={onbox}>Open box</button>{/if}
+        <div class="split">
+          <button type="button" onclick={() => onfiles("intelligence")}>Field files</button>
+          <button type="button" onclick={() => { inspectedEntry = undefined; page = 0; detail = { kind: "log" }; }}>Action log</button>
+        </div>
       </nav>
+    </div>
+    <div class="bottom" inert={!!detail}>
+      <PlayerHand view={reported} cards={current.game!.players[viewer].hand} motion={board?.handMotion(viewer)} {requests} seat={viewer} stock={assets} offers={swap?.seat === viewer ? swap.cards : undefined} {selected} onportrait={person} oncard={card} />
     </div>
     {#if aiming && detail?.kind === "card"}
       <section class="aim" aria-label="Event destination" transition:fly={{ y: -8, duration: table.reduced ? 0 : 170 }}>
@@ -981,36 +1002,41 @@
 
 <style>
   .table { display: block; width: 100%; height: 100%; position: relative; isolation: isolate; overflow: hidden; font-variant-numeric: tabular-nums; }
-  .blueprint { --z-departure: 1; position: absolute; z-index: 1; inset: 8.5rem 17rem 11.75rem var(--space-3); }
+  .blueprint { --z-departure: 1; position: absolute; z-index: 1; inset: 5rem 15.5rem 11rem var(--space-3); }
   .top, .bottom, .right { position: absolute; display: flex; pointer-events: none; }
-  .top, .bottom { left: var(--space-3); right: 16.875rem; align-items: center; gap: var(--space-3); }
-  .top { top: 0; height: 5.5rem; z-index: var(--z-dock); }
-  .bottom { bottom: 0; height: 11.625rem; justify-content: space-between; z-index: var(--z-hud); }
-  .right { right: var(--space-3); top: var(--space-3); width: 15.25rem; bottom: var(--space-3); gap: var(--space-3); flex-direction: column; }
+  .top, .bottom { left: var(--space-3); right: 15.25rem; align-items: center; gap: var(--space-2); }
+  .top { top: 0; height: 4.5rem; align-items: flex-start; padding-top: var(--space-1); z-index: var(--z-dock); }
+  .bottom { bottom: 0; height: 10.75rem; justify-content: space-between; z-index: var(--z-hud); }
+  .right { right: var(--space-2); top: var(--space-2); width: 14.5rem; bottom: var(--space-2); gap: var(--space-2); flex-direction: column; }
   .team { display: flex; flex: 1; justify-content: space-evenly; align-items: center; min-width: 0; }
-  .team > :global(*), .bottom > :global(*), .right > :global(nav), .period { pointer-events: auto; }
+  .team > :global(*), .bottom > :global(*), .right > :global(nav), .period button { pointer-events: auto; }
   .bottom > :global(section) { flex: 1; }
-  .period { display: grid; justify-items: start; align-content: center; }
-  .period:has(.operations) .date { padding-block: 0; }
-  .operations { display: flex; align-items: center; gap: var(--space-1); font-size: var(--font-size-label); font-weight: 700; text-transform: uppercase; margin-left: var(--space-3); }
+  .period { display: grid; justify-items: start; gap: var(--space-1); padding-top: var(--space-1); flex: none; }
+  .corner { display: flex; align-items: center; gap: var(--space-1-5); }
+  .menu {
+    display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1-5);
+    min-width: 2.5rem; height: 2.5rem; padding-inline: var(--space-2);
+    background: var(--surface-chrome); color: var(--surface-manila); box-shadow: var(--shadow-slip);
+    font-size: var(--font-size-body); line-height: 1;
+  }
+  .menu.attention { background: var(--surface-saffron); color: var(--ink-paper); font-size: var(--font-size-label); font-weight: 700; }
+  .menu:hover, .menu:focus-visible { color: var(--signal-attention); }
+  .menu.attention:hover, .menu.attention:focus-visible { color: var(--ink-paper); background: var(--surface-manila); }
+  .tools-gap { width: 10.25rem; height: 2.5rem; pointer-events: none; }
+  .tools-gap.online { width: 15rem; }
+  .operations { display: flex; align-items: center; gap: var(--space-1); font-size: var(--font-size-label); font-weight: 700; text-transform: uppercase; }
   .operations b { background: var(--surface-manila); box-shadow: var(--shadow-slip); color: var(--ink-stamp-soviet); padding-inline: var(--space-1); font-family: var(--font-typewriter); }
   .operations b.waived { text-decoration: line-through; color: var(--ink-paper-muted); }
   .operations:hover b, .operations:focus-visible b { background: var(--signal-attention); }
-  .date { display: grid; text-align: left; color: var(--surface-manila); padding: var(--space-2) var(--space-3); text-shadow: var(--shadow-slip); }
-  .date button { text-align: left; line-height: 1; }
-  .date button:has(small) { min-height: 1.5rem; }
-  .date span, h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.08; text-transform: uppercase; }
-  .date span { font-size: var(--font-size-display); }
-  .date small { font-size: var(--font-size-label); }
-  .date .attention { padding-inline: var(--space-2); background: var(--surface-saffron); color: var(--ink-paper); text-shadow: none; }
+  h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.08; text-transform: uppercase; }
   button { cursor: pointer; }
   button:disabled { opacity: 0.5; cursor: default; }
-  nav { display: grid; text-align: left; margin-right: var(--space-2); gap: var(--space-1); }
-  nav .split { display: flex; gap: var(--space-1); }
-  nav .split button { flex: 1; white-space: nowrap; }
-  nav button { background: var(--surface-chrome); color: var(--ink-primary); padding: var(--space-1-5) var(--space-3); text-align: left; font-size: var(--font-size-label); box-shadow: var(--shadow-slip); }
-  nav button.blue { background: var(--surface-blueprint-deep); color: var(--ink-blueprint); }
-  nav button:hover, .date button:hover, .date button:focus-visible { color: var(--signal-attention); }
+  .right > nav { display: grid; text-align: left; gap: var(--space-1); flex: none; }
+  .right > nav .split { display: flex; gap: var(--space-1); }
+  .right > nav .split button { flex: 1; white-space: nowrap; }
+  .right > nav button { background: var(--surface-chrome); color: var(--ink-primary); padding: var(--space-1-5) var(--space-2); text-align: left; font-size: var(--font-size-label); box-shadow: var(--shadow-slip); }
+  .right > nav button.blue { background: var(--surface-blueprint-deep); color: var(--ink-blueprint); }
+  .right > nav button:hover, .right > nav button:focus-visible { color: var(--signal-attention); }
   .piles { display: flex; gap: var(--space-2); padding: var(--space-3) 0; }
   .piles button { background: var(--ink-paper); color: var(--surface-manila); padding: var(--space-2); font-size: var(--font-size-body); }
   article { width: min(48rem, 80vw); }
@@ -1032,7 +1058,7 @@
   .inventory span { white-space: nowrap; }
   .pair { display: flex; align-items: center; gap: var(--space-6); }
   .aim {
-    position: absolute; z-index: var(--z-pick); left: calc(50% - 8rem); top: 5.65rem; translate: -50%;
+    position: absolute; z-index: var(--z-pick); left: calc(50% - 7.5rem); top: 4.75rem; translate: -50%;
     display: flex; gap: var(--space-3); align-items: center; box-shadow: var(--shadow-slip);
     background: var(--surface-chrome); color: var(--ink-primary); padding: var(--space-2) var(--space-3);
     font-size: var(--font-size-body);

@@ -1,15 +1,40 @@
 import { PerspectiveCamera, Vector3 } from "three";
-import { CITY_POS, EDGE_SIGNS, ROUTE_LINES } from "#lib/board/mapData.ts";
+import { CITY_POS, cityLabel, EDGE_SIGNS, ROUTE_LINES } from "#lib/board/mapData.ts";
 import { PILES } from "./cardMoves.ts";
-import { CAMERA, GAME_BOX, sheetToDesk } from "./layout.ts";
+import { CAMERA, GAME_BOX, MONTH_TRACK, monthTileCenter, sheetToDesk, THREAT_TRACK, threatSlotCenter } from "./layout.ts";
 
-// Extremities of the playable sheet, including the raised lid and the bottom corner of the end pile.
-const limits = [
+// Important playable bounds; blank sheet margins and empty southern ocean may tuck under the HUD.
+const horizontalLimits = [
+  sheetToDesk({ x: MONTH_TRACK.originX, y: MONTH_TRACK.originY }),
+  sheetToDesk({ x: threatSlotCenter(5).x + THREAT_TRACK.radius, y: THREAT_TRACK.slotY - THREAT_TRACK.radius }),
   ...EDGE_SIGNS.map(({ at }) => sheetToDesk(at)),
   ...ROUTE_LINES.filter((line) => line.edge).map(({ points }) => sheetToDesk(points.at(-1)!)),
-  sheetToDesk({ x: CITY_POS.leningrad.x, y: CITY_POS.leningrad.y - 84 }),
-  sheetToDesk({ x: PILES.end.x - 48, y: PILES.end.y + 64 }),
+  sheetToDesk({ x: CITY_POS.sydney.x + 36, y: CITY_POS.sydney.y }),
+  sheetToDesk({ x: PILES.threat.x - 42, y: PILES.threat.y + 58 }),
   { x: GAME_BOX.x - 0.043, y: GAME_BOX.y + 0.021, z: GAME_BOX.z + 0.035 },
+];
+
+const topTeamLimits = [
+  sheetToDesk({ x: CITY_POS.leningrad.x, y: CITY_POS.leningrad.y - 52 }),
+  sheetToDesk({ x: monthTileCenter(11).x + MONTH_TRACK.cellW / 2, y: MONTH_TRACK.originY }),
+];
+
+const topEdgeLimits = [
+  sheetToDesk({ x: MONTH_TRACK.originX, y: MONTH_TRACK.originY }),
+  sheetToDesk({ x: threatSlotCenter(5).x + THREAT_TRACK.radius, y: THREAT_TRACK.slotY - THREAT_TRACK.radius }),
+];
+
+const bottomCardsLimits = [
+  sheetToDesk({ x: CITY_POS.santiago.x, y: cityLabel("santiago").y + 14 }),
+  sheetToDesk({ x: CITY_POS["buenos-aires"].x, y: cityLabel("buenos-aires").y + 14 }),
+  sheetToDesk({ x: CITY_POS.johannesburg.x, y: cityLabel("johannesburg").y + 14 }),
+  sheetToDesk({ x: PILES.first.x, y: PILES.first.y + 70 }),
+];
+
+const bottomEdgeLimits = [
+  sheetToDesk({ x: PILES.threat.x, y: PILES.threat.y + 62 }),
+  sheetToDesk({ x: PILES.threatDiscard.x, y: PILES.threatDiscard.y + 62 }),
+  sheetToDesk({ x: CITY_POS.sydney.x, y: cityLabel("sydney").y + 14 }),
 ];
 
 export function frameBoard(lens: PerspectiveCamera, width: number, height: number, rem: number) {
@@ -20,22 +45,42 @@ export function frameBoard(lens: PerspectiveCamera, width: number, height: numbe
   rest.lookAt(tx, ty, tz);
   rest.updateMatrixWorld();
   const point = new Vector3();
-  let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
-  for (const { x, y, z } of limits) {
-    point.set(x, y, z).project(rest);
-    left = Math.min(left, point.x * width / 2);
-    right = Math.max(right, point.x * width / 2);
-    top = Math.min(top, -point.y * height / 2);
-    bottom = Math.max(bottom, -point.y * height / 2);
-  }
+  const project = (spot: { x: number; y: number; z: number }) => {
+    point.set(spot.x, spot.y, spot.z).project(rest);
+    return { x: (point.x * width) / 2, y: (-point.y * height) / 2 };
+  };
 
-  // Leave the orders, teammate portraits and hand outside the playable rectangle.
-  const x0 = 0.25 * rem, x1 = width - 16.5 * rem;
-  const y0 = 5.5 * rem, y1 = height - 11.625 * rem;
-  const zoom = Math.max(0.01, Math.min(width / height * 0.57, 1.018,
-    (x1 - x0) / (right - left), (y1 - y0) / (bottom - top)));
-  const cx = Math.max(x0 - left * zoom, Math.min(x1 - right * zoom, width * 0.41));
-  const cy = Math.max(y0 - top * zoom, Math.min(y1 - bottom * zoom, height * 0.452));
+  let left = Infinity, right = -Infinity;
+  for (const spot of horizontalLimits) {
+    const projected = project(spot);
+    left = Math.min(left, projected.x);
+    right = Math.max(right, projected.x);
+  }
+  const topTeam = Math.min(...topTeamLimits.map((spot) => project(spot).y));
+  const topEdge = Math.min(...topEdgeLimits.map((spot) => project(spot).y));
+  const bottomCards = Math.max(...bottomCardsLimits.map((spot) => project(spot).y));
+  const bottomEdge = Math.max(...bottomEdgeLimits.map((spot) => project(spot).y));
+
+  // Keep every important map feature clear of the persistent controls while letting empty regions fill the frame.
+  const x0 = 0.25 * rem;
+  const x1 = width - 15.375 * rem;
+  const yTopTeam = 4.625 * rem;
+  const yTopTools = 3.25 * rem;
+  const yBottomCards = height - 10.25 * rem;
+  const yBottomEdge = height - 8.5 * rem;
+
+  const zoom = Math.max(
+    0.01,
+    Math.min(
+      (x1 - x0) / (right - left),
+      (yBottomCards - yTopTeam) / (bottomCards - topTeam),
+      (yBottomEdge - yTopTools) / (bottomEdge - topEdge),
+    ),
+  );
+  const cx = (x0 - left * zoom + x1 - right * zoom) / 2;
+  const cyMin = Math.max(yTopTeam - topTeam * zoom, yTopTools - topEdge * zoom);
+  const cyMax = Math.min(yBottomCards - bottomCards * zoom, yBottomEdge - bottomEdge * zoom);
+  const cy = (cyMin + cyMax) / 2;
   lens.zoom = zoom;
   lens.setViewOffset(width, height, width / 2 - cx, height / 2 - cy, width, height);
 }

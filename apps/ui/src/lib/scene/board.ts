@@ -31,7 +31,7 @@ export function samePieces(a: Board, b: Board) {
   return physical(a) === physical(b);
 }
 
-export const RESERVE = { x: 616, y: 758 };
+export const RESERVE = { x: 1427, y: 112 };
 
 export function boardOf(game: Game | null): Board {
   const pieces: BoardCityPieces[] = [];

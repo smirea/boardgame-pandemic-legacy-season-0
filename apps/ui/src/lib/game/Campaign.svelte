@@ -193,7 +193,7 @@
       return root?.querySelector<HTMLElement>(".blueprint .room:has(.acting)") ??
         root?.querySelector<HTMLElement>("[data-orders] .go:enabled");
     }
-    return root?.querySelector<HTMLElement>("[data-orders] .go:enabled, [data-orders] [data-decision]:enabled");
+    return root?.querySelector<HTMLElement>("[data-orders] .go:enabled, [data-orders] [data-decision]:enabled, [data-deck-action]:enabled");
   }
   const beforeBriefing = rememberTrigger(() => briefing, {
     returnButton: () => root?.querySelector<HTMLElement>("[data-orders] [data-vote-return]") ?? undefined,

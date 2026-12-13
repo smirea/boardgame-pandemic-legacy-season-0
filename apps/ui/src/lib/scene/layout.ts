@@ -9,8 +9,8 @@ export const MAP_W = 0.99;
 export const SHEET_SCALE = MAP_W / SHEET_W;
 export const MAP_D = SHEET_H * SHEET_SCALE;
 
-/** Subtle skew so the atlas feels hand-laid on the walnut desk while still filling nearly the entire viewport. */
-export const MAP_YAW = 1.1;
+/** Square to the viewport so the atlas fills as much of the laptop screen as possible without wasted corner margins. */
+export const MAP_YAW = 0;
 
 const FOLD_RISE = 0.011;
 const PAPER_LIFT = 0.0012;
@@ -95,6 +95,33 @@ export const SEATS: readonly PassportColor[] = ["black", "green", "pink", "white
 
 export type StandingPose = Spot & { ry: number; rz: number; scale: number };
 
+export const STANDEE = {
+  feltRadius: 0.0086,
+  feltHeight: 0.001,
+  baseRadiusTop: 0.0074,
+  baseRadiusBottom: 0.0084,
+  baseHeight: 0.0034,
+  cutoutW: 0.032,
+  cutoutH: 0.039,
+  cutoutTilt: -0.87,
+  calloutW: 0.068,
+  calloutH: 0.0196,
+} as const;
+
+export function standeeCrownOffset(scale: number, hideBase: boolean, ryDeg = 0, rzDeg = 0): Spot {
+  const baseTop = STANDEE.feltHeight + STANDEE.baseHeight + (hideBase ? 0.0018 : 0.001);
+  const topY = hideBase ? STANDEE.cutoutH : STANDEE.cutoutH - 0.0012;
+  const ly = baseTop + topY * Math.cos(STANDEE.cutoutTilt);
+  const lz = topY * Math.sin(STANDEE.cutoutTilt);
+  const ry = (ryDeg * Math.PI) / 180;
+  const rz = (rzDeg * Math.PI) / 180;
+  const x1 = lz * Math.sin(ry);
+  const z1 = lz * Math.cos(ry);
+  const x2 = x1 * Math.cos(rz) - ly * Math.sin(rz);
+  const y2 = x1 * Math.sin(rz) + ly * Math.cos(rz);
+  return { x: x2 * scale, y: y2 * scale, z: z1 * scale };
+}
+
 /**
  * Fan-out arrangements when 1–4 transparent character cutouts share a city tile.
  * Co-located operatives sit cleanly on top of ONE unified multicolored shared stand positioned above the city nameplate.
@@ -102,19 +129,19 @@ export type StandingPose = Spot & { ry: number; rz: number; scale: number };
 const STANDING_FAN: readonly (readonly { x: number; y: number; ry: number; rz: number; scale: number }[])[] = [
   [{ x: 0, y: -4, ry: 0, rz: 0, scale: 1 }],
   [
-    { x: -17, y: -4, ry: -7, rz: 5, scale: 0.94 },
-    { x: 17, y: -4, ry: 7, rz: -5, scale: 0.94 },
+    { x: -18, y: -4, ry: -7, rz: 7, scale: 0.95 },
+    { x: 18, y: -4, ry: 7, rz: -7, scale: 0.95 },
   ],
   [
-    { x: -32, y: -4, ry: -9, rz: 7, scale: 0.89 },
-    { x: 0, y: -8, ry: 0, rz: 0, scale: 0.89 },
-    { x: 32, y: -4, ry: 9, rz: -7, scale: 0.89 },
+    { x: -34, y: -3, ry: -9, rz: 9, scale: 0.91 },
+    { x: 0, y: -8, ry: 0, rz: 0, scale: 0.91 },
+    { x: 34, y: -3, ry: 9, rz: -9, scale: 0.91 },
   ],
   [
-    { x: -45, y: -3, ry: -9, rz: 8, scale: 0.84 },
-    { x: -15, y: -8, ry: -4, rz: 2, scale: 0.84 },
-    { x: 15, y: -8, ry: 4, rz: -2, scale: 0.84 },
-    { x: 45, y: -3, ry: 9, rz: -8, scale: 0.84 },
+    { x: -48, y: -2, ry: -10, rz: 11, scale: 0.87 },
+    { x: -16, y: -7, ry: -4, rz: 3.5, scale: 0.87 },
+    { x: 16, y: -7, ry: 4, rz: -3.5, scale: 0.87 },
+    { x: 48, y: -2, ry: 10, rz: -11, scale: 0.87 },
   ],
 ];
 
@@ -145,14 +172,14 @@ export function standingSpot(city: CityId, place: number, sharing: number): Spot
 }
 
 export const CAMERA = {
-  fov: 24,
-  home: { x: 0, y: 1.6, z: 0.44, tx: 0, ty: 0, tz: 0.008 },
+  fov: 16,
+  home: { x: 0, y: 2.42, z: 0.56, tx: 0, ty: 0, tz: 0.008 },
 };
 
 /** A held card or open document is read at this distance from the lens, square to it. */
-export const READING_DISTANCE = 0.42;
+export const READING_DISTANCE = 0.63;
 
-export const GAME_BOX = { x: -0.427, y: 0.021, z: 0.053 };
+export const GAME_BOX = { x: -0.427, y: 0.021, z: 0.042 };
 
 export const DESK = { width: 3.2, depth: 2.2 };
 
@@ -173,8 +200,8 @@ export const CAMPAIGN_MONTHS = [
 ] as const;
 
 export const MONTH_TRACK = {
-  originX: 40,
-  originY: 132,
+  originX: 34,
+  originY: 36,
   cellW: 45,
   cellH: 34,
   gap: 3,
@@ -192,8 +219,8 @@ export function monthTileCenter(index: number): SheetPoint {
 export const THREAT_RATES = [2, 2, 2, 3, 3, 4] as const;
 
 export const THREAT_TRACK = {
-  firstSlotX: 1209,
-  slotY: 122,
+  firstSlotX: 1315,
+  slotY: 56,
   pitch: 45,
   radius: 19.5,
   thickness: 0.0026,

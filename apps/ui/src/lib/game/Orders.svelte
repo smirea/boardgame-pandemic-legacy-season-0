@@ -13,14 +13,14 @@
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
   import { decisionNotes } from "#lib/tutorial/references.ts";
   import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
-  import { actionHint, actionRows, decisionTitles, escalationStep, liabilityTarget, nameOf, readable, supplyWarning, teamLabel } from "./orders.ts";
-  import { compromisedSafehouses, entryText, type visibleHistory } from "./history.ts";
+  import { actionHint, actionRows, decisionTitles, escalationStep, liabilityTarget, nameOf, readable, supplyWarning } from "./orders.ts";
+  import { compromisedSafehouses } from "./history.ts";
+  import type { DeckPrompt } from "#lib/scene/cardMoves.ts";
   import { restoreTrigger } from "./tableFocus.svelte.ts";
 
-  let { view, risks, history, placement, drawingPair, resolvingDraw, localPlayers, stock, oncard, oninspect, passive, presenting, choosing, firstToken, viewingTokens, onsecurity, onchoose, oncommand, onforecast, onlog }: {
+  let { view, risks, placement, drawingPair, resolvingDraw, localPlayers, stock, oncard, oninspect, passive, presenting, choosing, deckPrompt = null, firstToken, viewingTokens, onsecurity, onchoose, oncommand, onforecast }: {
     view: PlayerView;
     risks: readonly AtRiskCity[];
-    history: ReturnType<typeof visibleHistory>;
     placement?: Placement;
     drawingPair: boolean;
     resolvingDraw: boolean;
@@ -28,6 +28,7 @@
     passive: boolean;
     presenting: boolean;
     choosing: boolean;
+    deckPrompt?: DeckPrompt | null;
     firstToken: string;
     viewingTokens: boolean;
     onsecurity: () => void;
@@ -37,7 +38,6 @@
     onchoose: (label: string, options: OptionItem[]) => void;
     oncommand: (command: Command) => void;
     onforecast: () => void;
-    onlog: () => void;
   } = $props();
   const alternatives = new Intl.ListFormat("en", { type: "disjunction" });
   const palette = $derived(stock.palette);
@@ -80,19 +80,6 @@
     .find(o => o.command.type === "UNDO" && localPlayers.includes(o.command.player))?.command);
   const end = $derived(view.options.find((item) => item.command.type === "END_ACTIONS"));
   const next = $derived(view.options.find((item) => ["BEGIN_TURN", "DRAW_PLAYER_CARDS", "DRAW_THREAT", "FLIP_OPENING_THREAT"].includes(item.command.type)));
-  const logId = $props.id();
-  const log = $derived.by(() => {
-    if (game.pendingTop || view.phase !== "playing.actions") return history.slice(0, history[0]?.recalls ? 1 : 3);
-    if (history[0]?.t === "turn" && history[1]?.recalls) return [history[1]];
-    if (crowded && tokenWarning) return history.slice(0, 1);
-    const count = rows.length + (alert ? 1 : 0);
-    const lines = crowded ? 2 : count > 15 ? 3 : count > 12 ? 5 : 8;
-    let remaining = lines;
-    return history.slice(0, 3).filter((item, index) => {
-      remaining -= Math.ceil(entryText(view, item).length / 29);
-      return !index || remaining >= 0;
-    });
-  });
   const decisions = $derived(view.options.filter((item) => item.category === "decision"));
   let panel: HTMLElement;
 
@@ -109,6 +96,7 @@
     const nearby = [...rows.slice(position), ...rows.slice(0, position).reverse()];
     const target = nearby.find(button => button.ariaDisabled !== "true")
       ?? panel.querySelector<HTMLElement>(".go:enabled, [data-decision]:enabled")
+      ?? panel.closest(".table")?.querySelector<HTMLElement>("[data-deck-action]:enabled")
       ?? panel.querySelector<HTMLElement>("[data-vote-return]");
     restoreTrigger(target, { returnButton: () => panel.querySelector<HTMLElement>("[data-vote-return]") ?? undefined });
   }
@@ -122,9 +110,16 @@
       default: return null;
     }
   });
+  const showDraw = $derived(!!drawLabel && !deckPrompt);
+  const showSheet = $derived(Boolean(
+    alert || (outbreak && !placement) || (losses.length && !placement) || placement || drawingPair || resolvingDraw
+    || finished || (presenting && (passive || game.pendingTop || game.escalationsInPlay?.length))
+    || (view.phase === "playing.actions" && !game.pendingTop) || game.pendingTop || showDraw || undo,
+  ));
 </script>
 
-<aside bind:this={panel} data-orders class:crowded aria-label="Active orders and action log" {@attach feedback("Orders", () => ({ phase: view.phase, active: game.active }))}>
+<aside bind:this={panel} data-orders class:crowded aria-label="Active orders" {@attach feedback("Orders", () => ({ phase: view.phase, active: game.active }))}>
+  {#if showSheet}
   <PaperSheet {palette} stock="manila" seed={28} tilt={0.45} crease>
     <header>
       {#key lead}<h2 data-ink class:long={heading.length > 12}>{heading}</h2>{/key}
@@ -343,7 +338,7 @@
           <button class="go" type="button" onclick={() => onchoose(title, decisions)}>Choose →</button>
         {/if}
       </div>
-    {:else if drawLabel}
+    {:else if showDraw}
       {#if view.phase === "playing.surveillance" && game.surveillanceLoss}
         <div class="task" data-present>
           <strong><InlineSymbol id="surveillance" /> {pack.cityById[active.location].name} · Surveillance {game.surveillanceLoss}</strong>
@@ -375,40 +370,28 @@
       </footer>
     {/if}
   </PaperSheet>
-  <button class="history" type="button" onclick={onlog} aria-label="Open full action log" aria-describedby={log.length ? logId : undefined}>
-    <strong>Action log <span>↗</span></strong>
-    {#each log as item, index (item.seq)}
-      <span class="line" data-ink id={index === 0 ? logId : undefined} class:recalling={!!item.recalls}>{entryText(view, item)}
-        {#if item.recalls && view.phase !== "playing.actions"}
-          {#each item.recalls as move}
-            <span class="recall">{teamLabel(move.team)} from {pack.cityById[move.from].name}</span>
-          {/each}
-        {/if}
-      </span>
-    {/each}
-  </button>
+  {/if}
 </aside>
 
 <style>
   aside {
     flex: 1; min-height: 0; gap: var(--space-2);
-    width: 15.25rem; display: flex; flex-direction: column; justify-content: space-between;
+    width: 14.5rem; display: flex; flex-direction: column;
     font-size: var(--font-size-label); font-variant-numeric: tabular-nums; pointer-events: none;
   }
   aside > :global(*) { pointer-events: auto; }
   aside > :global(.paper-sheet) { display: flex; flex-direction: column; min-height: 0; }
-  header, .tally, footer, .alert, .history { flex: none; }
-  .crowded header, .crowded .tally, .crowded footer, .crowded .history { padding-block: var(--space-1); }
+  header, .tally, footer, .alert { flex: none; }
+  .crowded header, .crowded .tally, .crowded footer { padding-block: var(--space-1); }
   .crowded .alert, .crowded .tally { padding-block: var(--space-0-5); }
   .crowded .order { min-height: 1.125rem; }
   .crowded .row { line-height: 1.15; }
   h2.long { font-size: var(--font-size-card-title); }
-  header, footer, .tally, .row, .history strong { display: flex; align-items: center; }
+  header, footer, .tally, .row { display: flex; align-items: center; }
   header, footer { justify-content: space-between; padding: var(--space-2) var(--space-3); }
   header { background: var(--ink-paper); color: var(--surface-manila); gap: var(--space-2); }
   header span { white-space: nowrap; }
-  h2, .history strong { font-family: var(--font-display); font-size: var(--font-size-sheet-title); font-weight: 700; line-height: 1.15; text-transform: uppercase; }
-  h2 { overflow-wrap: anywhere; }
+  h2 { font-family: var(--font-display); font-size: var(--font-size-sheet-title); font-weight: 700; line-height: 1.15; text-transform: uppercase; overflow-wrap: anywhere; }
   .tally { padding: var(--space-2) var(--space-3); gap: var(--space-1); color: var(--ink-stamp-soviet); }
   .tally strong { flex: 1; font-family: var(--font-typewriter); }
   .list { padding: 0 var(--space-2); display: flex; flex-direction: column; min-height: 0; }
@@ -441,12 +424,4 @@
   .go.leaving { max-width: 75%; text-wrap: balance; font-size: var(--font-size-label); }
   .go:hover { background: var(--ink-paper); }
   footer button[aria-disabled="true"] { opacity: 0.45; cursor: default; }
-  .history {
-    display: grid; gap: var(--space-1); background: var(--surface-panel); color: var(--ink-primary); text-align: left;
-    padding: var(--space-3); box-shadow: var(--shadow-slip); line-height: 1.22; overflow-wrap: anywhere;
-  }
-  .history strong { justify-content: space-between; color: var(--signal-attention); font-size: var(--font-size-card-title); }
-  .recalling { color: var(--signal-attention); }
-  .recall { display: block; color: var(--ink-primary); margin-top: var(--space-1); }
-  .line { border-top: 1px solid var(--border-strong); padding-top: var(--space-1); }
 </style>

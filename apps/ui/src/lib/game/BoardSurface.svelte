@@ -12,15 +12,17 @@
   import type { CityPick } from "#lib/scene/parts/BoardPieces.svelte";
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
   import TableCards from "#lib/scene/TableCards.svelte";
+  import type { DeckPrompt } from "#lib/scene/cardMoves.ts";
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
   import TableLesson from "#lib/tutorial/TableLesson.svelte";
   import { CITY_DECK, type Table } from "#lib/scene/table.svelte.ts";
 
-  let { table, covered = false, cityOnly = false, targeting = false, resumeOrders, assets, session, view, legalCities, oncity, onperson, ondeck, onbox, onmonth, onthreat, oninspect }: {
+  let { table, covered = false, cityOnly = false, targeting = false, deckPrompt = null, resumeOrders, assets, session, view, legalCities, oncity, onperson, ondeck, onbox, onmonth, onthreat, oninspect }: {
     table: Table;
     covered?: boolean;
     cityOnly?: boolean;
     targeting?: boolean;
+    deckPrompt?: DeckPrompt | null;
     resumeOrders?: () => void;
     assets: DeskAssetBundle;
     session: SessionView;
@@ -227,7 +229,7 @@
   />
   {#if root && table.surface && view.game}
     <div style="display: contents" inert={cityOnly}>
-      <TableCards {root} {motion} {assets} {ondeck} {onthreat} oninspect={inspect} />
+      <TableCards {root} {motion} {assets} deckPrompt={covered || cityOnly ? null : deckPrompt} {ondeck} {onthreat} oninspect={inspect} />
     </div>
   {/if}
   {#if guide && !session.readOnly}

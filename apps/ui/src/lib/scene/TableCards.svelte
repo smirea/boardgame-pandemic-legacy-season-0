@@ -5,18 +5,25 @@
   import { groups, threatResult, type Card } from "#lib/cards/catalog.ts";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import type { CardStock } from "#lib/cards/print.ts";
+  import { pxToRem, remToPx } from "#lib/design/tokens.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { cardAnchor, handSlot, type BoardMotion } from "./boardMotion.svelte.ts";
-  import { PILES, type Destination, type Pile } from "./cardMoves.ts";
+  import { PILES, type DeckPrompt, type Destination, type Pile } from "./cardMoves.ts";
 
-  let { motion, assets, root, ondeck, onthreat, oninspect }: {
+  let { motion, assets, root, deckPrompt = null, ondeck, onthreat, oninspect }: {
     motion: BoardMotion;
     assets: CardStock;
     root: HTMLElement;
+    deckPrompt?: DeckPrompt | null;
     ondeck: () => void;
     onthreat: () => void;
     oninspect?: () => void;
   } = $props();
+
+  let hoveredPile = $state<Pile | null>(null);
+  $effect(() => {
+    if (!deckPrompt) hoveredPile = null;
+  });
 
   const surface = $derived(motion.table.surface!);
   const stock = $derived(motion.stock);
@@ -176,10 +183,16 @@
   {@const back = item.key === "player" || item.key === "threat"}
   {@const print = item.print}
   {@const kind = print?.face.kind === "satellite" ? " · Satellite" : print?.face.kind === "infection" ? " · Infection" : print?.face.kind === "threat" ? " · City" : ""}
+  {@const activePrompt = back && deckPrompt?.pile === item.key ? deckPrompt : null}
   {#if print && item.count}
     <button
-      type="button" class="pile" class:stock={back} aria-label={item.label + " · " + (back ? item.count : print.title + kind)}
+      type="button" class="pile" class:stock={back} class:prompted={!!activePrompt}
+      data-deck-action={activePrompt ? "" : undefined}
+      aria-keyshortcuts={activePrompt ? "Space" : undefined}
+      aria-label={item.label + " · " + (back ? item.count : print.title + kind) + (activePrompt ? " · " + activePrompt.label : "")}
       style={position(pile(item.key))} style:--depth={Math.min(9, Math.ceil(item.count / 5)) + "px"}
+      onpointerenter={() => hoveredPile = item.key}
+      onpointerleave={() => { if (hoveredPile === item.key) hoveredPile = null; }}
       onclick={(event) => {
         if (back) item.click();
         else inspecting = inspecting?.pile === item.key ? undefined : { card: print, id: stock[item.key].at(-1)!.id, pile: item.key, trigger: event.currentTarget };
@@ -190,6 +203,23 @@
     </button>
   {/if}
 {/each}
+
+{#if deckPrompt && stock[deckPrompt.pile] > 0 && hoveredPile !== deckPrompt.pile}
+  {@const pose = pile(deckPrompt.pile)}
+  {@const halfHeight = pose.width * 0.7}
+  {@const margin = remToPx(7.5)}
+  {@const clampedX = Math.max(margin, Math.min(surface.width - margin, pose.x))}
+  <div
+    class="deck-prompt"
+    aria-hidden="true"
+    data-ambient-animation
+    style:left={pxToRem(clampedX)}
+    style:top={pxToRem(pose.y - halfHeight)}
+    style:--arrow-shift={pxToRem(pose.x - clampedX)}
+  >
+    <span>{deckPrompt.label}</span>
+  </div>
+{/if}
 
 {#if supplies}
   {@const reserve = pile("reserve")}
@@ -266,7 +296,46 @@
   }
   .pile { transition: box-shadow var(--duration-fast), translate var(--duration-fast); }
   .pile.stock { z-index: 1; }
+  .pile.prompted { outline: 2px solid var(--signal-attention); outline-offset: 3px; }
   .pile:hover, .pile:focus-visible { outline: 2px solid var(--signal-attention); outline-offset: 3px; }
+  .deck-prompt {
+    position: absolute;
+    z-index: var(--z-hud);
+    pointer-events: none;
+    transform: translate(-50%, calc(-100% - var(--space-3)));
+    white-space: nowrap;
+    padding: var(--space-1) var(--space-2-5);
+    background: var(--surface-saffron);
+    color: var(--ink-paper);
+    border: 2px solid var(--ink-paper);
+    box-shadow: var(--shadow-lifted);
+    font-family: var(--font-display);
+    font-size: var(--font-size-card-title);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+  .deck-prompt::after {
+    content: "";
+    position: absolute;
+    left: calc(50% + var(--arrow-shift, 0rem));
+    top: 100%;
+    translate: -50% 0;
+    border-width: 0.375rem 0.375rem 0 0.375rem;
+    border-style: solid;
+    border-color: var(--ink-paper) transparent transparent transparent;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .deck-prompt {
+      animation: deck-bounce 1.25s ease-in-out infinite;
+    }
+  }
+  @keyframes deck-bounce {
+    0%, 100% { translate: 0 0; }
+    50% { translate: 0 -0.5rem; }
+  }
   .flight, .inspection { z-index: var(--z-draw); pointer-events: none; }
   .flight { transform-style: preserve-3d; }
   .flight.packet { box-shadow: 1px 2px var(--surface-manila), 2px 3px var(--ink-paper), 3px 5px var(--surface-manila), var(--shadow-slip); }
@@ -286,10 +355,12 @@
   .reverse { transform: rotateY(180deg); }
   .inspection { left: 41%; top: 45%; transform: translate(-50%, -50%); width: min(20rem, 32vh); }
   .reserve {
-    position: absolute; transform: translate(-50%, -50%) rotate(-2deg); display: flex; gap: var(--space-2);
-    background: var(--surface-manila); box-shadow: var(--shadow-slip); padding: var(--space-1) var(--space-2);
-    color: var(--ink-paper); font-size: var(--font-size-body); font-variant-numeric: tabular-nums;
+    position: absolute; transform: translate(-50%, -50%); display: flex; gap: var(--space-2);
+    background: var(--surface-manila); box-shadow: var(--shadow-slip); padding: var(--space-1) var(--space-2-5);
+    border: 1px solid var(--border-paper);
+    color: var(--ink-paper); font-size: var(--font-size-body); font-weight: 600; font-variant-numeric: tabular-nums;
     cursor: pointer;
   }
+  .reserve:hover, .reserve:focus-visible { outline: 2px solid var(--signal-attention); outline-offset: 2px; }
   .reserve span { display: inline-flex; align-items: center; gap: var(--space-1); }
 </style>

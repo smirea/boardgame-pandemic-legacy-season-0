@@ -3,16 +3,17 @@ import { playerCard, threatCard, type Card } from "#lib/cards/catalog.ts";
 import { RESERVE, type Game } from "./board.ts";
 
 export const PILES = {
-  player: { x: 1030, y: 699, turn: -5 },
-  playerDiscard: { x: 1144, y: 697, turn: 4 },
-  first: { x: 1290, y: 753, turn: -2 },
-  threat: { x: 112, y: 649, turn: -5 },
-  threatDiscard: { x: 216, y: 656, turn: 3 },
-  end: { x: 116, y: 790, turn: 5 },
+  player: { x: 1030, y: 682, turn: -5 },
+  playerDiscard: { x: 1144, y: 680, turn: 4 },
+  first: { x: 1290, y: 748, turn: -2 },
+  threat: { x: 112, y: 644, turn: -5 },
+  threatDiscard: { x: 216, y: 650, turn: 3 },
+  end: { x: 636, y: 622, turn: 4 },
   reserve: { ...RESERVE, turn: 0 },
 };
 
 export type Pile = keyof typeof PILES;
+export type DeckPrompt = { pile: "player" | "threat"; label: string };
 export type Hand = { seat: SeatId };
 export type Destination = Pile | Hand;
 export type CardMove = {

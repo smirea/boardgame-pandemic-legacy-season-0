@@ -350,7 +350,7 @@
   .groups, .groups span { display: flex; align-items: center; gap: var(--space-1); }
   .groups { font-size: var(--font-size-label); font-weight: 700; font-variant-numeric: tabular-nums; }
   .groups span { gap: var(--space-0-5); }
-  .cards { flex: 1; min-width: 0; position: relative; height: 10.625rem; }
+  .cards { flex: 1; min-width: 0; position: relative; height: 10.25rem; }
   .fan {
     display: flex; justify-content: center; align-items: flex-end; gap: var(--space-1);
     position: absolute; width: 100%; bottom: var(--space-1);
@@ -425,7 +425,7 @@
   .small:has(.long) .cards { width: 4.25rem; }
   .small strong { font-size: var(--font-size-card-title); }
   strong.long { font-size: var(--font-size-label); }
-  .small .cards { width: 7.25rem; height: 4.5rem; flex: none; }
+  .small .cards { width: 6.25rem; height: 4.5rem; flex: none; }
   .small .fan {
     align-items: flex-start; gap: 0; padding-inline: var(--space-3-5);
     top: 0; bottom: auto; left: var(--anchor); translate: calc(0% - var(--anchor)) 0;

@@ -1,5 +1,6 @@
 import { pack, type CityId } from "@repo/game";
 import { CITY_POS, CITY_RIM, REGION_LABELS, ROUTE_LINES, SIGN_FACE, cityLabel, cityStickers, EDGE_SIGNS, MAP_FRAME, type SheetPoint } from "#lib/board/mapData.ts";
+import { RESERVE } from "./board.ts";
 import { CAMERA, deskToSheet, foldHeight, CAMPAIGN_MONTHS, MONTH_TRACK, monthTileCenter, standOffset, THREAT_RATES, THREAT_TRACK } from "./layout.ts";
 import type { BoardCityPieces } from "./parts/BoardPieces.svelte";
 
@@ -29,11 +30,12 @@ function crossing(start: SheetPoint, end: SheetPoint, padding: number) {
     Math.abs((x - start.x) * dy - (y - start.y) * dx) < halfW * Math.abs(dy) + halfH * Math.abs(dx) + length * padding;
 }
 
-const crossings = EDGE_SIGNS.map(({ width, at, align, angle }) => {
+const crossings = EDGE_SIGNS.map(({ width, lines, at, align, angle }) => {
   const radians = angle * Math.PI / 180;
   const start = align === "left" ? 0 : align === "right" ? -width : -width / 2;
   const along = (offset: number) => ({ x: at.x + offset * Math.cos(radians), y: at.y + offset * Math.sin(radians) });
-  return crossing(along(start), along(start + width), (SIGN_FACE.size + SIGN_FACE.stroke) / 2 + 3);
+  const height = SIGN_FACE.size + SIGN_FACE.leading * (lines.length - 1) + SIGN_FACE.stroke;
+  return crossing(along(start), along(start + width), height / 2 + 3);
 });
 for (const { id } of pack.cities) {
   const label = cityLabel(id);
@@ -53,6 +55,7 @@ const threatSpan = (THREAT_RATES.length - 1) * THREAT_TRACK.pitch;
 print.push(
   { ...monthTileCenter(months), halfW: (MONTH_TRACK.cellW + MONTH_TRACK.gap) * CAMPAIGN_MONTHS.length / 2, halfH: MONTH_TRACK.cellH / 2 },
   { x: THREAT_TRACK.firstSlotX + threatSpan / 2, y: THREAT_TRACK.slotY, halfW: threatSpan / 2 + THREAT_TRACK.radius, halfH: THREAT_TRACK.radius },
+  { x: RESERVE.x, y: RESERVE.y, halfW: 96, halfH: 22, printed: true },
 );
 
 const offsets: Offset[] = [

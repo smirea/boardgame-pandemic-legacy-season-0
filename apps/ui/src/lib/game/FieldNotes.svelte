@@ -130,7 +130,7 @@
 </nav>
 
 <style>
-  nav { display: grid; gap: var(--space-2); width: 15.25rem; }
+  nav { display: grid; gap: var(--space-2); width: 14.5rem; }
   nav :global(.inspect-anchor) { width: 100%; }
   button { cursor: pointer; text-align: left; width: 100%; transition: translate var(--duration-standard) var(--ease-mechanical); }
   button:hover, button:focus-visible { translate: -0.625rem 0; }

@@ -360,12 +360,12 @@
   .working { pointer-events: auto; touch-action: none; cursor: crosshair; }
   .erase { cursor: none; }
   nav {
-    position: absolute; top: 5.625rem; left: var(--space-3); z-index: var(--z-hud); display: flex;
+    position: absolute; top: var(--space-2); left: 3.625rem; z-index: var(--z-hud); display: flex;
     background: var(--surface-chrome); box-shadow: var(--shadow-slip); color: var(--surface-manila);
   }
-  nav.sequence { top: var(--space-3); z-index: var(--z-menu); --chat-top: 7.875rem; }
+  nav.sequence { top: var(--space-3); left: var(--space-3); z-index: var(--z-menu); --chat-top: 7.875rem; }
   @media (prefers-reduced-motion: no-preference) {
-    nav { transition: top var(--duration-standard) var(--ease-mechanical); }
+    nav { transition: top var(--duration-standard) var(--ease-mechanical), left var(--duration-standard) var(--ease-mechanical); }
   }
   button { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; position: relative; cursor: pointer; }
   button ~ button { border-left: 1px solid var(--border-strong); }
@@ -374,7 +374,7 @@
   button[aria-pressed="true"], button[aria-expanded="true"] { background: var(--surface-saffron); color: var(--ink-paper); }
   button[aria-pressed="true"] svg { stroke-width: 2.5; }
   .chat { font-size: var(--font-size-label); font-variant-numeric: tabular-nums; line-height: 1.1; }
-  nav:not(.sequence) .chat { width: 6.25rem; display: flex; justify-content: space-evenly; }
+  nav:not(.sequence) .chat { width: 4.75rem; display: flex; justify-content: space-evenly; }
   .chat :is(em, small) { display: block; font-style: normal; font-size: inherit; }
   .chat:has(em) { color: var(--signal-attention); }
   .chat.unread { background: var(--signal-attention); color: var(--ink-paper); }
