@@ -46,7 +46,7 @@ export type Msg =
   | { t: "seat"; revision: string; intent: SeatIntent }
   | { t: "command"; revision: string; command: Command; photo?: AgentAppearance }
   | { t: "advance" | "withdraw"; revision: string }
-  | { t: "rejected"; reason: string }
+  | { t: "rejected"; reason: string; drawRevision?: string }
   | { t: "save-meta"; saveId: string; title: string }
   | { t: "chat"; entry: ChatEntry }
   | { t: "draw-ask" }
@@ -64,7 +64,7 @@ export function parsePresence(raw: unknown): Presence {
   return tool ? { x: obj.x, z: obj.z, tool } : { x: obj.x, z: obj.z };
 }
 
-const tabletopVersion = 16;
+const tabletopVersion = 17;
 
 export function wireSnapshot(snapshot: TableSnapshot) {
   return { version: tabletopVersion, snapshot };
@@ -136,7 +136,8 @@ export function parseMsg(raw: unknown): Msg {
       return { t: obj.t, revision: obj.revision };
     case "rejected":
       if (typeof obj.reason !== "string") throw new Error("Missing reason");
-      return { t: "rejected", reason: obj.reason };
+      if (obj.drawRevision !== undefined && typeof obj.drawRevision !== "string") throw new Error("Invalid draw revision");
+      return { t: "rejected", reason: obj.reason, drawRevision: obj.drawRevision };
     case "save-meta":
       if (typeof obj.saveId !== "string" || typeof obj.title !== "string") {
         throw new Error("Invalid save-meta");

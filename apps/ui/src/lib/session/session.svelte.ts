@@ -109,6 +109,10 @@ export type GameSessionOptions = {
   temporary?: { library: typeof saveLibrary; replays: Map<string, GameRecording> };
 };
 
+function isDraw(command: Command) {
+  return command.type === "DRAW_THREAT" || command.type === "FLIP_OPENING_THREAT" || command.type === "DRAW_PLAYER_CARDS";
+}
+
 function recordingFinished(world: World, pending: Presentation | null) {
   return !pending && (!world.game || phaseOf(world) === "finished");
 }
@@ -598,7 +602,7 @@ export class GameSession implements SessionView {
       this.#notify("Reconnecting to host...");
       return "Not connected to host";
     }
-    if (command.type === "DRAW_THREAT" || command.type === "FLIP_OPENING_THREAT" || command.type === "DRAW_PLAYER_CARDS") {
+    if (isDraw(command)) {
       if (this.#drawRevision === this.revision) return null;
       this.#drawRevision = this.revision;
     }
@@ -650,9 +654,9 @@ export class GameSession implements SessionView {
     else this.#notify("Reconnect before changing seats");
   }
 
-  #refuse(actor: PlayerId, reason: string) {
+  #refuse(actor: PlayerId, reason: string, drawRevision?: string) {
     if (actor === this.player) this.#notify(reason);
-    else this.#host?.send({ t: "rejected", reason }, actor as PeerId);
+    else this.#host?.send({ t: "rejected", reason, drawRevision }, actor as PeerId);
     return reason;
   }
 
@@ -1037,8 +1041,9 @@ export class GameSession implements SessionView {
     if (!this.#engine) return "Not host";
     const { world, undo } = this.#engine.state;
     const actor = fromPeer ?? this.player;
+    const drawRevision = isDraw(cmd) ? this.revision : undefined;
     const denied = this.attendance && permission(world.table.seats, this.attendance, actor, cmd);
-    if (denied) return this.#refuse(actor, denied);
+    if (denied) return this.#refuse(actor, denied, drawRevision);
     if (cmd.type === "FIT" || cmd.type === "SEEN_GEAR") {
       const viewer = wardrobeViewer(world, actor, this.attendance);
       if (cmd.viewer !== undefined && cmd.viewer !== viewer) return this.#refuse(actor, "Invalid wardrobe viewer");
@@ -1052,9 +1057,7 @@ export class GameSession implements SessionView {
         (signing?.t !== "create-aliases" || signingStage(world.campaign.seating, signing.signed) === "personal")
         ? "Each operative signs their own passport"
         : reject(world, cmd, undo.length);
-    if (reason) {
-      return this.#refuse(actor, reason);
-    }
+    if (reason) return this.#refuse(actor, reason, drawRevision);
     if ((cmd.type === "SIGN_PASSPORT" || cmd.type === "FIT") && signing?.t === "create-aliases") {
       const next = nextPassport(signingOrder(world), signing.signed);
       if (next && cmd.color !== next) return this.#refuse(actor, "Wait for your turn to create an alias");
@@ -1232,7 +1235,7 @@ export class GameSession implements SessionView {
       case "command":
         if (this.#host) {
           if (msg.revision !== this.revision && msg.command.type !== "JOIN") {
-            this.#host.send({ t: "rejected", reason: "The table has moved on. Choose again." }, from);
+            this.#refuse(from, "The table has moved on. Choose again.", isDraw(msg.command) ? msg.revision : undefined);
             break;
           }
           const cmd = msg.command;
@@ -1241,7 +1244,7 @@ export class GameSession implements SessionView {
         break;
       case "rejected":
         if (!this.#host) {
-          this.#drawRevision = undefined;
+          if (msg.drawRevision === this.#drawRevision) this.#drawRevision = undefined;
           this.#notify(msg.reason);
         }
         break;
