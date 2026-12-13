@@ -108,7 +108,6 @@ export type RegionalTallyGroup = {
   region: RegionId;
   label: string;
   cities: readonly TallyCity[];
-  visitedCount: number;
 };
 
 /** Groups all 48 board cities by region with visited flags for the final passport regional tally page. */
@@ -125,7 +124,6 @@ export function citiesByRegion(stamps: readonly EntryStamp[]): Record<RegionId, 
       region,
       label: pack.regionNames[region],
       cities,
-      visitedCount: cities.filter((c) => c.visited).length,
     };
   };
   return {
