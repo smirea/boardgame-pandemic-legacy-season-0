@@ -470,10 +470,9 @@ export class BoardMotion {
     }
     for (const flight of flights) {
       const { from, to, cue, print } = flight;
-      const incidentCities = cue?.cue === "incident" ? cue.cities ?? [cue.city] : flight.placements;
-      if (incidentCities?.length) this.placement = { kind: "incident", cities: incidentCities };
       if (flight.placements?.length) {
         const cities = flight.placements;
+        this.placement = { kind: "incident", cities };
         for (const delta of pending) {
           if (delta.cue !== "agents-changed" || !cities.includes(delta.city) || delta.to <= delta.from) continue;
           deliver(delta);
@@ -522,9 +521,9 @@ export class BoardMotion {
         focused = true;
         if (escalation && !catchingUp && (!spectator || soundscape.replaySpeed <= 1)) soundscape.playStinger("escalation");
         if (batch.hold === "threat" && from === "threat" && !flight.spread) release();
-        if (cue?.cue === "incident" && incidentCities) {
+        if (cue?.cue === "incident") {
           const effect = print.face.kind === "infection" ? "No Incident effect" : cue.title;
-          this.placement = { kind: "incident", cities: incidentCities, bottom: { title: print.title, effect } };
+          this.placement = { kind: "incident", cities: cue.cities ?? [cue.city], bottom: { title: print.title, effect } };
         }
         if (!flight.city) return;
         if (cue) deliver(cue);
