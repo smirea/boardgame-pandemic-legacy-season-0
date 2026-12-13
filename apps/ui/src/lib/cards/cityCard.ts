@@ -33,8 +33,10 @@ export type CardMarks = {
 
 export const NO_MARKS: CardMarks = { here: null, shown: false, counted: null, ruledOut: false, target: false, report: null, locked: false };
 
-const SPINE = 18;
+const SPINE = 25;
 const PLATE = 66;
+const FOOTER = CARD.height - 78;
+export const MAP_WINDOW = { left: SPINE, top: PLATE, right: CARD.width, bottom: FOOTER };
 /** Sheet units across the card: wide enough to show the neighbours, close enough that the coast still has a shape. */
 const VIEW = 310;
 const CITY_AT = { x: 142, y: 206 };
@@ -47,16 +49,14 @@ const INNER = {
   bottom: MAP_FRAME.y + MAP_FRAME.height - CROP_INSET,
 };
 
-function cardFrame(id: CityId) {
+export function cardFrame(id: CityId) {
   const at = CITY_POS[id];
-  const nearLeft = at.x - INNER.left < 62;
-  const view = nearLeft ? 255 : VIEW;
-  const scale = CARD.width / view;
-  const width = view;
+  const scale = CARD.width / VIEW;
+  const width = VIEW;
   const height = CARD.height / scale;
-  const x = Math.max(INNER.left, Math.min(INNER.right - width, at.x - CITY_AT.x / scale));
-  // The nameplate hides the top of the crop. Leave the northernmost cities below it.
-  const y = Math.max(INNER.top - PLATE / scale, Math.min(INNER.bottom - height, at.y - CITY_AT.y / scale));
+  // Only the exposed map needs to stay inside the neatline. The spine and both plates hide the bleed.
+  const x = Math.max(INNER.left - SPINE / scale, Math.min(INNER.right - width, at.x - CITY_AT.x / scale));
+  const y = Math.max(INNER.top - PLATE / scale, Math.min(INNER.bottom - FOOTER / scale, at.y - CITY_AT.y / scale));
   return {
     area: { x, y, width, height },
     scale,
@@ -130,7 +130,7 @@ function territoryRule(paint: Paint, palette: Palette, affiliation: Affiliation)
   const left = SPINE + 7;
   const top = PLATE + 7;
   const width = CARD.width - left - 7;
-  const height = CARD.height - top - 7;
+  const height = FOOTER - top - 7;
   paint.save();
   paint.strokeStyle = palette.margin;
   paint.globalAlpha = 0.78;
@@ -199,37 +199,23 @@ function furniture(paint: Paint, palette: Palette, id: CityId) {
   paint.fillStyle = palette.inkMuted;
   paint.fillText(city.country, SPINE + 12, 54, room);
 
-  const tabHeight = 52;
-  const tabY = CARD.height - 62;
-  const badgeRadius = 24;
+  const badgeRadius = 30;
   const badgeOuter = badgeRadius * 1.08 + 1.8;
-  const badgeX = SPINE + badgeOuter;
-  const badgeY = tabY + tabHeight / 2;
-  const textX = badgeX + badgeOuter + 7;
-  const padRight = 10;
-  const maxTextWidth = CARD.width - 10 - textX - padRight;
-
-  const regionName = region.label.toUpperCase();
-  const team = affiliation.label.toUpperCase();
-  paint.textAlign = "left";
-  paint.textBaseline = "middle";
-  paint.font = `800 19px ${palette.font.display}`;
-  spaced(paint, 1.4);
-  const regionWidth = paint.measureText(regionName).width;
-  paint.font = `800 26px ${palette.font.display}`;
-  const textWidth = Math.min(maxTextWidth, Math.max(paint.measureText(team).width, regionWidth));
-  const tab = { x: badgeX, y: tabY, width: textX - badgeX + textWidth + padRight, height: tabHeight };
+  const badgeX = SPINE + 40;
+  const badgeY = (FOOTER + CARD.height) / 2;
+  const textX = SPINE + 81;
+  const roomForLabel = CARD.width - textX - 8;
   paint.fillStyle = palette.margin;
-  paint.fillRect(tab.x, tab.y, tab.width, tab.height);
-  paint.lineWidth = 2;
-  paint.strokeStyle = palette.ink;
-  paint.strokeRect(tab.x, tab.y, tab.width, tab.height);
+  paint.fillRect(SPINE + 1, FOOTER, CARD.width - SPINE - 1, CARD.height - FOOTER);
   paint.fillStyle = palette.ink;
-  paint.fillText(team, textX, tabY + 16, textWidth);
-  paint.font = `800 19px ${palette.font.display}`;
-  paint.fillText(regionName, textX, tabY + 39, textWidth);
+  paint.fillRect(SPINE + 1, FOOTER, CARD.width - SPINE - 1, 3);
+  paint.textBaseline = "middle";
+  spaced(paint, 0.7);
+  paint.font = `800 34px ${palette.font.display}`;
+  paint.fillText(affiliation.label.toUpperCase(), textX, FOOTER + 26, roomForLabel);
+  paint.font = `800 26px ${palette.font.display}`;
+  paint.fillText(region.label.toUpperCase(), textX, FOOTER + 56, roomForLabel);
 
-  // Outer ink bezel + subtle lift shadow keep the cream medallion rim crisp over both the cream region bar and light map terrain.
   shadowed(paint, palette, () => {
     paint.beginPath();
     paint.arc(badgeX, badgeY, badgeOuter, 0, Math.PI * 2);
@@ -444,7 +430,7 @@ function herePin(paint: Paint, palette: Palette, seat: PassportColor, at: { x: n
 function marksOver(paint: Paint, palette: Palette, marks: CardMarks, targetSpot: { x: number; y: number }) {
   paint.save();
   paint.beginPath();
-  paint.rect(SPINE, PLATE, CARD.width - SPINE, CARD.height - PLATE - 66);
+  paint.rect(SPINE, PLATE, CARD.width - SPINE, FOOTER - PLATE);
   paint.clip();
   if (marks.ruledOut) {
     const red = { color: palette.stamp, width: 9 };
@@ -455,7 +441,7 @@ function marksOver(paint: Paint, palette: Palette, marks: CardMarks, targetSpot:
     pencilLoop(paint, targetSpot.x, targetSpot.y, 40, 34, { color: palette.stamp, width: 6, seed: 17 });
   }
   paint.restore();
-  const stampY = targetSpot.y > 235 ? 200 : 265;
+  const stampY = targetSpot.y > 175 ? 132 : FOOTER - 42;
   const paired = marks.target && marks.shown;
   if (marks.target) stamp(paint, palette, "TARGET", palette.stamp, paired ? 80 : 122, stampY, -0.13, paired ? 0.68 : 1);
   if (marks.shown) stamp(paint, palette, "SHOWN", palette.stampBlue, paired ? 188 : 126, stampY, 0.09, paired ? 0.68 : 1);

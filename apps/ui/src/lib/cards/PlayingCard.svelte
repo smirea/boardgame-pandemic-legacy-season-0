@@ -144,6 +144,7 @@
       <span class="identity">{identity}</span>
     </span>
   {/if}
+  {#if !reverse && marks.locked}<span class="locked" aria-hidden="true">Locked</span>{/if}
   {#if referenced.length}
     <MechanicSlip items={referenced} palette={stock.palette} />
   {/if}
@@ -202,7 +203,13 @@
       font-size: var(--font-size-sheet-title);
     }
   }
+  .locked {
+    position: absolute; bottom: 6%; inset-inline: 0; text-align: center;
+    background: var(--surface-chrome); color: var(--signal-attention);
+    font-weight: 700; font-size: var(--font-size-label); font-family: var(--font-display); text-transform: uppercase;
+  }
   .playing-card {
+    position: relative;
     display: block;
     width: 100%;
     aspect-ratio: 250 / 350;

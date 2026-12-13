@@ -1,25 +1,27 @@
 <script lang="ts" module>
+  let preview = $state<string>();
   let lastStack = $state<string>();
 </script>
 
 <script lang="ts">
-  import { AFFILIATIONS, pack, type PlayerView, type SeatId } from "@repo/game";
+  import { AFFILIATIONS, type Affiliation, type PlayerView, type SeatId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { untrack, type Snippet } from "svelte";
+  import { onDestroy, untrack, type Snippet } from "svelte";
   import { actor, liveMotion } from "#lib/motion/layout.svelte.ts";
   import { cityCardContext } from "#lib/board/cityInfo.ts";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import { agentRoster } from "#lib/agents/identity.svelte.ts";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
-  import { playerCard, type Card } from "#lib/cards/catalog.ts";
+  import { playerCard, temporaryCard, type Card } from "#lib/cards/catalog.ts";
   import { NO_MARKS } from "#lib/cards/cityCard.ts";
   import type { CardStock } from "#lib/cards/print.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
   import { prefersReducedMotion } from "svelte/motion";
   import { scale } from "svelte/transition";
-  import { claimActiveSlip, releaseActiveSlip } from "#lib/surfaces/portal.ts";
-  import OperativeProfile from "./OperativeProfile.svelte";
+  import { anchoredTopLayer } from "#lib/surfaces/portal.ts";
+  import PassportBook from "#lib/passports/PassportBook.svelte";
+  import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import { turnActions } from "./history.ts";
   import { nameOf, orders } from "./orders.ts";
   import { passportForSeat } from "./seatHelpers.ts";
@@ -59,14 +61,17 @@
   const last = $derived(turnActions(view, seat).at(-1));
   const actionLabel = $derived(last && Object.hasOwn(orders, last.action) ? orders[last.action as keyof typeof orders][0] : undefined);
   const name = $derived(nameOf(view, seat));
-  const cityName = $derived(pack.cityById[owner.location].name);
   const turn = $derived((game.seats.indexOf(seat) - game.seats.indexOf(game.active) + game.seats.length) % game.seats.length);
   const duty = $derived(view.phase.startsWith("playing.") && !game.outcome
     ? ["On duty", "Next", "3rd", "4th"][turn] : null);
-  const alias = $derived(owner.passport && owner.activeAlias
-    ? view.campaign.passports[owner.passport].aliases[owner.activeAlias] : null);
-  const status = $derived(owner.needsTempAlias || alias?.burned ? "Burned" : owner.tempAlias ? "Temporary" : null);
-  const cover = $derived(!status && alias?.created ? alias : null);
+  const passport = $derived(view.campaign.passports[color]);
+  const issued = $derived(AFFILIATIONS.filter(id => passport.aliases[id].created));
+  let chosen = $state<Affiliation>();
+  const booklet = $derived([chosen, owner.activeAlias, ...issued].find(id => id && issued.includes(id)));
+  const temporary = $derived(owner.tempAlias && temporaryCard(owner.tempAlias));
+  const showTabs = $derived(issued.length > 1 || !!temporary);
+  const status = $derived(owner.needsTempAlias || (owner.activeAlias && passport.aliases[owner.activeAlias].burned)
+    ? "Burned" : temporary ? "Temporary" : null);
   const discarding = $derived((game.pendingTop?.t === "hand-limit" || game.pendingTop?.t === "discard-card")
     && game.pendingTop.seat === seat);
   const hand = $derived((cards ?? owner.hand).map(({ id, card }) => {
@@ -125,9 +130,9 @@
   const description = $derived([
     ...groups.map(id => `${owner.assembly.cards[id].length} ${stock.palette.affiliation[id].label} City cards`),
     remaining !== null && `${remaining} actions left`, actionLabel,
-    cityName, tokens, duty && (active ? duty : `${duty} in turn order`),
+    tokens, duty && (active ? duty : `${duty} in turn order`),
     `${owner.hand.length} of ${owner.handLimit} cards`, status && `${status} alias`,
-    cover && `Cover: ${cover.coverScratched} of ${cover.coverTrackLength} marks scratched`,
+    !status && operative.trade,
   ].filter(Boolean).join(". "));
 
   const browsing = $derived(small && lastStack === handId && hand.length > 0);
@@ -153,31 +158,39 @@
   const towardFan = (y: number) => spreadUp ? -y : y;
 
   let person: HTMLButtonElement;
-  let profile = $state<"open" | "closing" | "closed">("closed");
-  const expanded = $derived(profile === "open");
+  let slot: HTMLElement;
+  const expanded = $derived(preview === handId);
   let closing: ReturnType<typeof setTimeout> | undefined;
   let pointerInside = false;
 
   function inspect() {
     clearTimeout(closing);
-    if (choosing || document.querySelector("[data-turn-intro]")) return false;
+    if (choosing || targeted || document.querySelector("[data-turn-intro]")) return;
     lastStack = undefined;
-    profile = "open";
-    return true;
+    if (!expanded) chosen = undefined;
+    preview = handId;
   }
 
   function dismiss() {
     clearTimeout(closing);
-    profile = "closed";
+    if (preview === handId) preview = undefined;
   }
 
-  function leaveProfile() {
-    pointerInside = false;
+  onDestroy(dismiss);
+
+  function leaveProfile(event: PointerEvent | FocusEvent) {
+    if (event.relatedTarget instanceof Node && slot.contains(event.relatedTarget)) return;
+    if (event.type === "pointerleave") pointerInside = false;
+    else if (!event.relatedTarget && slot.matches(":hover")) return;
     clearTimeout(closing);
-    if (!expanded) return;
-    closing = setTimeout(() => {
-      profile = "closing";
-    }, 160);
+    if (expanded) closing = setTimeout(dismiss, 220);
+  }
+
+  function followProfile() {
+    clearTimeout(closing);
+    // Removing a cover can fire pointerenter without pointer movement.
+    if (!pointerInside) inspect();
+    pointerInside = true;
   }
 
   function activate() {
@@ -187,19 +200,26 @@
   }
 
   $effect(() => {
-    if (profile === "closed") return;
-    // Svelte makes the dossier inert during its outro. Only a cover over the seat should dismiss it.
-    claimActiveSlip(dismiss, person);
+    if (!expanded) return;
+    if (choosing || targeted || slot.closest("[inert]")) return dismiss();
+    function escape(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (slot.contains(document.activeElement)) person.focus({ preventScroll: true });
+      dismiss();
+    }
     const observer = new MutationObserver(() => {
-      if (document.querySelector("[data-turn-intro]")) dismiss();
+      if (slot.closest("[inert]") || document.querySelector("[data-turn-intro]")) dismiss();
     });
-    observer.observe(document.body, { childList: true, subtree: true });
+    observer.observe(document.body, { childList: true, subtree: true, attributeFilter: ["inert"] });
     window.addEventListener("blur", dismiss);
+    window.addEventListener("keydown", escape, true);
     return () => {
       observer.disconnect();
       window.removeEventListener("blur", dismiss);
+      window.removeEventListener("keydown", escape, true);
       clearTimeout(closing);
-      releaseActiveSlip(dismiss);
     };
   });
 
@@ -207,18 +227,9 @@
     if (choosing) dismiss();
   });
 
-  function followProfile(event: PointerEvent) {
-    // Removing a cover fires pointerenter even when the pointer stayed still.
-    if (!pointerInside && inspect()) pointerInside = true;
-    if (!small || !expanded || position === 2) return;
-    const stack = handRoot.querySelector(".cards:not([inert])")?.getBoundingClientRect();
-    if (stack && event.clientX >= stack.left && event.clientX <= stack.right &&
-        event.clientY >= stack.top && event.clientY <= stack.bottom) browse(event);
-  }
-
   function browse(event: PointerEvent) {
     pointerInside = false;
-    if (profile !== "closed") dismiss();
+    preview = undefined;
     if (!small) return;
     if (!browsing || event.target === event.currentTarget) {
       const y = towardFan(event.clientY);
@@ -276,10 +287,12 @@
   {@attach feedback("PlayerHand", () => ({ seat, small, color, count: owner.hand.length }))}
 >
   <span hidden id={handId}>{description}</span>
-  <div class="profile-slot" class:previewing={profile !== "closed"} data-ping={`seat:${seat}`} onpointerleave={leaveProfile} onpointermove={followProfile}>
+  <div class="profile-slot" bind:this={slot} data-ping={`seat:${seat}`}
+    onpointerleave={leaveProfile} onpointermove={followProfile}
+    onfocusout={leaveProfile} onfocusin={() => clearTimeout(closing)}>
     <button bind:this={person} class="person" class:targeted type="button" {@attach !small ? guide?.mark("passport") : undefined}
-      onclick={activate}
-      aria-label={`${targeted ? "Choose" : "Inspect"} ${name}`} aria-describedby={expanded ? handId + "-profile" : handId}>
+      onclick={activate} aria-expanded={expanded} aria-controls={expanded ? handId + "-profile" : undefined}
+      aria-label={`${targeted ? "Choose" : "Inspect"} ${name}`} aria-describedby={handId}>
       <span class="portrait">
         <AgentPortrait label={name} palette={stock.palette} seat={color} transparent fill />
         {#if remaining !== null}
@@ -296,27 +309,22 @@
       </span>
       <span class="identity">
         <strong class:long={name.length > 10}>{name}</strong>
-        {#key cityName}<span data-ink>{cityName}</span>{/key}
-        {#if !small && last && actionLabel}
-          {#key last.seq}<span class="last" data-ink>{actionLabel}</span>{/key}
-        {:else if !small && !owner.needsTempAlias}
-          <span class="role">{operative.trade}</span>
+        {#if active && last && actionLabel && !status}
+          {#key last.seq}<span class="role" data-ink>{actionLabel}</span>{/key}
+        {:else}
+          <span class="role">{status ?? operative.trade}</span>
         {/if}
         <span class="count">
           {#if duty}{#key duty}<b data-ink class:next={turn === 1}>{duty}</b>{/key}{/if}
-          {#key owner.hand.length}<span data-ink>{owner.hand.length}/{owner.handLimit}</span>{/key}
+          {#key owner.hand.length}
+            <span data-ink class:over={owner.hand.length > owner.handLimit}>
+              <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M6 16 2 5l8-3 1 3" /><rect x="8" y="5" width="10" height="13" rx="1.5" />
+              </svg>{owner.hand.length}
+            </span>
+          {/key}
         </span>
-        {#if status}
-          <span class="role">{status}</span>
-        {:else if cover}
-          <span class="cover" aria-hidden="true">
-            <InlineSymbol id="cover" />
-            {#each Array(cover.coverTrackLength) as _, i (i)}
-              <i class:scratched={i < cover.coverScratched}></i>
-            {/each}
-          </span>
-        {/if}
-        {#if !small && groups.length}
+        {#if groups.length}
           <span class="groups" aria-hidden="true">
             {#each groups as id (id)}
               <span><InlineSymbol {id} />{owner.assembly.cards[id].length}</span>
@@ -324,19 +332,41 @@
           </span>
         {/if}
       </span>
-      {#if small && last && actionLabel}
-        {#key last.seq}<span class="last" data-ink>{actionLabel}</span>{/key}
-      {/if}
     </button>
     {#if expanded}
-      <div class="dossier" class:right={position === 2} class:up={!small || spreadUp}
-        id={handId + "-profile"}
-        onoutroend={() => { if (profile === "closing") profile = "closed"; }}
-        transition:scale={{ start: small ? 0.42 : 0.62, opacity: 1, duration: prefersReducedMotion.current ? 0 : 175 }}>
-        <OperativeProfile {view} {seat} palette={stock.palette} />
-        <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
-        <span class="inspect" aria-hidden="true"
-          onmousedown={(event) => event.preventDefault()} onclick={activate}></span>
+      <div class="preview" id={handId + "-profile"} class:up={!small || spreadUp}
+        {@attach anchoredTopLayer(() => person, { placement: !small || spreadUp ? "top" : "bottom", align: "center", gap: "0" })}>
+        <div class="sheet" in:scale={{ start: 0.94, duration: prefersReducedMotion.current ? 0 : 150 }}>
+          {#if booklet}
+            {#if showTabs}
+              <div class="tabs">
+                {#each issued as id (id)}
+                  <button type="button" aria-pressed={booklet === id} data-ping={`passport:${color}:${id}`} onclick={() => chosen = id}>
+                    <InlineSymbol {id} />{stock.palette.affiliation[id].label}
+                  </button>
+                {/each}
+                {#if temporary}<span data-ping={`temp-alias:${owner.tempAlias}`}>Temporary · {temporary.name}</span>{/if}
+              </div>
+            {/if}
+            {#key booklet}
+              <div class="booklet" data-ping-fallback={`passport:${color}:${booklet}`} data-ping={showTabs ? undefined : `passport:${color}:${booklet}`}>
+                <PassportBook palette={stock.palette} {color} wardrobe={view.campaign.wardrobe} alias={passport.aliases[booklet]}
+                  infections={passport.chronicInfections} used={active ? owner.usedThisTurn : []} />
+              </div>
+            {/key}
+          {:else if temporary}
+            <div class="temporary" data-ping={`temp-alias:${owner.tempAlias}`}>
+              <PlayingCard {stock} card={temporary.card} />
+              <div>
+                <strong><InlineSymbol id={temporary.affiliation} /> {temporary.name}</strong>
+                <p><RulesCopy help text={temporary.ability} /></p>
+                <p><InlineSymbol id="cover" /> <RulesCopy help text={temporary.cover} /></p>
+              </div>
+            </div>
+          {:else}
+            <div class="tabs">No passport issued</div>
+          {/if}
+        </div>
       </div>
     {/if}
   </div>
@@ -376,20 +406,8 @@
                 {#if !small || browsing}
                   <span class="loading" aria-hidden="true">{item.card.title}</span>
                 {/if}
-                {#if item.marks.locked && (!small || browsing)}
-                  <span class="affiliation" aria-hidden="true">Locked</span>
-                {:else if item.card.face.kind === "city"}
-                  {@const city = pack.cityById[item.card.face.city]}
-                  <span hidden id={`${handId}-${i}`}>{cityCardContext(city.id)}</span>
-                  {#if !small || browsing}
-                    <span class="affiliation" aria-hidden="true">
-                      <InlineSymbol id={city.affiliation} />
-                      <span>
-                        {stock.palette.affiliation[city.affiliation].label}
-                        <span class="region">{pack.regionNames[city.region]}</span>
-                      </span>
-                    </span>
-                  {/if}
+                {#if item.card.face.kind === "city"}
+                  <span hidden id={`${handId}-${i}`}>{cityCardContext(item.card.face.city)}</span>
                 {/if}
                 {#if browsing}
                   <span class="title" aria-hidden="true">{item.card.title}</span>
@@ -421,31 +439,30 @@
     filter: drop-shadow(0 0.25rem 0.25rem var(--signal-attention-halo));
   }
   .profile-slot { position: relative; flex: none; }
-  section:has(.dossier), .profile-slot:has(.dossier) { z-index: var(--z-hover); }
-  .profile-slot.previewing:has(.dossier) .person > * { visibility: hidden; }
-  .profile-slot.previewing:has(.dossier) .person { outline: none; }
-  .profile-slot:not(.previewing) .dossier { display: none; }
-  .dossier { position: absolute; top: 0; left: 0; width: max-content; transform-origin: top left; }
-  .dossier.up { top: auto; bottom: 0; transform-origin: bottom left; }
-  .dossier.right { left: auto; right: 0; transform-origin: top right; }
-  .dossier.up.right { transform-origin: bottom right; }
-  .small .dossier { --dossier-width: 17.625rem; }
-  .small:has(.long) .dossier { --dossier-width: 18.625rem; }
-  .person:focus-visible + .dossier { --dossier-outline: 2px solid var(--signal-attention); }
-  .inspect { position: absolute; inset: 0; z-index: 1; cursor: pointer; }
-  .actions, .last {
+  .preview {
+    position: fixed; inset: auto; padding: 0; margin: 0; border: none; overflow: visible;
+    background: transparent; color: var(--ink-primary); pointer-events: auto;
+  }
+  .preview :global([popover]:popover-open) { pointer-events: auto; }
+  .sheet { transform-origin: top center; }
+  .up .sheet { transform-origin: bottom center; }
+  .booklet { width: min(60rem, 86vw, calc((100vh - 19rem) * 96 / 65)); aspect-ratio: 96 / 65; }
+  .tabs, .temporary {
+    display: flex; align-items: center; gap: var(--space-3); width: fit-content; margin-inline: auto;
+    background: var(--surface-chrome); box-shadow: var(--shadow-slip); padding: var(--space-2);
+    font-size: var(--font-size-body);
+  }
+  .tabs button { display: flex; align-items: center; gap: var(--space-1); padding: var(--space-1); cursor: pointer; }
+  .tabs button:is(:hover, :focus-visible, [aria-pressed="true"]) { color: var(--signal-attention); }
+  .temporary { display: grid; grid-template-columns: 14rem 19rem; padding: var(--space-4); }
+  .temporary p { margin-top: var(--space-3); }
+  .actions {
     display: flex; align-items: center; gap: var(--space-1);
     padding: var(--space-0-5) var(--space-1-5); background: var(--surface-chrome);
     color: var(--signal-attention); font-size: var(--font-size-body); box-shadow: var(--shadow-slip);
   }
   .actions { position: absolute; top: var(--space-2); left: 0; }
-  .small .actions { top: 0; left: -1.25rem; font-size: var(--font-size-label); }
-  .last {
-    width: fit-content; max-width: 100%;
-    font-size: var(--font-size-label); line-height: 1.15; color: var(--ink-primary);
-    border-left: 0.2rem solid var(--color); pointer-events: none;
-  }
-  .small .last { position: absolute; top: 100%; left: 0; }
+  .small .actions { top: 0; left: -0.75rem; font-size: var(--font-size-label); }
   .coins {
     display: inline-flex; align-items: center; gap: var(--space-0-5);
     position: absolute; right: var(--space-1); bottom: 0;
@@ -463,19 +480,13 @@
   }
   strong { font-family: var(--font-display); font-size: var(--font-size-overlay-title); text-transform: uppercase; }
   .role { font-size: var(--font-size-label); }
-  .count { display: flex; gap: var(--space-1-5); align-items: baseline; font-variant-numeric: tabular-nums; font-size: var(--font-size-label); }
+  .count { display: flex; gap: var(--space-1-5); align-items: center; font-variant-numeric: tabular-nums; font-size: var(--font-size-label); }
   b { font-weight: 500; }
   .active b, b.next { font-weight: 700; }
   .active b { color: var(--signal-attention); }
-  .cover { display: flex; align-items: center; gap: var(--space-0-5); font-size: var(--font-size-label); }
-  .cover i {
-    width: 0.375rem; aspect-ratio: 1; border-radius: 50%;
-    background: var(--ink-primary); box-shadow: 0 0 0 1px var(--signal-attention-halo);
-  }
-  .cover .scratched { background: var(--surface-chrome); position: relative; }
-  .scratched::after {
-    content: ""; position: absolute; inset: -25% 40%; background: var(--surface-cover-foil); rotate: 35deg;
-  }
+  .count span { display: inline-flex; align-items: center; gap: var(--space-0-5); }
+  .count svg { width: 1em; height: 1em; }
+  .over { color: var(--signal-attention); font-weight: 700; }
   .groups, .groups span { display: flex; align-items: center; gap: var(--space-1); }
   .groups { font-size: var(--font-size-label); font-weight: 700; font-variant-numeric: tabular-nums; }
   .groups span { gap: var(--space-0-5); }
@@ -503,28 +514,9 @@
     font-size: var(--font-size-label); color: var(--ink-primary); overflow-wrap: anywhere;
   }
   .card:has(:global(canvas), :global(img)) .loading { display: none; }
-  .affiliation, .title {
+  .title {
     position: absolute; pointer-events: none; background: var(--surface-map-margin); color: var(--ink-paper);
     font-family: var(--font-display); font-weight: 700; font-size: var(--font-size-label); line-height: 1.1;
-  }
-  .affiliation {
-    inset: auto 0 0; display: flex; align-items: center; justify-content: center; gap: var(--space-1);
-    height: 21%; min-height: 1.25rem; border-radius: 0 0 var(--space-1) var(--space-1);
-    border-top: 1px solid var(--ink-paper); font-size: var(--font-size-body);
-  }
-  .region { display: none; font-weight: 600; color: var(--ink-paper-muted); font-size: var(--font-size-label); }
-  @container (max-width: 4.75rem) {
-    .affiliation { font-size: var(--font-size-label); gap: var(--space-0-5); }
-  }
-  @container (min-width: 7rem) {
-    .affiliation { text-align: left; min-height: 2.25rem; }
-    .region { display: block; }
-  }
-  @container (width < 7rem) {
-    .browsing .affiliation { flex-wrap: wrap; height: auto; font-size: var(--font-size-label); }
-    .browsing .region { display: block; }
-  }
-  .title {
     display: none; top: 0; left: 50%; translate: -50% 0; width: max-content; min-width: 100%; max-width: 8rem;
     padding: var(--space-0-5) var(--space-1); box-shadow: var(--shadow-slip);
   }
@@ -547,14 +539,13 @@
   section:not(.small) .fan:not(.holding) .card:is(:hover, :has(+ .card-actions:hover)) { flex-grow: 1.5; max-width: 10.5rem; transform: none; }
   .small { gap: var(--space-1); position: relative; }
   .browsing { z-index: var(--z-hover); }
-  .small .portrait { width: 4.125rem; }
+  .small .portrait { width: 3.75rem; }
   .identity:has(.long) { gap: var(--space-0-5); }
-  .small .identity { gap: 0; width: 7rem; font-size: var(--font-size-label); padding: 0 var(--space-1); line-height: 1; }
-  .small:has(.long) .identity { width: 10rem; }
-  .small:has(.long) .cards { width: 4.25rem; }
-  .small strong { font-size: var(--font-size-card-title); }
+  .small .identity { gap: 0; width: 9.25rem; font-size: var(--font-size-label); padding: 0 var(--space-1); line-height: 1; }
+  .small .role { font-family: var(--font-display); font-weight: 600; }
+  .small strong { font-size: var(--font-size-body); }
   strong.long { font-size: var(--font-size-label); }
-  .small .cards { width: 6.25rem; height: 4.5rem; flex: none; }
+  .small .cards { width: 5.25rem; height: 4.5rem; }
   .small .fan {
     align-items: flex-start; gap: 0; padding-inline: var(--space-3-5);
     top: 0; bottom: auto; left: var(--anchor); translate: calc(0% - var(--anchor)) 0;
@@ -571,7 +562,6 @@
     gap: var(--space-1); padding: 0;
   }
   .browsing.spreadUp .fan { top: auto; bottom: 100%; --entry-shift: 0.5rem; }
-  .browsing .affiliation { min-height: 2.625rem; }
   .browsing .card {
     margin: 0; transform: none;
     @media (prefers-reduced-motion: no-preference) {
