@@ -2,6 +2,8 @@
   import { tick } from "svelte";
   import { assetForAction, pack, withPassengers, type Command, type OptionItem, type PlayerView, type RoomId, type TeamId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { surveillanceLabel } from "#lib/board/cityInfo.ts";
+  import { CITY_POS, SHEET_W } from "#lib/board/mapData.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import { SITE_LAYOUTS } from "#lib/packages/blueprints.ts";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
@@ -9,7 +11,7 @@
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import CitySpread from "./CitySpread.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
-  import { changingIdentity, decisionTitles, liabilityTarget, nameOf, orderLabel, orders, teamLabel, verb } from "./orders.ts";
+  import { changingIdentity, decisionTitles, destination, liabilityTarget, nameOf, orderLabel, orders, teamLabel, verb } from "./orders.ts";
   import { matchingPayments, pickCard, type Order } from "./orderPlan.ts";
 
   let { view, palette, order, room, onchange, onchoose, oncommit, oncancel }: {
@@ -38,6 +40,8 @@
   const plan = $derived(order.plan);
   const picked = $derived(order.picked);
   const first = $derived(order.choices[0]!.command);
+  // The engine supplies an arrival preview, including zero symptoms, for every pawn move.
+  const destinations = $derived(order.choices.every(item => item.symptomsOnArrival !== undefined) ? view.game!.cities : undefined);
   const action = $derived.by(() => {
     if (first.type !== "ACTION") return;
     const kind = first.action.a;
@@ -66,7 +70,14 @@
   });
   let list = $state(false);
   const aiming = $derived(plan.kind === "cities" && plan.map && !list && plan.cities.size > 8);
-  const flight = $derived(aiming && !!discard);
+  const flight = $derived(aiming && !!destinations);
+  const placement = $derived.by(() => {
+    if (!destinations || plan.kind !== "cities" || !plan.map || plan.cities.size > 8) return;
+    const xs = [...plan.cities.keys()].map(id => CITY_POS[id].x);
+    if (Math.max(...xs) < SHEET_W * 0.75) return;
+    // Pacific crossings can put destinations on both edges of the map.
+    return Math.min(...xs) < SHEET_W * 0.25 ? "center" : "left";
+  });
   const promptId = $props.id();
   let sheet: HTMLElement;
   $effect.pre(() => {
@@ -92,7 +103,9 @@
   );
 </script>
 
-<section bind:this={sheet} data-order-sheet class:spread class:flight class:left={left && !spread} aria-label="Choose an order" {@attach feedback("OrderSheet", () => ({ title: order.label, count: order.choices.length }))}>
+<section bind:this={sheet} data-order-sheet class:spread class:flight class:routes={spread && destinations && plan.kind === "cities"}
+  class:left={(left && !spread) || placement === "left"} class:center={placement === "center"}
+  aria-label="Choose an order" {@attach feedback("OrderSheet", () => ({ title: order.label, count: order.choices.length }))}>
   <PaperSheet {palette} seed={9} stock="security" tilt={-0.6} elevated>
     <div class="slip">
       <header>
@@ -136,7 +149,7 @@
         {:else}
           {#if discard}<strong>Discard {discard}</strong>{/if}
           {#if plan.prompt}<p>{plan.prompt}</p>{/if}
-          <CitySpread cities={[...cities.keys()]} onpick={(id) => onchoose(pack.cityById[id].name, cities.get(id)!)}>
+          <CitySpread cities={[...cities.keys()]} {destinations} onpick={(id) => onchoose(pack.cityById[id].name, cities.get(id)!)}>
             {#snippet marker(id)}
               {@const item = cities.get(id)![0]!}
               {@const command = item.command}
@@ -196,6 +209,9 @@
   {@const gear = asset(item)}
   {@const selected = withPassengers(item, order.carry)}
   <p>{@render description(item, orderLabel(view, item))}</p>
+  {#if destinations}
+    <p class="surveillance"><InlineSymbol id="surveillance" /> {surveillanceLabel(destinations[destination(view, item.command)!])}</p>
+  {/if}
   {#if item.blockedOnArrival}
     <p data-response role="status"><strong>{nameOf(view, item.blockedOnArrival.seat)}</strong> · {item.blockedOnArrival.reason}</p>
   {/if}
@@ -226,7 +242,8 @@
 <style>
   section { position: absolute; right: 17rem; top: 6rem; width: 15.75rem; z-index: var(--z-pick); }
   section.left { right: auto; left: 1.25rem; top: 11rem; }
-  section.flight { top: 5.65rem; left: calc(50% - 8rem); right: auto; translate: -50%; width: max-content; z-index: var(--z-dock); }
+  section.center, section.flight { right: auto; left: calc(50% - 8rem); translate: -50%; }
+  section.flight { top: 5.65rem; width: max-content; z-index: var(--z-dock); }
   .flight .slip { display: flex; align-items: center; padding: var(--space-1) var(--space-3); }
   .flight header { border: 0; padding: 0; }
   .flight h2 { font-size: var(--font-size-sheet-title); }
@@ -237,11 +254,13 @@
   @keyframes open-order { from { opacity: 0; transform: translate(0.75rem,-1rem) rotate(2deg); } }
   @media (prefers-reduced-motion: reduce) { section { animation: none; } }
   .slip { display: grid; gap: var(--space-3); padding: var(--space-3); }
+  .routes .slip { --city-width: 9.5rem; gap: var(--space-1); }
   header { display: flex; justify-content: space-between; gap: var(--space-2); border-bottom: 1px solid var(--border-paper); align-items: center; }
   h2 { font-family: var(--font-display); font-size: var(--font-size-overlay-title); text-transform: uppercase; font-weight: 700; line-height: 1.1; }
   button { cursor: pointer; }
   header button { font-size: var(--font-size-overlay-title); }
   .rule { font-size: var(--font-size-label); line-height: 1.3; }
+  .surveillance { font-variant-numeric: tabular-nums; }
   .marker { margin-left: auto; text-align: right; font-size: var(--font-size-label); font-weight: 600; }
   .identity { display: block; font-size: var(--font-size-label); font-variant-numeric: tabular-nums; margin-top: var(--space-1); }
   .choices { display: grid; gap: var(--space-1); }

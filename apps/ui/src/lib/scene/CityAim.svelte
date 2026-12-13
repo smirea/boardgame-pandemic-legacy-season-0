@@ -133,14 +133,16 @@
     <div class="place" style:left={pxToRem(margin.x)} style:top={pxToRem(margin.y)}>
       <InlineSymbol id={target.affiliation} size="lg" />
       <div>
-        <span aria-live={aimed ? "polite" : "off"}>{label}</span>
-        {#if facts.length}
-          <div class="facts">
-            {#each facts as fact (fact.icon)}
-              <span><InlineSymbol id={fact.icon} />{fact.text}</span>
-            {/each}
-          </div>
-        {/if}
+        <div aria-live={aimed ? "polite" : "off"} aria-atomic="true">
+          {label}
+          {#if facts.length}
+            <div class="facts">
+              {#each facts as fact (fact.icon)}
+                <span><InlineSymbol id={fact.icon} />{fact.text}</span>
+              {/each}
+            </div>
+          {/if}
+        </div>
         {#if aimed}<small id={help}>Arrows or type a city · Enter or Space to select · Esc to return</small>{/if}
       </div>
     </div>
@@ -164,7 +166,8 @@
     clip-path: inset(18% -6px);
   }
   .place {
-    transform: translate(-50%, -50%);
+    z-index: var(--z-hud);
+    transform: translate(-50%, min(-50%, calc(var(--space-5) - 100%)));
     display: flex;
     align-items: center;
     gap: var(--space-2);

@@ -8,13 +8,17 @@ export function cityContext(id: CityId) {
   return `${SYMBOL_BY_ID[city.affiliation].label} · ${pack.regionNames[city.region]}`;
 }
 
+export function surveillanceLabel(state: PublicCities[CityId]) {
+  return `${state.effectiveSurveillance} surveillance`;
+}
+
 export function cityFacts(state: PublicCities[CityId]) {
   const facts: { icon: AnySymbolId; text: string }[] = [];
   function count(icon: AnySymbolId, n: number, what: string) {
     facts.push({ icon, text: `${n} ${what}${n === 1 ? "" : "s"}` });
   }
   count("agent", state.agents, "agent");
-  if (state.effectiveSurveillance) facts.push({ icon: "surveillance", text: `${state.effectiveSurveillance} surveillance` });
+  facts.push({ icon: "surveillance", text: surveillanceLabel(state) });
   if (state.diseaseCubes) count("medusa", state.diseaseCubes, "cube");
   if (state.incidents) count("incident", state.incidents, "incident");
   if (state.outbreaks) count("outbreak", state.outbreaks, "outbreak");
