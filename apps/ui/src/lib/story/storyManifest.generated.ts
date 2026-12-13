@@ -490,7 +490,7 @@ export const STORY_BEAT_MANIFEST: Record<string, StoryBeatMeta> = {
       {
         "speaker": "coop",
         "pose": "grim",
-        "text": "Request to extract Agent C. Sabik from Novosibirsk sector is hereby denied. Asset value inside Soviet lab exceeds recovery odds. Risk deemed acceptable, given the time of great need.",
+        "text": "Cancel retrieval of Agent Sabik from captivity in Siberia. Sabik is too valuable as an asset on the inside. He has a front-row seat to Soviet plans and is well-versed in counter-interrogation techniques. We can pull him out in the summer of '62. It's a risk he might not make it, but acceptable, given the time of great need.",
         "voiceUrl": "/voices/coop-d123.mp3"
       },
       {
@@ -3161,7 +3161,13 @@ export const STORY_BEAT_MANIFEST: Record<string, StoryBeatMeta> = {
       {
         "speaker": "morris",
         "pose": "stern",
-        "text": "The time has come. Steal the MEDUSA genome from PEARL, and stop Operation Lion's Tooth before those weather balloons launch. One more matter: Agent Cooper is alive, held by Sabik in San Francisco for six months. Sabik is fleeing to Soviet territory with Cooper as a hostage. Bring Sabik in, and rescue Cooper if you can. There is only one chance. Good luck.",
+        "text": "The time has come. You must steal the MEDUSA genome from PEARL. Without it, they cannot create more of the plague. Additionally, they are executing Operation LION'S TOOTH. One of their control centers is launching weather balloons containing pollen coated in the MEDUSA plague. Find out which control center it is, and stop it at all costs.",
+        "voiceUrl": "/voices/legacy-12-02-morris.mp3"
+      },
+      {
+        "speaker": "morris",
+        "pose": "stern",
+        "text": "Agent Cooper is alive, held by Sabik in San Francisco for the past six months. Sabik has depleted his resources, allies, and seemingly what little remained of his sanity. He is now fleeing to Soviet territory, either to defect or to get beyond our reach. He's taking Agent Cooper with him as a hostage; you must bring Sabik in and rescue Cooper if you can. There will be only one chance to succeed at this. Good luck.",
         "voiceUrl": "/voices/legacy-12-02.mp3"
       }
     ]

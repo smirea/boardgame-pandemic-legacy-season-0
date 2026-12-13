@@ -64,13 +64,28 @@ test("an interrupted recording ends at the shared reading and hides later cards 
 });
 
 test("a shared reading with a delayed reveal never sends the other side before its turn", () => {
+  for (const ref of ["legacy/sealed-12-02", "legacy/12-02"]) {
+    const before = createGameSession().state.world;
+    const after = structuredClone(before);
+    const card = pack.legacyArchive[ref]!;
+    pushReading(after, "legacy", card.id, "", `[FRONT]\n${card.front}\n\n[BACK]\n${card.back}`);
+    const sequence = presentTransition(before, after)!.moments.filter((item) => item.kind === "reading");
+    expect(sequence[0]!.reading.text).not.toContain(card.back!);
+    expect(sequence[1]!.reading.text).toContain(card.back!);
+  }
+});
+
+test("older December saves keep the next unread card after the briefing gained a second side", () => {
   const before = createGameSession().state.world;
   const after = structuredClone(before);
-  const card = pack.legacyArchive["legacy/sealed-12-02"]!;
-  pushReading(after, "legacy", card.id, "", `[FRONT]\n${card.front}\n\n[BACK]\n${card.back}`);
-  const sequence = presentTransition(before, after)!.moments.filter((item) => item.kind === "reading");
-  expect(sequence[0]!.reading.text).not.toContain(card.back!);
-  expect(sequence[1]!.reading.text).toContain(card.back!);
+  for (const ref of ["legacy/12-02", "legacy/12-03"]) {
+    const card = pack.legacyArchive[ref]!;
+    pushReading(after, "legacy", card.id, "", `[FRONT]\n${card.front}\n\n[BACK]\n${card.back}`);
+  }
+  const pending = resumePresentation({ ...toSave(after), presentation: { before: toSave(before), index: 3, version: 7 } })!;
+  expect(pending.moments[pending.index]).toMatchObject({ kind: "reading", reading: { ref: "legacy/12-03" } });
+  const restored = resumePresentation(saveCampaign(after, pending))!;
+  expect(restored.moments[restored.index]).toEqual(pending.moments[pending.index]);
 });
 
 test("opening the compound does not disclose unopened rooms in the shared history", () => {

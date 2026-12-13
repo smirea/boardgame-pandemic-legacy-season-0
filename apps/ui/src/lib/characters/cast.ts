@@ -135,7 +135,7 @@ export const CAST_ROSTER: readonly CastMember[] = [
         code: "D123",
         title: "Extraction Denied",
         pose: "grim",
-        line: "Request to extract Agent C. Sabik from Novosibirsk sector is hereby denied. Asset value inside Soviet lab exceeds recovery odds. Risk deemed acceptable, given the time of great need.",
+        line: "Cancel retrieval of Agent Sabik from captivity in Siberia. Sabik is too valuable as an asset on the inside. He has a front-row seat to Soviet plans and is well-versed in counter-interrogation techniques. We can pull him out in the summer of '62. It's a risk he might not make it, but acceptable, given the time of great need.",
         direction:
           "Ice-cold, deadpan, lowered grim voice — sudden chilling drop out of his usual bluster into quiet, clipped, brisk bureaucratic steel; no yelling; pronounce 'Sabik' as 'SAH-bik'",
       },

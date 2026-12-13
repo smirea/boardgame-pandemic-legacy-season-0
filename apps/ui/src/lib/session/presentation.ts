@@ -65,7 +65,7 @@ export type Moment =
   | { kind: "ready"; destination: "setup" | "upkeep" };
 
 export type Presentation = {
-  version: 5 | 6 | 7;
+  version: 5 | 6 | 7 | 8;
   before: World;
   filed?: World;
   assessments?: World["campaign"]["personnelFile"];
@@ -75,7 +75,7 @@ export type Presentation = {
   cues: AnimationCue[][];
 };
 
-export type ReadingPosition = { index: number; version?: 2 | 3 | 4 | 5 | 6 | 7 };
+export type ReadingPosition = { index: number; version?: 2 | 3 | 4 | 5 | 6 | 7 | 8 };
 export type CampaignSave = Save & {
   assignments?: readonly Assignment[];
   record?: GameRecording;
@@ -238,7 +238,11 @@ export function presentTransition(
   cues: readonly AnimationCue[] = buildAnimationCues(before, after),
   resume?: ReadingPosition,
 ): Presentation | null {
-  const version = !resume || resume.version === 7 ? 7 : resume.version === 6 ? 6 : 5;
+  const lastRead = before.campaign.readings.at(-1)?.id ?? 0;
+  const entries = after.campaign.readings.filter((item) => item.id > lastRead);
+  // Before v7 a resume can have a different tear order. The original December briefing only gains a page.
+  const oldOrder = resume && (resume.version ?? 1) < 7 && !entries.some(entry => entry.ref === "legacy/12-02");
+  const version = oldOrder ? (resume.version === 6 ? 6 : 5) : 8;
   const moments: Moment[] = [];
   const queue = new Set(cues.filter(cue => version >= 7 || cue.cue !== "card-destroyed" || !cue.objectives));
   const scheduled: AnimationCue[][] = [];
@@ -268,8 +272,6 @@ export function presentTransition(
     if (burn && pip === "burned") signal(burn);
     moments.push({ kind: "mark", color, affiliation, index });
   }
-  const lastRead = before.campaign.readings.at(-1)?.id ?? 0;
-  const entries = after.campaign.readings.filter((item) => item.id > lastRead);
   const result = after.campaign.results[before.campaign.results.length];
   const endArea = before.game?.gameEndArea ?? [];
   const returned = endArea.filter((card) => card.kind === "city").length;
@@ -565,11 +567,16 @@ export function readingPosition(index: number, version: Presentation["version"])
 
 export function readingIndex(moments: readonly Moment[], cursor: ReadingPosition) {
   if (!Number.isSafeInteger(cursor.index) || cursor.index < 0) throw new Error("Invalid reading position");
-  if (cursor.version === 7 || cursor.version === 6 || cursor.version === 5) return cursor.index;
+  if (cursor.version === 8) return cursor.index;
+  const back = moments.findIndex(m => m.kind === "reading" && m.reading.ref === "legacy/12-02" && m.line === 1);
+  if (cursor.version === 7 || cursor.version === 6 || cursor.version === 5) {
+    return back !== -1 && cursor.index >= back ? cursor.index + 1 : cursor.index;
+  }
   if (cursor.version !== undefined && cursor.version !== 2 && cursor.version !== 3 && cursor.version !== 4) throw new Error("Unknown reading format");
 
   // V2 added trials, V3 Relapse, V4 restrictions and V5 shared booklet turns and city marks.
-  const original = moments.filter(m => {
+  const original = moments.filter((m, index) => {
+    if (index === back) return false;
     if (m.kind === "reading" && m.sheet) return false;
     if (m.kind !== "handling") return true;
     const task = m.task;

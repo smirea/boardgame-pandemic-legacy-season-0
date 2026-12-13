@@ -17,10 +17,14 @@
     });
   }
 
+  function splitBriefing(ref: string) {
+    return ref === "legacy/12-02" || ref === "legacy/sealed-12-02";
+  }
+
   function printedCard(reading: ReadingEntry) {
     const ref = normalizeReadingRef(reading.ref);
     if (reading.kind !== "legacy" && reading.kind !== "operations") return null;
-    if (reading.kind === "legacy" && ref !== "legacy/sealed-12-02" && !reading.text.startsWith("[FRONT]")) return null;
+    if (reading.kind === "legacy" && !splitBriefing(ref) && !reading.text.startsWith("[FRONT]")) return null;
     const id = reading.kind === "operations" ? pack.operationsArchive[Number(ref.split("/")[1])]?.id : ref;
     const card = id && getCard(id);
     if (!card) throw new Error(`Missing printed card for ${ref}`);
@@ -62,10 +66,10 @@
   const sides = $derived(reading.kind === "operations" && print
     ? [intelligencePrint(ref, reading.text), inspectionCopy(print, true)]
     : reading.text.split("\n\n[BACK]\n"));
-  const singleSide = $derived(ref === "legacy/sealed-12-02" || (sides.length === 1 && !!legacy?.back));
+  const singleSide = $derived(sides.length === 1 && (splitBriefing(ref) || !!legacy?.back));
   const objective = $derived(isObjective(reading));
   const startsBack = $derived.by(() => {
-    if (singleSide) return ref === "legacy/sealed-12-02" && line === 1;
+    if (singleSide) return splitBriefing(ref) && line === 1;
     if (!legacy?.back) return false;
     return objective || legacy.marker !== "continue" || (!legacy.frontFlavor && !!legacy.backFlavor) ||
       ref === "legacy/00-01" || (ref === "legacy/00-05" && !!caption);

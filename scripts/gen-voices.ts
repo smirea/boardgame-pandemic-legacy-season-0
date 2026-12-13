@@ -420,7 +420,6 @@ const LEGACY_OVERRIDES: Record<string, BeatOverride> = {
     pacing: "showstopper",
     moodHint: "december-crisis",
     locationLabel: "LANGLEY · ONE CHANCE ONLY",
-    line: "The time has come. Steal the MEDUSA genome from PEARL, and stop Operation Lion's Tooth before those weather balloons launch. One more matter: Agent Cooper is alive, held by Sabik in San Francisco for six months. Sabik is fleeing to Soviet territory with Cooper as a hostage. Bring Sabik in, and rescue Cooper if you can. There is only one chance. Good luck.",
   },
   "legacy/12-06": {
     speaker: "narrator",
@@ -868,8 +867,8 @@ function buildCampaignPlan(): {
 
       const voiceUrl = scheduleReading(ref, speakerPose, line, override);
 
-      if (ref === "legacy/sealed-12-02") {
-        const morrisId = "legacy-sealed-12-02-morris";
+      if (ref === "legacy/12-02" || ref === "legacy/sealed-12-02") {
+        const morrisId = `${ref.replace("/", "-")}-morris`;
         const morrisLine = cleanSpokenText(card.frontFlavor);
         const morrisVoiceUrl = voiceUrlIfExists(morrisId);
         jobs.push({

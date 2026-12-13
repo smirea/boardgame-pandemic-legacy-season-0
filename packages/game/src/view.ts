@@ -701,9 +701,9 @@ export function readingForPlayers(entry: ReadingEntry, line?: number, door41Plac
     if (split < 0) throw new Error("Missing D123 memo boundary");
     return { ...entry, text: line === 0 ? text.slice(0, split) : text.slice(split).trim() };
   }
-  if (line !== undefined && ref === "legacy/sealed-12-02") {
+  if (line !== undefined && (ref === "legacy/12-02" || ref === "legacy/sealed-12-02")) {
     const sides = text.split("[BACK]\n");
-    if (sides.length !== 2 || !sides[line]) throw new Error("Missing sealed briefing boundary");
+    if (sides.length !== 2 || !sides[line]) throw new Error("Missing December briefing boundary");
     return { ...entry, text: sides[line]!.trim() };
   }
   return entry;
