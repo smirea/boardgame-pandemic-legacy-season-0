@@ -16,9 +16,9 @@ A first introduction appears above the dialogue as the speaker reaches the phras
 
 ## Preserve discovery
 
-A hint can use only the current disclosed material and the viewer’s projection. An unanswered question, unexplored room, unearned rule, hidden mark or undrawn card stays unknown. Keep the same boundary for accessible text. Use the typeset reading or terms adjacent to a game card. Keep [source scans](009-originals.md) in debug.
+A hint can use only the current disclosed material and the viewer’s projection. An unanswered question, unexplored room, unearned rule, hidden mark or undrawn card stays unknown. Apply the same boundary to every label. Use the typeset reading or terms adjacent to a game card. Keep [source scans](009-originals.md) in debug.
 
-The guide never dispatches, advances a reading, changes a vote or blocks the next legal action. A player can skip a tour, turn help off or revisit introductions locally. A muted game and reduced motion must remain usable. Replays and debug rehearsals leave live progress alone.
+The guide never dispatches, advances a reading, changes a vote or blocks the next legal action. A player can skip a tour, turn help off or revisit introductions locally. Keep the instructions clear when sound is off. Replays and debug rehearsals leave live progress alone.
 
 ## Author and rehearse
 
@@ -27,7 +27,7 @@ Use the [tutorials index](../../../apps/ui/src/routes/debug/tutorials/+page.svel
 1. Start with a topic. Choose an example city, the affiliation and region key, a draw group or a few steps. Reuse the game’s painters. Give a later discovery its disclosure condition in [the guide](../../../apps/ui/src/lib/tutorial/guide.svelte.ts). A new condition needs a check against the projected campaign, including the reading in progress.
 2. For a demonstration, pick a phase or decision and a target for each step. A city, the latest revealed Threat city, a pile and a named table element all work. Set a draw threshold only when the player’s action should move the guide along. Let the table provide coordinates each frame.
 3. For a reading, use its reference and append `#1` for a second line. Add the exact phrase and topic in [briefings](../../../apps/ui/src/lib/tutorial/briefings.ts) or [debriefs](../../../apps/ui/src/lib/tutorial/debriefs.ts). Use `occurrence` for repeated words and `at` in recording seconds for spoken phrases. Leave written phrases untimed. Give a reviewed line without a teaching point an empty list. Verify the phrase in both the caption and filed copy wherever it appears.
-4. For print, connect the visible side in [card topics](../../../apps/ui/src/lib/tutorial/cards.ts). Use [rules vocabulary](../../../apps/ui/src/lib/tutorial/vocabulary.ts) for mechanical prose and [references](../../../apps/ui/src/lib/tutorial/references.ts) for decisions, printed rules and symbols. Keep quotations on their reviewed phrases. Inside a button or inspection slip, put links in the adjacent detail surface so the original action stays accessible.
+4. For print, connect the visible side in [card topics](../../../apps/ui/src/lib/tutorial/cards.ts). Use [rules vocabulary](../../../apps/ui/src/lib/tutorial/vocabulary.ts) for mechanical prose and [references](../../../apps/ui/src/lib/tutorial/references.ts) for decisions, printed rules and symbols. Keep quotations on their reviewed phrases. Inside a button or inspection slip, put links in the adjacent detail surface so players can still use the original action.
 5. Open the index by reference. Try voice, silent reading, turning the object, the next line, reset and disabled guidance. Then use a real campaign projection on each side of any new disclosure. Debug’s unrestricted catalog alone cannot verify the boundary.
 
 **Working assumptions.** The preference belongs to this browser. First introductions belong to a campaign on that browser. A private inspection can interrupt a hint without delaying anyone else. The printed rules and engine take precedence over example wording.

@@ -22,4 +22,4 @@ The table shares one copy of each item. Fitting it reserves it for that booklet 
 2. **Region.** Give the newly unlocked piece a short, distinct reveal with its place of origin and destination in the shared collection. Show additional editions together when several unlock.
 3. **Passport.** Give completion a full-screen sequence with a dramatic reveal of the actual new outfit on the operative. Include the final region and any additional pieces in the same celebration. Return to play without stacking competing notices.
 
-Respect reduced motion, sound settings and the player's ability to continue. Do not replay celebrations on a reload, reconnect or simple inspection. Keep individual progress visible even if the shared wardrobe already has every item in a section.
+Respect sound settings and let the player continue. Do not replay celebrations on a reload, reconnect or simple inspection. Keep individual progress visible even if the shared wardrobe already has every item in a section.

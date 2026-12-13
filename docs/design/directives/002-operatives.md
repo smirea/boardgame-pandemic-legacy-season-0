@@ -4,7 +4,7 @@ Chosen 2026-12-11. Supersedes the early fitting room that kept the open passport
 
 ## Give the character the room
 
-The character builder is a destination in its own right, accessible at creation and later in play. Show a large, well-lit illustrated adult operative in a setting where the wardrobe belongs. Keep the entire available collection in view together, arranged by type with visually distinct pieces. At full capacity a player can find a jacket, glasses and pin without paging through racks or opening one category at a time. Use a larger preview for close inspection. Keep selection, preview, removal, availability and the wearer clear.
+Make the character builder a destination in its own right. Let players open it at creation and later in play. Show a large, well-lit illustrated adult operative in a setting where the wardrobe belongs. Keep the entire available collection in view together, arranged by type with visually distinct pieces. At full capacity a player can find a jacket, glasses and pin without paging through racks or opening one category at a time. Use a larger preview for close inspection. Keep selection, preview, removal, availability and the wearer clear.
 
 Open the real passport on demand while building. The player can return to the exact same operative, alias, clothes and unfinished choices. Looking at another booklet never changes the active alias in play. Signing an identity remains an explicit act.
 

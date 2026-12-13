@@ -4,7 +4,7 @@ Owner direction, December 12, 2026. This replaces the original-print switch in r
 
 ## At the table
 
-Leave the supplied scans and the controls for comparing them in debug. Give players the illustrated pieces, typeset documents and full text of what they have uncovered. Keep the act of turning a card when there is another disclosed side, the fields on a form, an irreversible tear and the chance to inspect an object before acting. Include the same information in the accessible reading. Face-down objects reveal only their public backs.
+Leave the supplied scans and the controls for comparing them in debug. Give players the illustrated pieces, typeset documents and full text of what they have uncovered. Keep the act of turning a card when there is another disclosed side, the fields on a form, an irreversible tear and the chance to inspect an object before acting. Preserve the complete text in the reading. Face-down objects reveal only their public backs.
 
 During Coop’s first briefing the player can inspect the terms on the paper immediately. They never need to replace an image with a transcript. The field manual and campaign files remain scoped to that table.
 
