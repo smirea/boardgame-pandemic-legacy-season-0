@@ -2,7 +2,9 @@
 
 Full spoilers. H04, E12, G07 and V04. Built from `3ca3ce64`. These independent rehearsals extend [site readiness](site-readiness.md). They do not establish campaign reachability.
 
-Served the built UI and scans on private loopback. Used fresh Chrome contexts, four synthetic seats and seed 42. Import each [fixture](../../apps/ui/src/lib/debug/infiltration.ts) world with `toSave` and a fresh `createRecording` in `record`. First used Table & Turns → Backup → Resume for the Loading Dock decline at 1440. Then used Continue → Import a backup → One screen for every row. Small means 1440×932 with ordinary motion, large means 1728×1117 with reduced motion. Used keyboard activation, including Enter on confirmations and Escape to inspect. Sampled document width and height matched both viewports.
+Served the built UI and scans on private loopback. Used fresh Chrome contexts, four synthetic seats and seed 42. Import each [fixture](../../apps/ui/src/lib/debug/infiltration.ts) world with `toSave` and a fresh `createRecording` in `record`. First used Table & Turns → Backup → Resume for the Loading Dock decline at 1440. Then used Continue → Import a backup → One screen for every row. Small and large below identify the first One screen runs at 1440×932 with ordinary motion and 1728×1117 with reduced motion. Used keyboard activation, including Enter on confirmations and Escape to inspect. Sampled document width and height matched both viewports.
+
+On recheck, repeated all 14 outcomes in Table first, then One screen. For each small row used Table at 1440 with reduced motion, then One screen at 1728 with reduced motion. For each large row used Table at 1728 with ordinary motion, then One screen at 1440 with ordinary motion. June started small and August large. For failures repeated the reserve readings from the saved cursors. Both One screen sizes reached the Operations draws on success. The same outcomes held across these runs.
 
 ## Visit → Choose
 
@@ -12,7 +14,7 @@ In Table, Skip Loading Dock → Confirm returned focus to Infiltrate with four a
 | --- | --- |
 | Loading Dock · small | Passed Los Angeles, Washington and New York. All three stayed on the trial. No Debrief 105. |
 | Control Room · large | Kept Istanbul and Warsaw. The Europe Satellite remained in play. |
-| Langley Briefing Room · small | No scratch and no Event. The next offer still cost two cover. |
+| Langley Briefing Room · small | No scratch and no Event. The room label read “−2 cover · Event”. No re-entry. |
 | Armory · large | Decline → Confirm left the assets unassigned and available. |
 
 ## Exposure and burns
@@ -31,10 +33,12 @@ Use Burn and accept the offer. Select the indicated circle, confirm the scratch,
 
 ## Pawn return and site retirement
 
-Used Mission → Complete mission → Spend 1 action. Inspected both successes at both sizes. On the printed return instruction, Escape showed Agent 2 still occupying the room. After Continue, inspected again at the face-down Operations deck **before drawing**. The map offered Blueprint again. Opening it showed the same security, an empty room with the visit tick and Enter at the entrance. The site stayed available. The city strip alone cannot prove return, since it already names the host city inside the site.
+Used Mission → Complete mission → Spend 1 action. Inspected both successes at both sizes. On the printed return instruction, Escape showed Agent 2 still occupying the room. After Continue, inspected again at the face-down Operations deck **before drawing**. The map offered Blueprint again. Opening it showed the same security and an empty room with the visit tick. The site stayed available. The city strip alone cannot prove return, since it already names the host city inside the site.
 
-- **[104](../game/records/debrief/104.md).** Discard Manila, Lagos and Bangkok from Basement. The first page already includes the Mexico City instruction. At small size, continued past the inspection to draw the freight bill. The log showed 104 then 79 and the hand settled at four.
-- **[123](../game/records/debrief/123.md).** Discard Bombay, Delhi and Manila from Secret Annex. At large size inspected during Cooper’s memo before the instruction, then again on Sabik’s line with the Leningrad instruction. The pawn stayed in the Annex through both. Drew 64 and 65 separately after the return. File one report opened with four cards in hand. Stopped before filing.
+**Reported to the lead.** Both clients showed a contradictory board at this point on 104 and 123. The pawn had returned but Orders still showed four actions, the hand still included all three paid cards at 7/7, the mission looked active and the log ended at room entry. The entrance had a yellow arrow and advertised “Enter · 1 action” even though the room control was marked `aria-disabled` during inspection. The visit tick proves only that the pawn left a visited room. Check payment and completion separately after the reading.
+
+- **[104](../game/records/debrief/104.md).** Discard Manila, Lagos and Bangkok from Basement. The first page already includes the Mexico City instruction. At both sizes, continued past the inspection to draw the freight bill. The log showed 104 then 79, with three actions and four cards.
+- **[123](../game/records/debrief/123.md).** Discard Bombay, Delhi and Manila from Secret Annex. At both sizes inspected during Cooper’s memo before the instruction, then again on Sabik’s line with the Leningrad instruction. The pawn stayed in the Annex through both. Drew 64 and 65 separately after the return. File one report opened with four cards in hand. Stopped before filing.
 
 For the opposite outcome, move all but one Player card from the back of each Mission deck to discard with `removePlayerDeckCard`. End actions → End mission → Begin debrief. Get Out already vacated the room. Reimport copies of these saves with the presentation cursor at [183](../game/records/debrief/183.md) (June, index 25, small) or [142](../game/records/debrief/142.md) (August, index 9, large). During each reserve instruction the blueprint still opened with a visit tick and no occupant. Return to briefing → Continue → Escape showed no blueprint at 111 or 215 respectively. The tick records a visit even on failure.
 
