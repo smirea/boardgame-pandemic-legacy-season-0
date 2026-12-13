@@ -37,10 +37,10 @@
   let returnToJoin = $state(false);
   let stalled = $state(false);
   let menu = $state(false);
-  const guide = provideSessionGuide(() => session, {
-    persist: untrack(() => !isolated), suspended: () => menu,
-  });
   let shortcuts = $state(false);
+  const guide = provideSessionGuide(() => session, {
+    persist: untrack(() => !isolated), suspended: () => menu || shortcuts,
+  });
   let live = $state<HTMLElement>();
   let problem = $state("");
   let retryOpen = $state<() => void>();
@@ -63,6 +63,7 @@
   });
 
   function enterAlert(alert: HTMLElement) {
+    untrack(() => soundscape.endSession());
     menu = false;
     shortcuts = false;
     alert.querySelector("button")?.focus();

@@ -8,7 +8,7 @@
 
   onMount(() => {
     if (document.activeElement === document.body || document.activeElement?.closest("[inert]")) {
-      spread.querySelector<HTMLElement>('textarea, [data-passport-action]:enabled, [aria-current="page"]')?.focus({ preventScroll: true });
+      spread.querySelector<HTMLElement>('textarea, [data-passport-action]:enabled, [data-turn]')?.focus({ preventScroll: true });
     }
   });
 </script>

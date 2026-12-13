@@ -16,6 +16,11 @@
   } = $props();
   const start = $derived(((page - 1) * 2 + side) * VISA_STAMPS_PER_PAGE);
   const groups = $derived(citiesByRegion(stamps));
+  const strokes = [
+    "M1 6 C18 3.5 34 7.5 52 5 S84 3.5 99 5.5",
+    "M1 4.5 C22 6.5 40 3 60 5.5 S88 6.5 99 4",
+    "M1 5.5 C15 4 45 6.5 66 4.5 S90 5 99 6",
+  ];
 </script>
 
 {#if tally}
@@ -29,11 +34,19 @@
             <rect width="100%" height="100%" fill={'url(#' + prefix + '-' + REGION_TOKENS[region].patternId + ')'} />
           </svg>
           {group.label}
-          <strong>{group.visitedCount} / {group.cities.length}</strong>
         </h3>
         <ul>
           {#each group.cities as city (city.name)}
-            <li class:visited={city.visited}><i>{city.visited ? "✓" : ""}</i>{city.name}</li>
+            <li aria-label={city.visited ? city.name + ", visited" : undefined}>
+              <span>
+                {city.name}
+                {#if city.visited}
+                  <svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" data-ink>
+                    <path d={strokes[city.name.length % strokes.length]} />
+                  </svg>
+                {/if}
+              </span>
+            </li>
           {/each}
         </ul>
       </article>
@@ -64,9 +77,23 @@
     border-bottom: 0.2rem double var(--surface-ashtray);
     margin-bottom: var(--space-2);
   }
-  strong { margin-left: auto; font-variant-numeric: tabular-nums; }
-  ul { display: grid; grid-template-columns: repeat(2, 1fr); }
+  ul { display: grid; grid-template-columns: repeat(2, 1fr); padding-left: var(--space-4); }
   li { font-size: var(--font-size-card-title); color: var(--ink-paper-muted); }
-  i { display: inline-block; width: 1em; }
-  .visited { color: var(--surface-passport-neutral); font-style: italic; }
+  li span { position: relative; display: inline-block; }
+  li svg {
+    position: absolute;
+    left: -0.3em;
+    top: 28%;
+    width: calc(100% + 0.6em);
+    height: 0.6em;
+    overflow: visible;
+    mix-blend-mode: multiply;
+  }
+  path {
+    fill: none;
+    stroke: var(--ink-stamp-soviet);
+    stroke-width: 0.11rem;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
 </style>

@@ -6,8 +6,6 @@
 
 **Priority · Prologue through March.** Verify the opening chapters on the current build before resuming the alternate November campaign. Read [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) after compaction. The checked M00–03 rows record the earned campaign and its separate outcome rehearsals. Recheck changed interactions below against the normal entry point with two and three people. Keep real saves separate from rehearsals.
 
-**Tutorials and digital readings · December 12.** The [teaching guide](docs/playtests/tutorial-check.md) and [digital edit](docs/design/digital-readings-progress.md) have been exercised at both sizes. T01–07 passed the integrated checks and independent Neon XHigh review through `84a0f95`. The shared campaign and G04 listening work remain separate.
-
 | Chapter | Established outcomes | Current work |
 | --- | --- | --- |
 | M00 · Prologue | [Timeout, judgment, replay and repeat](docs/playtests/opening-outcomes.md#training) | Check the first briefing, optional help, setup, temporary aliases, keyboard controls and the first complete turn. |
@@ -15,7 +13,9 @@
 | M02 · February | [African trials](docs/playtests/exposure-check.md) and [retry](docs/playtests/spring-retry-check.md) | Check the trial draw and exposure at the table, including restore and a clean city. |
 | M03 · March | [Evaluation, cover loss and retry](docs/playtests/spring-outcomes.md) | Check the first box, treatment, outbreaks, assessment, budget and transition to April. |
 
-**Shared opening work.** After `065e3473`, verified [January’s shared draws and keyboard handoffs](docs/playtests/opening-priority.md). Six checks passed with 228 tests.
+**Shared opening work.** After `e64c0f64`, the combined build passed [Prologue setup, keyboard movement and the January signing handoff](docs/playtests/opening-priority.md#the-new-opening-and-signatures). All six root checks passed with 231 tests. Check tutorial focus on dismissal, Replay access to Field files and the next chapters on this version.
+
+**Tutorials and digital readings · December 12.** The [teaching guide](docs/playtests/tutorial-check.md) and [digital edit](docs/design/digital-readings-progress.md) have been exercised at both sizes. T01–07 passed the integrated checks and independent Neon XHigh review through `84a0f95`. The shared campaign and G04 listening work remain separate.
 
 **Earned campaign.** The three players finished the campaign on `5beb6278` with 460 points and Adequate (238). All questioned the instruction to repeat December. Morgan led at 1728×1117. Jo hosted and Kit joined at 1440×932. After 224 completed turns the 16 recordings verified through all 3,237 commands and 4,057 positions. Verified city counts and the budget picker. Verified the two launches. Verified reload and evaluation. [Three separate profiles](docs/playtests/seaside-fork.md) declined Sabik on `9d6521b2`. Their first result verified through 210 commands. Hold at the unvoted result until the opening chapters are ready. Kit is due the turn 15 image. Rehearse the open issues on copies. The [play log and decisions](docs/playtests/seaside.md) distinguish real play from staged coverage. The live save stays private.
 
@@ -723,6 +723,7 @@ Use this format for results and keep the current checkpoint above short enough t
 | 2026-12-13 · after `065e3473` | M01–02 B02 B04 B05–07 D03 E11 H07 V04 · [January draws and menu returns](docs/playtests/opening-priority.md) | Kept inspections through Threat disclosure, limited hand counts to each actual delivery, checked both directions of the setup menu handoff and restored Review upgrades after pocket 19. Reconciled [recorded seat and signature rules](docs/playtests/registry-reconciliation.md#compatibility-ledger). |
 | 2026-12-12 · `fd4d037` | T03 T05 T07 · [corrected speech and briefing order](docs/design/digital-readings-progress.md#review-and-recovery) | Checked both starting saves, the D190 recording and all 152 playable debriefs in search. All 165 tests passed. | Neon XHigh approved. Independently checked 2,828 positions across both campaign branches. |
 | 2026-12-12 · integrated with `b42ec14` | T03–07 B04 G09 · [replacement objectives](docs/design/digital-readings-progress.md#replacement-objectives) | Checked the June failure, retirement, both new goals and the searched files at both sizes. The six staged years included 3,786 restored positions. | All six checks passed with 166 tests. Neon XHigh approved `84a0f95` after checking all 11 goals and the prior save formats. |
+| 2026-12-13 · after `e64c0f64` | M00 M01 T01–07 B02 B05–08 D03–07 F02 G04 V04 | Rehearsed the [combined opening](docs/playtests/opening-priority.md#the-new-opening-and-signatures), verified [silent replacement](docs/playtests/room-retirement.md#january-with-protocol-16) and integrated [music during a stall](docs/playtests/score-stall.md) and [cross-system recovery](docs/playtests/secure-peer-check.md). Counted 432 declarative inputs in 70 components. The secure network rehearsal used older protocols. |
 
 ### Milestone follow-through
 

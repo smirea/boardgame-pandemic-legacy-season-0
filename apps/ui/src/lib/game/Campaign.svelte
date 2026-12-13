@@ -118,7 +118,7 @@
       }
       const target = root.querySelector(".attendance") ??
         root.querySelector('.peek [aria-label="Table menu"], .cover [data-lobby-menu]') ??
-        root.querySelector('.cover :is([data-briefing-step]:enabled, [data-open-passport], [aria-current="page"], [aria-label="Passports"] .close, [data-review])') ??
+        root.querySelector('.cover :is([data-briefing-step]:enabled, [data-open-passport], [data-turn], [aria-label="Passports"] .close, [data-review])') ??
         root.querySelector(".cover [data-vote-return]");
       restoreTrigger(target);
     });

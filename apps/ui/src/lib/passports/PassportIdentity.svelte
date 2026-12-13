@@ -14,7 +14,7 @@
   import seal from "./art/seal.webp";
   import diplomatic from "./art/diplomatic.webp";
 
-  let { alias, palette, wardrobe, color, draft, infections, scratch, nameField, signature }: {
+  let { alias, palette, wardrobe, color, draft, infections, scratch, onfit, nameField, signature }: {
     alias: AliasView;
     palette: Palette;
     wardrobe: Wardrobe;
@@ -22,6 +22,7 @@
     draft: boolean;
     infections: number;
     scratch?: PassportDeskProps["scratch"];
+    onfit?: () => void;
     nameField?: Snippet;
     signature?: Snippet;
   } = $props();
@@ -38,8 +39,9 @@
     <figure>
       <InspectSlip {palette} headline="Outfit" pinned={inspecting} ondismiss={() => inspecting = false}>
         {#snippet trigger()}
-          <button class="portrait" type="button" aria-label="Inspect outfit"
-            onclick={() => inspecting = !inspecting} onblur={() => inspecting = false}>
+          <button class="portrait" type="button" aria-label={onfit ? "Change outfit" : "Inspect outfit"}
+            data-change-outfit={onfit ? "" : undefined}
+            onclick={() => onfit ? onfit() : inspecting = !inspecting} onblur={() => inspecting = false}>
             <span aria-hidden="true" bind:clientWidth={photoWidth} bind:clientHeight={photoHeight}>
               <AgentPortrait {palette} seat={color} {appearance} {affiliation} fill
                 photoRatio={photoWidth && photoHeight ? photoWidth / photoHeight : undefined} />
@@ -73,10 +75,9 @@
           {#if parts.length > 1}<em {@attach fitLine}>{parts.slice(0, -1).join(" ")}</em>{/if}
         </div>
       {/if}
-      <div class="origin"><InlineSymbol id={affiliation} />{affiliation}</div>
-      {#if draft}<strong class="status">Unsigned</strong>
-      {:else if alias.burned}<strong class="status" data-ink>Burned<br />Permanently</strong>
-      {:else}<img class="compass" src={compass} alt="" />{/if}
+      <div class="origin"><InlineSymbol id={affiliation} labeled /></div>
+      {#if alias.burned}<strong class="status" data-ink>Burned<br />Permanently</strong>
+      {:else if !draft}<img class="compass" src={compass} alt="" />{/if}
       {#if infections}<strong class="illness" data-ink>Chronic infection × {infections}</strong>{/if}
     </div>
   </div>
@@ -108,6 +109,9 @@
   }
   figure :global(.inspect-anchor), .portrait, .portrait > span { display: block; width: 100%; height: 100%; }
   .portrait { cursor: zoom-in; }
+  .portrait[data-change-outfit] { cursor: pointer; }
+  figure { transition: translate var(--duration-fast), rotate var(--duration-fast); }
+  figure:has([data-change-outfit]:is(:hover, :focus-visible)) { translate: 0 -0.2rem; rotate: -3.4deg; }
   .portrait :global(canvas.agent-portrait) { height: 100%; filter: sepia(12%); }
   .outfit {
     display: grid;
@@ -153,9 +157,9 @@
     line-height: 1.08;
   }
   .name strong { font-size: var(--font-size-display); text-transform: uppercase; }
-  .name em, .origin { font-size: var(--font-size-overlay-title); }
+  .name em { font-size: var(--font-size-overlay-title); }
   .name > *, .signature span { white-space: nowrap; width: max-content; }
-  .origin { display: flex; align-items: center; gap: var(--space-2); text-transform: capitalize; }
+  .origin { font-size: var(--font-size-poster); line-height: 1; }
   .compass { width: 4.2rem; mix-blend-mode: multiply; }
   .signature {
     align-items: center;

@@ -19,9 +19,10 @@
     type OccupationId,
     type PassportColor,
   } from "@repo/game";
-  import { tick, type Snippet } from "svelte";
+  import { onMount, tick, type Snippet } from "svelte";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { actor, liveMotion, quietArrival, watchLayout } from "#lib/motion/layout.svelte.ts";
+  import { attachStageRaf, Stage } from "#lib/motion/stage.svelte.ts";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import { seatForPassport } from "#lib/game/seatHelpers.ts";
@@ -36,7 +37,7 @@
   import FittingRoom from "./FittingRoom.svelte";
   import { printNotice } from "#lib/cards/PlayingCard.svelte";
   import { PrintFailures } from "#lib/cards/print.ts";
-  import { occupationPrint, watchPrint } from "./prints.ts";
+  import { fitLine, occupationPrint, watchPrint } from "./prints.ts";
 
   export type ForgeMilestone = "january-allied" | "april-neutral" | "august-soviet";
   type Signing = Extract<Decision, { t: "create-aliases" }>;
@@ -106,7 +107,13 @@
   const key = $derived(seat + "-" + affiliation);
   let submitting = $state.raw<{ key: string; color: PassportColor; revision: string; notice: SessionView["notice"] }>();
   const ownsDraft = $derived(!signed[seat] && (!turn || seat === turn) && canHandle(seat) && canParticipate);
-  const pending = $derived(submitting?.key === key);
+  // The pen finishes the name before the command leaves, so the last signature is seen before the set is filed.
+  let inking = $state<string>();
+  const pen = new Stage();
+  pen.add("signature", { written: 0, dry: 0 });
+  onMount(() => attachStageRaf(pen));
+  const written = $derived(pen.poses.signature!.written!);
+  const pending = $derived(submitting?.key === key || inking === key);
   const canEdit = $derived(ownsDraft && !pending);
   const defaults = $derived(defaultAliasEntries(affiliation, signed, wardrobe));
   function sampleWearer({ color, affiliation: aff }: Booklet) {
@@ -129,15 +136,19 @@
   const conflict = $derived(ownsDraft && taken.has(occupation));
   const valid = $derived(!!name.trim() && !conflict);
   const viewer = $derived(view?.wardrobeViewer ?? "bench");
-  let editor = $state<HTMLDialogElement>();
+  let choosing = $state<string>();
+  const picking = $derived(choosing === key && canEdit);
+  let slips = $state<HTMLElement>();
   const illustrations = new PrintFailures();
   const selectedIllustration = '.occupations button[aria-pressed="true"]:not([aria-disabled])';
+  function focusSlip() {
+    const target = slips?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]:not([aria-disabled])')
+      ?? slips?.querySelector<HTMLButtonElement>("button:not([aria-disabled])");
+    target?.focus({ preventScroll: true });
+  }
   // The passport can recover a shared image without a click on the picker's own retry.
   $effect.pre(() => {
-    if (illustrations.size || !editor?.open || !editor.querySelector(".notice :focus")) return;
-    const target = editor.querySelector<HTMLButtonElement>(selectedIllustration)
-      ?? editor.querySelector<HTMLButtonElement>(".occupations button:not([aria-disabled])");
-    target?.focus({ preventScroll: true });
+    if (!illustrations.size && picking && slips?.querySelector(".notice :focus")) focusSlip();
   });
   let jobButton = $state<HTMLButtonElement>();
   let signButton = $state<HTMLButtonElement>();
@@ -170,17 +181,19 @@
   function chooseOccupation() {
     if (!canEdit) return;
     refused = undefined;
-    jobButton?.focus();
-    editor?.showModal();
-    const choice = editor?.querySelector<HTMLButtonElement>('.occupations button[aria-pressed="true"]:not([aria-disabled])')
-      ?? editor?.querySelector<HTMLButtonElement>(".occupations button:not([aria-disabled])");
-    choice?.focus();
+    choosing = key;
+    void tick().then(focusSlip);
+  }
+
+  function closeOccupations() {
+    choosing = undefined;
+    void tick().then(() => jobButton?.focus({ preventScroll: true }));
   }
 
   function selectOccupation(id: OccupationId) {
     if (!canEdit || taken.has(id)) return;
     drafts[key] = { name, occupation: id };
-    editor?.close();
+    closeOccupations();
   }
 
   function nextSigner() {
@@ -200,14 +213,38 @@
     } else {
       const notice = session.notice !== submitting.notice ? session.notice : null;
       if (!notice && session.status === "connected" && session.revision === submitting.revision) return;
-      refused = { key: submitting.key, reason: notice?.text ?? "Check your draft and sign again." };
+      refuse(submitting.key, notice?.text ?? "Check your draft and sign again.");
     }
     submitting = undefined;
   });
 
+  function refuse(draft: string, reason: string) {
+    refused = { key: draft, reason };
+    void tick().then(() => {
+      if (document.activeElement === document.body) signButton?.focus({ preventScroll: true });
+    });
+  }
+
   function sign(event: MouseEvent) {
     if (!canEdit || !valid || !photoReady || event.detail > 1) return;
     refused = undefined;
+    inking = key;
+    pen.reset();
+    pen.add("signature", { written: 0, dry: 0 });
+    pen.play({ name: "Sign alias", steps: [
+      { move: "signature", to: { written: 1 }, ms: Math.min(1400, 500 + 45 * name.trim().length), ease: "linear" },
+      { move: "signature", to: { dry: 1 }, ms: 260, ease: "linear" },
+    ] }, "passing");
+  }
+
+  $effect(() => {
+    if (!inking) return;
+    if (inking !== key || !inspecting || !ownsDraft || !valid) inking = undefined;
+    else if (pen.poses.signature!.dry! >= 1) commit();
+  });
+
+  function commit() {
+    inking = undefined;
     if (live && player) {
       const next = nextSigner();
       const reason = live.session.send({
@@ -219,7 +256,7 @@
         occupation,
       });
       if (reason) {
-        refused = { key, reason };
+        refuse(key, reason);
         return;
       }
       if (live.session.mode === "join") {
@@ -245,7 +282,7 @@
   function focusDesk() {
     if (!builder || builder.closest("[inert]")) return;
     if (document.activeElement === document.body || builder.contains(document.activeElement)) {
-      builder.querySelector<HTMLElement>('.seat[aria-pressed="true"], [data-file]:enabled, [aria-current="page"], [data-review]')?.focus({ preventScroll: true });
+      builder.querySelector<HTMLElement>('.seat[aria-pressed="true"], [data-file]:enabled, [data-turn], [data-review]')?.focus({ preventScroll: true });
     }
   }
 
@@ -258,9 +295,10 @@
     if (event.repeat && event.key === "Enter" && event.target === signButton) event.preventDefault();
     if (!inspecting || event.defaultPrevented || event.key !== "Escape" || builder?.closest("[inert]")) return;
     event.stopPropagation();
-    if (editor?.open) return;
     event.preventDefault();
-    if (!event.repeat) dress();
+    if (event.repeat) return;
+    if (picking) closeOccupations();
+    else dress();
   }
 
   // A disconnect can disable filing without changing the table's ballots.
@@ -297,34 +335,7 @@
         infections={view?.campaign.passports[seat].chronicInfections} onfit={review ? undefined : dress}
         exit={review ? { label: "Review passports", onclick: dress } : undefined}
         nameField={ownsDraft ? aliasField : undefined} signature={ownsDraft ? signHere : undefined}
-        action={ownsDraft ? changeJob : undefined} />
-      {#if ownsDraft}
-        <dialog bind:this={editor} aria-label="Occupation" closedby="any" {@attach feedback("OccupationPicker", () => ({ affiliation }))}>
-          <form method="dialog">
-            <header>
-              <h2>Occupation</h2>
-              <button type="submit" aria-label="Close">×</button>
-            </header>
-            <div class="occupations">
-              {#each occupations as job (job.id)}
-                {@const reserved = taken.get(job.id)}
-                <button
-                  type="button"
-                  aria-pressed={job.id === occupation}
-                  aria-disabled={reserved ? true : undefined}
-                  tabindex={reserved ? -1 : 0}
-                  onclick={() => selectOccupation(job.id)}
-                >
-                  <img src={occupationPrint(job.id)} alt="" {@attach watchPrint(illustrations, () => job.name)} />
-                  <strong>{job.name}{#if reserved}<em>Taken by {reserved}</em>{/if}</strong>
-                  <span><RulesCopy text={job.text} /></span>
-                </button>
-              {/each}
-            </div>
-            {@render printNotice(illustrations, selectedIllustration)}
-          </form>
-        </dialog>
-      {/if}
+        edit={ownsDraft ? changeJob : undefined} picker={picking ? occupationSlips : undefined} />
     {:else if review && live && session}
       <section class="review" data-motion={actor("panel", "review")} aria-label="Signed passports" {@attach feedback("SignedPassports", () => ({ affiliation }))}>
         <h2 data-vote-return tabindex="-1"><InlineSymbol id={affiliation} /> Aliases signed</h2>
@@ -425,7 +436,6 @@
 
 {#snippet aliasField()}
   <label class="alias">
-    <span>Alias</span>
     <textarea
       aria-label="Alias"
       rows="1"
@@ -458,28 +468,61 @@
 {/snippet}
 
 {#snippet signHere()}
-  <div class="sign">
-    <button type="button" class="authorize" bind:this={signButton} onclick={sign}
-      disabled={!valid} aria-disabled={pending || !photoReady || undefined} aria-busy={pending || !photoReady}>
-      <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6">
-        <path d="M3 21l4-13 7-2 4 4-2 7-13 4 7-7m4-8 3-3 4 4-3 3M3 21h19"/>
-        <circle cx="11" cy="13" r="1.6"/>
-      </svg>
-      {pending ? "Signing…" : !photoReady ? "Awaiting photo…" : name.trim() ? "Sign alias" : "Enter an alias"}
-    </button>
-    {#if refused?.key === key}
-      <span class="reason" data-response role="alert">{refused.reason}</span>
-    {/if}
-  </div>
+  {#if pending}
+    <span class="autograph" {@attach fitLine}>
+      <span style:clip-path={inking === key ? `inset(-40% ${(1 - written) * 100}% -40% -8%)` : undefined}>{name.trim()}</span>
+      {#if inking === key && written > 0 && written < 1}
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" style:left={written * 100 + "%"}>
+          <path d="M3 21l4-13 7-2 4 4-2 7-13 4 7-7m4-8 3-3 4 4-3 3"/>
+        </svg>
+      {/if}
+    </span>
+  {:else}
+    <div class="sign">
+      <button type="button" class="authorize" bind:this={signButton} onclick={sign}
+        disabled={!valid} aria-disabled={!photoReady || undefined} aria-busy={!photoReady}>
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M3 21l4-13 7-2 4 4-2 7-13 4 7-7m4-8 3-3 4 4-3 3M3 21h19"/>
+          <circle cx="11" cy="13" r="1.6"/>
+        </svg>
+        {!photoReady ? "Awaiting photo…" : name.trim() ? "Sign alias" : "Enter an alias"}
+      </button>
+      {#if refused?.key === key}
+        <span class="reason" data-response role="alert">{refused.reason}</span>
+      {/if}
+    </div>
+  {/if}
 {/snippet}
 
 {#snippet changeJob()}
-  <button class="job" type="button" bind:this={jobButton} aria-haspopup="dialog" aria-disabled={pending || undefined} onclick={chooseOccupation}
+  <button class="job" type="button" bind:this={jobButton} aria-disabled={pending || undefined} onclick={chooseOccupation}
     aria-label={"Change occupation · " + pack.occupationById[occupation].name + (conflict ? " · Taken" : "")}>
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+      <path d="m4 15-1 6 6-1L21 8l-5-5z M13 6l5 5" />
+    </svg>
     {#if conflict}<span data-response role="alert">Taken by {taken.get(occupation)} · Choose another</span>
-    {:else}Change occupation{/if}
-    <span aria-hidden="true">→</span>
+    {:else}Change{/if}
   </button>
+{/snippet}
+
+{#snippet occupationSlips()}
+  <div class="occupations" role="group" aria-label="Occupation" bind:this={slips} {@attach feedback("OccupationPicker", () => ({ affiliation }))}>
+    {#each occupations as job (job.id)}
+      {@const reserved = taken.get(job.id)}
+      <button
+        type="button"
+        aria-pressed={job.id === occupation}
+        aria-disabled={reserved ? true : undefined}
+        tabindex={reserved ? -1 : 0}
+        onclick={() => selectOccupation(job.id)}
+      >
+        <img src={occupationPrint(job.id)} alt="" {@attach watchPrint(illustrations, () => job.name)} />
+        <strong>{job.name}{#if reserved}<em>Taken by {reserved}</em>{/if}</strong>
+        <span><RulesCopy text={job.text} /></span>
+      </button>
+    {/each}
+    {@render printNotice(illustrations, selectedIllustration)}
+  </div>
 {/snippet}
 
 <style>
@@ -515,7 +558,15 @@
   .signing button { text-decoration: underline; }
   button:enabled { cursor: pointer; }
   .review { height: 100%; display: grid; align-content: center; justify-items: center; gap: var(--space-8); padding-bottom: var(--space-16); }
-  .review h2 { color: var(--surface-sticker); font-size: var(--font-size-display); font-family: var(--font-display); text-transform: uppercase; }
+  .review h2 {
+    color: var(--surface-sticker);
+    font-size: var(--font-size-display);
+    font-family: var(--font-display);
+    font-style: italic;
+    font-weight: 600;
+    line-height: 1;
+    text-transform: uppercase;
+  }
   .passports, .review-actions { display: flex; gap: var(--space-4); }
   .passports button {
     transition: transform var(--duration-fast), background-color var(--duration-fast);
@@ -585,16 +636,8 @@
     width: 100%;
     color: var(--surface-coffee);
     border-block: 0.18rem double;
-    padding: var(--space-2) 0 var(--space-3);
+    padding: var(--space-3) 0;
     cursor: text;
-  }
-  .alias span {
-    grid-column: 1 / -1;
-    font-weight: 600;
-    font-size: var(--font-size-label);
-    font-family: var(--font-ui);
-    text-transform: uppercase;
-    letter-spacing: 0.13em;
   }
   .alias textarea {
     resize: none;
@@ -626,53 +669,48 @@
     justify-self: center;
   }
   .authorize { background-color: var(--ink-stamp-soviet); }
-  .job { background-color: var(--surface-passport-allied); white-space: normal; overflow-wrap: anywhere; }
+  .job {
+    padding: var(--space-2) var(--space-4);
+    font-size: var(--font-size-card-title);
+    background-color: var(--surface-passport-allied);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .autograph { position: relative; white-space: nowrap; width: max-content; }
+  .autograph > span { display: block; }
+  .autograph svg { position: absolute; bottom: 30%; width: 1.5rem; height: 1.5rem; color: var(--surface-coffee); }
   .job:has([role="alert"]) { background-color: var(--ink-stamp-soviet); }
   .authorize:enabled:hover:not([aria-disabled]), .job:hover:not([aria-disabled]) { background-color: var(--surface-coffee); }
   .authorize[aria-busy="true"], .job[aria-disabled] { cursor: progress; }
   .authorize:disabled { opacity: 0.6; }
   .reason, em { display: block; font-weight: 500; font-size: var(--font-size-body); font-family: var(--font-ui); overflow-wrap: anywhere; color: var(--ink-stamp-soviet); }
-  header { display: flex; align-items: center; justify-content: space-between; }
-  h2 {
-    font-style: italic;
-    font-weight: 600;
-    font-size: var(--font-size-display);
-    line-height: 1;
-    font-family: var(--font-print);
-    color: var(--surface-passport-allied);
-  }
-  dialog {
-    margin: auto;
-    width: min(68rem, 92%);
-    padding: var(--space-5);
-    background: var(--surface-manila) url("../game/art/grain.svg");
-    color: var(--ink-paper);
-    box-shadow: var(--shadow-lifted);
-    font-family: var(--font-print);
-  }
-  dialog::backdrop { background: color-mix(in srgb, var(--surface-desk) 70%, transparent); }
-  header { margin-bottom: var(--space-3); }
-  header button { font-size: var(--font-size-display); width: var(--token-size-md); line-height: 1.2; }
-  .occupations {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-3);
-  }
+  .occupations { height: 100%; display: grid; grid-auto-rows: minmax(0, 1fr); gap: var(--space-3); }
   .occupations button {
     display: grid;
     align-content: center;
-    grid-template-columns: 24% minmax(0, 1fr);
+    grid-template-columns: 27% minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    min-height: 0;
     text-align: left;
     padding: var(--space-3);
     gap: var(--space-1) var(--space-4);
-    background: var(--surface-sticker);
-    border: 2px solid var(--border-paper);
+    color: var(--ink-paper);
+    background: var(--surface-manila) var(--paper, none);
+    background-blend-mode: multiply;
+    box-shadow: 0 0.12rem var(--surface-ashtray), var(--shadow-slip);
+    outline: 1px solid var(--border-paper);
+    outline-offset: -0.4rem;
+    border-radius: 0.5rem;
+    rotate: -0.7deg;
+    transition: translate var(--duration-fast);
   }
-  .occupations img { grid-row: span 2; align-self: center; width: 100%; height: 8rem; object-fit: contain; }
-  .occupations strong { font-size: var(--font-size-sheet-title); line-height: 1.1; }
-  .occupations span { font-weight: 500; font-size: var(--font-size-body); line-height: 1.3; font-family: var(--font-ui); }
-  .occupations button[aria-pressed="true"] { background: var(--surface-passport-page-allied); border-color: var(--surface-passport-allied); }
-  .occupations button:hover:not([aria-disabled]) { border-color: var(--ink-stamp-soviet); }
+  .occupations button:nth-child(even) { rotate: 0.6deg; }
+  .occupations img { grid-row: 1 / -1; align-self: center; width: 100%; aspect-ratio: 5 / 4; object-fit: cover; }
+  .occupations strong { align-self: end; font-size: var(--font-size-sheet-title); line-height: 1.1; color: var(--surface-passport-allied); font-style: italic; }
+  .occupations span { align-self: start; font-weight: 500; font-size: var(--font-size-body); line-height: 1.25; font-family: var(--font-ui); }
+  .occupations button[aria-pressed="true"] { outline: 0.16rem solid var(--surface-passport-allied); }
+  .occupations button[aria-pressed="true"] strong::after { content: " ✓"; font-style: normal; color: var(--ink-stamp-soviet); }
+  .occupations button:is(:hover, :focus-visible):not([aria-disabled]) { translate: 0 -0.15rem; outline: 0.16rem solid var(--ink-stamp-soviet); }
   .occupations button[aria-disabled] { cursor: not-allowed; }
   .occupations button[aria-disabled]:not([aria-pressed="true"]) { opacity: 0.67; }
 </style>

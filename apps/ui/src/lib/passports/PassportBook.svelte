@@ -2,7 +2,7 @@
   import "@fontsource/eb-garamond/latin-600.css";
   import "@fontsource/eb-garamond/latin-600-italic.css";
   import "@fontsource/mrs-saint-delafield/latin-400.css";
-  import { booklet, pack, type AliasView, type PassportColor, type Wardrobe } from "@repo/game";
+  import { booklet, type AliasView, type PassportColor, type Wardrobe } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { onMount, tick, type Snippet } from "svelte";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
@@ -16,7 +16,7 @@
   import { VISA_STAMPS_PER_PAGE } from "./passportData.ts";
 
   let { palette, wardrobe, color, alias, draft = false, infections = 0, used = [], scratch, onfit,
-    nameField, signature, action, exit }: {
+    nameField, signature, edit, picker, action, exit }: {
     palette: Palette;
     wardrobe: Wardrobe;
     color: PassportColor;
@@ -28,6 +28,8 @@
     onfit?: PassportDeskProps["onfit"];
     nameField?: Snippet;
     signature?: Snippet;
+    edit?: Snippet;
+    picker?: Snippet;
     action?: Snippet;
     exit?: { label: string; onclick: () => void };
   } = $props();
@@ -36,7 +38,7 @@
   const tally = $derived(Math.ceil(stamps.length / (VISA_STAMPS_PER_PAGE * 2)) + 1);
   let page = $state(0);
   let previous = $state(0);
-  let tabs = $state<HTMLElement>();
+  let book = $state<HTMLElement>();
   const current = $derived(Math.min(page, tally));
   const stage = new Stage();
   stage.add("leaf", { turn: 1 });
@@ -52,9 +54,11 @@
   });
   function turn(to: number) {
     if (to < 0 || to > tally || to === current || scratch) return;
-    if (!tabs?.contains(document.activeElement)) {
-      void tick().then(() => tabs?.querySelector<HTMLButtonElement>('[aria-current="page"]')?.focus());
-    }
+    const corner = to > current ? "next" : "previous";
+    void tick().then(() => {
+      const corners = [...book?.querySelectorAll<HTMLButtonElement>(".leaf:not([inert]) > [data-turn]") ?? []];
+      (corners.find((c) => c.dataset.turn === corner) ?? corners[0])?.focus({ preventScroll: true });
+    });
     const reverse = turning && previous === to;
     const start = reverse ? 1 - progress : 0;
     previous = current;
@@ -72,6 +76,11 @@
     if (side === Number(forward)) return incoming ? 0 : sign * 180 * progress;
     return incoming ? -sign * 180 * (1 - progress) : 0;
   }
+  function title(number: number) {
+    if (number === 0) return "Identity";
+    if (number === tally) return "Regions";
+    return "Visas" + (tally > 2 ? " " + number : "");
+  }
   function keydown(e: KeyboardEvent) {
     if (e.altKey || e.ctrlKey || e.metaKey || scratch || e.defaultPrevented ||
       (e.target instanceof Element && e.target.closest("textarea, input, select"))) return;
@@ -82,7 +91,7 @@
   }
 </script>
 
-<div class="book" role="group" aria-label={alias.name + " passport"}
+<div class="book" role="group" aria-label={alias.name + " passport"} bind:this={book}
   {@attach feedback("PassportBook", () => ({ color, affiliation: alias.affiliation, page: current }))}
   style:--paper={'url("' + stickerPaperTextureUrl(palette) + '")'}
   onkeydown={keydown}>
@@ -97,57 +106,53 @@
             {#if number > 0}
               <RegisterPage {palette} {stamps} {side} page={number} tally={number === tally} />
             {:else if side === 0}
-              <PassportIdentity {palette} {wardrobe} {alias} {color} {draft} {infections} {nameField} {signature} scratch={scratch?.revealed ? undefined : scratch} />
+              <PassportIdentity {palette} {wardrobe} {alias} {color} {draft} {infections} {nameField} {signature}
+                onfit={onfit && !scratch && !alias.burned ? () => onfit(alias.affiliation) : undefined}
+                scratch={scratch?.revealed ? undefined : scratch} />
             {:else}
               <div class="credentials" class:editing={!!action}>
-                <Credentials {palette} {alias} {stamps} {used} />
+                {#if picker}
+                  {@render picker()}
+                {:else}
+                  <div class="held">
+                    <Credentials {palette} {alias} {stamps} {used} />
+                    {#if edit}<div class="edit">{@render edit()}</div>{/if}
+                  </div>
+                {/if}
                 {@render action?.()}
               </div>
             {/if}
           </div>
+          {#if !scratch && number === current}
+            {#if side === 1 && number < tally}
+              <button type="button" class="corner" data-turn="next" aria-label={"Next page · " + title(number + 1)}
+                onclick={() => turn(number + 1)}></button>
+            {:else if side === 0 && number > 0}
+              <button type="button" class="corner back" data-turn="previous" aria-label={"Previous page · " + title(number - 1)}
+                onclick={() => turn(number - 1)}></button>
+            {/if}
+          {/if}
         </div>
       {/each}
     {/each}
   </div>
-  {#if !scratch}
-    <nav aria-label="Turn pages" bind:this={tabs}>
-      {#if onfit && !alias.burned}
-        <button type="button" class="wardrobe" data-change-outfit onclick={() => onfit?.(alias.affiliation)}>
-          <svg aria-hidden="true" viewBox="0 0 28 22" width="24" height="20" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
-            <path d="M11 5a3 3 0 1 1 4.6 2.5Q14 8.5 14 10L2 17q-1.5 2 1 2h22q2.5 0 1-2L14 10"/>
-          </svg>
-          Wardrobe
-        </button>
-      {/if}
-      <button type="button" aria-label="Previous page" aria-disabled={current === 0} onclick={() => turn(current - 1)}>←</button>
-      <button type="button" aria-current={current === 0 ? "page" : undefined} onclick={() => turn(0)}>Identity</button>
-      {#each Array(tally - 1) as _, i (i)}
-        <button type="button" aria-current={current === i + 1 ? "page" : undefined} onclick={() => turn(i + 1)}>
-          Visas{tally > 2 ? " " + (i + 1) : ""}
-        </button>
-      {/each}
-      <button type="button" aria-current={current === tally ? "page" : undefined} onclick={() => turn(tally)}>
-        Regions · {stamps.length}/{pack.cities.length}
-      </button>
-      <button type="button" aria-label="Next page" aria-disabled={current === tally} onclick={() => turn(current + 1)}>→</button>
-      {#if exit}<button type="button" class="exit" onclick={exit.onclick}>{exit.label} →</button>{/if}
-    </nav>
-  {/if}
+  {#if exit && !scratch}<button type="button" class="exit" onclick={exit.onclick}>{exit.label} →</button>{/if}
 </div>
 
 <style>
   .book {
+    position: relative;
     width: 100%;
     height: 100%;
     container: booklet / inline-size;
-    display: grid;
-    grid-template-rows: minmax(0, 1fr) 2.7rem;
+    padding-block: var(--space-5);
     font-family: var(--font-print);
     font-weight: 600;
     color: var(--surface-coffee);
   }
   .spread {
     position: relative;
+    height: 100%;
     perspective: 120rem;
     filter: drop-shadow(0.5rem 1rem 1rem var(--surface-coffee));
   }
@@ -162,34 +167,60 @@
   .above { z-index: 1; filter: drop-shadow(0 1rem 0.95rem var(--surface-coffee)); }
   .face { position: absolute; inset: 10% 6% 9% 12%; }
   .right .face { inset: 10% 12% 9% 6%; }
-  .credentials { height: 100%; }
+  .credentials, .held { height: 100%; }
   .credentials.editing { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: var(--space-4); }
-  .wardrobe, .exit { position: absolute; top: 0; }
-  .wardrobe { left: 4%; display: flex; gap: var(--space-2); align-items: center; }
-  .exit { right: 4%; }
-  nav {
-    position: relative;
-    display: flex;
-    align-items: start;
-    justify-content: center;
-    gap: var(--space-2);
-    font-size: var(--font-size-card-title);
-    font-variant-numeric: tabular-nums;
+  .held { position: relative; min-height: 0; }
+  .edit {
+    position: absolute;
+    right: 7%;
+    top: 17%;
+    rotate: 3deg;
+    opacity: 0;
+    transition: opacity var(--duration-fast);
   }
-  button {
+  .held:hover .edit, .edit:focus-within, .edit:has(:global([role="alert"])) { opacity: 1; }
+  .corner {
+    --peel: 2.9rem;
+    position: absolute;
+    right: 7.2%;
+    bottom: 4.9%;
+    width: var(--peel);
+    aspect-ratio: 1;
+    cursor: pointer;
+    filter: drop-shadow(-0.1rem -0.14rem 0.22rem color-mix(in srgb, var(--surface-coffee) 55%, transparent));
+    transition: width var(--duration-fast);
+  }
+  /* The lifted corner shows the leaf beneath it, then its own reverse folded back over the page. */
+  .corner::before, .corner::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--surface-manila-deep) var(--paper);
+    background-blend-mode: multiply;
+    border-radius: 0 0 1rem;
+    clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  }
+  .corner::after {
+    background-color: var(--surface-sticker);
+    border-radius: 0.8rem 0 0;
+    clip-path: polygon(0 0, 100% 0, 0 100%);
+  }
+  .corner.back { right: auto; left: 7.2%; scale: -1 1; }
+  .corner:hover, .corner:focus-visible { --peel: 3.5rem; }
+  .corner:focus-visible { outline: 0.15rem solid var(--ink-passport-foil); outline-offset: 0.2rem; }
+  .exit {
+    position: absolute;
+    right: 4%;
+    bottom: 0;
     padding: var(--space-2) var(--space-4);
     background: var(--surface-manila) var(--paper);
     background-blend-mode: multiply;
+    font-size: var(--font-size-card-title);
     line-height: 1.1;
     box-shadow: var(--shadow-slip);
     border-radius: 0 0 0.4rem 0.4rem;
     cursor: pointer;
   }
-  button:hover, button[aria-current] { background-color: var(--surface-passport-allied); color: var(--surface-manila); }
-  button[aria-disabled="true"] { opacity: 0.58; cursor: default; }
-  button:focus-visible { outline-color: var(--ink-passport-foil); }
-  @container booklet (width < 72rem) {
-    nav { gap: var(--space-1); }
-    nav button { padding-inline: var(--space-2); }
-  }
+  .exit:hover { background-color: var(--surface-passport-allied); color: var(--surface-manila); }
+  .exit:focus-visible { outline-color: var(--ink-passport-foil); }
 </style>
