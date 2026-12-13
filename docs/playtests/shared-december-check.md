@@ -2,7 +2,7 @@
 
 December 13 · `bc7cceab` · H05 H08 B04 D05 D06 M12C M12S V04 · Campaign spoilers
 
-Both pairs saw **Repeat December** through the tally. On both maps December stayed blank while the players read 12-06. Continuing from that card crossed out December and offered one tear of all three objectives. Neither table got a second game or a budget step.
+This run preceded the [revised December report](seaside.md#orders-before-the-last-card). Both pairs then saw **Repeat December** through the tally. On both maps December stayed blank while the players read 12-06. Continuing from that card crossed out December and offered one tear of all three objectives. Neither table got a second game or a budget step.
 
 ## Staging and seats
 

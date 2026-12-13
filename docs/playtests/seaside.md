@@ -511,3 +511,39 @@ C04, C09, E11, M12S, P05, V04. On the integrated build with `3e2d1c3a`, load cop
 
 - Jo, Pacific Rim. At 1440×932 in Debug the card was flying at 492 ms and the notice appeared at 1,593 ms. At 1728×1117 with reduced motion the notice arrived at 514 ms. In One screen at 1440 reduced it arrived at 431 ms. The next order was Draw threat, with two left.
 - Morgan, Europe. At 1440 in Debug the Satellite was flying at 494 ms and the notice arrived at 1,593 ms. At 1728 in One screen it appeared at 1,527 ms. The discard prompt for eight cards was available and the detail stayed in the log. Times are sample frames from just before input. [Controlled checks](satellite-launch.md) cover the reverse order, inspection and an interrupted sequence.
+
+## December debrief and the completed year
+
+All three seats resumed on `5beb6278`. Jo led at 1440×932. Kit used 1440×932 and Morgan used 1728×1117. They agreed to debrief at the same table. At 224 completed turns the three cameras had captured 25, 25 and 24 rotating pictures respectively. No extra turn occurred during the review.
+
+The players read 196, 117 and 129. The laboratory survived, the balloons launched, and Sabik had killed Cooper. At the end of sealed 12-06 Jo confirmed the permanent loss of the three missions. No new setup or budget followed. The tapes at 250 and 251 described the pandemic, four diseases and ZODIAC. The players turned 12-08 over and followed the count to **460, Adequate, 238**. All three confirmed the same value. They used the month marks to look back, including the two October attempts. Jo stopped at 4860, Kit at 4268 and Morgan at 4699.
+
+| Ledger | Check against Operations | Points |
+| --- | --- | ---: |
+| Succeeding | January, March, April, May, August retry | +425 |
+| Adequate | February, June, July, September, November | +275 |
+| First failures | August, October, December | −120 |
+| Second failure | October | 0 |
+| Genome and LION’S TOOTH | Neither achieved | 0 |
+| Exposed | Nine cities | −90 |
+| Contaminated | Three cities | −30 |
+
+**Resume.** I saved the host’s finished table through Table menu, reloaded, chose Continue → Campaign Complete and opened the same year in One screen. It returned directly to December on the final spread. I selected October’s second failure and then December again. Before reopening it I compared the save with its recording. All fifteen results including training, the campaign state and all 191 December commands agreed. No invariant failures. The first 190 commands matched the saved result before voting. The 16 private recordings include the extra January transition. The coverage CLI verified 3,237 commands, 15 Undos and 1,480 transitions with multiple cues. The playback loader reconstructed 4,057 positions, including December’s 241. These are counts of verified commands and positions. They do not measure time watching playback or prove every offered option was used.
+
+| Player observation | Decision |
+| --- | --- |
+| Jo 4800, Kit 4227 and Morgan 4652 all read “Repeat December” as a new order, even after 12-02’s one-chance instruction. | Fix the report before continuing the other branch. Preserve the Step 1 arithmetic and the open December box. Refer to the next Legacy order. Do not promise a retry, carry-over or final outcome. |
+| The failed attempts were hard to reconcile and the grade disappeared. “Burned” lacks a holder. | Recheck the final spread. Keep the printed weights. Identify each recorded operative without guessing from a later roster. |
+| The tear, two tapes, flip and tally worked. Briefly saw a paused board at the handoff. | Preserve the direct handling. Check the gap from the last card in ordinary and reduced motion. |
+| Chat covered the calendar. A close button needed a coordinate click. 238 illustrated a field agent with a Soviet token. | Check the overlay and the printed context. Keep the postscript legible without substituting a game piece for a person. |
+| The players identified their route on 12-07 and wanted a mark. | Preserve the unmarked printed face. Check the next reading against their outcomes. |
+
+## Orders before the last card
+
+After `5a746611` I inspected the Step 1 report at command 191, position 3 on separate copies of the completed year in built Table & Turns and One screen. At both laptop sizes it showed the three failed objectives, 9 + 2 = 11 capped at 10, the three surveillance placements and six returning cards. It referred the group to the Legacy deck. Enter focused Draw card on the back. The CIA one-completion rehearsal at both sizes showed the complete mark without promising to carry it into a new attempt. The mark on the calendar and objective retirement still wait for 12-06. This supersedes the earlier wording in [the shared December rehearsal](shared-december-check.md).
+
+## All cities on the budget sheet
+
+I set each city to two surveillance on an isolated November budget. At 1440×932 Johannesburg was 25 pixels wider than its slot. In the three-column counter-surveillance sheet the number and unit now sit together below the name. In Table & Turns at 1440×932 and 1728×1117, all 48 button centers hit their own city, including the last row. The 38-city two-column case also fit. Choose Johannesburg → Change focused the selected city. Enter returned to its 2 → 1 preview. In a private room the two widths reached Washington at the bottom. One person placed the sticker, another refunded it. All three returned to three points.
+
+On a separate late-game flight I put all twelve leads on long names. The 47 unrecorded flight choices showed “1 Pursuit” with the city counts. No row overflow in built Table or One screen at either width. Selecting Johannesburg displayed the three cubes, Outbreak warning and two Symptoms. Paying with London left three actions. In the crowded December position the North America Satellite overlay allowed Washington hover and selection at (259,318) and (311,382) in both Table and One screen. See the [additional roof and stand checks](crowded-aim.md).

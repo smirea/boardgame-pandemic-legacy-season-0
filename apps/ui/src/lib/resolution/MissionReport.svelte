@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { evaluateMonth, pack, retryOnCalendar, visibleResult, type PlayerView } from "@repo/game";
+  import { evaluateMonth, getsLateAttempt, pack, visibleResult, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { actor, quietArrival } from "#lib/motion/layout.svelte.ts";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
@@ -18,7 +18,7 @@
   const campaign = $derived(view.campaign);
   const game = $derived(view.game!);
   const result = $derived(report && visibleResult(report.result));
-  const retry = $derived(result && retryOnCalendar(result, campaign.readings));
+  const retry = $derived(result && getsLateAttempt(result, result.evaluation));
   const complete = $derived(game.objectives.filter(o => o.status === "completed").length);
   const accomplished = $derived(complete > 0 && complete === game.objectives.length);
   const reason = $derived(result?.reason ?? game.outcome?.reason);
@@ -68,9 +68,11 @@
                 · capped at <b>{result.fundingAfter}</b>
               {/if}
             </p>
-            {#if retry}
+            {#if campaign.month === 12}
+              <p>Read the Legacy deck for your next orders.</p>
+            {:else if retry}
               <p>Standing orders · Repeat {campaign.monthName}.</p>
-            {:else if campaign.month < 12}
+            {:else}
               <p>Next mission · <b>{pack.monthNames[campaign.month + 1]}</b></p>
             {/if}
             {#if report.surveillance.length}
