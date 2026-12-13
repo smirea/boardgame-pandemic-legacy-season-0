@@ -19,6 +19,7 @@
 
   type Props = {
     pose: Channels;
+    traveling?: boolean;
     seat: PassportColor;
     affiliation: Affiliation;
     palette: Palette;
@@ -37,6 +38,7 @@
   };
   let {
     pose,
+    traveling = false,
     seat,
     affiliation,
     palette,
@@ -188,7 +190,7 @@
 
 <T.Group
   position={groupPos}
-  userData={{ traveling: morph > 0, ...tag3D(`Pawn · ${label}`, "src/lib/scene/parts/Pawn.svelte", () => ({
+  userData={{ traveling, ...tag3D(`Pawn · ${label}`, "src/lib/scene/parts/Pawn.svelte", () => ({
     seat,
     surname: label,
     affiliation,

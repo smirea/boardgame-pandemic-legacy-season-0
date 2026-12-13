@@ -841,6 +841,7 @@
   {@const h = seatHoverAnim[seat]}
   <Pawn
     pose={poses[`pawn-${seat}`]!}
+    traveling={table.pawnTraveling(seat)}
     {seat}
     affiliation={agentRoster[seat].affiliation}
     {palette}

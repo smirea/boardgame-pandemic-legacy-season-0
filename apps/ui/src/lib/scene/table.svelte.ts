@@ -153,6 +153,14 @@ export class Table {
     return standingPose(at[seat], idx >= 0 ? idx : 0, Math.max(1, sharing.length));
   }
 
+  pawnTraveling(seat: PassportColor) {
+    const pose = this.stage.poses[`pawn-${seat}`]!;
+    // The settling vehicle crosses zero before landing. Check the unfanned position at those crossings.
+    if (pose.car || pose.ferry || pose.plane) return true;
+    const stand = this.#standing(seat, this.at);
+    return Math.hypot(pose.x! - stand.x, pose.z! - stand.z) > Number.EPSILON;
+  }
+
   /** Non-undoable Threat Level sync used when switching scenarios or mounting a bench preset. */
   setThreatSlot(index: number) {
     const rate = THREAT_RATES[index];
