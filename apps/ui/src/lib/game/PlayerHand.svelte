@@ -5,7 +5,8 @@
 <script lang="ts">
   import { AFFILIATIONS, pack, type PlayerView, type SeatId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { actor } from "#lib/motion/layout.svelte.ts";
+  import { untrack } from "svelte";
+  import { actor, liveMotion } from "#lib/motion/layout.svelte.ts";
   import { cityContext } from "#lib/board/cityInfo.ts";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import { agentRoster } from "#lib/agents/identity.svelte.ts";
@@ -18,11 +19,12 @@
   import { nameOf } from "./orders.ts";
   import { passportForSeat } from "./seatHelpers.ts";
 
-  let { view, seat, cards, stock, requests, small = false, spreadUp = false, position = 0, selected = [], offers, onportrait, oncard }: {
+  let { view, seat, cards, stock, requests, departing = false, small = false, spreadUp = false, position = 0, selected = [], offers, onportrait, oncard }: {
     view: PlayerView;
     cards?: NonNullable<PlayerView["game"]>["players"][SeatId]["hand"];
     seat: SeatId;
     stock: CardStock;
+    departing?: boolean;
     small?: boolean;
     spreadUp?: boolean;
     requests?: ReadonlyMap<string, ChatEntry>;
@@ -69,6 +71,24 @@
       },
     };
   }));
+  // Queued payments stay at their measured positions. Even a new arrival must not shift the remaining cards underneath them.
+  function reserveSlots(previous: string[], ids: string[]) {
+    const arrivals = ids.filter(id => !previous.includes(id));
+    const slots = previous.map(id => ids.includes(id) ? id : arrivals.shift() ?? id);
+    return slots.concat(arrivals);
+  }
+
+  const campaign = liveMotion();
+  let layout = $state.raw<{ seat: SeatId; ids: string[]; departing: boolean }>();
+  $effect.pre(() => {
+    const ids = hand.map(item => item.id);
+    const previous = untrack(() => layout);
+    const hold = departing && previous?.seat === seat;
+    if (previous?.departing && !departing) campaign?.prepare();
+    layout = { seat, ids: hold ? reserveSlots(previous.ids, ids) : ids, departing };
+  });
+  const slots = $derived(layout?.ids ?? hand.map(item => item.id));
+
   const groups = $derived(AFFILIATIONS.filter(id => owner.assembly.cards[id].length));
   const tokens = $derived(view.campaign.rules.includes("E")
     ? `${owner.actionTokens} Action token${owner.actionTokens === 1 ? "" : "s"}` : null);
@@ -138,7 +158,7 @@
 <section bind:this={handRoot}
   class:small class:spreadUp class:active class:browsing class:keyboard data-seat={seat}
   style:--color={stock.palette.seat[color].color}
-  style:--count={Math.max(1, hand.length)}
+  style:--count={Math.max(1, slots.length)}
   style:--anchor={`${Math.max(15, position * 50)}%`}
   aria-label={`${name}'s hand`}
   {@attach feedback("PlayerHand", () => ({ seat, small, color, count: hand.length }))}
@@ -183,44 +203,52 @@
   {#if hand.length}
     <div class="cards" {@attach small ? trackStack : undefined} onpointermove={browse} onfocusin={browse} onfocusout={leaveStack}>
       <div class="fan">
-        {#each hand as item, i (item.id)}
-          {@const request = requests?.get(item.id)}
-          {@const d = i - (hand.length - 1) / 2}
-          <button
-            type="button" class="card" data-motion={actor("slot", seat + "/" + item.id)} data-hand-card={item.id} class:requested={!!request} class:chosen={selected.includes(item.id)}
-            disabled={offers && !offers.includes(item.id)}
-            aria-label={`${offers?.includes(item.id) ? "Offer " : ""}${item.card.title} · ${name}${item.marks.locked ? " · Cannot discard" : ""}`}
-            aria-describedby={item.card.face.kind === "city" || request ? `${handId}-${i}` : undefined}
-            style:--tilt={`${Math.max(-5, Math.min(5, d * 2))}deg`}
-            style:--rise={`${Math.min(0.25, d * d * 0.025)}rem`}
-            onclick={() => oncard(item.card, item.id, seat)}
-          >
-            <PlayingCard {stock} card={item.card} marks={item.marks} />
-            {#if item.marks.locked && (!small || browsing)}
-              <span class="affiliation" aria-hidden="true">Locked</span>
-            {:else if item.card.face.kind === "city"}
-              {@const city = pack.cityById[item.card.face.city]}
-              <span hidden id={`${handId}-${i}`}>{cityContext(city.id)}</span>
+        {#each slots as id, i (id)}
+          {@const item = hand.find(card => card.id === id)}
+          {#if !item}
+            <span class="card vacancy" aria-hidden="true"></span>
+          {:else}
+            {@const request = requests?.get(item.id)}
+            {@const d = i - (slots.length - 1) / 2}
+            <button
+              type="button" class="card" data-motion={actor("slot", seat + "/" + item.id)} data-hand-card={item.id} class:requested={!!request} class:chosen={selected.includes(item.id)}
+              disabled={offers && !offers.includes(item.id)}
+              aria-label={`${offers?.includes(item.id) ? "Offer " : ""}${item.card.title} · ${name}${item.marks.locked ? " · Cannot discard" : ""}`}
+              aria-describedby={item.card.face.kind === "city" || request ? `${handId}-${i}` : undefined}
+              style:--tilt={`${Math.max(-5, Math.min(5, d * 2))}deg`}
+              style:--rise={`${Math.min(0.25, d * d * 0.025)}rem`}
+              onclick={() => oncard(item.card, item.id, seat)}
+            >
+              <PlayingCard {stock} card={item.card} marks={item.marks} />
               {#if !small || browsing}
-                <span class="affiliation" aria-hidden="true">
-                  <InlineSymbol id={city.affiliation} />
-                  <span>
-                    {stock.palette.affiliation[city.affiliation].label}
-                    {#if !small}<span class="region">{pack.regionNames[city.region]}</span>{/if}
+                <span class="loading" aria-hidden="true">{item.card.title}</span>
+              {/if}
+              {#if item.marks.locked && (!small || browsing)}
+                <span class="affiliation" aria-hidden="true">Locked</span>
+              {:else if item.card.face.kind === "city"}
+                {@const city = pack.cityById[item.card.face.city]}
+                <span hidden id={`${handId}-${i}`}>{cityContext(city.id)}</span>
+                {#if !small || browsing}
+                  <span class="affiliation" aria-hidden="true">
+                    <InlineSymbol id={city.affiliation} />
+                    <span>
+                      {stock.palette.affiliation[city.affiliation].label}
+                      {#if !small}<span class="region">{pack.regionNames[city.region]}</span>{/if}
+                    </span>
                   </span>
+                {/if}
+              {/if}
+              {#if browsing}
+                <span class="title" aria-hidden="true">{item.card.title}</span>
+              {/if}
+              {#if request}
+                <span class="request" role="status" id={`${handId}-${i}`}>
+                  <span class="sr-only">{request.name} asks for {item.card.title}.</span>
+                  <span aria-hidden="true">{small ? "Play?" : request.name + " asks"}</span>
                 </span>
               {/if}
-            {/if}
-            {#if browsing}
-              <span class="title" aria-hidden="true">{item.card.title}</span>
-            {/if}
-            {#if request}
-              <span class="request" role="status" id={`${handId}-${i}`}>
-                <span class="sr-only">{request.name} asks for {item.card.title}.</span>
-                <span aria-hidden="true">{small ? "Play?" : request.name + " asks"}</span>
-              </span>
-            {/if}
-          </button>
+            </button>
+          {/if}
         {/each}
       </div>
     </div>
@@ -283,6 +311,12 @@
     top: 0; transition-property: flex-grow, max-width, transform, top, opacity;
     transition-duration: var(--duration-standard); transition-timing-function: var(--ease-mechanical);
   }
+  .vacancy { visibility: hidden; }
+  .loading {
+    position: absolute; inset: 0; display: grid; place-items: center; padding: var(--space-1);
+    font-size: var(--font-size-label); color: var(--ink-primary); overflow-wrap: anywhere;
+  }
+  .card:has(:global(canvas), :global(img)) .loading { display: none; }
   .affiliation, .title {
     position: absolute; pointer-events: none; background: var(--surface-map-margin); color: var(--ink-paper);
     font-family: var(--font-display); font-weight: 700; font-size: var(--font-size-label); line-height: 1.1;

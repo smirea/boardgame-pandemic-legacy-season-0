@@ -63,6 +63,12 @@
     return motion.stock;
   }
 
+  export function departing(seat: SeatId) {
+    const flight = motion.flight;
+    return (flight && typeof flight.from === "object" && flight.from.seat === seat) ||
+      motion.waiting.some(move => typeof move.from === "object" && move.from.seat === seat);
+  }
+
   export function beforeIncident() {
     return motion.pendingReports[0]?.before;
   }
