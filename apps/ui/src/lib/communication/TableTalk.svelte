@@ -45,8 +45,11 @@
   const notice = $derived(!chat && latest
     ? `${unread.length} unread ${unread.length === 1 ? "message" : "messages"}, latest from ${latest.name}. Press / to read`
     : "");
-  const report = $derived(sequence && (session.moment?.kind === "tally" || session.moment?.kind === "annual" ||
-    (session.view?.phase === "over" && (!session.moment || session.view.campaign.finalScore !== null))));
+  const closing = $derived(session.moment?.kind === "annual" ||
+    (session.moment?.kind === "reading" && /^legacy\/(sealed-)?12-08$/.test(session.moment.reading.ref)) ||
+    (!!session.moment && session.view?.campaign.finalScore != null));
+  const report = $derived(closing || (sequence && (session.moment?.kind === "tally" ||
+    (session.view?.phase === "over" && !session.moment))));
   const finalSurface = $derived(session.view?.phase === "finished" && !session.moment
     ? sequence ? "review" : "board"
     : null);
