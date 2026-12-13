@@ -20,6 +20,12 @@ In January play with four seats and seed 42, stage Atlanta and New York with thr
 
 All 12 recordings matched their final saves. Run `./scripts/recording-coverage.ts` separately for each fork. It verified 96 commands. The 108 positions included 68 paused waves, with 24 pauses after Atlanta alone in the two-city wave and eight after New York. Four runs ended when New York needed another token. In both built layouts a second-attempt Escalation reloaded at the New York liability. Confirming Hassled (Soviet) resolved Lagos once for both cities. Intensify returned ten cards and left two Threat draws. Neither layout scrolled the document.
 
+## After independent review
+
+Reproduced two further failures at `be4850c3`. Swapping the wave with the next Threat draw or Intensify let that step run before the bottom card. With Paris as the last card in the deck, restoring the pending stack after the second discard charged that holder again. An empty deck records completion with a note.
+
+After the correction, Table & Turns refused the swapped Escalation and opened the last-card pause. At both laptop sizes, One screen reloaded at the second discard with zero cards left. Confirming Jakarta finished the Incident without drawing a bottom card. Continue refused both swapped stacks and the stale last-card copy. Only the valid campaign remained. Repeated the 12 forks and 75 milestone imports successfully.
+
 ## Compatibility and limits
 
 Reopened 75 current milestone saves across two, three and four seats. The engine from `9729a2e1` produced seven v1 saves from the lobby through the Threat step. All seven restored in their original phases. The engine from `d2fd4b85` produced the earlier Paris sequence with cover after the bottom card. Both the paused and completed saves restored, and all three recorded commands verified. No private campaign, shared room or remote service was used.

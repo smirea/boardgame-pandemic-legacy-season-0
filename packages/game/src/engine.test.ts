@@ -266,10 +266,21 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     bare.world.stack.pop();
     const duplicate = structuredClone(pending);
     duplicate.world.stack.splice(-1, 0, wave);
-    send(resumed, { type: "DECIDE", player: "p2", answer: { t: "discard-card", card: game.players["seat-2"].hand[0]! } });
-    const stale = toSave(resumed);
-    stale.world.stack = pending.world.stack;
-    for (const invalid of [bare, duplicate, stale]) expect(() => parseSave(invalid)).toThrow();
+    const stranded = structuredClone(pending);
+    stranded.world.stack.splice(-3, 2, wave, pending.world.stack.at(-3)!);
+    for (const invalid of [bare, duplicate, stranded]) expect(() => parseSave(invalid)).toThrow();
+
+    const empty = structuredClone(pending);
+    const last = empty.world.game!;
+    last.threatDiscard.push(...last.threatDeck.splice(0));
+    last.threatStrataSizes = [];
+    for (const save of [pending, empty]) {
+      const table = createGameSession({ save });
+      send(table, { type: "DECIDE", player: "p2", answer: { t: "discard-card", card: game.players["seat-2"].hand[0]! } });
+      const stale = toSave(table);
+      stale.world.stack = save.world.stack;
+      expect(() => parseSave(stale)).toThrow();
+    }
   });
 
   test("chain-reaction outbreaks do not cause a city to outbreak twice from one infection card", () => {

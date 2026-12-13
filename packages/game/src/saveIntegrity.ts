@@ -250,13 +250,19 @@ export function validateSavedWorld(world: World, previous?: World) {
     (result.evaluation !== null && !["SUCCEEDING", "ADEQUATE", "FAILING"].includes(result.evaluation)))) {
     invalid("invalid mission result");
   }
-  const waves = stack.filter(frame => frame.t === "incident-wave");
-  const wave = waves[0];
-  if (wave) {
+  const waveIndex = stack.findIndex(frame => frame.t === "incident-wave");
+  const wave = stack[waveIndex];
+  if (wave?.t === "incident-wave") {
+    const below = stack[waveIndex - 1];
+    const resumesDraw = (phase === "playing.threat" && below?.t === "wait-draw-threat") ||
+      (phase === "playing.draw" && below?.t === "decide" && below.decision?.t === "escalation" &&
+        below.decision.step === "intensify");
     const choice = topDecision(world)?.t;
+    // An empty deck closes the wave with a note instead of an Incident card.
     const placement = game.log.findLast(entry => entry.t === "incident-cover" || entry.t === "incident" ||
-      entry.t === "threat" || entry.t === "escalation" || entry.t === "turn");
-    if (waves.length !== 1 || (phase !== "playing.threat" && phase !== "playing.draw") ||
+      entry.t === "threat" || entry.t === "escalation" || entry.t === "turn" ||
+      (entry.t === "note" && entry.text.startsWith("Threat deck empty;")));
+    if (!resumesDraw || stack.slice(waveIndex + 1, -1).some(frame => frame.t !== "scratch-cover") ||
       (choice !== "cover-mitigation" && choice !== "discard-card" && choice !== "choose-liability") ||
       !cities(wave.cities) || new Set(wave.cities).size !== wave.cities.length ||
       !Number.isInteger(wave.placed) || wave.placed < 1 || wave.placed > wave.cities.length ||
