@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { temporaryCard } from "#lib/cards/catalog.ts";
   import { tick } from "svelte";
   import { actionArrival, ASSET_SLOTS, assetForAction, isTeamActive, pack, withPassengers, type Command, type OptionItem, type PlayerView, type RoomId, type TeamId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
@@ -14,7 +15,7 @@
   import CitySpread from "./CitySpread.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import type { Mode } from "#lib/session/session.svelte.ts";
-  import { contactChoice, temporaryCard, changingIdentity, decisionTitles, destination, driveTeamHint, endMopUp, teamArrival, gogglesCandidate, immediate, liabilityTarget, nameOf, orderLabel, orders, routeHint, teamLabel, verb } from "./orders.ts";
+  import { contactChoice, changingIdentity, decisionTitles, destination, driveTeamHint, endMopUp, teamArrival, gogglesCandidate, immediate, liabilityTarget, nameOf, orderLabel, orders, routeHint, teamLabel, verb } from "./orders.ts";
   import { pickCard, type Order } from "./orderPlan.ts";
 
   let { view, palette, mode = "solo", order, room, onchange, onchoose, oncommit, oncancel }: {
@@ -268,6 +269,10 @@
         </div>
       {/if}
       <footer>
+        {#if order.decline}
+          {@const decline = order.decline}
+          <button class="choice" type="button" data-decision data-ping="order:decline" onclick={() => onchoose(order.label, [decline])}>{decline.label}</button>
+        {/if}
         {#if order.previous}
           {@const previous = order.previous}
           <button class="cancel" type="button" onclick={() => onchange(previous)}>← Back</button>

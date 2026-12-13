@@ -173,7 +173,7 @@
     if (moment) return surfaces[moment.kind];
     if (inventory) return "inventory";
     if (booklets && view.game) return "passports";
-    if (decision?.t === "forecast" && decision.cards.length) return "forecast";
+    if (decision?.t === "forecast" && view.viewerSeat && decision.cards.length) return "forecast";
     if (decision?.t === "door14-briefcase") return "briefcase";
     if (pendingFile(view)) return "decision";
     if (decision) return decision.t === "create-aliases" ? "forge" : null;

@@ -12,7 +12,7 @@ type Plan =
   | { kind: "cards"; match: (picked: CardId[]) => ReturnType<typeof siteSelection>; cards: Map<CityId, CardId>; prompt: string };
 
 export type OrderSource = (view: PlayerView) => OptionItem[];
-export type Order = Group & { source: OrderSource; plan: Plan; picked: CardId[]; carry: TeamId[]; fromCard?: CardId; previous?: Order; sabikReply?: OptionItem };
+export type Order = Group & { source: OrderSource; plan: Plan; picked: CardId[]; carry: TeamId[]; fromCard?: CardId; previous?: Order; decline?: OptionItem; sabikReply?: OptionItem };
 
 function subjectTeam({ command }: OptionItem) {
   if (command.type !== "ACTION") return;
@@ -169,7 +169,8 @@ function planFor(view: PlayerView, choices: OptionItem[]): Plan {
   const moving = lead.command.type === "ACTION" && (lead.command.action.a === "drive-team" || lead.command.action.a === "coordinator-move");
   const flight = lead.command.type === "ACTION" && lead.command.action.a === "commercial-flight";
   const cities = byCity(o => destination(view, o.command), choices.every(o => o.command.type === "ACTION" ||
-    (o.command.type === "DECIDE" && (o.command.answer.t === "border-security" || o.command.answer.t === "place-counter-surveillance"))), moving ? subject(lead) : flight ? flightPrompt(view) : undefined);
+    (o.command.type === "DECIDE" && (o.command.answer.t === "border-security" || o.command.answer.t === "place-counter-surveillance" ||
+      o.command.answer.t === "remove-agents-board" || o.command.answer.t === "remove-safehouse"))), moving ? subject(lead) : flight ? flightPrompt(view) : undefined);
   if (cities) return cities;
   const source = byCity(({ command: c }) => c.type === "ACTION" &&
     (c.action.a === "black-book-safehouse" || c.action.a === "build-safehouse") ? c.action.relocateFrom : undefined, true, "Move a safehouse from");
@@ -208,10 +209,16 @@ function actionSource(choices: OptionItem[]): OrderSource {
 }
 
 export function orderFor(view: PlayerView, label: string, choices: OptionItem[], previous?: Order, fromCard = previous?.fromCard, origin?: OrderSource): Order {
-  const plan = planFor(view, choices);
+  const decline = choices.length > 1 ? choices.find(({ command }) => {
+    if (command.type !== "DECIDE") return false;
+    const a = command.answer;
+    if (a.t === "border-security") return a.done;
+    return (a.t === "place-free-checkpoint" || a.t === "remove-agents-board" || a.t === "free-infrared-goggles") && a.skip;
+  }) : undefined;
+  const plan = planFor(view, decline ? choices.filter(item => item !== decline) : choices);
   const picked = fromCard && plan.kind === "cards" && plan.match([]).available.has(fromCard) ? [fromCard] : [];
   const source = previous?.source ?? origin ?? (fromCard ? next => cardOrders(next, fromCard) : actionSource(choices));
-  return { label, choices, source, plan, picked, carry: [], fromCard, previous };
+  return { label, choices, source, plan, decline, picked, carry: [], fromCard, previous };
 }
 
 export function stillOffered(order: Order, view: PlayerView) {

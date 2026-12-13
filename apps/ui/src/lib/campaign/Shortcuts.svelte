@@ -26,7 +26,7 @@
     {
       heading: "Turn & story",
       rows: [
-        { keys: ["Space"], label: "Next line, begin turn, draw or end spent actions" },
+        { keys: ["Space"], label: "Next line, begin turn, draw, resolve Escalation or end spent actions" },
         { keys: ["Z"], label: "Undo the last reversible play on your turn" },
         { keys: ["Esc"], label: "Close the top sheet or step aside to the board" },
         { keys: ["Right-click"], label: "Back up one step in an order or clear a pin" },

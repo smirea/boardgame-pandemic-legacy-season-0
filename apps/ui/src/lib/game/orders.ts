@@ -1,8 +1,7 @@
 import {
-  actionArrival, aliasHandLimit, assetForAction, decemberChoices, intelTransfer, isFreeAction, isRestrictionActive, isTeamActive, keepsFlightCard, pursuitPreview, teamOn, pack, safehouseRemovalLabel, viewOptions, type RestrictionId, type OccupationId, type PassportColor,
+  actionArrival, roomTitle, aliasHandLimit, assetForAction, decemberChoices, intelTransfer, isFreeAction, isRestrictionActive, isTeamActive, keepsFlightCard, pursuitPreview, teamOn, pack, safehouseRemovalLabel, viewOptions, type RestrictionId, type PassportColor,
   type Action, type Answer, type IntelAction, type EventId, type CityId, type Command, type Decision, type OptionItem, type ObjectiveView, type PlayerView, type SeatId, type TeamId, type ThreatCard,
 } from "@repo/game";
-import { temporaryAliases } from "#lib/cards/catalog.ts";
 import { assetDetails, identityDetails } from "#lib/passports/identityDetails.ts";
 import { cityContext } from "#lib/board/cityInfo.ts";
 import { SYMBOL_BY_ID, type AnySymbolId } from "#lib/symbols/symbols.ts";
@@ -147,12 +146,6 @@ function passportHolder(view: PlayerView, passport: PassportColor) {
   const seat = game.seats.find(id => game.players[id].passport === passport)
     ?? view.campaign.seating.find(entry => entry.passport === passport)?.seat;
   return seat ? nameOf(view, seat) : "Reserve";
-}
-
-export function temporaryCard(occupation: OccupationId) {
-  const card = temporaryAliases.find(item => item.occupation === occupation)?.card;
-  if (card?.face.kind !== "alias") throw new Error(`Missing temporary alias for ${occupation}`);
-  return { name: card.title, label: SYMBOL_BY_ID[card.face.affiliation].label, ...card.face };
 }
 
 export function contactChoice(view: PlayerView, answer: Answer) {
@@ -302,10 +295,41 @@ export function immediate(view: PlayerView, choices: OptionItem[], aimed = false
   if (choices.length !== 1) return false;
   const item = choices[0]!;
   const cmd = item.command;
-  if (cmd.type !== "ACTION") return false;
-  if (cmd.action.a === "neutralize-agent" || cmd.action.a === "treat") return true;
-  if (cmd.action.a === "drive-team") return aimed && item.removesPursuit === false;
-  return aimed && cmd.action.a === "drive" && simpleArrival(view, item, cmd.action.to);
+  if (cmd.type !== "ACTION" || item.payment || item.moveCheckpoint || item.passengers?.length ||
+    item.blockedOnArrival || item.removesPursuit) return false;
+  const a = cmd.action;
+  if (("relocateFrom" in a && a.relocateFrom) || ("relocateTeam" in a && a.relocateTeam) ||
+    ("extraDiscard" in a && a.extraDiscard) || ("extraCard" in a && a.extraCard)) return false;
+  const game = view.game!;
+  switch (a.a) {
+    case "spend-action-token": case "neutralize-agent": case "treat": case "crime-boss-remove":
+    case "field-medic-treat": case "experimental-medicine-treat": case "unapproved-supplements-treat":
+    case "auth-715-clear": case "auth-424-remove": case "get-treatment": case "disable-satellite":
+    case "test-pilot-remove-satellite": case "exit-infiltration": case "build-safehouse":
+    case "assemble-team": case "cobbler-convert":
+      return true;
+    case "share-intel": case "politician-give": case "aluminum-take": {
+      const { to, netGain } = intelTransfer(game.active, a);
+      const recipient = game.players[to];
+      return recipient.hand.length + netGain <= recipient.handLimit;
+    }
+    case "spy-camera-draw": case "first-assistant-draw": {
+      const player = game.players[game.active];
+      return (aimed || a.a === "spy-camera-draw") && player.hand.length < player.handLimit;
+    }
+    case "create-checkpoint": case "black-book-safehouse":
+      return aimed;
+    case "drive-team": case "auth-405-move-team":
+      return (aimed || a.a === "drive-team") && item.removesPursuit === false;
+    case "drive": case "commercial-flight": case "unrecorded-flight": case "cargo-pilot-flight":
+    case "clinic-planner-flight": case "visa-move": case "coordinator-move": {
+      if (!aimed && a.a !== "drive") return false;
+      if (a.a === "coordinator-move" && a.target.kind === "team") return item.removesPursuit === false;
+      const city = destination(view, cmd);
+      return !!city && simpleArrival(view, item, city);
+    }
+    default: return false;
+  }
 }
 
 function simpleArrival(view: PlayerView, item: OptionItem, city: CityId) {
@@ -324,9 +348,9 @@ export function directTrips(view: PlayerView, offers: OptionItem[]) {
     const { action } = command;
     if (action.a === "drive" && immediate(view, [item], true)) {
       trips.set(action.to, { command, hint: "Drive or ferry · 1 action" });
-    } else if (action.a === "commercial-flight" && !item.payment && !action.extraCard) {
+    } else if (action.a === "commercial-flight" && immediate(view, [item], true)) {
       const city = destination(view, command);
-      if (city && !trips.has(city) && keepsFlightCard(view.game!, city) && simpleArrival(view, item, city)) {
+      if (city && !trips.has(city) && keepsFlightCard(view.game!, city)) {
         trips.set(city, { command, hint: "Fly · Keep card · 1 action" });
       }
     }
@@ -447,6 +471,12 @@ export function escalationStep(game: NonNullable<PlayerView["game"]>, pending: E
       };
     }
   }
+}
+
+export function decisionTitle(view: PlayerView, pending: Decision) {
+  if (pending.t === "room-choice") return roomTitle(view.campaign, pending.room);
+  const title = decisionTitles[pending.t];
+  return pending.t === "distribute-action-tokens" ? `${title} · ${pending.remaining} left` : title;
 }
 
 export const decisionTitles: Record<Decision["t"], string> = {

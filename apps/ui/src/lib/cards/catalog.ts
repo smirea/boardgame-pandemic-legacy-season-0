@@ -1,3 +1,4 @@
+import { SYMBOL_BY_ID } from "#lib/symbols/symbols.ts";
 import {
   activeEventsInReserve,
   pack,
@@ -7,6 +8,7 @@ import {
   type BoxId,
   type CityId,
   type DoorId,
+  type OccupationId,
   type PassportColor,
   type PlayerCard,
   type PlayerView,
@@ -232,6 +234,12 @@ const operations = entries
   })
   .sort((a, b) => a.order - b.order)
   .map((item) => item.card);
+
+export function temporaryCard(occupation: OccupationId) {
+  const card = temporaryAliases.find(item => item.occupation === occupation)?.card;
+  if (card?.face.kind !== "alias") throw new Error(`Missing temporary alias for ${occupation}`);
+  return { name: card.title, label: SYMBOL_BY_ID[card.face.affiliation].label, ...card.face };
+}
 
 export const temporaryAliases = entries
   .filter((entry) => entry.id.startsWith("alias/"))

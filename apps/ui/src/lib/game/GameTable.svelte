@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { operations } from "#lib/files/documents.ts";
+  import { operations, pendingFile } from "#lib/files/documents.ts";
   import { pack, passageRoom, playerDrawLabel, type CityId, type Command, type InfiltrationSiteId, type RoomId, type ObjectiveView, type OptionItem, type SeatId, type TeamId } from "@repo/game";
   import { actor, liveMotion } from "#lib/motion/layout.svelte.ts";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
@@ -44,7 +44,7 @@
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
   import { symbolNotes } from "#lib/tutorial/references.ts";
   import { cityCardContext, cityContext, cityFacts } from "#lib/board/cityInfo.ts";
-  import { destination, directTrips, immediate, involves, nameOf, orders, pursuitWarning, readyOrder, routeHint, teamLabel } from "./orders.ts";
+  import { decisionTitle, orderLabel, destination, directTrips, immediate, involves, nameOf, orders, pursuitWarning, readyOrder, routeHint, teamLabel } from "./orders.ts";
   import { recalledCities, visibleHistory } from "./history.ts";
   import { cardOrders, orderFor, pickCard, pieceChoices, selectedOrder, stillOffered, type Order, type OrderSource } from "./orderPlan.ts";
   import { passportForSeat } from "./seatHelpers.ts";
@@ -311,7 +311,7 @@
       if (session.revision !== revision || covered || obscured || detail) return;
       if (document.activeElement === request.origin) {
         if (request.command.type === "ACTION" || request.command.type === "PLAY") focusReveals();
-        if (request.command.type === "ACTION" && game?.actionsLeft === 0 && request.origin.matches('[data-orders] .row[aria-disabled="true"]')) {
+        if (request.command.type === "ACTION" && request.origin.matches('[data-orders] .row[aria-disabled="true"]')) {
           request.restore();
         }
         if (!placing && (request.command.type === "DRAW_THREAT" || request.command.type === "DRAW_PLAYER_CARDS")) request.restore();
@@ -528,7 +528,7 @@
     if (!options.length || passive) return;
     pinned = undefined;
     detail = null;
-    if (immediate(view, options, choice?.plan.kind === "cities")) {
+    if (immediate(view, options, choice?.plan.kind === "cities" || choice?.plan.kind === "groups")) {
       commit(options[0]!.command);
       return;
     }
@@ -568,7 +568,7 @@
       if (collective && session.mode === "join") submitted = { command, revision, ballots };
       else if (collective && votedFor(command)) closeBallot();
       else if (command.type !== "PLAY" || command.player === perspective) choice = null;
-      if (command.type === "PLAY") detail = null;
+      if (command.type === "PLAY" || command.type === "DECIDE") detail = null;
     }
   }
 
@@ -619,7 +619,8 @@
     if (item.face.kind !== "event" && (pending?.t === "hand-limit" || pending?.t === "discard-card")) {
       const discard = uses(id, seat).find(o => o.command.type === "DECIDE");
       if (discard) {
-        selectOrder(item.title, [discard]);
+        if (pending.t === "hand-limit" && seat === view.viewerSeat) commit(discard.command);
+        else selectOrder(item.title, [discard]);
         return;
       }
     }
@@ -657,6 +658,33 @@
   }
 
   const ordersPassive = $derived(passive || !!crossing || !!pair);
+  const decisionOptions = $derived(view.options.filter(item => item.category === "decision"));
+  const decisionStep = $derived.by(() => {
+    if (!pending || tokenChoice || pendingFile(view) || !view.viewerSeat ||
+      (view.decisionOwner && view.decisionOwner !== view.viewerSeat)) return;
+    switch (pending.t) {
+      case "forecast": case "create-aliases": case "door14-briefcase":
+      case "escalation": case "hand-limit": case "discard-card": return;
+    }
+    return JSON.stringify([view.viewerSeat, pending, decisionOptions.map(item => item.key)]);
+  });
+  let dismissed = $state<string>();
+  const reopen = $derived(!!decisionStep && dismissed === decisionStep);
+
+  $effect.pre(() => {
+    if (dismissed && dismissed !== decisionStep) dismissed = undefined;
+    if (!decisionStep || reopen || !pending || !decisionOptions.length || ordersPassive || presenting ||
+      covered || obscured || detail || aiming || choice ||
+      (!view.decisionOwner && session.ballots.some(vote => vote.player === session.player))) return;
+    pinned = undefined;
+    choice = orderFor(view, decisionTitle(view, pending), decisionOptions);
+  });
+
+  function dismissOrder() {
+    dismissed = decisionStep;
+    choice = null;
+  }
+
   const mapReady = $derived(!ordersPassive && !presenting && !choice && !aiming && !tracking && !site);
   const trips = $derived(mapReady ? directTrips(view, offers) : undefined);
   const here = $derived(game?.players[game.active].location);
@@ -735,7 +763,8 @@
     else if (pinned) {
       pinned = undefined;
       preview = undefined;
-    } else if (choice) choice = choice.previous ?? null;
+    } else if (choice?.previous) choice = choice.previous;
+    else if (choice) dismissOrder();
     else if (firstToken) firstToken = "";
     else if (site) showSite();
     else return false;
@@ -766,7 +795,7 @@
     <div style="display: contents" inert={!!detail}>
       {#key choice.choices}
         {#key choice.plan}
-          <OrderSheet bind:this={picker} mode={session.mode} {view} {palette} room={selectedRoom} order={choice} onchange={order => choice = order} onchoose={choose} oncommit={commit} oncancel={() => choice = null} />
+          <OrderSheet bind:this={picker} mode={session.mode} {view} {palette} room={selectedRoom} order={choice} onchange={order => choice = order} onchoose={choose} oncommit={commit} oncancel={dismissOrder} />
         {/key}
       {/key}
     </div>
@@ -833,7 +862,7 @@
     </div>
     <div bind:this={sidebar} class="right" inert={!!detail}>
       <FieldNotes view={notes} {recalled} {palette} {choosing} {presenting} {pinned} onpreview={id => preview = id} oninspect={inspectObjective} />
-      <Orders bind:this={panel} view={reported} placement={report?.placement} localPlayers={session.localPlayers} {presenting} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} passive={ordersPassive} {deckPrompt} drawingPair={!!pair} resolvingDraw={report?.dealing === false} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} onchoose={begin} oncommand={commit} />
+      <Orders bind:this={panel} view={reported} placement={report?.placement} localPlayers={session.localPlayers} {presenting} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} passive={ordersPassive} {deckPrompt} drawingPair={!!pair} resolvingDraw={report?.dealing === false} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} {reopen} onchoose={begin} oncommand={commit} />
       <nav aria-label="Table supplies">
         {#if sites.length > 1 || (sites.length && !site)}
           <button bind:this={blueprintButton} type="button" class:blue={!!site} data-ping="hud:blueprints" onclick={() => {
@@ -867,7 +896,7 @@
         <div class="event">
           <EventTable selection={eventSelection} stock={assets} allowMap
             onplay={holder ? play => commit({ type: "PLAY", player: holder, play }) : undefined}
-            ondiscard={discard ? () => begin("Discard", [discard], event.id) : undefined}
+            ondiscard={discard ? () => commit(discard.command) : undefined}
             onclose={() => detail = null} />
         </div>
       {:else if detail.kind === "known"}
@@ -905,6 +934,9 @@
                     <RuleLinks card={item.card} />
                     {#if choices.length && choices.every(o => o.command.type === "ACTION")}
                       {@render shortcuts(groupActions(choices), next => cardOrders(next, item.id), item.id)}
+                    {:else if choices.length === 1 && choices[0]!.command.type === "DECIDE"}
+                      {@const decision = choices[0]!}
+                      <button class="primary" type="button" onclick={() => commit(decision.command)}>{orderLabel(view, decision)}</button>
                     {:else if choices.length}
                       <button class="primary" type="button" onclick={() => begin(item.card.title, choices, item.id)}>Use card →</button>
                     {/if}

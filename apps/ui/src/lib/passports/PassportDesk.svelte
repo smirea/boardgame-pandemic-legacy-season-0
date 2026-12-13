@@ -1,7 +1,7 @@
 <script lang="ts">
   import { AFFILIATIONS, type Affiliation } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { temporaryCard } from "#lib/game/orders.ts";
+  import { temporaryCard } from "#lib/cards/catalog.ts";
   import { seatForPassport } from "#lib/game/seatHelpers.ts";
   import type { PassportDeskProps } from "#lib/game/surfaces.ts";
   import { actor, liveMotion, watchLayout } from "#lib/motion/layout.svelte.ts";

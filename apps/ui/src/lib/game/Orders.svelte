@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { assemblyReadiness, eventRefusal, isFreeAction, mopUpReturn, pack, playerDrawLabel, roomTitle, type Command, type PlayerId, type SeatId, type OptionItem, type PlayerView } from "@repo/game";
+  import { assemblyReadiness, eventRefusal, isFreeAction, mopUpReturn, pack, playerDrawLabel, type Command, type PlayerId, type SeatId, type OptionItem, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { untrack } from "svelte";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
@@ -15,12 +15,12 @@
   import { decisionNotes } from "#lib/tutorial/references.ts";
   import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
   import EscalationSequence from "#lib/scene/EscalationSequence.svelte";
-  import { actionHint, actionRows, endMopUp, decisionTitles, escalationStep, immediate, liabilityTarget, nameOf, readable } from "./orders.ts";
+  import { actionHint, actionRows, endMopUp, decisionTitle, decisionTitles, escalationStep, immediate, liabilityTarget, nameOf, readable } from "./orders.ts";
   import { compromisedSafehouses } from "./history.ts";
   import type { DeckPrompt } from "#lib/scene/cardMoves.ts";
   import { restoreTrigger } from "./tableFocus.svelte.ts";
 
-  let { view, placement, drawingPair, resolvingDraw, localPlayers, stock, oncard, oninspect, passive, presenting, choosing, deckPrompt = null, firstToken, viewingTokens, onsecurity, onchoose, oncommand }: {
+  let { view, placement, drawingPair, resolvingDraw, localPlayers, stock, oncard, oninspect, passive, presenting, choosing, deckPrompt = null, firstToken, viewingTokens, onsecurity, onchoose, oncommand, reopen }: {
     view: PlayerView;
     placement?: Placement;
     drawingPair: boolean;
@@ -38,6 +38,7 @@
     oninspect: (card: Card) => void;
     onchoose: (label: string, options: OptionItem[]) => void;
     oncommand: (command: Command) => void;
+    reopen: boolean;
   } = $props();
   const alternatives = new Intl.ListFormat("en", { type: "disjunction" });
   const palette = $derived(stock.palette);
@@ -258,7 +259,7 @@
               {#if row.reason}
                 {row.kind === "auth-715-clear" ? readable(view, row.reason) : row.reason}
               {:else}
-                <p>{free ? "Free action" : direct ? "Spend 1 action now" : "One action"}</p>
+                <p>{direct ? (free ? "Use free action now" : "Spend 1 action now") : (free ? "Free action" : "One action")}</p>
                 {@const item = row.choices[0]!}
                 {#if row.kind === "create-checkpoint" && item.payment}
                   <p>{item.payment.instruction}</p>
@@ -318,7 +319,7 @@
           </button>
         {/if}
         {#if resolve && !passive}
-          <button class="go" type="button" onclick={() => oncommand(resolve.command)}>{effect.action} →</button>
+          <button class="go" type="button" data-ping="action:next" aria-keyshortcuts={choosing ? undefined : "Space"} onclick={() => oncommand(resolve.command)}>{effect.action} →</button>
         {:else}
           <strong>{effect.action}</strong>
           {#if view.decisionOwner}<p>Waiting for {nameOf(view, view.decisionOwner)}</p>{/if}
@@ -326,9 +327,7 @@
       </div>
     {:else if game.pendingTop}
       {@const pending = game.pendingTop}
-      {@const title = pending.t === "room-choice" ? roomTitle(view.campaign, pending.room)
-        : pending.t === "distribute-action-tokens" ? `${decisionTitles[pending.t]} · ${pending.remaining} left`
-        : decisionTitles[pending.t]}
+      {@const title = decisionTitle(view, pending)}
       <div class="task" data-present data-ping={`decision:${pending.t}`}>
         <h2><RuleTerm topic={decisionNotes[pending.t]} text={title} /></h2>
         {#if pending.t === "choose-liability"}
@@ -355,23 +354,6 @@
           {#if decisions.length}
             <button class="go" type="button" onclick={() => onchoose(title, decisions)}>List discards →</button>
           {/if}
-        {:else if pending.t === "place-free-checkpoint" || pending.t === "remove-agents-board" || pending.t === "free-infrared-goggles"}
-          {@const decline = decisions.find(o => o.command.type === "DECIDE" && "skip" in o.command.answer && o.command.answer.skip)}
-          {@const grants = decisions.filter(o => o !== decline)}
-          {#if pending.t === "remove-agents-board" && pending.remaining > 1}
-            <p>Remove {pending.remaining} agents, one at a time.</p>
-          {/if}
-          {#if grants.length}
-            <button class="go" type="button" onclick={() => onchoose(title, grants)}>
-              {pending.t === "place-free-checkpoint" ? "Choose route" : pending.t === "remove-agents-board" ? "Choose city" : "Choose alias"} →
-            </button>
-          {/if}
-          {#if decline}
-            <button type="button" data-decision onclick={() => onchoose(title, [decline])}>{decline.label}</button>
-          {/if}
-        {:else if pending.t === "place-counter-surveillance"}
-          <p>{pending.remaining} {pending.remaining === 1 ? "sticker" : "stickers"} left · Cover a surveillance mark.</p>
-          <button class="go" type="button" onclick={() => onchoose(title, decisions)}>Choose city →</button>
         {:else if pending.t === "reveal-pearl-tokens"}
           {@const reveal = securityReveals(pending.remaining, decisions)}
           <p><strong>Your choice</strong> · {reveal.instruction}</p>
@@ -385,8 +367,15 @@
           <p>{firstToken ? "Pick a second token or tap the first to put it back." : "Choose two face-up tokens to swap."}</p>
           {#if !viewingTokens}<button class="go" type="button" onclick={onsecurity}>Open blueprint →</button>{/if}
           {#if skip}<button type="button" data-decision onclick={() => oncommand(skip.command)}>Leave them in place</button>{/if}
-        {:else if decisions.length}
-          <button class="go" type="button" onclick={() => onchoose(title, decisions)}>Choose →</button>
+        {:else}
+          {#if pending.t === "remove-agents-board" && pending.remaining > 1}
+            <p>Remove {pending.remaining} agents, one at a time.</p>
+          {:else if pending.t === "place-counter-surveillance"}
+            <p>{pending.remaining} {pending.remaining === 1 ? "sticker" : "stickers"} left · Cover a surveillance mark.</p>
+          {/if}
+          {#if reopen && !choosing && decisions.length}
+            <button class="go" type="button" onclick={() => onchoose(title, decisions)}>Resume choice →</button>
+          {/if}
         {/if}
       </div>
     {:else if showDraw}
