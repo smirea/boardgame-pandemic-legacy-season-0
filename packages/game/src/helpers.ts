@@ -1,7 +1,7 @@
 import { appendLog } from "@stefan.inc/boardgame-engine";
 import { pack } from "./content/pack";
 import { recordSharedSections } from "./wardrobe";
-import type { PlayerView } from "./view";
+import type { AliasView, PlayerView } from "./view";
 import type { CityDef, InfiltrationEdgeDef } from "./content/pack";
 import type {
   Affiliation,
@@ -302,13 +302,15 @@ export function citiesWithin(from: CityId, maxSteps: number): CityId[] {
   return result;
 }
 
-export function activeAliasOf(world: World, seat: SeatId): AliasPage | null {
+export function activeAliasOf(world: World, seat: SeatId): AliasPage | null;
+export function activeAliasOf(world: World | PlayerView, seat: SeatId): AliasPage | AliasView | null;
+export function activeAliasOf(world: World | PlayerView, seat: SeatId) {
   const player = world.game?.players[seat];
   if (!player || !player.passport || !player.activeAlias) return null;
   return world.campaign.passports[player.passport].aliases[player.activeAlias];
 }
 
-export function currentOccupation(world: World, seat: SeatId): OccupationId | null {
+export function currentOccupation(world: World | PlayerView, seat: SeatId): OccupationId | null {
   const player = world.game?.players[seat];
   if (!player) return null;
   if (player.tempAlias) return player.tempAlias;
@@ -319,7 +321,7 @@ export function currentSpecialization(world: World, seat: SeatId): Specializatio
   return activeAliasOf(world, seat)?.specialization ?? null;
 }
 
-export function activeAssets(world: World, seat: SeatId): AttachedAsset[] {
+export function activeAssets(world: World | PlayerView, seat: SeatId): AttachedAsset[] {
   const alias = activeAliasOf(world, seat);
   if (!alias) return [];
   return alias.assets.filter((a) => !a.dead);
@@ -329,7 +331,7 @@ export function hasAsset(world: World, seat: SeatId, id: AssetId): boolean {
   return activeAssets(world, seat).some((a) => a.id === id);
 }
 
-export function findAsset(world: World, seat: SeatId, id: AssetId): AttachedAsset | undefined {
+export function findAsset(world: World | PlayerView, seat: SeatId, id: AssetId): AttachedAsset | undefined {
   return activeAssets(world, seat).find((a) => a.id === id);
 }
 
@@ -613,12 +615,11 @@ export function checkPursuitComplete(world: World | PlayerView, removing?: Reado
 }
 
 export function cityEntrySymptomEffect(
-  world: World,
+  world: World | PlayerView,
   seat: SeatId,
   to: CityId,
 ) {
-  const game = world.game;
-  if (!game) return { clearsSymptoms: false, symptomsGained: 0, requested: 0 };
+  if (!world.game) return { clearsSymptoms: false, symptomsGained: 0, requested: 0 };
   const isRedArmyDoctorInSoviet =
     currentOccupation(world, seat) === "red-army-doctor" && cityDef(to).affiliation === "soviet";
   const armyDoc = findAsset(world, seat, "army-doctor");
@@ -630,10 +631,13 @@ export function cityEntrySymptomEffect(
     return { clearsSymptoms: true, symptomsGained: 0, requested: 0 };
   }
 
+  const { diseaseCubes, contaminated } = "viewer" in world
+    ? world.game.cities[to]
+    : { diseaseCubes: world.game.locations[to].diseaseCubes, contaminated: world.campaign.cities[to].contaminated };
   let requested = 0;
-  if (hasRule(world.campaign, "H") && game.locations[to].diseaseCubes > 0) requested += 1;
-  if (hasRule(world.campaign, "J") && world.campaign.cities[to].contaminated) requested += 1;
-  return { clearsSymptoms: false, requested, symptomsGained: Math.min(requested, game.supplies.symptoms.length) };
+  if (hasRule(world.campaign, "H") && diseaseCubes > 0) requested += 1;
+  if (hasRule(world.campaign, "J") && contaminated) requested += 1;
+  return { clearsSymptoms: false, requested, symptomsGained: Math.min(requested, world.game.supplies.symptoms.length) };
 }
 
 export function agentsRemovedOnEntry(world: World, seat: SeatId, to: CityId, by: string) {

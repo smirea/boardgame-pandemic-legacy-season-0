@@ -152,14 +152,14 @@
         {#if item?.passengers?.length}
           <button class="cancel" type="button" onclick={() => onchange({ ...order, picked: [] })}>Change payment</button>
         {:else}
-          <p>{plan.prompt} · {#key picked.length}<span data-response>{picked.length} selected</span>{/key}</p>
+          <p>{plan.prompt}{action === "unlock-hatchway" ? " · Keypad total 10+" : ""} · {#key picked.length}<span data-response>{picked.length} selected</span>{/key}</p>
           <CitySpread {cities}
             selected={cities.filter(city => picked.includes(cards.get(city)!))}
             unavailable={new Set(cities.filter(city => !available.has(cards.get(city)!)))}
             onpick={city => onchange(pickCard(order, cards.get(city)!)!)}
           >
             {#snippet marker(id)}
-              {#if action === "infiltrate"}<span class="marker">Keypad {pack.cityById[id].keypad}</span>{/if}
+              {#if action === "infiltrate" || action === "unlock-hatchway"}<span class="marker">Keypad {pack.cityById[id].keypad}</span>{/if}
             {/snippet}
           </CitySpread>
         {/if}
@@ -254,6 +254,7 @@
       <span><InlineSymbol id="agent" /> {agentLabel(state)}</span>
       <span><InlineSymbol id="surveillance" /> {surveillanceLabel(state)}</span>
       {#if state.diseaseCubes}<span><InlineSymbol id="medusa" /> {cubeLabel(state)}</span>{/if}
+      {#if state.contaminated}<span><InlineSymbol id="contaminated" /> Contaminated</span>{/if}
       {#if atAgentLimit(state)}<strong>{incidentWarning}</strong>{/if}
     </p>
   {/if}

@@ -1,0 +1,19 @@
+# Hatchway payments and pawn arrivals
+
+**B03, C06, C09, E03, E05, V04 · December 13, 2026.** Built from `ff4c9520` with the changes here. Ran `bun run build` and `bun run start` on the worktree port. Used synthetic seed 42 saves with three seats in isolated Chrome contexts. Started in Table & Turns and imported fresh copies through Continue → One screen. At 1440×932 with ordinary motion and 1728×1117 with reduced motion, document width and height matched the viewport.
+
+## Paying at the Greenhouse
+
+In Lab 9, open the closed passage to the Laboratory or choose Unlock hatchway. Before the fix the custom discard grid showed only city names. It now uses the same marker as Infiltrate once per card. Peking 2 and Warsaw 4 left no Spend button. Replacing Warsaw with Moscow 8 offered the engine’s exact 10. Enter spent one action, left Warsaw and opened the tunnel. Undo restored the closed passage. At the larger size, selecting all three offered 14. Cancel kept three cards and four actions. Reopening and paying left no cards and three actions. The threshold is printed guidance from [Rule U](../game/records/tile/564211.md). The engine still validates each selection and supplies the completed total.
+
+## Flying to New York
+
+In the occupation and Event lab swap Agent 1’s Scramble Teams for Airlift in the deck and mark New York contaminated with zero cubes. Before the fix the list named contamination but Airlift confirmation showed only agents and surveillance. Drive or ferry predicted one Symptom without naming contamination.
+
+- In One screen at both sizes, select Agent 2, choose on map, Tab to map aim, type `new` and press Enter. The footer retained Contaminated and one Symptom. Play Event gave Agent 2 Difficulty Breathing. List selection agreed. Drive or ferry kept the same warning with passenger choices. Driving with Allied 1 moved both to New York.
+- In Table & Turns, changing to clean London cleared the warning. With a cube alone New York predicted one. A temporary Red Army Doctor targeting Moscow saw the return of all Symptoms. With a cube plus contamination and the remaining Symptoms dealt to Agent 3, Airlift predicted zero and named the exhausted supply. Play logged a shortage of two. This artificial hand also forced an unrelated discard.
+- In a private shared room, add one cube and Pursuit to contaminated New York, deducting both from supply. The host chose Agent 1 and carried Allied 1 by list. The footer predicted two Symptoms and Pursuit removal. An unseated browser could inspect the Event and saw no draft. Both clients saw New York, removal of Pursuit and the eight-card hand after play. Only the host could discard. In debug, moving Allied 1 alone previewed Pursuit removal without pawn hazards.
+
+[Motion inventory](../design/motion.md) delta is zero interaction bindings and zero cues. Existing card selection, map aim and confirmation update text in place. Cancel clears the draft without moving pieces. Payment sends cards from hand to discard, Undo restores them, and Airlift carries the pawn and selected teams from their city to the destination. No new animation or restoration path. Arrival uses the same engine calculation on public facts without adding a network field or disclosing the next Symptom.
+
+All six project checks passed, including 219 tests. Keyboard and pointer checks used Chrome. No screen reader or network interruption rehearsal.

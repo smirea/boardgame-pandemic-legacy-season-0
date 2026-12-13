@@ -239,9 +239,15 @@
         {#if aim.reason && !aim.groups.some(g => g.title === aim.reason)} · {readable(view, aim.reason)}{/if}
       {:else if aim.play}
         {summary(view, aim.play)}
-        {#if !showCities && aim.play.e === "airlift" && aim.play.target.kind === "pawn"}
+        {#if aim.arrival && aim.play.e === "airlift" && aim.play.target.kind === "pawn"}
           {@const state = view.game!.cities[aim.play.to]}
-          <small>{[agentLabel(state), surveillanceLabel(state), state.diseaseCubes && cubeLabel(state), atAgentLimit(state) && incidentWarning].filter(Boolean).join(" · ")}</small>
+          <small>{[agentLabel(state), surveillanceLabel(state), state.diseaseCubes && cubeLabel(state), state.contaminated && "Contaminated", atAgentLimit(state) && incidentWarning].filter(Boolean).join(" · ")}</small>
+          {#if aim.arrival.clearsSymptoms}
+            <small>Return all Symptoms on arrival.</small>
+          {:else if aim.arrival.requested}
+            {@const count = aim.arrival.symptomsGained}
+            <small>Gain {count} {count === 1 ? "Symptom" : "Symptoms"} on arrival.{count < aim.arrival.requested ? " Symptom supply exhausted." : ""}</small>
+          {/if}
         {/if}
         {#if aim.pursuit}<small>{aim.pursuit}</small>{/if}
       {:else if aim.reason}
