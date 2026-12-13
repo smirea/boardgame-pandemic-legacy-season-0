@@ -41,3 +41,17 @@ Counts during the reading use the restored presentation's disclosed world, not t
 Ran the production build with `bun run start` on worktree port 24241. Both paths ran in One screen at 1440×932 with motion and 1728×1117 with reduced motion. Used Enter for the focused draws, marks, filing steps and reading advances, plus pointer choices. Sampled document heights matched each viewport. Debug May ran at 1440. Debug March reached the retry flips there, then the background preview stalled between paints. Repeated March in disposable Chrome at 1728 through Begin turn. No continuous timing, voice, shared-room, natural campaign or second May attempt claim.
 
 Read the private browser saves from IndexedDB. Ran `./scripts/recording-coverage.ts` separately on March through the retry lobby (9/9), both new retry recordings (12/12 each), and May during and after 202 (7/7 each, overlapping). The commands cover engine transitions. The screen checks above cover presentation and input. Build, lint:ci, lint:design, lint:arch, typecheck and test passed with 222 tests.
+
+## May · every Soviet destination
+
+On the built parent `8421de8a`, repeated the May start above in Table & Turns. The spread listed all six placements but the failure named only Prague. Exported the seven-command backup before editing. The game pack identifies Baghdad, **Cairo** and Prague as Soviet. To isolate the two-city finding, also put a checkpoint between Istanbul and Cairo.
+
+Ran both starts in the rebuilt Table first and then in separate One screen copies. End actions, both draws and all four Escalation choices reached 202. The spread marks each Soviet placement once. The objective names those cities in placement order.
+
+- 1440×932 with motion and two checkpoints. Baghdad and Prague appeared in the failure. Cairo and Kiev appeared only as blocked. Escape showed the board. Return to the briefing and Continue focused Draw threat with two left. The new replay showed both names during 202 at 7/8 and after Step forward at 8/8.
+- 1728×1117 with reduced motion and one checkpoint. Baghdad, Cairo and Prague appeared before and after reloading 202. Continue restored the same draw control. Document height matched the viewport at both sizes.
+- In engine copies with zero, one and two tokens available, the shortage stayed visible. Only the placed Soviet cities were named, respectively none, Baghdad, then Baghdad and Cairo. Blocking Baghdad and Cairo with ample supply left just Prague.
+
+The coverage CLI verified 7/7 commands on each of the original and two new backups. Engine replay ended with 12 Pursuit and 12 Checkpoint tokens in all three. Historical verification selects the original wording for the recorded spread only. In the old poster replay at 1728 the [reconstructed 202](../../apps/ui/src/lib/session/presentation.ts) uses today's three names at 7/8. The stored frame at 8/8 retains the original Prague-only reason. No save, command or cue format changed.
+
+Zero new bindings. Spread pursuit still moves leads from supply to the reached cities. Continue returns leads and checkpoints to supply. Reload and seek restore the selected side of the reading. All six checks passed with 223 tests. No network session or earned campaign used.

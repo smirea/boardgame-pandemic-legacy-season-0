@@ -209,6 +209,9 @@ export function recordingEngine(steps: readonly RecordedStep[]) {
       if (p.length === 2 && "threatDiscard" in v && Array.isArray(v.threatDiscard) &&
         v.threatDiscard.some(card => card?.kind === "infection")) rules.earlyInfections = true;
       if (p[2] !== "log" || !("t" in v)) continue;
+      if (v.t === "pursuit" && "detail" in v && typeof v.detail === "string" &&
+        v.detail.startsWith("Escalation Pursuit spread to:") && v.detail.includes(" -> FAILED (") &&
+        !v.detail.includes("[Soviet]")) rules.lastSovietCityOnly = true;
       if (v.t === "move" || (v.t === "action" && "action" in v && v.action === "disrupt-trial")) symptomSource = true;
       if (v.t === "note" && "text" in v && typeof v.text === "string") {
         if (v.text.startsWith("RELAPSE triggered")) symptomSource = true;

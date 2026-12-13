@@ -112,6 +112,7 @@ export function addAgentsToCity(world: World, city: CityId, count: number): City
 }
 
 export interface IncidentHistory {
+  lastSovietCityOnly?: boolean;
   discardOnlyInfectionReport?: boolean;
   lateIncidentCover?: boolean;
   incidentPlacements?: Map<number, string>;
@@ -1306,7 +1307,7 @@ export function advanceEscalationStep(
   }
 
   if (dec.step === "pursuit") {
-    const spread = placeEscalationPursuit(world);
+    const spread = placeEscalationPursuit(world, order.lastSovietCityOnly);
     if (spread?.objective.status === "failed") {
       const { objective } = spread;
       readDebrief(world, failureDebrief(objective, world.campaign.attempt), { objective });
@@ -1344,7 +1345,7 @@ export function pursuitSpread(game: Game) {
   return { placed, blocked, soviet, shortfall: toAdd.size - placed.length };
 }
 
-export function placeEscalationPursuit(world: World) {
+export function placeEscalationPursuit(world: World, lastSovietCityOnly = false) {
   const game = world.game!;
   const pursuitObj = game.objectives.find((o) => o.kind === "pursuit" && o.status === "active");
   if (!pursuitObj) return;
@@ -1354,9 +1355,15 @@ export function placeEscalationPursuit(world: World) {
     game.locations[city].pursuit = true;
     game.supplies.pursuitTokens -= 1;
   }
-  const reached = soviet.at(-1);
-  const failedReason = shortfall ? "Needed to place a Pursuit token but supply is empty"
-    : reached ? `Pursuit token reached Soviet city ${cityDef(reached).name}` : null;
+  const reached = lastSovietCityOnly ? soviet.slice(-1) : soviet;
+  const shortage = shortfall ? "Needed to place a Pursuit token but supply is empty" : "";
+  const crossing = reached.length ? "Pursuit token reached Soviet city" : "";
+  const destinations = reached.map(c => cityDef(c).name).join(", ");
+  const arrival = reached.length > 1 ? `Pursuit tokens reached Soviet cities ${destinations}`
+    : crossing && `${crossing} ${destinations}`;
+  const failedReason = lastSovietCityOnly ? shortage || arrival : [shortage, arrival].filter(Boolean).join(" · ");
+  const spreadReason = lastSovietCityOnly ? failedReason : shortage || crossing;
+  const placements = placed.map(c => cityDef(c).name + (!lastSovietCityOnly && soviet.includes(c) ? " [Soviet]" : ""));
 
   const blockedNote =
     blocked.size > 0
@@ -1364,7 +1371,7 @@ export function placeEscalationPursuit(world: World) {
       : "";
   log(game, {
     t: "pursuit",
-    detail: `Escalation Pursuit spread to: ${placed.map((c) => cityDef(c).name).join(", ") || "none"}${blockedNote}${failedReason ? ` -> FAILED (${failedReason})` : ""}`,
+    detail: `Escalation Pursuit spread to: ${placements.join(", ") || "none"}${blockedNote}${spreadReason ? ` -> FAILED (${spreadReason})` : ""}`,
   });
 
   if (failedReason) {
