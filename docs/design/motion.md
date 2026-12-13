@@ -34,7 +34,7 @@ Each row names the owner and the trigger, then the source, path and resting dest
 | --- | --- | --- | --- |
 | routes/+page, campaign/Station, Home | New, continue, save list and paging, single screen, host, join by listing/code/password, import, replay, builder, back | Poster to selected form, validation, connection or recovery to room | Wired · Home |
 | campaign/SessionMenu, Seats | Menu, Escape, resume, copy invite, save/export, leave, recovery and errors | Table edge to private menu and back to trigger | Wired · Sessions |
-| campaign/Lobby, Seats | JOIN, LEAVE, SEAT, TAKE_SEAT, rename, claim, consent, cover, return, disconnect, ASSIGN_PASSPORT | Open seat to portrait and booklet, request to voter to new owner | Wired · Lobby |
+| campaign/Lobby, Seats | JOIN, LEAVE, SEAT, TAKE_SEAT, rename, claim, consent, cover, return, disconnect, ASSIGN_PASSPORT | Open seat to portrait and booklet, request to voter to new owner. The next start arrives with the lobby. A submitted choice changes to a check in its own slot until withdrawal | Wired · Lobby |
 | game/VoteStrip, Campaign | Propose, compare, edit, agree, reject, retract, stale ballot, BEGIN_JANUARY, START_GAME | Person to ready mark, withdrawn mark back to neutral, commitment to briefing | Wired · Table |
 | campaign/Replay, Station | Play, pause, speed, step, rewind, seek, exit | Recording to same surfaces, discontinuity clears pending runs | Wired · Replay |
 | communication/TableTalk, MapInk, RoomChat | Cursor, ping, pen, erase, chat compose, send, receive, unread, dismiss | Peer pointer to map mark, draft to transcript or [refusal](../playtests/long-message-check.md), room badge to panel | Wired · Network |

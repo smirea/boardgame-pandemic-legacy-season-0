@@ -131,7 +131,7 @@
   const covered = $derived(stage !== null && !aside);
   const briefing = $derived(!session.readOnly && (stage === "briefing" || stage === "tally" ||
     stage === "annual" || stage === "over" || stage === "finished" || stage === "setup.aliases" ||
-    stage === "forge" || stage === "decision"));
+    stage === "forge" || stage === "decision" || stage === "lobby"));
   const beforeBriefing = rememberTrigger(() => briefing, { prefer: () => desk?.focusReveals(), fallback: () => {
     if (covered || paused || inspecting) return;
     const target = root?.querySelector<HTMLElement>("[data-orders] .go:enabled, [data-orders] [data-decision]:enabled") ??

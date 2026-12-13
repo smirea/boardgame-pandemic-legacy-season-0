@@ -1,10 +1,12 @@
 <script lang="ts">
+  import { tick } from "svelte";
   import { PASSPORT_COLORS, SEAT_IDS, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import Briefcase from "#lib/resolution/Briefcase.svelte";
   import { controller, isPresent } from "#lib/session/attendance.ts";
   import { actor } from "#lib/motion/layout.svelte.ts";
+  import { restoreTrigger } from "#lib/game/tableFocus.svelte.ts";
   import { passportForSeat } from "#lib/game/seatHelpers.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import { canAdvance, type SessionView } from "#lib/session/session.svelte.ts";
@@ -20,11 +22,20 @@
   const month = $derived(view.campaign.monthName);
   const start = $derived(view.options.find((o) => o.command.type === "START_GAME"));
   const january = $derived(view.options.find((o) => o.command.type === "BEGIN_JANUARY"));
+  const vote = $derived(session.ballots.find(b => b.player === session.player)?.type);
+  const canVote = $derived(canAdvance(session));
   const solo = $derived(session.mode === "solo");
   const seated = $derived(!!view.viewerSeat);
   const played = $derived(view.campaign.results.some((r) => r.month === view.campaign.month));
   let skipping = $state<string>();
+  let training = $state<HTMLButtonElement>();
   let copied = $state("");
+
+  async function reviewTraining(confirm: boolean) {
+    skipping = confirm ? session.revision : undefined;
+    await tick();
+    restoreTrigger(training);
+  }
 
   async function invite() {
     if (!session.room) return;
@@ -120,17 +131,23 @@
       {/each}
     </div>
     <footer>
-      {#if skipping === session.revision && january}
+      {#if skipping === session.revision && january && vote !== "BEGIN_JANUARY"}
         <p data-response>Begin the permanent campaign? You can repeat training until you leave it.</p>
-        <button type="button" onclick={() => skipping = undefined}>Stay here</button>
-        <button type="button" data-vote class="primary" onclick={() => session.send(january!.command)}>Begin January →</button>
+        <button type="button" data-briefing-step bind:this={training} onclick={() => reviewTraining(false)}>Stay here</button>
+        <button type="button" data-vote class="primary" disabled={!canVote} onclick={() => session.send(january!.command)}>Begin January →</button>
       {:else}
         <Briefcase {view} oncommand={(cmd) => session.send(cmd)} />
         {#if january}
-          <button type="button" data-vote={played ? "" : undefined} class:primary={played} onclick={() => skipping = session.revision}>{played ? "Continue to January" : "Skip training"}</button>
+          <button type="button" data-vote={played ? "" : undefined} bind:this={training} data-briefing-step={played ? "" : undefined} class:primary={played}
+            disabled={!canVote || vote === "BEGIN_JANUARY"} onclick={() => reviewTraining(true)}>
+            {vote === "BEGIN_JANUARY" ? "Begin January ✓" : played ? "Continue to January" : "Skip training"}
+          </button>
         {/if}
         {#if start}
-          <button type="button" data-vote class:primary={!played || !january} onclick={() => session.send(start!.command)}>{played ? "Replay" : "Start"} {month} →</button>
+          <button type="button" data-vote data-briefing-step class:primary={!played || !january}
+            disabled={!canVote || vote === "START_GAME"} onclick={() => session.send(start!.command)}>
+            {played ? "Replay" : "Start"} {month} {vote === "START_GAME" ? "✓" : "→"}
+          </button>
         {:else}<p>{seated ? solo ? "Add a second player to start." : "Invite a second player to start." : "Take a seat to join the operation."}</p>{/if}
       {/if}
     </footer>
@@ -143,8 +160,8 @@
   header.shared { left: var(--space-16); }
   header { position: absolute; top: var(--space-6); left: var(--space-8); right: var(--space-8); display: flex; justify-content: space-between; }
   button, .back { padding: var(--space-2) var(--space-4); background: var(--surface-desk); }
-  button { cursor: pointer; }
-  button:hover, button:focus-visible { color: var(--signal-attention); }
+  button:enabled { cursor: pointer; }
+  button:enabled:hover, button:focus-visible { color: var(--signal-attention); }
   header button, .back { font-weight: 600; max-width: 39rem; overflow-wrap: anywhere; }
   main { position: relative; display: grid; gap: var(--space-7); width: 89%; justify-self: center; padding-bottom: var(--space-24); }
   .slate { position: absolute; bottom: 100%; left: 0; width: fit-content; transform: rotate(-4deg); margin-bottom: var(--space-8); }
@@ -168,5 +185,5 @@
   footer { display: flex; justify-content: center; align-items: center; gap: var(--space-6); min-height: 3.5rem; }
   footer button { font-size: var(--font-size-card-title); }
   .primary { background: var(--surface-saffron); color: var(--ink-paper); font-family: var(--font-display); font-size: var(--font-size-overlay-title); font-style: italic; font-weight: 800; text-transform: uppercase; padding-inline: var(--space-10); }
-  .primary:hover { background: var(--signal-attention); color: var(--ink-paper); }
+  .primary:enabled:hover { background: var(--signal-attention); color: var(--ink-paper); }
 </style>

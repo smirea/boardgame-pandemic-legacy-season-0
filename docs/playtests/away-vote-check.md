@@ -35,3 +35,14 @@ The host placed the upgrade, spending two points and clearing the remaining vote
 Zero new input bindings, controls, cues or anchors. The existing response and portrait stay in the voter's slot. Casting raises the portrait and shows the checked choice. Withdrawal lowers it. Presence changes update the same paragraph in place without replaying a cast. The polite live region groups each name, presence and choice as an atomic response. Reconnection keeps the current projection. A change of controller clears pending marks. Budget uses the same vote focus handler for Finish, Review, Confirm and the waiting line. No new animation or timer.
 
 All six repository checks passed, including 196 tests.
+
+## From a shared vote to the next lobby
+
+After integrating `cd7b6427`, in a private two-seat January-upkeep room, the first voter could reach Withdraw by keyboard. The last guest to confirm landed on the document body. In this run solo Debug already reached Replay January. I extended the existing briefing focus handoff to the lobby and marked the submitted start button as disabled until withdrawal or a change of proposal.
+
+- In the rebuilt client with a 1440×932 and a 1728×1117 window, exchanged window sizes and repeated with each size as guest. After Finish upgrades, Tab and Enter on Confirm finish, the guest landed on Withdraw. The host's last confirmation moved both seats to Replay January. Enter there submitted once, replaced the arrow with a check, disabled the button and focused Withdraw. Enter withdrew and returned to Replay January. On the 1728 guest I voted again and left. The 1440 host saw Martin · Away, ✓ Start and Agree. Agree moved to Set up the board.
+- In a fresh three-person Prologue room I chose Skip training on two seats. Focus moved to Stay here. Enter restored Skip training, then Enter followed by Tab reached Begin January. Both proposals received a disabled check and focused Withdraw. Withdrawal let the guest cancel on Stay here and return to Skip training. Both sizes had zero document scroll.
+- At both sizes in Table & Turns, used the [three-seat lobby setup](solo-receipt-check.md) with the first viewer's old Chamonix receipt. Finish, remove Lin, replay January, set up, inspect Rue, then open Wardrobe. Chamonix was read and Admiralty was New. Both Lin and the solo viewer retained their own copy of the original receipt.
+- Repeated the [host reload](shared-burn-check.md) at each size using the Tokyo case in [Incident order](incident-order.md). The guest armed mark 1, intercepted that button's removal blur and waited for the host to reload. Focus returned to Scratch cover mark 1, Enter reached Confirm scratch, and a second Enter yielded Clear once. No document scroll in the sampled views.
+
+The lobby and voter keep their existing motion positions. The change adds no input bindings. The wider network and spoken output were outside this pass.
