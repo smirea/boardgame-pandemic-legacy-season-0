@@ -8,8 +8,10 @@
   import { CHAT_LIMIT, type ChatEntry } from "#lib/session/protocol.ts";
   import { tableConnected, type SessionView } from "#lib/session/session.svelte.ts";
 
-  let { session, palette, unread, draft = $bindable(""), onclose }: {
+  let { session, palette, report, finished, unread, draft = $bindable(""), onclose }: {
     session: SessionView;
+    report: boolean;
+    finished: boolean;
     palette: Palette;
     unread: readonly ChatEntry[];
     draft: string;
@@ -91,7 +93,7 @@
 
 <svelte:window bind:innerHeight={viewport} />
 
-<section aria-label="Room chat" transition:fly={{ y: -10, duration: prefersReducedMotion() ? 0 : 170 }} {@attach feedback("RoomChat")}>
+<section class:compact={report || finished} class:finished aria-label="Room chat" transition:fly={{ y: -10, duration: prefersReducedMotion() ? 0 : 170 }} {@attach feedback("RoomChat")}>
   <header>
     <h2>Room chat</h2>
     <div aria-live="polite">
@@ -146,10 +148,12 @@
 
 <style>
   section {
-    position: absolute; left: 0; top: var(--chat-top, calc(100% + var(--space-2))); width: var(--chat-width, 28rem);
+    position: absolute; left: 0; top: var(--chat-top, calc(100% + var(--space-2))); width: 28rem;
     background: var(--surface-manila); color: var(--ink-paper); box-shadow: var(--shadow-document);
     padding: var(--space-3); font-size: var(--font-size-body); line-height: 1.2;
   }
+  .compact { width: 21rem; }
+  .finished { left: calc(50vw - 2rem); }
   @media (prefers-reduced-motion: no-preference) {
     section { transition: top var(--duration-standard) var(--ease-mechanical); }
   }

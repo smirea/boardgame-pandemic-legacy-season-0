@@ -47,6 +47,7 @@
     : "");
   const report = $derived(sequence && (session.moment?.kind === "tally" ||
     (session.view?.phase === "over" && !session.moment)));
+  const finished = $derived(sequence && session.view?.phase === "finished" && !session.moment);
   let arrival = $state<string>();
   let ping = $state(false);
   let point = $state.raw<Point2D | null>(null);
@@ -240,7 +241,7 @@
   }
 
   $effect.pre(() => {
-    if (!report) return;
+    if (!report && !finished) return;
     if (untrack(() => rail?.querySelector("section:focus-within"))) chatButton?.focus({ preventScroll: true });
     chat = false;
   });
@@ -306,7 +307,7 @@
   {/if}
 </div>
 {#if visible && (enabled || online)}
-  <nav class:sequence class:report bind:this={rail} aria-label="Table talk" {@attach feedback("TableTalk", () => ({ tool: active }))}>
+  <nav class:sequence bind:this={rail} aria-label="Table talk" {@attach feedback("TableTalk", () => ({ tool: active }))}>
     {#if online}
       <button type="button" class="chat" bind:this={chatButton}
         aria-label={["Room chat", unsent && "unsent draft", notice].filter(Boolean).join(", ")}
@@ -339,7 +340,7 @@
     <span aria-hidden="true">Undo mark</span>
     {/if}
     {#if chat}
-      <RoomChat bind:this={roomChat} {session} {palette} {unread} bind:draft onclose={toggleChat} />
+      <RoomChat bind:this={roomChat} {report} {finished} {session} {palette} {unread} bind:draft onclose={toggleChat} />
     {/if}
   </nav>
 {/if}
@@ -354,7 +355,6 @@
     background: var(--surface-chrome); box-shadow: var(--shadow-slip); color: var(--surface-manila);
   }
   nav.sequence { top: var(--space-3); z-index: var(--z-menu); --chat-top: 7.875rem; }
-  nav.report { --chat-width: 21rem; }
   @media (prefers-reduced-motion: no-preference) {
     nav { transition: top var(--duration-standard) var(--ease-mechanical); }
   }
