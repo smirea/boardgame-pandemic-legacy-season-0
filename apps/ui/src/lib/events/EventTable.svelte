@@ -29,7 +29,7 @@
     onclose: () => void;
   } = $props();
 
-  const { view, seat, cardId, aim } = $derived(selection);
+  const { view, seat, cardId, aim, tokens } = $derived(selection);
   const tokenSymbols = { diseaseCubes: "medusa", incidents: "incident", agents: "agent" } as const;
   const prefix = $props.id();
   let targets = $state<HTMLDivElement>();
@@ -69,7 +69,7 @@
   async function cityList(open: boolean) {
     choosingCity = open;
     await tick();
-    const preferred = open ? 'button[aria-pressed="true"]' : ".destination";
+    const preferred = open ? 'button[aria-pressed="true"]' : ".destination:enabled";
     const first = open ? "button[aria-pressed]" : 'button:not([aria-disabled="true"])';
     (targets?.querySelector<HTMLButtonElement>(preferred) ?? targets?.querySelector<HTMLButtonElement>(first))?.focus();
   }
@@ -83,6 +83,15 @@
 
 {#snippet portrait(id: SeatId)}
   <span class="portrait"><AgentPortrait label={nameOf(view, id)} {palette} seat={passportForSeat(view, id)} headOnly /></span>
+{/snippet}
+
+{#snippet mapButton(title: string, source = false)}
+  {#if allowMap}
+    <button type="button" data-table-focus={!aim.play && (!source || !large) ? "" : undefined}
+      onclick={() => selection.showMap(title)}>
+      {source ? title : tokens ? "Choose destination" : "Choose"} on map
+    </button>
+  {/if}
 {/snippet}
 
 {#snippet pick(item: EventChoice)}
@@ -131,7 +140,8 @@
   </InspectSlip>
 {/snippet}
 
-<section aria-label="Event" {@attach feedback("EventTable", () => ({ seat, cardId, editable: !!onplay }))}>
+<section aria-label="Event" {@attach feedback("EventTable", () => ({ seat, cardId, editable: !!onplay }))}
+  onkeydowncapture={event => { if (event.repeat && event.key === "Enter") event.preventDefault(); }}>
   <svg class="defs" width="0" height="0" aria-hidden="true"><defs><RegionPatternDefs {prefix} /></defs></svg>
   <header>
     {#if owner}{@render portrait(seat)}{/if}
@@ -163,9 +173,7 @@
             {#if "cities" in group}
               <div class="row">
                 <h3>{group.title}</h3>
-                {#if allowMap && group.cities.length}
-                  <button type="button" data-table-focus={!aim.play ? "" : undefined} onclick={() => selection.showMap(group.title)}>Choose on map</button>
-                {/if}
+                {#if group.cities.length}{@render mapButton(group.title)}{/if}
                 {#if showCities && aim.groups.length > 1}
                   <button type="button" onclick={() => cityList(false)}>Back</button>
                 {/if}
@@ -178,26 +186,35 @@
               {@const count = group.choices.length}
               {@const columns = kind === "restriction" ? 5 : Math.min(7, Math.ceil(Math.sqrt(count * 2.4)))}
               <div class:hand={!!group.hand} class:collection={printed}>
-                {#if group.hand}
+                {#if kind === "token" && tokens}
+                  <div class="row">
+                    <h3>{group.title}</h3>
+                    {@render mapButton(tokens.title, true)}
+                  </div>
+                {:else if group.hand}
                   <h3>{@render portrait(group.hand)}{nameOf(view, group.hand)}</h3>
                 {:else}
                   <h3>{group.title}</h3>
                 {/if}
                 <div class="pieces" class:printed class:dense={kind === "threat" && count > 35} class:tokens={kind === "token"}
                   style:--columns={columns} style:--rows={Math.ceil(count / columns)}>
-                  {#each group.choices as item, j (j)}
+                  {#each group.choices as item, j (item.kind === "token" ? item.token.city + "/" + item.token.index : j)}
                     {@render pick(item)}
                   {/each}
                 </div>
               </div>
             {/if}
           {/each}
-          {#if !showCities && large && "cities" in large}
+          {#if !showCities && (large || (tokens && aim.event === "diversion"))}
             <div class="row">
-              <button class="destination" type="button" onclick={() => cityList(true)}>
-                {large.title} → {large.selected ? pack.cityById[large.selected].name : "Choose city"}
+              <button class="destination" type="button" disabled={!large} onclick={() => cityList(true)}>
+                {#if large && "cities" in large}
+                  {large.title} → {large.selected ? pack.cityById[large.selected].name : "Choose city"}
+                {:else}
+                  Choose destination
+                {/if}
               </button>
-              {#if allowMap}<button type="button" data-table-focus={!aim.play ? "" : undefined} onclick={() => selection.showMap(large.title)}>Choose on map</button>{/if}
+              {#if large}{@render mapButton(large.title)}{/if}
             </div>
           {/if}
         {/if}
@@ -214,6 +231,9 @@
         {#if !aim.groups.length && aim.reason} · {readable(view, aim.reason)}{/if}
       {:else if selection.changed}
         The target changed. Choose again.
+      {:else if tokens}
+        {#key tokens.status}<span data-response>{tokens.status}</span>{/key}
+        {#if aim.reason && !aim.groups.some(g => g.title === aim.reason)} · {readable(view, aim.reason)}{/if}
       {:else if aim.play}
         {summary(view, aim.play)}
         {#if aim.pursuit}<small>{aim.pursuit}</small>{/if}
@@ -252,6 +272,9 @@
   h3 { font-size: var(--font-size-sheet-title); margin-bottom: var(--space-2); }
   small { display: block; font-size: var(--font-size-label); font-weight: 400; }
   footer small { color: var(--signal-attention); }
+  footer span { display: inline-block; }
+  .row h3 { margin-bottom: 0; }
+  .row:has(+ .tokens) { margin-bottom: var(--space-2); }
   .work { display: grid; grid-template-columns: minmax(0, 25%) minmax(0, 1fr); gap: var(--space-5); }
   aside { display: grid; align-content: center; justify-items: center; container-type: size; gap: var(--space-2); }
   .face { width: min(100%, 62cqh); transform: rotate(-2deg); }
@@ -273,7 +296,7 @@
   .pick[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--signal-attention); }
   button:disabled, button[aria-disabled="true"] { opacity: 0.58; cursor: default; }
   .tokens { gap: var(--space-1); }
-  .tokens .pick { padding-block: var(--space-1); }
+  .tokens .pick { padding-block: var(--space-1); padding-right: var(--space-5); }
   .collection { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   .printed { flex: 1; min-height: 0; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows), minmax(0, 1fr)); }
   .picture {
