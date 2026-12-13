@@ -2,11 +2,15 @@
 
 Full spoilers. H01–04 and the infiltration parts of B03, E05, E12 and V03. Integrated build `1c26c47`. Four-seat rehearsals, seed 42. These starts supply the approach, hand or pending choice. They establish local outcomes and recovery only. No earned campaign, natural path through every room, audio judgment or claim that the wider checklist rows are complete.
 
-## Finding for the lead
+## Findings for the lead
 
 **Two positive examples are blocked in Debug → Infiltration.** Select Rule R, Computer and No computer under PEARL. At 1728×1117 the Entrance–Gatehouse wall showed **6 + 5** in all three. Santiago 5 lacked 6. Osaka 4 with the device also lacked 6. Without it Osaka lacked both. The first two examples in the [earlier rehearsal](room-check.md) no longer demonstrate successful crossings. The [fixture](../../apps/ui/src/lib/debug/infiltration.ts) fixes the hand but depends on the shuffled wall.
 
 I isolated the cause by exchanging only the symbols in slots zero of p-e1 and p-e9, leaving **Neutral + 5** at Gatehouse. In Continue at 1440×932, Santiago alone opened 2, and Osaka alone opened it with the [device](../game/records/tile/1d586d.md). Each retained its one card. Without the device the door identified missing 5. This matches [Rule R](../game/records/pearl/piece-5f0011.md). A stable example needs a mixed wall in all three scenarios. No game rule change indicated.
+
+**Crowded and Observe place people in two places.** Neon spotted the contradiction in both PEARL captures. Crowded places Agents 2–4 in Entrance but leaves their status strips in Washington and their aliases Allied. The same setup error affects the three inactive seats at HQ and Safehouse, and Agent 2 at Gatehouse in PEARL Observe. The fixture sets the room without the site city and required affiliation. The save parser accepted the inconsistent PEARL start. For the layout recheck I set all four locations to Novosibirsk and all four active aliases to Soviet in a separate Crowded save. Both sizes then showed matching city strips and four faces in Entrance. This is a layout stress case. Rule V normally returns the actor after their turn.
+
+**Langley’s Wrong alias fixture allows entry.** The scenario leaves the acting player Allied and offers Enter Langley. For the actual refusal below I used a separate save with the actor outside in Washington and explicitly selected Neutral in the staged state.
 
 ## Reproduce
 
@@ -65,9 +69,11 @@ At [Holding Cells](../game/records/pearl/9-595792.md) reloaded after the first c
 
 Ran `./scripts/recording-coverage.ts --json` separately on each backup because these independent forks share campaign history. Each replay matched its own end save. Counts include overlapping checkpoints, the exit later undone and repeated approaches. Presentation gestures, inspections and refusals are outside the totals.
 
+Neon independently verified the initial 148 backups and 210 commands. The first August timeout in Chrome was observation only. After review I repeated it at 1440, reloaded at 142 and downloaded the backup from Table menu before continuing to 215. Its three commands replayed to the deployment report with HQ removed. The reading cursor remained at index 9 on 142. The totals below include this repeat once. I reran all 149 files and verified 213 commands.
+
 | Source | Files | Verified commands |
 | --- | ---: | ---: |
-| Built client downloads | 37 | 64 · 31 crossings, eight unlocks, two entries, two exits, two objective completions, eight room choices, four flips, one liability, one discard, two protections, two ends and one Undo |
+| Built client downloads | 38 | 67 · 31 crossings, eight unlocks, two entries, two exits, two objective completions, eight room choices, four flips, one liability, one discard, two protections, three ends, one draw attempt, one Continue and one Undo |
 | Command matrix | 96 | 110 · 62 crossings, ten unlocks, four entries and exits each, nine objectives, fifteen room choices, six ends |
 | Extra forks | 15 | 36 · eight three-step timeouts, three burn choices, four protected ends and five protections |
 
