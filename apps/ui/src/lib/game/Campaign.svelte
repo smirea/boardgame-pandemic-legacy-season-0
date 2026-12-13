@@ -53,11 +53,16 @@
   const moment = $derived(revealing ? undefined : session.moment);
   const decision = $derived(view.game?.pendingTop);
   $effect.pre(() => {
-    const hint = moment?.kind === "reading" && storyLine(moment.reading.ref, moment.line)?.beat.moodHint;
+    // START_GAME keeps the public world in the lobby until the briefing settles.
+    const { readings, results, month, attempt } = view.campaign;
+    const last = readings.at(-1);
+    const betweenReadings = view.phase === "lobby" && moment && moment.kind !== "ready" && attempt === 1
+      && last?.month === month && last.gameIndex === results.length && last.kind !== "system";
+    const reading = moment?.kind === "reading" ? moment.reading : betweenReadings ? last : undefined;
+    const hint = reading && storyLine(reading.ref, moment?.kind === "reading" ? moment.line : 0)?.beat.moodHint;
     const accent = moment?.kind === "tally" ? evaluationMusic(moment.report.result.evaluation)
-      : hint === "confrontation" || hint === "epilogue" ? hint
-      : hint === "december-crisis" && view.campaign.month === 12 && view.phase === "lobby" ? hint : undefined;
-    const score = deriveAudioSnapshot(view, accent);
+      : hint === "confrontation" || hint === "epilogue" || (hint === "infiltration" && reading?.kind === "box") ? hint : undefined;
+    const score = deriveAudioSnapshot(view, accent, !!reading || moment?.kind === "ready");
     untrack(() => soundscape.syncState(score));
   });
   const fileBallot = $derived.by(() => {

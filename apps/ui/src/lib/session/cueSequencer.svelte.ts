@@ -51,7 +51,7 @@ function passportFor(view: PlayerView, seat: SeatId): PassportColor | null {
 }
 
 function stinger(ctx: CueHandlerContext, kind: Parameters<typeof soundscape.playStinger>[0]): void {
-  if (!ctx.spectator || soundscape.replaySpeed === 1) soundscape.playStinger(kind);
+  if (!ctx.spectator || soundscape.replaySpeed <= 1) soundscape.playStinger(kind);
 }
 
 /**
