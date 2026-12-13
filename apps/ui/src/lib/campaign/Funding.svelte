@@ -3,6 +3,7 @@
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
+  import { fundingNote } from "#lib/game/history.ts";
   import TrialCities from "./TrialCities.svelte";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import { getCard } from "#lib/cards/catalog.ts";
@@ -16,6 +17,7 @@
     session: SessionView;
   } = $props();
   const campaign = $derived(view.campaign);
+  const award = $derived(fundingNote(campaign));
   const trials = $derived(view.game!.objectives.flatMap(o => o.status === "active" ? o.trialCities : []));
   const events = $derived(campaign.unlockedEvents);
   const chosen = $derived(view.game!.pickedEvents);
@@ -55,6 +57,7 @@
   </div>
   <aside>
     <h1><RuleTerm topic="funding" text="Event funding" /></h1>
+    {#if award}<p>{award}</p>{/if}
     {#if focus}
       {@const card = getCard(`event/${focus}`)}
       {#key focus}<div class="preview" data-preview><PlayingCard stock={assets} {card} /></div><RuleLinks {card} />{/key}

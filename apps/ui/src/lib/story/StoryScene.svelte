@@ -227,7 +227,7 @@
         <AudioMixer />
       </div>
       {#if onadvance}
-        <button type="button" class="advance" data-story-advance aria-disabled={!!submitted}
+        <button type="button" class="advance" data-story-advance aria-keyshortcuts="Space" aria-disabled={!!submitted}
           onpointerdown={() => pressedFor = advanceKey}
           onkeydown={(event) => {
             if (event.key !== "Enter" && event.key !== " ") return;

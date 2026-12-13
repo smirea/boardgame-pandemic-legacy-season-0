@@ -1,11 +1,22 @@
 import {
-  isTeamActive, pack, type Action, type Affiliation, type CityId, type EventId, type LogEntry, type PassportColor,
+  isTeamActive, pack, readingFundingDelta, type Action, type Affiliation, type CityId, type EventId, type LogEntry, type PassportColor,
   type PlayerView, type RegionId, type TeamId,
 } from "@repo/game";
 import { getCard, infection, threatCard, threatResult } from "#lib/cards/catalog.ts";
 import { needsReading } from "#lib/story/digital.ts";
 import { nameOf, readable, teamLabel, threatNames } from "./orders.ts";
 import { seatForPassport } from "./seatHelpers.ts";
+
+export function fundingNote({ readings, results, funding }: PlayerView["campaign"]) {
+  const instruction = readings.findLast(r => r.gameIndex === results.length && readingFundingDelta(r.ref));
+  if (!instruction) return;
+  const delta = readingFundingDelta(instruction.ref);
+  const previous = results.at(-1)?.fundingAfter;
+  const change = delta > 0 ? "+" + delta : "−" + Math.abs(delta);
+  const limited = previous !== undefined && previous + delta !== funding;
+  const effect = limited ? (delta > 0 ? "capped at" : "minimum") : "now";
+  return `Funding ${change} · ${effect} ${funding}`;
+}
 
 const moveActions: Record<string, Action["a"]> = {
   coordinator: "coordinator-move",

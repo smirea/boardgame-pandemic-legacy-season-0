@@ -690,7 +690,7 @@
     <div style="display: contents" inert={!!detail}>
       {#key choice.choices}
         {#key choice.plan}
-          <OrderSheet bind:this={picker} {view} {palette} room={selectedRoom} order={choice} onchange={order => choice = order} onchoose={choose} oncommit={commit} oncancel={() => choice = null} />
+          <OrderSheet bind:this={picker} mode={session.mode} {view} {palette} room={selectedRoom} order={choice} onchange={order => choice = order} onchoose={choose} oncommit={commit} oncancel={() => choice = null} />
         {/key}
       {/key}
     </div>

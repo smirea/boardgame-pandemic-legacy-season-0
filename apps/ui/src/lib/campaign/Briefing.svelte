@@ -90,6 +90,7 @@
       <p class="go stamp" data-ink data-scratch-status tabindex="-1" class:needed={mine && !!step && !revealing} role="status">
         {#if moment.cause}<span>{[describe(view, moment.cause), progress].filter(Boolean).join(" · ")}</span>{/if}
         {#if mine && revealing}Revealing the marked circle…
+        {:else if !seat && session.mode !== "solo"}Reserve passport · Any seated player can scratch
         {:else if mine && step}{session.mode === "solo" ? "Scratch the marked circle" : "Waiting on you · Scratch the marked circle"}
         {:else if owner}Waiting for {owner.name} to scratch
         {:else}Passport scratch{/if}

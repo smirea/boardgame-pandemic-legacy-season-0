@@ -3,6 +3,7 @@
   import { page } from "$app/state";
   import type { GameRecording } from "@repo/game";
   import { downloadJson } from "@stefan.inc/boardgame-engine/browser";
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { provideCovers } from "@stefan.inc/boardgame-engine/svelte";
   import { createPeerId } from "@stefan.inc/game-networking";
   import { onDestroy, onMount, untrack } from "svelte";
@@ -20,6 +21,8 @@
   import Replay from "./Replay.svelte";
   import { tableRoot } from "./tableRoot.ts";
   import SessionMenu from "./SessionMenu.svelte";
+  import Shortcuts from "./Shortcuts.svelte";
+  import { opensShortcuts, pressDeclared } from "./shortcuts.ts";
 
   let { isolated = false }: { isolated?: boolean } = $props();
   const library = untrack(() => isolated ? campaignLibrary(true) : saveLibrary);
@@ -38,6 +41,8 @@
   const guide = provideSessionGuide(() => session, {
     persist: untrack(() => !isolated), suspended: () => menu,
   });
+  let shortcuts = $state(false);
+  let live = $state<HTMLElement>();
   let problem = $state("");
   let retryOpen = $state<() => void>();
   let closed = false;
@@ -60,6 +65,7 @@
 
   function enterAlert(alert: HTMLElement) {
     menu = false;
+    shortcuts = false;
     alert.querySelector("button")?.focus();
   }
 
@@ -121,6 +127,7 @@
 
   function close() {
     opening = undefined;
+    shortcuts = false;
     if (session) lastName = session.playerName;
     retryOpen = undefined;
     session?.close();
@@ -153,9 +160,17 @@
       event.preventDefault();
       return;
     }
-    if (event.key !== "Escape" || event.repeat || !menu || !covers.closeTop()) return;
+    if (event.key !== "Escape" || event.repeat || !(menu || shortcuts) || !covers.closeTop()) return;
     event.stopPropagation();
     event.preventDefault();
+  }
+
+  function hotkey(event: KeyboardEvent) {
+    if (!live?.isConnected) return;
+    if (opensShortcuts(event)) {
+      event.preventDefault();
+      shortcuts = !shortcuts;
+    } else if (!menu && !shortcuts) pressDeclared(event, live);
   }
 
   onMount(() => {
@@ -176,16 +191,21 @@
 
 {#snippet table()}
   {#if session && assets}
-    <div class="live" inert={menu}>
-      <Campaign {session} {assets} paused={menu} onmenu={() => menu = true} />
+    <div class="live" bind:this={live} inert={menu || shortcuts}>
+      <Campaign {session} {assets} paused={menu || shortcuts} onmenu={() => menu = true} />
     </div>
     {#if menu}
-      <SessionMenu {session} palette={assets.palette} onclose={() => menu = false} onexit={(force) => leave(force)} />
+      <SessionMenu {session} palette={assets.palette} covered={shortcuts} onshortcuts={() => shortcuts = true}
+        onclose={() => menu = false} onexit={(force) => leave(force)} />
+    {/if}
+    {#if shortcuts}
+      <Shortcuts onclose={() => shortcuts = false} />
     {/if}
   {/if}
 {/snippet}
 
-<div class="station">
+<svelte:window onkeydown={hotkey} />
+<div class="station" {@attach feedback("Station", () => ({ mode: session?.mode, menu, shortcuts }))}>
   {#if fatal}
     <div data-preview class="status" role="alert" {@attach enterAlert}>
       <p>{fatal}</p>

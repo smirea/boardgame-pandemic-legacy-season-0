@@ -265,7 +265,9 @@
       </div>
     {:else if game.pendingTop}
       {@const pending = game.pendingTop}
-      {@const title = pending.t === "room-choice" ? roomTitle(view.campaign, pending.room) : decisionTitles[pending.t]}
+      {@const title = pending.t === "room-choice" ? roomTitle(view.campaign, pending.room)
+        : pending.t === "distribute-action-tokens" ? `${decisionTitles[pending.t]} · ${pending.remaining} left`
+        : decisionTitles[pending.t]}
       <div class="task" data-present>
         <h2><RuleTerm topic={decisionNotes[pending.t]} text={title} /></h2>
         {#if pending.t === "choose-liability"}
@@ -343,15 +345,15 @@
       {/if}
       <footer>
         {#if next && !passive}
-          <button type="button" class="go" onclick={() => oncommand(next.command)}>{#key drawLabel}<span data-ink>{drawLabel} →</span>{/key}</button>
+          <button type="button" class="go" aria-keyshortcuts="Space" onclick={() => oncommand(next.command)}>{#key drawLabel}<span data-ink>{drawLabel} →</span>{/key}</button>
         {:else}<span>{drawLabel}</span>{/if}
       </footer>
     {/if}
     {#if undo || (mine && view.phase === "playing.actions" && !game.pendingTop)}
       <footer>
-        <button type="button" aria-disabled={!undo} onclick={() => { if (undo) oncommand(undo); }}>↶ Undo</button>
+        <button type="button" aria-keyshortcuts="Z" aria-disabled={!undo} onclick={() => { if (undo) oncommand(undo); }}>↶ Undo</button>
         {#if end && mine && !game.pendingTop}
-          <button class="go" class:leaving={active.infiltration !== null} type="button" onclick={() => game.actionsLeft ? onchoose("End actions", [end]) : oncommand(end.command)}>
+          <button class="go" class:leaving={active.infiltration !== null} type="button" aria-keyshortcuts={game.actionsLeft ? undefined : "Space"} onclick={() => game.actionsLeft ? onchoose("End actions", [end]) : oncommand(end.command)}>
             End actions →
             {#if active.infiltration}
               {#each mopUpReturn(active.infiltration) as line (line)}<br />{line}{/each}
