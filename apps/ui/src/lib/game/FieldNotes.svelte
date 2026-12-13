@@ -18,6 +18,27 @@
     oninspect: (objective: ObjectiveView) => void;
   } = $props();
 
+  type Position = ObjectiveView["positions"][number];
+
+  function isCovered(point: Position) {
+    return point.required !== null && point.active >= point.required;
+  }
+
+  function quarantineProgress(o: ObjectiveView, target?: Position) {
+    if (o.kind !== "quarantine-exposed" || o.status !== "active" || !o.positions.length) return;
+    const required = o.positions[0]!.required;
+    if (!required) throw new Error(`Missing team requirement for ${o.id}`);
+    const locations = target ? [target] : [];
+    const covered = o.positions.filter(isCovered);
+    if (covered.length) return { required, locations: [...locations, ...covered.filter(p => p !== target)] };
+
+    const best = Math.max(...o.positions.map(p => p.active));
+    if (target?.active === best) return { required, locations };
+    const closest = o.positions.filter(p => p.active === best);
+    if (closest.length === 1) return { required, locations: [...locations, ...closest] };
+    return { required, locations, best, label: best ? `${closest.length} cities tied` : "Best coverage" };
+  }
+
   function progress(o: ObjectiveView) {
     if (o.status !== "active") return o.status;
     if (o.infiltrationSite) return pack.sites[o.infiltrationSite].name;
@@ -26,12 +47,12 @@
       if (!count && o.pursuitStartCity) return `Starts in ${pack.cityById[o.pursuitStartCity].name}`;
       return `${count} ${count === 1 ? "lead" : "leads"} · ${view.game!.supplies.pursuitTokens} in supply`;
     }
+    if (!count && o.kind === "quarantine-exposed") return "No exposed city";
     if (!count && view.phase.startsWith("setup.")) return "Awaiting the deal";
-    const covered = o.positions.filter(p => p.required && p.active >= p.required);
+    const covered = o.positions.filter(isCovered);
     if (o.remainingCandidates) return `${count} possible ${count === 1 ? "city" : "cities"}${covered.length ? " · " + covered.length + " covered" : ""}`;
-    if (o.kind === "quarantine-exposed" && count > 1) return `Any one of ${count} cities`;
     if (o.kind === "disrupt-trial") return `${covered.length} of ${count} sites covered`;
-    if (o.positions.length) return o.positions.map(p => `${p.required && p.active >= p.required ? "✓ " : ""}${pack.cityById[p.city].name}`).join(" + ");
+    if (o.positions.length) return o.positions.map(p => `${isCovered(p) ? "✓ " : ""}${pack.cityById[p.city].name}`).join(" + ");
     return "In progress";
   }
 </script>
@@ -39,8 +60,9 @@
 <nav aria-label="Objectives" {@attach feedback("FieldNotes", () => ({ month: view.campaign.month }))}>
   {#each view.game?.objectives ?? [] as o, i (o.id)}
     {@const marked = pinned?.id === o.id}
-    {@const target = marked && pinned?.city ? o.positions.find(p => p.city === pinned?.city) : undefined}
-    {@const locations = target ? [target] : o.positions}
+    {@const target = o.status === "active" && marked && pinned?.city ? o.positions.find(p => p.city === pinned?.city) : undefined}
+    {@const quarantine = quarantineProgress(o, target)}
+    {@const locations = quarantine?.locations ?? (target ? [target] : o.positions)}
     {@const needsTeams = o.status === "active" && (locations.length === 1 || o.kind === "known-cities") && locations.some(p => p.required)}
     {@const lost = o.status === "active" ? o.positions.filter(p => p.required && p.active < p.required && p.active + (recalled.get(p.city) ?? 0) >= p.required) : []}
     {@const warning = o.pursuit && pursuitWarning(o.pursuit)}
@@ -53,18 +75,32 @@
           <PaperSheet {palette} stock="manila" tilt={i === 1 ? 1.5 : -1} seed={i + 3}>
             <div>
               {#key o.status}<strong data-ink>{o.title}</strong>{/key}
-              {#if needsTeams}
-                {#each locations as point, j}
+              {#if quarantine && o.positions.length > 1}
+                <span class="summary">{quarantine.required} active {quarantine.required === 1 ? "team" : "teams"} in any 1 of {o.positions.length} cities</span>
+              {/if}
+              {#if quarantine || needsTeams}
+                {#each locations as point, j (point.city)}
                   {@const city = pack.cityById[point.city]}
                   <span>
-                    <InlineSymbol id={city.affiliation} />
-                    {city.name} · {palette.affiliation[city.affiliation].label}
-                    {#key point.active}<em data-ink>{point.required && point.active >= point.required ? "✓ " : ""}{point.active}/{point.required}</em>{/key}
-                    {#if marked && j === locations.length - 1}<b aria-label="Clear map marks">×</b>{/if}
+                    <span data-ink>
+                      <InlineSymbol id={city.affiliation} />
+                      {city.name} · {palette.affiliation[city.affiliation].label}
+                    </span>
+                    {#key point.active}<em data-ink>{isCovered(point) ? "✓ " : ""}{point.active}/{point.required}</em>{/key}
+                    {#if marked && (target ? point === target : j === locations.length - 1)}<b aria-label="Clear map marks">×</b>{/if}
                   </span>
                 {/each}
+                {#if quarantine?.label}
+                  {#key quarantine.label + quarantine.best}
+                    <span class="summary" data-ink>
+                      <InlineSymbol id="target" />{quarantine.label}
+                      <em>{quarantine.best}/{quarantine.required}</em>
+                      {#if marked && !target}<b aria-label="Clear map marks">×</b>{/if}
+                    </span>
+                  {/key}
+                {/if}
               {:else}
-                <span class:leads={o.kind === "pursuit" && o.status === "active"}>
+                <span class:summary={o.status === "active" && (o.kind === "pursuit" || o.kind === "quarantine-exposed")}>
                   <InlineSymbol id={o.kind === "pursuit" ? "pursuit" : "target"} />{target ? pack.cityById[target.city].name : progress(o)}
                   {#if marked}<b aria-label="Clear map marks">×</b>{/if}
                 </span>
@@ -97,9 +133,9 @@
   div { transition: background-color var(--duration-fast), color var(--duration-fast), border-color var(--duration-fast); }
   .marked div { background: var(--surface-sticker); border-color: var(--ink-stamp-allied); }
   b { margin-left: auto; }
-  .danger, .leads { text-transform: none; font-variant-numeric: tabular-nums; }
+  .danger, .summary { text-transform: none; font-variant-numeric: tabular-nums; }
   .danger { font-weight: 700; color: var(--ink-stamp-soviet); }
-  em { margin-left: auto; font-weight: 700; font-style: normal; white-space: nowrap; }
+  em { margin-left: auto; font-weight: 700; font-style: normal; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .completed div { border-color: var(--ink-stamp-neutral); color: var(--ink-stamp-neutral); }
   .completed strong, .failed strong { text-decoration: line-through; }
   .failed div { color: var(--ink-stamp-soviet); }
