@@ -621,7 +621,7 @@ export class BoardMotion {
     }
     if (batch.hold === "threat") release();
     if (batch.hold === "turn") {
-      if (!catchingUp) {
+      if (!catchingUp && !this.#scheduled.size) {
         await new Promise<void>(done => {
           this.#release = done;
           this.introduction = { view, done };
