@@ -172,6 +172,9 @@ export function recordingEngine(steps: readonly RecordedStep[]) {
     })) rules.lateTrials = true;
     if (command.type === "RESOLVE_DOOR_14" &&
       !patch.some(({ p }) => p[2] === "upkeep" && p[3] === "done")) rules.keepBriefcaseApprovals = true;
+    if (command.type === "UNDO" && patch.some(({ p }) =>
+      p[0] === "world" && p[1] === "table" && p[2] === "seats"
+    )) rules.restoreUndoSeats = true;
     if (command.type === "ACTION" && command.action.a === "tracking-device-peek" &&
       patch.some(({ p, v }) => p[2] === "players" && p[4] === "usedThisTurn" &&
         (v === "tracking-device" || (Array.isArray(v) && v.includes("tracking-device"))))) {

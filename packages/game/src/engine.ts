@@ -648,6 +648,7 @@ export interface RecordedRules extends IncidentHistory {
   keepBriefcaseApprovals?: boolean;
   keepDecemberBonus?: boolean;
   originalInfectionNote?: boolean;
+  restoreUndoSeats?: boolean;
   legacyTracking?: boolean;
   simultaneousPassports?: boolean;
   immediatePassportReturn?: boolean;
@@ -968,7 +969,10 @@ function applyCommand(draft: EngineState, cmd: Command, rules?: RecordedRules): 
 
     case "UNDO": {
       const prev = draft.undo.pop();
-      if (prev) draft.world = prev;
+      if (prev) {
+        if (!rules?.restoreUndoSeats) prev.table.seats = world.table.seats;
+        draft.world = prev;
+      }
       break;
     }
 

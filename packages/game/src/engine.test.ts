@@ -944,6 +944,22 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     expect(violations(s.state.world)).toEqual([]);
   });
 
+  test("The new seat holder can undo consecutive moves without returning control to the previous player", () => {
+    const session = createMilestoneScenario("january-play", { playerCount: 2, seed: 42 });
+    const { seat, player } = session.state.world.table.seats.find(s => s.seat === session.state.world.game!.active)!;
+    for (const to of ["new-york", "toronto"] as const) {
+      send(session, { type: "ACTION", player, action: { a: "drive", to } });
+    }
+    const replacement = { seat, player: "relief", name: "Relief" };
+    send(session, { type: "TAKE_SEAT", ...replacement });
+    for (const city of ["new-york", "washington"] as const) {
+      expect(session.dispatch({ type: "UNDO", player }).ok).toBe(false);
+      send(session, { type: "UNDO", player: replacement.player });
+      expect(session.state.world.game!.players[seat].location).toBe(city);
+      expect(session.state.world.table.seats).toContainEqual(replacement);
+    }
+  });
+
   test("Help from Sabik can be undone until its final use destroys the card", () => {
     const world = stagePhase(startPlayingGame(21).state.world, "playing.actions");
     world.campaign.helpFromSabikBoxesLeft = 2;
