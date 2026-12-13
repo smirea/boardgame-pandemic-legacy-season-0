@@ -27,7 +27,7 @@
     stock: CardStock;
     motion?: {
       held: boolean;
-      arriving: readonly string[];
+      arriving?: string;
       queued: readonly string[];
       passing: readonly { id: string; print: Card; lifted: boolean }[];
     };
@@ -79,13 +79,17 @@
   }));
 
   const campaign = liveMotion();
-  const row = $derived([...new Set([...hand.map(item => item.id), ...(motion?.passing.map(move => move.id) ?? [])])]);
+  const row = $derived.by(() => {
+    const ids = hand.map(item => item.id).filter(id => !motion?.queued.includes(id));
+    for (const move of motion?.passing ?? []) if (!ids.includes(move.id)) ids.push(move.id);
+    return ids;
+  });
   let movingFocus: Element | null = null;
-  let layout = $state.raw<{ seat: SeatId; ids: string[]; held: boolean }>();
+  let layout = $state.raw<{ seat: SeatId; ids: string[]; moving: boolean }>();
   $effect.pre(() => {
     const previous = untrack(() => layout);
     const held = !!motion?.held;
-    if (previous?.held) {
+    if (previous?.moving) {
       const focus = handRoot.querySelector("[data-hand-card]:focus");
       // Moving the retained keyed button in the DOM blurs it before the fan settles.
       if (focus) {
@@ -98,7 +102,7 @@
       }
       campaign?.prepare();
     }
-    layout = { seat, ids: held && previous?.seat === seat ? previous.ids : row, held };
+    layout = { seat, ids: held && previous?.seat === seat ? previous.ids : row, moving: !!motion };
   });
 
   // Leave measured departures in place. A simultaneous trade
@@ -106,17 +110,17 @@
   const fanPlan = $derived.by(() => {
     const ids = layout?.ids ?? row;
     const extra = row.filter(id => !ids.includes(id));
-    const incoming = extra.filter(id => !motion?.queued.includes(id));
     const occupied = ids.map(id => row.includes(id));
     const end = occupied.lastIndexOf(true) + 1;
     const start = occupied.slice(0, end).lastIndexOf(false) + 1;
-    const separate = !end && incoming.length > 0;
-    const share = end ? (end - start) / (end - start + incoming.length) : 1;
+    const separate = !end && extra.length > 0;
+    const share = end ? (end - start) / (end - start + extra.length) : 1;
     const order = separate ? extra : [...ids.slice(0, end), ...extra, ...ids.slice(end)];
-    const count = separate ? incoming.length : ids.length;
+    const count = separate ? extra.length : ids.length;
     const slots = order.map((id, i) => ({
-      id, item: hand.find(item => item.id === id), passing: motion?.passing.find(move => move.id === id),
-      extra: extra.includes(id), queued: extra.includes(id) && !incoming.includes(id),
+      id,
+      item: row.includes(id) ? hand.find(item => item.id === id) : undefined,
+      passing: motion?.passing.find(move => move.id === id),
       share: i >= start && i < end + extra.length ? share : 1,
     }));
     return { count, slots, separate };
@@ -236,16 +240,16 @@
   </button>
   {#if row.length}
     <div class="cards" {@attach small ? trackStack : undefined} onpointermove={browse} onfocusin={browse} onfocusout={leaveStack}>
-      <div class="fan" class:holding={layout?.held} class:separate={fanPlan.separate}>
-        {#each fanPlan.slots as { id, item, passing, extra, queued, share }, i (id)}
+      <div class="fan" class:holding={motion?.held} class:separate={fanPlan.separate}>
+        {#each fanPlan.slots as { id, item, passing, share }, i (id)}
           {@const d = i - (fanPlan.count - 1) / 2}
-          {@const arriving = motion?.arriving.includes(id)}
+          {@const arriving = motion?.arriving === id}
           {@const tilt = Math.max(-5, Math.min(5, d * 2)) + "deg"}
           {@const rise = Math.min(0.25, d * d * 0.025) + "rem"}
-          {#if !item && passing}
+          {#if passing}
             <span class="card" data-motion={actor("slot", seat + "/" + id)} data-hand-slot={id}
               class:vacancy={passing.lifted} data-arriving={arriving ? "" : undefined} data-waiting={arriving || passing.lifted ? undefined : id}
-              class:queued style:--share={share} aria-hidden="true" inert
+              style:--share={share} aria-hidden="true" inert
               style:--tilt={tilt} style:--rise={rise}>
               <PlayingCard {stock} card={passing.print} />
             </span>
@@ -254,9 +258,9 @@
           {:else}
             {@const request = requests?.get(item.id)}
             <button
-              type="button" class="card" data-motion={actor("slot", seat + "/" + item.id)} data-hand-card={item.id} class:requested={!!request} class:chosen={selected.includes(item.id)}
-              data-hand-extra={extra ? "" : undefined} data-arriving={arriving ? "" : undefined} inert={arriving}
-              class:queued style:--share={share}
+              type="button" class="card" data-motion={actor("slot", seat + "/" + item.id)} data-hand-card={item.id} class:requested={!!request && !arriving} class:chosen={selected.includes(item.id)}
+              data-hand-shared={share < 1 || fanPlan.separate ? "" : undefined} data-arriving={arriving ? "" : undefined} inert={arriving}
+              style:--share={share}
               disabled={offers && !offers.includes(item.id)}
               aria-label={`${offers?.includes(item.id) ? "Offer " : ""}${item.card.title} · ${name}${item.marks.locked ? " · Cannot discard" : ""}`}
               aria-describedby={item.card.face.kind === "city" || request ? `${handId}-${i}` : undefined}
@@ -358,7 +362,6 @@
   }
   .holding .card { transition: none; }
   .vacancy { visibility: hidden; }
-  .card.queued { display: none; }
   /* The layout stage must measure a landing before the next arrival changes the fan. */
   .card[data-arriving] > :global(*) { visibility: hidden; }
   .fan.separate { bottom: 100%; }

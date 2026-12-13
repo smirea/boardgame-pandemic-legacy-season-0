@@ -69,7 +69,7 @@
     const { from, to, city, id, source, bottom } = flight;
     const start = endpoint(from, id, source);
     const onward = motion.waiting.find(move => move.arrival === flight);
-    const end = endpoint(to, id, onward?.source);
+    const end = endpoint(to, id, onward?.throughHand ? undefined : onward?.source);
     const p = Math.max(0, Math.min(1, motion.table.stage.poses.flight!.p!));
     if (to === "threat") end.flip = 180;
     if (from === "player" || from === "threat" || flight.objective?.hidden) start.flip = -180;

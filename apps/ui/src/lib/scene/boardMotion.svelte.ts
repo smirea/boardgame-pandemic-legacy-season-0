@@ -11,7 +11,7 @@ import type { Table } from "./table.svelte.ts";
 
 export function handSlot(root: HTMLElement, hand: Hand, id: string) {
   const key = CSS.escape(id);
-  return root.querySelector<HTMLElement>(`[data-seat="${hand.seat}"] :is([data-hand-card="${key}"], [data-hand-slot="${key}"]):not(.queued)`);
+  return root.querySelector<HTMLElement>(`[data-seat="${hand.seat}"] :is([data-hand-card="${key}"], [data-hand-slot="${key}"])`);
 }
 
 export function cardAnchor(node: HTMLElement) {
@@ -19,7 +19,7 @@ export function cardAnchor(node: HTMLElement) {
   const matrix = new DOMMatrixReadOnly(getComputedStyle(node).transform);
   return {
     x: rect.x + rect.width / 2, y: rect.y + rect.height / 2,
-    width: node.offsetWidth * Math.hypot(matrix.a, matrix.b),
+    width: node.offsetWidth * Math.hypot(matrix.a, matrix.b) * Number(node.style.scale || 1),
     turn: Math.atan2(matrix.b, matrix.a) * 180 / Math.PI,
   };
 }
@@ -226,7 +226,8 @@ export class BoardMotion {
       const arrival = typeof hand === "object" ? this.reserved.findLast(other =>
         other.id === move.id && typeof other.to === "object" && other.to.seat === hand.seat) : undefined;
       // An arrival sharing a retained row must keep its share until the next lift.
-      const throughHand = (!!arrival && !source) || (!!slot && slot.hasAttribute("data-hand-extra"));
+      const throughHand = returning?.id !== move.id &&
+        ((!!arrival && (!source || arrival !== this.flight)) || (!!slot && slot.hasAttribute("data-hand-shared")));
       return { ...move, source, arrival, throughHand };
     });
     if (reversing && flights.length > 1) {

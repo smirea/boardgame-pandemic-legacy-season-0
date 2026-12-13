@@ -66,16 +66,18 @@
   export function handMotion(seat: SeatId) {
     const flight = motion.flight;
     const outgoing = motion.waiting.filter(move => typeof move.from === "object" && move.from.seat === seat);
-    if (flight && typeof flight.from === "object" && flight.from.seat === seat) outgoing.push(flight);
+    if (flight && typeof flight.from === "object" && flight.from.seat === seat) outgoing.unshift(flight);
     const arrivals = motion.reserved.filter(move => typeof move.to === "object" && move.to.seat === seat);
     if (!outgoing.length && !arrivals.length) return;
-    // A card spent before pickup needs a landing slot, but cannot pin the old payment row.
-    const held = outgoing.some(move => !move.throughHand || !move.arrival || !arrivals.includes(move.arrival));
+    // A later pickup of the same card cannot hide the one landing now.
+    const pending = (move: typeof outgoing[number]) => move.arrival && arrivals.includes(move.arrival);
+    const arriving = flight && arrivals.includes(flight) ? flight.id : undefined;
+    const passing = outgoing.filter(move => move.throughHand && (!pending(move) || move.arrival === flight));
     return {
-      held,
-      arriving: arrivals.map(move => move.id),
-      queued: arrivals.filter(move => move !== flight).map(move => move.id),
-      passing: outgoing.filter(move => move.throughHand).map(move => ({ id: move.id, print: move.print, lifted: move === flight })),
+      held: outgoing.some(move => !move.throughHand || !pending(move)),
+      arriving,
+      queued: arrivals.filter(move => move.id !== arriving).map(move => move.id),
+      passing: passing.map(move => ({ id: move.id, print: move.print, lifted: move === flight })),
     };
   }
 
