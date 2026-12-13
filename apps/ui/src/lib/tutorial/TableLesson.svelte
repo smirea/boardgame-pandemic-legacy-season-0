@@ -63,7 +63,7 @@
       if (!element || !frame) return;
       const box = element.getBoundingClientRect();
       const parent = frame.getBoundingClientRect();
-      const pad = place.landmark === "actions" ? -4 : 4;
+      const pad = 4;
       const rect = {
         x: box.left - parent.left - 5,
         y: box.top - parent.top - pad,

@@ -51,7 +51,10 @@
   const lead = $derived(finished || cleanup ? null : view.phase.startsWith("setup.") || game.pendingTop ? view.decisionOwner : game.active);
   const heading = $derived(finished ? "Campaign complete" : cleanup ? "Game End" : lead ? nameOf(view, lead) : "Together");
   const phaseLabel = $derived(cleanup ? "Debrief" : view.phase.startsWith("setup.") ? "Setup" : view.phase === "postgame" ? "Debrief"
-    : view.phase === "upkeep" ? "Upgrades" : finished ? pack.monthNames[view.campaign.month] : `Turn ${game.turn}`);
+    : view.phase === "upkeep" ? "Upgrades" : finished ? pack.monthNames[view.campaign.month] : null);
+  const paused = $derived(presenting && (passive || game.pendingTop || game.escalationsInPlay?.length));
+  const showActions = $derived(view.phase === "playing.actions" && !game.pendingTop &&
+    !placement && !drawingPair && !resolvingDraw && !cleanup && !paused);
   const resolvingThreats = $derived(view.phase === "playing.threat" || view.phase === "playing.surveillance" || game.pendingTop?.t === "escalation");
   const losses = $derived(resolvingThreats ? compromisedSafehouses(view) : []);
   const outbreak = $derived.by(() => {
@@ -167,19 +170,22 @@
     !!drawLabel && !deckPrompt && !game.pendingTop && !placement && !drawingPair && !resolvingDraw && !finished &&
     !(presenting && (passive || game.escalationsInPlay?.length)),
   );
-  const showSheet = $derived(Boolean(
-    (outbreak && !placement) || (losses.length && !placement) || placement || drawingPair || resolvingDraw
-    || cleanup || finished || (presenting && (passive || game.pendingTop || game.escalationsInPlay?.length))
-    || (view.phase === "playing.actions" && !game.pendingTop) || view.phase === "playing.surveillance" || game.pendingTop || showDraw || undo,
-  ));
 </script>
 
 <aside bind:this={panel} data-orders data-ping-fallback="hud:orders" class:crowded aria-label="Active orders" {@attach feedback("Orders", () => ({ phase: view.phase, active: game.active }))}>
-  {#if showSheet}
   <PaperSheet {palette} stock="manila" seed={28} tilt={0.45} crease>
     <header data-ping="hud:orders">
-      {#key lead}<h2 data-ink class:long={heading.length > 12}>{heading}</h2>{/key}
-      <span tabindex="-1" data-vote-return data-mission={`${pack.monthNames[view.campaign.month]} · ${view.campaign.attempt}`}>{phaseLabel}</span>
+      {#key lead}
+        <h2 data-ink class:long={heading.length > 12} tabindex="-1" data-vote-return data-mission={`${pack.monthNames[view.campaign.month]} · ${view.campaign.attempt}`}>{heading}</h2>
+      {/key}
+      {#if showActions}
+        <span class="actions" role="img" aria-label={`${game.actionsLeft} ${game.actionsLeft === 1 ? "action" : "actions"} left`} data-ping="hud:actions" {@attach guide?.mark("actions")}>
+          {#key game.actionsLeft}<strong data-ink>{game.actionsLeft}</strong>{/key}
+          <InlineSymbol id="action" />
+        </span>
+      {:else if phaseLabel}
+        <span>{phaseLabel}</span>
+      {/if}
     </header>
     {#if outbreak && !placement}
       {#key outbreak.seq}
@@ -231,13 +237,9 @@
         {#key presenting}<h2 data-ink>{presenting ? "Returning the last cards" : "Annual review"}</h2>{/key}
         {#if view.campaign.finalScore !== null}<p>Final score · {view.campaign.finalScore}</p>{/if}
       </div>
-    {:else if presenting && (passive || game.pendingTop || game.escalationsInPlay?.length)}
+    {:else if paused}
       <div class="task" data-present><h2>Turn paused</h2></div>
-    {:else if view.phase === "playing.actions" && !game.pendingTop}
-      <div class="tally" data-present data-ping="hud:actions" {@attach guide?.mark("actions")}>
-        {#key game.actionsLeft}<strong data-ink>{game.actionsLeft} {game.actionsLeft === 1 ? "action" : "actions"}</strong>{/key}
-        {#each Array(game.actionsLeft) as _, i (i)}<InlineSymbol id="action" />{/each}
-      </div>
+    {:else if showActions}
       <div class="list" data-present class:dense={rows.length > 13}>
         {#each rows as row (row.kind)}
           {@const first = row.choices[0]?.command}
@@ -433,7 +435,6 @@
       </footer>
     {/if}
   </PaperSheet>
-  {/if}
 </aside>
 
 <style>
@@ -444,21 +445,20 @@
   }
   aside > :global(*) { pointer-events: auto; }
   aside > :global(.paper-sheet) { display: flex; flex-direction: column; min-height: 0; }
-  header, .tally, footer { flex: none; }
-  .crowded header, .crowded .tally, .crowded footer { padding-block: var(--space-1); }
-  .crowded .tally { padding-block: var(--space-0-5); }
+  header, footer { flex: none; }
+  .crowded header, .crowded footer { padding-block: var(--space-1); }
   .crowded .order { min-height: 1.125rem; }
   .crowded .row { line-height: 1.15; }
   h2.long { font-size: var(--font-size-card-title); }
-  header, footer, .tally, .row { display: flex; align-items: center; }
+  header, footer, .row { display: flex; align-items: center; }
   header, footer { justify-content: space-between; gap: var(--space-2); padding: var(--space-2) var(--space-3); }
   header { background: var(--ink-paper); color: var(--surface-manila); }
   header span { white-space: nowrap; }
   h2 { font-family: var(--font-display); font-size: var(--font-size-sheet-title); font-weight: 700; line-height: 1.15; text-transform: uppercase; overflow-wrap: anywhere; }
-  .tally { padding: var(--space-2) var(--space-3); gap: var(--space-1); color: var(--ink-stamp-soviet); }
-  .tally strong { flex: 1; font-family: var(--font-typewriter); }
+  .actions { display: flex; flex: none; align-items: center; gap: var(--space-1); font-size: var(--font-size-card-title); line-height: 1; }
   .list { padding: 0 var(--space-2); display: flex; flex-direction: column; min-height: 0; }
-  .order { border-top: 1px solid var(--border-paper); height: 2.125rem; min-height: 1.1875rem; }
+  .order + .order { border-top: 1px solid var(--border-paper); }
+  .order { height: 2.125rem; min-height: 1.1875rem; }
   .order :global(.inspect-anchor) { display: block; width: 100%; height: 100%; }
   button { cursor: pointer; }
   .row { width: 100%; height: 100%; text-align: left; gap: var(--space-2); padding-inline: var(--space-1); font-size: var(--font-size-body); line-height: 1.18; font-weight: 500; transition: background var(--duration-fast), translate var(--duration-fast); }
@@ -472,7 +472,9 @@
   .row .restriction { background: var(--ink-stamp-soviet); color: var(--surface-manila); font-weight: 700; line-height: 1.15; padding-inline: var(--space-1); }
   .row small { font-size: var(--font-size-label); }
   .row[aria-disabled="true"] { cursor: help; }
-  .blocked .row { color: var(--ink-paper-muted); }
+  .blocked .row { color: var(--ink-paper-muted); font-style: italic; }
+  .blocked .row > :global(:not(.restriction)) { opacity: 0.7; }
+  .blocked .restriction { font-style: normal; }
   .row:hover, .row:focus-visible { background: var(--surface-sticker); translate: -0.25rem 0; }
   .loss { padding: var(--space-2) var(--space-3); line-height: 1.2; }
   .effect { display: block; font-size: var(--font-size-label); margin-top: var(--space-1); }
