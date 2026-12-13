@@ -84,6 +84,8 @@ import {
   applyPlay,
   checkDecide,
   checkPlay,
+  decisionUndoable,
+  playReveals,
   resolveBriefcase,
   resolveRoomReward,
 } from "./plays";
@@ -567,7 +569,7 @@ function refusal(world: World, cmd: Command, undoDepth: number, recorded?: Recor
     }
 
     case "UNDO": {
-      if (phase !== "playing.actions") return "Undo is only available during Do Actions";
+      if (!phase.startsWith("playing.")) return "Undo is only available during your turn";
       if (!seat || !game) return "Must be seated";
       if (seat !== game.active) return "Only the active player may undo";
       if (undoDepth <= 0) return "Nothing to undo";
@@ -1082,8 +1084,24 @@ export const createSeasonEngine = (history?: ReadonlyMap<Command, RecordedRules>
   ...seasonHandlers(history),
   check: (state, cmd) => refusal(state.world, cmd, state.undo.length, history?.get(cmd)),
   afterStep: (before, after, cmd) => {
-    if (cmd.type === "ACTION") {
-      const reveals = actionReveals(before.world, cmd.action);
+    const canUndoCommand =
+      cmd.type === "ACTION" ||
+      cmd.type === "PLAY" ||
+      (cmd.type === "DECIDE" && decisionUndoable(cmd.answer));
+    if (canUndoCommand) {
+      const beforePhase = phaseOf(before.world);
+      const afterPhase = phaseOf(after.world);
+      const sameTurnPhase =
+        beforePhase.startsWith("playing.") &&
+        afterPhase === beforePhase &&
+        before.world.game !== null &&
+        after.world.game !== null &&
+        !after.world.game.outcome &&
+        before.world.game.turn === after.world.game.turn &&
+        before.world.game.active === after.world.game.active;
+      const reveals =
+        (cmd.type === "ACTION" && actionReveals(before.world, cmd.action)) ||
+        (cmd.type === "PLAY" && playReveals(cmd.play));
       const prevLogLen = before.world.game?.log.length ?? 0;
       const revealedByEffect =
         after.world.game?.log
@@ -1092,7 +1110,7 @@ export const createSeasonEngine = (history?: ReadonlyMap<Command, RecordedRules>
         false;
       return {
         world: after.world,
-        undo: reveals || revealedByEffect ? [] : [...before.undo, before.world],
+        undo: !sameTurnPhase || reveals || revealedByEffect ? [] : [...before.undo, before.world],
       };
     }
     if (

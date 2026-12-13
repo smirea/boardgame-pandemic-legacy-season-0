@@ -106,7 +106,8 @@ export function storedName(): string {
 }
 
 export function storedUndo(saveId: string | null, world: World): World[] {
-  if (!saveId || !world.game || phaseOf(world) !== "playing.actions") return [];
+  const phase = phaseOf(world);
+  if (!saveId || !world.game || !phase.startsWith("playing.")) return [];
   const kept = LS.get("undo", null);
   if (!kept || typeof kept !== "object" || kept.saveId !== saveId) return [];
   const entries = parseUndo(kept.entries);
@@ -115,7 +116,7 @@ export function storedUndo(saveId: string | null, world: World): World[] {
   const valid = entries.every(
     (entry, index) =>
       entry.game !== null &&
-      phaseOf(entry) === "playing.actions" &&
+      phaseOf(entry) === phase &&
       entry.campaign.month === world.campaign.month &&
       entry.campaign.attempt === world.campaign.attempt &&
       entry.campaign.results.length === world.campaign.results.length &&

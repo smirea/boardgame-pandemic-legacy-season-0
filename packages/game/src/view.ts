@@ -650,12 +650,16 @@ export function viewFor(
   const phase = phaseOf(world);
   const readings = readingsSince(world, 0);
   const options = viewOffers(world, viewer, undoDepth);
-  const acting = g && phase === "playing.actions" && world.table.seats.find((s) => s.seat === g.active);
+  const activeSeat = g && phase.startsWith("playing.") ? world.table.seats.find((s) => s.seat === g.active) : undefined;
+  const acting = phase === "playing.actions" ? activeSeat : undefined;
   const activePlayer = acting ? acting.player : viewer;
-  const observedActions = activePlayer === viewer ? [] :
-    viewOffers(world, activePlayer, undoDepth).filter((o) => o.command.type === "ACTION" || o.command.type === "UNDO");
+  const observedActions = acting && acting.player !== viewer
+    ? viewOffers(world, acting.player, undoDepth).filter((o) => o.command.type === "ACTION" || o.command.type === "UNDO")
+    : activeSeat && activeSeat.player !== viewer && undoDepth > 0
+      ? viewOffers(world, activeSeat.player, undoDepth).filter((o) => o.command.type === "UNDO")
+      : [];
 
-  const orders = activePlayer === viewer ? options : observedActions;
+  const orders = acting ? (acting.player === viewer ? options : observedActions) : options;
   const routes = g && acting ? infiltrationReachability(world, g.active, undoDepth, orders) : [];
   const refusals = orderRefusals(world, activePlayer, orders, routes, undoDepth);
   const closed = new Map<RoomId, string>();
@@ -678,11 +682,11 @@ export function viewFor(
     viewer,
     wardrobeViewer,
     viewerSeat,
-    canUndo: phase === "playing.actions" && undoDepth > 0 && viewerSeat !== null && g?.active === viewerSeat,
+    canUndo: phase.startsWith("playing.") && undoDepth > 0 && viewerSeat !== null && g?.active === viewerSeat,
     undoDepth,
     decisionOwner: decisionOwner(world),
-    options: activePlayer === viewer ? publicOrders : options,
-    observedActions: activePlayer === viewer ? [] : publicOrders,
+    options: acting && acting.player === viewer ? publicOrders : options,
+    observedActions: acting && acting.player !== viewer ? publicOrders : observedActions,
     ...refusals,
     campaignStats: computeCampaignStats(world),
     campaign: {

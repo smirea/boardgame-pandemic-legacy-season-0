@@ -142,6 +142,7 @@ export function inspectRecording(record: GameRecording) {
         throw new Error("invalid command");
       }
       const before = state.world;
+      const undoBefore = state.undo.length;
       const coverage = createCoverageSnapshot();
       let cues: Move["cues"] = null;
       if (wardrobe && wardrobe.version === undefined && index < firstCurrent &&
@@ -190,7 +191,7 @@ export function inspectRecording(record: GameRecording) {
         if (!original) throw new Error("undo target unavailable");
         original.undoneBy = index;
         move.undoOf = original.index;
-      } else if (command.type === "ACTION" && state.undo.length) {
+      } else if (state.undo.length > undoBefore) {
         undo.push(move);
       }
       undo.length = state.undo.length;

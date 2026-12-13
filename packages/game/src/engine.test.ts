@@ -9,6 +9,7 @@ import {
   createMilestoneScenario,
   createRecording,
   createSeatedCampaign,
+  decisionOwner,
   drawTwoPlayerCards,
   endGameNow,
   ensureHandLimitDecisions,
@@ -28,6 +29,7 @@ import {
   recordGameStep,
   recordingFrames,
   reject,
+  removePlayerDeckCard,
   replayRecording,
   resolveDiseaseInfection,
   resolveIncidentWave,
@@ -1037,6 +1039,240 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     send(session, { type: "ACTION", player, action: { a: "use-help-from-sabik", restriction: "evasive" } });
     expect(session.dispatch({ type: "UNDO", player }).ok).toBe(false);
     expect(session.state.world.campaign.helpFromSabikBoxesLeft).toBeNull();
+  });
+
+  test("Active player can undo a teammate's Airlift and chain consecutive undos with their own actions", () => {
+    const world = toSave(createMilestoneScenario("january-play", { playerCount: 2, seed: 42 })).world;
+    const game = world.game!;
+    const activeSeat = game.active;
+    const otherSeat = game.seats.find((s) => s !== activeSeat)!;
+    const activePlayer = world.table.seats.find((s) => s.seat === activeSeat)!.player;
+    const otherPlayer = world.table.seats.find((s) => s.seat === otherSeat)!.player;
+    const airliftId = "event:airlift";
+    removePlayerDeckCard(game, airliftId);
+    for (const s of game.seats) game.players[s].hand = game.players[s].hand.filter((c) => c !== airliftId);
+    game.playerDiscard = game.playerDiscard.filter((c) => c !== airliftId);
+    game.playerCards[airliftId] = { id: airliftId, kind: "event", event: "airlift" };
+    game.players[otherSeat].hand.push(airliftId);
+
+    const session = createGameSession({ world });
+    send(session, { type: "ACTION", player: activePlayer, action: { a: "drive", to: "new-york" } });
+    expect(session.state.undo).toHaveLength(1);
+
+    send(session, {
+      type: "PLAY",
+      player: otherPlayer,
+      play: { e: "airlift", target: { kind: "pawn", seat: activeSeat }, to: "london" },
+    });
+    expect(session.state.world.game!.players[activeSeat].location).toBe("london");
+    expect(session.state.world.game!.players[otherSeat].hand).not.toContain(airliftId);
+    expect(session.state.undo).toHaveLength(2);
+    expect(viewFor(session.state.world, activePlayer, 30, session.state.undo.length).canUndo).toBe(true);
+    expect(session.dispatch({ type: "UNDO", player: otherPlayer }).ok).toBe(false);
+
+    send(session, { type: "UNDO", player: activePlayer });
+    expect(session.state.world.game!.players[activeSeat].location).toBe("new-york");
+    expect(session.state.world.game!.players[otherSeat].hand).toContain(airliftId);
+    expect(session.state.undo).toHaveLength(1);
+
+    send(session, { type: "UNDO", player: activePlayer });
+    expect(session.state.world.game!.players[activeSeat].location).toBe("washington");
+    expect(session.state.world.game!.actionsLeft).toBe(4);
+    expect(session.state.undo).toHaveLength(0);
+    expect(violations(session.state.world)).toEqual([]);
+  });
+
+  test("Revealing teammate Events clear undo while Decryption Book stays undoable only until a token flips", () => {
+    const base = toSave(createMilestoneScenario("march-medusa", { playerCount: 2, seed: 42 })).world;
+    const giveEvent = (w: typeof base, seat: NonNullable<typeof base.game>["seats"][number], event: "airlift" | "forecast" | "decryption-book") => {
+      const g = w.game!;
+      const id = `event:${event}`;
+      removePlayerDeckCard(g, id);
+      for (const s of g.seats) g.players[s].hand = g.players[s].hand.filter((c) => c !== id);
+      g.playerDiscard = g.playerDiscard.filter((c) => c !== id);
+      g.playerCards[id] = { id, kind: "event", event };
+      g.players[seat].hand.push(id);
+    };
+    const activeSeat = base.game!.active;
+    const otherSeat = base.game!.seats.find((s) => s !== activeSeat)!;
+    const activePlayer = base.table.seats.find((s) => s.seat === activeSeat)!.player;
+    const otherPlayer = base.table.seats.find((s) => s.seat === otherSeat)!.player;
+
+    // Airlift into a contaminated city draws a hidden Symptom and clears undo.
+    const contaminated = structuredClone(base);
+    contaminated.campaign.rules.push("J");
+    contaminated.campaign.cities.london.contaminated = true;
+    contaminated.game!.supplies.symptoms = ["Lack of Coordination", "Memory Loss"];
+    giveEvent(contaminated, otherSeat, "airlift");
+    const symptomSession = createGameSession({ world: contaminated });
+    send(symptomSession, { type: "ACTION", player: activePlayer, action: { a: "drive", to: "new-york" } });
+    send(symptomSession, {
+      type: "PLAY",
+      player: otherPlayer,
+      play: { e: "airlift", target: { kind: "pawn", seat: activeSeat }, to: "london" },
+    });
+    expect(symptomSession.state.undo).toHaveLength(0);
+    expect(symptomSession.dispatch({ type: "UNDO", player: activePlayer }).ok).toBe(false);
+
+    // Forecast peeks at the Threat deck and clears undo immediately.
+    const forecastWorld = structuredClone(base);
+    giveEvent(forecastWorld, otherSeat, "forecast");
+    const forecastSession = createGameSession({ world: forecastWorld });
+    send(forecastSession, { type: "ACTION", player: activePlayer, action: { a: "drive", to: "new-york" } });
+    send(forecastSession, { type: "PLAY", player: otherPlayer, play: { e: "forecast" } });
+    expect(forecastSession.state.undo).toHaveLength(0);
+
+    // Decryption Book can be undone before any token is flipped, then clears undo on the first reveal.
+    const pearl = toSave(createMilestoneScenario("october-play", { playerCount: 2, seed: 42 })).world;
+    const pActiveSeat = pearl.game!.active;
+    const pOtherSeat = pearl.game!.seats.find((s) => s !== pActiveSeat)!;
+    const pActive = pearl.table.seats.find((s) => s.seat === pActiveSeat)!.player;
+    const pOther = pearl.table.seats.find((s) => s.seat === pOtherSeat)!.player;
+    giveEvent(pearl, pOtherSeat, "decryption-book");
+    const pearlSession = createGameSession({ world: pearl });
+    send(pearlSession, { type: "PLAY", player: pOther, play: { e: "decryption-book" } });
+    expect(pearlSession.state.undo).toHaveLength(1);
+    send(pearlSession, { type: "UNDO", player: pActive });
+    expect(pearlSession.state.world.game!.players[pOtherSeat].hand).toContain("event:decryption-book");
+
+    send(pearlSession, { type: "PLAY", player: pOther, play: { e: "decryption-book" } });
+    const token = pearlSession.state.world.game!.infiltrationSites.pearl!.tokens.find((t) => !t.revealed)!;
+    send(pearlSession, { type: "DECIDE", player: pOther, answer: { t: "reveal-pearl-tokens", tokenId: token.id } });
+    expect(pearlSession.state.undo).toHaveLength(0);
+  });
+
+  test("Active player can undo teammate hand-limit discards and Border Security placements on their turn", () => {
+    const world = toSave(createMilestoneScenario("january-play", { playerCount: 2, seed: 42 })).world;
+    const game = world.game!;
+    const activeSeat = game.active;
+    const otherSeat = game.seats.find((s) => s !== activeSeat)!;
+    const activePlayer = world.table.seats.find((s) => s.seat === activeSeat)!.player;
+    const otherPlayer = world.table.seats.find((s) => s.seat === otherSeat)!.player;
+
+    const shareCard = "city:washington";
+    removePlayerDeckCard(game, shareCard);
+    game.playerDiscard = game.playerDiscard.filter((c) => c !== shareCard);
+    game.players[otherSeat].hand = game.players[otherSeat].hand.filter((c) => c !== shareCard);
+    if (!game.players[activeSeat].hand.includes(shareCard)) game.players[activeSeat].hand.push(shareCard);
+    const filler = game.playerDeck.filter((id) => game.playerCards[id]?.kind === "city");
+    while (game.players[otherSeat].hand.length < 7) {
+      const id = filler.pop()!;
+      removePlayerDeckCard(game, id);
+      game.players[otherSeat].hand.push(id);
+    }
+    world.campaign.rules.push("N");
+    game.supplies.checkpointTokens = 12;
+    removePlayerDeckCard(game, "event:border-security");
+    for (const s of game.seats) game.players[s].hand = game.players[s].hand.filter((c) => c !== "event:border-security");
+    game.playerDiscard = game.playerDiscard.filter((c) => c !== "event:border-security");
+    game.playerCards["event:border-security"] = { id: "event:border-security", kind: "event", event: "border-security" };
+    game.playerDiscard.push(game.players[otherSeat].hand[0]!);
+    game.players[otherSeat].hand[0] = "event:border-security";
+
+    const session = createGameSession({ world });
+    send(session, {
+      type: "ACTION",
+      player: activePlayer,
+      action: { a: "share-intel", target: otherSeat, card: shareCard, direction: "give" },
+    });
+    expect(topDecision(session.state.world)?.t).toBe("hand-limit");
+    const discarded = session.state.world.game!.players[otherSeat].hand.find((id) => id !== "event:border-security")!;
+    send(session, { type: "DECIDE", player: otherPlayer, answer: { t: "hand-limit", card: discarded } });
+    expect(topDecision(session.state.world)).toBeNull();
+    expect(session.state.undo).toHaveLength(2);
+
+    // Undo teammate's discard, then undo Share Intel itself.
+    send(session, { type: "UNDO", player: activePlayer });
+    expect(topDecision(session.state.world)?.t).toBe("hand-limit");
+    expect(session.state.world.game!.players[otherSeat].hand).toContain(discarded);
+    send(session, { type: "UNDO", player: activePlayer });
+    expect(topDecision(session.state.world)).toBeNull();
+    expect(session.state.world.game!.players[activeSeat].hand).toContain(shareCard);
+
+    // Teammate plays Border Security; both seats' checkpoint choices and the Event itself unwind cleanly.
+    send(session, { type: "PLAY", player: otherPlayer, play: { e: "border-security" } });
+    const firstOwner = decisionOwner(session.state.world)!;
+    const secondOwner = game.seats.find((s) => s !== firstOwner)!;
+    const firstPlayer = world.table.seats.find((s) => s.seat === firstOwner)!.player;
+    const secondPlayer = world.table.seats.find((s) => s.seat === secondOwner)!.player;
+    send(session, { type: "DECIDE", player: firstPlayer, answer: { t: "border-security", neighbor: "new-york" } });
+    send(session, { type: "DECIDE", player: firstPlayer, answer: { t: "border-security", done: true } });
+    send(session, { type: "DECIDE", player: secondPlayer, answer: { t: "border-security", neighbor: "atlanta" } });
+    send(session, { type: "DECIDE", player: secondPlayer, answer: { t: "border-security", done: true } });
+    expect(topDecision(session.state.world)).toBeNull();
+    expect(session.state.world.game!.checkpoints).toHaveLength(2);
+    expect(session.state.undo).toHaveLength(5);
+
+    while (session.state.undo.length > 0) send(session, { type: "UNDO", player: activePlayer });
+    expect(session.state.world.game!.checkpoints).toHaveLength(0);
+    expect(session.state.world.game!.players[otherSeat].hand).toContain("event:border-security");
+    expect(violations(session.state.world)).toEqual([]);
+  });
+
+  test("Active player can undo teammate Events in Surveillance, Draw (Escalation), and Threat phases", () => {
+    const base = toSave(createMilestoneScenario("january-play", { playerCount: 2, seed: 42 })).world;
+    const activeSeat = base.game!.active;
+    const otherSeat = base.game!.seats.find((s) => s !== activeSeat)!;
+    const activePlayer = base.table.seats.find((s) => s.seat === activeSeat)!.player;
+    const otherPlayer = base.table.seats.find((s) => s.seat === otherSeat)!.player;
+
+    // Surveillance: Airlift is undoable until BEGIN_TURN crosses into playing.actions.
+    const surv = stagePhase(base, "playing.surveillance");
+    surv.game!.playerCards["event:airlift"] = { id: "event:airlift", kind: "event", event: "airlift" };
+    surv.game!.players[otherSeat].hand.push("event:airlift");
+    const survSession = createGameSession({ world: surv });
+    send(survSession, {
+      type: "PLAY",
+      player: otherPlayer,
+      play: { e: "airlift", target: { kind: "pawn", seat: activeSeat }, to: "london" },
+    });
+    expect(viewFor(survSession.state.world, activePlayer, 30, survSession.state.undo.length).canUndo).toBe(true);
+    expect(viewFor(survSession.state.world, otherPlayer, 30, survSession.state.undo.length).observedActions.some((o) => o.command.type === "UNDO")).toBe(true);
+    send(survSession, { type: "UNDO", player: activePlayer });
+    expect(survSession.state.world.game!.players[activeSeat].location).toBe("washington");
+    send(survSession, {
+      type: "PLAY",
+      player: otherPlayer,
+      play: { e: "airlift", target: { kind: "pawn", seat: activeSeat }, to: "london" },
+    });
+    send(survSession, { type: "BEGIN_TURN", player: activePlayer });
+    expect(survSession.state.undo).toHaveLength(0);
+
+    // Draw (Escalation Intensify): Counter-Intelligence is undoable before Intensify resolves.
+    const draw = stagePhase(base, "playing.draw", [{ t: "escalation", step: "intensify", escalationsLeft: 1 }]);
+    const threatId = draw.game!.threatDiscard[0]!.id;
+    draw.game!.playerCards["event:counter-intelligence"] = { id: "event:counter-intelligence", kind: "event", event: "counter-intelligence" };
+    draw.game!.players[otherSeat].hand.push("event:counter-intelligence");
+    const drawSession = createGameSession({ world: draw });
+    send(drawSession, {
+      type: "PLAY",
+      player: otherPlayer,
+      play: { e: "counter-intelligence", threatCardId: threatId },
+    });
+    expect(drawSession.state.world.game!.gameEndArea.some((c) => c.id === threatId)).toBe(true);
+    expect(drawSession.state.undo).toHaveLength(1);
+    send(drawSession, { type: "UNDO", player: activePlayer });
+    expect(drawSession.state.world.game!.threatDiscard.some((c) => c.id === threatId)).toBe(true);
+    expect(drawSession.state.world.game!.players[otherSeat].hand).toContain("event:counter-intelligence");
+
+    // Threat: Airlift is undoable; One Quiet Night advances the turn and clears undo.
+    const threat = stagePhase(base, "playing.threat");
+    threat.game!.threatsLeft = 2;
+    threat.game!.playerCards["event:airlift"] = { id: "event:airlift", kind: "event", event: "airlift" };
+    threat.game!.playerCards["event:one-quiet-night"] = { id: "event:one-quiet-night", kind: "event", event: "one-quiet-night" };
+    threat.game!.players[otherSeat].hand.push("event:airlift", "event:one-quiet-night");
+    const threatSession = createGameSession({ world: threat });
+    send(threatSession, {
+      type: "PLAY",
+      player: otherPlayer,
+      play: { e: "airlift", target: { kind: "pawn", seat: otherSeat }, to: "paris" },
+    });
+    expect(threatSession.state.undo).toHaveLength(1);
+    send(threatSession, { type: "UNDO", player: activePlayer });
+    expect(threatSession.state.world.game!.players[otherSeat].location).toBe("washington");
+    send(threatSession, { type: "PLAY", player: otherPlayer, play: { e: "one-quiet-night" } });
+    expect(threatSession.state.world.game!.active).toBe(otherSeat);
+    expect(threatSession.state.undo).toHaveLength(0);
   });
 
   test("a pre-deal burn leaves the surviving identity available and the mission records its later surrender", () => {

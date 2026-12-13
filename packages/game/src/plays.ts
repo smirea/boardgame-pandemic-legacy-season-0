@@ -171,6 +171,14 @@ export type Answer =
   | { t: "border-security"; neighbor?: CityId; relocateFrom?: [CityId, CityId]; done?: boolean }
   | { t: "room-choice"; choice: RoomChoiceAnswer };
 
+export function playReveals(play: Play): boolean {
+  return play.e === "forecast";
+}
+
+export function decisionUndoable(answer: Answer): boolean {
+  return answer.t === "hand-limit" || answer.t === "border-security";
+}
+
 export function checkPlay(world: World, seat: SeatId, play: Play): string | null {
   return checkEvent(world, seat, play);
 }

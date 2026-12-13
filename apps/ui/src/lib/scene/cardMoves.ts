@@ -161,7 +161,14 @@ export function cardMoves(before: PlayerView, after: PlayerView, cues: readonly 
   }
   const discarded = new Set(prev.threatDiscard.map((c) => c.id));
   const setAside = new Set(prev.gameEndArea.map((c) => c.id));
-  if (setAside.size && !game.gameEndArea.length) {
+  if (setAside.size && game.totalLogCount < prev.totalLogCount) {
+    const remaining = new Set(game.gameEndArea.map((c) => c.id));
+    for (const card of game.threatDiscard) {
+      if (setAside.has(card.id) && !remaining.has(card.id) && !discarded.has(card.id)) {
+        moves.push({ id: card.id, print: threatCard(card), from: "end", to: "threatDiscard" });
+      }
+    }
+  } else if (setAside.size && !game.gameEndArea.length) {
     const returned = game.threatDiscard.filter(card => setAside.has(card.id));
     const retained = cues.some(c => c.cue === "phase-change" && (c.to === "upkeep" || c.to === "finished"))
       ? prev.gameEndArea.filter(card => card.kind === "infection" && !returned.some(c => c.id === card.id)) : [];

@@ -1881,6 +1881,12 @@ function collectOffers(world: World, player: PlayerId, undoDepth: number, compac
       decisions();
       addEventOptions(out, world, player, seat, undoDepth);
       addIfLegal(out, world, undoDepth, {
+        key: "undo",
+        label: "Undo last action",
+        category: "turn",
+        command: { type: "UNDO", player },
+      });
+      addIfLegal(out, world, undoDepth, {
         key: "begin-turn",
         label: "Begin Turn (Check Surveillance)",
         category: "turn",
@@ -1910,6 +1916,12 @@ function collectOffers(world: World, player: PlayerId, undoDepth: number, compac
       decisions();
       addEventOptions(out, world, player, seat, undoDepth);
       addIfLegal(out, world, undoDepth, {
+        key: "undo",
+        label: "Undo last action",
+        category: "turn",
+        command: { type: "UNDO", player },
+      });
+      addIfLegal(out, world, undoDepth, {
         key: "draw-cards",
         label: playerDrawLabel(world.game!.playerDeck.length, !!world.game!.firstDraw),
         category: "turn",
@@ -1920,6 +1932,12 @@ function collectOffers(world: World, player: PlayerId, undoDepth: number, compac
     case "playing.threat":
       decisions();
       addEventOptions(out, world, player, seat, undoDepth);
+      addIfLegal(out, world, undoDepth, {
+        key: "undo",
+        label: "Undo last action",
+        category: "turn",
+        command: { type: "UNDO", player },
+      });
       addIfLegal(out, world, undoDepth, {
         key: "draw-threat",
         label: `Draw 1 Threat Card (${world.game?.threatsLeft ?? 0} left)`,

@@ -808,7 +808,7 @@ export class RunCoverage {
           if (--this.totals[key][id] === 0) delete this.totals[key][id];
         }
       }
-    } else if (command.type === "ACTION" && undoDepth) {
+    } else if (undoDepth > this.undo.length) {
       this.undo.push(delta);
     }
     this.undo.length = undoDepth;

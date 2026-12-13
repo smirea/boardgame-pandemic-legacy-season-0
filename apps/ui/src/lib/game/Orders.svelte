@@ -126,7 +126,7 @@
       case "playing.surveillance":
         return game.surveillanceLoss ? "Check surveillance"
           : (outbreak || losses.length) ? "Continue"
-          : autoBeginStalled ? "Begin turn"
+          : (autoBeginStalled || undo) ? "Begin turn"
           : null;
       default: return null;
     }
@@ -134,6 +134,7 @@
   const autoBegin = $derived(
     view.phase === "playing.surveillance" &&
     !pauseSurveillance &&
+    !undo &&
     !obscured &&
     !game.pendingTop &&
     !passive &&
@@ -167,7 +168,10 @@
       return () => clearTimeout(timer);
     }
   });
-  const showDraw = $derived(!!drawLabel && !deckPrompt);
+  const showDraw = $derived(
+    !!drawLabel && !deckPrompt && !game.pendingTop && !placement && !drawingPair && !resolvingDraw && !finished &&
+    !(presenting && (passive || game.escalationsInPlay?.length)),
+  );
   const showSheet = $derived(Boolean(
     alert || (outbreak && !placement) || (losses.length && !placement) || placement || drawingPair || resolvingDraw
     || finished || (presenting && (passive || game.pendingTop || game.escalationsInPlay?.length))
@@ -417,11 +421,13 @@
           {/if}
         </div>
       {/if}
-      <footer>
-        {#if next && !passive}
-          <button type="button" class="go" data-ping="action:next" aria-keyshortcuts="Space" onclick={() => oncommand(next.command)}>{#key drawLabel}<span data-ink>{drawLabel} →</span>{/key}</button>
-        {:else}<span data-ping="action:next">{drawLabel}</span>{/if}
-      </footer>
+      {#if !undo}
+        <footer>
+          {#if next && !passive}
+            <button type="button" class="go" data-ping="action:next" aria-keyshortcuts="Space" onclick={() => oncommand(next.command)}>{#key drawLabel}<span data-ink>{drawLabel} →</span>{/key}</button>
+          {:else}<span data-ping="action:next">{drawLabel}</span>{/if}
+        </footer>
+      {/if}
     {:else if view.phase === "playing.surveillance"}
       <div class="task" role="status">
         <p>{next && !passive ? "Starting turn…" : `Waiting for ${nameOf(view, game.active)}…`}</p>
@@ -437,6 +443,10 @@
               {#each mopUpReturn(active.infiltration) as line (line)}<br />{line}{/each}
             {/if}
           </button>
+        {:else if showDraw && next && !passive}
+          <button type="button" class="go" data-ping="action:next" aria-keyshortcuts="Space" onclick={() => oncommand(next.command)}>{#key drawLabel}<span data-ink>{drawLabel} →</span>{/key}</button>
+        {:else if showDraw}
+          <span data-ping="action:next">{drawLabel}</span>
         {/if}
       </footer>
     {/if}
@@ -459,8 +469,8 @@
   .crowded .row { line-height: 1.15; }
   h2.long { font-size: var(--font-size-card-title); }
   header, footer, .tally, .row { display: flex; align-items: center; }
-  header, footer { justify-content: space-between; padding: var(--space-2) var(--space-3); }
-  header { background: var(--ink-paper); color: var(--surface-manila); gap: var(--space-2); }
+  header, footer { justify-content: space-between; gap: var(--space-2); padding: var(--space-2) var(--space-3); }
+  header { background: var(--ink-paper); color: var(--surface-manila); }
   header span { white-space: nowrap; }
   h2 { font-family: var(--font-display); font-size: var(--font-size-sheet-title); font-weight: 700; line-height: 1.15; text-transform: uppercase; overflow-wrap: anywhere; }
   .tally { padding: var(--space-2) var(--space-3); gap: var(--space-1); color: var(--ink-stamp-soviet); }
@@ -498,5 +508,7 @@
   .go { background: var(--ink-stamp-allied); color: var(--surface-manila); padding: var(--space-1-5) var(--space-2); font-weight: 600; }
   .go.leaving { max-width: 75%; text-wrap: balance; font-size: var(--font-size-label); }
   .go:hover { background: var(--ink-paper); }
+  footer button[data-ping="action:undo"] { white-space: nowrap; }
+  footer .go { text-align: right; text-wrap: balance; }
   footer button[aria-disabled="true"] { opacity: 0.45; cursor: default; }
 </style>

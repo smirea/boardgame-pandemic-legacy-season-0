@@ -4,6 +4,7 @@ import {
   createMilestoneScenario,
   optionsFor,
   parseUndo,
+  removePlayerDeckCard,
   toSave,
   type Command,
 } from "@repo/game";
@@ -81,6 +82,40 @@ describe("undo persistence", () => {
 
     expect(parseUndo("not-an-array")).toEqual([]);
     expect(parseUndo([{ bogus: true }])).toEqual([]);
+  });
+
+  test("restores a persisted in-turn undo stack from an Event played outside Do Actions when phase matches", () => {
+    const staged = createMilestoneScenario("march-medusa", { seed: 42, playerCount: 2 });
+    const world = structuredClone(staged.state.world);
+    const active = world.game!.active;
+    const other = world.game!.seats.find((s) => s !== active)!;
+    const activePlayer = world.table.seats.find((seat) => seat.seat === active)!.player;
+    const otherPlayer = world.table.seats.find((seat) => seat.seat === other)!.player;
+    removePlayerDeckCard(world.game!, "event:airlift");
+    for (const s of world.game!.seats) world.game!.players[s].hand = world.game!.players[s].hand.filter((c) => c !== "event:airlift");
+    world.game!.playerDiscard = world.game!.playerDiscard.filter((c) => c !== "event:airlift");
+    world.game!.playerCards["event:airlift"] = { id: "event:airlift", kind: "event", event: "airlift" };
+    world.game!.players[other].hand.push("event:airlift");
+    world.game!.threatsLeft = 2;
+    world.stack = [{ t: "finish-turn" }, { t: "wait-draw-threat" }];
+
+    const session = createGameSession({ world });
+    const beforeCity = session.state.world.game!.players[active].location;
+    const played = session.dispatch({
+      type: "PLAY",
+      player: otherPlayer,
+      play: { e: "airlift", target: { kind: "pawn", seat: active }, to: "paris" },
+    });
+    expect(played.ok).toBe(true);
+    expect(session.state.undo).toHaveLength(1);
+
+    saveStoredUndo("save-threat", session.state.undo);
+    const restored = storedUndo("save-threat", session.state.world);
+    expect(restored).toHaveLength(1);
+
+    const resumed = createGameSession({ save: toSave(session), undo: restored });
+    expect(resumed.dispatch({ type: "UNDO", player: activePlayer }).ok).toBe(true);
+    expect(resumed.state.world.game!.players[active].location).toBe(beforeCity);
   });
 });
 

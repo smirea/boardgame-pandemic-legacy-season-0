@@ -268,12 +268,13 @@ export class BoardMotion {
     // A shortage ends the game without a token to animate. Its Threat still needs to turn over.
     const incident = (view.phase === "over" && flights.some(move => move.from === "threat")) ||
       cues.some(cue => cue.cue === "outbreak") || flights.some(move => move.cue?.cue === "incident") ||
-      pack.cities.some(({ id }) => game.cities[id].incidents > prev.cities[id].incidents);
+      (!reversing && game.supplies.incidentOutbreakTokens < prev.supplies.incidentOutbreakTokens &&
+        pack.cities.some(({ id }) => game.cities[id].incidents > prev.cities[id].incidents));
     this.waiting = [...this.waiting, ...flights.filter(move => typeof move.from === "object" && (move.source || move.arrival))];
     this.reserved = [...this.reserved, ...flights.filter((move) => typeof move.to === "object")];
     this.#backlog++;
     this.#pace();
-    const transfer = flights.some(move => move.objective || move.from === "end" ||
+    const transfer = !reversing && flights.some(move => move.objective || move.from === "end" ||
       (move.from === "reserve" && move.to === "playerDiscard" && move.print.face.kind === "relapse"));
     const deal = flights.some(move => move.deal);
     const threat = flights.some(move => move.from === "threat" || move.to === "threat") ||
@@ -557,7 +558,9 @@ export class BoardMotion {
         // A recovered card goes back beneath the payment that is about to lift off.
         const at = to === "playerDiscard" && batch.reversing
           ? view.game!.playerDiscard.findIndex(card => card.id === flight.id)
-          : pile.length;
+          : to === "threatDiscard" && batch.reversing
+            ? view.game!.threatDiscard.findIndex(card => card.id === flight.id)
+            : pile.length;
         if (at < 0) throw new Error("Missing discard position for " + flight.id);
         pile.splice(at, 0, ...(flight.packet ?? [{ id: flight.id, print }]));
         this.stock = { ...this.stock, [to]: pile };

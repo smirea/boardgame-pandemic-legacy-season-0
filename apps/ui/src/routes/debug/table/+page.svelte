@@ -96,7 +96,7 @@
       const parsed = JSON.parse(raw) as StoredDebugTable | null;
       if (!parsed || typeof parsed !== "object" || !parsed.save) return null;
       const save = parseCampaignSave(parsed.save);
-      const undo = !save.presentation && phaseOf(save.world) === "playing.actions"
+      const undo = !save.presentation && phaseOf(save.world).startsWith("playing.")
         ? parseUndo(parsed.undo)
         : [];
       if (parsed.players === 2 || parsed.players === 3 || parsed.players === 4) players = parsed.players;
