@@ -26,3 +26,9 @@ At both sizes, Drive or ferry to New York took Pink from Washington by Launch. U
 Undo returned Pink to the Washington stand with four actions and removed the trip from the log. Also reversed the Launch during departure at 1440. With reduced motion emulated at both sizes the standee settled in New York and returned to Washington on Undo. Document dimensions matched the viewports. No control, anchor, timing or interruption behavior changed. The [existing pawn path](../design/motion.md) still applies.
 
 All six root checks passed, including 206 tests. No earned saves, multiplayer, archive recount or new test cases.
+
+## Emerald veil after independent review
+
+At `fce2f663` the rectangular studio boundary still ran through the top of the Emerald veil feather over Beehive. Reproduced in the built Table with Vera in Green. In her 320×320 pilot print, 26 dark pixels appeared across the feather at row 45 with only one at row 44. The shared portrait now draws inside the caller’s frame. The ordinary public painter retains its rectangle and the pilot uses only its circle.
+
+At 1440 the feather curved up through the old cut line with ten dark pixels at row 44 (red channel below 210, columns 115–194). At 1728 inspected Helen, Simone, June and Sylvie with the same hairstyle and veil. In the Vera fixture, pixel hash prefixes matched before and after this correction for all four standees, all four seat portraits and the Jack, Ellis and Sylvie pilot prints. The pre-existing rectangular crop of the standee itself is unchanged. Repeated both trips and Undo in Table at both sizes. Each destination cost one action and each reversal restored Washington and four actions. All six checks passed again.

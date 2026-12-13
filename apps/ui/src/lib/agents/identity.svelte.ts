@@ -772,13 +772,31 @@ function pinLayout({ pins, tailoring }: Layers) {
   });
 }
 
+type AppearanceOptions = { background?: "studio" | "transparent"; poster?: boolean; crop?: "face" | "detail" | "cheek" };
+
 export function paintLayeredAppearance(
   paint: Paint,
   palette: Palette,
   appearance: AgentAppearance,
   width: number,
   height: number,
-  options: { background?: "studio" | "transparent"; poster?: boolean; crop?: "face" | "detail" | "cheek" } = {},
+  options: AppearanceOptions = {},
+) {
+  paint.save();
+  paint.beginPath();
+  paint.rect(0, 0, width, height);
+  paint.clip();
+  paintAppearanceInFrame(paint, palette, appearance, width, height, options);
+  paint.restore();
+}
+
+function paintAppearanceInFrame(
+  paint: Paint,
+  palette: Palette,
+  appearance: AgentAppearance,
+  width: number,
+  height: number,
+  options: AppearanceOptions,
 ) {
   const layers = resolveAppearanceLayers(appearance);
   const { face, cap, tailoring } = layers;
@@ -786,10 +804,6 @@ export function paintLayeredAppearance(
     void preloadAppearanceAssets(appearance).catch(reportWarmupFailure);
     return;
   }
-  paint.save();
-  paint.beginPath();
-  paint.rect(0, 0, width, height);
-  paint.clip();
   if (options.background !== "transparent") {
     const backdrop = paint.createRadialGradient(
       width * 0.27, height * 0.45, 0, width / 2, height / 2, height * 0.78,
@@ -833,7 +847,6 @@ export function paintLayeredAppearance(
     shadow(paint, "d4", 1.6, 1.7);
     for (const { img, x, y, w, h } of pins) paint.drawImage(img, x - w / 2, y - h / 2, w, h);
   }
-  paint.restore();
 }
 
 export function paintStandeeCutout(
@@ -977,7 +990,7 @@ export function paintPilotMedallion(
   paint.fill();
   // Leave headroom for tall hats and extra space on the right for mouth props.
   paint.translate(cx - innerR * 1.22, cy - innerR * 0.88);
-  paintLayeredAppearance(
+  paintAppearanceInFrame(
     paint,
     palette,
     appearance ?? agentRoster[seat].appearance,
