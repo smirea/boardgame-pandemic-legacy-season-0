@@ -13,3 +13,11 @@ The count comes from the [public city view](../../packages/game/src/view.ts), in
 - **Teammate.** From Agent 2’s local perspective while Agent 1 was active, Havana and Bogotá matched the map on keyboard and hover. Clicking Bogotá opened inspection with 0 surveillance and left four actions. Separately, changing the debug perspective while an order was open retained the previous seat’s actionable order. Reported to the lead for [GameTable](../../apps/ui/src/lib/game/GameTable.svelte).
 
 All six project checks passed, including 182 tests. Checked accessible names in Chrome. This rehearsal covered local perspectives and did not exercise a network peer or screen reader.
+
+## Review follow-up
+
+Reproduced the three findings from the Neon XHigh review of `bbbc7d5`. Rebuilt and repeated these checks at both laptop sizes in debug and on imported One screen copies. All six checks passed again.
+
+- Weekend Rendezvous → Atlanta → Clear lost focus. After separating the city text from the Event button’s selector, click and Enter returned focus to Atlanta in Events and Choose on map at the table. Picking Johannesburg for Airlift returned focus to Fly to → Johannesburg.
+- In the occupation lab, start in London with Forged Papers and Authorities Watching. Deal Johannesburg, Leopoldville, Khartoum, Cairo, Baghdad, Manila and Tokyo. Put an agent and Incident in each, balancing supplies. Add Prescription Pills and Shanghai for eight destinations. Checked both hand sizes in debug. The eight-card Commercial flight sheet cleared the hand by 25 and 30 CSS pixels in debug and by 73 and 87 in play. Johannesburg retained the warning, count and card cost.
+- For Unrecorded flight, start in Washington with its card and Authorities Watching. Put one agent and Incident each in Algiers, Cairo, Jakarta, Leopoldville, Moscow and Pyongyang. Expose Toronto at intensity 1 and contaminate it. List destinations → Tab from Cancel → type `tor`. The 47-city sheet with six warnings cleared the readout by 25 and 31 CSS pixels in debug and 47 and 57 in play. Toronto showed two agents and 2 surveillance. In dense rows with warnings, the labeled eye and number share a line with No Neutralize. No city button overflow or document scroll.

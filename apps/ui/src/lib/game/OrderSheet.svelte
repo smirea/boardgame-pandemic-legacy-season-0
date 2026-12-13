@@ -103,7 +103,7 @@
   );
 </script>
 
-<section bind:this={sheet} data-order-sheet class:spread class:flight class:routes={spread && destinations && plan.kind === "cities"}
+<section bind:this={sheet} data-order-sheet class:spread class:flight class:routes={destinations && plan.kind === "cities" && !aiming}
   class:left={(left && !spread) || placement === "left"} class:center={placement === "center"}
   aria-label="Choose an order" {@attach feedback("OrderSheet", () => ({ title: order.label, count: order.choices.length }))}>
   <PaperSheet {palette} seed={9} stock="security" tilt={-0.6} elevated>
@@ -149,14 +149,13 @@
         {:else}
           {#if discard}<strong>Discard {discard}</strong>{/if}
           {#if plan.prompt}<p>{plan.prompt}</p>{/if}
-          <CitySpread cities={[...cities.keys()]} {destinations} onpick={(id) => onchoose(pack.cityById[id].name, cities.get(id)!)}>
+          <CitySpread cities={[...cities.keys()]} {destinations} blockedOnArrival={id => !!cities.get(id)![0]!.blockedOnArrival}
+            onpick={(id) => onchoose(pack.cityById[id].name, cities.get(id)!)}>
             {#snippet marker(id)}
               {@const item = cities.get(id)![0]!}
               {@const command = item.command}
               {#if command.type === "DECIDE" && command.answer.t === "remove-safehouse" && view.game?.cities[id].permanentSafehouse}
                 <span class="marker">Returns next setup</span>
-              {:else if item.blockedOnArrival}
-                <span class="marker">No Neutralize</span>
               {/if}
             {/snippet}
           </CitySpread>

@@ -7,11 +7,12 @@
   import { REGION_TOKENS } from "#lib/design/tokens.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
 
-  let { cities, selected, unavailable, destinations, marker, onpick }: {
+  let { cities, selected, unavailable, destinations, blockedOnArrival, marker, onpick }: {
     cities: readonly CityId[];
     selected?: CityId | readonly CityId[];
     unavailable?: ReadonlySet<CityId>;
     destinations?: PublicCities;
+    blockedOnArrival?: (city: CityId) => boolean;
     marker?: Snippet<[CityId]>;
     onpick: (city: CityId) => void;
   } = $props();
@@ -26,14 +27,22 @@
       <svg width="12" height="28" aria-label={pack.regionNames[city.region]}>
         <rect width="100%" height="100%" fill={`url(#${prefix}-${REGION_TOKENS[city.region].patternId})`} />
       </svg>
-      <InlineSymbol id={city.affiliation} labeled />
       {#if destinations}
-        <span class="destination">
-          {city.name}
-          <span class="surveillance"><InlineSymbol id="surveillance" />{surveillanceLabel(destinations[city.id])}</span>
-          {@render marker?.(city.id)}
+        {@const state = destinations[city.id]}
+        {@const blocked = blockedOnArrival?.(city.id)}
+        <span class="route">
+          <span class="city"><InlineSymbol id={city.affiliation} labeled />{city.name}</span>
+          <span class="surveillance">
+            {#if blocked && cities.length > 8}
+              <InlineSymbol id="surveillance" labeled />{state.effectiveSurveillance}
+            {:else}
+              <InlineSymbol id="surveillance" />{surveillanceLabel(state)}
+            {/if}
+            {#if blocked}<strong>No Neutralize</strong>{/if}
+          </span>
         </span>
       {:else}
+        <InlineSymbol id={city.affiliation} labeled />
         {city.name}
         {@render marker?.(city.id)}
       {/if}
@@ -49,6 +58,7 @@
   button:enabled:hover, button:focus-visible, button[aria-pressed="true"] { color: var(--ink-primary); background: var(--surface-desk); }
   button[aria-pressed="true"]::after { content: "✓"; margin-left: auto; }
   button svg { flex: none; }
-  .destination { padding-block: var(--space-0-5); font-weight: 600; }
-  .surveillance { display: flex; align-items: center; gap: var(--space-1); font-size: var(--font-size-label); font-weight: 500; font-variant-numeric: tabular-nums; }
+  .route { padding-block: var(--space-0-5); font-weight: 600; }
+  .city, .surveillance { display: flex; align-items: center; gap: var(--space-1); }
+  .surveillance { font-size: var(--font-size-label); font-weight: 500; font-variant-numeric: tabular-nums; }
 </style>
