@@ -57,7 +57,7 @@ export type AnimationCue =
   | { cue: "checkpoint-changed"; edge: [CityId, CityId]; present: boolean }
   | { cue: "pursuit-changed"; city: CityId; present: boolean }
   | { cue: "pursuit-spread"; detail: string }
-  | { cue: "incident"; city: CityId; cities?: CityId[]; bottomCard: string; title: string; detail: string }
+  | { cue: "incident"; city: CityId; cities?: CityId[]; alreadyPlaced?: number; bottomCard: string; title: string; detail: string }
   | { cue: "outbreak"; city: CityId; chain: boolean }
   | { cue: "escalation"; step: string; detail: string }
   | { cue: "satellite"; region: RegionId; action: "launched" | "disabled" | "removed" | "destroyed" }
@@ -395,6 +395,7 @@ export function buildAnimationCues(before: World, after: World, command?: Comman
           cue: "incident",
           city: entry.city,
           ...(entry.cities && { cities: entry.cities }),
+          ...(entry.alreadyPlaced && { alreadyPlaced: entry.alreadyPlaced }),
           bottomCard: entry.bottomCard,
           title: entry.title,
           detail: entry.detail,

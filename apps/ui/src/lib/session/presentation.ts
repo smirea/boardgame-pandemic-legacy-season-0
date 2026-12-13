@@ -26,6 +26,7 @@ import {
   readingForPlayers,
   replaceLegacyDeck,
   returnBurnedPassport,
+  revealIncidentPlacement,
   toSave,
   topDecision,
   topFrame,
@@ -71,6 +72,7 @@ export type Presentation = {
   version: 5 | 6 | 7 | 8 | 9;
   before: World;
   filed?: World;
+  incidents?: CityId[][];
   assessments?: World["campaign"]["personnelFile"];
   moments: Moment[];
   index: number;
@@ -452,7 +454,17 @@ export function presentTransition(
     }
   }
 
+  const incidents: CityId[][] = [];
+  const drawn = new Set<string>();
   for (const entry of entriesSince(after.game?.log ?? [], before.game?.log.at(-1)?.seq ?? -1)) {
+    if (entry.t === "incident") drawn.add(entry.bottomCard);
+    if (entry.t === "incident-cover") {
+      (incidents[moments.length] ??= []).push(entry.city);
+      for (const cue of queue) {
+        if (cue.cue === "threat-drawn" || (cue.cue === "escalation" && cue.step === "add-agents") ||
+          (cue.cue === "incident" && drawn.has(cue.bottomCard))) signal(cue);
+      }
+    }
     if (entry.t === "reading") readThrough(entry.readingId);
     if (entry.t === "end" && entry.evaluation) tally();
     if (entry.t === "move" && entry.by === "burned") {
@@ -487,17 +499,19 @@ export function presentTransition(
   for (const cue of queue) {
     if (cue.cue !== "reading-modal") signal(cue);
   }
-  return { version, before, filed, assessments, readings: entries, moments, index: 0, cues: scheduled };
+  return { version, before, filed, assessments, incidents, readings: entries, moments, index: 0, cues: scheduled };
 }
 
 export function disclosedWorld(pending: Presentation, index = pending.index): World {
   const initial = pending.filed ?? pending.before;
   const current = pending.moments[index];
   const cleared = current?.kind === "ready" && current.destination === "upkeep";
-  if (!index && !cleared && current?.kind !== "tally") return initial;
+  if (!index && !pending.incidents?.[0] && !cleared && current?.kind !== "tally") return initial;
   const world = structuredClone(initial);
   const campaign = world.campaign;
-  for (let i = 0; i < index; i++) {
+  for (let i = 0; i <= index; i++) {
+    for (const city of pending.incidents?.[i] ?? []) revealIncidentPlacement(world, city);
+    if (i === index) break;
     const moment = pending.moments[i]!;
     if (moment.kind === "reading") {
       const next = pending.moments[i + 1];

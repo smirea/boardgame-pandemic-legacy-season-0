@@ -211,6 +211,43 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     expect(violations(world)).toEqual([]);
   });
 
+  test("an Incident costs cover before its bottom card, even when a later wave ends the mission", () => {
+    const world = stagePhase(createMilestoneScenario("january-play", { playerCount: 2, seed: 42 }).state.world, "playing.threat");
+    const game = world.game!;
+    const seat = game.active;
+    const player = world.table.seats.find(s => s.seat === seat)!.player;
+    game.threatsLeft = 2;
+    game.players[seat].location = "lagos";
+    game.supplies.agents -= 3 - game.locations.lagos.agents;
+    game.locations.lagos.agents = 3;
+    game.locations.sydney.incidents = 5;
+    game.supplies.incidentOutbreakTokens -= 5;
+    const take = (city: string) => game.threatDeck.splice(game.threatDeck.findIndex(c => c.city === city), 1)[0]!;
+    game.threatDeck.unshift(take("lagos"));
+    game.threatDeck.push(take("santiago"), take("rome"));
+    const alias = activeAliasOf(world, seat)!;
+    alias.coverTrack[0] = "empty";
+    alias.coverTrack[1] = "liability";
+    const session = createGameSession({ world });
+    send(session, { type: "DRAW_THREAT", player });
+    const pending = session.state.world;
+    expect(activeAliasOf(pending, seat)!.coverScratched).toBe(2);
+    expect(pending.game!.locations.lagos.incidents).toBe(2);
+    expect(pending.game!.threatDeck.at(-1)?.city).toBe("santiago");
+    expect(pending.game!.outcome).toBeNull();
+    expect(topDecision(pending)).toMatchObject({ t: "choose-liability", seat, region: "africa" });
+
+    const resumed = createGameSession({ world: parseSave(toSave(pending)).world });
+    const choice = optionsFor(resumed.state.world, player, 0).find(o => o.category === "decision")!.command;
+    send(resumed, choice);
+    const final = resumed.state.world;
+    expect(final.game!.outcome?.ended).toBe(true);
+    expect(final.game!.locations.lagos.incidents).toBe(2);
+    expect(activeAliasOf(final, seat)!.coverScratched).toBe(2);
+    expect(activeAliasOf(final, seat)!.liabilities).toHaveLength(1);
+    expect(violations(final)).toEqual([]);
+  });
+
   test("chain-reaction outbreaks do not cause a city to outbreak twice from one infection card", () => {
     const session = startPlayingGame(12);
     const world = structuredClone(session.state.world);

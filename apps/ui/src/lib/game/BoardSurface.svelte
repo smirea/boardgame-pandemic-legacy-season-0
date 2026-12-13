@@ -33,6 +33,19 @@
     return CITY_DECK.flatMap(city => marks[city]! > 0 ? [{ city, kind: "target" as const, pct: marks[city]! }] : []);
   });
   const motion = untrack(() => new BoardMotion(table));
+  const displayedCities = $derived.by(() => {
+    const current = view.game?.cities;
+    if (!current || !motion.busy) return current;
+    const staged = { ...(motion.pendingReports[0]?.before.game?.cities ?? current) };
+    for (const piece of motion.board.pieces) {
+      const city = staged[piece.city];
+      staged[piece.city] = {
+        ...city, agents: piece.agents ?? 0, diseaseCubes: piece.cubes ?? 0,
+        incidents: piece.incidents ?? 0, outbreaks: piece.outbreaks ?? 0,
+      };
+    }
+    return staged;
+  });
   const seats = $derived(view.game?.seats.map((id) => passportForSeat(view, id)) ?? []);
   let anchor = $state<HTMLDivElement>();
   const root = $derived(anchor?.parentElement);
@@ -146,7 +159,7 @@
     showGameBox={!!view.game} openedBoxesCount={view.campaign.openedBoxes.length}
     visibleSeats={seats} satellites={motion.board.satellites} checkpoints={motion.board.checkpoints}
     explosions={motion.effects.explosions} cameraShake={motion.effects.cameraShake}
-    {cityOnly} cities={view.game?.cities} {legalCities} riskSpotlights={targets} onmonth={cityOnly ? ignore : onmonth} onthreat={inspect}
+    {cityOnly} cities={displayedCities} {legalCities} riskSpotlights={targets} onmonth={cityOnly ? ignore : onmonth} onthreat={inspect}
     oncityclick={selectCity} ondeckclick={cityOnly ? ignore : ondeck} ongameboxclick={cityOnly ? undefined : onbox}
     onpawnclick={(color) => {
       const seat = seatForPassport(view, color);

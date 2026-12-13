@@ -31,6 +31,7 @@ import {
   flipOpeningThreat,
   prepareObjectives,
   prepareThreatAndBoardSetup,
+  resolveIncidentWave,
   runCheckSurveillance,
   runHassledCheck,
   runLegacySetupStep,
@@ -632,6 +633,7 @@ export interface RecordedRules {
   immediatePassportReturn?: boolean;
   earlyInfections?: boolean;
   earlyEscalationDiscard?: boolean;
+  lateIncidentCover?: boolean;
   originalTrainingText?: boolean;
   oneSeatJanuary?: boolean;
   assignedTemporaries?: boolean;
@@ -713,6 +715,9 @@ function runAutoFrame(draft: EngineState, frame: EffectFrame, rules: RecordedRul
       break;
     case "return-burned-passport":
       returnBurnedPassport(world, frame.seat, frame.passport, frame.alias);
+      break;
+    case "incident-wave":
+      resolveIncidentWave(world, frame.cities, frame.placed);
       break;
     case "scratch-cover":
       resolveOneCoverScratch(world, frame.seat, frame.source, frame.more, rules.immediatePassportReturn);
@@ -930,7 +935,7 @@ function applyCommand(draft: EngineState, cmd: Command, rules?: RecordedRules): 
       break;
 
     case "DECIDE":
-      applyDecide(world, cmd.answer, rules?.immediatePassportReturn);
+      applyDecide(world, cmd.answer, rules?.immediatePassportReturn, rules?.lateIncidentCover);
       break;
 
     case "UNDO": {
@@ -953,7 +958,7 @@ function applyCommand(draft: EngineState, cmd: Command, rules?: RecordedRules): 
       break;
 
     case "DRAW_THREAT":
-      drawOneThreatCard(world);
+      drawOneThreatCard(world, rules?.lateIncidentCover);
       break;
 
     case "CONTINUE":

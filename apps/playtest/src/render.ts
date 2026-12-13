@@ -466,6 +466,8 @@ export function formatLogLine(e: LogEntry): string {
       return `#${e.seq} SATELLITE ${e.region}: ${e.action}`;
     case "threat":
       return `#${e.seq} THREAT ${e.city}: ${e.effect}`;
+    case "incident-cover":
+      return `#${e.seq} INCIDENT ${e.city} · Check cover`;
     case "incident":
       return `#${e.seq} INCIDENT in ${e.city} (bottom=${e.bottomCard} ${e.title}): ${e.detail}`;
     case "outbreak":

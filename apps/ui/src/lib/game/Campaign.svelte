@@ -46,8 +46,9 @@
   const covers = provideCovers();
   const view = $derived(session.view!);
   const palette = $derived(assets.palette);
-  const revealing = $derived(!!desk?.revealing());
-  const awaitingPayment = $derived(revealing && !!session.moment);
+  const placingIncident = $derived(view.game?.recentLog.at(-1)?.t === "incident-cover" && !!desk?.resolving());
+  const revealing = $derived(placingIncident || !!desk?.revealing());
+  const awaitingReveal = $derived(revealing && (!!session.moment || placingIncident));
   const moment = $derived(revealing ? undefined : session.moment);
   const decision = $derived(view.game?.pendingTop);
   $effect.pre(() => {
@@ -86,14 +87,14 @@
     folder = section;
   }
   let booklets = $state<PassportColor>();
-  const settling = $derived(awaitingPayment || (view.phase === "setup.events" || view.phase === "over" ||
+  const settling = $derived(awaitingReveal || (view.phase === "setup.events" || view.phase === "over" ||
     (moment?.kind === "ready" && moment.destination === "upkeep")) && desk?.resolving());
   const surfaces = {
     draw: "briefing", reading: "briefing", handling: "briefing", ready: "briefing",
     scratch: "briefing", mark: "briefing", tally: "tally", annual: "annual",
   } as const satisfies Record<Moment["kind"], "briefing" | "tally" | "annual">;
   const stage = $derived.by(() => {
-    if (awaitingPayment || (moment?.kind === "ready" && settling)) return null;
+    if (awaitingReveal || (moment?.kind === "ready" && settling)) return null;
     if (moment) return surfaces[moment.kind];
     if (inventory) return "inventory";
     if (booklets && view.game) return "passports";
@@ -128,7 +129,7 @@
   });
   const covered = $derived(stage !== null && !aside);
   const briefing = $derived(!session.readOnly && stage === "briefing");
-  rememberTrigger(() => briefing, { fallback: () => {
+  const beforeBriefing = rememberTrigger(() => briefing, { fallback: () => {
     if (covered || paused || inspecting) return;
     const target = root?.querySelector<HTMLElement>("[data-orders] .go:enabled, [data-orders] [data-decision]:enabled") ??
       root?.querySelector<HTMLElement>(".blueprint .room:has(.acting), [data-orders] .row:enabled, [data-orders] [data-vote-return]");
@@ -136,6 +137,7 @@
   } });
   $effect(() => {
     if (!briefing || !covered || !root || paused || inspecting) return;
+    if (beforeBriefing.current?.matches("[data-orders] [data-vote-return]")) beforeBriefing.current = null;
     void moment;
     void session.revision;
     const focus = document.activeElement;

@@ -460,7 +460,8 @@ export type LogEntry = { seq: number } & (
   | { t: "escalation"; step: string; detail: string; intensified?: Pick<ThreatCard, "kind" | "city">[] }
   | { t: "satellite"; region: RegionId; action: "launched" | "disabled" | "removed" | "destroyed" }
   | { t: "threat"; card: string; city: CityId; effect: string; infection?: Extract<ThreatCard, { kind: "infection" }> }
-  | { t: "incident"; city: CityId; cities?: CityId[]; bottomCard: string; title: string; detail: string; infection?: Extract<ThreatCard, { kind: "infection" }> }
+  | { t: "incident-cover"; city: CityId }
+  | { t: "incident"; city: CityId; cities?: CityId[]; alreadyPlaced?: number; bottomCard: string; title: string; detail: string; infection?: Extract<ThreatCard, { kind: "infection" }> }
   | { t: "outbreak"; city: CityId; chain: boolean }
   | { t: "cover"; seat: SeatId; result: string; source: string; passport?: PassportColor; alias?: Affiliation }
   | { t: "reserve-cover"; holder?: SeatId | null; passport: PassportColor; alias: Affiliation; result: string; source: string }
@@ -544,6 +545,7 @@ export type EffectFrame =
       source: string;
     }
   | { t: "return-burned-passport"; seat: SeatId; passport: PassportColor; alias: Affiliation }
+  | { t: "incident-wave"; cities: CityId[]; placed: number }
   | { t: "scratch-cover"; seat: SeatId; source: string; more: number }
   | {
       t: "grant-room-reward";

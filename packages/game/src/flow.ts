@@ -47,6 +47,7 @@ import {
   shiftPlayerDeckCard,
 } from "./odds";
 import { nextInt, shuffle } from "./rng";
+import { peekFrame, popFrame, withFrameScope } from "./stack";
 import type {
   ActiveInfiltrationSite,
   Decision,
@@ -113,13 +114,14 @@ export function addAgentsToCity(world: World, city: CityId, count: number): City
  * draws ONE bottom Threat card to Game End Area and resolves its Incident effect, looping if that triggers
  * further 4th-agent incidents.
  */
-export function resolveIncidentWave(world: World, initialCities: CityId[]): void {
+export function resolveIncidentWave(world: World, initialCities: CityId[], placed = 0, lateCover = false): void {
   const game = world.game!;
   let wave = [...new Set(initialCities)];
 
   while (wave.length > 0 && !game.outcome) {
     // 1. Place Incident tokens & apply local cover loss + Recognized liability
-    for (const city of wave) {
+    for (let i = placed; i < wave.length; i++) {
+      const city = wave[i]!;
       if (game.supplies.incidentOutbreakTokens <= 0) {
         endGameNow(
           world,
@@ -131,11 +133,13 @@ export function resolveIncidentWave(world: World, initialCities: CityId[]): void
       game.supplies.incidentOutbreakTokens -= 1;
       game.stats.incidents += 1;
 
+      let coverDue = false;
       const incRegion = cityDef(city).region;
       for (const seat of game.seats) {
         const p = game.players[seat];
         if (p.infiltration) continue;
         if (p.location === city && !game.locations[city].safehouse) {
+          coverDue = true;
           queueCoverLoss(world, seat, 1, `Incident in ${cityDef(city).name}`);
         }
         // Liability: RECOGNIZED (if you are in this region, lose a cover whenever an Incident token is added to it)
@@ -144,10 +148,18 @@ export function resolveIncidentWave(world: World, initialCities: CityId[]): void
           liabilityRegion(world, seat, "recognized-region") === incRegion &&
           cityDef(p.location).region === incRegion
         ) {
+          coverDue = true;
           queueCoverLoss(world, seat, 1, `Recognized liability (Incident in ${pack.regionNames[incRegion]})`);
         }
       }
+      if (coverDue && !lateCover) {
+        log(game, { t: "incident-cover", city });
+        pushEffect(world, { t: "incident-wave", cities: wave, placed: i + 1 });
+        return;
+      }
     }
+    const alreadyPlaced = placed;
+    placed = 0;
 
     // 2. Draw ONE bottom Threat card (skipping Infection cards? Rulebook: bottom card of Threat deck!
     // Infection cards have no incident effect; if bottom card happens to be an infection card, place in Game End area with no effect.)
@@ -157,7 +169,11 @@ export function resolveIncidentWave(world: World, initialCities: CityId[]): void
     }
     const bottom = popThreatBottom(game)!;
     game.gameEndArea.push(bottom);
-    const incident = { t: "incident" as const, city: wave[0]!, bottomCard: bottom.id, ...(wave.length > 1 && { cities: wave }) };
+    const incident = {
+      t: "incident" as const, city: wave[0]!, bottomCard: bottom.id,
+      ...(wave.length > 1 && { cities: wave }),
+      ...(alreadyPlaced && { alreadyPlaced }),
+    };
 
     if (bottom.kind === "infection") {
       log(game, {
@@ -276,6 +292,24 @@ export function resolveIncidentWave(world: World, initialCities: CityId[]): void
 
     wave = [...new Set(nextWave)];
   }
+}
+
+// A disclosed copy must stop at the placement, before resolving the new cover frames.
+export function revealIncidentPlacement(world: World, city: CityId): void {
+  while (peekFrame(world.stack)?.t === "scratch-cover") popFrame(world.stack);
+  const frame = peekFrame(world.stack);
+  withFrameScope(world.stack, () => {
+    if (frame?.t === "wait-draw-threat") drawOneThreatCard(world);
+    else if (frame?.t === "decide" && frame.decision.t === "escalation" && frame.decision.step === "add-agents") {
+      popFrame(world.stack);
+      advanceEscalationStep(world, frame.decision);
+    } else if (frame?.t === "incident-wave") {
+      popFrame(world.stack);
+      resolveIncidentWave(world, frame.cities, frame.placed);
+    } else throw new Error("No Incident to disclose");
+  });
+  const entry = world.game!.log.at(-1);
+  if (entry?.t !== "incident-cover" || entry.city !== city) throw new Error("Incident placement does not match its cover loss");
 }
 
 /** Places 1 Disease cube in `city`, or resolves Outbreak + Chain Reaction Outbreaks (Rules Y, Z, AA). */
@@ -1086,6 +1120,7 @@ export function drawTwoPlayerCards(world: World, earlyDiscard = false): void {
 export function advanceEscalationStep(
   world: World,
   dec: Extract<Decision, { t: "escalation" }>,
+  lateIncidentCover = false,
 ): void {
   const game = world.game!;
 
@@ -1152,7 +1187,7 @@ export function advanceEscalationStep(
         detail: `Bottom Threat card ${cityDef(bottom.city).name}: +${added} agent(s)${incidentTriggered ? " + INCIDENT" : ""}`,
       });
       if (incidentTriggered) {
-        resolveIncidentWave(world, [bottom.city]);
+        resolveIncidentWave(world, [bottom.city], 0, lateIncidentCover);
       }
       if (!game.outcome) {
         pushDecision(world, {
@@ -1311,7 +1346,7 @@ export function startThreatStep(world: World): void {
 }
 
 /** Flips 1 Threat/Infection card during Step 5 (Draw Threat Cards). */
-export function drawOneThreatCard(world: World): void {
+export function drawOneThreatCard(world: World, lateIncidentCover = false): void {
   const game = world.game!;
   if (game.threatsLeft <= 0 || game.outcome) return;
   game.threatsLeft -= 1;
@@ -1364,7 +1399,7 @@ export function drawOneThreatCard(world: World): void {
             : "+1 agent",
   });
   if (inc.length > 0) {
-    resolveIncidentWave(world, inc);
+    resolveIncidentWave(world, inc, 0, lateIncidentCover);
   }
 }
 

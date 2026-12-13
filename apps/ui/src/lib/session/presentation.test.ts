@@ -669,3 +669,35 @@ test("an expiring site is torn down one card at a time before the new briefing, 
   expect(disclosedWorld(again).campaign.destroyedOpsCards).toEqual([]);
   expect(again.moments.slice(again.index).some(m => m.kind === "handling" && m.step === "destroy")).toBe(true);
 });
+
+test("each Incident token is public at its scratch while the next bottom card stays hidden across a save", () => {
+  const before = toSave(createMilestoneScenario("january-play", { playerCount: 2, seed: 42 })).world;
+  before.stack = stackForPhase("playing.threat");
+  const game = before.game!;
+  const seat = game.active;
+  const player = before.table.seats.find(s => s.seat === seat)!.player;
+  game.threatsLeft = 2;
+  game.players[seat].location = "lagos";
+  game.supplies.agents -= 3 - game.locations.lagos.agents;
+  game.locations.lagos.agents = 3;
+  const take = (city: string) => game.threatDeck.splice(game.threatDeck.findIndex(c => c.city === city), 1)[0]!;
+  game.threatDeck.unshift(take("lagos"));
+  game.threatDeck.push(take("santiago"), take("rome"));
+  const alias = activeAliasOf(before, seat)!;
+  alias.coverTrack[0] = "empty";
+  alias.coverTrack[1] = "liability";
+  const session = createGameSession({ world: before });
+  const result = session.dispatch({ type: "DRAW_THREAT", player });
+  if (!result.ok) throw new Error(result.error);
+  const after = session.state.world;
+  const pending = presentTransition(before, after)!;
+  for (const number of [1, 2]) {
+    const index = pending.moments.findIndex(m => m.kind === "scratch" && m.index === number - 1);
+    const save = parseCampaignSave(saveCampaign(after, { ...pending, index }));
+    const shown = disclosedWorld(resumePresentation(save)!);
+    expect(shown.game!.locations.lagos.incidents).toBe(number);
+    expect(shown.game!.threatDiscard.at(-1)?.city).toBe("lagos");
+    expect(shown.game!.gameEndArea.map(c => c.city)).toEqual(number === 1 ? [] : ["rome"]);
+    expect(activeAliasOf(shown, seat)!.coverScratched).toBe(number - 1);
+  }
+});

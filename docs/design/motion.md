@@ -74,6 +74,8 @@ Each row names the owner and the trigger, then the source, path and resting dest
 | game/Orders, FieldNotes, PlayerHand | phase-change, turn-changed, BEGIN_TURN, END_ACTIONS, CONTINUE, spend-action-token, distribute-action-tokens, action-tokens-changed | Portrait and actions to next seat or step, count and log change in place | Wired · Table |
 | scene/boardMotion, TableCards, game/BoardSurface | UNDO, queued command, observer, hidden tab, restore | Current flight back to source or continuous next flight, restoration directly to rest | Wired · Table |
 
+[Incident cover](../playtests/incident-order.md) waits for the card and token to land. Publish only the draws through that placement. The map and its accessible counts follow the moving pieces. After the holder resolves cover, the next bottom card can move to Game End. Skip tokens already placed in a wave when the next flight begins.
+
 ### Geography, infiltration and consequences
 
 | Owner | Gestures or changes | Path | Check |

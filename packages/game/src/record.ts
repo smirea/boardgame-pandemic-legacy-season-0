@@ -173,6 +173,7 @@ export function recordingEngine(steps: readonly RecordedStep[]) {
     const readings = new Set<string>();
     const returned = new Set<string>();
     let inquiry = false;
+    let paidIncident = false;
     for (const { p, v } of patch) {
       if (!v || typeof v !== "object") continue;
       if (p[2] === "readings" && "ref" in v && v.ref === "prologue-end" &&
@@ -181,6 +182,7 @@ export function recordingEngine(steps: readonly RecordedStep[]) {
       if (p.length === 2 && "threatDiscard" in v && Array.isArray(v.threatDiscard) &&
         v.threatDiscard.some(card => card?.kind === "infection")) rules.earlyInfections = true;
       if (p[2] !== "log" || !("t" in v)) continue;
+      if (v.t === "incident-cover") paidIncident = true;
       if (v.t === "reading" && "ref" in v && typeof v.ref === "string") readings.add(v.ref);
       if (v.t === "move" && "by" in v && v.by === "burned" && "seat" in v && typeof v.seat === "string") returned.add(v.seat);
       if (v.t === "reserve-cover") {
@@ -193,6 +195,7 @@ export function recordingEngine(steps: readonly RecordedStep[]) {
       if (command.type !== "FLIP_OPENING_THREAT" && v.t === "note" &&
         "text" in v && typeof v.text === "string" && v.text.startsWith("Rule B setup:")) rules.earlyInfections = true;
     }
+    if (!paidIncident && patch.some(({ p }) => p[2] === "stats" && p[3] === "incidents")) rules.lateIncidentCover = true;
     if (inquiry && returned.size) rules.immediatePassportReturn = true;
     if (readings.has("debrief/223") && readings.has("operations/62")) rules.earlyMayReports = true;
     if (readings.has("legacy/sealed-11-03") && readings.has("legacy/sealed-11-04")) rules.delayedSabikSetup = true;

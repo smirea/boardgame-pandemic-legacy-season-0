@@ -267,6 +267,7 @@ export function entryText(view: PlayerView, entry: HistoryLine, detail = false):
       return `${label} → ${pack.cityById[entry.to].name}`;
     }
     case "threat": return `${pack.cityById[entry.city].name} · ${threatResult(entry.effect)}`;
+    case "incident-cover": return `${pack.cityById[entry.city].name} · Incident token placed · Check cover`;
     case "incident": return incidentText(view, entry, detail);
     case "outbreak": return `${entry.chain ? "Chain outbreak" : "Outbreak"} · ${pack.cityById[entry.city].name}`;
     case "satellite": return `Satellite ${entry.action} · ${pack.regionNames[entry.region]}`;

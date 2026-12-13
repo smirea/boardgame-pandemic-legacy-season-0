@@ -255,6 +255,11 @@ export function validateSavedWorld({ table, stack, campaign, game }: World, prev
     if (frame.t === "clear-end-area" && (!cities(frame.surveillance) || !cities(frame.contamination))) {
       invalid("invalid cleanup");
     }
+    if (frame.t === "incident-wave" && ((phase !== "playing.threat" && phase !== "playing.draw") ||
+      !cities(frame.cities) || new Set(frame.cities).size !== frame.cities.length ||
+      game.log.findLast(entry => entry.t === "incident-cover")?.city !== frame.cities[frame.placed - 1] ||
+      !Number.isInteger(frame.placed) || frame.placed < 1 || frame.placed > frame.cities.length ||
+      frame.cities.slice(0, frame.placed).some(city => !game.locations[city].incidents))) invalid("invalid Incident wave");
     if (frame.t === "scratch-cover" && (!game.seats.includes(frame.seat) || !Number.isInteger(frame.more))) {
       invalid("invalid cover loss");
     }

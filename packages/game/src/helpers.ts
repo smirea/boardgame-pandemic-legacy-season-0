@@ -108,6 +108,7 @@ export const framePhases = {
   "close-game": "upkeep",
   finished: "finished",
   decide: null,
+  "incident-wave": null,
   "scratch-cover": null,
   "scratch-passports": null,
   "return-burned-passport": null,

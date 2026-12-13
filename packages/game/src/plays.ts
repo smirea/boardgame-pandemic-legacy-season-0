@@ -818,7 +818,7 @@ export function checkDecide(world: World, seat: SeatId | null, answer: Answer): 
   }
 }
 
-export function applyDecide(world: World, answer: Answer, immediatePassportReturn = false): void {
+export function applyDecide(world: World, answer: Answer, immediatePassportReturn = false, lateIncidentCover = false): void {
   const game = world.game!;
   const c = world.campaign;
   const top = topDecision(world)!;
@@ -1134,7 +1134,7 @@ export function applyDecide(world: World, answer: Answer, immediatePassportRetur
 
     case "escalation":
       popFrame(world.stack);
-      advanceEscalationStep(world, top);
+      advanceEscalationStep(world, top, lateIncidentCover);
       break;
 
     case "remove-safehouse": {

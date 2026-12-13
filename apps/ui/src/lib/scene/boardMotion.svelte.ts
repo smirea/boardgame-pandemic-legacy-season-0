@@ -358,7 +358,7 @@ export class BoardMotion {
     for (const flight of flights) {
       const { from, to, cue, print } = flight;
       if (cue?.cue === "incident") {
-        const cities = cue.cities ?? [cue.city];
+        const cities = (cue.cities ?? [cue.city]).slice(cue.alreadyPlaced ?? 0);
         for (const delta of pending) {
           if (delta.cue !== "agents-changed" || !cities.includes(delta.city) || delta.to <= delta.from) continue;
           deliver(delta);
