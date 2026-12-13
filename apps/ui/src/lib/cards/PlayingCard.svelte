@@ -208,6 +208,9 @@
     background: var(--surface-chrome); color: var(--signal-attention);
     font-weight: 700; font-size: var(--font-size-label); font-family: var(--font-display); text-transform: uppercase;
   }
+  @container (width < 5rem) {
+    .locked { display: none; }
+  }
   .playing-card {
     position: relative;
     display: block;

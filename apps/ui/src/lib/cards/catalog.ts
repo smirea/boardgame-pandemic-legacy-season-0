@@ -238,7 +238,7 @@ const operations = entries
 export function temporaryCard(occupation: OccupationId) {
   const card = temporaryAliases.find(item => item.occupation === occupation)?.card;
   if (card?.face.kind !== "alias") throw new Error(`Missing temporary alias for ${occupation}`);
-  return { name: card.title, label: SYMBOL_BY_ID[card.face.affiliation].label, ...card.face };
+  return { card, name: card.title, label: SYMBOL_BY_ID[card.face.affiliation].label, ...card.face };
 }
 
 export const temporaryAliases = entries

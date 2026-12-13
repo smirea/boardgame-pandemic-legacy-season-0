@@ -19,7 +19,7 @@
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
   import { prefersReducedMotion } from "svelte/motion";
   import { scale } from "svelte/transition";
-  import { anchoredTopLayer } from "#lib/surfaces/portal.ts";
+  import { anchoredTopLayer, hasActiveSlip } from "#lib/surfaces/portal.ts";
   import PassportBook from "#lib/passports/PassportBook.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import { turnActions } from "./history.ts";
@@ -66,12 +66,19 @@
     ? ["On duty", "Next", "3rd", "4th"][turn] : null);
   const passport = $derived(view.campaign.passports[color]);
   const issued = $derived(AFFILIATIONS.filter(id => passport.aliases[id].created));
-  let chosen = $state<Affiliation>();
-  const booklet = $derived([chosen, owner.activeAlias, ...issued].find(id => id && issued.includes(id)));
   const temporary = $derived(owner.tempAlias && temporaryCard(owner.tempAlias));
-  const showTabs = $derived(issued.length > 1 || !!temporary);
+  let chosen = $state<Affiliation | "temporary">();
+  const activeTab = $derived.by((): Affiliation | "temporary" | undefined => {
+    if (chosen === "temporary" && temporary) return "temporary";
+    if (chosen && chosen !== "temporary" && issued.includes(chosen)) return chosen;
+    if (owner.activeAlias && issued.includes(owner.activeAlias)) return owner.activeAlias;
+    if (temporary) return "temporary";
+    return issued[0];
+  });
+  const booklet = $derived(activeTab && activeTab !== "temporary" ? activeTab : undefined);
+  const showTabs = $derived(issued.length + (temporary ? 1 : 0) > 1);
   const status = $derived(owner.needsTempAlias || (owner.activeAlias && passport.aliases[owner.activeAlias].burned)
-    ? "Burned" : temporary ? "Temporary" : null);
+    ? "Burned" : null);
   const discarding = $derived((game.pendingTop?.t === "hand-limit" || game.pendingTop?.t === "discard-card")
     && game.pendingTop.seat === seat);
   const hand = $derived((cards ?? owner.hand).map(({ id, card }) => {
@@ -131,8 +138,8 @@
     ...groups.map(id => `${owner.assembly.cards[id].length} ${stock.palette.affiliation[id].label} City cards`),
     remaining !== null && `${remaining} actions left`, actionLabel,
     tokens, duty && (active ? duty : `${duty} in turn order`),
-    `${owner.hand.length} of ${owner.handLimit} cards`, status && `${status} alias`,
-    !status && operative.trade,
+    `${owner.hand.length} of ${owner.handLimit} cards`,
+    status ? `${status} alias` : temporary ? `Temporary alias · ${operative.trade}` : operative.trade,
   ].filter(Boolean).join(". "));
 
   const browsing = $derived(small && lastStack === handId && hand.length > 0);
@@ -165,10 +172,11 @@
 
   function inspect() {
     clearTimeout(closing);
-    if (choosing || targeted || document.querySelector("[data-turn-intro]")) return;
+    if (choosing || targeted || document.querySelector("[data-turn-intro]")) return false;
     lastStack = undefined;
     if (!expanded) chosen = undefined;
     preview = handId;
+    return true;
   }
 
   function dismiss() {
@@ -189,8 +197,7 @@
   function followProfile() {
     clearTimeout(closing);
     // Removing a cover can fire pointerenter without pointer movement.
-    if (!pointerInside) inspect();
-    pointerInside = true;
+    if (!pointerInside && inspect()) pointerInside = true;
   }
 
   function activate() {
@@ -203,7 +210,7 @@
     if (!expanded) return;
     if (choosing || targeted || slot.closest("[inert]")) return dismiss();
     function escape(event: KeyboardEvent) {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" || event.defaultPrevented || hasActiveSlip()) return;
       event.preventDefault();
       event.stopPropagation();
       if (slot.contains(document.activeElement)) person.focus({ preventScroll: true });
@@ -337,17 +344,21 @@
       <div class="preview" id={handId + "-profile"} class:up={!small || spreadUp}
         {@attach anchoredTopLayer(() => person, { placement: !small || spreadUp ? "top" : "bottom", align: "center", gap: "0" })}>
         <div class="sheet" in:scale={{ start: 0.94, duration: prefersReducedMotion.current ? 0 : 150 }}>
+          {#if showTabs}
+            <div class="tabs">
+              {#each issued as id (id)}
+                <button type="button" aria-pressed={activeTab === id} data-ping={`passport:${color}:${id}`} onclick={() => chosen = id}>
+                  <InlineSymbol {id} />{stock.palette.affiliation[id].label}
+                </button>
+              {/each}
+              {#if temporary}
+                <button type="button" aria-pressed={activeTab === "temporary"} data-ping={`temp-alias:${owner.tempAlias}`} onclick={() => chosen = "temporary"}>
+                  <InlineSymbol id={temporary.affiliation} />Temporary · {temporary.name}
+                </button>
+              {/if}
+            </div>
+          {/if}
           {#if booklet}
-            {#if showTabs}
-              <div class="tabs">
-                {#each issued as id (id)}
-                  <button type="button" aria-pressed={booklet === id} data-ping={`passport:${color}:${id}`} onclick={() => chosen = id}>
-                    <InlineSymbol {id} />{stock.palette.affiliation[id].label}
-                  </button>
-                {/each}
-                {#if temporary}<span data-ping={`temp-alias:${owner.tempAlias}`}>Temporary · {temporary.name}</span>{/if}
-              </div>
-            {/if}
             {#key booklet}
               <div class="booklet" data-ping-fallback={`passport:${color}:${booklet}`} data-ping={showTabs ? undefined : `passport:${color}:${booklet}`}>
                 <PassportBook palette={stock.palette} {color} wardrobe={view.campaign.wardrobe} alias={passport.aliases[booklet]}
@@ -355,7 +366,7 @@
               </div>
             {/key}
           {:else if temporary}
-            <div class="temporary" data-ping={`temp-alias:${owner.tempAlias}`}>
+            <div class="temporary" data-ping-fallback={showTabs ? `temp-alias:${owner.tempAlias}` : undefined} data-ping={showTabs ? undefined : `temp-alias:${owner.tempAlias}`}>
               <PlayingCard {stock} card={temporary.card} />
               <div>
                 <strong><InlineSymbol id={temporary.affiliation} /> {temporary.name}</strong>
@@ -443,7 +454,6 @@
     position: fixed; inset: auto; padding: 0; margin: 0; border: none; overflow: visible;
     background: transparent; color: var(--ink-primary); pointer-events: auto;
   }
-  .preview :global([popover]:popover-open) { pointer-events: auto; }
   .sheet { transform-origin: top center; }
   .up .sheet { transform-origin: bottom center; }
   .booklet { width: min(60rem, 86vw, calc((100vh - 19rem) * 96 / 65)); aspect-ratio: 96 / 65; }
