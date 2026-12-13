@@ -182,3 +182,11 @@ Built the integrated [lid](lid-check.md) and followed the [November handoff](sta
 On Continue, the old insert and the unread deck both had full opacity at 31 ms before the correction. After the change the incoming stack had zero opacity at that point on both screens. At 131 ms on the larger screen the insert was down to 6% and the stack was up to 23%. At 215 ms the insert was gone and the stack was at 71%. The focused button identified the unread deck. Enter armed the gesture, Escape cancelled, and two more Enters completed the tear and focused Draw card. With reduced motion in Table & Turns, the packet settled straight into its new position and the tear arrived with no overlapping page. Neither document scrolled.
 
 On a copy of the first August result, started at D212. Enter focused Tear Disrupt the Fourth Trial. Cancelled the armed tear with Escape, then tore it and drew 68. Continue then focused Tear Bug Control Center. Two Enters and a draw reached 69, then the debrief completion sheet. The active seat needed no Tab to reach the next object.
+
+## Interrupt a payment
+
+After `5d47d54` I used a copy of the second August attempt at turn 8 in Table & Turns and One screen. Morgan assembled a Soviet team in Prague with Havana, Cairo, Peking and Warsaw. I followed the moving face, the waiting cards and the top of the discard on animation frames. The original interruption put Havana back in flight before Cairo, dropping Cairo out of view for about 300 ms. The correction uses the visible pile and the current moving face when reversing a transfer.
+
+On the built One screen page, Undo during the second card kept Cairo in continuous view. Its left edge traveled from 405 to 691 and back to 405 at 1440×932, and from 486 to 830 and back to 486 at 1728×1117. Havana stayed on the discard until Cairo returned, then lifted to reveal A Holdover from the War. All four cards were in the hand again. Focus stayed on Undo. The document fit both windows.
+
+In Table & Turns I also interrupted Havana at the larger size, Peking at the smaller size and Warsaw at the larger size. Only the moving face and cards already paid made a return flight. Letting the full payment land at 1440, then undoing, lifted Warsaw, Peking, Cairo and Havana in that order. This check covers the return order. Retained hand spacing through the outgoing payment is a separate check.

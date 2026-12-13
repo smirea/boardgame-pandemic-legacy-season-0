@@ -147,7 +147,9 @@ export class BoardMotion {
     for (const cue of cues) {
       if (cue.cue === "pawn-move") modes[passportForSeat(view, cue.seat)] = travelMode(cue);
     }
-    if (game.totalLogCount < prev.totalLogCount || (game.totalLogCount === prev.totalLogCount && game.turn === prev.turn && view.undoDepth < before.undoDepth && game.actionsLeft > prev.actionsLeft)) {
+    const reversing = game.totalLogCount < prev.totalLogCount ||
+      (game.totalLogCount === prev.totalLogCount && game.turn === prev.turn && view.undoDepth < before.undoDepth && game.actionsLeft > prev.actionsLeft);
+    if (reversing) {
       if (!spectator && view.undoDepth < before.undoDepth) soundscape.playFoley("ui-undo");
       for (const entry of prev.recentLog) {
         if (entry.t === "move" && entry.from === game.players[entry.seat].location && entry.to === prev.players[entry.seat].location) {
@@ -178,6 +180,12 @@ export class BoardMotion {
       const source = returning?.id === move.id ? returning.source : slot ? cardAnchor(slot) : undefined;
       return { ...move, source };
     });
+    if (reversing && flights.length > 1) {
+      // The last card may still be above the discard. Return that face before lifting the stack from the top.
+      const stack = this.stock.playerDiscard.map(card => card.id);
+      if (returning) stack.push(returning.id);
+      flights.sort((a, b) => stack.lastIndexOf(b.id) - stack.lastIndexOf(a.id));
+    }
     const incident = flights.findLast(move => move.cue?.cue === "incident");
     if (incident) this.pendingReports = [...this.pendingReports, { before, until: incident }];
     this.waiting = [...this.waiting, ...flights.filter((move) => move.source && typeof move.from === "object" &&
