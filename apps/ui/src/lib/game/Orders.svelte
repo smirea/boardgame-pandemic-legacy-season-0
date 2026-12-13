@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { assemblyReadiness, eventRefusal, isFreeAction, mopUpReturn, pack, playerDrawLabel, roomTitle, type Command, type PlayerId, type SeatId, type OptionItem, type PlayerView } from "@repo/game";
+  import { assemblyReadiness, eventRefusal, isFreeAction, mopUpReturn, pack, playerDrawLabel, roomTitle, type AtRiskCity, type Command, type PlayerId, type SeatId, type OptionItem, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import type { Placement } from "#lib/scene/boardMotion.svelte.ts";
@@ -17,8 +17,9 @@
   import { compromisedSafehouses, entryText, type visibleHistory } from "./history.ts";
   import { restoreTrigger } from "./tableFocus.svelte.ts";
 
-  let { view, history, placement, drawingPair, resolvingDraw, localPlayers, stock, oncard, oninspect, passive, presenting, choosing, firstToken, viewingTokens, onsecurity, onchoose, oncommand, onforecast, onlog }: {
+  let { view, risks, history, placement, drawingPair, resolvingDraw, localPlayers, stock, oncard, oninspect, passive, presenting, choosing, firstToken, viewingTokens, onsecurity, onchoose, oncommand, onforecast, onlog }: {
     view: PlayerView;
+    risks: readonly AtRiskCity[];
     history: ReturnType<typeof visibleHistory>;
     placement?: Placement;
     drawingPair: boolean;
@@ -52,8 +53,8 @@
   const alert = $derived(supplyWarning(view));
   const tokenWarning = $derived(alert?.includes("Incident"));
   const riskCount = $derived.by(() => {
-    if (!tokenWarning || presenting || resolvingDraw || placement) return 0;
-    return new Set(game.insights.threat.atRisk.map(risk => risk.city)).size;
+    if (!tokenWarning || resolvingDraw || placement) return 0;
+    return new Set(risks.map(risk => risk.city)).size;
   });
   const resolvingThreats = $derived(view.phase === "playing.threat" || view.phase === "playing.surveillance" || game.pendingTop?.t === "escalation");
   const losses = $derived(resolvingThreats ? compromisedSafehouses(view) : []);
@@ -432,7 +433,6 @@
   .loss strong, .effect { color: var(--ink-stamp-soviet); }
   .alert { text-wrap: balance; background: var(--ink-stamp-soviet); color: var(--surface-manila); font-weight: 700; line-height: 1.17; padding: var(--space-1-5) var(--space-3); }
   .alert span { display: block; font-weight: 500; }
-  :global(.table:has(> .board[aria-busy="true"])) .alert span { display: none; }
   .print { width: 6rem; justify-self: center; box-shadow: var(--shadow-slip); transform: rotate(-2deg); transition: transform var(--duration-fast); }
   .print:hover, .print:focus-visible { transform: rotate(0) scale(1.06); }
   .intercept { text-align: left; color: var(--ink-stamp-soviet); font-weight: 600; }

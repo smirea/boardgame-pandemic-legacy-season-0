@@ -14,7 +14,7 @@ In October, return the Infection discards to the Threat deck, use one stratum, p
 - Checked zero tokens with the mission-ending warning, one city with singular wording, two tokens with no risks and three tokens with no warning. An impossible pending Player pair took precedence even at zero tokens. During Threats with one Player card left, the next-turn shortage took priority over one token. At zero tokens the mission-ending warning took priority and included the cities.
 - In the October action phase, the warning occupied 61 and 73 CSS pixels at 1440×932 and 1728×1117. The active sheet used 601 of 664 and 722 of 797 pixels. The seated observer used 565 and 677 pixels after checking both widths with the peer roles unchanged. Type measured 14 and 16.8 pixels. No horizontal Orders overflow or document scroll.
 
-The existing status updates in place. No new control, moving object or inventory entry. Decks still opens over the table and closes to its trigger. The extra line is suppressed during presentation and Incident placement, then recomputed from the public view.
+The existing status updates in place. No new control, moving object or inventory entry. Decks still opens over the table and closes to its trigger. The extra line steps aside during Incident placement. Ordinary transfers retain the settled Decks count.
 
 ## After the first review
 
@@ -22,4 +22,12 @@ Neon found the new line could push Spy camera over Undo and End actions in crowd
 
 In the rebuilt Table & Turns, Alexandra’s list occupied 469 and 564 pixels after driving, with five distinct cities at risk. Also constrained the sidebar temporarily to give the list just 385 and 463 pixels. The top and center of both footer buttons hit the correct targets and Undo returned to the turn marker. With Alexandrina Constantinou, the list used 451 and 542 pixels of the 684 and 821 pixel Orders panels at normal sizing. End actions opened its confirmation at both sizes. Repeated the drive in One screen with the long name. The same 21 rows fit with no list or document overflow.
 
-Reproduced a premature count on the final Threat draw with one token left, two safe cards in the first stratum and three agents each in Manila and San Francisco in the next. The extra line now stays out of view while BoardSurface reports busy, including ordinary transfers outside the Incident presentation. In Table & Turns and a new private room the warning showed stock alone during the draw. Both seated browsers showed two cities after landing. The observer kept Decks open and saw the two named rows appear then. Separately checked Intensify from nine discards with two full cities. Ordinary motion hid the count during the shuffle and both motion settings showed two cities afterward.
+Reproduced a premature count on the final Threat draw with one token left, two safe cards in the first stratum and three agents each in Manila and San Francisco in the next.
+
+## Keeping the count still
+
+The second review found that hiding the line during all board motion shifted Undo by 16 pixels and left the next count in the DOM. GameTable now passes the same settled risk list to Decks and Orders. No CSS mask or separate timing logic.
+
+- In Table & Turns and One screen, drove from Washington to Atlanta with two tokens and two cities at risk, then used Undo. The Prologue warning stayed 45 and 54 pixels high. The first row stayed at y=270.6 and 323.6 and the footer at y=644.5 and 772.2. The first Player draw kept its footer at y=233.5 and 279.1 through landing. In crowded December the five-city warning stayed 53 and 64 pixels high during the drive.
+- With two opening Threats left and the same low stock, Setup had no warning before, during or after Reveal threat. In play, the Paris Incident still showed stock alone during resolution and settled at one token and one city.
+- Repeated the final Threat draw with two tokens in Table & Turns and in a new private room. The host at 1440×932 and seated observer at 1728×1117 had only the token warning in DOM text during flight. The observer kept Decks open. Manila and San Francisco appeared there as the count reached two on landing. In a separate Intensify, the warning had no count in the DOM during the shuffle of nine discards and two cities afterward.
