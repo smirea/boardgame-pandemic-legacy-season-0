@@ -26,3 +26,11 @@ At 1440×932 and 1728×1117, the 47-city order with Pursuit cleared the top of t
 No new input, motion binding or cue. The existing order and Event choices carry the facts. Cancel returns without movement. On commit the pawn and selected vans travel from Washington to New York and the removed marker returns to supply. Undo of the team move restored Washington and the marker. No screen reader, WAN or frame-by-frame animation audit.
 
 Passed `bun run lint:ci`, `bun run lint:design`, `bun run lint:arch`, `bun run typecheck`, `bun run test` (202 passed) and `bun run build`. The build retained its chunk-size warning.
+
+## Team Events after review
+
+Reproduced the Neon finding on `1f591d18`. In Events at seed 42, moving Allied 1 from Washington by Airlift or Scramble Teams omitted London’s Pursuit marker until selection. After the fix, London showed one token in both lists. Choosing it still previewed the last removal. Playing Scramble Teams completed Hunt Down the Soviet Exporter and opened Debrief 101.
+
+In a fresh Lab 4 copy, set the same four Pursuit markers, add three cubes in New York, balance stock and exchange Washington and London for Scramble Teams and Airlift respectively. The position passed `violations`. At both sizes on One screen and a shared table, Airlift showed all four markers among 47 cities. Scramble Teams showed New York and San Francisco among 17. Neither showed pawn hazards. No button overflow or document scroll after resize settled.
+
+On One screen, canceled Airlift and confirmed Scramble Teams by keyboard. In the room, the guest played Airlift on Allied 1 while the host was choosing that team’s route for Scramble Teams. Both logs showed the New York removal. The host had to choose again from the updated origins. All six checks passed again with 202 tests.

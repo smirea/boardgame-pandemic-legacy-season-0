@@ -40,6 +40,7 @@
   const owner = $derived(view.game?.players[seat]);
   const movesPawn = $derived(aim.event === "weekend-rendezvous" || (aim.event === "airlift" &&
     aim.groups.some(group => "choices" in group && group.choices.some(item => item.kind === "pawn" && item.selected))));
+  const movesTeam = $derived(aim.event === "scramble-teams" || (aim.event === "airlift" && !movesPawn));
   let choosingCity = $state(false);
   let inspecting = $derived.by((): Card | null => { void view; return null; });
   $effect(() => selection.refresh());
@@ -180,6 +181,7 @@
                 {/if}
               </div>
               <CitySpread cities={group.cities} selected={group.selected} destinations={movesPawn ? view.game!.cities : undefined}
+                teamDestinations={movesTeam ? view.game!.cities : undefined}
                 onpick={(city) => choose(group.pick(city))} />
             {:else}
               {@const kind = group.choices[0]?.kind}
