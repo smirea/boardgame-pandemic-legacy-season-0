@@ -39,4 +39,25 @@ In fresh Chrome contexts I held the first automatic send indefinitely on the zer
 - **Hand limit.** I filled Agent 2’s January hand to seven with City cards from the back of the deck, then drew Kiev and São Paulo. List discards → Toronto → Confirm left eight cards and focus on List discards. Undo restored nine. One screen also retained the eight-card choice and Undo across reload. In Table & Turns I discarded Toronto again, then Kiev. Reaching seven advanced to the Threat deck, focused the draw and cleared Undo at the phase change.
 - **Border Security.** I used the later `lab-kit-occupations-events` scenario solely for the full checkpoint supply. Agent 1 played Border Security and moved London–Paris to Washington–Atlanta. Done passed the choice to Agent 2. Three successive Undos in Table & Turns returned the decision to Agent 1 with one placement, restored zero placements, then returned to actions with no Undo left. In One screen I reloaded after the move, undid it and chose Washington–Atlanta again. London–Paris was available as the source again.
 
-The decision rehearsals used local control. The separate guest reversal was the surveillance Event. I did not replay the earlier Threat-phase Airlift or Counter-Intelligence checks.
+## Follow-up after independent review
+
+Neon XHigh found no factual errors in the first pass and flagged missing joined decisions, shared consequences, solo surveillance and viewport attribution. I returned to the same build in Chrome and used fresh rooms for those checks. The lead retains the checklist decisions. The keyboard and stale-command findings remain open.
+
+| Setting | 1440×932 | 1728×1117 |
+| --- | --- | --- |
+| Table & Turns | Opening and Atlanta through selecting the scratch | Scratch confirmation onward, Incident, outbreak, hand limit, Border Security |
+| One screen | Ordinary handoff, Atlanta and Forecast | Incident, outbreak, hand limit, Border Security |
+| Preview room | Agent 2 | Agents 1 and 3 |
+| Chrome rooms including the retry | Agent 1 | Agents 2 and 3 |
+
+**Last Threat in a room.** Agent 2 drew Paris. On Agent 3’s screen I sampled the Incident at three seconds, the Lagos bottom card at five and six, then Your turn at seven and eight. All three settled on four actions. The host recorded one draw by Agent 2 and one start by Agent 3. In March, Agent 1 drew the Algiers Infection. After seven seconds all three showed Turn 2 and Outbreak in Algiers. The record held just the draw. Only Agent 2 could Continue, with focus initially on the body. Pressing Continue brought up the introduction on all three screens, focused Drive or ferry for Agent 2 and recorded one start. I saw no lingering Turn 1 in Chrome.
+
+**Atlanta on One screen.** I focused Agent 1’s Holdover and pressed Enter, chose Atlanta and played it. Begin turn held focus alongside Undo. Undo restored the risk. I checked surveillance, selected and confirmed the scratch, then continued past Clear. Agent 2’s introduction appeared with four actions. Focus landed on End actions and stayed there after the portrait left. The recording showed Agent 1’s play, Agent 2’s reversal and Agent 2’s start. On a fresh copy I followed Holdover with Forecast. Undo disappeared during the six-card look. Confirm order produced one automatic start for Agent 2.
+
+**Atlanta in a room.** Agent 2 pressed Check surveillance. The other screens said Waiting for Agent 2 to scratch. Agent 2 selected and confirmed the mark. All three saw Clear, with Continue enabled only for Agent 1. After Agent 1 continued, all three saw Agent 2’s introduction. Agent 2 had four actions and focus on End actions through and after the introduction. The host recorded a single start with one clear mark from surveillance in Atlanta.
+
+**A teammate’s overflow.** In January Play, seed 42, I put Agents 1 and 2 in Toronto and filled Agent 1’s hand to seven from the back of the deck. Agent 2 used Share intel → Give to Agent 1 → Spend 1 action. Only Agent 2 had Undo while Agent 1 chose from eight cards. Agent 1 discarded Osaka and confirmed. Agent 2 undid the discard. Agent 1 reopened List discards and Osaka was available again. With that list open Agent 2 undid the transfer. The list closed, Agent 1 had seven cards and all screens showed four actions. The host recorded both reversals by Agent 2.
+
+**A teammate’s checkpoint.** Agent 1 played Border Security and passed without placing. Only Agent 1 had Undo. Agent 2 moved London–Paris to Washington–Atlanta, confirmed and opened Choose again. Agent 1 undid that move. The open list closed and Agent 2 retained the choice with zero placements. Agent 2 chose Washington–Atlanta again and could select London–Paris as the source.
+
+I did not replay the earlier Threat-phase Airlift or Counter-Intelligence checks.
