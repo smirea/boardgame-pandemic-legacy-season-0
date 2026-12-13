@@ -527,7 +527,7 @@
     </span>
   {:else}
     <div class="sign">
-      <button type="button" class="authorize" bind:this={signButton} onclick={sign}
+      <button type="button" class="authorize" data-passport-action bind:this={signButton} onclick={sign}
         disabled={!valid} aria-disabled={!photoReady || undefined} aria-busy={!photoReady}>
         <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6">
           <path d="M3 21l4-13 7-2 4 4-2 7-13 4 7-7m4-8 3-3 4 4-3 3M3 21h19"/>
@@ -543,7 +543,7 @@
 {/snippet}
 
 {#snippet changeJob()}
-  <button class="job" type="button" bind:this={jobButton} aria-disabled={pending || undefined} onclick={chooseOccupation}
+  <button class="job" type="button" data-passport-action={conflict ? "" : undefined} bind:this={jobButton} aria-disabled={pending || undefined} onclick={chooseOccupation}
     aria-label={"Change occupation · " + pack.occupationById[occupation].name + (conflict ? " · Taken" : "")}>
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
       <path d="m4 15-1 6 6-1L21 8l-5-5z M13 6l5 5" />

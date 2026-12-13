@@ -58,7 +58,8 @@
     if (busy && (document.activeElement === document.body || book.contains(document.activeElement))) {
       book.focus({ preventScroll: true });
     } else if (!busy && document.activeElement === book) {
-      book.querySelector<HTMLButtonElement>("[data-turn]")?.focus({ preventScroll: true });
+      const action = book.querySelector<HTMLButtonElement>("[data-passport-action]:enabled");
+      (action ?? book.querySelector<HTMLButtonElement>("[data-turn]"))?.focus({ preventScroll: true });
     }
   });
   const canTurn = $derived(!scratch && !picker && !busy);
