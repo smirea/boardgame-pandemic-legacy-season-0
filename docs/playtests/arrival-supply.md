@@ -22,3 +22,16 @@ Compared the engine preview with actual dispatch for all seven actions in scratc
 Zero new bindings and zero cues. Event selection and order confirmation update existing text in place. Aimed drives with an actual return or a Symptom demand now stop at the existing Spend button. Back, Escape and Clear leave the pawn and cards in place. On acceptance, pawns and carried teams move from their cities to the destination, the Event leaves the hand for discard and Symptoms travel between supply and hand. Legal Undo restores the prior positions. No new transfer or interruption path.
 
 All six checks passed including 223 tests. The seven-action comparison used the engine. Browser checks concentrated on drives, Airlift and Weekend Rendezvous. No screen reader, separate seated guest or frame-by-frame motion audit.
+
+## Exact returns · follow-up on 8421de8a
+
+The built Table showed “Return all Symptoms” for a two-card drive and Weekend Rendezvous. With the correction, both the order and Event footer count the cards in the existing arrival forecast. No binding, cue, payment or travel change. The motion handoff above still applies.
+
+Used private seed 42 copies of the lab above in Table first, then One screen at 1440×932 with motion and 1728×1117 with reduced motion. Document heights matched. For individual trips give the Atlanta contact to the traveler and remove the driver's Transport Crew. At 1440, drive and Airlift each showed “Return 1 Symptom on arrival.” At 1728 each showed two. Spent the action, undid it and played Airlift. The log named the returned cards. With neither traveler holding a Symptom, both Event previews omitted the return. Escape left the Event in hand and the Atlanta drive moved immediately.
+
+For the group, only Agent 2 has the Atlanta contact. Leave one Symptom in supply. In Table with two to return, selecting 2, 4, 1 gave returns of two, then gains of two and one. Toggle 2 off and on. The two gains fell to one and zero, short one and two, before the return of two.
+
+- At 1440 in One screen, start Agent 4 with Bogotá and six Symptoms. Played the latter order. Agent 4 had 8/7, seven locked cards and only Bogotá available. Chose Bogotá and pressed Enter on Confirm. The log recorded the discard and control returned to Agent 1.
+- At 1728 with one to return, played 2, 4, 1. Agent 2 returned Memory Loss. Agent 4 gained Persistent Headache and Memory Loss. Agent 1 gained none, short two. Focus returned to Drive or ferry.
+
+The recording coverage CLI verified both commands in the discard copy and the single Event in the other. All six checks passed with 223 tests. These were single-screen rehearsals with no new network or frame timing coverage.

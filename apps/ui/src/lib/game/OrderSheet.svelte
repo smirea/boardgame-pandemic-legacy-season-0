@@ -289,8 +289,8 @@
       {#if state.contaminated}<span><InlineSymbol id="contaminated" /> Contaminated</span>{/if}
       {#if atAgentLimit(state)}<strong>{incidentWarning}</strong>{/if}
     </p>
-    {#if arrival.clearsSymptoms}
-      <p>Return all Symptoms on arrival.</p>
+    {#if arrival.symptomsReturned}
+      <p>Return {arrival.symptomsReturned} {arrival.symptomsReturned === 1 ? "Symptom" : "Symptoms"} on arrival.</p>
     {:else if arrival.requested}
       <p>Gain {arrival.symptomsGained} {arrival.symptomsGained === 1 ? "Symptom" : "Symptoms"} on arrival.
         {#if arrival.symptomsGained < arrival.requested}Symptom supply exhausted · short {arrival.requested - arrival.symptomsGained}.{/if}

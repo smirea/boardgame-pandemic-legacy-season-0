@@ -243,11 +243,11 @@
           {@const state = view.game!.cities[aim.play.to]}
           <small>{[agentLabel(state), surveillanceLabel(state), state.diseaseCubes && cubeLabel(state), state.contaminated && "Contaminated", atAgentLimit(state) && incidentWarning].filter(Boolean).join(" · ")}</small>
           {#each aim.arrivals as arrival (arrival.seat)}
-            {#if arrival.clearsSymptoms || arrival.requested}
+            {#if arrival.symptomsReturned || arrival.requested}
               <small>
                 {#if aim.play.e === "weekend-rendezvous"}{nameOf(view, arrival.seat)} · {/if}
-                {#if arrival.clearsSymptoms}
-                  Return all Symptoms on arrival.
+                {#if arrival.symptomsReturned}
+                  Return {arrival.symptomsReturned} {arrival.symptomsReturned === 1 ? "Symptom" : "Symptoms"} on arrival.
                 {:else}
                   Gain {arrival.symptomsGained} {arrival.symptomsGained === 1 ? "Symptom" : "Symptoms"} on arrival.
                   {#if arrival.symptomsGained < arrival.requested}Symptom supply exhausted · short {arrival.requested - arrival.symptomsGained}.{/if}
