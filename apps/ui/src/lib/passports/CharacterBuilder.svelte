@@ -253,13 +253,14 @@
 
   $effect.pre(() => {
     if (opened && !inspecting) opened = undefined;
-    const active = document.activeElement;
-    const signature = signed[seat];
-    if ((signature || review || stage === "reserve" || active?.matches(".seat")) && builder?.contains(active)) {
-      void tick().then(() => {
-        if (document.activeElement === document.body) focusDesk();
-      });
-    }
+    // A handover can remove draft controls without changing the booklet or signing stage.
+    void key;
+    void stage;
+    void ownsDraft;
+    if (!builder?.contains(document.activeElement)) return;
+    void tick().then(() => {
+      if (document.activeElement === document.body) focusDesk();
+    });
   });
 
   $effect(() => {

@@ -8,7 +8,7 @@
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { onMount, type Snippet } from "svelte";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
-  import { actor } from "#lib/motion/layout.svelte.ts";
+  import { actor, quietArrival } from "#lib/motion/layout.svelte.ts";
   import { seatForPassport } from "#lib/game/seatHelpers.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import { stickerPaperTextureUrl } from "#lib/surfaces/materials.ts";
@@ -40,6 +40,7 @@
   let closeup = $state(false);
   const look = $derived(appearanceFor(wardrobe, book));
   const workbench = $derived(access === "preview");
+  const restored = quietArrival();
   const visit = $derived(`${book.color}/${book.affiliation}/${look.baseId}`);
   const previous = { visit: "", tiles: new Set<string>() };
   const shelves = $derived(cabinet(wardrobe, book, access, visit === previous.visit ? previous.tiles : undefined));
@@ -65,7 +66,7 @@
     }
   });
   const dense = $derived(shelves.reduce((sum, row) => sum + row.lines, 0) > 6);
-  const fresh = $derived(workbench ? [] : unseenGear(wardrobe, viewer));
+  const fresh = $derived(workbench || view?.viewerSeat === null ? [] : unseenGear(wardrobe, viewer));
   const paper = $derived(stickerPaperTextureUrl(palette));
   const preview = $derived(hover && !disabled && (workbench || !hover.wearer) ? fittedLook(look, hover) : look);
   function endPreview() {
@@ -238,7 +239,7 @@
                     <span class="taken" data-ink aria-hidden="true">Taken</span>
                   {/if}
                   {#if active}
-                    <b class="check" data-response aria-hidden="true"><span>✓</span></b>
+                    <b class="check" data-response={restored && !previous.visit ? undefined : ""} aria-hidden="true"><span>✓</span></b>
                   {:else if isNew}
                     <span class="corner" aria-hidden="true"></span>
                   {/if}
