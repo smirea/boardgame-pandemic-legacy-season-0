@@ -10,6 +10,7 @@ import type {
   World,
 } from "@repo/game";
 import {
+  ASSET_SLOTS,
   decisionOwner,
   pack,
   PASSPORT_COLORS,
@@ -533,7 +534,7 @@ export function renderCompactState(
         for (const aff of ["allied", "neutral", "soviet"] as const satisfies readonly Affiliation[]) {
           const al = c.passports[color].aliases[aff];
           if (al.created && !al.burned) {
-            aliasSlots.push(`${color}:${aff}(${al.assets.length}/3)`);
+            aliasSlots.push(`${color}:${aff}(${al.assets.length}/${ASSET_SLOTS})`);
           }
         }
       }

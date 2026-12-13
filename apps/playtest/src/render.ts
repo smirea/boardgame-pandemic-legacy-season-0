@@ -14,7 +14,7 @@ import type {
   SpecializationId,
 } from "@repo/game";
 import { printedRoom } from "./passages";
-import { formatSecuritySymbol, isRoomDiscovered, pack, PASSPORT_COLORS, roomInstruction } from "@repo/game";
+import { ASSET_SLOTS, formatSecuritySymbol, isRoomDiscovered, pack, PASSPORT_COLORS, roomInstruction } from "@repo/game";
 
 export type ChatMessage = {
   seq: number;
@@ -148,13 +148,13 @@ export function renderStatus(
         for (const color of PASSPORT_COLORS) {
           for (const aff of ["allied", "neutral", "soviet"] as const) {
             const al = c.passports[color].aliases[aff];
-            if (al.created && !al.burned && al.assets.length >= 3) {
+            if (al.created && !al.burned && al.assets.length >= ASSET_SLOTS) {
               fullAliases.push(`${color}/${aff}`);
             }
           }
         }
         if (fullAliases.length > 0) {
-          lines.push(`  Full aliases (3/3 assets, ineligible): ${fullAliases.join(", ")}`);
+          lines.push(`  Full aliases (${ASSET_SLOTS}/${ASSET_SLOTS} assets, ineligible): ${fullAliases.join(", ")}`);
         }
       }
       if (g.pendingTop.t === "create-aliases") {
@@ -357,13 +357,13 @@ export function renderStatus(
       for (const color of PASSPORT_COLORS) {
         for (const aff of ["allied", "neutral", "soviet"] as const) {
           const al = c.passports[color].aliases[aff];
-          if (al.created && !al.burned && al.assets.length >= 3) {
+          if (al.created && !al.burned && al.assets.length >= ASSET_SLOTS) {
             fullAliases.push(`${color}/${aff}`);
           }
         }
       }
       if (fullAliases.length > 0) {
-        lines.push(`Full aliases (3/3 assets, cannot add more): ${fullAliases.join(", ")}`);
+        lines.push(`Full aliases (${ASSET_SLOTS}/${ASSET_SLOTS} assets, cannot add more): ${fullAliases.join(", ")}`);
       }
       if (g.upkeep.bought.length > 0) {
         lines.push(
@@ -618,7 +618,7 @@ export function renderFiles(view: PlayerView): string {
         .join(", ");
       const libs = al.liabilities.map((l) => `${l.id}${l.region ? `@${l.region}` : ""}`).join(", ");
       lines.push(
-        `  - ${aff}${al.burned ? " [BURNED]" : ""}: "${al.name}" | Occ: ${occ} | Spec: ${spec} | Cover: ${cover} | Assets(${al.assets.length}/3): ${assets || "none"} | Liabilities(${al.liabilities.length}/2): ${libs || "none"}`,
+        `  - ${aff}${al.burned ? " [BURNED]" : ""}: "${al.name}" | Occ: ${occ} | Spec: ${spec} | Cover: ${cover} | Assets(${al.assets.length}/${ASSET_SLOTS}): ${assets || "none"} | Liabilities(${al.liabilities.length}/2): ${libs || "none"}`,
       );
     }
   }

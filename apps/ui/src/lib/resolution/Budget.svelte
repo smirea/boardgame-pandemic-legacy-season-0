@@ -71,7 +71,7 @@
     return { target, alias, holder, cover: identityDetails(alias).cover, free: ASSET_SLOTS - alias.assets.length };
   }));
   // Reserve space for a covering player without repaging a focused choice on handover.
-  const aliasSize = $derived(view.table.seats.some(seat => seat.name.length > 10) ||
+  const aliasSize = $derived(session.attendance || view.table.seats.some(seat => seat.name.length > 10) ||
     recipientPages.some(({ alias }) => alias.name.length > 14) ? 4 : 6);
   const recipientIndex = $derived(recipients.findIndex(order => key(order) === recipient));
   const order = $derived(recipients[recipientIndex]);
