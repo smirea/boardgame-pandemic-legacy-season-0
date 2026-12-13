@@ -2,10 +2,11 @@
   import type { PrintFailures } from "./print.ts";
   export { printNotice };
 
-  function returnFocus(button: HTMLButtonElement, selector: string) {
+  function returnFocus(button: HTMLButtonElement, selector: string | (() => void)) {
     const scope = button.closest("dialog, main");
     return () => {
       if (document.activeElement === button) {
+        if (typeof selector === "function") return selector();
         scope?.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true });
       }
     };
@@ -107,7 +108,7 @@
       element.replaceChildren(canvas);
     }, error => {
       if (!failures || !(error instanceof MissingArtwork)) throw error;
-      if (current) failures.set(retry, error.message);
+      if (current) failures.set(retry, stock.mapBase ? "card artwork" : error.message);
     });
     return () => {
       current = false;
@@ -116,7 +117,7 @@
   }
 </script>
 
-{#snippet printNotice(failures: PrintFailures, focusTarget: string)}
+{#snippet printNotice(failures: PrintFailures, focusTarget: string | (() => void))}
   {#if failures.size}
     <div class="notice">
       <span role="alert">Unavailable · {[...new Set(failures.values())].join(", ")}</span>

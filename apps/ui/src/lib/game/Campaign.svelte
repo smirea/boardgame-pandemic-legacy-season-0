@@ -8,6 +8,8 @@
   import { campaignMotion } from "#lib/motion/layout.svelte.ts";
   import { storyLine } from "#lib/story/reading.ts";
   import AliasChoice from "#lib/campaign/AliasChoice.svelte";
+  import { printNotice } from "#lib/cards/PlayingCard.svelte";
+  import { PrintFailures } from "#lib/cards/print.ts";
   import ThreatSpread from "#lib/cards/ThreatSpread.svelte";
   import { canRequest, isPresent } from "#lib/session/attendance.ts";
   import Booklets, { wardrobeControls } from "#lib/campaign/Booklets.svelte";
@@ -33,13 +35,16 @@
   import VoteStrip from "./VoteStrip.svelte";
   import { passportForSeat } from "./seatHelpers.ts";
 
-  let { session, assets, onmenu, paused = false }: {
+  let { session, assets: shared, onmenu, paused = false }: {
     paused?: boolean;
     session: SessionView;
     assets: DeskAssetBundle;
     onmenu?: () => void;
   } = $props();
 
+  // The desk cache survives replay seeks. Only this mounted table owns its retry callbacks.
+  const failures = new PrintFailures();
+  const assets = $derived({ ...shared, failures });
   let root = $state<HTMLElement>();
   let desk = $state<ReturnType<typeof GameTable>>();
   const communication = $derived(desk?.communication());
@@ -207,6 +212,13 @@
     session.send({ type: "DECIDE", player: view.viewer, answer: { t: "forecast", order } });
   }
 
+  function focusAfterPrint() {
+    const target = root?.querySelector<HTMLElement>('[role="dialog"]:not([inert], [inert] *)') ??
+      root?.closest(".playback")?.querySelector<HTMLInputElement>('.bge-transport input[type="range"]') ??
+      root?.querySelector<HTMLElement>('button[aria-label$="Table menu"]:not([inert] *), .cover button:enabled:not([inert] *)');
+    target?.focus({ preventScroll: true });
+  }
+
   function propose(answer: FileAnswer) {
     session.send({ type: "DECIDE", player: view.viewer, answer });
   }
@@ -345,6 +357,9 @@
       <TravelNotice visit={travel.current} {palette} paused={paused || revealing || stage !== null || inspecting} busy={travel.busy} focusMenu={() => desk?.focusMenu()} onfinish={travel.advance} />
     {/key}
   {/if}
+  {#if failures.size}
+    <div class="print-retry" data-preview>{@render printNotice(failures, focusAfterPrint)}</div>
+  {/if}
   {#if session.notice}
     <button class="notice" data-preview type="button" onclick={() => session.dismissNotice()}>{session.notice.text}</button>
   {/if}
@@ -370,6 +385,7 @@
   .votes.inplay { bottom: 12.5rem; max-width: calc(100% - 36rem); animation: uncover 200ms ease-out; }
   .attendance { position: absolute; left: var(--space-4); top: 4.5rem; z-index: var(--z-menu); color: var(--ink-paper); background: var(--surface-saffron); box-shadow: var(--shadow-slip); }
   .attendance:hover { color: var(--ink-paper); background: var(--surface-manila); }
+  .print-retry { position: absolute; top: 5.65rem; left: 11.5rem; z-index: var(--z-host); box-shadow: var(--shadow-slip); }
   .notice { position: absolute; top: 50%; left: 50%; translate: -50% -50%; z-index: var(--z-host); padding: var(--space-4); background: var(--ink-paper); box-shadow: var(--shadow-slip); color: var(--signal-attention); }
   @keyframes uncover { from { opacity: 0; } }
 </style>

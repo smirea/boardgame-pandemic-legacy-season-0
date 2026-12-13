@@ -1,4 +1,5 @@
 import { loadMapBase } from "#lib/board/mapBase.ts";
+import type { PrintFailures } from "#lib/cards/print.ts";
 import { loadDeskModels, type DeskModels } from "./models.ts";
 import { loadPaintFonts, readPalette, type Palette } from "./palette.ts";
 
@@ -6,6 +7,7 @@ export type DeskAssetBundle = {
   palette: Palette;
   models: DeskModels;
   mapBase: HTMLImageElement;
+  failures?: PrintFailures;
 };
 
 let pending: Promise<DeskAssetBundle> | null = null;

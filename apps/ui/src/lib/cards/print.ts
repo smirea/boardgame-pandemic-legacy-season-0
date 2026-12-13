@@ -37,7 +37,7 @@ export class PrintFailures extends SvelteMap<() => void, string> {
 export class MissingArtwork extends Error {}
 
 export type CardStock = { palette: Palette } & (
-  | { mapBase: HTMLImageElement; failures?: never }
+  | { mapBase: HTMLImageElement; failures?: PrintFailures }
   | { mapBase?: never; failures: PrintFailures }
 );
 
