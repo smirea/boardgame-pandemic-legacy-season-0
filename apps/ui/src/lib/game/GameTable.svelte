@@ -17,6 +17,7 @@
   import { playerCard, type Card } from "#lib/cards/catalog.ts";
   import type { Folder } from "./surfaces.ts";
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
+  import { stockOf } from "#lib/scene/cardMoves.ts";
   import { Table } from "#lib/scene/table.svelte.ts";
   import { tableConnected, type SessionView } from "#lib/session/session.svelte.ts";
   import { exchangeOffer, sameProposal } from "#lib/session/agreement.ts";
@@ -84,7 +85,7 @@
   const current = $derived(session.view!);
   const view = $derived(report?.view ?? current);
   const game = $derived(view.game);
-  const piles = $derived(board?.visibleStock());
+  const piles = $derived(board?.visibleStock() ?? stockOf(game));
   let blueprint = $state<ReturnType<typeof Blueprint>>();
   const crossing = $derived.by(() => blueprint && site && !aiming ? blueprint.beforeDiscovery() : undefined);
   const placing = $derived(report?.dealing === false);
@@ -644,7 +645,7 @@
             else showSite(sites[0]);
           }}>{sites.length > 1 ? "Blueprints" : "Blueprint"}</button>
         {/if}
-        <button type="button" onclick={() => detail = { kind: "decks" }}>Decks · {piles?.player ?? game.playerDeckCount}/{piles?.threat ?? game.threatDeckCount}</button>
+        <button type="button" onclick={() => detail = { kind: "decks" }}>Decks · {piles.player}/{piles.threat}</button>
         <button type="button" onclick={() => detail = { kind: "history" }}>Readings</button>
         <button type="button" onclick={() => onfiles("intelligence")}>Field files</button>
         {#if onbox}<button type="button" onclick={onbox}>Open box</button>{/if}
@@ -798,13 +799,19 @@
                 {#each insights.threat.atRisk.slice(0, 4) as risk (risk.kind + risk.city)}
                   <p>{pack.cityById[risk.city].name} · {Math.round(risk.odds * 100)}% {risk.kind}{risk.chainCities.length ? ` → ${risk.chainCities.map((id) => pack.cityById[id].name).join(", ")}` : ""}</p>
                 {/each}
-                <h3>{game.playerDeckCount} player {game.playerDeckCount === 1 ? 'card' : 'cards'} · {game.threatDeckCount} {game.threatDeckCount === 1 ? 'threat' : 'threats'}</h3>
-                {#if game.firstDraw}<p>First draw · {playerCard(game.firstDraw.card).title}</p>{/if}
-                {#if game.escalationsInPlay}<p>{game.escalationsInPlay.length === 2 ? "Two Escalations" : "Escalation"} faceup</p>{/if}
+                <h3>{piles.player} player {piles.player === 1 ? 'card' : 'cards'} · {piles.threat} {piles.threat === 1 ? 'threat' : 'threats'}</h3>
+                {@const faceup = piles.first.at(-1)}
+                {#if faceup}
+                  {#if faceup.id === game.firstDraw?.id || faceup.print.face.kind !== "escalation"}
+                    <p>First draw · {faceup.print.title}</p>
+                  {:else}
+                    <p>{piles.first.length === 2 ? "Two Escalations" : "Escalation"} faceup</p>
+                  {/if}
+                {/if}
                 <div class="piles" data-preview>
-                  <button type="button" onclick={() => onfiles("player")}>Player discard · {game.playerDiscard.length}</button>
-                  <button type="button" onclick={() => onfiles("threat")}>Threat discard · {game.threatDiscard.length}</button>
-                  <button type="button" onclick={() => onfiles("end")}>Game end area · {game.gameEndArea.length}</button>
+                  <button type="button" onclick={() => onfiles("player")}>Player discard · {piles.playerDiscard.length}</button>
+                  <button type="button" onclick={() => onfiles("threat")}>Threat discard · {piles.threatDiscard.length}</button>
+                  <button type="button" onclick={() => onfiles("end")}>Game end area · {piles.end.length}</button>
                 </div>
                 {#if game.peekedThreatCards.length}
                   <button type="button" class="primary" onclick={() => detail = { kind: "known" }}>Inspect {game.peekedThreatCards.length} known threat{game.peekedThreatCards.length === 1 ? "" : "s"} →</button>
