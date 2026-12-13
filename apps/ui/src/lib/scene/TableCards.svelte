@@ -1,24 +1,32 @@
 <script lang="ts">
-  import { pack } from "@repo/game";
+  import { pack, type AtRiskCity } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { CITY_POS } from "#lib/board/mapData.ts";
   import { groups, threatResult, type Card } from "#lib/cards/catalog.ts";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import type { CardStock } from "#lib/cards/print.ts";
+  import { percent, type SupplyItem } from "#lib/cards/tally.ts";
   import { pxToRem, remToPx } from "#lib/design/tokens.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
+  import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import { cardAnchor, handSlot, type BoardMotion } from "./boardMotion.svelte.ts";
   import { PILES, type DeckPrompt, type Destination, type Pile } from "./cardMoves.ts";
 
-  let { motion, assets, root, deckPrompt = null, ondeck, onthreat, oninspect }: {
+  let { motion, assets, root, deckPrompt = null, reserveItems, risks, slipDisabled = false, onriskhover, ondeck, onthreat, oninspect }: {
     motion: BoardMotion;
     assets: CardStock;
     root: HTMLElement;
     deckPrompt?: DeckPrompt | null;
+    reserveItems?: readonly SupplyItem[];
+    risks?: readonly AtRiskCity[];
+    slipDisabled?: boolean;
+    onriskhover?: (active: boolean) => void;
     ondeck: () => void;
     onthreat: () => void;
     oninspect?: () => void;
   } = $props();
+
+  const riskCityCount = $derived(risks ? new Set(risks.map(r => r.city)).size : 0);
 
   let hoveredPile = $state<Pile | null>(null);
   $effect(() => {
@@ -263,14 +271,56 @@
 
 {#if supplies}
   {@const reserve = pile("reserve")}
-  <button class="reserve" type="button" aria-label="Inspect supplies" onclick={oninspect}
-    style:left={reserve.x + "px"} style:top={reserve.y + "px"}>
-    {#key supplies.agents}<span data-ink><InlineSymbol id="agent" />{supplies.agents}</span>{/key}
-    {#key supplies.incidentOutbreakTokens}<span data-ink><InlineSymbol id="incident" />{supplies.incidentOutbreakTokens}</span>{/key}
-    {#if supplies.diseaseCubes || motion.board.pieces.some((p) => p.cubes)}
-      {#key supplies.diseaseCubes}<span data-ink><InlineSymbol id="medusa" />{supplies.diseaseCubes}</span>{/key}
+  <div class="status-stack" style:left={reserve.x + "px"} style:top={reserve.y + "px"}>
+    <InspectSlip palette={assets.palette} headline="Pieces in reserve" align="right" placement="bottom" disabled={slipDisabled || !reserveItems?.length}>
+      {#snippet trigger()}
+        <button class="reserve" type="button" aria-label="Inspect supplies" onclick={oninspect}>
+          {#key supplies.agents}<span data-ink class:warn={supplies.agents < 4}><InlineSymbol id="agent" />{supplies.agents}</span>{/key}
+          {#key supplies.incidentOutbreakTokens}<span data-ink class:warn={supplies.incidentOutbreakTokens <= 2}><InlineSymbol id="incident" />{supplies.incidentOutbreakTokens}</span>{/key}
+          {#if supplies.diseaseCubes || motion.board.pieces.some((p) => p.cubes)}
+            {#key supplies.diseaseCubes}<span data-ink class:warn={supplies.diseaseCubes < 4}><InlineSymbol id="medusa" />{supplies.diseaseCubes}</span>{/key}
+          {/if}
+        </button>
+      {/snippet}
+      {#if reserveItems?.length}
+        <ul class="slip-list">
+          {#each reserveItems as item (item.key)}
+            <li class:warn={item.warn}><InlineSymbol id={item.icon} /><span>{item.label}</span><b>{item.count}</b></li>
+          {/each}
+        </ul>
+      {/if}
+    </InspectSlip>
+    {#if risks?.length}
+      <InspectSlip palette={assets.palette} headline="Primed flashpoints" tone="refusal" align="right" placement="bottom" compact disabled={slipDisabled}>
+        {#snippet trigger()}
+          <button
+            class="risk-pill"
+            type="button"
+            aria-label={`${riskCityCount} ${riskCityCount === 1 ? "city" : "cities"} at risk · Open Field supplies`}
+            onpointerenter={() => onriskhover?.(true)}
+            onpointerleave={() => onriskhover?.(false)}
+            onfocus={e => { if (e.currentTarget.matches(":focus-visible")) onriskhover?.(true); }}
+            onblur={() => onriskhover?.(false)}
+            onclick={() => { onriskhover?.(false); oninspect?.(); }}
+          >
+            <InlineSymbol id={risks.some(r => r.kind === "outbreak") ? "outbreak" : "incident"} />
+            {riskCityCount} at risk
+          </button>
+        {/snippet}
+        <ul class="slip-risks">
+          {#each risks.slice(0, 8) as risk (risk.kind + risk.city)}
+            <li>
+              <InlineSymbol id={risk.kind} />
+              <span><strong>{pack.cityById[risk.city].name}</strong> · {percent(risk.odds)} {risk.kind}{risk.chainCities.length ? ` → ${risk.chainCities.map(id => pack.cityById[id].name).join(", ")}` : ""}</span>
+            </li>
+          {/each}
+        </ul>
+        {#if risks.length > 8}
+          <p class="slip-more">+{risks.length - 8} more · Click for full list</p>
+        {/if}
+      </InspectSlip>
     {/if}
-  </button>
+  </div>
 {/if}
 {#if inspecting}
   <div class="inspection" role="dialog" aria-label={inspecting.trigger.ariaLabel} tabindex="-1" {@attach inspectionFocus}>
@@ -435,13 +485,34 @@
   }
   .reverse { transform: rotateY(180deg); }
   .inspection { left: 41%; top: 45%; transform: translate(-50%, -50%); width: min(20rem, 32vh); }
+  .status-stack {
+    position: absolute; transform: translate(-50%, -0.875rem);
+    display: flex; flex-direction: column; align-items: center; gap: var(--space-1);
+    z-index: var(--z-hud);
+  }
   .reserve {
-    position: absolute; transform: translate(-50%, -50%); display: flex; gap: var(--space-2);
+    display: flex; gap: var(--space-2);
     background: var(--surface-manila); box-shadow: var(--shadow-slip); padding: var(--space-1) var(--space-2-5);
     border: 1px solid var(--border-paper);
     color: var(--ink-paper); font-size: var(--font-size-body); font-weight: 600; font-variant-numeric: tabular-nums;
-    cursor: pointer;
+    cursor: pointer; white-space: nowrap;
   }
-  .reserve:hover, .reserve:focus-visible { outline: 2px solid var(--signal-attention); outline-offset: 2px; }
+  .reserve:hover, .reserve:focus-visible, .risk-pill:hover, .risk-pill:focus-visible { outline: 2px solid var(--signal-attention); outline-offset: 2px; }
   .reserve span { display: inline-flex; align-items: center; gap: var(--space-1); }
+  .reserve .warn { color: var(--ink-stamp-soviet); font-weight: 700; }
+  .risk-pill {
+    display: inline-flex; align-items: center; gap: var(--space-1);
+    background: var(--ink-stamp-soviet); color: var(--surface-manila);
+    box-shadow: var(--shadow-slip); padding: var(--space-0-5) var(--space-2);
+    font-family: var(--font-display); font-size: var(--font-size-label); font-weight: 700;
+    letter-spacing: 0.04em; text-transform: uppercase; font-variant-numeric: tabular-nums;
+    cursor: pointer; white-space: nowrap;
+  }
+  .slip-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-0-5) var(--space-3); font-size: var(--font-size-label); font-variant-numeric: tabular-nums; }
+  .slip-list li { display: flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
+  .slip-list li b { margin-left: auto; font-weight: 700; }
+  .slip-list li.warn { color: var(--ink-stamp-soviet); font-weight: 700; }
+  .slip-risks { display: grid; gap: var(--space-0-5); font-size: var(--font-size-label); font-variant-numeric: tabular-nums; }
+  .slip-risks li { display: flex; align-items: baseline; gap: var(--space-1); }
+  .slip-more { margin-top: var(--space-1); font-size: var(--font-size-label); color: var(--ink-paper-muted); }
 </style>

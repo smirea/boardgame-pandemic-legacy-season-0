@@ -25,7 +25,7 @@ export const DEBUG_ENDPOINTS = [
   },
   {
     slug: "decks", kind: "subsystem", status: "ready", title: "Decks",
-    principles: ["Keep the printed order.", "Take one card at a time.", "Share known threats with the team.", "Only the Forecast holder reorders."],
+    principles: ["Keep the printed order.", "Take one card at a time.", "Tally only disclosed supplies and odds.", "Share known threats with the team."],
   },
   {
     slug: "box", kind: "subsystem", status: "ready", title: "Box & Dossiers",

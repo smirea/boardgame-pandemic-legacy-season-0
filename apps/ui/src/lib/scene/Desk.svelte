@@ -7,6 +7,7 @@
   import { BasicShadowMap, NeutralToneMapping, PCFShadowMap, WebGLRenderer } from "three";
   import { agentRoster } from "#lib/agents/identity.svelte.ts";
   import type { PublicCities } from "#lib/board/cityInfo.ts";
+  import type { HoverCardFact } from "#lib/cards/tally.ts";
   import type { MapStickerState } from "#lib/board/mapTexture.ts";
   import { pxToRem, remToPx } from "#lib/design/tokens.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
@@ -36,6 +37,7 @@
     checkpoints?: readonly [CityId, CityId][];
     mapStickers?: MapStickerState;
     cities?: PublicCities;
+    cityTelemetry?: (city: CityId) => readonly HoverCardFact[];
     cityOnly?: boolean;
     legalCities?: ReadonlySet<CityId>;
     riskSpotlights?: readonly BoardRiskSpotlight[];
@@ -68,6 +70,7 @@
     checkpoints,
     mapStickers,
     cities,
+    cityTelemetry,
     cityOnly = false,
     legalCities,
     riskSpotlights,
@@ -210,7 +213,7 @@
       />
     </div>
   </Canvas>
-  <CityAim {table} {cities} {satellites} {cityOnly} {legalCities} oncity={selectCity} />
+  <CityAim {table} {cities} {cityTelemetry} {satellites} {cityOnly} {legalCities} oncity={selectCity} />
 
   <div
     bind:this={calloutEl}

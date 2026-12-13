@@ -14,7 +14,8 @@
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import DeckTally from "#lib/cards/DeckTally.svelte";
   import ThreatSpread from "#lib/cards/ThreatSpread.svelte";
-  import { cityCardFacts } from "#lib/cards/tally.ts";
+  import { certainWithinLabel, cityCardFacts, cityHoverFacts, deckTally, percent, supplyReserve } from "#lib/cards/tally.ts";
+  import type { BoardRiskSpotlight } from "#lib/scene/parts/BoardPieces.svelte";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import { playerCard, type Card } from "#lib/cards/catalog.ts";
   import type { Folder } from "./surfaces.ts";
@@ -125,6 +126,24 @@
     settled.campaign.month === current.campaign.month && settled.campaign.attempt === current.campaign.attempt
     ? settled : current);
   const supplies = $derived(knowledge.game);
+  const quickTally = $derived(supplies ? deckTally(supplies) : null);
+  const reserveItems = $derived(supplies ? supplyReserve(knowledge.campaign, supplies) : []);
+  const risks = $derived(supplies?.insights.threat.atRisk ?? []);
+  const hoverTelemetry = $derived(
+    supplies ? (id: CityId) => cityHoverFacts(supplies, id, seat => nameOf(knowledge, seat)) : undefined,
+  );
+  let riskPillHover = $state(false);
+  let decksHover = $state(false);
+  $effect(() => {
+    if (choosing || covered || obscured || !!site || !risks.length) {
+      riskPillHover = false;
+      decksHover = false;
+    }
+  });
+  const riskSpotlights = $derived.by<BoardRiskSpotlight[]>(() => {
+    if ((!riskPillHover && !decksHover) || choosing || covered || obscured || !!site) return [];
+    return risks.map(r => ({ city: r.city, pct: Math.round(r.odds * 100), kind: r.kind }));
+  });
   let blueprint = $state<ReturnType<typeof Blueprint>>();
   const crossing = $derived.by(() => {
     const passage = blueprint && site && !aiming ? blueprint.beforeDiscovery() : undefined;
@@ -718,9 +737,12 @@
     </div>
   {/if}
   <BoardSurface bind:this={board} covered={covered || obscured || ((!!site || !!detail) && !aiming)} cityOnly={!!aiming}
+    {choosing}
     deckPrompt={choosing ? null : deckPrompt}
     resumeOrders={!passive && !choosing && !swap && !site && !pinned ? () => panel?.focusOrder() : undefined}
-    targeting={choice?.plan.kind === "cities"} {table} {assets} {session} view={current} legalCities={legal} oncity={city} onperson={person} ondeck={deck} onmonth={(month) => detail = { kind: "calendar", month }} onthreat={threat} oninspect={() => detail = { kind: "decks" }} {onbox} />
+    targeting={choice?.plan.kind === "cities"} {table} {assets} {session} view={current} legalCities={legal}
+    cityTelemetry={hoverTelemetry} {reserveItems} {risks} {riskSpotlights} onriskhover={active => riskPillHover = active}
+    oncity={city} onperson={person} ondeck={deck} onmonth={(month) => detail = { kind: "calendar", month }} onthreat={threat} oninspect={() => detail = { kind: "decks" }} {onbox} />
   {@render marks()}
   {#if game && viewer}
     {#if site && !aiming}
@@ -785,7 +807,44 @@
           }}>{sites.length > 1 ? "Blueprints" : "Blueprint"}</button>
         {/if}
         <div class="split">
-          <button bind:this={decksButton} type="button" onclick={() => detail = { kind: "decks" }}>Decks · {supplies!.playerDeckCount}/{supplies!.threatDeckCount}</button>
+          <InspectSlip {palette} headline="Deck telemetry" align="right" placement="left" compact disabled={choosing || !quickTally}>
+            {#snippet trigger()}
+              <button
+                bind:this={decksButton}
+                type="button"
+                class:risk={risks.length > 0}
+                onpointerenter={() => decksHover = true}
+                onpointerleave={() => decksHover = false}
+                onfocus={e => { if (e.currentTarget.matches(":focus-visible")) decksHover = true; }}
+                onblur={() => decksHover = false}
+                onclick={() => { decksHover = false; detail = { kind: "decks" }; }}
+              >Decks · {supplies!.playerDeckCount}/{supplies!.threatDeckCount}</button>
+            {/snippet}
+            {#if quickTally}
+              {@const esc = quickTally.player.escalation}
+              {@const top = quickTally.threat.layers[0]}
+              <div class="deck-slip">
+                <p>Turns left · <strong class:hot={quickTally.player.turnsLeft === 0}>{quickTally.player.turnsLeft}</strong></p>
+                <p>
+                  Escalation · <strong class:hot={esc.hot}>{percent(esc.next)}</strong>{#if esc.within}{" "}({certainWithinLabel(esc.within, esc.withinTurns)}){/if}
+                </p>
+                {#if quickTally.player.satellite?.left}
+                  <p>Satellite next · <strong>{percent(quickTally.player.satellite.next)}</strong></p>
+                {/if}
+                <p>
+                  Threat level <strong>{supplies!.insights.threat.level}</strong>{#if top?.ordered}{" "}· Next: {top.entries.slice(0, quickTally.threat.draws || 2).map(e => e.name).join(", ")}{:else if quickTally.threat.layers.length > 1 && top}{" "}· Top {top.entries.length} ({percent(top.odds)} each){/if}
+                </p>
+                {#if risks.length}
+                  <ul class="slip-risks">
+                    {#each risks.slice(0, 5) as risk (risk.kind + risk.city)}
+                      <li><InlineSymbol id={risk.kind} /><span><strong>{pack.cityById[risk.city].name}</strong> · {percent(risk.odds)} {risk.kind}</span></li>
+                    {/each}
+                  </ul>
+                  {#if risks.length > 5}<p class="slip-more">+{risks.length - 5} more at risk</p>{/if}
+                {/if}
+              </div>
+            {/if}
+          </InspectSlip>
           {#if onbox}<button type="button" onclick={onbox}>Open box</button>{/if}
         </div>
         <div class="split">
@@ -957,7 +1016,7 @@
               {:else if detail.kind === "decks"}
                 <h2>Field supplies</h2>
                 <RuleLinks topics={["threats", "incident", "escalation", "outbreak"]} />
-                <DeckTally game={supplies!} stock={piles} live={game} {onfiles} onknown={() => detail = { kind: "known" }} />
+                <DeckTally campaign={knowledge.campaign} game={supplies!} stock={piles} live={game} {onfiles} onknown={() => detail = { kind: "known" }} />
               {:else if detail.kind === "log"}
                 <h2>Action log</h2>
                 <div class="pair" in:fly={{ x: -12, duration: 165 }}>
@@ -1049,9 +1108,16 @@
   .right > nav { display: grid; text-align: left; gap: var(--space-1); flex: none; }
   .right > nav .split { display: flex; gap: var(--space-1); }
   .right > nav .split button { flex: 1; white-space: nowrap; }
+  .right > nav .split :global(.inspect-anchor) { flex: 1; min-width: 0; display: flex; }
   .right > nav button { background: var(--surface-chrome); color: var(--ink-primary); padding: var(--space-1-5) var(--space-2); text-align: left; font-size: var(--font-size-label); box-shadow: var(--shadow-slip); }
   .right > nav button.blue { background: var(--surface-blueprint-deep); color: var(--ink-blueprint); }
+  .right > nav button.risk { border-left: 0.25rem solid var(--signal-espionage); }
   .right > nav button:hover, .right > nav button:focus-visible { color: var(--signal-attention); }
+  .deck-slip { display: grid; gap: var(--space-0-5); font-size: var(--font-size-label); font-variant-numeric: tabular-nums; }
+  .deck-slip .hot { color: var(--ink-stamp-soviet); }
+  .slip-risks { display: grid; gap: var(--space-0-5); margin-top: var(--space-1); padding-top: var(--space-1); border-top: 1px solid var(--border-paper); }
+  .slip-risks li { display: flex; align-items: baseline; gap: var(--space-1); }
+  .slip-more { color: var(--ink-paper-muted); }
   .piles { display: flex; gap: var(--space-2); padding: var(--space-3) 0; }
   .piles button { background: var(--ink-paper); color: var(--surface-manila); padding: var(--space-2); font-size: var(--font-size-body); }
   article { width: min(48rem, 80vw); }

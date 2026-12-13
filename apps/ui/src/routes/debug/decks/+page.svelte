@@ -1,13 +1,16 @@
 <script lang="ts">
   import { tick } from "svelte";
   import { createMilestoneScenario, MILESTONES, type MilestoneId, viewFor, type World } from "@repo/game";
+  import DeckTally from "#lib/cards/DeckTally.svelte";
   import ThreatSpread from "#lib/cards/ThreatSpread.svelte";
-  import { draw, intensify, send, spreadScenario } from "./threat.ts";
+  import { draw, intensify, send, spreadScenario, tallyScenario, type TallyScenarioKind } from "./threat.ts";
   import DrawPile from "#lib/cards/DrawPile.svelte";
   import PlayingCard, { printNotice } from "#lib/cards/PlayingCard.svelte";
   import { drawPiles, inspectionCopy, stacks, type CardGroup } from "#lib/cards/catalog.ts";
   import { loadCardStock, PrintFailures } from "#lib/cards/print.ts";
   import { isEditableTarget } from "#lib/debug/keys.ts";
+  import { stockOf } from "#lib/scene/cardMoves.ts";
+  import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import { provideGuide } from "#lib/tutorial/guide.svelte.ts";
 
   const failures = new PrintFailures();
@@ -28,6 +31,9 @@
   const held = $derived(selected?.cards[count - 1]);
 
   let experiment = $state<HTMLDialogElement>();
+  let tallyDialog = $state<HTMLDialogElement>();
+  let tallyNotice = $state("");
+  let switching = false;
   let world = $state.raw<World>();
   let viewer = $state("p1");
   const view = $derived(world && viewFor(world, viewer));
@@ -38,6 +44,22 @@
     world = spreadScenario(kind);
     viewer = kind === "Tracking" ? "p2" : "p1";
     await tick();
+    experiment?.showModal();
+  }
+
+  async function openTally(kind: TallyScenarioKind) {
+    world = tallyScenario(kind);
+    viewer = "p1";
+    tallyNotice = "";
+    await tick();
+    if (!tallyDialog?.open) tallyDialog?.showModal();
+  }
+
+  async function openKnownFromTally() {
+    switching = true;
+    tallyDialog?.close();
+    await tick();
+    switching = false;
     experiment?.showModal();
   }
 
@@ -96,6 +118,7 @@
           {#each [2, 3, 4] as n (n)}<option value={n}>{n} players</option>{/each}
         </select>
         <button type="button" onclick={() => seed++}>New deal · {seed}</button>
+        <button class="play" type="button" onclick={() => openTally("Intensified")}>Field supplies</button>
         <button class="play" type="button" onclick={() => reset("Forecast")}>Threat spread</button>
         <span>Choose a card to draw from that position</span>
       </header>
@@ -135,7 +158,7 @@
     </div>
 
     <dialog class="experiment" bind:this={experiment} aria-label="Threat spread" onbeforetoggle={event => {
-      if (event.newState === "closed") world = undefined;
+      if (event.newState === "closed" && !tallyDialog?.open) world = undefined;
     }}>
       {#if view && world}
         <div class="controls">
@@ -159,6 +182,42 @@
         {@render printNotice(failures, ".spread header button")}
         <div class="spread">
           <ThreatSpread {view} {stock} onorder={order} onclose={() => experiment?.close()} />
+        </div>
+      {/if}
+    </dialog>
+
+    <dialog class="tally-dialog" bind:this={tallyDialog} aria-label="Field supplies" onbeforetoggle={event => {
+      if (event.newState === "closed" && !switching && !experiment?.open) world = undefined;
+    }}>
+      {#if view?.game && world}
+        <div class="controls">
+          {#each ["Prologue", "Intensified", "Forecast", "Low supplies", "Hidden objective"] as const as kind (kind)}
+            <button type="button" onclick={() => openTally(kind)}>{kind}</button>
+          {/each}
+          <select aria-label="Viewer" bind:value={viewer}>
+            {#each view.table.seats as seat (seat.player)}
+              <option value={seat.player}>{seat.name}</option>
+            {/each}
+            <option value="spectator">Spectator</option>
+          </select>
+          <button type="button" disabled={paused || !view.game.threatDiscard.length} onclick={() => world = intensify(world!)}>Intensify</button>
+          <button type="button" disabled={paused || !view.game.threatDeckCount} onclick={() => world = draw(world!)}>Draw threat</button>
+          <button type="button" onclick={() => tallyDialog?.close()}>Close</button>
+        </div>
+        {#if tallyNotice}<p class="tally-note" role="status">{tallyNotice}</p>{/if}
+        <div class="tally-sheet">
+          <PaperSheet palette={stock.palette} elevated stock="manila" tilt={-0.3}>
+            <div class="tally-body">
+              <DeckTally
+                campaign={view.campaign}
+                game={view.game}
+                stock={stockOf(view.game)}
+                live={view.game}
+                onfiles={pile => tallyNotice = `Opened ${pile} pile folder`}
+                onknown={openKnownFromTally}
+              />
+            </div>
+          </PaperSheet>
         </div>
       {/if}
     </dialog>
@@ -236,6 +295,11 @@
   dialog::backdrop { background: var(--signal-attention-halo); }
   .experiment { width: 94vw; }
   .experiment .controls { margin-bottom: var(--space-3); flex-wrap: wrap; }
+  .tally-dialog { width: min(76rem, 94vw); }
+  .tally-dialog .controls { margin-bottom: var(--space-3); flex-wrap: wrap; }
+  .tally-note { margin-bottom: var(--space-2); color: var(--signal-attention); font-size: var(--font-size-body); }
+  .tally-sheet { color: var(--ink-paper); }
+  .tally-body { padding: var(--space-6); }
   .spread { height: 66vh; }
   .stage { display: grid; grid-template-columns: min(58vw, 94vh) 21rem; align-items: center; gap: var(--space-6); padding: var(--space-6) 0 var(--space-10); }
   .copy { max-height: 56vh; overflow: auto; line-height: 1.35; }

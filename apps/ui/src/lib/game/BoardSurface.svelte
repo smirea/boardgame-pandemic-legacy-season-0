@@ -1,8 +1,9 @@
 <script lang="ts">
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { AFFILIATIONS, pack, type CityId, type PlayerView, type SeatId } from "@repo/game";
+  import { AFFILIATIONS, pack, type AtRiskCity, type CityId, type PlayerView, type SeatId } from "@repo/game";
   import { onDestroy, onMount, untrack } from "svelte";
   import { attachStageRaf } from "#lib/motion/stage.svelte.ts";
+  import type { HoverCardFact, SupplyItem } from "#lib/cards/tally.ts";
   import { satelliteEffect } from "./history.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { passportForSeat, seatForPassport } from "#lib/game/seatHelpers.ts";
@@ -12,7 +13,7 @@
   import OperativeProfile from "./OperativeProfile.svelte";
   import { nameOf } from "./orders.ts";
   import Desk from "#lib/scene/Desk.svelte";
-  import type { CityPick } from "#lib/scene/parts/BoardPieces.svelte";
+  import type { BoardRiskSpotlight, CityPick } from "#lib/scene/parts/BoardPieces.svelte";
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
   import TableCards from "#lib/scene/TableCards.svelte";
   import type { DeckPrompt } from "#lib/scene/cardMoves.ts";
@@ -20,17 +21,47 @@
   import TableLesson from "#lib/tutorial/TableLesson.svelte";
   import { CITY_DECK, type Table } from "#lib/scene/table.svelte.ts";
 
-  let { table, covered = false, cityOnly = false, targeting = false, deckPrompt = null, resumeOrders, assets, session, view, legalCities, oncity, onperson, ondeck, onbox, onmonth, onthreat, oninspect }: {
+  let {
+    table,
+    covered = false,
+    cityOnly = false,
+    targeting = false,
+    choosing = false,
+    deckPrompt = null,
+    resumeOrders,
+    assets,
+    session,
+    view,
+    legalCities,
+    cityTelemetry,
+    reserveItems,
+    risks,
+    riskSpotlights,
+    onriskhover,
+    oncity,
+    onperson,
+    ondeck,
+    onbox,
+    onmonth,
+    onthreat,
+    oninspect,
+  }: {
     table: Table;
     covered?: boolean;
     cityOnly?: boolean;
     targeting?: boolean;
+    choosing?: boolean;
     deckPrompt?: DeckPrompt | null;
     resumeOrders?: () => void;
     assets: DeskAssetBundle;
     session: SessionView;
     view: PlayerView;
     legalCities: ReadonlySet<CityId>;
+    cityTelemetry?: (city: CityId) => readonly HoverCardFact[];
+    reserveItems?: readonly SupplyItem[];
+    risks?: readonly AtRiskCity[];
+    riskSpotlights?: readonly BoardRiskSpotlight[];
+    onriskhover?: (active: boolean) => void;
     oncity: CityPick;
     onperson: (seat: SeatId) => void;
     ondeck: () => void;
@@ -44,6 +75,7 @@
     const marks = table.stage.poses.targets!;
     return CITY_DECK.flatMap(city => marks[city]! > 0 ? [{ city, kind: "target" as const, pct: marks[city]! }] : []);
   });
+  const activeSpotlights = $derived(riskSpotlights?.length ? [...targets, ...riskSpotlights] : targets);
   const motion = untrack(() => new BoardMotion(table));
   const guide = getGuide();
   const displayedCities = $derived.by(() => {
@@ -224,7 +256,7 @@
     showGameBox={!!view.game} openedBoxesCount={view.campaign.openedBoxes.length}
     visibleSeats={seats} satellites={motion.board.satellites} checkpoints={motion.board.checkpoints}
     explosions={motion.effects.explosions} cameraShake={motion.effects.cameraShake}
-    {cityOnly} cities={displayedCities} {legalCities} riskSpotlights={targets} onmonth={cityOnly ? ignore : onmonth} onthreat={inspect}
+    {cityOnly} cities={displayedCities} {cityTelemetry} {legalCities} riskSpotlights={activeSpotlights} onmonth={cityOnly ? ignore : onmonth} onthreat={inspect}
     oncityclick={selectCity} ondeckclick={cityOnly ? ignore : ondeck} ongameboxclick={cityOnly ? undefined : onbox}
     onpawnclick={(color) => {
       const seat = seatForPassport(view, color);
@@ -236,7 +268,7 @@
   />
   {#if root && table.surface && view.game}
     <div style="display: contents" inert={cityOnly}>
-      <TableCards {root} {motion} {assets} deckPrompt={covered || cityOnly ? null : deckPrompt} {ondeck} {onthreat} oninspect={inspect} />
+      <TableCards {root} {motion} {assets} deckPrompt={covered || cityOnly ? null : deckPrompt} {reserveItems} {risks} slipDisabled={choosing || covered || cityOnly} {onriskhover} {ondeck} {onthreat} oninspect={inspect} />
     </div>
   {/if}
   {#if guide && !session.readOnly}

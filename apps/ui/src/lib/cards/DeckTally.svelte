@@ -4,13 +4,22 @@
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { SYMBOL_BY_ID } from "#lib/symbols/symbols.ts";
   import { playerCard } from "./catalog.ts";
-  import { deckTally, drawWindow, percent, type ThreatEntry } from "./tally.ts";
+  import {
+    certainWithinLabel,
+    deckTally,
+    drawWindow,
+    percent,
+    supplyReserve,
+    type ThreatEntry,
+  } from "./tally.ts";
 
+  type Campaign = PlayerView["campaign"];
   type Game = NonNullable<PlayerView["game"]>;
   type Pile = "player" | "threat" | "end";
 
   type Piles = Record<"playerDiscard" | "threatDiscard" | "end", readonly { id: string }[]>;
-  let { game, stock, live, onfiles, onknown }: {
+  let { campaign, game, stock, live, onfiles, onknown }: {
+    campaign: Campaign;
     /** The last settled view, so no count runs ahead of a card still in flight. */
     game: Game;
     stock: Piles;
@@ -21,6 +30,7 @@
   } = $props();
 
   const tally = $derived(deckTally(game));
+  const reserve = $derived(supplyReserve(campaign, game));
   const risks = $derived(game.insights.threat.atRisk);
   const known = $derived(game.peekedThreatCards);
   const escalations = $derived(game.escalationsInPlay?.length ?? 0);
@@ -28,7 +38,6 @@
   function same(visible: readonly { id: string }[], filed: readonly { id: string }[]) {
     return visible.length === filed.length && visible.every((card, i) => card.id === filed[i]!.id);
   }
-  const cards = (n: number) => `${n} ${n === 1 ? "card" : "cards"}`;
 </script>
 
 {#snippet names(entries: readonly ThreatEntry[], ordered = false, taken = 0)}
@@ -57,6 +66,11 @@
       </ul>
     </section>
   {/if}
+  <section class="reserve" aria-label="Pieces in reserve">
+    {#each reserve as item (item.key)}
+      <span class:hot={item.warn}><InlineSymbol id={item.icon} /><b>{item.count}</b> {item.label}</span>
+    {/each}
+  </section>
   <div class="decks">
     <section aria-label="Player deck">
       <h3><span>Player deck</span><b>{tally.player.count}</b></h3>
@@ -67,20 +81,24 @@
       {/if}
       <dl>
         <dt>Turns of Player cards</dt>
-        <dd>{tally.player.turnsLeft}</dd>
+        <dd class:hot={tally.player.turnsLeft === 0}>{tally.player.turnsLeft}</dd>
         <dt>Escalation next draw</dt>
-        <dd>{percent(tally.player.escalation.next)}</dd>
+        <dd class:hot={tally.player.escalation.hot}>{percent(tally.player.escalation.next)}</dd>
         {#if tally.player.escalation.within}
           <dt>Escalation guaranteed within</dt>
-          <dd>{cards(tally.player.escalation.within)}</dd>
+          <dd class:hot={tally.player.escalation.withinTurns === 1}>{certainWithinLabel(tally.player.escalation.within, tally.player.escalation.withinTurns)}</dd>
         {/if}
         {#if tally.player.escalation.drawn + tally.player.escalation.left}
           <dt>Escalations drawn</dt>
           <dd>{tally.player.escalation.drawn} of {tally.player.escalation.drawn + tally.player.escalation.left}</dd>
         {/if}
         {#if tally.player.satellite}
-          <dt>Satellite next draw</dt>
-          <dd>{percent(tally.player.satellite.next)}</dd>
+          {#if tally.player.satellite.left}
+            <dt>Satellite next draw</dt>
+            <dd>{percent(tally.player.satellite.next)}</dd>
+          {/if}
+          <dt>Satellites drawn</dt>
+          <dd>{tally.player.satellite.drawn} of {tally.player.satellite.drawn + tally.player.satellite.left}</dd>
         {/if}
       </dl>
       {#if tally.player.setAside}
@@ -101,6 +119,14 @@
       {#if tally.player.others.length}
         <p class="others">
           {#each tally.player.others as kind (kind.label)}<span><b>{kind.count}</b> {kind.label}</span>{/each}
+        </p>
+      {/if}
+      {#if tally.player.discardEntries.length}
+        <h4><span>Discard pile</span><b>{tally.player.discard}</b></h4>
+        <p class="names">
+          {#each tally.player.discardEntries as entry, i (entry.key)}
+            <span class="entry">{#if entry.icon}<InlineSymbol id={entry.icon} />{" "}{/if}{entry.label}{#if entry.count > 1}{" "}×{entry.count}{/if}{i < tally.player.discardEntries.length - 1 ? "," : ""}</span>
+          {/each}
         </p>
       {/if}
       <div class="piles" data-preview>
@@ -135,9 +161,13 @@
       {/each}
       <h4><span>Discard pile</span>{#if tally.threat.discard.length}<em>An Escalation returns these to the top</em>{/if}<b>{tally.threat.discard.length}</b></h4>
       {#if tally.threat.discard.length}{@render names(tally.threat.discard)}{/if}
+      {#if tally.threat.end.length}
+        <h4><span>Game end area</span><em>Out of play until mission end</em><b>{tally.threat.end.length}</b></h4>
+        {@render names(tally.threat.end)}
+      {/if}
       <div class="piles" data-preview>
         <button type="button" disabled={!same(stock.threatDiscard, game.threatDiscard)} onclick={() => onfiles("threat")}>Threat discard · {tally.threat.discard.length}</button>
-        <button type="button" disabled={!same(stock.end, game.gameEndArea)} onclick={() => onfiles("end")}>Game end area · {tally.threat.end}</button>
+        <button type="button" disabled={!same(stock.end, game.gameEndArea)} onclick={() => onfiles("end")}>Game end area · {tally.threat.end.length}</button>
         {#if known.length}
           <button type="button" class="known" disabled={!same(known, live.peekedThreatCards)} onclick={onknown}>Inspect {known.length} known threat{known.length === 1 ? "" : "s"} →</button>
         {/if}
@@ -147,15 +177,18 @@
 </div>
 
 <style>
-  .tally { display: grid; gap: var(--space-4); margin-top: var(--space-3); white-space: normal; font-size: var(--font-size-body); font-variant-numeric: tabular-nums; }
-  .decks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-8); align-items: start; }
+  .tally { display: grid; gap: var(--space-2-5); margin-top: var(--space-2); white-space: normal; font-size: var(--font-size-body); font-variant-numeric: tabular-nums; }
+  .reserve { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3-5); padding-block: var(--space-1-5); border-top: 1px solid var(--border-paper); border-bottom: 1px solid var(--border-paper); font-size: var(--font-size-label); }
+  .reserve span { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
+  .decks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6); align-items: start; }
   h3, h4 { display: flex; align-items: baseline; gap: var(--space-3); font-family: var(--font-display); font-weight: 700; line-height: 1.08; text-transform: uppercase; }
   h3 { font-size: var(--font-size-sheet-title); padding-bottom: var(--space-1); border-bottom: 2px solid; }
-  h4 { font-size: var(--font-size-body); margin-top: var(--space-3); padding-top: var(--space-1-5); border-top: 1px solid var(--border-paper); }
+  h4 { font-size: var(--font-size-body); margin-top: var(--space-2-5); padding-top: var(--space-1); border-top: 1px solid var(--border-paper); }
   h3 b, h4 b { margin-left: auto; }
   h4 em { font-family: var(--font-ui); font-size: var(--font-size-label); font-style: normal; font-weight: 400; text-transform: none; color: var(--ink-paper-muted); }
   dl { display: grid; grid-template-columns: 1fr auto; gap: var(--space-0-5) var(--space-4); margin-top: var(--space-2); }
   dd { font-weight: 700; text-align: right; }
+  .hot { color: var(--ink-stamp-soviet); font-weight: 700; }
   .faceup { margin-top: var(--space-2); font-weight: 600; color: var(--ink-stamp-soviet); }
   .names { display: flex; flex-wrap: wrap; gap: 0 var(--space-1-5); margin-top: var(--space-1); font-size: var(--font-size-label); line-height: 1.4; }
   .names span { white-space: nowrap; }

@@ -5,17 +5,19 @@
   import { CITY_POS, SHEET_H, SHEET_W } from "#lib/board/mapData.ts";
   import { pxToRem, remToPx } from "#lib/design/tokens.ts";
   import { cityContext, cityFacts, type PublicCities } from "#lib/board/cityInfo.ts";
+  import type { HoverCardFact } from "#lib/cards/tally.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { arrowCity, typedCity } from "./cityAim.ts";
   import type { BoardSatellite } from "./parts/BoardPieces.svelte";
   import type { Table } from "./table.svelte.ts";
 
-  let { table, cities, satellites, legalCities, cityOnly, oncity }: {
+  let { table, cities, satellites, legalCities, cityOnly, cityTelemetry, oncity }: {
     table: Table;
     cities?: PublicCities;
     satellites?: readonly BoardSatellite[];
     legalCities?: ReadonlySet<CityId>;
     cityOnly: boolean;
+    cityTelemetry?: (city: CityId) => readonly HoverCardFact[];
     oncity: (city: CityId) => void;
   } = $props();
 
@@ -36,6 +38,7 @@
   const unavailable = $derived(cityOnly && !marked);
   const label = $derived([target.name, cityContext(city), marked ? "Marked" : unavailable ? "Unavailable" : ""].filter(Boolean).join(" · "));
   const facts = $derived(cities ? cityFacts(cities[city], satellites?.some(s => s.region === target.region)) : []);
+  const cardFacts = $derived(cityTelemetry ? cityTelemetry(city) : []);
   const position = $derived(surface?.toScreen(CITY_POS[city]));
   const diameter = $derived.by(() => {
     if (!surface || !position) return 0;
@@ -171,7 +174,7 @@
 </script>
 
 {#if position}
-  <button bind:this={control} type="button" class="aim" aria-label={[`Map · ${label}`, ...facts.map(f => f.text)].join(" · ")} aria-disabled={unavailable}
+  <button bind:this={control} type="button" class="aim" aria-label={[`Map · ${label}`, ...facts.map(f => f.text), ...cardFacts.map(f => f.text)].join(" · ")} aria-disabled={unavailable}
     aria-describedby={aimed ? help : undefined}
     style:width={pxToRem(diameter)} style:left={pxToRem(position.x)} style:top={pxToRem(position.y)}
     onfocus={focus} onblur={blur} onkeydown={keydown} onclick={activate}></button>
@@ -185,6 +188,13 @@
             <div class="facts">
               {#each facts as fact (fact.icon)}
                 <span><InlineSymbol id={fact.icon} />{fact.text}</span>
+              {/each}
+            </div>
+          {/if}
+          {#if cardFacts.length}
+            <div class="facts cards">
+              {#each cardFacts as fact (fact.key)}
+                <span class:warn={fact.warn}>{#if fact.icon}<InlineSymbol id={fact.icon} />{/if}{fact.text}</span>
               {/each}
             </div>
           {/if}
@@ -226,8 +236,10 @@
     font-weight: 600;
     line-height: 1.2;
   }
-  .facts { display: flex; gap: var(--space-1) var(--space-3); flex-wrap: wrap; max-width: 30rem; font-size: var(--font-size-label); font-variant-numeric: tabular-nums; margin-block: var(--space-1); }
+  .facts { display: flex; gap: var(--space-1) var(--space-3); flex-wrap: wrap; max-width: 38rem; font-size: var(--font-size-label); font-variant-numeric: tabular-nums; margin-block: var(--space-1); }
   .facts span { display: flex; gap: var(--space-1); align-items: center; white-space: nowrap; }
+  .cards { margin-top: 0; padding-top: var(--space-0-5); border-top: 1px solid color-mix(in srgb, var(--surface-map-margin) 25%, transparent); font-weight: 500; }
+  .cards .warn { color: var(--signal-attention); font-weight: 700; }
   small {
     display: block;
     font-size: var(--font-size-label);
