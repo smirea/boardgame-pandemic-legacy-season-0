@@ -1,6 +1,14 @@
 # March through the April lobby · December 13, 2026
 
-Campaign spoilers. Rehearsal on `0aa157e6` for M03, E01, E11, H05 and T07. No product defect reproduced. The first attempt can leave a permanent mark even when the second attempt ends without a single Threat draw.
+Campaign spoilers. Rehearsal on `0aa157e6` for M03, E01, E11, H05 and T07. The first attempt left a permanent mark even though the retry ended without a single turn Threat draw. Three interaction defects were reported to the lead.
+
+## Findings from independent Neon XHigh review
+
+Reproduced in the built app at 1440×932. These findings apply to the reviewed revision.
+
+1. Select “team” in “Your team’s answers” on 03-06. The van symbol opens instructions for assembling and driving a Team. The sentence refers to the people answering the questionnaire. Compare the [digital text](../../apps/ui/src/lib/story/digital.ts) with the [term matcher](../../apps/ui/src/lib/tutorial/terms.ts).
+2. On the first sheet from box 0001, focus Close in the Infection guide and press Enter. Focus falls to the document body when [NotePanel](../../apps/ui/src/lib/tutorial/NotePanel.svelte) disappears. The working Escape path in the passport below uses a different control.
+3. In the completed failure recording below, Field files opens at 0/34 and through Inspect board at 18/34. Jump to End at 34/34. The retry lobby still shows Field files, but [Campaign](../../apps/ui/src/lib/game/Campaign.svelte) makes its parent inert and omits Inspect board. Neither route works.
 
 ## Starting positions
 
@@ -40,8 +48,15 @@ In One screen the nine reveals ran from Atlanta to Manila. Rule B then named Alg
 
 **Quiet finishes.** Acquired Manufacturing and Prague from Washington. The first-attempt copy gave Manila to Agent 1 via 205. Chose Leave all agents in place and confirmed at 114. The Succeeding report showed funding ten to nine. All twelve seals remained. Tore both objectives with two presses and stopped at 03-07. The retry copy gave Sydney instead. Declined removal again, saw the same grade and funding change, tore both objectives and went directly to four upgrade points. Forfeited all four. Start April received focus at attempt one. The save recorded one outbreak then zero, eleven seals, three discretionary uses and exactly one entry each for 03-01 through 03-09.
 
+## Additional forks after review
+
+- **Upgraded passport, 1440.** From the retry deal, drove Carter to Atlanta. His identity page showed Gunbrella. Selected the photo to open the wardrobe and pressed Escape. Focus returned to Change outfit. Used the corners through Visas and Regions, where Atlanta carried the ink mark, then ArrowLeft twice. Neon measured a small overlap of the corner and imprint bounds at both sizes. The turns worked.
+- **Live Field files, same copy.** Personnel included the evaluation and Operations showed 50 with its Washington restriction. Reserve listed eleven seals and 0 of 3 boxes checked. Opened One Quiet Night and read the skipped Threat step. Searching the manual for “infection cards”, “outbreak”, “contamination” and “put out restrictions” located B, Y, Z, AA, BB and A.
+- **Alternate deal, 1728.** Reopened the retry lobby and repeated setup. Spend budget box and One Quiet Night changed 10 of 10 to 11 of 11. Shuffle and deal logged two uses left. The save retained funding ten and all eleven selected Events. This separate deal did not feed the April result.
+- **Rule AA, 1728.** Repeated the outbreak fork with the three spare cubes in Johannesburg. Leopoldville gained a disk. A chain reaction was queued for Johannesburg, but placement in Khartoum ended the mission before a second outbreak. Also reached this stop in debug at 1440. Separately, left three cubes in supply and assigned all seven shared disks to incidents in Cairo. The mission ended with “No Outbreak token left for Leopoldville” and zero outbreaks. Stopped both at Begin debrief. Neither run establishes a completed chain. Both wins above declined the optional removal.
+
 ## Evidence and limits
 
 Ran `bun run start` on worktree port 29241 after building. Used 1440×932 with ordinary motion for debug, host, live treatment and the retry win. Used 1728×1117 with reduced motion for the guest, solo opening, outbreak, replay and quiet first attempt. Sampled document heights matched the viewports. Checked screenshots of the receipt, question, tally, budget reading and April lobby. No continuous frame or audible mix check. These are overlapping controlled runs, with no claim of a complete shared campaign or every outcome.
 
-[Recording coverage](../../scripts/recording-coverage.ts) verified the solo opening 13/13, host 2/2, treatment through Undo 2/2, quiet report 4/4, Bennett restore 9/9 within the 15/15 failure, redeal 12/12 and staged retry win 7/7. Root build, lint:ci, lint:design, lint:arch, typecheck and test passed with 231 tests.
+[Recording coverage](../../scripts/recording-coverage.ts) verified the solo opening 13/13, host 2/2, treatment through Undo 2/2, quiet report 4/4, Bennett restore 9/9 within the 15/15 failure, redeal 12/12 and staged retry win 7/7. The alternate deal verified 13/13 and both shortage copies verified 4/4 each. Root build, lint:ci, lint:design, lint:arch, typecheck and test passed with 231 tests.
