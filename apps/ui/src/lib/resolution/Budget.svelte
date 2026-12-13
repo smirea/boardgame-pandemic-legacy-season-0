@@ -60,6 +60,7 @@
   let returned: { entry: BoughtEntry; id: number } | undefined;
   let accepted = untrack(() => session.revision);
   let requested: number | undefined;
+  let restoring = $state(false);
   const entries = $derived(ledger.bought.map(({ purchase, cost }, index) => ({
     index, purchase, cost, name: itemLabel(purchase),
     motion: actor("receipt", ids[index]!),
@@ -69,18 +70,34 @@
   const pageSize = $derived(entries.some(entry => entry.destination.length > 32) ? 3 : 5);
   const lastPage = $derived(Math.max(0, Math.ceil(entries.length / pageSize) - 1));
 
+  function restoreReceipts(bought: BoughtEntry[]) {
+    previous = bought;
+    ids = bought.map(() => serial++);
+    returned = undefined;
+    requested = undefined;
+    accepted = session.revision;
+  }
+
   // Observe each accepted edit, even when several arrive before the next layout measurement.
   $effect(() => session.onTransition((_, next) => {
     const bought = next.game?.upkeep?.bought;
     if (!bought) return;
-    if (bought.length === previous.length - 1) {
-      const index = refundIndex(previous, bought, requested, receiptPage * pageSize, session.mode !== "join");
+    const local = session.mode !== "join" && !session.readOnly;
+    const index = bought.length === previous.length - 1
+      ? refundIndex(previous, bought, requested, receiptPage * pageSize, local) : undefined;
+    if (index !== undefined) {
       returned = { entry: previous[index]!, id: ids[index]! };
       ids = ids.toSpliced(index, 1);
-    } else if (bought.length === previous.length + 1) {
+    } else if (bought.length === previous.length + 1 && isEqual(previous, bought.slice(0, -1))) {
       // A quick reversal should pick up the departing slip at its current pose.
       ids = [...ids, returned && isEqual(returned.entry, bought.at(-1)) ? returned.id : serial++];
       returned = undefined;
+    } else if (!isEqual(previous, bought)) {
+      // A restore and an edit can arrive together before the restore effect runs.
+      restoreReceipts(bought);
+      restoring = true;
+      void tick().then(() => restoring = false);
+      return;
     }
     previous = bought;
     accepted = session.revision;
@@ -88,12 +105,8 @@
   }));
 
   $effect.pre(() => {
-    if (session.revision === accepted) return;
-    accepted = session.revision;
-    requested = undefined;
-    returned = undefined;
-    previous = ledger.bought;
-    ids = previous.map(() => serial++);
+    if (session.revision !== accepted) restoreReceipts(ledger.bought);
+    if (session.mode === "join" && (session.status !== "connected" || session.notice)) requested = undefined;
   });
 
   function refund(command: Command) {
@@ -306,7 +319,7 @@
           {#if award}<small>Includes {award} from the briefcase</small>{/if}
           <b>{ledger.budget}</b>
         </header>
-        <div class="bought" aria-live="polite">
+        <div class="bought" aria-live="polite" data-motion-hidden={restoring ? "" : undefined}>
           {#each entries as item (item.motion)}
             {#if Math.floor(item.index / pageSize) !== receiptPage}
               <span hidden data-motion={item.motion}></span>

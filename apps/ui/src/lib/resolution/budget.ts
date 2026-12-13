@@ -7,7 +7,7 @@ export function refundIndex(before: BoughtEntry[], after: BoughtEntry[], request
   while (first > 0 && isEqual(before[first], after[first - 1])) first--;
   let last = 0;
   while (last < after.length && isEqual(before[last], after[last])) last++;
-  if (first > last) throw new Error("Refund changed other purchases");
+  if (first > last) return undefined;
   if (requested !== undefined && requested >= first && requested <= last) return requested;
 
   // The host retains engine objects. Network patches can preserve a slot instead of its contents.
