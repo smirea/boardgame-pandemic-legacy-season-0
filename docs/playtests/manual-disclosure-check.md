@@ -8,8 +8,8 @@ Opened the three original annotations in the debug index. All 113 printed sectio
 
 ## Continue → One screen
 
-- In February the Escalation example about moving a token was absent. In April, after [Diversion](../game/records/legacy/02-10.md), it had one match with both numeric source links. Inspected the search results, link destinations and accessible article.
-- The retry note retained the fresh target rule at both dates. April already had [04-20](../game/records/legacy/04-20.md) and [163](../game/records/debrief/163.md). Only the February replacement appeared. A May import with 227 showed the combined clause and five citations. The correction for 156 still gave the three required stickers without comparing the other outcome.
+- In February the Escalation example about moving a token was absent. In April, after [Diversion](../game/records/legacy/02-10.md), it had one match. Inspected the search results, link destinations and accessible article. The review below changed when external links appear.
+- The retry note retained the fresh target rule at both dates. April already had [04-20](../game/records/legacy/04-20.md) and [163](../game/records/debrief/163.md). Only the February replacement appeared. A May import with 227 showed the combined clause. The correction for 156 still gave the three required stickers without comparing the other outcome.
 - For the center-only case I removed the trial replacement readings from a September fixture. The note referred to 177 alone. Partial notes kept their authority and attribution without links to the omitted examples.
 
 ## Continue → Host online
@@ -20,4 +20,11 @@ In September I staged matching teams in Mexico City, Los Angeles and Toronto. Bo
 
 The archive describes a final trial in [09-02](../game/records/legacy/09-02.md), but 230 qualifies the outcome. The community prediction stays out of play until final scoring. I checked the complete wording in debug, not an end-of-campaign save with a successful September. These exercises did not follow an earned campaign or audit external forum contents.
 
-No interaction or motion change. The existing private Folio search stayed in place across the shared advance. Rejoining restored the projected reading without repeating the action. All six Bun checks passed, including 205 tests.
+## After Neon review
+
+The first pass hid links on shortened notes. Neon found that other notes, including Debrief 178, led to the same spoiler discussions. All live notes now retain authority and attribution but defer external links until final scoring. Debug keeps its complete index and sources.
+
+- In built Files at both sizes the single-action rule named February, April, June and August after 09-03. In One screen during February it named no later month. The October debug projection showed 178 without a link. The finished CIA projection showed the same ruling with BGG #2536236.
+- Added a synthetic 09-11 reading and Door 43 to the October milestone to exercise the Relapse clarification. In One screen “only acquired” had no match. In a two-seat room both clients saw 178 without a link. Reloaded the guest and checked the zero-Symptom ruling on both screens. Neither showed the exclusive claim about September. The full Escalation and retry examples were present without outgoing links. Both viewports fit. All six checks passed again with 205 tests.
+
+No new interaction or motion path. The existing private Folio search stayed in place across the shared advance. Rejoining restored the projected reading without repeating the action. All six Bun checks passed, including 205 tests.

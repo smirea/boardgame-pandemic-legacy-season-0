@@ -122,7 +122,7 @@ function visibleNote(item: Note, c: Campaign, read: Set<string>): string | null 
     case "identify-target-evasive-errata": return read.has("operations/54") ? text : null;
     case "identify-target-shortwave-radio": return c.openedDoors.includes("25") ? text : null;
     case "rule-l-disrupt-trial-single-action": {
-      const current = text.replace(/^In February, April, June, and August, /, "");
+      const current = read.has("legacy/09-03") ? text : text.replace(/^In February, April, June, and August, /, "");
       return c.rules.includes("F") ? current : current.split(";")[0] + ".";
     }
     case "rule-l-september-all-or-nothing":
@@ -151,15 +151,15 @@ function visibleNote(item: Note, c: Campaign, read: Set<string>): string | null 
   }
 }
 
-type Citation = { authority: string; attribution: string; text: string; source: string };
+type Citation = { authority: string; attribution: string; source: string; sources?: readonly string[] };
 
-function annotation(title: string, source: string, note: Citation, text: string, sources: readonly string[]): Leaf {
+function annotation(title: string, source: string, note: Citation, text: string, scored: boolean): Leaf {
   return {
     title,
     source: `${source} · ${note.authority.replaceAll("-", " ")}`,
     text: `${print(text)}\n\n— ${print(note.attribution)}`,
-    // A thread can discuss the example even when the manual omits it.
-    links: (text === note.text ? sources : []).map(url => {
+    // Even a starting rule can cite a thread discussing the entire campaign.
+    links: (scored ? note.sources ?? [note.source] : []).map(url => {
       const match = url.match(/^https:\/\/boardgamegeek.com\/thread\/\d+/);
       if (!match) throw new Error(`Unknown manual citation ${url}`);
       return match[0];
@@ -169,6 +169,7 @@ function annotation(title: string, source: string, note: Citation, text: string,
 
 export function manual(view: PlayerView): Leaf[] {
   const c = view.campaign;
+  const scored = c.finalScore !== null;
   const read = new Set(c.readings.map(r => r.ref));
   const leaves: Leaf[] = [];
   const references = view.table.seats.map(({ seat }) => ({
@@ -196,9 +197,7 @@ export function manual(view: PlayerView): Leaf[] {
     if (!text) continue;
     const title = note.sticker === "B" && !c.rules.includes("B") ? "Late February setup" : note.section;
     const source = `Page ${String(note.page).padStart(2, "0")}`;
-    // The September ruling shares its thread with the Debrief 230 cleanup note.
-    const sources = note.id === "rule-l-september-all-or-nothing" && c.finalScore === null ? [] : note.sources;
-    leaves.push({ ...annotation(title, source, note, text, sources), id: note.id });
+    leaves.push({ ...annotation(title, source, note, text, scored), id: note.id });
   }
   for (const [ref, records] of Object.entries(pack.recordClarifications)) {
     // Occupation, asset, restriction and these two Legacy notes are printed with the applicable rule above.
@@ -206,12 +205,13 @@ export function manual(view: PlayerView): Leaf[] {
     for (const note of records) {
       if (ref === "legacy/09-11" && !c.openedDoors.includes("43")) continue;
       const title = print(ref);
-      const text = ref === "debrief/230" && c.finalScore === null ?
+      const text = ref === "legacy/09-11" && !scored ? note.text.replace(/^.*?September\. /, "") :
+        ref === "debrief/230" && !scored ?
         "Debrief 230 omits a cleanup instruction. You may destroy the three unused Starting Intensity 3 Infection cards." :
         ref === "debrief/156" ? note.text.replace(", matching the completed-trial debrief", "") :
         ref === "debrief/100" ? note.text.replace(/; completed Debrief 203[^)]*/, "") :
         ref === "debrief/206" ? note.text.replace("Same copy-paste typo as Debrief 190: printed", "Printed") : note.text;
-      leaves.push(annotation(title, "Correction", note, text, [note.source]));
+      leaves.push(annotation(title, "Correction", note, text, scored));
     }
   }
   return leaves;
