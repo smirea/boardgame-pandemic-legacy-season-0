@@ -14,6 +14,10 @@
 
   let { view, color, palette, initial, onclose, onfit, scratch }: PassportDeskProps = $props();
   const temporaryRule = $props.id();
+  let temporaryPinned = $state(false);
+  function dismissTemporary() {
+    temporaryPinned = false;
+  }
   const passport = $derived(view.campaign.passports[color]);
   const issued = $derived(AFFILIATIONS.filter((a) => passport.aliases[a].created));
   const seat = $derived(seatForPassport(view, color));
@@ -84,9 +88,11 @@
     {#if onclose}<button type="button" class="close" onclick={onclose}>← Return</button>{/if}
     {#if showStatus && player?.tempAlias}
       {@const job = temporaryCard(player.tempAlias)}
-      <InspectSlip {palette} headline={job.name} stamp="Temporary alias" compact retainOnActivation>
+      <InspectSlip {palette} headline={job.name} stamp="Temporary alias" compact retainOnActivation
+        pinned={temporaryPinned} ondismiss={dismissTemporary}>
         {#snippet trigger()}
-          <button type="button" class="temporary" aria-describedby={temporaryRule}>
+          <button type="button" class="temporary" aria-describedby={temporaryRule} aria-pressed={temporaryPinned}
+            onclick={() => temporaryPinned = !temporaryPinned} onfocusout={dismissTemporary}>
             Temporary alias
             <strong>{job.name}</strong>
             <span hidden id={temporaryRule}>{job.label} · {job.ability} {job.cover}</span>

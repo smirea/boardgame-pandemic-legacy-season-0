@@ -19,4 +19,10 @@ Used disposable Chrome profiles on the worktree’s local Bun server. Both lapto
 
 ## Motion handoff
 
-No new input bindings or cues. Choose brings the order sheet down and left beside Orders. The inspection slip rises at the focused or hovered choice and clears on departure or selection. The review takes focus in place. Back restores the list, Cancel restores Choose and submission moves the vote to the portrait strip. Withdrawal restores Waiting. Agreement closes the sheet and hands focus to the next draw. The temporary alias uses the same order path and the passport slip stays anchored below its button. Reduced motion skips the sheet entrance.
+The temporary alias button adds two DOM bindings, click and focusout. No new cues. Choose brings the order sheet down and left beside Orders. The inspection slip rises at the focused or hovered choice and clears on departure or selection. The review takes focus in place. Back restores the list, Cancel restores Choose and submission moves the vote to the portrait strip. Withdrawal restores Waiting. Agreement closes the sheet and hands focus to the next draw. The temporary alias uses the same order path and the passport slip stays anchored below its button. Reduced motion skips the sheet entrance.
+
+## Reopening the temporary slip
+
+Neon identified a missed sequence. In built Table & Turns at 1440, Tab opened the preview and Escape dismissed it. Enter on the still-focused button left it closed. Retaining an existing preview alone did not reopen it.
+
+The button now pins the existing slip and exposes its pressed state. In Debug, Escape then Enter reopened it, Space toggled it off, and a click held it through pointer departure. In One screen at 1440×932 and 1728×1117 reduced, Escape then Space and Escape then Enter each reopened it. After hovering and pressing Escape, a click without moving the pointer reopened the slip. It stayed below the button when the pointer left. Tab to the Allied booklet released it and cleared the pressed state. Both document sizes matched their viewports.
