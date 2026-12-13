@@ -3,6 +3,8 @@
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import RuleLinks from "#lib/tutorial/RuleLinks.svelte";
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
+  import { referencedMechanics } from "#lib/tutorial/mechanics.ts";
+  import MechanicSlip from "#lib/tutorial/MechanicSlip.svelte";
   import type { PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
@@ -23,7 +25,8 @@
   const guide = getGuide();
   const game = $derived(view.game!);
   const id = $props.id();
-  const waiting = $derived(game.seats.filter(s => !game.aliasesChosen.includes(s)).map(s => nameOf(view, s)).join(" · "));
+  const pendingSeats = $derived(game.seats.filter(s => !game.aliasesChosen.includes(s)));
+  const waiting = $derived(pendingSeats.map(s => nameOf(view, s)).join(" · "));
   const temporary = $derived(game.seats.some(s => !game.players[s].passport) &&
     (!view.viewerSeat || !game.players[view.viewerSeat].passport || game.aliasesChosen.includes(view.viewerSeat)));
   const color = $derived(view.viewerSeat ? passportForSeat(view, view.viewerSeat) : null);
@@ -33,12 +36,36 @@
     const owner = view.table.seats.find(s => s.player === command.player);
     return owner && command.temporary === null ? [{ owner, command }] : [];
   }));
+
+  function seatRing(seat: typeof game.seats[number], onLight = false) {
+    const c = passportForSeat(view, seat);
+    if (c === "black") return onLight ? "var(--seat-black)" : "var(--seat-black-rim)";
+    return palette.seat[c].color;
+  }
 </script>
+
+{#snippet avatar(seat: typeof game.seats[number], compact = false, onLight = false)}
+  {@const seatColor = passportForSeat(view, seat)}
+  <span class="seat-avatar" class:compact style:--ring={seatRing(seat, onLight)} aria-hidden="true">
+    <AgentPortrait label={nameOf(view, seat)} {palette} seat={seatColor} fill />
+  </span>
+{/snippet}
 
 <section {@attach feedback("AliasChoice", () => ({ color }))}>
   {#if temporary}
     {@const choosing = view.viewerSeat && !game.aliasesChosen.includes(view.viewerSeat)}
-    <h2 data-present tabindex="-1" data-vote-return aria-live="polite">{choosing ? nameOf(view, view.viewerSeat!) + " · Choose a temporary alias" : "Waiting for " + waiting}</h2>
+    <h2 data-present tabindex="-1" data-vote-return aria-live="polite" class="heading">
+      {#if choosing && view.viewerSeat}
+        {@render avatar(view.viewerSeat)}
+        <span>{nameOf(view, view.viewerSeat)} · Choose a temporary alias</span>
+      {:else}
+        <span>Waiting for</span>
+        {#each pendingSeats as seat, i (seat)}
+          {#if i > 0}<span aria-hidden="true">·</span>{/if}
+          <span class="waiting-seat">{@render avatar(seat, true)}{nameOf(view, seat)}</span>
+        {/each}
+      {/if}
+    </h2>
     {#if guide}
       <div class="guide-note">
         {#if guide.enabled}
@@ -72,16 +99,26 @@
                   const cardButton = event.currentTarget.previousElementSibling;
                   if (cardButton instanceof HTMLButtonElement) cardButton.focus({ preventScroll: true });
                   session.send(release.command);
-                }}>{nameOf(view, holder)} · Return</button>
+                }}>
+                {@render avatar(holder, true, true)}
+                <span class="holder-name">{nameOf(view, holder)}</span>
+                <span class="holder-return">Return</span>
+              </button>
             {:else}
-              <strong class="holder" data-ink>{nameOf(view, holder)}</strong>
+              <strong class="holder" data-ink>
+                {@render avatar(holder, true, true)}
+                <span class="holder-name">{nameOf(view, holder)}</span>
+              </strong>
             {/if}
           {/if}
         </article>
       {/each}
     </div>
   {:else if color && choices.length}
-    <h2 data-present tabindex="-1" data-vote-return>{nameOf(view, view.viewerSeat!)} · Choose an identity</h2>
+    <h2 data-present tabindex="-1" data-vote-return class="heading">
+      {@render avatar(view.viewerSeat!)}
+      <span>{nameOf(view, view.viewerSeat!)} · Choose an identity</span>
+    </h2>
     {#if !session.readOnly}
       <div class="guide-links">
         <RuleLinks topics={["alias", "cover", "change"]} />
@@ -92,6 +129,7 @@
       {#each choices as command (command.affiliation)}
         {@const alias = view.campaign.passports[color].aliases[command.affiliation]}
         {@const { occupation, specialty, cover, assets, liabilities } = identityDetails(alias)}
+        {@const mechanics = referencedMechanics([occupation?.text, specialty?.text].filter(Boolean).join(" "), topic => guide ? guide.disclosed(topic) : true)}
         <button data-present type="button" data-ping={`alias:${color}:${command.affiliation}`} data-briefing-step disabled={!canAdvance(session)} onclick={() => session.send(command)}>
           <AgentPortrait label={alias.name} {palette} seat={color} affiliation={command.affiliation} transparent size="xl" />
           <strong><InlineSymbol id={command.affiliation} /> {alias.name}</strong>
@@ -100,19 +138,29 @@
           {#if specialty}<span class="special"><RulesCopy text={specialty.text} /></span>{/if}
           {#if assets.length}<span class="assets">{assets.join(" / ")}</span>{/if}
           {#if liabilities.length}<span class="liabilities">{liabilities.length === 1 ? "Liability" : "Liabilities"} · {liabilities.join(" / ")}</span>{/if}
+          {#if mechanics.length}<MechanicSlip items={mechanics} {palette} />{/if}
         </button>
       {/each}
     </div>
     {#if returns.length && canAdvance(session)}
       <div>
         {#each returns as { owner, command } (owner.seat)}
-          <button type="button" class="return-card" onclick={() => session.send(command)}>Return temporary card for {owner.name}</button>
+          <button type="button" class="return-card" onclick={() => session.send(command)}>
+            {@render avatar(owner.seat, true)}
+            <span>Return temporary card for {owner.name}</span>
+          </button>
         {/each}
       </div>
     {/if}
   {:else}
     <h2 data-present tabindex="-1" data-vote-return>Awaiting identities</h2>
-    {#key waiting}<p data-ink>{waiting}</p>{/key}
+    {#key waiting}
+      <div class="waiting-list" data-ink>
+        {#each pendingSeats as seat (seat)}
+          <span class="waiting-seat">{@render avatar(seat, true)}{nameOf(view, seat)}</span>
+        {/each}
+      </div>
+    {/key}
   {/if}
   {#if canAdvance(session) && commands.some(command => command.temporary !== undefined)}
     <p>You can return a temporary alias until everyone has an identity.</p>
@@ -140,16 +188,96 @@
     box-shadow: var(--shadow-slip);
   }
   .open-guide:hover, .open-guide:focus-visible { color: var(--signal-attention); }
-  .return-card { min-height: 2.75rem; align-items: center; color: var(--surface-saffron); }
+  .return-card {
+    width: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 2.75rem;
+    color: var(--surface-saffron);
+  }
   .return-card:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: 0.2em; }
   h2 { max-width: 88vw; text-align: center; overflow-wrap: anywhere; }
+  .heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-3);
+  }
+  .waiting-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-4);
+    font-size: var(--font-size-sheet-title);
+  }
+  .waiting-seat {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .seat-avatar {
+    flex: none;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    width: 2.75rem;
+    height: 2.75rem;
+    overflow: hidden;
+    border-radius: 50%;
+    background: var(--surface-photo-backdrop-edge);
+    border: 2px solid var(--ring);
+    box-shadow: 0 0 0 1px var(--surface-desk), var(--shadow-slip);
+  }
+  .seat-avatar.compact {
+    width: 2.125rem;
+    height: 2.125rem;
+  }
+  .seat-avatar :global(canvas) {
+    flex: none;
+    transform: translateY(-0.25rem) scale(1.18);
+    transform-origin: top center;
+  }
   .temporary { padding-bottom: var(--space-16); }
   .temporary article { position: relative; width: min(21.5vw, 38vh); }
   .temporary button { display: block; width: 100%; }
   .temporary button[aria-disabled="true"] { cursor: default; }
   .temporary .holder {
-    position: absolute; top: 100%; left: 5%; width: 90%; rotate: -2deg; font-size: var(--font-size-card-title);
-    overflow-wrap: anywhere; padding: var(--space-2); font-weight: 700; color: var(--ink-paper);
+    position: absolute;
+    top: 100%;
+    left: 5%;
+    width: 90%;
+    rotate: -2deg;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-1-5) var(--space-2-5);
+    font-family: var(--font-display);
+    font-size: var(--font-size-card-title);
+    font-weight: 700;
+    line-height: 1.1;
+    text-transform: uppercase;
+    color: var(--ink-paper);
+    text-align: left;
+    box-shadow: var(--shadow-slip);
+  }
+  .holder-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .holder-return {
+    margin-left: auto;
+    flex: none;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-label);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: var(--space-0-5) var(--space-1-5);
+    border: 1px solid color-mix(in srgb, var(--ink-paper) 35%, transparent);
+    border-radius: 0.2rem;
   }
   .temporary button.holder { background: var(--surface-saffron); }
   .temporary button.holder:is(:hover, :focus-visible) { background: var(--signal-attention); transform: none; }

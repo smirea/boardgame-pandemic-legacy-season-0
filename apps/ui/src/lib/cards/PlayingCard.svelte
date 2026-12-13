@@ -33,17 +33,27 @@
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { cityCardContext } from "#lib/board/cityInfo.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
+  import { getGuide } from "#lib/tutorial/guide.svelte.ts";
+  import { cardMechanics } from "#lib/tutorial/mechanics.ts";
+  import MechanicSlip from "#lib/tutorial/MechanicSlip.svelte";
   import { backingFor, type Card } from "./catalog.ts";
   import { NO_MARKS, type CardMarks } from "./cityCard.ts";
   import { MissingArtwork, printCard, type CardStock } from "./print.ts";
 
   let {
-    stock, card, marks = NO_MARKS, reverse = false, thumbnail = false,
+    stock, card, marks = NO_MARKS, reverse = false, thumbnail = false, mechanics,
   }: {
     stock: CardStock;
     marks?: CardMarks;
     thumbnail?: boolean | "gallery";
+    mechanics?: boolean;
   } & ({ card: Card; reverse?: boolean } | { card: null; reverse: true }) = $props();
+
+  const guide = getGuide();
+  const showMechanics = $derived(mechanics ?? (!thumbnail && !reverse));
+  const referenced = $derived(showMechanics
+    ? cardMechanics(card, reverse, topic => guide ? guide.disclosed(topic) : true)
+    : []);
 
   const backing = $derived(backingFor(card, reverse));
   const id = $derived(backing ? `back/${backing.toLowerCase().replace(" ", "-")}` : card!.id);
@@ -133,6 +143,9 @@
       </span>
       <span class="identity">{identity}</span>
     </span>
+  {/if}
+  {#if referenced.length}
+    <MechanicSlip items={referenced} palette={stock.palette} />
   {/if}
 </span>
 

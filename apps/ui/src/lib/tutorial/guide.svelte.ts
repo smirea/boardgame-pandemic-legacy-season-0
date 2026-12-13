@@ -56,10 +56,9 @@ export class Guide {
     };
   }
 
-  allows(topic: Topic) {
+  disclosed(topic: Topic) {
     const { requires }: FieldNote = notes[topic];
     const campaign = this.campaign();
-    if (!this.enabled) return false;
     if (!requires || !campaign) return true;
     const reading = this.options.reading?.();
     if (requires === "annual") return campaign.finalScore !== null || annualReview(reading) || campaign.readings.some(annualReview);
@@ -75,6 +74,10 @@ export class Guide {
     if (requires === "briefcase") return campaign.openedDoors.includes("14");
     if (requires === "deepCover") return campaign.openedBoxes.includes("0002");
     return campaign.rules.includes(requires);
+  }
+
+  allows(topic: Topic) {
+    return this.enabled && this.disclosed(topic);
   }
 
   seen(id: string) {

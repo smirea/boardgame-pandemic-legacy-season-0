@@ -34,6 +34,8 @@
   import { areAppearanceAssetsLoaded } from "#lib/agents/identity.svelte.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
+  import { referencedMechanics } from "#lib/tutorial/mechanics.ts";
+  import MechanicSlip from "#lib/tutorial/MechanicSlip.svelte";
   import RuleCard from "#lib/tutorial/RuleCard.svelte";
   import type { Topic } from "#lib/tutorial/topics.ts";
   import PassportEditor from "./PassportEditor.svelte";
@@ -562,6 +564,7 @@
   <div class="occupations" role="group" aria-label="Occupation" bind:this={slips} {@attach feedback("OccupationPicker", () => ({ affiliation }))}>
     {#each occupations as job (job.id)}
       {@const reserved = taken.get(job.id)}
+      {@const jobMechanics = referencedMechanics(job.text, topic => guide ? guide.disclosed(topic) : true)}
       <button
         type="button"
         data-ping={`occupation:${job.id}`}
@@ -573,6 +576,7 @@
         <img src={occupationPrint(job.id)} alt="" {@attach watchPrint(illustrations, () => job.name)} />
         <strong>{job.name}{#if reserved}<em>Taken by {reserved}</em>{/if}</strong>
         <span><RulesCopy text={job.text} /></span>
+        {#if jobMechanics.length}<MechanicSlip items={jobMechanics} {palette} />{/if}
       </button>
     {/each}
     {@render printNotice(illustrations, selectedIllustration)}
