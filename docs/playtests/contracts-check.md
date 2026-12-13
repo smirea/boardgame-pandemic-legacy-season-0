@@ -183,6 +183,19 @@ All 192 combinations of built-in scenarios, supported seat counts and seeds 1, 4
 
 ### Replacing the running table
 
-At both laptop sizes, loaded turn nine after the draw in Table and Turns, then replaced it with an earlier save at the fourth cover mark in Buenos Aires. Before the correction, Prague and Washington flew across the table after the scratch was already on screen. After the correction no cards flew in either direction. The next mark was immediately available. The host now identifies the previous revision for moves and shared advances. A replacement, a reconnect or a jump in replay restores directly. Older packets without that optional field still deliver their cues.
+At both laptop sizes, loaded turn nine after the draw in Table and Turns, then replaced it with an earlier save at the fourth cover mark in Buenos Aires. Before the correction, Prague and Washington flew across the table after the scratch was already on screen. After the correction no cards flew in either direction. The next mark was immediately available. The host now identifies the previous revision for moves and shared advances. A replacement, a reconnect or a jump in replay restores directly. A packet without an exact predecessor restores quietly, including an older packet without that optional field.
 
 In the built production client all three players saw Khartoum move once on acceptance, return on Undo and travel again on a new proposal. At 1440×932 and 1728×1117 the January failure tally still dispatched its grade and funding sounds when the next screen was a silent card back. These were isolated copies, never replacements of the earned table.
+
+## One missed revision on reconnect
+
+After `68c86f5f` I used three private profiles on the built client and staged January upkeep for Clare and Martin, with Nina observing. I listened to the guest's public `onTransition` callback in the running browser and closed its reliable channel with that profile offline. Once the host displayed Away, Clare spent one point on counter-surveillance in Lagos. No one else acted. Restoring connectivity gave Martin the receipt and one remaining point. Before the correction it also fired `surveillance-changed` for that purchase. Matching the last revision alone cannot tell a returning guest from one who watched it happen.
+
+With the connection check in place, I repeated the purchase from a fresh room with a 1728×1117 host and 1440×932 guest, then switched sizes. Both returned directly to one point, both with no transition callback. A connected refund in each case gave the guest exactly one `surveillance-changed` and restored two points. These runs used local signaling. No production data.
+
+I also rechecked the integrated recovery paths at both sizes.
+
+- With a missing recording read simulated on the disposable profile, opening September focused Retry opening. A second failure kept that control focused. Allowing the read and pressing Enter opened the same attempt at 0/23. Editing a room without a host focused its original code. Refresh list retained focus.
+- In Table & Turns I blocked the Prologue Event face and Threat back together. One Retry images remained through a failed retry. Restoring both and pressing Enter returned focus to the table menu.
+- On Cash and opals I blocked the award before a January tear. The only Retry card sat outside the tear control. Pointer and Enter failures left it focused. Allowing the response and pressing Space restored two 960 px scans and focused the unarmed object. Enter armed it. A second Enter committed it once and focused Replay January after the receipt.
+- In the mixed April deal I gave Hospital Administrator to Bea, hovered the center of Return temporary card for Bea and clicked it. Both sizes returned to Take Research Assistant. Each recovery above fit without document overflow.
