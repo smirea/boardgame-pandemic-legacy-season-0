@@ -1,9 +1,14 @@
+<script module lang="ts">
+  // Station remounts Home after playback. Keep the return point local to that Station.
+  const lastReplay = new WeakMap<(id: string) => void, string>();
+</script>
+
 <script lang="ts">
-  import { normalizeRoomCode, parseLobbyRoomInfo, sanitizeLobbyPlayerName, type OpenRoomListing } from "@stefan.inc/boardgame-engine";
+  import { hashSeed, normalizeRoomCode, parseLobbyRoomInfo, sanitizeLobbyPlayerName, type OpenRoomListing } from "@stefan.inc/boardgame-engine";
   import { downloadJson, readJsonFile, type SavedGameSummary } from "@stefan.inc/boardgame-engine/browser";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { createRoomCode, createWebRtcTransport } from "@stefan.inc/game-networking";
-  import { untrack } from "svelte";
+  import { onMount, tick, untrack } from "svelte";
   import { readPalette } from "#lib/scene/palette.ts";
   import type { ReplaySummary } from "#lib/session/replays.ts";
   import type { CampaignSaveMeta, saveLibrary } from "#lib/session/saves.ts";
@@ -41,8 +46,54 @@
   let saves = $state.raw<Summary[]>([]);
   let records = $state.raw<ReplaySummary[]>([]);
   let offset = $state(0);
+  let replayButton: HTMLButtonElement;
+  let resumeButton: HTMLButtonElement;
+  let folder = $state<HTMLDivElement>();
+  let request = 0;
   const size = 5;
   const length = $derived(page === "join" ? rooms.length : page === "replay" ? records.length : saves.length);
+  const clock = new Intl.DateTimeFormat(undefined, { dateStyle: "short", timeStyle: "medium" });
+
+  function timestamp(start: number, end = start) {
+    if (Number.isNaN(new Date(start).getTime())) return "Unknown date";
+    return end > start && Number.isFinite(new Date(end).getTime()) ? clock.formatRange(start, end) : clock.format(start);
+  }
+
+  function stamps<T extends { id: string }>(items: T[], time: (item: T) => string, label: string) {
+    const groups = Map.groupBy(items, time);
+    const result = new Map<string, string>();
+    for (const [stamp, group] of groups) {
+      const used = new Set<number>();
+      for (const { id } of group.toSorted((a, b) => a.id.localeCompare(b.id))) {
+        let number = hashSeed(id) % 10000;
+        while (used.has(number)) number++;
+        used.add(number);
+        result.set(id, group.length === 1 ? stamp : `${stamp} · ${label} ${number}`);
+      }
+    }
+    return result;
+  }
+
+  const replayTimes = $derived(stamps(records, (record) => timestamp(record.startedAt, record.endedAt), "Reel"));
+  const saveTimes = $derived(stamps(saves, (save) => timestamp(save.updatedAt), "Copy"));
+
+  const returningTo = untrack(() => lastReplay.get(onreplay));
+  onMount(() => {
+    lastReplay.delete(onreplay);
+    if (!page && returningTo) replayButton.focus();
+  });
+
+  function replay(id: string) {
+    lastReplay.set(onreplay, id);
+    onreplay(id);
+  }
+
+  async function showRows(start: number, index = start) {
+    offset = start;
+    await tick();
+    const rows = folder?.querySelectorAll<HTMLButtonElement>("button.item, .item > button:first-child");
+    (rows?.[index - start] ?? folder?.querySelector<HTMLButtonElement>(".close"))?.focus();
+  }
 
   $effect(() => {
     if (page !== "join") return;
@@ -59,6 +110,8 @@
 
   async function open(next: Page | null, save?: Summary) {
     if (busy) return;
+    const current = ++request;
+    const previous = selected ? "resume" : page;
     page = next;
     offset = 0;
     selected = save;
@@ -66,10 +119,26 @@
     problem = "";
     password = "";
     try {
-      if (next === "resume") saves = await library.list();
-      if (next === "replay") records = (await recordings()).toSorted((a, b) => b.endedAt - a.endedAt);
+      if (next === "resume") {
+        const list = await library.list();
+        if (current !== request) return;
+        saves = list;
+        await showRows(0);
+      } else if (next === "replay") {
+        const list = await recordings();
+        if (current !== request) return;
+        records = list.toSorted((a, b) => b.endedAt - a.endedAt || a.id.localeCompare(b.id));
+        const index = Math.max(0, records.findIndex(record => record.id === returningTo));
+        await showRows(index - index % size, index);
+      } else if (!next) {
+        if (previous === "replay") replayButton.focus();
+        if (previous === "resume") resumeButton.focus();
+      } else if (save) {
+        await tick();
+        folder?.querySelector<HTMLButtonElement>(".action")?.focus();
+      }
     } catch (error) {
-      problem = String(error);
+      if (current === request) problem = String(error);
     }
   }
 
@@ -128,11 +197,11 @@
     </header>
     <nav>
       <button type="button" onclick={() => open("new")}>New campaign <span aria-hidden="true">→</span></button>
-      <button type="button" onclick={() => open("resume")}>Continue <span aria-hidden="true">→</span></button>
+      <button bind:this={resumeButton} type="button" onclick={() => open("resume")}>Continue <span aria-hidden="true">→</span></button>
       <button type="button" onclick={() => open("host")}>Host a table <span aria-hidden="true">→</span></button>
       <button type="button" onclick={() => open("join")}>Join a table <span aria-hidden="true">→</span></button>
       <div class="links">
-        <button type="button" onclick={() => open("replay")}>Replays</button>
+        <button bind:this={replayButton} type="button" onclick={() => open("replay")}>Replays</button>
         <a href="/character-builder">Character builder</a>
         <a href="/debug">Debug</a>
       </div>
@@ -142,7 +211,7 @@
     {#key page}
       <aside>
         <PaperSheet {palette} stock="manila" crease elevated tilt={1.2}>
-          <div class="folder">
+          <div class="folder" bind:this={folder}>
             <div class="line">
               <h2>{selected ? "Resume campaign" : headings[page]}</h2>
               <button type="button" class="close" aria-label="Close" onclick={() => open(null)}>×</button>
@@ -152,9 +221,9 @@
                 <div class="line item" data-response>
                   <button type="button" onclick={() => open("new", saved)}>
                     <strong>{saved.name}</strong>
-                    <small>{saved.subtitle} · {new Date(saved.updatedAt).toLocaleDateString()}</small>
+                    <small>{saved.subtitle} · {saveTimes.get(saved.id)}</small>
                   </button>
-                  <button type="button" aria-label={`Download ${saved.name}`} onclick={() => backup(saved.id)}>↓</button>
+                  <button type="button" aria-label={`Download ${saved.name} · ${saveTimes.get(saved.id)}`} onclick={() => backup(saved.id)}>↓</button>
                 </div>
               {:else}<p>No campaigns on this browser yet.</p>{/each}
               {@render pages()}
@@ -163,9 +232,10 @@
               </label>
             {:else if page === "replay"}
               {#each records.slice(offset, offset + size) as record (record.id)}
-                <button data-response class="item" type="button" onclick={() => onreplay(record.id)}>
-                  <strong>{record.monthName} · {record.occasion ?? record.evaluation ?? "In progress"}</strong>
-                  <small>{record.occasion ? "" : `${record.turns} ${record.turns === 1 ? "turn" : "turns"} · `}{record.players.join(", ")} · {new Date(record.startedAt).toLocaleDateString()}</small>
+                <button data-response class="item" type="button" onclick={() => replay(record.id)}>
+                  <strong>{record.monthName} · {record.occasion ?? `Attempt ${record.attempt} · ${record.evaluation ? "Complete" : "In progress"}`}</strong>
+                  <small>{replayTimes.get(record.id)}{record.occasion ? "" : ` · ${record.turns} ${record.turns === 1 ? "turn" : "turns"}`}</small>
+                  <small>{record.players.join(", ")}</small>
                 </button>
               {:else}<p>Recorded missions will appear here.</p>{/each}
               {@render pages()}
@@ -182,7 +252,9 @@
                   <label>Room code <input bind:value={code} required autocomplete="off" maxlength="64" /></label>
                 {:else}
                   {#if selected}
-                    {#key selected.subtitle}<p data-response>{selected.subtitle}</p>{/key}
+                    {#key selected.id}
+                      <p data-response>{selected.subtitle} · {saveTimes.get(selected.id) ?? timestamp(selected.updatedAt)}</p>
+                    {/key}
                     <div class="line modes">
                       <button type="button" aria-pressed={page === "new"} onclick={() => page = "new"}>One screen</button>
                       <button type="button" aria-pressed={page === "host"} onclick={() => page = "host"}>Host online</button>
@@ -210,9 +282,9 @@
 {#snippet pages()}
   {#if length > size}
     <div class="line">
-      <button type="button" disabled={offset === 0} onclick={() => offset -= size}>← Previous</button>
+      <button type="button" disabled={offset === 0} onclick={() => showRows(offset - size)}>← Previous</button>
       <span>{1 + offset}–{Math.min(offset + size, length)} / {length}</span>
-      <button type="button" disabled={offset + size >= length} onclick={() => offset += size}>Next →</button>
+      <button type="button" disabled={offset + size >= length} onclick={() => showRows(offset + size)}>Next →</button>
     </div>
   {/if}
 {/snippet}
@@ -234,7 +306,7 @@
     animation: establish 2.4s var(--ease-mechanical) both;
   }
   @keyframes establish { from { transform: scale(1.055); filter: brightness(0.62); } }
-  @media (prefers-reduced-motion: reduce) { .poster { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .poster, main aside { animation: none; } }
   section {
     position: relative;
     left: 6vw;
@@ -280,7 +352,8 @@
   .links :is(a, button):hover { color: var(--surface-saffron); }
   aside { position: absolute; right: 8vw; width: 31rem; animation: open 380ms var(--ease-mechanical); }
   @keyframes open { from { opacity: 0; transform: translate(4rem, 1rem) rotate(4deg); } }
-  .folder { display: grid; padding: var(--space-8); gap: var(--space-3); font-family: var(--font-ui); }
+  .folder { display: grid; padding: var(--space-8); gap: var(--space-3); font-family: var(--font-ui); font-variant-numeric: tabular-nums; }
+  .folder :focus-visible { outline-color: var(--surface-lagoon); }
   .line { display: flex; justify-content: space-between; gap: var(--space-3); align-items: center; }
   h2, .close, .action { font-family: var(--font-display); font-size: var(--font-size-display); font-style: italic; font-weight: 800; line-height: 1.1; text-transform: uppercase; }
   .close { font-size: var(--font-size-hero); padding: 0 var(--space-1); }
@@ -288,13 +361,12 @@
   form, label, .modes button { display: grid; gap: var(--space-2); font-weight: 600; }
   form { gap: var(--space-4); padding-top: var(--space-2); }
   input { width: 100%; background: var(--surface-sticker); padding: var(--space-2) var(--space-3); font-family: var(--font-typewriter); font-size: var(--font-size-card-title); }
-  input:focus-visible { outline-color: var(--surface-lagoon); }
   input[type="file"] { font-size: var(--font-size-label); }
   .action { margin-top: var(--space-2); padding: var(--space-3) var(--space-4); background: var(--surface-desk); color: var(--surface-map-margin); font-size: var(--font-size-overlay-title); }
   .action:enabled:hover { color: var(--surface-saffron); }
   .modes button { flex: 1; padding: var(--space-1) var(--space-2); border: 1px solid var(--border-paper); }
   .item { border-top: 1px solid var(--border-paper); padding: var(--space-1) var(--space-2); }
-  .item, .item button { text-align: left; }
+  .item, .item button { text-align: left; line-height: 1.3; }
   .item:hover, [aria-pressed="true"] { background: var(--surface-manila-deep); }
   strong, small { display: block; overflow-wrap: anywhere; }
   small { font-size: var(--font-size-label); color: var(--ink-paper-muted); }
