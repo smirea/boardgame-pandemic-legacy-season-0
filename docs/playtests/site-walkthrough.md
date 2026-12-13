@@ -16,10 +16,10 @@ In the tables **S** means 1440×932 and **L** means 1728×1117. Motion was reduc
 
 ## Security and entrances
 
-- In debug at L, Computer → Door 2 → Enter on Spend moved the actor to Gatehouse with three actions. At S ordinary, Revisit kept Gatehouse with four actions and a fresh seed 43 hand of Sydney and Mexico City. Empty hand refused Door 2 for #6 + #5. Crowded listed all four agents at Entrance and fit both sizes. Reset site at L returned to Tokyo and Cover of Darkness with 2–14 sealed.
+- In debug at L, Computer → Door 2 → Enter on Spend moved the actor to Gatehouse with three actions. At S ordinary, Revisit returned the actor to Entrance with Gatehouse still open, four actions and a fresh seed 43 hand of Sydney and Mexico City. Empty hand refused Door 2 for #6 + #5. Crowded listed all four agents at Entrance and fit both sizes. Reset site at L returned to Tokyo and Cover of Darkness with 2–14 sealed.
 - In debug, turn the first Entrance–2 back with Enter and choose Leave the rest face down. Debrief 101 at S left Neutral and a back. Debrief 164 at L ordinary left #6 and a back. Both retained four actions and Door 2. These are public reveals. I found no separate private peek. See [earlier modifier and refusal checks](site-readiness.md#security-routes-and-camera).
-- In One screen select Blueprint, or Blueprints → Langley, then Entrance and Spend 1 action. All four Deal starts fell from four actions to three with two cards. At S the Safehouse showed three Box 0006 backs and turned #3. HQ turned #8, #5, #1 and #4. PEARL showed 19 backs and turned #6, #5 and Asia. The p-e1 buttons identified the keypads as Box 0006 and Asia as Box 0003. Do not infer a hidden symbol from the back’s box label.
-- At S and L ordinary on the latter run, Langley showed eight backs and turned Soviet, South America, Neutral, Allied and Soviet. Infrared Goggles granted two Action tokens. Reload at L kept the five faces, three actions and the grant in the log.
+- In One screen select Blueprint, or Blueprints → Langley, then Entrance and Spend 1 action. All four Deal starts fell from four actions to three with two cards. At S the Safehouse showed three Box 0006 backs and turned #3. HQ turned #8, #5, #1 and #4. PEARL showed 19 backs and turned #6, #5 and Asia. The inert token faces identified #6 and #5 on p-e1 as Box 0006 and Asia on p-e2 as Box 0003. The interactive passage labels omit box numbers. The decorative backs share a box label in the mixed pool.
+- At S with reduced motion and L with ordinary motion, Langley showed eight backs and turned Soviet, South America, Neutral, Allied and Soviet. Infrared Goggles granted two Action tokens. Reload at L kept the five faces, three actions and the grant in the log.
 
 ## Every security corridor
 
@@ -79,7 +79,7 @@ At S on a separate p-h3, Undo before crossing restored four actions, seven cards
 
 ## Shared doors and reinspection
 
-- **8.** From Monitoring the sealed door offered Infiltrate and Unlock hatchway. Infiltrate paid one token reward at Records. Archives–12 stayed face down. The tunnel run above landed on the other side instead. Reopening Readings after p-e5 at S showed both instructions. Escape and reload retained Records, three actions and one gain in the log.
+- **8.** From Monitoring the sealed door offered Infiltrate and Unlock hatchway. Infiltrate led to Records and awarded one Action token. Archives–12 stayed face down. The tunnel run above landed on the other side instead. Reopening Readings after p-e5 at S showed both instructions. Escape and reload retained Records, three actions and one gain in the log.
 - **10.** Reload during p-e7 restored the two-room reading. After Continue the closed hatch started at Medical Ward. The Office edges to 9 and 14 were still face down. Readings showed both instructions. Escape and reload retained Medical Ward with three actions. The p-e12 arrival exposed Europe toward 14 instead.
 - **11.** At S select Access Panel, then the first Entrance–Courtyard token and the first Courtyard–7 token. Reload kept Europe in place of Asia and Asia beside the unchanged #8. At L ordinary use Lagos three times on p-e15, returning to Clinical Trial Room then entering Manufacturing again. Only the first arrival brought a reading. Reload retained one action, two Action tokens and seven cards. Readings showed both rooms at 1 / 241. Escape left the actor in Manufacturing.
 
