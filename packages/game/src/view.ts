@@ -320,7 +320,7 @@ function orderRefusals(
   world: World,
   viewer: PlayerId,
   options: readonly OptionItem[],
-  corridors: readonly CorridorReachability[],
+  corridors: ReturnType<typeof infiltrationReachability>,
   undoDepth: number,
 ): Pick<PlayerView, "unavailableReasons" | "targetRefusals" | "entryRefusals"> {
   const out: Partial<Record<CoreActionKind, string>> = {};
@@ -334,19 +334,12 @@ function orderRefusals(
     options.some((o) => o.command.type === "ACTION" && o.command.action.a === kind);
 
   const limit = actionLimit(world, seat);
+  let previewWorld = world;
+  let previewRoutes = corridors;
   if (limit && !pl.needsTempAlias) {
-    const replenished = { ...world, game: { ...g, actionsLeft: 1 } };
-    const preview = viewOffers(replenished, viewer, undoDepth);
-    if (pl.infiltration) {
-      for (const next of infiltrationReachability(replenished, seat, undoDepth, preview)) {
-        if (next.kind !== "security") continue;
-        const current = corridors.find(c => c.edgeId === next.edgeId);
-        if (!current || current.legal) continue;
-        const reveal = next.suggestedCards.map(id => pack.cityById[cityOfCard(g, id)!].name);
-        const detail = next.reason ?? (reveal.length ? `Reveal ${reveal.join(" + ")}` : null);
-        if (detail) current.reason = `${limit} · ${detail}`;
-      }
-    }
+    previewWorld = { ...world, game: { ...g, actionsLeft: 1 } };
+    const preview = viewOffers(previewWorld, viewer, undoDepth);
+    if (pl.infiltration) previewRoutes = infiltrationReachability(previewWorld, seat, undoDepth, preview);
     for (const { command } of preview) {
       if (command.type === "ACTION" && !hasLegal(command.action.a)) out[command.action.a] = limit;
     }
@@ -367,13 +360,28 @@ function orderRefusals(
   }
   if (pl.infiltration) {
     refusal({ a: "exit-infiltration" });
-    const choices = corridors.filter(c => c.kind === "security" || c.tunnelOpen);
-    if (!hasLegal("infiltrate") && choices.length) {
-      out.infiltrate = [...new Set(choices.map(c => c.reason).filter(Boolean))].join(" · ");
-    }
     const cityCards = pl.hand.filter(id => cityOfCard(g, id));
-    const hatch = corridors.find(c => c.kind === "hatchway" && !c.tunnelOpen);
-    if (hatch && hasRule(world.campaign, "U")) refusal({ a: "unlock-hatchway", edgeId: hatch.edgeId, cards: cityCards });
+    const passages: string[] = [];
+    for (const route of corridors) {
+      if (route.legal) continue;
+      const unlock = route.kind === "hatchway" && !route.tunnelOpen;
+      if (unlock && !hasRule(world.campaign, "U")) continue;
+      const next = previewRoutes.find(c => c.edgeId === route.edgeId)!;
+      const reason = unlock && !next.legal ? reject(previewWorld, {
+        type: "ACTION", player: viewer, action: { a: "unlock-hatchway", edgeId: route.edgeId, cards: cityCards },
+      }, undoDepth) : next.reason;
+      const cards = next.suggestedCards.map(id => pack.cityById[cityOfCard(g, id)!].name);
+      const detail = reason ?? `${unlock ? "Discard" : "Reveal"} ${cards.join(" + ")}`;
+      route.reason = previewWorld === world ? detail : `${limit} · ${detail}`;
+      if (unlock) {
+        if (!hasLegal("unlock-hatchway")) out["unlock-hatchway"] = route.reason;
+      } else {
+        passages.push(`${roomTitle(world.campaign, route.toRoom)} — ${detail}`);
+      }
+    }
+    if (!hasLegal("infiltrate") && passages.length) {
+      out.infiltrate = pl.needsTempAlias && limit ? limit : [limit, ...passages].filter(Boolean).join(" · ");
+    }
     const objective = g.objectives.find(o => o.status === "active" && o.infiltrationRoom === pl.infiltration!.room);
     if (objective) refusal({ a: "complete-infiltration-objective", objective: objective.id, cards: cityCards.slice(0, objective.infiltrationDiscardCount ?? 3) });
     return unavailable;
@@ -647,6 +655,7 @@ export function viewFor(
 
   const orders = activePlayer === viewer ? options : observedActions;
   const routes = g && acting ? infiltrationReachability(world, g.active, undoDepth, orders) : [];
+  const refusals = orderRefusals(world, activePlayer, orders, routes, undoDepth);
   const closed = new Map<RoomId, string>();
   const corridors = routes.map(({ toRoom, ...route }) => {
     if (isRoomDiscovered(c, pack.roomById[toRoom].site, toRoom)) return { ...route, toRoom };
@@ -672,7 +681,7 @@ export function viewFor(
     decisionOwner: decisionOwner(world),
     options: activePlayer === viewer ? publicOrders : options,
     observedActions: activePlayer === viewer ? [] : publicOrders,
-    ...orderRefusals(world, activePlayer, orders, corridors, undoDepth),
+    ...refusals,
     campaignStats: computeCampaignStats(world),
     campaign: {
       month: c.month,
