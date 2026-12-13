@@ -645,6 +645,9 @@ function refusal(world: World, cmd: Command, undoDepth: number, recorded?: Recor
 }
 
 export interface RecordedRules extends IncidentHistory {
+  keepBriefcaseApprovals?: boolean;
+  keepDecemberBonus?: boolean;
+  originalInfectionNote?: boolean;
   legacyTracking?: boolean;
   simultaneousPassports?: boolean;
   immediatePassportReturn?: boolean;
@@ -757,7 +760,7 @@ function runAutoFrame(draft: EngineState, frame: EffectFrame, rules: RecordedRul
       resolveGameEndSteps(world, rules);
       break;
     case "clear-end-area":
-      finishGameEndSteps(world, frame.surveillance, frame.contamination);
+      finishGameEndSteps(world, frame.surveillance, frame.contamination, rules);
       break;
     case "route-after-postgame":
       if (world.campaign.month === 12) {
@@ -919,9 +922,12 @@ function applyCommand(draft: EngineState, cmd: Command, rules?: RecordedRules): 
       break;
     }
 
-    case "RESOLVE_DOOR_14":
+    case "RESOLVE_DOOR_14": {
+      const approvals = rules?.keepBriefcaseApprovals && world.game?.upkeep?.done;
       resolveBriefcase(world, cmd.choice);
+      if (approvals && world.game?.upkeep) world.game.upkeep.done = approvals;
       break;
+    }
 
     case "FLIP_OPENING_THREAT":
       flipOpeningThreat(world);

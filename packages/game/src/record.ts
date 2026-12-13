@@ -153,7 +153,7 @@ export function recordedOverrides(steps: readonly RecordedStep[]) {
 
 export function recordingEngine(steps: readonly RecordedStep[]) {
   const history = new Map<Command, RecordedRules>();
-  for (const { command, patch } of steps) {
+  for (const { command, patch, phaseAfter } of steps) {
     if (!command) continue;
     const rules: RecordedRules = {};
     // A single recording can cross the upgrade while sitting at funding.
@@ -170,6 +170,8 @@ export function recordingEngine(steps: readonly RecordedStep[]) {
       return Array.isArray(objectives) && objectives.some(o => o?.kind === "disrupt-trial" &&
         o.status === "active" && o.trialCardIds?.length === 0);
     })) rules.lateTrials = true;
+    if (command.type === "RESOLVE_DOOR_14" &&
+      !patch.some(({ p }) => p[2] === "upkeep" && p[3] === "done")) rules.keepBriefcaseApprovals = true;
     if (command.type === "ACTION" && command.action.a === "tracking-device-peek" &&
       patch.some(({ p, v }) => p[2] === "players" && p[4] === "usedThisTurn" &&
         (v === "tracking-device" || (Array.isArray(v) && v.includes("tracking-device"))))) {
@@ -219,6 +221,14 @@ export function recordingEngine(steps: readonly RecordedStep[]) {
         "text" in v && typeof v.text === "string" && v.text.startsWith("Rule B setup:")) rules.earlyInfections = true;
     }
     if (!rules.incidentPlacements && patch.some(({ p }) => p[2] === "stats" && p[3] === "incidents")) rules.lateIncidentCover = true;
+    if (phaseAfter === "finished" || readings.has("legacy/12-06") || readings.has("legacy/sealed-12-06")) {
+      const bonus = patch.find(({ p }) => p[2] === "door19BonusPending");
+      // An award carried in from the lobby has no patch if it stayed pending.
+      if (bonus?.v === true || (!bonus && !readings.has("door/19"))) rules.keepDecemberBonus = true;
+      if (patch.some(({ p, v }) => p[2] === "log" && v && typeof v === "object" && "text" in v &&
+        typeof v.text === "string" && v.text.startsWith("Step 4 (Check Game End Area)") &&
+        v.text.endsWith("Infection card(s) for future games"))) rules.originalInfectionNote = true;
+    }
     if (inquiry && returned.size) rules.immediatePassportReturn = true;
     if (readings.has("debrief/223") && readings.has("operations/62")) rules.earlyMayReports = true;
     if (readings.has("legacy/sealed-11-03") && readings.has("legacy/sealed-11-04")) rules.delayedSabikSetup = true;

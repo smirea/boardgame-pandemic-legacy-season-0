@@ -237,6 +237,7 @@ export function issueDoor(world: World, door: DoorId): void {
   const c = world.campaign;
   if (c.openedDoors.includes(door)) return;
   c.openedDoors.push(door);
+  if (world.game?.upkeep && (door === "19" || door === "24")) world.game.upkeep.done = [];
 
   const ruleDoors: Partial<Record<DoorId, RuleId>> = {
     A: "A",
@@ -3121,17 +3122,22 @@ export function clearGameEndArea(game: Game) {
   return { threatBack, infectionCount };
 }
 
-export function finishGameEndSteps(world: World, surveillanceAdded: CityId[], contaminationAdded: CityId[]) {
+export function finishGameEndSteps(
+  world: World, surveillanceAdded: CityId[], contaminationAdded: CityId[],
+  recorded?: { keepDecemberBonus?: boolean; originalInfectionNote?: boolean },
+) {
   const c = world.campaign;
   const game = world.game!;
   const { threatBack, infectionCount } = clearGameEndArea(game);
+  const retention = c.month === 12 && !recorded?.originalInfectionNote ? "in reserve" : "for future games";
   log(game, {
     t: "note",
-    text: `Step 4 (Check Game End Area): returned ${threatBack.length} Threat card(s) to Threat discard${infectionCount > 0 ? `; retained ${infectionCount} Infection card(s) for future games` : ""}`,
+    text: `Step 4 (Check Game End Area): returned ${threatBack.length} Threat card(s) to Threat discard${infectionCount > 0 ? `; retained ${infectionCount} Infection card(s) ${retention}` : ""}`,
   });
 
   // Step 5: Prepare Budget (skipped in December!)
   if (c.month === 12) {
+    if (!recorded?.keepDecemberBonus) c.door19BonusPending = false;
     game.upkeep = null;
     return;
   }

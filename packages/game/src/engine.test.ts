@@ -603,6 +603,46 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     expect(violations(resumed.state.world)).toEqual([]);
   });
 
+  test("December closes an unspent briefcase award without erasing its discovery", () => {
+    const world = toSave(createMilestoneScenario("december-cia", { playerCount: 2, seed: 42 })).world;
+    const c = world.campaign;
+    c.funding = 9;
+    c.openedDoors = c.openedDoors.filter(id => id !== "14" && id !== "19");
+    c.readings = c.readings.filter(r => r.ref !== "door/14" && r.ref !== "door/19");
+    c.door14State = "unopened";
+    endGameNow(world, "Player deck exhausted");
+    const session = createGameSession({ world: stagePhase(world, "over") });
+    send(session, { type: "CONTINUE", player: "p1" });
+    send(session, { type: "DECIDE", player: "p1", answer: { t: "door14-briefcase", choice: "open" } });
+    const finished = session.state.world;
+    expect(phaseOf(finished)).toBe("finished");
+    expect(finished.campaign.funding).toBe(10);
+    expect(finished.campaign.openedDoors).toContain("19");
+    expect(finished.campaign.door14State).toBe("opened-19");
+    expect(finished.game!.upkeep).toBeNull();
+    expect(finished.campaign.door19BonusPending).toBe(false);
+  });
+
+  test("Resolving a reserved briefcase during upkeep requires everyone to confirm again", () => {
+    const save = toSave(createMilestoneScenario("january-postgame", { playerCount: 2, seed: 42 }));
+    save.world.campaign.funding = 9;
+    const session = createGameSession({ save });
+    send(session, { type: "CONTINUE", player: "p1" });
+    send(session, { type: "DECIDE", player: "p1", answer: { t: "door14-briefcase", choice: "ignore" } });
+    send(session, { type: "FINISH_UPKEEP", player: "p1" });
+    for (const choice of ["open", "blow-up"] as const) {
+      const resumed = createGameSession({ save: toSave(session) });
+      send(resumed, { type: "RESOLVE_DOOR_14", player: "p2", choice });
+      expect(resumed.state.world.game!.upkeep!.done).toEqual([]);
+      if (choice === "open") {
+        send(resumed, { type: "FINISH_UPKEEP", player: "p2" });
+        expect(phaseOf(resumed.state.world)).toBe("upkeep");
+        send(resumed, { type: "FINISH_UPKEEP", player: "p1" });
+        expect(phaseOf(resumed.state.world)).toBe("lobby");
+      }
+    }
+  });
+
   test("Door 14 triggers when Funding would exceed 10, supporting open (Door 19 +6 budget), blow-up (Door 24), and deferred ignore", () => {
     const session = createSeatedCampaign(3, 18);
     send(session, { type: "BEGIN_JANUARY", player: "p1" });

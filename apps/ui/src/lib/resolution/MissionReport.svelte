@@ -75,7 +75,7 @@
         {#if report.returned || report.retained}
           <div class="ledger">
             {#if report.returned}<p>{report.returned} {report.returned === 1 ? "card" : "cards"} will move from Game End to the Threat discard.</p>{/if}
-            {#if report.retained}<p>{report.retained} Infection {report.retained === 1 ? "card" : "cards"} for future games.</p>{/if}
+            {#if report.retained}<p>Set aside {report.retained} Infection {report.retained === 1 ? "card" : "cards"}.</p>{/if}
           </div>
         {/if}
       {/if}

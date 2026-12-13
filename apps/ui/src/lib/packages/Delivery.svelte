@@ -64,7 +64,8 @@
         }
         return;
       case "19":
-        if (campaign.month === 12 && (!history || campaign.door19BonusPending)) return "There are no upgrades in December.";
+        if (campaign.month === 12 && (!history || campaign.door19BonusPending ||
+          campaign.readings.some(r => r.ref === "door/19" && r.month === 12))) return;
         if (history) return campaign.door19BonusPending ? "Held for the next budget" : "Budget credited";
         return view.game ? "For this budget" : "Hold for the next budget";
       case "24":
@@ -85,6 +86,7 @@
   });
 
   function destination(piece: PackagePiece) {
+    if (piece.kind === "briefcase" && !note) return "Set aside";
     if (piece.to === "desk" && item.id === "14" && campaign.door14State === "ignored") return DESTINATIONS.reserve;
     if (piece.to === "records" && note) return "Set aside";
     return DESTINATIONS[piece.to];
