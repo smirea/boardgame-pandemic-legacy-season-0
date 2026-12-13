@@ -30,6 +30,7 @@ import {
   objectiveCities,
   pack,
   phaseOf,
+  placeEscalationPursuit,
   popFrame,
   printedObjective,
   readingForPlayers,
@@ -45,6 +46,7 @@ import {
   topFrame,
   type Affiliation,
   type AnimationCue,
+  type Answer,
   type AssessmentScore,
   type BoxId,
   type CityId,
@@ -207,9 +209,26 @@ function filedDecision(before: World, after: World, cues: readonly AnimationCue[
     for (const cue of cues) if (cue.cue === "contact-killed") signal(cue);
     return filed;
   }
-  if (decision?.t === "choose-return-symptom") {
+  function answerChoice(answer: Answer, ...effects: AnimationCue[]) {
+    const filed = structuredClone(before);
+    applyDecide(filed, answer);
+    for (const cue of effects) signal(cue);
+    return filed;
+  }
+  const resolved = decision?.t !== topDecision(after)?.t;
+  if (decision?.t === "free-infrared-goggles" && resolved) {
+    const award = cues.find(c => c.cue === "asset-acquired" && c.asset === "infrared-goggles");
+    return award?.cue === "asset-acquired"
+      ? answerChoice({ t: decision.t, passport: award.passport, affiliation: award.alias }, award)
+      : answerChoice({ t: decision.t, skip: true });
+  }
+  if (decision?.t === "remove-safehouse") {
+    const removed = cues.find(c => c.cue === "safehouse-changed" && !c.present);
+    if (removed?.cue === "safehouse-changed") return answerChoice({ t: decision.t, city: removed.city }, removed);
+  }
+  if (decision?.t === "choose-return-symptom" && before.game) {
     const returned = cues.find(c => c.cue === "symptom-changed" && c.action === "returned");
-    if (returned?.cue !== "symptom-changed" || !before.game) return;
+    if (returned?.cue !== "symptom-changed") return resolved ? answerChoice({ t: decision.t, skip: true }) : undefined;
     const { seat, name } = returned;
     const game = before.game;
     const card = game.players[seat].hand.find(id => {
@@ -217,38 +236,30 @@ function filedDecision(before: World, after: World, cues: readonly AnimationCue[
       return held?.kind === "symptom" && held.name === name;
     });
     if (!card) throw new Error(`Returned Symptom ${name} missing from ${seat}`);
-    const filed = structuredClone(before);
-    applyDecide(filed, { t: decision.t, seat, card });
-    signal(returned);
-    return filed;
+    return answerChoice({ t: decision.t, seat, card }, returned);
   }
   if (decision?.t === "distribute-action-tokens") {
     const token = cues.find(c => c.cue === "action-tokens-changed" && c.to > c.from);
-    if (token?.cue !== "action-tokens-changed") return;
-    const filed = structuredClone(before);
-    applyDecide(filed, { t: decision.t, seat: token.seat });
-    signal(token);
-    return filed;
+    if (token?.cue === "action-tokens-changed") return answerChoice({ t: decision.t, seat: token.seat }, token);
+  }
+  if (decision?.t === "remove-agents-board") {
+    const agent = cues.find(c => c.cue === "agents-changed" && c.from > c.to);
+    if (agent?.cue === "agents-changed") return answerChoice({ t: decision.t, city: agent.city }, agent);
+    if (resolved) return answerChoice({ t: decision.t, skip: true });
   }
   if (decision?.t === "reveal-pearl-tokens") {
     const flip = cues.find(c => c.cue === "security-token-revealed" && c.site === "pearl");
-    if (flip?.cue !== "security-token-revealed") return;
-    const filed = structuredClone(before);
-    applyDecide(filed, { t: decision.t, tokenId: flip.tokenId });
-    signal(flip);
-    return filed;
+    if (flip?.cue === "security-token-revealed") return answerChoice({ t: decision.t, tokenId: flip.tokenId }, flip);
+    if (resolved) return answerChoice({ t: decision.t, tokenId: null });
   }
   if (decision?.t === "place-free-checkpoint") {
     const placed = cues.find(c => c.cue === "checkpoint-changed" && c.present);
-    if (placed?.cue !== "checkpoint-changed") return;
+    if (placed?.cue !== "checkpoint-changed") return resolved ? answerChoice({ t: decision.t, skip: true }) : undefined;
     const removed = cues.find(c => c.cue === "checkpoint-changed" && !c.present);
-    const filed = structuredClone(before);
     const [a, b] = placed.edge;
     const relocateFrom = removed?.cue === "checkpoint-changed" ? removed.edge : undefined;
-    applyDecide(filed, { t: decision.t, a, b, relocateFrom });
     if (removed) signal(removed);
-    signal(placed);
-    return filed;
+    return answerChoice({ t: decision.t, a, b, relocateFrom }, placed);
   }
   if (decision?.t === "place-counter-surveillance") {
     const mark = cues.find(cue => cue.cue === "surveillance-changed" && cue.to < cue.from);
@@ -318,7 +329,24 @@ export function presentTransition(
   }
 
   for (const cue of queue) if (cue.cue === "cards-revealed") signal(cue);
-  const filed = filedDecision(before, after, cues, signal);
+  const spread = entries.length > 0 && cues.find(cue => cue.cue === "pursuit-spread");
+  let filed: World | undefined;
+  if (spread && after.game) {
+    filed = structuredClone(before);
+    popFrame(filed.stack);
+    const result = placeEscalationPursuit(filed);
+    if (!result) throw new Error("Pursuit spread without an active objective");
+    signal(spread);
+    // A token placed and returned in the same command has no net board cue.
+    for (const city of result.placed) {
+      if (after.game.locations[city].pursuit) continue;
+      queue.add({ cue: "pursuit-changed", city, present: true });
+      queue.add({ cue: "pursuit-changed", city, present: false });
+    }
+    for (const cue of queue) if (cue.cue === "pursuit-changed" && cue.present) signal(cue);
+  } else {
+    filed = filedDecision(before, after, cues, signal);
+  }
   const marks = new Map<string, { color: PassportColor; affiliation: Affiliation; next: number; end: number }>();
   for (const color of PASSPORT_COLORS) {
     for (const affiliation of AFFILIATIONS) {

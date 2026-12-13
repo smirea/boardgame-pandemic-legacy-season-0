@@ -39,7 +39,7 @@ import type {
   SecuritySymbol,
   TeamId,
 } from "./ids";
-import { offerCounterSurveillance, readDebrief, readLegacySetup } from "./legacy";
+import { failureDebrief, offerCounterSurveillance, readDebrief, readLegacySetup } from "./legacy";
 import {
   intensifiedCards,
   popThreatBottom,
@@ -1305,7 +1305,12 @@ export function advanceEscalationStep(
   }
 
   if (dec.step === "pursuit") {
-    resolveEscalationPursuitStep(world);
+    const spread = placeEscalationPursuit(world);
+    if (spread?.objective.status === "failed") {
+      const { objective } = spread;
+      readDebrief(world, failureDebrief(objective, world.campaign.attempt), { objective });
+      checkAllObjectivesResolved(world);
+    }
   }
 }
 
@@ -1338,7 +1343,7 @@ export function pursuitSpread(game: Game) {
   return { placed, blocked, soviet, shortfall: toAdd.size - placed.length };
 }
 
-function resolveEscalationPursuitStep(world: World): void {
+export function placeEscalationPursuit(world: World) {
   const game = world.game!;
   const pursuitObj = game.objectives.find((o) => o.kind === "pursuit" && o.status === "active");
   if (!pursuitObj) return;
@@ -1363,19 +1368,14 @@ function resolveEscalationPursuitStep(world: World): void {
 
   if (failedReason) {
     pursuitObj.status = "failed";
-    const debriefNum =
-      world.campaign.attempt === 2 && pursuitObj.debriefFailAttempt2 !== undefined
-        ? pursuitObj.debriefFailAttempt2
-        : pursuitObj.debriefFail;
     log(game, {
       t: "objective",
       objective: pursuitObj.id,
       status: "failed",
       detail: `${pursuitObj.title}: ${failedReason}`,
     });
-    readDebrief(world, debriefNum, { objective: pursuitObj });
-    checkAllObjectivesResolved(world);
   }
+  return { objective: pursuitObj, placed };
 }
 
 /** Hassled liabilities: after Draw Cards, if in matching city without safehouse, discard 1 card. */

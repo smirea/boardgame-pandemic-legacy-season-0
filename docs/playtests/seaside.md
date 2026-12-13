@@ -417,3 +417,22 @@ On turn 17 Coordinate → Morgan → List destinations showed Johannesburg as Al
 Morgan's frame 3750 caught a missed Counter-Intelligence click, with the hand visible in the screenshot. On a three-client copy at the Barracks, the off-turn hand exposed Scramble Teams, Jakarta and Counter-Intelligence by name while the blueprint stayed open. The player opened and closed chat, selected Counter-Intelligence and reached Calcutta. Also repeated while the active agent spent an action token. Playing the Event moved Calcutta to Game End on the active and off-turn clients. I could not reproduce the earlier missed click.
 
 In the integrated Wardrobe, June's Greatcoat used the full 876×1316 drawing in a 518×779 or 622×935 mirror. Compare → Outfits mounted 204 buttons with 204 painted canvases including the wider Opera and Bordeaux plates. The [poster rehearsal](poster-framing.md) checks the edges and the live callers.
+
+### Inspecting the failed spread
+
+Worked on private copies of the two earned October attempts. At `6b98b7ef` the final spread came too late. Inspection during 172 showed nine leads and three in supply. During 241 it showed eight and four. Both objectives still looked active. The original saved outcomes were correct.
+
+Checked each in rebuilt Table, then One screen at the other laptop size. Activate Spread pursuit and press Escape during the reading. Both failures were short by five. The objective had failed, the log showed the new cities and the sidebar reported Turn paused. Returning to the reading and pressing Enter put focus on Draw threat with three remaining.
+
+| Attempt and command | Entering the reading | After Continue |
+| --- | --- | --- |
+| 1, 240, Debrief 172 | Toronto, Havana and Lima received the last three leads. Both Checkpoints stayed out. | All twelve leads and all twelve Checkpoints in supply |
+| 2, 187, Debrief 241 | Atlanta, San Francisco, Bogotá and Buenos Aires received the last four. One Checkpoint stayed out. | Twelve leads and one Checkpoint still on the map |
+
+Saving at the line, parsing the backup and resuming gave the same state. The first recording supplied three placements before the reading and twelve removals after it. The retry supplied four placements with no return. Verified 2,798 commands and all 3,484 positions across the fourteen archived recordings with no game-state violations.
+
+### Choices before the next cover
+
+- October 1 command 244, in Table and One screen. Choose Viktor Orlov and confirm. Before opening Budget, Inspect board showed the free Infrared Goggles in the log and no outstanding assignment. Declining in Table removed the choice without awarding the asset. Review the budget received focus on both sizes after the transition.
+- Staged June, three seats, seed 42. Disrupt the first trial with a Symptom in the active hand. Choose Keep all Symptoms, then press Enter on Confirm. Pocket 38 took focus. Inspection showed Mild Paralysis still in Agent 2’s hand, the declined return in the log and no outstanding Symptom choice. Verified in Table and One screen at both sizes.
+- Staged January, two seats, seed 42. Put a Washington or Atlanta removal above a pending cover loss. Choose Washington, then Enter. The first scratch took focus. Inspection showed the lost safehouse and its return next setup, with the previous choice gone. Verified both surfaces and sizes. This deliberately combined two pending items to check their handoff.

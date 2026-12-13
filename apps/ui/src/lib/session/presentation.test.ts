@@ -387,6 +387,7 @@ test("June waits for the optional Symptom return before issuing the new cards an
   expect(left.map(id => after.campaign.cities[id].exposedIntensity)).toEqual([1, 1, 1]);
   const sequence = presentTransition(saved.world, after)!;
   const press = sequence.moments.findIndex(m => m.kind === "handling" && m.task.kind === "expose");
+  expect(topDecision(disclosedWorld(sequence))).toBeNull();
   expect(disclosedWorld(sequence, press).campaign.readings.at(-1)?.ref).toBe("legacy/06-09");
 });
 
@@ -673,6 +674,29 @@ test("a new shared booklet page resumes in place while a v4 cursor still opens t
   save.presentation!.version = 4;
   const older = resumePresentation(parseCampaignSave(save))!;
   expect(older.moments[older.index]).toMatchObject({ kind: "reading", reading: { ref: "debrief/149" } });
+});
+
+test("a failed Pursuit spread stays on the board until its debrief orders a return", () => {
+  for (const attempt of [1, 2] as const) {
+    const before = toSave(createMilestoneScenario("october-play", { seed: 42, playerCount: 3 })).world;
+    const game = before.game!;
+    before.campaign.attempt = attempt;
+    for (const location of Object.values(game.locations)) location.pursuit = false;
+    game.locations.paris.pursuit = true;
+    game.supplies.pursuitTokens = 11;
+    pushDecision(before, { t: "escalation", step: "pursuit", escalationsLeft: 1 });
+    const engine = createGameSession({ world: before });
+    const player = before.table.seats.find(s => s.seat === game.active)!.player;
+    engine.dispatch({ type: "DECIDE", player, answer: { t: "escalation" } });
+    const after = engine.state.world;
+    const sequence = presentTransition(before, after)!;
+    const visible = disclosedWorld(sequence);
+    expect(visible.game!.locations["east-berlin"].pursuit).toBe(true);
+    expect(visible.game!.supplies.pursuitTokens).toBe(6);
+    expect(topDecision(visible)).toBeNull();
+    expect(after.game!.supplies.pursuitTokens).toBe(attempt === 1 ? 12 : 6);
+    expect(after.game!.locations["east-berlin"].pursuit).toBe(attempt === 2);
+  }
 });
 
 test("the next debrief shows only the Pursuit and Checkpoint returns already ordered, including after a save", () => {

@@ -210,7 +210,7 @@
           </div>
         {/each}
       </div>
-    {:else if presenting && game.pendingTop}
+    {:else if presenting && (game.pendingTop || game.escalationsInPlay?.length)}
       <div class="task" data-present><h2>Turn paused</h2></div>
     {:else if game.pendingTop?.t === "escalation"}
       {@const effect = escalationStep(game, game.pendingTop)}
