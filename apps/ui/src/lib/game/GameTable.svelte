@@ -434,7 +434,7 @@
     swap = undefined;
     pinned = undefined;
     detail = null;
-    if (options.length === 1 && immediate(options[0]!, choice?.plan.kind === "cities")) {
+    if (options.length === 1 && immediate(view, options[0]!, choice?.plan.kind === "cities")) {
       commit(options[0]!.command);
       return;
     }

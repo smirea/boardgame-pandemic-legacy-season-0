@@ -239,15 +239,22 @@
         {#if aim.reason && !aim.groups.some(g => g.title === aim.reason)} · {readable(view, aim.reason)}{/if}
       {:else if aim.play}
         {summary(view, aim.play)}
-        {#if !showCities && aim.arrival && aim.play.e === "airlift" && aim.play.target.kind === "pawn"}
+        {#if !showCities && aim.arrivals && (aim.play.e === "airlift" || aim.play.e === "weekend-rendezvous")}
           {@const state = view.game!.cities[aim.play.to]}
           <small>{[agentLabel(state), surveillanceLabel(state), state.diseaseCubes && cubeLabel(state), state.contaminated && "Contaminated", atAgentLimit(state) && incidentWarning].filter(Boolean).join(" · ")}</small>
-          {#if aim.arrival.clearsSymptoms}
-            <small>Return all Symptoms on arrival.</small>
-          {:else if aim.arrival.requested}
-            {@const count = aim.arrival.symptomsGained}
-            <small>Gain {count} {count === 1 ? "Symptom" : "Symptoms"} on arrival.{count < aim.arrival.requested ? " Symptom supply exhausted." : ""}</small>
-          {/if}
+          {#each aim.arrivals as arrival (arrival.seat)}
+            {#if arrival.clearsSymptoms || arrival.requested}
+              <small>
+                {#if aim.play.e === "weekend-rendezvous"}{nameOf(view, arrival.seat)} · {/if}
+                {#if arrival.clearsSymptoms}
+                  Return all Symptoms on arrival.
+                {:else}
+                  Gain {arrival.symptomsGained} {arrival.symptomsGained === 1 ? "Symptom" : "Symptoms"} on arrival.
+                  {#if arrival.symptomsGained < arrival.requested}Symptom supply exhausted · short {arrival.requested - arrival.symptomsGained}.{/if}
+                {/if}
+              </small>
+            {/if}
+          {/each}
         {/if}
         {#if aim.pursuit}<small>{aim.pursuit}</small>{/if}
       {:else if aim.reason}

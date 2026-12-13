@@ -618,6 +618,7 @@ export function cityEntrySymptomEffect(
   world: World | PlayerView,
   seat: SeatId,
   to: CityId,
+  available = world.game?.supplies.symptoms.length ?? 0,
 ) {
   if (!world.game) return { clearsSymptoms: false, symptomsGained: 0, requested: 0 };
   const isRedArmyDoctorInSoviet =
@@ -637,7 +638,19 @@ export function cityEntrySymptomEffect(
   let requested = 0;
   if (hasRule(world.campaign, "H") && diseaseCubes > 0) requested += 1;
   if (hasRule(world.campaign, "J") && contaminated) requested += 1;
-  return { clearsSymptoms: false, requested, symptomsGained: Math.min(requested, world.game.supplies.symptoms.length) };
+  return { clearsSymptoms: false, requested, symptomsGained: Math.min(requested, available) };
+}
+
+export function pawnArrivals(view: PlayerView, to: CityId, seats: readonly SeatId[]) {
+  const game = view.game!;
+  let available = game.supplies.symptoms.length;
+  return seats.map(seat => {
+    const effect = cityEntrySymptomEffect(view, seat, to, available);
+    const symptomsReturned = effect.clearsSymptoms
+      ? game.players[seat].hand.filter(item => item.card.kind === "symptom").length : 0;
+    available += symptomsReturned - effect.symptomsGained;
+    return { seat, ...effect, symptomsReturned };
+  });
 }
 
 export function agentsRemovedOnEntry(world: World, seat: SeatId, to: CityId, by: string) {

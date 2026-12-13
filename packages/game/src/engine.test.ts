@@ -15,6 +15,7 @@ import {
   enterInfiltrationRoom,
   evaluatePsych1,
   evaluatePsych4,
+  eventTargets,
   giveSymptomCard,
   markUnknownElimination,
   optionsFor,
@@ -1647,6 +1648,33 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     send(s2, { type: "DECIDE", player: activePlayer, answer: { t: "escalation" } });
     send(s2, { type: "DECIDE", player: activePlayer, answer: { t: "escalation" } });
     expect(topDecision(s2.state.world)).toEqual({ t: "hand-limit", seat: activeSeat });
+  });
+
+  test("Weekend Rendezvous forecasts the shared Symptom supply in travel order including a doctor's returns", () => {
+    const w = stagePhase(startPlayingGame(42, 4).state.world, "playing.actions");
+    const game = w.game!;
+    w.campaign.rules.push("H", "J");
+    const id = "event:weekend-rendezvous";
+    game.playerCards[id] = { id, kind: "event", event: "weekend-rendezvous" };
+    game.players["seat-3"].hand.push(id);
+    game.players["seat-3"].location = "moscow";
+    game.locations.moscow.diseaseCubes = 1;
+    w.campaign.cities.moscow.contaminated = true;
+    game.players["seat-2"].tempAlias = "red-army-doctor";
+    game.supplies.symptoms = pack.symptomNames.slice(0, 3);
+    giveSymptomCard(w, "seat-2");
+    giveSymptomCard(w, "seat-2");
+    const seats = ["seat-4", "seat-2", "seat-1"] as const;
+    const aim = eventTargets(viewFor(w, "p3"), "seat-3", id, { to: "moscow", seats: [...seats] });
+    expect(aim.arrivals?.map(a => [a.seat, a.requested, a.symptomsGained, a.symptomsReturned])).toEqual([
+      ["seat-4", 2, 1, 0], ["seat-2", 0, 0, 2], ["seat-1", 2, 2, 0],
+    ]);
+    const session = createGameSession({ world: w });
+    send(session, { type: "PLAY", player: "p3", play: aim.play! });
+    const after = session.state.world.game!;
+    for (const a of aim.arrivals!) {
+      expect(after.players[a.seat].hand.length - game.players[a.seat].hand.length).toBe(a.symptomsGained - a.symptomsReturned);
+    }
   });
 
   test("an arrival can only cause a Symptomatic restriction if enough Symptom cards remain", () => {

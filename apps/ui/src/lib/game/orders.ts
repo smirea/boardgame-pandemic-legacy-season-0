@@ -1,5 +1,5 @@
 import {
-  aliasHandLimit, assetForAction, decemberChoices, intelTransfer, isFreeAction, isRestrictionActive, pack, safehouseRemovalLabel, viewOptions, type RestrictionId,
+  actionArrival, aliasHandLimit, assetForAction, decemberChoices, intelTransfer, isFreeAction, isRestrictionActive, pack, safehouseRemovalLabel, viewOptions, type RestrictionId,
   type Action, type Answer, type IntelAction, type EventId, type CityId, type Command, type Decision, type OptionItem, type ObjectiveView, type PlayerView, type SeatId, type ThreatCard,
 } from "@repo/game";
 import { identityDetails } from "#lib/passports/identityDetails.ts";
@@ -273,12 +273,14 @@ export function involves(option: OptionItem, card: string) {
   return inputs && Object.values(inputs).some((v) => v === card || (Array.isArray(v) && v.includes(card)));
 }
 
-export function immediate(item: OptionItem, aimed: boolean): boolean {
+export function immediate(view: PlayerView, item: OptionItem, aimed: boolean): boolean {
   const cmd = item.command;
   if (cmd.type !== "ACTION") return false;
   if (cmd.action.a === "neutralize-agent") return true;
   if (cmd.action.a === "drive-team") return aimed && item.removesPursuit === false;
-  return aimed && !item.blockedOnArrival && !item.passengers?.length && cmd.action.a === "drive" && !cmd.action.carryTeams?.length && item.symptomsOnArrival === 0;
+  if (!aimed || item.blockedOnArrival || item.passengers?.length || cmd.action.a !== "drive" || cmd.action.carryTeams?.length) return false;
+  const arrival = actionArrival(view, item, cmd.action.to);
+  return !!arrival && !arrival.requested && !arrival.symptomsReturned;
 }
 
 export function verb(cmd: Command) {

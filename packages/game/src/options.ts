@@ -36,6 +36,7 @@ import {
   isSymptomCard,
   otherRoom,
   phaseOf,
+  pawnArrivals,
   pursuitPreview,
   unusedTeam,
   roomTitle,
@@ -57,6 +58,7 @@ import type { Command } from "./engine";
 import { reject } from "./engine";
 import type { Answer, Play } from "./plays";
 import { decemberChoices, decisionOwner } from "./plays";
+import type { PlayerView } from "./view";
 import type { Purchase, World } from "./state";
 
 export type OptionItem = {
@@ -72,6 +74,13 @@ export type OptionItem = {
   passengerPursuit?: NonNullable<ReturnType<typeof pursuitPreview>>;
   moveCheckpoint?: boolean;
 };
+
+export function actionArrival(view: PlayerView, item: OptionItem, to: CityId) {
+  if (item.symptomsOnArrival === undefined || item.command.type !== "ACTION") return;
+  const { action } = item.command;
+  const seat = action.a === "coordinator-move" && action.target.kind === "pawn" ? action.target.seat : view.game!.active;
+  return pawnArrivals(view, to, [seat])[0];
+}
 
 function addIfLegal(
   out: OptionItem[],

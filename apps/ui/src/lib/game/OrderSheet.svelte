@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tick } from "svelte";
-  import { assetForAction, pack, withPassengers, type Command, type OptionItem, type PlayerView, type RoomId, type TeamId } from "@repo/game";
+  import { actionArrival, assetForAction, pack, withPassengers, type Command, type OptionItem, type PlayerView, type RoomId, type TeamId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { agentLabel, atAgentLimit, cubeLabel, incidentWarning, surveillanceLabel } from "#lib/board/cityInfo.ts";
   import { CITY_POS, SHEET_W } from "#lib/board/mapData.ts";
@@ -249,7 +249,9 @@
   {@const selected = withPassengers(item, order.carry)}
   <p>{@render description(item, orderLabel(view, item))}</p>
   {#if destinations}
-    {@const state = destinations[destination(view, item.command)!]}
+    {@const to = destination(view, item.command)!}
+    {@const state = destinations[to]}
+    {@const arrival = actionArrival(view, item, to)!}
     <p class="counts">
       <span><InlineSymbol id="agent" /> {agentLabel(state)}</span>
       <span><InlineSymbol id="surveillance" /> {surveillanceLabel(state)}</span>
@@ -257,12 +259,16 @@
       {#if state.contaminated}<span><InlineSymbol id="contaminated" /> Contaminated</span>{/if}
       {#if atAgentLimit(state)}<strong>{incidentWarning}</strong>{/if}
     </p>
+    {#if arrival.clearsSymptoms}
+      <p>Return all Symptoms on arrival.</p>
+    {:else if arrival.requested}
+      <p>Gain {arrival.symptomsGained} {arrival.symptomsGained === 1 ? "Symptom" : "Symptoms"} on arrival.
+        {#if arrival.symptomsGained < arrival.requested}Symptom supply exhausted · short {arrival.requested - arrival.symptomsGained}.{/if}
+      </p>
+    {/if}
   {/if}
   {#if item.blockedOnArrival}
     <p data-response role="status"><strong>{nameOf(view, item.blockedOnArrival.seat)}</strong> · {item.blockedOnArrival.reason}</p>
-  {/if}
-  {#if item.symptomsOnArrival}
-    <p>Gain {item.symptomsOnArrival} {item.symptomsOnArrival === 1 ? "symptom" : "symptoms"} on arrival.</p>
   {/if}
   {#if gear}<RulesCopy text={gear.text} />{/if}
   {#if item.passengers?.length}
