@@ -23,6 +23,8 @@
   const chosen = $derived(view.game!.pickedEvents);
   const boxes = $derived(view.game!.discretionaryCheckedThisGame);
   const limit = $derived(maxPickableEvents(campaign, boxes));
+  const returnHintId = $props.id();
+  const excess = $derived(boxes ? chosen.length - maxPickableEvents(campaign, boxes - 1) : 0);
   const confirm = $derived(view.options.find((o) => o.command.type === "CONFIRM_EVENTS"));
   const editable = $derived(canAdvance(session));
   const remaining = $derived(limit - chosen.length);
@@ -55,7 +57,7 @@
       {/each}
     </div>
   </div>
-  <aside>
+  <aside class:budget={campaign.discretionaryBudgetBoxesLeft}>
     <h1><RuleTerm topic="funding" text="Event funding" /></h1>
     {#if award}<p>{award}</p>{/if}
     {#if focus}
@@ -66,10 +68,14 @@
     <footer>
       {#if campaign.discretionaryBudgetBoxesLeft}
         <div>
-          <button type="button" aria-label="Return budget box" disabled={!editable || !boxes || chosen.length > maxPickableEvents(campaign, boxes - 1)} onclick={() => update(chosen, boxes - 1)}>−</button>
+          <button type="button" aria-label="Return budget box" aria-describedby={editable && excess > 0 ? returnHintId : undefined}
+            disabled={!editable || !boxes || excess > 0} onclick={() => update(chosen, boxes - 1)}>−</button>
           <span><RuleTerm topic="discretionary" text="Discretionary" /> · {boxes}/{campaign.discretionaryBudgetBoxesLeft}</span>
           <button type="button" aria-label="Spend budget box" disabled={!editable || boxes === campaign.discretionaryBudgetBoxesLeft || limit === events.length} onclick={() => update(chosen, boxes + 1)}>+</button>
         </div>
+        <p id={returnHintId} role="status">
+          {#if editable && excess > 0}Deselect {excess} Event{excess === 1 ? "" : "s"} to return a box.{/if}
+        </p>
       {/if}
       <button type="button" class="primary" data-vote disabled={!editable || !confirm || voted} onclick={() => confirm && session.send(confirm.command)}>
         {remaining ? `Choose ${remaining} more Event${remaining === 1 ? "" : "s"}`
@@ -98,6 +104,9 @@
   .preview { width: 16rem; margin: auto; box-shadow: var(--shadow-lifted); }
   p { font-family: var(--font-typewriter); font-variant-numeric: tabular-nums; }
   footer { display: grid; gap: var(--space-3); }
+  .budget { gap: var(--space-2); }
+  .budget footer { gap: var(--space-1); }
+  footer p { min-height: 1lh; font-family: inherit; font-size: var(--font-size-label); }
   footer div { display: flex; justify-content: space-between; align-items: center; }
   footer button { padding: var(--space-2) var(--space-4); background: var(--surface-chrome); }
   .primary { background: var(--surface-saffron); color: var(--ink-paper); font-size: var(--font-size-sheet-title); font-weight: 700; }
