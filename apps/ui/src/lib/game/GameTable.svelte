@@ -98,11 +98,15 @@
     return visible.length === filed.length && visible.every((card, i) => card.id === filed[i].id);
   }
   let blueprint = $state<ReturnType<typeof Blueprint>>();
-  const crossing = $derived.by(() => blueprint && site && !aiming ? blueprint.beforeDiscovery() : undefined);
+  const crossing = $derived.by(() => {
+    const passage = blueprint && site && !aiming ? blueprint.beforeDiscovery() : undefined;
+    // A short crossing can finish before the card that paid for it returns to the hand.
+    return passage ?? (session.moment || game?.pendingTop || session.readOnly ? board?.payment() : undefined);
+  });
   const placing = $derived(report?.dealing === false);
   const reported = $derived(crossing ?? view);
-  const presenting = $derived(!!session.moment || (!!board?.revealing() &&
-    (reported.phase !== "playing.actions" || !!reported.game?.pendingTop)));
+  const presenting = $derived(!crossing && (!!session.moment || (!!board?.revealing() &&
+    (reported.phase !== "playing.actions" || !!reported.game?.pendingTop))));
   $effect.pre(() => {
     if (!placing) return;
     const origin = document.activeElement;
@@ -322,13 +326,14 @@
   const agent = $derived(game?.players[game.active].infiltration);
   const follow = $derived<InfiltrationSiteId | undefined>(tokenChoice ? "pearl" :
     pending?.t === "room-choice" ? pack.roomById[pending.room].site : agent?.site);
-  const spentAtSite = $derived(!passive && !crossing && !!agent && !pending && view.phase === "playing.actions" &&
-    game?.active === view.viewerSeat && game.actionsLeft === 0);
+  const siteTurn = $derived(!passive && !crossing && agent && !pending && view.phase === "playing.actions" &&
+    game?.active === view.viewerSeat ? game : null);
   $effect(() => {
-    if (!spentAtSite) return;
+    const turn = siteTurn;
+    if (!turn) return;
     void tick().then(() => {
-      if (!sidebar?.isConnected || covered || obscured || choosing || swap || !spentAtSite) return;
-      if (!document.activeElement?.matches('.blueprint :is(.hit, .hatch)[aria-disabled="true"]')) return;
+      if (!sidebar?.isConnected || covered || obscured || choosing || swap || siteTurn !== turn) return;
+      if (!document.activeElement?.matches('.blueprint :is(.room, .hit, .hatch)[aria-disabled="true"]')) return;
       sidebar.querySelector<HTMLElement>('.row[aria-disabled="false"], .go:enabled')?.focus({ preventScroll: true });
     });
   });

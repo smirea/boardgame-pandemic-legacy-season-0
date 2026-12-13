@@ -36,7 +36,7 @@
   const displayedCities = $derived.by(() => {
     const current = view.game?.cities;
     if (!current || !motion.busy) return current;
-    const staged = { ...(motion.pendingReports[0]?.before.game?.cities ?? current) };
+    const staged = { ...(motion.pendingReport?.before.game?.cities ?? current) };
     for (const piece of motion.board.pieces) {
       const city = staged[piece.city];
       staged[piece.city] = {
@@ -82,7 +82,7 @@
   }
 
   export function pendingReport() {
-    const batch = motion.pendingReports[0];
+    const batch = motion.pendingReport;
     if (!batch) return;
     const { before, view } = batch;
     if (batch.hold !== "deal") return { view: before, dealing: false };
@@ -100,6 +100,10 @@
     const playerDiscard = view.game!.playerDiscard.filter(card => motion.stock.playerDiscard.some(item => item.id === card.id));
     const visible = { ...game, players, playerDiscard, playerDeckCount: motion.stock.player };
     return { view: { ...before, game: visible }, dealing: true };
+  }
+
+  export function payment() {
+    return motion.payment;
   }
 
   export function revealing() {

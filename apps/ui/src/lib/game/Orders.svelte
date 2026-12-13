@@ -253,7 +253,9 @@
           <p>{holder.hand.length} cards · limit {holder.handLimit}</p>
         {/if}
         {#if passive || (view.decisionOwner && view.decisionOwner !== view.viewerSeat)}
-          {#if view.decisionOwner}<p>Waiting for {nameOf(view, view.decisionOwner)}</p>{/if}
+          {#if view.decisionOwner}
+            <p>Waiting for {nameOf(view, view.decisionOwner)}{#if pending.t === "reveal-pearl-tokens"}{" · "}{pending.remaining} {pending.remaining === 1 ? "reveal" : "reveals"} left{/if}</p>
+          {/if}
           {#if !passive && pending.t === "forecast" && pending.cards.length}
             <button type="button" class="go" onclick={onforecast}>Inspect Forecast</button>
           {/if}

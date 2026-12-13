@@ -27,3 +27,15 @@ Neon found a missing fallback on `639d2e43`. Reproduced in built Table & Turns a
 Rebuilt and repeated the interruption in Table and as a seated guest at 1440 reduced (Archives) and 1728 ordinary (Director's Office), then One screen at 1728 reduced (Archives) and 1440 ordinary (Director's Office). All six reached Choose with the map still visible. Enter opened the picker. Its first item was Cairo or Decline respectively. The shared observer kept the action log focused. The guest also reached Access Panel when token selection reopened the blueprint after inspection, and Archives when the blueprint stayed open. No document overflow. All six checks passed again with 222 tests.
 
 Outside room choices, Neon observed a guest spending the last action on Door 4 return to a disabled corridor token. The ordinary non-decision return is unchanged.
+
+## After the last card
+
+Follow-up on the integrated table after `8421de8a`, December 13. These were private copies in Chromium, separate from the ongoing campaign.
+
+In a three-action Monitoring Room position I kept just Peking and Pyongyang, put the other City cards in Player discard and unlocked the Archives hatch. Before the correction, the control under focus became an unavailable tunnel. No City card remained for the crossing. In a separate approach from Loading Dock with a single action, I used the Door 4 room button and showed Warsaw. The action tally gave way to Turn paused 749 ms before Continue appeared. Continue then returned focus to the now disabled Barracks.
+
+I repeated both in built Table and One screen. With 1440×932 ordinary motion and 1728×1117 reduced motion the hatch opened and focus moved to Use action token. Two ordinary actions remained. With 1728 ordinary and 1440 reduced, Door 4 retained the one-action tally until the reading, then Continue focused End actions. In Replay at 1440 the tally held until the Door 4 reading. The 1728 hatch step changed the tally from three to two with no pause label. Replays stayed read-only.
+
+I also started from Orders → Infiltrate with four actions and used Moscow. From Clinical Trial Room, entering the already open Archives with one City card in discard led to the occupied room with Choose. From Greenhouse, entering Holding Cells led to Scratch cover mark 1. The focused Infiltrate row and tally stayed in place during both lifts. In Table I used 1440 for Archives and 1728 for Holding Cells. In One screen ordinary motion took about 690–710 ms from the return to Infiltrate until the new target received focus. With widths exchanged, reduced motion took 290–330 ms. Each run had zero document scroll. The measurements use animation-frame samples of focus, the tally and the covering layer.
+
+In a private three-client room Clare made the same Archives payment at 1440. The tally held and the occupied Archives took focus after 709 ms. Both the waiting seat and the unseated observer at 1728 saw the entry and “Waiting for Clare”. No one committed the choice during that check.

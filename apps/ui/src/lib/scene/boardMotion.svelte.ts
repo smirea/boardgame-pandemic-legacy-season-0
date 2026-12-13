@@ -47,16 +47,23 @@ export class BoardMotion {
   reserved = $state.raw<Flight[]>([]);
   showing = $state.raw<Kept[]>([]);
   waiting = $state.raw<Flight[]>([]);
-  pendingReports = $state.raw<Batch[]>([]);
+  #holds = $state.raw<Batch[]>([]);
   #last?: PlayerView;
   #queue = new CueSequencer<AnimationCue, Batch>({ reduceMotion: () => this.table.reduced });
   #scheduled = new Set<Batch>();
   #running?: Batch;
   #backlog = $state(0);
-  #pendingShows = $state(0);
 
   get revealing() {
-    return this.#pendingShows > 0;
+    return this.#holds.length > 0;
+  }
+  get pendingReport() {
+    return this.#holds.find(batch => batch.hold === "incident" || batch.hold === "deal");
+  }
+  get payment() {
+    const batch = this.#holds[0];
+    return batch?.hold === "shown" && batch.before.phase === "playing.actions" && !batch.before.game?.pendingTop
+      ? batch.before : undefined;
   }
   #release?: () => void;
 
@@ -88,7 +95,6 @@ export class BoardMotion {
     this.#running = undefined;
     this.#release?.();
     this.#backlog = 0;
-    this.#pendingShows = 0;
     this.table.catchUp = 1;
     if (!keepTransfer) this.table.previousBoard = undefined;
     this.effects.reset();
@@ -96,7 +102,7 @@ export class BoardMotion {
     this.showing = [];
     this.reserved = [];
     this.waiting = [];
-    this.pendingReports = [];
+    this.#holds = [];
   }
 
   // An Undo can revoke a queued action while an earlier, committed reveal is still on stage.
@@ -110,11 +116,10 @@ export class BoardMotion {
     if (first < 0) return false;
     for (const batch of queued.slice(first)) {
       this.#scheduled.delete(batch);
-      if (batch.hold) this.#pendingShows--;
+      if (batch.hold) this.#holds = this.#holds.filter(item => item !== batch);
       this.#backlog--;
       this.waiting = this.waiting.filter(move => !batch.flights.includes(move));
       this.reserved = this.reserved.filter(move => !batch.flights.includes(move));
-      this.pendingReports = this.pendingReports.filter(report => report !== batch);
     }
     this.#pace();
     this.#last = view;
@@ -234,11 +239,11 @@ export class BoardMotion {
     const transfer = flights.some(move => move.objective || move.from === "end");
     const deal = flights.some(move => move.deal);
     const hold = incident ? "incident" : deal ? "deal" : transfer ? "flight" : shown.size ? "shown" : null;
-    if (hold) this.#pendingShows++;
-    const deferred = this.revealing ? overlay : [];
-    if (!this.revealing && overlay.length) this.effects.ingest(overlay, view, this.table, spectator, before);
+    const defer = hold !== null || this.revealing;
+    const deferred = defer ? overlay : [];
+    if (!defer && overlay.length) this.effects.ingest(overlay, view, this.table, spectator, before);
     const next: Batch = { hold, reversing, before, view, deferred, flights, shown, spectator, modes };
-    if (incident || deal) this.pendingReports = [...this.pendingReports, next];
+    if (hold) this.#holds = [...this.#holds, next];
     this.#scheduled.add(next);
     this.#queue.enqueue(sequenced, next, async (items, batch, context) => {
       if (!this.#scheduled.delete(batch)) return;
@@ -354,7 +359,7 @@ export class BoardMotion {
       this.showing = [];
     }
     const release = () => {
-      if (batch.hold) this.#pendingShows--;
+      if (batch.hold) this.#holds = this.#holds.filter(item => item !== batch);
       // A peer may already be on a later reading. Physical effects still belong to their own batch.
       const overlay = batch.deferred.filter(item => item.cue !== "reading-modal" || view === this.#last);
       if (overlay.length) this.effects.ingest(overlay, view, table, spectator, batch.before);
@@ -460,7 +465,6 @@ export class BoardMotion {
       this.reserved = this.reserved.filter((move) => move !== flight);
     }
     this.stock = stockOf(view.game);
-    if (batch.hold === "deal") this.pendingReports = this.pendingReports.filter(report => report !== batch);
     if (batch.hold === "flight" || batch.hold === "deal") release();
     for (const cue of pending) {
       if (cue.cue === "outbreak") {
@@ -486,10 +490,7 @@ export class BoardMotion {
     }
     for (const cue of pending) deliver(cue);
     if (reduced) table.stage.tick(100_000);
-    if (batch.hold === "incident") {
-      this.pendingReports = this.pendingReports.filter(report => report !== batch);
-      release();
-    }
+    if (batch.hold === "incident") release();
   }
 
   dispose() {
