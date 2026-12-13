@@ -56,8 +56,7 @@
     if (!seat) return pile("reserve");
     return { x: seat.x + seat.width / 2 - bounds.left, y: seat.y + seat.height / 2 - bounds.top, width: 76, turn: 0, flip: 0 };
   }
-  function between(a: Pose, b: Pose, t: number): Pose {
-    const arc = Math.sin(t * Math.PI);
+  function between(a: Pose, b: Pose, t: number, arc = Math.sin(t * Math.PI)): Pose {
     return {
       x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t - arc * 18,
       turn: a.turn + (b.turn - a.turn) * t - arc * 4, width: a.width + (b.width - a.width) * t + arc * 9,
@@ -92,9 +91,14 @@
 
   function shownCard(card: BoardMotion["showing"][number], index: number, p: number): Pose {
     const payment = motion.waiting.find(move => move.id === card.id && typeof move.from === "object" && move.from.seat === card.hand.seat);
-    const returning = p >= 0.5 && handSlot(root, card.hand, card.id);
-    const origin = p < 0.5 ? card.source : payment?.source ?? card.source;
-    const slot = endpoint(card.hand, card.id, returning ? cardAnchor(returning) : origin);
+    const returning = p >= 0.5 || card.reverseAt !== undefined;
+    const home = returning && handSlot(root, card.hand, card.id);
+    const target = home ? cardAnchor(home) : returning ? payment?.source ?? card.source : card.source;
+    let slot = endpoint(card.hand, card.id, target);
+    if (card.reverseAt && card.source) {
+      // The fan can close under a raised card. Retarget its original arc without moving the reversal point.
+      slot = between(slot, endpoint(card.hand, card.id, card.source), p / card.reverseAt, 0);
+    }
     const count = motion.showing.length;
     const width = Math.min(surface.height * 0.193, surface.width * 0.6 / count);
     const read = {

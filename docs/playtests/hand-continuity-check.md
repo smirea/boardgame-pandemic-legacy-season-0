@@ -93,3 +93,14 @@ B05–07, C04, E04, E06. I ran a second variation on the combined branch through
 I used two players in January and gave Agent 2 the Washington Shop Owner exchange with Johannesburg, Toronto and London in hand. Khartoum sat below Leopoldville in the discard. Exchange the first two for Khartoum, fly there, let each action settle and then press Undo twice, with a requested 143 ms between presses. The four commands also verified in a disposable recording.
 
 In Table & Turns and One screen, Khartoum returned from flight, waited in place and left from there. Its rectangle stayed at left 671, top 757, width 117 at 1440×932 and 805, 908, 140 at 1728×1117 during the other two returns. In the first sample with Johannesburg in flight and Toronto visible, Toronto was 56 or 68 px wide at x 611 or 733. On the next frame those widths were 56 and 67. Toronto finished 116 or 139 px wide. London stayed visible. Focus remained on Undo and there was no document overflow. This repetition covered the active hand locally.
+
+## Undo while a kept card is still rising
+
+Built Table & Turns and One screen with `1b594179` through `2f638e8f` and the return correction. Take the January seed 42 two-person active hand Johannesburg, Toronto, Novosibirsk and Algiers. Choose Commercial flight → Toronto. Leave focus on Spend 1 action, hover Toronto in the hand, press Enter, move off the fan and click Undo before the card comes back. Compare the last visible `data-showing` rectangle with the corresponding `data-hand-card` slot. Sampled CSS pixels from the upper left, rounded.
+
+| Window | Last old rectangle (x, y, width) | One screen, early Undo | Settled slot |
+| --- | --- | --- | --- |
+| 1440×932 | 525, 675, 168 | 551, 757, 117 | 551, 758, 117 |
+| 1728×1117 | 630, 809, 202 | 661, 908, 140 | 661, 908, 140 |
+
+At the early clicks the card was still rising at y559 or y595. Repeated Undo during the reading hold in both modes. No jump to the old hover slot, and no page overflow. The moving origin now converges on the measured home from the progress at reversal. The normal descent and quiet restoration paths are unchanged. This measurement covers a change of size and position from hover, without a second person changing the hand at the same instant.

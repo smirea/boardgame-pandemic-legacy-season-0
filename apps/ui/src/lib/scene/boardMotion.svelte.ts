@@ -25,7 +25,7 @@ export function cardAnchor(node: HTMLElement) {
 }
 
 type Flight = CardMove & { source?: ReturnType<typeof cardAnchor>; arrival?: Flight; throughHand?: boolean };
-type Kept = { id: string; hand: Hand; queued: boolean; print: ReturnType<typeof playerCard>; source?: ReturnType<typeof cardAnchor> };
+type Kept = { id: string; hand: Hand; queued: boolean; reverseAt?: number; print: ReturnType<typeof playerCard>; source?: ReturnType<typeof cardAnchor> };
 type Modes = NonNullable<Parameters<Table["syncFromView"]>[0]["modes"]>;
 type Batch = { hold: "shown" | "flight" | "incident" | null; reversing: boolean; before: PlayerView; view: PlayerView; deferred: AnimationCue[]; flights: Flight[]; shown: Map<AnimationCue, Kept[]>; spectator: boolean; modes: Modes };
 
@@ -331,9 +331,12 @@ export class BoardMotion {
         const p = table.stage.poses.show!.p!;
         // During descent the original run is already returning to the hand with the right velocity.
         if (p > 0.5 && p < 1) await this.#landing("show");
-        else if (p <= 0.5) await this.#play("show", "Return the shown cards", [
-          { move: "show", to: { p: 0 }, ms: 185, ease: "glide" },
-        ], undefined, true);
+        else if (p <= 0.5) {
+          this.showing = this.showing.map(card => ({ ...card, reverseAt: card.reverseAt ?? p }));
+          await this.#play("show", "Return the shown cards", [
+            { move: "show", to: { p: 0 }, ms: 185, ease: "glide" },
+          ], undefined, true);
+        }
         if (!context.alive()) return;
       }
       this.showing = [];

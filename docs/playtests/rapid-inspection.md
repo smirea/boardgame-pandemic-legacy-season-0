@@ -26,3 +26,7 @@ I toggled F8 inside each changed inspection and repeated rapid reopening with Ch
 Cards and the Pieces city marker have no deferred cleanup. I reopened Atlanta in Cards and moved between Atlanta markings in Pieces. Both retained their content and focused controls. Safari, Firefox and failed asset requests were outside this run.
 
 The six root checks passed with `bun run` — `lint:ci`, `lint:design`, `lint:arch`, `typecheck`, `test` (196 passed) and `build`.
+
+## Integrated run
+
+With `e1888352`, the camera corrections and reduced-motion layout change, tried White Roadster → Escape → Enter with no intervening wait. At 1440×932 and 1728×1117, each reopened dialog held one canvas, the title, Driver and a focused Close. With reduced motion, Escape → Tab → Enter retained Black Launch. Selecting Pink and White changed the driver. In Decks the interrupted sequence reopened at 0/59 with Close focused. Neither page scrolled the document.
