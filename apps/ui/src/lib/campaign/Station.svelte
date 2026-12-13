@@ -2,7 +2,7 @@
   import { replaceState } from "$app/navigation";
   import { page } from "$app/state";
   import type { GameRecording } from "@repo/game";
-  import { createTabletopKeyHandler, downloadJson, pressShortcut } from "@stefan.inc/boardgame-engine/browser";
+  import { createTabletopKeyHandler, DEFAULT_MODAL_SELECTOR, downloadJson, pressShortcut } from "@stefan.inc/boardgame-engine/browser";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { provideCovers } from "@stefan.inc/boardgame-engine/svelte";
   import { createPeerId } from "@stefan.inc/game-networking";
@@ -167,6 +167,8 @@
 
   // Space and Z press the control on screen that declares them, so it stays the only path to its command.
   const keys = createTabletopKeyHandler({
+    // Orders still allow map aiming, and TableTalk owns Escape and / while chat is open.
+    modalSelector: `${DEFAULT_MODAL_SELECTOR}, [data-order-sheet], [data-room-chat]:not([inert])`,
     onToggleHotkeys: () => shortcuts = !shortcuts,
     onUndo: () => pressShortcut(live!, "Z"),
     onAdvance: () => pressShortcut(live!, "Space"),

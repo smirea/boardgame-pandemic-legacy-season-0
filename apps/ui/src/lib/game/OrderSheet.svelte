@@ -134,7 +134,7 @@
   }
 </script>
 
-<section bind:this={sheet} data-order-sheet class:offer={!!offer} class:spread class:goggles class:flight class:travelPayment class:routes={destinations && plan.kind === "cities" && !aiming}
+<section bind:this={sheet} tabindex="-1" data-order-sheet class:offer={!!offer} class:spread class:goggles class:flight class:travelPayment class:routes={destinations && plan.kind === "cities" && !aiming}
   class:temporary={!!temporary} class:contacts
   class:left={(left && !spread) || placement === "left"} class:center={placement === "center"}
   aria-label={offer ? heading : "Choose an order"} {@attach feedback("OrderSheet", () => ({ title: order.label, count: order.choices.length }))}>

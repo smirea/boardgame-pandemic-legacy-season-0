@@ -116,7 +116,7 @@
 
 <svelte:window bind:innerHeight={viewport} />
 
-<section class:compact={report || finished} class:finished aria-label="Room chat" transition:fly={{ y: -10, duration: prefersReducedMotion() ? 0 : 170 }} {@attach feedback("RoomChat")}>
+<section data-room-chat class:compact={report || finished} class:finished aria-label="Room chat" transition:fly={{ y: -10, duration: prefersReducedMotion() ? 0 : 170 }} {@attach feedback("RoomChat")}>
   <header>
     <h2>Room chat</h2>
     <div aria-live="polite">

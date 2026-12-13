@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isModalOpen } from "@stefan.inc/boardgame-engine/browser";
   import { hasActiveSlip } from "#lib/surfaces/portal.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import { getReading } from "./reading.svelte.ts";
@@ -21,6 +22,7 @@
 
   function dismiss(event: KeyboardEvent) {
     if (event.key !== "Escape" || !reader?.active || event.defaultPrevented || hasActiveSlip()) return;
+    if (isModalOpen("[data-room-chat]:not([inert]), [data-table-modal]:popover-open")) return;
     event.preventDefault();
     close();
   }
