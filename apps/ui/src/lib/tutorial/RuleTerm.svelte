@@ -42,9 +42,9 @@
     if (topic) reading?.leave(id);
   }
   function blur(event: FocusEvent) {
-    if (topic && reading && !reading.hasSelection && event.relatedTarget instanceof Element &&
+    if (topic && reading && event.relatedTarget instanceof Element &&
       document.getElementById(reading.description)?.contains(event.relatedTarget)) {
-      reading.select(topic, id);
+      reading.enterPanel(topic, id);
     } else dismiss();
   }
   function activate() {
@@ -67,7 +67,7 @@
   onpointerleave={() => { if (!pinned && !trigger?.matches(":focus-visible")) dismiss(); }}
   onfocus={e => { if (e.currentTarget.matches(":focus-visible")) show(); }}
   onblur={blur} onclick={activate}
-><FieldSymbol symbol={symbol ?? notes[topic].symbol} {text} />&#8239;{text}</button>{#if open && !reading}
+><FieldSymbol symbol={symbol ?? notes[topic].symbol} {text} />&nbsp;{text}</button>{#if open && !reading}
   <div class="tip" role="tooltip" {id}
     {@attach anchoredTopLayer(() => trigger, { placement: "top", align: "center" })}
     {@attach claim}

@@ -44,10 +44,12 @@
         {#if guide.enabled}
           <p>A temporary alias gives you an occupation ability but no cover track. Discard 1 Player card whenever you would lose cover.</p>
         {/if}
-        <div class="guide-links">
-          <RuleLinks topics={["temporary", "surveillance", "alias"]} />
-          <button type="button" class="open-guide" onclick={() => guide.showHandbook("characters")}>Field guide</button>
-        </div>
+        {#if !session.readOnly}
+          <div class="guide-links">
+            <RuleLinks topics={["temporary", "surveillance", "alias"]} />
+            <button type="button" class="open-guide" onclick={() => guide.showHandbook("characters")}>Field guide</button>
+          </div>
+        {/if}
       </div>
     {/if}
     <div data-present class="temporary">
@@ -80,10 +82,12 @@
     </div>
   {:else if color && choices.length}
     <h2 data-present tabindex="-1" data-vote-return>{nameOf(view, view.viewerSeat!)} · Choose an identity</h2>
-    <div class="guide-links">
-      <RuleLinks topics={["alias", "cover", "change"]} />
-      {#if guide}<button type="button" class="open-guide" onclick={() => guide.showHandbook("characters")}>Field guide</button>{/if}
-    </div>
+    {#if !session.readOnly}
+      <div class="guide-links">
+        <RuleLinks topics={["alias", "cover", "change"]} />
+        {#if guide}<button type="button" class="open-guide" onclick={() => guide.showHandbook("characters")}>Field guide</button>{/if}
+      </div>
+    {/if}
     <div>
       {#each choices as command (command.affiliation)}
         {@const alias = view.campaign.passports[color].aliases[command.affiliation]}

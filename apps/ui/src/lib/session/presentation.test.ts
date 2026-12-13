@@ -192,11 +192,16 @@ test("the opening campaign briefing plays once on the first mission whether star
 test("skipping training releases Coop's notes to the table only after his briefing", () => {
   const session = createGameSession({ seed: 12 });
   for (const name of ["Alice", "Ben"]) session.dispatch({ type: "JOIN", name, player: name });
+  const training = session.state.world;
   session.dispatch({ type: "BEGIN_JANUARY", player: "Alice" });
   const lobby = session.state.world;
   session.dispatch({ type: "START_GAME", player: "Alice" });
   const opening = presentTransition(lobby, session.state.world)!;
   const january = opening.moments.findIndex(m => m.kind === "reading" && m.reading.ref === "legacy/01-01");
+  const filing = expect.objectContaining({ cue: "intel-filed", id: "legacy/00-05" });
+  expect(buildAnimationCues(training, lobby)).not.toContainEqual(filing);
+  expect(opening.cues.slice(0, january).flat()).not.toContainEqual(filing);
+  expect(opening.cues[january]).toContainEqual(filing);
   for (const viewer of ["Ben", "observer"]) {
     const notes = (world: typeof lobby) => viewFor(world, viewer).campaign.intelFile.filter(item => item.id === "legacy/00-05");
     expect(notes(lobby)).toHaveLength(0);

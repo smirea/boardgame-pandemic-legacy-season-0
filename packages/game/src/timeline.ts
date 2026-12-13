@@ -2,7 +2,7 @@ import { entriesSince } from "@stefan.inc/boardgame-engine";
 import { pack } from "./content/pack";
 import { roomCoverRisks, surveillanceRisk } from "./flow";
 import type { Command } from "./engine";
-import { briefcaseAward, cityOfCard, isCoverPip, keepsFlightCard, phaseOf, topDecision, unusedTrialCards, visibleResult } from "./helpers";
+import { briefcaseAward, cityOfCard, isCoverPip, keepsFlightCard, phaseOf, topDecision, unusedTrialCards, visibleIntelFile, visibleResult } from "./helpers";
 import type {
   Affiliation,
   AssetId,
@@ -185,8 +185,9 @@ export function buildAnimationCues(before: World, after: World, command?: Comman
     }
   }
 
-  for (const item of after.campaign.intelFile) {
-    if (!before.campaign.intelFile.some((x) => x.id === item.id)) {
+  const previousIntel = visibleIntelFile(before.campaign);
+  for (const item of visibleIntelFile(after.campaign)) {
+    if (!previousIntel.some((x) => x.id === item.id)) {
       cues.push({ cue: "intel-filed", id: item.id, title: item.title });
     }
   }

@@ -591,6 +591,9 @@ function preparePacket(
       if (score) {
         for (const cue of queue) if (cue.cue === "personnel-filed" && cue.id === entry.ref) signal(cue);
       }
+      if (entry.ref === "campaign/intro" && before.campaign.month === 1) {
+        for (const cue of queue) if (cue.cue === "intel-filed" && cue.id === "legacy/00-05") signal(cue);
+      }
       if (entry.kind === "operations" || entry.ref === "legacy/00-05") {
         for (const cue of queue) {
           if (cue.cue === "intel-filed" && cue.id === entry.ref) signal(cue);

@@ -206,6 +206,13 @@ export function seatWithBurn(campaign: Campaign, game: Game, holder: GameResult[
   return name ? { ...holder, burned: { passport: loss.passport, alias: name } } : holder;
 }
 
+export function visibleIntelFile(campaign: Campaign) {
+  // Skipping training files Coop's notes in the save before the table has heard his introduction.
+  return campaign.month === 1 && !campaign.readings.length
+    ? campaign.intelFile.filter(item => item.id !== "legacy/00-05")
+    : campaign.intelFile;
+}
+
 export function visibleResult<T extends { reason: string }>(result: T): T {
   const reason = result.reason.replace("All objectives have been completed or failed", "All objectives resolved").replace(
     /^Needed to place an (Incident|Outbreak) token in (.+) but Incident\/Outbreak supply is empty$/,

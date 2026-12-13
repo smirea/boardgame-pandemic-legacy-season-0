@@ -264,6 +264,7 @@
   }
   .scene.solo::before { opacity: 0; }
   .conversation { grid-template-columns: minmax(0, 39%) minmax(0, 1fr); gap: 0; padding: var(--space-10); }
+  .conversation .cast { margin-bottom: calc(-1 * var(--space-10)); }
   .conversation .picture { margin-top: var(--space-6); }
   .conversation .stage { align-self: end; padding-bottom: var(--space-6); max-width: 55rem; }
   .conversation article { padding: var(--space-6) var(--space-8); }

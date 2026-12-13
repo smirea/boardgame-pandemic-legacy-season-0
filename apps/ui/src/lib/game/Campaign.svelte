@@ -247,7 +247,7 @@
     }
   });
   const inspecting = $derived(!!folder || !!guide?.handbook || !!communication?.inspecting);
-  const replayFiles = $derived(session.readOnly && (stage === "lobby" || stage === "forge"));
+  const replayFiles = $derived(session.readOnly && (stage === "lobby" || stage === "forge" || stage === "setup.aliases"));
   $effect.pre(() => {
     if (!replayFiles) return;
     void session.revision;
@@ -388,7 +388,7 @@
       {#if replayFiles && guide}
         <button type="button" hidden={aside} onclick={(event) => {
           handbook.trigger = event.currentTarget;
-          guide.showHandbook(view.campaign.month ? "characters" : "concepts");
+          guide.showHandbook(stage === "setup.aliases" || view.campaign.month ? "characters" : "concepts");
         }}>Field guide</button>
       {/if}
       {#if replayFiles || (aside && !view.game)}

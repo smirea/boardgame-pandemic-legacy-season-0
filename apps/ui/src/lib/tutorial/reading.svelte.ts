@@ -29,7 +29,7 @@ export function provideReading(source: () => Line) {
     return [...new Set([...introductions, ...line.related.filter(t => guide?.allows(t))])];
   });
   let hover = $state.raw<Choice>();
-  let picked = $state.raw<Choice & { origin?: string }>();
+  let picked = $state.raw<Choice & { origin?: string; preview?: boolean }>();
   let automatic = $state.raw<Choice>();
   const paused = $derived(!guide?.enabled || guide.suspended() || source().paused);
   const speaking = $derived(soundscape.auditioningBeatId === moment);
@@ -82,7 +82,6 @@ export function provideReading(source: () => Line) {
     get entries() { return entries; },
     get topics() { return topics; },
     get active() { return active; },
-    get hasSelection() { return !!(picked ?? automatic); },
     get origin() { return picked?.origin; },
     get description() { return `tutorial-${moment}`; },
     highlighted(topic: Topic | undefined, anchor: string, mention?: Mention) {
@@ -92,6 +91,10 @@ export function provideReading(source: () => Line) {
     },
     preview(topic: Topic, anchor: string) { if (hover?.anchor !== anchor) hover = { topic, anchor }; },
     leave(anchor: string) { if (hover?.anchor === anchor) hover = undefined; },
+    enterPanel(topic: Topic, anchor: string) {
+      if (!picked || picked.preview) picked = { topic, anchor, origin: anchor, preview: true };
+      hover = undefined;
+    },
     select(topic: Topic, anchor?: string) {
       picked = { topic, anchor, origin: anchor ?? picked?.origin ?? hover?.anchor, mention: entries.find(m => m.topic === topic) };
       hover = undefined;

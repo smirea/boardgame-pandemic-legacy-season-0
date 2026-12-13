@@ -30,3 +30,18 @@ After `2871c4db`, rehearsed the revised board, deck prompts and [Escalation coun
 - Swap widths, both ordinary. Tab to the map, type `par` and press Enter on both clients. Keep the city open through the same Incident. The host's 5% among two draws changed directly to the Threat discard. The observer had no Threat fact until the discard. Neither client showed two locations. The Field manual search for `eye symbols` found the surveillance entry.
 
 These checks use synthetic positions and fresh starts. The earned run above predates the new map framing and deck controls.
+
+### An Event on a teammate’s turn
+
+Repeated the timing from Jo 112–117 with a copy of the world after command 46. In Table & Turns at both sizes, the card showed Kit’s turn, London and four actions. Confirming from the inspected hand put the Event in Player discard.
+
+In a private room, assigned the copied position to three local identities. The 1728 host held Cover of Darkness open with keyboard focus on Play Event. The 1440 guest took the original three actions. The sheet went from London with four actions to Saigon with three after a flight, to Hanoi with two after a drive, then to one after removing an agent. Play Event kept focus. Enter moved the card to the Player discard. The sheet informs the holder of progress without preventing a teammate from playing. See also [the independent movement and handoff rehearsal](event-turn.md).
+
+### The file and the guide
+
+Rehearsed after `efa3871a` with built clients at 1440×932 and 1728×1117. No document overflow.
+
+- A copy of the earned January lobby showed Coop’s Notes under Prologue on both clients. Starting January went straight to Create aliases. Neither the new lobby nor the new briefing filed a duplicate. The archived Prologue replay sent the filing cue once at position 8.
+- In a fresh One screen campaign, Skip training left Intelligence empty in the lobby and on the first line of the five-part introduction. Create aliases had the file under Mission briefing. In the public transition data, neither the lobby nor any of the five lines carried the filing cue. Only the following January briefing did. A synthetic older lobby with the historic introduction already recorded opened directly on the Prologue briefing. The portrait reached the bottom edge at 932 and 1117 pixels and inline illustrations left space before the terms.
+- In a copy of the 174-command recording before debrief, both instances of Field guide were initially behind the read-only cover at position 20/184. The active one now opens Characters & cover. Right and Escape stayed at 20. Inspecting the board, opening the guide, closing and leaving inspection put focus back on Field guide. Space reopened it. Step forward closed it and kept focus at the transport on 21. At 44 on the live board, Play waited while the guide was open. Paused and jumped to End. Position 184 had no lingering sheet and End retained focus. See [the other replay and keyboard cases](guide-return.md).
+- At February’s replacement objective (Operations 85), Shift+Tab to active teams, then Tab into the note. The old build reverted to Objectives & Acquire Targets on that Tab. The corrected build kept CIA teams. Next moved to Quarantine. Moving on to a different term and back to Close restored the selected Quarantine explanation. Enter closed it and returned focus to the original active teams phrase. Verified both without choosing the initial term and after selecting it with Enter.

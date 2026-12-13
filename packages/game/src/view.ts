@@ -29,6 +29,7 @@ import {
   teamsInCity,
   topDecision,
   seatWithBurn,
+  visibleIntelFile,
   visibleResult,
 } from "./helpers";
 import type {
@@ -738,7 +739,7 @@ export function viewFor(
       ) as Record<PassportColor, PassportView>,
       seating: c.seating,
       // Skipping training files Coop's notes before his introductory briefing is read.
-      intelFile: c.month === 1 && !readings.length ? c.intelFile.filter(item => item.id !== "legacy/00-05") : c.intelFile,
+      intelFile: visibleIntelFile(c),
       personnelFile: c.personnelFile,
       psychAnswers: c.psychAnswers,
       transmissionMethod: c.transmissionMethod,
