@@ -1,4 +1,4 @@
-import { buildAnimationCues, parseGameRecording, recordingFrames, type AnimationCue, type GameRecording, type World } from "@repo/game";
+import { buildAnimationCues, parseGameRecording, phaseOf, recordingFrames, type AnimationCue, type GameRecording, type World } from "@repo/game";
 import type { ReplayMarker } from "@stefan.inc/boardgame-engine";
 import { disclosedWorld, presentTransition, readingIndex, type Moment, type ReadingPosition } from "./presentation.ts";
 
@@ -7,6 +7,10 @@ export type LoadedReplay = {
   frames: { world: World; moment: Moment | null; step: number; cues: readonly AnimationCue[] }[];
   markers: ReplayMarker[];
 };
+
+export function replayTurn(world: World) {
+  return phaseOf(world).startsWith("setup.") ? 0 : world.game?.turn;
+}
 
 export function loadReplay(raw: unknown): LoadedReplay {
   const record = parseGameRecording(raw);
@@ -32,7 +36,8 @@ export function loadReplay(raw: unknown): LoadedReplay {
     }
     const frameIndex = frames.length;
     frames.push({ world: after, moment: null, step: i + 1, cues: sequence ? sequence.cues[moments.length] ?? [] : cues });
-    if (after?.game && before?.game && after.game.turn !== before.game.turn) {
+    const phase = phaseOf(after);
+    if (after.game && (phase === "playing.surveillance" || phase === "playing.actions") && after.game.turn !== replayTurn(before)) {
       markers.push({
         frame: frameIndex,
         kind: "turn",

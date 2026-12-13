@@ -7,7 +7,7 @@
   import Budget from "./Budget.svelte";
   import MissionReport from "./MissionReport.svelte";
 
-  let { session, palette, onmenu }: { session: SessionView; palette: Palette; onmenu: () => void } = $props();
+  let { session, palette, onmenu }: { session: SessionView; palette: Palette; onmenu?: () => void } = $props();
   const view = $derived(session.view!);
   const close = $derived(view.options.find((o) => o.command.type === "CONTINUE"));
   const approvals = $derived.by(() => {

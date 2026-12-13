@@ -53,7 +53,7 @@
     marks: Snippet;
     session: SessionView;
     assets: DeskAssetBundle;
-    onmenu: () => void;
+    onmenu?: () => void;
     onfiles: (section: Folder) => void;
     onbox?: () => void;
     seatStatus?: string | null;
@@ -535,10 +535,15 @@
     {/if}
     <div class="top" inert={!!detail}>
       <div class="period">
-        <button bind:this={menuButton} class="date" type="button" onclick={onmenu}>
+        {#snippet date()}
           <span>{view.campaign.monthName}</span>
-          <small class:attention={!!seatStatus}>{seatStatus ?? (view.campaign.month ? `1962 · ${view.campaign.attempt === 2 ? "Retry" : "First attempt"}` : "Training")}  ☰</small>
-        </button>
+          <small class:attention={!!seatStatus}>{seatStatus ?? (view.campaign.month ? `1962 · ${view.campaign.attempt === 2 ? "Retry" : "First attempt"}` : "Training")}{onmenu ? "  ☰" : ""}</small>
+        {/snippet}
+        {#if onmenu}
+          <button bind:this={menuButton} class="date" type="button" onclick={onmenu}>{@render date()}</button>
+        {:else}
+          <div class="date">{@render date()}</div>
+        {/if}
         {#if issued.length}
           <InspectSlip {palette} headline="Operations" compact disabled={choosing}>
             {#snippet trigger()}
@@ -827,7 +832,7 @@
   nav { display: grid; text-align: left; margin-right: var(--space-2); gap: var(--space-1); }
   nav button { background: var(--surface-chrome); color: var(--ink-primary); padding: var(--space-1-5) var(--space-3); text-align: left; font-size: var(--font-size-label); box-shadow: var(--shadow-slip); }
   nav button.blue { background: var(--surface-blueprint-deep); color: var(--ink-blueprint); }
-  nav button:hover, .date:hover { color: var(--signal-attention); }
+  nav button:hover, button.date:hover { color: var(--signal-attention); }
   .piles { display: flex; gap: var(--space-2); padding: var(--space-3) 0; }
   .piles button { background: var(--ink-paper); color: var(--surface-manila); padding: var(--space-2); font-size: var(--font-size-body); }
   article { width: min(48rem, 80vw); }

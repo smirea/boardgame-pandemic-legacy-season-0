@@ -37,7 +37,7 @@
     paused?: boolean;
     session: SessionView;
     assets: DeskAssetBundle;
-    onmenu: () => void;
+    onmenu?: () => void;
   } = $props();
 
   let root = $state<HTMLElement>();
@@ -255,7 +255,7 @@
     <div class="peek" class:aside inert={inspecting}>
       {#if aside && !view.game}<button type="button" onclick={() => onfiles("intelligence")}>Field files</button>{/if}
       <button bind:this={back} type="button" onclick={() => { if (inventory) inventory = false; else aside = !aside; }}>{inventory ? "Close box" : aside ? `Return to ${returnTo}` : "Inspect board"} · Esc</button>
-      {#if !aside && stage !== "finished"}<button type="button" onclick={onmenu} aria-label="Table menu">☰</button>{/if}
+      {#if onmenu && !aside && stage !== "finished"}<button type="button" onclick={onmenu} aria-label="Table menu">☰</button>{/if}
     </div>
   {/if}
   <TableTalk {session} {palette} surface={communication?.surface} hidden={inspecting}
@@ -320,7 +320,7 @@
   {#if vote && !settling && !aside && !folder && session.mode !== "solo"}
     <div class="votes" class:inplay={!stage} inert={inspecting}><VoteStrip {session} {view} {palette} onagree={agree} editing={communication?.editing} onedit={hand => desk?.editSwap(hand)} /></div>
   {/if}
-  {#if seatStatus && covered && !folder}
+  {#if onmenu && seatStatus && covered && !folder}
     <button type="button" class="attendance" data-preview onclick={onmenu}>{seatStatus}</button>
   {/if}
   {#if travel.current}

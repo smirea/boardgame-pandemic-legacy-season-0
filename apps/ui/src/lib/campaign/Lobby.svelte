@@ -13,7 +13,7 @@
     session: SessionView;
     view: PlayerView;
     palette: Palette;
-    onmenu: () => void;
+    onmenu?: () => void;
     onfiles: () => void;
   } = $props();
   const seats = $derived(view.table.seats);
@@ -42,7 +42,11 @@
 <section {@attach feedback("Lobby", () => ({ month, count: seats.length, mode: session.mode }))}>
   <div class="coast"></div>
   <header class:shared={!solo}>
-    <button type="button" class="back" onclick={onmenu}>☰ &nbsp; {session.roomTitle}</button>
+    {#if onmenu}
+      <button type="button" class="back" onclick={onmenu}>☰ &nbsp; {session.roomTitle}</button>
+    {:else}
+      <strong>{session.roomTitle}</strong>
+    {/if}
     <button type="button" onclick={onfiles}>Field files</button>
     {#if session.room}
       <button type="button" onclick={invite}>{session.locked ? "Private room" : "Room"} · {session.room} &nbsp; {#key copied}<span data-response>{copied || "Copy invitation ↗"}</span>{/key}</button>
@@ -91,7 +95,7 @@
                 {/each}
               </div>
             {/if}
-            {#if !isPresent(session.attendance, person.player)}
+            {#if onmenu && !isPresent(session.attendance, person.player)}
               <button type="button" onclick={onmenu}>Away · Manage seats</button>
             {:else if !solo && mine}
               <button type="button" onclick={() => session.send({ type: "LEAVE", player: person.player })}>{holder === person.player ? "Leave seat" : "Remove seat"}</button>
