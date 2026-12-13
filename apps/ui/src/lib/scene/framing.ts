@@ -11,6 +11,7 @@ const horizontalLimits = [
   ...ROUTE_LINES.filter((line) => line.edge).map(({ points }) => sheetToDesk(points.at(-1)!)),
   sheetToDesk({ x: CITY_POS.sydney.x + 36, y: CITY_POS.sydney.y }),
   sheetToDesk({ x: PILES.threat.x - 42, y: PILES.threat.y + 58 }),
+  sheetToDesk({ x: PILES.end.x - 42, y: PILES.end.y + 58 }),
   { x: GAME_BOX.x - 0.043, y: GAME_BOX.y + 0.021, z: GAME_BOX.z + 0.035 },
 ];
 
@@ -29,6 +30,7 @@ const bottomCardsLimits = [
   sheetToDesk({ x: CITY_POS["buenos-aires"].x, y: cityLabel("buenos-aires").y + 14 }),
   sheetToDesk({ x: CITY_POS.johannesburg.x, y: cityLabel("johannesburg").y + 14 }),
   sheetToDesk({ x: PILES.first.x, y: PILES.first.y + 70 }),
+  sheetToDesk({ x: PILES.end.x, y: PILES.end.y + 82 }),
 ];
 
 const bottomEdgeLimits = [

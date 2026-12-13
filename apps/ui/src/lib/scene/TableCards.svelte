@@ -47,6 +47,12 @@
     player: groups.find((g) => g.id === "cities")!.cards[0]!,
     threat: groups.find((g) => g.id === "threat")!.cards[0]!,
   };
+  function endCardName(card: Card) {
+    if (card.face.kind === "infection") return `${card.title} (Infection)`;
+    if (card.face.kind === "satellite") return `${card.title} (Satellite)`;
+    return card.title;
+  }
+
   const piles = $derived([
     { key: "player", ping: "deck:player", label: "Player deck", print: backs.player, count: stock.player, click: ondeck },
     { key: "threat", ping: "deck:threat", label: "Threat deck", print: backs.threat, count: stock.threat, click: onthreat },
@@ -265,9 +271,9 @@
       <div class="end-pile" style={position(pose)}>
         <InspectSlip palette={assets.palette} headline={item.label} placement="top" compact
           disabled={slipDisabled || !!inspecting} trigger={pileButton}>
-          <p>Set aside until game end. Click to inspect {print.title}.</p>
+          <p>Set aside until game end. Click to inspect {endCardName(print)}.</p>
           {#if item.count > 1}
-            <p>Underneath · {stock.end.slice(0, -1).reverse().map(card => card.print.title).join(", ")}</p>
+            <p>Underneath · {stock.end.slice(0, -1).reverse().map(card => endCardName(card.print)).join(", ")}</p>
           {/if}
         </InspectSlip>
       </div>
@@ -437,7 +443,7 @@
   .end-pile { position: absolute; display: grid; }
   .end-pile .pile { position: relative; width: 100%; }
   .end-label {
-    position: absolute; left: 100%; top: 50%; translate: 0 -50%;
+    position: absolute; left: calc(100% + var(--space-1-5)); top: 50%; translate: 0 -50%;
     padding: var(--space-1) var(--space-1); white-space: nowrap;
     background: var(--surface-chrome); color: var(--surface-manila); box-shadow: var(--shadow-slip);
     font-family: var(--font-display); font-size: var(--font-size-label); font-weight: 700; font-variant-numeric: tabular-nums;
