@@ -973,15 +973,18 @@ export function paintPilotMedallion(
   paint.beginPath();
   paint.arc(cx, cy, innerR, 0, Math.PI * 2);
   paint.clip();
-  paint.translate(cx - innerR * 1.15, cy - innerR * 1.1);
+  paint.fillStyle = palette.manilaDeep;
+  paint.fill();
+  // Leave headroom for tall hats and extra space on the right for mouth props.
+  paint.translate(cx - innerR * 1.22, cy - innerR * 0.88);
   paintLayeredAppearance(
     paint,
     palette,
     appearance ?? agentRoster[seat].appearance,
     innerR * 2.3,
-    innerR * 2.85,
+    innerR * 2.7,
     {
-      background: "studio",
+      background: "transparent",
     },
   );
   paint.restore();
