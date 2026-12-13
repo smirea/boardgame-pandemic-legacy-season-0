@@ -86,10 +86,11 @@
   export function orderReturn(origin: Element | null) {
     if (!origin || origin === document.body) return;
     const index = [...panel.querySelectorAll(".row")].indexOf(origin);
-    return () => focusOrder(index);
+    const deck = origin instanceof HTMLElement && origin.hasAttribute("data-deck-action") ? origin : undefined;
+    return () => focusOrder(index, deck);
   }
 
-  export function focusOrder(index = 0) {
+  export function focusOrder(index = 0, deck?: HTMLElement) {
     if (!panel?.isConnected || passive || presenting || choosing || !localPlayers.length) return;
     const rows = [...panel.querySelectorAll<HTMLButtonElement>(".row")];
     const position = Math.max(0, index);
@@ -98,7 +99,7 @@
       ?? panel.querySelector<HTMLElement>(".go:enabled, [data-decision]:enabled")
       ?? panel.closest(".table")?.querySelector<HTMLElement>("[data-deck-action]:enabled")
       ?? panel.querySelector<HTMLElement>("[data-vote-return]");
-    restoreTrigger(target, { returnButton: () => panel.querySelector<HTMLElement>("[data-vote-return]") ?? undefined });
+    restoreTrigger(target, { returnButton: () => deck ?? panel.querySelector<HTMLElement>("[data-vote-return]") ?? undefined });
   }
 
   const drawLabel = $derived.by(() => {

@@ -265,7 +265,7 @@ export class BoardMotion {
     const transfer = flights.some(move => move.objective || move.from === "end" ||
       (move.from === "reserve" && move.to === "playerDiscard" && move.print.face.kind === "relapse"));
     const deal = flights.some(move => move.deal);
-    const threat = (before.phase === "playing.threat" || before.phase === "setup.threat") && flights.some(move => move.from === "threat");
+    const threat = flights.some(move => move.from === "threat" || move.to === "threat");
     const hold = incident ? "incident" : threat ? "threat" : deal ? "deal" : transfer ? "flight" : shown.size ? "shown" : null;
     const defer = hold !== null || this.revealing;
     const deferred = defer ? overlay : [];
@@ -491,6 +491,7 @@ export class BoardMotion {
       if (from === "end" && to === "reserve") this.stock = { ...this.stock, infections: view.campaign.reserve.infections };
       if (to === "threat") {
         this.stock = { ...this.stock, threat: view.game!.threatDeckCount };
+        if (batch.hold === "threat") release();
       } else if (to === "first" || to === "playerDiscard" || to === "threatDiscard" || to === "end") {
         const pile = this.stock[to].slice();
         // A recovered card goes back beneath the payment that is about to lift off.

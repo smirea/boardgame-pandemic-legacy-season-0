@@ -34,11 +34,17 @@
   let handle = $state(false);
   let fileName = $state("");
 
+  function loadTable(save: CampaignSave) {
+    if (!instance) throw new Error("Wait for the table to load.");
+    instance.importSave(save);
+    guide.closeHandbook();
+  }
+
   async function readBackup(file: File) {
     try {
       const save = parseCampaignSave(await readJsonFile(file));
       const states = save.record ? recordingFrames(save.record) : [];
-      instance?.importSave(save);
+      loadTable(save);
       source = save;
       frames = states;
       step = states.length - 1;
@@ -57,7 +63,7 @@
       if (!after) throw new Error("Choose a recorded step.");
       const play = handle && before && source?.record?.steps[step - 1]?.command?.type !== "UNDO";
       const pending = play ? presentTransition(before, after) : null;
-      instance?.importSave(saveCampaign(after, pending));
+      loadTable(saveCampaign(after, pending));
       staged = `${fileName} · step ${step}`;
       open = false;
       error = "";
@@ -70,7 +76,7 @@
     try {
       const state = instance?.exportSave();
       if (!state || state.presentation) throw new Error("Finish the current sequence before staging the debrief.");
-      instance?.importSave(endFixture(state, completed));
+      loadTable(endFixture(state, completed));
       open = false;
       error = "";
     } catch (cause) {
@@ -82,7 +88,7 @@
     try {
       const state = instance?.exportSave();
       if (!state || state.presentation) throw new Error("Finish the current sequence before staging cover loss.");
-      instance?.importSave(coverFixture(state, burn));
+      loadTable(coverFixture(state, burn));
       error = "";
       open = false;
     } catch (cause) {
@@ -107,7 +113,7 @@
       const { world } = fixture(site, scene, room);
       const issues = violations(world);
       if (issues.length) throw new Error(issues.join("\n"));
-      instance?.importSave(toSave(world));
+      loadTable(toSave(world));
       staged = site;
       open = false;
       error = "";
@@ -118,9 +124,8 @@
 
   function load(start: MilestoneId | PlaytestScenario) {
     try {
-      if (!instance) throw new Error("Wait for the table to load.");
       const save = tableFixture(start, players, seed, full);
-      instance.importSave(save);
+      loadTable(save);
       revision++;
       current = start;
       staged = typeof start === "string" ? start : start.id;
@@ -164,10 +169,10 @@
         <button type="button" aria-pressed={guide.enabled} onclick={() => guide.toggle()}>Tutorials {guide.enabled ? "on" : "off"}</button>
         <label>Seed <input type="number" min="0" bind:value={seed} /></label>
         <label><input type="checkbox" bind:checked={full} /> Fill milestone hands</label>
-        <button type="button" onclick={() => { instance?.newCampaign(); staged = "New table"; open = false; }}>New table</button>
+        <button type="button" onclick={() => { instance?.newCampaign(); guide.closeHandbook(); staged = "New table"; open = false; }}>New table</button>
         <button type="button" onclick={() => load(current)}>Restage</button>
         <button type="button" onclick={() => checkpoint = instance?.exportSave() ?? null}>Checkpoint</button>
-        <button type="button" disabled={!checkpoint} onclick={() => { instance?.importSave(checkpoint); staged = "Checkpoint"; open = false; }}>Restore</button>
+        <button type="button" disabled={!checkpoint} onclick={() => { loadTable(checkpoint!); staged = "Checkpoint"; open = false; }}>Restore</button>
         <button type="button" onclick={() => open = false}>Return to table</button>
       </header>
       <p>Rehearse on an isolated copy. Restage repeats the selected start with the current seed and people. Scenarios keep their prepared hands.</p>
@@ -184,7 +189,7 @@
         }} /></label>
         <button type="button" onclick={() => downloadJson("Staged table.json", instance?.exportSave())}>Export copy</button>
         {#if source}
-          <button type="button" onclick={() => { instance?.importSave(source); staged = fileName; open = false; }}>Resume {fileName}</button>
+          <button type="button" onclick={() => { loadTable(source!); staged = fileName; open = false; }}>Resume {fileName}</button>
         {/if}
       </div>
       {#if frames.length}

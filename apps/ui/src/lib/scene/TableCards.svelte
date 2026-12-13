@@ -29,6 +29,7 @@
   const stock = $derived(motion.stock);
   const supplies = $derived((motion.table.previousBoard ?? motion.board).supplies);
   const flight = $derived(motion.flight);
+  const drawingThreat = $derived(motion.pendingReport?.hold === "threat" || motion.pendingReport?.hold === "incident");
   const backs = {
     player: groups.find((g) => g.id === "cities")!.cards[0]!,
     threat: groups.find((g) => g.id === "threat")!.cards[0]!,
@@ -187,6 +188,7 @@
   {#if print && item.count}
     <button
       type="button" class="pile" class:stock={back} class:prompted={!!activePrompt}
+      disabled={!activePrompt && (item.key === "player" ? !!motion.pendingPair : item.key === "threat" && drawingThreat)}
       data-deck-action={activePrompt ? "" : undefined}
       aria-keyshortcuts={activePrompt ? "Space" : undefined}
       aria-label={item.label + " · " + (back ? item.count : print.title + kind) + (activePrompt ? " · " + activePrompt.label : "")}

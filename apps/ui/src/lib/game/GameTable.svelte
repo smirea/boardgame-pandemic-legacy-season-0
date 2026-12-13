@@ -148,13 +148,13 @@
           payment.seat !== before.viewerSeat ||
           !origin.closest(`[data-seat="${payment.seat}"]`) ||
           untrack(() => current.game?.players[payment.seat].hand.some(item => item.id === card))) return;
-    } else if (!origin.closest("[data-orders], [data-order-sheet]")) return;
+    } else if (!origin.closest("[data-orders], [data-order-sheet], [data-deck-action]")) return;
     const restore = untrack(() => panel?.orderReturn(origin));
     return () => {
       void tick().then(() => {
         const active = document.activeElement;
         if (card && (!tableConnected(session) || !session.localPlayers.includes(before.viewer))) return;
-        if (!covered && !obscured && !detail && (active === document.body || (active === origin && origin.matches("[data-vote-return]")))) restore?.();
+        if (!covered && !obscured && !detail && (active === document.body || active === origin)) restore?.();
       });
     };
   });
@@ -314,6 +314,7 @@
       if (session.revision !== revision || covered || obscured || detail || swap) return;
       if (document.activeElement === request.origin) {
         if (request.command.type === "ACTION" || request.command.type === "PLAY") focusReveals();
+        if (!placing && (request.command.type === "DRAW_THREAT" || request.command.type === "DRAW_PLAYER_CARDS")) request.restore();
         return;
       }
       if (document.activeElement !== document.body && !document.activeElement?.closest("[inert]")) return;
@@ -880,10 +881,10 @@
                   </div>
                 </div>
               {:else if detail.kind === "city"}
-                {@const state = game.cities[detail.id]}
+                {@const state = supplies!.cities[detail.id]}
                 <h2>{pack.cityById[detail.id].name}</h2>
                 <p><RuleTerm topic="map" symbol={pack.cityById[detail.id].affiliation} text={cityContext(detail.id)} /></p>
-                {#each cityFacts(state, game.satellites.includes(pack.cityById[detail.id].region)) as fact (fact.icon)}
+                {#each cityFacts(state, supplies!.satellites.includes(pack.cityById[detail.id].region)) as fact (fact.icon)}
                   <p><RuleTerm symbol={fact.icon} text={fact.text} topic={fact.icon === "safehouse" && state.permanentSafehouse ? "permanent" : symbolNotes[fact.icon]} /></p>
                 {/each}
                 {#each cityCardFacts(supplies!, detail.id, seat => nameOf(view, seat)) as fact (fact.label + fact.text)}
