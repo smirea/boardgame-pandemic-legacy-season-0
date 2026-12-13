@@ -1,6 +1,7 @@
 import { piledSpecialOdds } from "@stefan.inc/boardgame-engine";
 import { pack } from "./content/pack";
-import { cityDef, cityOfCard } from "./helpers";
+import { resolveDiseaseInfection } from "./flow";
+import { cityOfCard } from "./helpers";
 import type { Affiliation, CardId, CityId, RegionId } from "./ids";
 import { PASSPORT_COLORS } from "./ids";
 import type { FinalScoreBreakdown } from "./legacy";
@@ -303,24 +304,20 @@ export function drawsUntilEscalationCertain(piles: readonly PlayerDeckPile[]): n
   return null;
 }
 
-/** BFS preview of all cities that would outbreak if a disease cube hits `startCity`. */
 export function outbreakBlastPreview(world: World, startCity: CityId): CityId[] {
   const game = world.game;
-  if (!game) return [];
-  if (game.locations[startCity].diseaseCubes < 3) return [];
-  const outbroken = new Set<CityId>([startCity]);
-  const queue: CityId[] = [startCity];
-  while (queue.length > 0) {
-    const curr = queue.shift()!;
-    for (const nb of cityDef(curr).connections) {
-      if (outbroken.has(nb)) continue;
-      if (game.locations[nb].diseaseCubes >= 3) {
-        outbroken.add(nb);
-        queue.push(nb);
-      }
-    }
-  }
-  return [...outbroken];
+  if (!game || game.locations[startCity].diseaseCubes < 3) return [];
+
+  // Isolate the resolver's writes without copying campaign history or predicting later draws.
+  const preview: Game = {
+    ...game,
+    locations: structuredClone(game.locations),
+    supplies: { ...game.supplies },
+    stats: { ...game.stats },
+    log: [],
+  };
+  resolveDiseaseInfection({ ...world, game: preview }, startCity);
+  return preview.log.filter(entry => entry.t === "outbreak").map(entry => entry.city);
 }
 
 export function computeGameInsights(world: World, audience: "team" | "spectator" = "team"): GameInsights | null {

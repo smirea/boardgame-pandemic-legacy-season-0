@@ -63,18 +63,26 @@ describe("game telemetry and probability rules", () => {
     expect(escalationOdds(piles, 10)).toBe(1);
   });
 
-  test("Outbreak blast preview follows chain-outbreak neighbors at 3 disease cubes without revisiting", () => {
-    const session = createMilestoneScenario("march-medusa", { playerCount: 2, seed: 3 });
-    const world = structuredClone(session.state.world);
+  test("One Infection counts converging cubes and previews each Outbreak once, until a supply runs short", () => {
+    const world = toSave(createMilestoneScenario("prologue-play", { playerCount: 2, seed: 3 })).world;
     const game = world.game!;
-    game.locations.london.diseaseCubes = 3;
+    for (const location of Object.values(game.locations)) location.diseaseCubes = 0;
+    game.locations.madrid.diseaseCubes = 3;
     game.locations.paris.diseaseCubes = 3;
-    game.locations.madrid.diseaseCubes = 2;
+    game.locations.london.diseaseCubes = 2;
+    game.supplies.diseaseCubes = 8;
 
-    const chain = outbreakBlastPreview(world, "london");
-    expect(chain).toContain("london");
-    expect(chain).toContain("paris");
-    expect(chain).not.toContain("madrid");
+    const before = structuredClone(game);
+    expect(outbreakBlastPreview(world, "madrid")).toEqual(["madrid", "paris", "london"]);
+    expect(game).toEqual(before);
+
+    game.supplies.incidentOutbreakTokens = 2;
+    expect(outbreakBlastPreview(world, "madrid")).toEqual(["madrid", "paris"]);
+    game.supplies.incidentOutbreakTokens = 3;
+    game.supplies.diseaseCubes = 6;
+    expect(outbreakBlastPreview(world, "madrid")).toEqual(["madrid", "paris"]);
+    game.supplies.diseaseCubes = 0;
+    expect(outbreakBlastPreview(world, "madrid")).toEqual(["madrid"]);
   });
 
   test("An outbreak risk lists only the other cities that would break out in the chain", () => {
