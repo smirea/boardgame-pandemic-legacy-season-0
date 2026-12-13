@@ -23,3 +23,7 @@ With three cubes left, Orders previously gave no warning. Checked zero through f
 In the private room, the host took Agent 2 and approved Agent 1 on a second browser. Both saw “Only 3 cubes left”. With New York also full, both saw only New York after Madrid. Its spread exhausted the supply before Paris could receive a token.
 
 No control or motion changes. Orders updates in place. The existing Decks sheet opens over the table and closes back to its trigger. Reload recomputes the inspection from the saved board without replaying a draw.
+
+## Integrated December check
+
+On a separate three-seat mid-December copy in Table & Turns and One screen, I put the Madrid Infection in a one-card top stratum, set Madrid, Paris and London to 3/3/2 cubes, put twenty cubes in supply and kept five Incident tokens. At 1440×932 and 1728×1117 Decks showed “Madrid · 100% outbreak → Paris, London”. Escape returned focus to Decks. Draw threat produced Madrid and “Spread to Paris, London”, the two chain entries, and the warning that two tokens remained. The document fit at both sizes.

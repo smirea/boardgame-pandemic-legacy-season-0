@@ -5,7 +5,7 @@
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { Scrim } from "@stefan.inc/boardgame-engine/svelte";
   import { tick, untrack, type Snippet } from "svelte";
-  import { rememberTrigger, tableInspection } from "./tableFocus.svelte.ts";
+  import { rememberTrigger, restoreTrigger, tableInspection } from "./tableFocus.svelte.ts";
   import { fly } from "svelte/transition";
   import { EventSelection } from "#lib/events/selection.svelte.ts";
   import EventTable from "#lib/events/EventTable.svelte";
@@ -254,7 +254,6 @@
   let pendingReturn: {
     origin: Element;
     submitter: Element;
-    order: Order | null;
     restore: () => void;
     command: Command;
     revision: string;
@@ -262,11 +261,33 @@
     notice: SessionView["notice"];
   } | undefined;
 
+  let submitted: { command: Command; revision: string; ballots: SessionView["ballots"] } | undefined;
+
   function votedFor(command: Command) {
     return session.ballots.some(vote => vote.player === session.player && sameProposal(vote, command));
   }
 
-  // A joined seat can close a payment before the host replies. Shared decisions wait for the ballot.
+  function closeBallot() {
+    if (!choice) return;
+    choice = null;
+    void tick().then(() => {
+      if (!sidebar?.isConnected || covered || obscured || detail || choice || swap) return;
+      const button = sidebar.closest(".campaign")?.querySelector<HTMLElement>("[data-withdraw]:enabled");
+      restoreTrigger(button);
+    });
+  }
+
+  // A draft and its submitter can both change before the host signs the ballot.
+  $effect.pre(() => {
+    const { ballots, revision, status } = session;
+    if (!submitted) return;
+    if (status !== "connected" || revision !== submitted.revision) submitted = undefined;
+    else if (ballots !== submitted.ballots && votedFor(submitted.command)) {
+      submitted = undefined;
+      untrack(closeBallot);
+    }
+  });
+
   $effect.pre(() => {
     const revision = session.revision;
     const epoch = session.cueEpoch;
@@ -278,7 +299,6 @@
     const accepted = votedFor(request.command);
     if (revision === request.revision && !disconnected && (!notice || notice === request.notice) && !accepted) return;
     pendingReturn = undefined;
-    if (accepted && request.command.type === "DECIDE" && request.order === choice) choice = null;
     if (disconnected || epoch !== request.epoch + 1) return;
     const active = document.activeElement;
     if (active !== request.origin && active !== request.submitter &&
@@ -514,14 +534,15 @@
     const origin = command.type === "PLAY" ? inspection.trigger ?? submitter :
       submitter?.closest("[data-order-sheet]") ? orderTrigger.current : submitter;
     const restore = panel?.orderReturn(origin);
-    const { cueEpoch: epoch, revision, notice } = session;
+    const { cueEpoch: epoch, revision, notice, ballots } = session;
+    const collective = command.type === "DECIDE" && !view.decisionOwner;
     const problem = session.send(command);
     pendingReturn = !problem && origin && submitter && restore
-      ? { origin, submitter, restore, command, revision, epoch, notice, order: choice } : undefined;
+      ? { origin, submitter, restore, command, revision, epoch, notice } : undefined;
     if (!problem) {
-      const pendingVote = pendingReturn && session.mode === "join" && command.type === "DECIDE" &&
-        !view.decisionOwner && !votedFor(command);
-      if (!pendingVote && (command.type !== "PLAY" || command.player === perspective)) choice = null;
+      if (collective && session.mode === "join") submitted = { command, revision, ballots };
+      else if (collective && votedFor(command)) closeBallot();
+      else if (command.type !== "PLAY" || command.player === perspective) choice = null;
       if (command.type === "PLAY") detail = null;
     }
   }

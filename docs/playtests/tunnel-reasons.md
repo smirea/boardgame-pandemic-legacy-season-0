@@ -17,3 +17,7 @@ Before the fix the empty-hand tunnel at 1440 and the one-card hatch at 1728 both
 - Chrome with reduced motion. Document dimensions matched both viewports. All three lints, typecheck, 224 tests and build passed.
 
 Only projected refusal text changed. Existing focus and hover open the inspection slip. Inspection moves no piece. A confirmed crossing still moves the pawn between rooms, and unlocking moves the payment from hand to discard and puts the sticker on the hatch. Escape dismisses the picker and Undo restores eligible actions. No binding, command, save, network or animation changes.
+
+## Integrated December check
+
+A separate copy from the Monitoring Room retained Peking and three action tokens, with zero actions left. The closed Archives hatch’s accessible name and hover both identified the exhausted actions and the two points available against a requirement of ten. Checked in built Table & Turns and One screen at 1440×932 and 1728×1117.
