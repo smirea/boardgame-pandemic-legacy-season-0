@@ -290,20 +290,30 @@
     overflow: hidden;
     cursor: zoom-in;
   }
+  @property --mirror-zoom {
+    syntax: "<number>";
+    inherits: false;
+    initial-value: 0;
+  }
   .mirror :global(.agent-portrait) {
+    --full-height: min(100%, 36cqw * var(--poster-ratio));
+    --close-height: min(98cqw, 183cqh);
     position: absolute;
-    inset: 0;
-    height: 100% !important;
-    object-position: center top;
+    left: 50%;
+    top: calc((100% - var(--full-height)) * (1 - var(--mirror-zoom)) + 1.8% * var(--mirror-zoom));
+    width: auto !important;
+    height: calc(var(--full-height) * (1 - var(--mirror-zoom)) + var(--close-height) * var(--mirror-zoom)) !important;
+    aspect-ratio: auto !important;
+    translate: calc(-50% + (49% - var(--poster-center)) * var(--mirror-zoom));
     filter: drop-shadow(-0.45rem 0.55rem 0.55rem var(--border-paper));
   }
   @media (prefers-reduced-motion: no-preference) {
-    .mirror :global(.agent-portrait) { transition: height 180ms ease-out, top 180ms ease-out, object-position 180ms ease-out; }
+    .mirror :global(.agent-portrait) { transition: --mirror-zoom 180ms ease-out; }
     .print { transition: opacity var(--duration-fast), filter var(--duration-fast); }
     .piece { transition: transform 100ms ease-out, background-color 100ms; }
   }
   .mirror.closeup { cursor: zoom-out; }
-  .mirror.closeup :global(.agent-portrait) { height: min(98cqw, 183cqh) !important; top: 1.8%; object-position: 53% top; }
+  .mirror.closeup :global(.agent-portrait) { --mirror-zoom: 1; }
   .mirror span {
     position: absolute;
     top: 4.5%;

@@ -215,6 +215,6 @@
   header button { width: 2.5rem; font-size: var(--font-size-overlay-title); }
   .photo { position: relative; aspect-ratio: 430 / 658; background: var(--surface-manila-deep); overflow: hidden; }
   .closeup { aspect-ratio: 4 / 5; }
-  .closeup :global(canvas) { position: absolute; inset: 0; height: 198% !important; object-position: 53% top; }
+  .closeup :global(canvas) { position: absolute; left: 50%; top: 0; width: auto !important; height: 198% !important; aspect-ratio: auto !important; translate: calc(-1 * var(--poster-center) - 1%) 0; }
   p { text-align: center; font-size: var(--font-size-card-title); }
 </style>

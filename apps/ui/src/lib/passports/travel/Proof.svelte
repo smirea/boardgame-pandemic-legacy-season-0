@@ -56,6 +56,7 @@
     box-shadow: 0 0.12rem var(--surface-manila-deep), var(--shadow-lifted);
   }
   .exposure {
+    container-type: inline-size;
     position: relative;
     background: var(--shade) url("../../game/art/grain.svg");
     overflow: hidden;
@@ -79,26 +80,29 @@
     position: absolute;
     width: 100%;
     height: 100%;
-    object-fit: cover;
-    object-position: top;
-    transform-origin: 50% 0;
   }
   /* Five prints share a full-passport reveal. Frame details by the print's
      width so a narrow photo still includes the far end of a pipe or brim. */
-  .exposure:not([data-crop="wardrobe"]) > :global(canvas) { height: auto !important; }
+  .exposure:not([data-crop="wardrobe"]) > :global(canvas) {
+    width: calc(100% * var(--poster-detail)) !important;
+    height: auto !important;
+    aspect-ratio: auto !important;
+    left: 50%;
+    translate: calc(-1 * var(--poster-center)) 0;
+    transform-origin: var(--poster-center) 0;
+  }
   .exposure:is([data-crop="hat"], [data-crop="hair"]) > :global(canvas) {
-    transform: scale(1.83) translateX(-2.5%);
+    transform: scale(1.83) translateX(-2.5cqw);
   }
   .exposure:is([data-crop="eyewear"], [data-crop="mark"], [data-crop="earrings"]) > :global(canvas) {
-    transform: scale(2.95) translate(-2%, -9%);
+    transform: scale(2.95) translate(-2cqw, -9%);
   }
   .exposure[data-crop="mouth"] > :global(canvas) {
-    transform: scale(2.35) translate(-9.5%, -8%);
+    transform: scale(2.35) translate(-9.5cqw, -8%);
   }
   .exposure[data-crop="facialHair"] > :global(canvas) {
-    transform: scale(2.35) translate(-3%, -10%);
+    transform: scale(2.35) translate(-3cqw, -10%);
   }
-  .exposure[data-crop="wardrobe"] :global(canvas) { transform: scale(1.05); }
   .reflection {
     position: absolute;
     inset: 0;

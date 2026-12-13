@@ -142,6 +142,7 @@
     agentRoster,
     areAppearanceAssetsLoaded,
     paintLayeredAppearance,
+    posterFrame,
     preloadAppearanceAssets,
   } from "#lib/agents/identity.svelte.ts";
   import {
@@ -196,8 +197,7 @@
     if (!canvas) return;
     const look = { ...activeAppearance };
     const dpr = headOnly || thumbnail ? 0.5 : Math.min(3, Math.max(poster ? 2 : 1, window.devicePixelRatio));
-    const width = headOnly ? 232 : poster ? 430 : fill ? 268 : Math.max(24, Math.round(PORTRAIT_WIDTH_REM[size] * rootPx));
-    const height = headOnly ? 235 : poster ? 658 : Math.round(width / PORTRAIT_ASPECT_RATIO);
+    const photoWidth = headOnly ? 232 : fill ? 268 : Math.max(24, Math.round(PORTRAIT_WIDTH_REM[size] * rootPx));
     const crop = headOnly ? "face" : undefined;
     const background = headOnly || poster || transparent ? "transparent" : "studio";
     const colors = palette;
@@ -205,12 +205,20 @@
 
     function paint() {
       if (!canvas) return;
+      const frame = full ? posterFrame(look) : undefined;
+      const width = frame?.width ?? photoWidth;
+      const height = frame?.height ?? (headOnly ? 235 : Math.round(width / PORTRAIT_ASPECT_RATIO));
+      if (frame) {
+        canvas.style.setProperty("--poster-ratio", String(height / width));
+        canvas.style.setProperty("--poster-center", (50 + frame.offset / width * 100) + "%");
+        canvas.style.setProperty("--poster-detail", String(width / 430));
+      }
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       const ctx = canvas.getContext("2d");
       if (!ctx) throw new Error("Cannot paint operative portrait");
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      paintLayeredAppearance(ctx, colors, look, width, height, { poster: full, background, crop });
+      paintLayeredAppearance(ctx, colors, look, width, height, { poster: frame, background, crop });
     }
 
     if (untrack(() => areAppearanceAssetsLoaded(look))) return paint();
@@ -234,7 +242,8 @@
   class={`agent-portrait ${className}`}
   style:width={fill || headOnly ? "100%" : PORTRAIT_WIDTH_VARS[size]}
   style:height={poster ? "100%" : undefined}
-  style:object-fit={poster ? "cover" : undefined}
+  class:poster
+  style:object-fit={poster ? "contain" : undefined}
   style:aspect-ratio={headOnly ? "232 / 235" : poster ? "430 / 658" : "5 / 6"}
   aria-label={label ?? people[activeAppearance.baseId].name}
   {@attach feedback("AgentPortrait", () => ({
@@ -273,6 +282,7 @@
     cursor: pointer;
   }
   :global(.portrait-recovery button:hover) { color: var(--signal-attention); }
+  .poster { object-position: center bottom; }
   .agent-portrait {
     display: block;
     height: auto;

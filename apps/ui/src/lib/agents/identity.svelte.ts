@@ -772,7 +772,15 @@ function pinLayout({ pins, tailoring }: Layers) {
   });
 }
 
-type AppearanceOptions = { background?: "studio" | "transparent"; poster?: boolean; crop?: "face" | "detail" | "cheek" };
+export function posterFrame(appearance: AgentAppearance) {
+  const { body, tailoring } = resolveAppearanceLayers(appearance);
+  const span = stock(body).naturalWidth * tailoring.scale;
+  // Leave four units at either edge. The collar can sit well off the plate midpoint.
+  const width = Math.ceil(span + 8);
+  return { width, height: 658, offset: tailoring.cx * tailoring.scale - span / 2 };
+}
+
+type AppearanceOptions = { background?: "studio" | "transparent"; poster?: ReturnType<typeof posterFrame>; crop?: "face" | "detail" | "cheek" };
 
 export function paintLayeredAppearance(
   paint: Paint,
@@ -829,11 +837,11 @@ function paintAppearanceInFrame(
   const scale = options.crop === "cheek" ? width / 57 : headOnly
     ? Math.min(width / (cap ? 252 : 232), height / (top + bottom))
     : options.poster
-      ? height / 658
+      ? height / options.poster.height
       : options.background === "transparent"
         ? Math.min(width / 328, height / Math.max(366, photoHeight))
         : Math.min(width / 240, height / photoHeight);
-  paint.translate(width * .5 - (headOnly ? eyeX * scale : 0), scale * collarY);
+  paint.translate(width * .5 + (headOnly ? -eyeX : options.poster?.offset ?? 0) * scale, scale * collarY);
   paint.scale(scale, scale);
   paint.imageSmoothingQuality = "high";
   if (!headOnly) jacket(paint, layers, appearance.baseId, eyeX);
