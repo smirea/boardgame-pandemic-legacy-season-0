@@ -376,6 +376,29 @@ test("the annual score and its Personnel copy become available together after th
   expect(shown.campaignStats.projectedScore!.total).toBe(after.campaign.finalScore!);
 });
 
+test("a save paused on a card the table no longer reads restores as finished with its whole recording", () => {
+  const before = toSave(createMilestoneScenario("december-cia", { seed: 42, playerCount: 3 })).world;
+  endGameNow(before, "Player deck exhausted");
+  before.stack = stackForPhase("over");
+  const session = createGameSession({ world: before });
+  const command = { type: "CONTINUE", player: "p1" } as const;
+  session.dispatch(command);
+  const after = session.state.world;
+  const record = createRecording(toSave(before));
+  recordGameStep(record, before, after, command);
+  const pending = presentTransition(before, after)!;
+  const raw = JSON.parse(JSON.stringify(saveCampaign(after, { ...pending, index: pending.moments.length - 1 }, record)));
+  // Older builds paused on the closing Legacy card, two steps after the last debrief.
+  raw.presentation.index += 2;
+  raw.record.meta.reading.index += 2;
+  const save = parseCampaignSave(raw);
+  expect(resumePresentation(save)).toBeNull();
+  const last = loadReplay(save.record).frames.at(-1)!;
+  expect(last.moment).toBeNull();
+  expect(last.world.campaign.readings).toEqual(after.campaign.readings);
+  expect(last.world.campaign.finalScore).toBe(after.campaign.finalScore);
+});
+
 function disruptFirstSite(month: "february-play" | "april-play" | "june-infiltration") {
   const save = toSave(createMilestoneScenario(month, { seed: 42, playerCount: 3 }));
   const { world } = save;

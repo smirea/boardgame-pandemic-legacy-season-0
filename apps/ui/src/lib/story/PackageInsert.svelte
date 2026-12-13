@@ -21,6 +21,7 @@
     outerManagedIllustration?: boolean;
   } = $props();
   const guide = getGuide();
+  let entranceReady = $state(false);
 </script>
 
 {#snippet blankBoxes(count: number)}
@@ -60,9 +61,19 @@
       <p><RulesCopy text={sheet.quote} help quoted {mentions} /></p>
     </div>
   {:else if sheet.illustration}
-    <div class="plan" class:entrance data-motion={entrance ? actor("slot", "entrance-47") : undefined}>
-      {@render print(sheet.illustration)}
-    </div>
+    {#if entrance && !outerManagedIllustration}
+      <!-- Keep the issued card on the stock while StoryArt decodes the reading. -->
+      <div class="plan entrance" data-motion={actor("slot", "entrance-47")}
+        style:background-image={entranceReady ? undefined : `url(${sheet.illustration})`}>
+        <StoryArt kind="card" load={() => sheet.illustration!} bind:ready={entranceReady}>
+          {#snippet children(src)}<Illustration {src} label="" />{/snippet}
+        </StoryArt>
+      </div>
+    {:else}
+      <div class="plan" class:entrance data-motion={entrance ? actor("slot", "entrance-47") : undefined}>
+        {@render print(sheet.illustration)}
+      </div>
+    {/if}
   {/if}
   {#if sheet.stickers}
     <StickerStrip stickers={sheet.stickers} />
@@ -129,7 +140,7 @@
   .entrance {
     margin-inline: auto;
     aspect-ratio: 5 / 7;
-    background: var(--surface-blueprint-deep);
+    background: var(--surface-blueprint-deep) center / contain no-repeat;
     box-shadow: var(--shadow-slip);
     border: 0.3rem solid var(--surface-sticker);
   }

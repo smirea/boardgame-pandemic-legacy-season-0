@@ -107,6 +107,22 @@
   let submitted = $state(false);
   let finish: HTMLButtonElement;
 
+  // A failed picture joins the sheet's Retry with the other package images instead of ending the delivery.
+  function art(node: HTMLElement) {
+    const image = node.querySelector("img")!;
+    const reload = () => image.setAttribute("src", image.getAttribute("src")!);
+    const loaded = () => failures.delete(reload);
+    const missing = () => failures.set(reload, "package prints");
+    image.addEventListener("load", loaded);
+    image.addEventListener("error", missing);
+    if (image.complete && !image.naturalWidth) missing();
+    return () => {
+      image.removeEventListener("load", loaded);
+      image.removeEventListener("error", missing);
+      failures.delete(reload);
+    };
+  }
+
   function retry(button: HTMLButtonElement) {
     failures.retry(() => {
       if (document.activeElement === button) (onfinish ? finish : sheet).focus({ preventScroll: true });
@@ -236,8 +252,8 @@
               <span data-entrance data-motion={done ? actor("slot", "entrance-47") : undefined}
                 style:transform={turnStyle}>
                 {#if facedown}<b class="plan">47</b>{/if}
-                <span class:concealed={facedown} class="front">
-                  <Illustration src={piece.art} label={piece.label} />
+                <span class:concealed={facedown} class="front" {@attach art}>
+                  <Illustration src={piece.art} label={piece.label} onmissing={() => {}} />
                 </span>
               </span>
               <span class:concealed={facedown} class="address">{piece.label}<strong>{destination(piece)}</strong></span>
@@ -277,8 +293,8 @@
                 {:else if piece.sample}
                   <ParcelSample sample={piece.sample} {palette} {failures} />
                 {:else if piece.art}
-                  <span class="photo" class:small={pieces.length > 1 && piece.kind !== "briefcase"}>
-                    <Illustration src={piece.art} label={piece.label} />
+                  <span class="photo" class:small={pieces.length > 1 && piece.kind !== "briefcase"} {@attach art}>
+                    <Illustration src={piece.art} label={piece.label} onmissing={() => {}} />
                   </span>
                 {:else if piece.stickers}
                   <StickerStrip stickers={piece.stickers} compact />

@@ -710,6 +710,8 @@ export class GameSession implements SessionView {
       this.#temporary?.replays.set(record.id, record);
     };
     const current = save.record ? restore(save.record) : null;
+    // A position on steps the table no longer reads has no presentation. Its recording must run to the end.
+    if (current && !this.#presentation) markReading(current, null);
     const finished = recordingFinished(save.world, this.#presentation);
     this.#record = finished ? null : current;
     this.#completed = finished ? current : null;

@@ -1,6 +1,6 @@
 import { needsRecordedDiscard, parseGameRecording, parseSave, prepareTrialCities, recordingFrames, recoverRecordedDiscard, type World } from "@repo/game";
 import { parseAssignments } from "./attendance.ts";
-import { readingPosition, resumePresentation, type CampaignSave } from "./presentation.ts";
+import { markReading, readingPosition, resumePresentation, type CampaignSave } from "./presentation.ts";
 import { loadReplay } from "./replay.ts";
 
 function recording(raw: unknown, source: string) {
@@ -47,5 +47,7 @@ export function parseCampaignSave(raw: unknown): CampaignSave {
   if (previous) before.world = recoverRecordedDiscard(before.world, previous);
   const pending = resumePresentation({ ...save, presentation: { before, index: cursor.index, version: cursor.version } });
   if (pending) save.presentation = { before, ...readingPosition(pending) };
+  // Nothing is left to read. A resumed reading keeps its recorded position, which can be earlier.
+  else if (save.record) markReading(save.record, null);
   return save;
 }
