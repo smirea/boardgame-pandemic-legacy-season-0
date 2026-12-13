@@ -120,7 +120,12 @@
       {@const label = ballot && summary(ballot)}
       <div class:voted={!!ballot} class:differs={mine && ballot && !sameProposal(mine, ballot)} style:--color={palette.seat[person.color].color}>
         <span><AgentPortrait label={person.name} {palette} seat={person.color} size="xs" transparent /></span>
-        {#key away ? "away" : label}<p data-response><strong>{person.name}</strong><br />{away ? "Away" : ballot ? `✓ ${label}` : "Waiting"}</p>{/key}
+        {#key label}
+          <p data-response aria-atomic="true">
+            <strong>{person.name}{away && ballot ? " · Away" : ""}</strong><br />
+            {ballot ? `✓ ${label}` : away ? "Away" : "Waiting"}
+          </p>
+        {/key}
         {#if eligible && ballot && person.player === session.player}
           <button type="button" data-withdraw onclick={() => session.withdraw()}>Withdraw</button>
         {:else if !exchange && ballot && ballot.type !== "FINISH_UPKEEP" && onagree && eligible && (!mine || !sameProposal(mine, ballot)) && session.ballots.find((b) => sameProposal(b, ballot)) === ballot}
