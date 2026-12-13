@@ -23,6 +23,7 @@ import {
   roomTitle,
   seatOfPlayer,
   surveillanceMarks,
+  teamsInCity,
   topDecision,
   visibleResult,
 } from "./helpers";
@@ -40,7 +41,7 @@ import type {
   SecuritySymbol,
   TeamId,
 } from "./ids";
-import { PASSPORT_COLORS } from "./ids";
+import { AFFILIATIONS, PASSPORT_COLORS } from "./ids";
 import type { CampaignStats, GameInsights } from "./odds";
 import { computeCampaignStats, computeGameInsights } from "./odds";
 import type { OptionItem } from "./options";
@@ -51,6 +52,7 @@ import type {
   AliasPage,
   Campaign,
   Decision,
+  Game,
   GameCity,
   LogEntry,
   Passport,
@@ -283,6 +285,39 @@ export function assetForAction(action: CoreActionKind) {
   return pack.assets.find(asset => assetOrders[asset.id] === action);
 }
 
+export function assemblyReadiness(assembly: NonNullable<PlayerView["game"]>["players"][SeatId]["assembly"]) {
+  const { cards, matching, extra } = assembly;
+  const total = AFFILIATIONS.reduce((count, id) => count + cards[id].length, 0);
+  return AFFILIATIONS.map(id => {
+    const held = cards[id].length;
+    const needed = Math.max(0, matching - held);
+    return { id, held, needed, needsExtra: extra && total === held && held <= matching };
+  });
+}
+
+function clearanceRefusal(game: Game) {
+  if (!pack.cities.some(city => game.locations[city.id].agents)) return "No agents on the board.";
+  const cities = new Set(Object.values(game.teams).flatMap(team => team.city ? [team.city] : []));
+  if (!cities.size) return "No teams on the board. Assemble a team matching the affiliation of a city with agents.";
+
+  const inactive: string[] = [];
+  const active: string[] = [];
+  for (const city of cities) {
+    const { name, affiliation } = pack.cityById[city];
+    if (activeTeamsInCity(game, city).length) active.push(name);
+    else {
+      const label = affiliation[0]!.toUpperCase() + affiliation.slice(1);
+      const teams = teamsInCity(game, city).map(team => team.id).join(", ");
+      const { agents } = game.locations[city];
+      inactive.push(`${name} (${label}) · ${teams} inactive · ${agents} ${agents === 1 ? "agent" : "agents"}.`);
+    }
+  }
+  const reason = active.length
+    ? `No agents with the active teams in ${active.join(", ")}.`
+    : "No active teams on the board.";
+  return [reason, ...inactive, "Move a team to a city with agents. The team must match the city’s affiliation."].join(" ");
+}
+
 function orderRefusals(
   world: World,
   viewer: PlayerId,
@@ -308,10 +343,11 @@ function orderRefusals(
     }
   }
 
-  function refusal(action: Action) {
+  const rejected = (action: Action) => reject(world, { type: "ACTION", player: viewer, action }, undoDepth);
+  function refusal(action: Action, location?: CityId) {
     if (hasLegal(action.a)) return;
-    const reason = reject(world, { type: "ACTION", player: viewer, action }, undoDepth);
-    if (reason) out[action.a] = reason;
+    const reason = rejected(action);
+    if (reason) out[action.a] = location && !limit ? `${pack.cityById[location].name} · ${reason}` : reason;
   }
   const assets = activeAssets(world, seat);
   if (assets.some(a => a.id === "tracking-device")) refusal({ a: "tracking-device-peek" });
@@ -349,15 +385,76 @@ function orderRefusals(
     missing(power, used ? `Already used ${role.name} this turn` : role.text);
   }
   for (const { id, city } of assets) {
-    if (id === "tracking-device") continue;
-    if (id === "spy-camera") refusal({ a: "spy-camera-draw" });
-    else if (id === "experimental-medicine") refusal({ a: "experimental-medicine-treat" });
-    else {
-      const asset = pack.assetById[id];
-      const kind = asset.category === "visa" ? "visa-move" : assetOrders[id];
-      if (!kind) continue;
-      const location = city ? `${pack.cityById[city].name} · ` : "";
-      missing(kind, pl.usedThisTurn.includes(id) ? `Already used ${asset.name} this turn` : location + asset.text);
+    const kind = assetOrders[id];
+    if (!kind) {
+      if (id === "spy-camera") refusal({ a: "spy-camera-draw" });
+      else if (id === "experimental-medicine") refusal({ a: "experimental-medicine-treat" });
+      else if (pack.assetById[id].category === "visa") refusal({ a: "visa-move", asset: id }, city ?? undefined);
+      continue;
+    }
+    if (hasLegal(kind)) continue;
+    if (limit) {
+      out[kind] = limit;
+      continue;
+    }
+    const contact = city && pack.cityById[city].name;
+    switch (kind) {
+      case "auth-715-clear":
+        out[kind] = clearanceRefusal(g);
+        break;
+      case "auth-424-remove":
+        if (pl.usedThisTurn.includes(id)) refusal({ a: kind, city: here.connections[0]! });
+        else out[kind] = `No agents in any city adjacent to ${here.name}.`;
+        break;
+      case "crime-boss-remove":
+        if (!contact || pl.usedThisTurn.includes(id)) refusal({ a: kind, city: city ?? here.id });
+        else out[kind] = `No agents in ${contact} or any adjacent city.`;
+        break;
+      case "field-medic-treat":
+        if (!contact) refusal({ a: kind, city: here.id });
+        else out[kind] = `No Disease cubes in ${contact} or any adjacent city.`;
+        break;
+      case "unapproved-supplements-treat":
+        out[kind] = `No Disease cubes in any city adjacent to ${here.name}.`;
+        break;
+      case "test-pilot-remove-satellite":
+        if (city === here.id) out[kind] = "No Satellites on the board.";
+        else refusal({ a: kind, region: here.region });
+        break;
+      case "politician-give":
+        refusal({ a: kind, to: g.seats.find(other => other !== seat) ?? seat, card: hand[0] ?? "" });
+        break;
+      case "shop-owner-swap":
+        if (city === here.id && hand.length < 2) out[kind] = `Need 2 City cards to exchange. Holding ${hand.length}.`;
+        else refusal({ a: kind, discardCards: [hand[0] ?? "", hand[1] ?? ""], takeCard: g.playerDiscard.find(card => cityOfCard(g, card)) ?? "" });
+        break;
+      case "black-book-safehouse":
+        if (!hand.length) out[kind] = "No City cards in hand. Discard one to place a safehouse in that city.";
+        else out[kind] = hand.map(card => rejected({ a: kind, card })).join(" · ");
+        break;
+      case "auth-405-move-team": {
+        const team = Object.values(g.teams).find(t => t.city);
+        if (!team) out[kind] = "No teams on the board. Assemble a team first.";
+        else refusal({ a: kind, team: team.id, card: hand[0] ?? "" }, hand[0] ? team.city! : undefined);
+        break;
+      }
+      case "cobbler-convert": {
+        const local = city ? teamsInCity(g, city) : [];
+        if (!local.length) {
+          refusal({ a: kind, team: Object.values(g.teams)[0]!.id, cards: [] });
+          break;
+        }
+        const cards = cardsByAffiliation(g, seat);
+        const reasons = new Set<string>();
+        for (const affiliation of AFFILIATIONS) {
+          const team = local.find(t => t.affiliation !== affiliation);
+          if (!team || cards[affiliation].length < 3) continue;
+          const reason = rejected({ a: kind, team: team.id, cards: cards[affiliation].slice(0, 3) });
+          if (reason) reasons.add(reason);
+        }
+        out[kind] = reasons.size ? [...reasons].join(" · ") : `No set of 3 City cards to change a team in ${contact} to a different affiliation.`;
+        break;
+      }
     }
   }
   refusal({ a: "drive", to: here.connections[0]! });
@@ -375,7 +472,7 @@ function orderRefusals(
   for (const card of hand) {
     const city = cityOfCard(g, card)!;
     if (city === pl.location || flights.has(card)) continue;
-    const reason = reject(world, { type: "ACTION", player: viewer, action: { a: "commercial-flight", card } }, undoDepth);
+    const reason = rejected({ a: "commercial-flight", card });
     if (!reason) continue;
     if (flights.size) targetRefusals.push({ kind: "commercial-flight", city, reason });
     else flightReasons.add(reason);
@@ -406,7 +503,7 @@ function orderRefusals(
       refusal(action);
       break;
     }
-    const reason = reject(world, { type: "ACTION", player: viewer, action }, undoDepth);
+    const reason = rejected(action);
     if (reason) targetRefusals.push({ kind: "drive-team", team: team.id, reason });
   }
   missing("drive-team", "Assemble a team before moving it.");

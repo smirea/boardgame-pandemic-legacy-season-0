@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { AFFILIATIONS, eventRefusal, isFreeAction, pack, playerDrawLabel, roomTitle, type Command, type PlayerId, type SeatId, type OptionItem, type PlayerView } from "@repo/game";
+  import { assemblyReadiness, eventRefusal, isFreeAction, pack, playerDrawLabel, roomTitle, type Command, type PlayerId, type SeatId, type OptionItem, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import { securityReveals } from "#lib/infiltration/plan.ts";
@@ -34,6 +34,7 @@
   const palette = $derived(stock.palette);
   const game = $derived(view.game!);
   const active = $derived(game.players[game.active]);
+  const here = $derived(pack.cityById[active.location]);
   const shared = $derived(view.phase.startsWith("setup.") || game.pendingTop?.t === "place-counter-surveillance");
   const phaseLabel = $derived(view.phase.startsWith("setup.") ? "Setup" : view.phase === "postgame" ? "Debrief"
     : view.phase === "upkeep" ? "Upgrades" : `Turn ${game.turn}`);
@@ -127,7 +128,7 @@
                     else if (row.reason) soundscape.playFoley("ui-reject", { intensity: 0.55 });
                   }}
                 >
-                  <InlineSymbol id={row.symbol} />
+                  <InlineSymbol id={row.kind === "assemble-team" ? `van-${here.affiliation}` : row.symbol} />
                   <span class="order-name">{row.name}</span>
                   {#if row.restrictions.length}
                     <small class="restriction" aria-label="Operations {row.restrictions.map(r => r.opsNumber).join(', ')}">{row.restrictions.map(r => r.opsNumber).join("·")}</small>
@@ -138,7 +139,7 @@
                 </button>
               {/snippet}
               {#if row.reason}
-                {row.reason}
+                {row.kind === "auth-715-clear" ? readable(view, row.reason) : row.reason}
               {:else}
                 <p>{free ? "Free action" : "One action"}</p>
                 {@const item = row.choices[0]!}
@@ -148,10 +149,19 @@
               {/if}
               {#if row.kind === "assemble-team"}
                 <div class="assembly">
-                  {#each AFFILIATIONS as id (id)}
-                    <span class:local={id === pack.cityById[active.location].affiliation}>
-                      <InlineSymbol {id} />{stock.palette.affiliation[id].label}
-                      <b>{active.assembly.cards[id].length}/{active.assembly.matching}</b>
+                  <strong>{here.name} · {palette.affiliation[here.affiliation].label} teams only</strong>
+                  <p>Assemble at a safehouse. The team must match the city’s affiliation.</p>
+                  {#each assemblyReadiness(active.assembly) as { id, held, needed, needsExtra } (id)}
+                    {@const label = palette.affiliation[id].label}
+                    <span class:local={id === here.affiliation}>
+                      <InlineSymbol {id} />{label}
+                      <b>{held}/{active.assembly.matching}</b>
+                      <span>
+                        {#if needed}Need {needed}{needsExtra ? " + 1 extra" : ""}
+                        {:else if needsExtra}Need 1 extra
+                        {:else if id !== here.affiliation}{label} city only
+                        {:else}Cards ready{/if}
+                      </span>
                     </span>
                   {/each}
                 </div>
@@ -320,8 +330,8 @@
   .dense .row { font-size: var(--font-size-label); }
   .order-name { flex: 1; }
   .assembly { margin-top: var(--space-2); border-top: 1px solid var(--border-paper); padding-top: var(--space-1); font-variant-numeric: tabular-nums; }
-  .assembly span { display: flex; gap: var(--space-2); align-items: center; }
-  .assembly b { margin-left: auto; }
+  .assembly > span { display: grid; grid-template-columns: auto 1fr 2.25rem 7.25rem; gap: var(--space-1); align-items: center; font-size: var(--font-size-label); }
+  .assembly span span { text-align: right; }
   .assembly .local { font-weight: 700; }
   .row .restriction { background: var(--ink-stamp-soviet); color: var(--surface-manila); font-weight: 700; line-height: 1.15; padding-inline: var(--space-1); }
   .row small { font-size: var(--font-size-label); }
