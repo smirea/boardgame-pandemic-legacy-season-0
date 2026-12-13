@@ -295,7 +295,10 @@
       </section>
     {/each}
 
-    <dialog class="inspection" bind:this={inspection} aria-label={print?.label} onclose={() => print = undefined}>
+    <dialog class="inspection" bind:this={inspection} aria-label={print?.label} onclose={() => {
+      printFocus.clear();
+      print = undefined;
+    }}>
       <header>
         <strong>{print?.id} × {print?.count}</strong>
         <button type="button" bind:this={enlarge} aria-pressed={enlarged} onclick={() => enlarged = !enlarged}>Enlarge</button>

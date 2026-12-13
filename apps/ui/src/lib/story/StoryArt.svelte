@@ -13,26 +13,21 @@
   let attempt = $state(0);
   let failure = $state<number>();
   let delayed = $state(false);
-  let manual: HTMLButtonElement | undefined;
+  let retryButton = $state<HTMLButtonElement>();
 
-  function retry(button?: HTMLButtonElement) {
-    manual = button;
+  function retry() {
     delayed = false;
     attempt++;
-  }
-
-  function automatic() {
-    retry();
   }
 
   function recover() {
     if (failure !== attempt) return;
     const wait = [1000, 3000, 7000, 15000, 30000][attempt];
-    const timer = wait === undefined ? undefined : setTimeout(automatic, wait);
-    window.addEventListener("online", automatic, { once: true });
+    const timer = wait === undefined ? undefined : setTimeout(retry, wait);
+    window.addEventListener("online", retry, { once: true });
     return () => {
       clearTimeout(timer);
-      window.removeEventListener("online", automatic);
+      window.removeEventListener("online", retry);
     };
   }
 
@@ -56,15 +51,15 @@
       async () => {
         if (!current) return;
         ready = true;
-        if (manual) {
+        const button = retryButton;
+        if (button && document.activeElement === button) {
           await tick();
           if (!current) return;
-          if (manual === document.activeElement && !manual.closest("[inert], dialog:not([open])")) {
+          if (document.activeElement === button && !button.closest("[inert], dialog:not([open])")) {
             const target = focusTarget ?? element.querySelector<HTMLElement>("button:enabled") ?? element;
             if (target === element) element.tabIndex = -1;
             target.focus({ preventScroll: true });
           }
-          manual = undefined;
         }
         failure = undefined;
       },
@@ -91,7 +86,7 @@
     <div class="notice" {@attach recover}>
       <span role="alert">{kind === "portrait" ? "Portrait unavailable" : "Card unavailable"}</span>
       {#if fallback}<p>{fallback}</p>{/if}
-      <button type="button" onclick={event => retry(event.currentTarget)}>Retry {kind}</button>
+      <button type="button" bind:this={retryButton} onclick={retry}>Retry {kind}</button>
     </div>
   {:else if !ready && delayed}
     <span class="notice" role="status">Loading {kind}…</span>
