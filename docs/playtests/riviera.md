@@ -178,3 +178,31 @@ I opened a separate January copy in Replay, set the transport to frame 28 and pr
 On the build with local save `581d759e`, I pinged Shuffle and deal in a three-person Prologue. All three saw `funding:confirm`. The vote remained empty. Martin then clicked the same control. A host reload restored Agree with Martin. After Martin withdrew, a second host reload showed Shuffle and deal with no stored ballot. This combines [pings over a cover](covered-pings.md) with [position-bound Undo and votes](reload-exact-position.md) on protocol 18.
 
 At both laptop sizes I opened keyboard help from the table. The Prologue and January entries described the agent and van. After the March unlock the same entry added the cube. On January's first turn in One screen, I hovered the Bombay card with the lesson closed, pressed Escape, nudged one pixel over the card, left it and hovered again. The order menu measured 45 and 54 pixels high, fell to zero, stayed at zero and reopened on return. From a Tab stop on Washington, the up arrow showed New York with Drive or ferry for one action. Enter took the trip immediately. Z restored Washington. Neither document scrolled.
+
+### From February to March
+
+Jo, Kit and Morgan started debrief together. The tape (149) confirmed the scientists had escaped. The report rated the attempt Adequate and took Event funding from six to seven. Madrid, Prague, Novosibirsk and Jakarta gained one surveillance apiece. Eight cards moved to the Threat discard. The one Infection card was set aside. Morgan tore both objectives and opened pocket 12, leaving 14 sealed. The group saw Diversion and the two Authorization Codes.
+
+All three agreed to review the budget. Morgan placed 405 on Clara beside her Spy Camera for one point and 715 on Adrian beside his Tracking Device for two. Jo kept 424. All three confirmed the three-point spend and reached March, attempt one, with no start votes. Jo stopped at frame 778, Kit at 689 and Morgan at 896. The complete 204-command replay matched the saved three-seat lobby exactly.
+
+The cost distinction mattered. Morgan initially read seven as the upgrade allowance. The budget help corrected that impression. Jo noticed the report sounded like a request to move the Infection card by hand. Morgan had to close chat to see the pocket and two explanations covered the title. Kit saw a brief return to the table between pocket 12 and Diversion. The asset picker showed free slots but left the existing purchases for the passport itself.
+
+### What a van will do
+
+The opening team questions led to [a dedicated movement rehearsal](team-mop-up.md). In the four-person Cargo Pilot exercise on Table & Turns, I chose Allied 1 in Atlanta. Both the list and Washington on the map said the team would be active and would clear three agents at Mop Up if it stayed. The card for Los Angeles continued to warn that the final Pursuit token would complete the objective. I clicked Washington on the map, spent one action and read the prediction again at End actions. The agent supply stayed at 18 until I confirmed, then reached 21.
+
+In One screen I repeated the drive. Undo restored four actions and cleared the prediction. Moving Neutral 1 there instead used one action and the team was inactive. Confirming End actions left 18 agents in reserve at both laptop sizes. In this particular exercise moving the Allied van away from Atlanta also took the next spread from three required tokens to four. Undo returned the count to three. The pre-move text explains direct Pursuit removal but does not project this indirect change.
+
+At both laptop sizes I also checked [the rule explanations](teaching-mechanics.md) in Tutorials. The Relapse front explained that Symptoms count against the limit and cannot be traded or used as the discard to meet it. Flipping it hid the explanation. Returning to the face restored the hint until I turned Tutorials off.
+
+### Does Undo survive a reveal?
+
+In built Table & Turns and One screen at both sizes I gave Clare Airlift and moved Martin from London to Atlanta during his Threat phase. I checked one regular draw in Table, then staged San Francisco with three agents for an Incident. Undo was available before the draw. It disappeared on the first resolving frame and stayed absent throughout placement, the bottom draw and the return of the draw prompt. Pressing Z in One screen during the flight neither moved Martin nor produced a refusal.
+
+With an empty Threat deck at Intensify, Jo played Counter-Intelligence on Santiago during another person's turn. Santiago entered Game End. Undo by button in Table and Z in One screen returned the Event to Jo and restored the chance to play it. I chose the same Threat again and pressed Intensify. Undo disappeared with the first changed frame and stayed absent through the shuffle and next prompt.
+
+The earlier review traced part of the control path. The parent Campaign also sets the orders to passive during a held Threat or Escalation. These observations support the existing guard. They do not measure a second command before the first reached the host.
+
+### March start on a copy
+
+I copied the earned lobby to three separate test profiles and used the local signaling service on build `3b2e58be` plus the map preview. The private originals stayed in the lobby. Clare hosted at 1728×1117. Martin and Nina joined at 1440×932. All three voted to start March. The table named Clare as Narration Master and only her screen offered Continue. Both guests pressed Space. The line stayed in place. I reloaded the host, who retained the role and same reading. When Clare clicked Continue, all three saw the lid of the box. Both guests saw Observing. I exercised one selection and recovery.

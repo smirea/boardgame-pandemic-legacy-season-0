@@ -45,7 +45,7 @@
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
   import { symbolNotes } from "#lib/tutorial/references.ts";
   import { cityCardContext, cityContext, cityFacts } from "#lib/board/cityInfo.ts";
-  import { destination, directTrips, immediate, involves, nameOf, orders, pursuitWarning, readyOrder, teamLabel } from "./orders.ts";
+  import { destination, directTrips, immediate, involves, nameOf, orders, pursuitWarning, readyOrder, routeHint, teamLabel } from "./orders.ts";
   import { entryText, historyCard, recalledCities, visibleHistory } from "./history.ts";
   import { cardOrders, orderFor, pickCard, pieceChoices, selectedOrder, stillOffered, type Order, type OrderSource } from "./orderPlan.ts";
   import { passportForSeat } from "./seatHelpers.ts";
@@ -635,9 +635,7 @@
     const trip = trips?.get(id);
     if (trip) return commit(trip.command);
     const routesTo: OrderSource = next => next.options.filter(o => o.command.type === "ACTION" && destination(next, o.command) === id);
-    const routes = choice
-      ? choice.plan.kind === "cities" && choice.plan.map ? choice.plan.cities.get(id) : undefined
-      : routesTo(view);
+    const routes = choice ? markedRoutes(id) : routesTo(view);
     if (routes?.length && !passive) choose(pack.cityById[id].name, routes, undefined, routesTo);
     else detail = { kind: "city", id };
   }
@@ -719,7 +717,13 @@
   function shortcut(kind: keyof typeof orders, items: OptionItem[], source: OrderSource, id?: string) {
     begin(orders[kind][0], items, id, next => source(next).filter(({ command }) => command.type === "ACTION" && command.action.a === kind));
   }
+  function markedRoutes(id: CityId) {
+    return choice?.plan.kind === "cities" && choice.plan.map ? choice.plan.cities.get(id) : undefined;
+  }
   function cityHint(id: CityId) {
+    const routes = markedRoutes(id);
+    const command = routes?.[0]?.command;
+    if (routes && command?.type === "ACTION" && command.action.a === "drive-team") return routeHint(view, id, routes);
     if (id !== here || !localOrders.size) return trips?.get(id)?.hint;
     if (pieceActions.agent.some(kind => localOrders.has(kind))) return "Select an agent to remove";
     if (pieceActions.cube.some(kind => localOrders.has(kind))) return "Select a cube to treat";
