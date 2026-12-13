@@ -393,7 +393,11 @@
         {/if}
       </div>
     {:else if showDraw}
-      {#if view.phase === "playing.surveillance" && game.surveillanceLoss}
+      {#if view.phase === "playing.draw" && game.playerDeckCount < (game.firstDraw ? 1 : 2)}
+        <div class="task" data-present role="status">
+          <p>Cannot draw {game.firstDraw ? "a second Player card" : "2 Player cards"}.</p>
+        </div>
+      {:else if view.phase === "playing.surveillance" && game.surveillanceLoss}
         <div class="task" data-present>
           <strong><InlineSymbol id="surveillance" /> {pack.cityById[active.location].name} · Surveillance {game.surveillanceLoss}</strong>
           {#if active.tempAlias}
