@@ -3,7 +3,7 @@
   import "@fontsource/eb-garamond/latin-600-italic.css";
   import {
     appearanceFor, fittedLook, fittingRefusal, isWearing, PASSPORT_COLORS, unseenGear,
-    type Booklet, type Fitting, type FittingAccess, type Person, type PlayerView, type Wardrobe,
+    type Booklet, type Fitting, type FittingAccess, type PlayerView, type Wardrobe,
   } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { onMount, type Snippet } from "svelte";
@@ -13,8 +13,9 @@
   import type { Palette } from "#lib/scene/palette.ts";
   import { stickerPaperTextureUrl } from "#lib/surfaces/materials.ts";
   import GearTag from "./GearTag.svelte";
-  import { assignmentLabel, cabinet, type Choice } from "./cabinet.ts";
+  import { assignmentLabel, cabinet, cabinetChoices, type Choice } from "./cabinet.ts";
   import GearSwatch from "./GearSwatch.svelte";
+  import { warmSwatch } from "./swatches.ts";
 
   let {
     palette, wardrobe, book, viewer, disabled = false, access = "play",
@@ -44,6 +45,16 @@
   const visit = $derived(`${book.color}/${book.affiliation}/${look.baseId}`);
   const previous = { visit: "", tiles: new Set<string>() };
   const shelves = $derived(cabinet(wardrobe, book, access, visit === previous.visit ? previous.tiles : undefined));
+  $effect(() => {
+    if (view && view.game?.pendingTop?.t !== "create-aliases") return;
+    for (const color of PASSPORT_COLORS) {
+      if (color === book.color) continue;
+      const choices = cabinetChoices(wardrobe, { color, affiliation: book.affiliation }, access);
+      for (const items of choices.values()) {
+        for (const item of items) warmSwatch(palette, item);
+      }
+    }
+  });
   // Keep a claim from moving another tile under the pointer. Only remember the
   // last display, so switching face or booklet starts with an available collection.
   $effect(() => {
@@ -234,7 +245,7 @@
                   onkeydown={(e) => navigate(e, cols)}
                   onclick={() => fit(choice)}
                 >
-                  <span class="print"><GearSwatch {palette} face={slot === "baseId" ? value as Person : look.baseId} {slot} {value} /></span>
+                  <span class="print"><GearSwatch {palette} face={choice.face} {slot} {value} /></span>
                   {#if taken}
                     <span class="taken" data-ink aria-hidden="true">Taken</span>
                   {/if}
