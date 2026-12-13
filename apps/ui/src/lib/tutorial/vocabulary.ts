@@ -9,7 +9,7 @@ export const rules: readonly Entry[] = [
   [/drive\s*\/\s*ferry (?:a )?team/, "teamMove"],
   [/drives?\s*\/\s*ferr(?:y|ies)/, "drive"],
   [/(?:neutralize|soviet|enemy) agents?/, "agents"],
-  [/(?<=\b(?:add|place|remove|dispatch|without|the|these|all|fourth|three|one|\d+|4th) (?:an? )?)agents?/, "agents"],
+  [/(?<=\b(?:add|place|remove|dispatch|without|no|the|these|all|fourth|three|one|\d+|4th) (?:an? )?)agents?/, "agents"],
   [/agents(?= (?:and threat|do not spread)\b)/, "agents"],
   [/assemble (?:a )?teams?/, "teams"],
   [/allied teams?/, "teams", "van-allied"],

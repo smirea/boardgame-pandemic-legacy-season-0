@@ -175,7 +175,7 @@
         <p class="rule">{liabilityTarget(view)}</p>
       {/if}
       {#if issued && action && plan.kind !== "single"}
-        <p class="rule"><RulesCopy help text={actionDescription(view, action)} /></p>
+        <p class="rule"><RulesCopy help rich text={actionDescription(view, action)} /></p>
       {/if}
       {#if order.sabikReply}
         {@render confirm(order.sabikReply)}

@@ -11,10 +11,12 @@
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
+  import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
   import { decisionNotes } from "#lib/tutorial/references.ts";
   import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
   import EscalationSequence from "#lib/scene/EscalationSequence.svelte";
+  import { rehearsal } from "./rehearsal.ts";
   import { actionRows, decisionTitle, decisionTitles, escalationStep, immediate, liabilityTarget, nameOf, readable } from "./orders.ts";
   import { compromisedSafehouses, turnSteps } from "./history.ts";
   import type { DeckPrompt } from "#lib/scene/cardMoves.ts";
@@ -71,6 +73,7 @@
       if (item && !eventRefusal(view, seat, item.id)) return { seat, id: item.id, card: playerCard(item.card) };
     }
   });
+  const focus = rehearsal();
   const rows = $derived(actionRows(view));
   const steps = $derived(turnSteps(view));
   const crowded = $derived(rows.length > 17);
@@ -269,7 +272,7 @@
             <InspectSlip {palette} headline={row.name} align="right" placement="left" disabled={choosing} compact tone={row.reason ? "refusal" : "legal"}>
               {#snippet trigger()}
                 <button
-                  type="button" class="row" data-ping={`action:${row.kind}`} aria-disabled={!!row.reason || !mine}
+                  type="button" class="row" class:highlight={focus?.action === row.kind} data-ping={`action:${row.kind}`} aria-disabled={!!row.reason || !mine}
                   onclick={() => {
                     if (!mine) return;
                     if (row.choices.length) onchoose(row.name, row.choices);
@@ -287,8 +290,8 @@
                   {:else if mine}<span aria-hidden="true">›</span>{/if}
                 </button>
               {/snippet}
-              <p>{row.description}</p>
-              {#if row.status}<p class="status" class:refusal={!!row.reason}>{row.status}</p>{/if}
+              <p><RulesCopy text={row.description} rich /></p>
+              {#if row.status}<p class="status" class:refusal={!!row.reason}><RulesCopy text={row.status} rich /></p>{/if}
             </InspectSlip>
           </div>
         {/each}
@@ -458,6 +461,7 @@
   .blocked .row { color: var(--ink-paper-muted); font-style: italic; }
   .blocked .row > :global(:not(.restriction)) { opacity: 0.7; }
   .blocked .restriction { font-style: normal; }
+  .row.highlight { background: var(--surface-saffron); }
   .row:hover, .row:focus-visible { background: var(--surface-sticker); translate: -0.25rem 0; }
   .loss { padding: var(--space-2) var(--space-3); line-height: 1.2; }
   .effect { display: block; font-size: var(--font-size-label); margin-top: var(--space-1); }

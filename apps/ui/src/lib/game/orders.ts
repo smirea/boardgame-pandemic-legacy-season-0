@@ -142,7 +142,7 @@ export function actionDescription(view: PlayerView, kind: Kind): string {
       const count = hasAsset("code-book") ? 2 : 3;
       return hasAsset("shortwave-radio")
         ? `At any safehouse, ${verb} ${count} City cards from the target's region to reveal the city.`
-        : `At a safehouse in the target's region, ${verb} ${count} cards from that region to reveal the city.`;
+        : `At a safehouse in the target's region, ${verb} ${count} City cards from that region to reveal the city.`;
     }
     case "assemble-team": {
       const count = occupation === "hospital-administrator" ? 4 : 5;
@@ -151,7 +151,7 @@ export function actionDescription(view: PlayerView, kind: Kind): string {
     case "drive-team":
       return "Move any team to a connected city (from anywhere).";
     case "acquire-targets":
-      return "Complete an objective once active teams cover its target cities.";
+      return "Complete an objective once active teams are in its target cities.";
     case "treat":
       return "Remove 1 disease cube from your current city.";
     case "disrupt-trial": {
@@ -368,7 +368,7 @@ function actionStatus(view: PlayerView, kind: Kind, choices: OptionItem[], reaso
       const labels = choices.flatMap(({ command }) =>
         command.type === "ACTION" && command.action.a === "change-alias"
           ? [SYMBOL_BY_ID[command.action.affiliation].label] : []);
-      return labels.length ? `${listOr.format(labels)} available.` : undefined;
+      return labels.length ? `Available: ${listOr.format(labels)}.` : undefined;
     }
     case "spend-action-token":
       return player.actionTokens === 1 ? "Last token." : `${player.actionTokens} tokens left.`;
@@ -440,7 +440,7 @@ function actionStatus(view: PlayerView, kind: Kind, choices: OptionItem[], reaso
         ? singleTransferStatus(view, firstAction) : undefined;
     case "field-medic-treat":
       return choices.length === 1 && firstAction?.a === "field-medic-treat"
-        ? `Removes 1 cube in ${pack.cityById[firstAction.city].name}.` : undefined;
+        ? `Removes 1 disease cube in ${pack.cityById[firstAction.city].name}.` : undefined;
     case "cobbler-convert": {
       if (choices.length !== 1 || firstAction?.a !== "cobbler-convert") return;
       const cardId = firstAction.cards[0] ?? choices[0]!.payment?.pool[0];
@@ -467,10 +467,10 @@ function actionStatus(view: PlayerView, kind: Kind, choices: OptionItem[], reaso
     case "black-book-safehouse":
       return game.supplies.safehouses <= 0 ? "All 8 built — choose one to move." : undefined;
     case "experimental-medicine-treat":
-      return city.diseaseCubes > 1 ? `Removes ${city.diseaseCubes} cubes in ${here.name}.` : undefined;
+      return city.diseaseCubes > 1 ? `Removes ${city.diseaseCubes} disease cubes in ${here.name}.` : undefined;
     case "unapproved-supplements-treat":
       return choices.length === 1 && firstAction?.a === "unapproved-supplements-treat"
-        ? `Removes 1 cube in ${pack.cityById[firstAction.city].name}.` : undefined;
+        ? `Removes 1 disease cube in ${pack.cityById[firstAction.city].name}.` : undefined;
     case "tracking-device-peek":
       return;
     case "use-help-from-sabik": {

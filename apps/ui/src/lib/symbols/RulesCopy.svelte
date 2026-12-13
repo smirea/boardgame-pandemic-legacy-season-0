@@ -1,6 +1,7 @@
 <script lang="ts">
   import InlineSymbol from "./InlineSymbol.svelte";
   import { parseRulesCopy } from "./symbols.ts";
+  import FieldSymbol from "#lib/tutorial/FieldSymbol.svelte";
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
   import { getReading } from "#lib/tutorial/reading.svelte.ts";
   import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
@@ -11,6 +12,7 @@
     text,
     ondebrief,
     help = false,
+    rich = false,
     quoted = false,
     mentions,
     annotations,
@@ -18,6 +20,7 @@
     text: string;
     ondebrief?: (code: string) => void;
     help?: boolean;
+    rich?: boolean;
     quoted?: boolean;
     mentions?: readonly Mention[];
     annotations?: readonly Term[];
@@ -26,15 +29,23 @@
   const guide = getGuide();
   const reading = getReading();
   const interactive = $derived(!!guide?.enabled && help && !text.includes("{"));
+  const annotated = $derived((interactive || rich) && !text.includes("{"));
   const terms = $derived.by(() => {
-    if (!guide || !interactive) return [];
+    if (!annotated) return [];
     const found = annotations ?? (quoted ? mentionsIn(text, mentions ?? reading?.entries ?? []) : ruleTerms(text));
+    const visible = (topic: Term["topic"]) => interactive ? !!guide?.allows(topic) : (guide ? guide.disclosed(topic) : true);
     let cursor = 0;
-    return found.filter(t => guide.allows(t.topic)).map(t => {
+    return found.filter(t => visible(t.topic)).map(t => {
       const before = text.slice(cursor, t.start);
       const after = text.slice(t.end).match(/^[,.!?…:;”"’')\]]+/)?.[0] ?? "";
       cursor = t.end + after.length;
-      return { ...t, before, after, cursor };
+      const label = text.slice(t.start, t.end);
+      const split = label.indexOf(" ");
+      return {
+        ...t, before, after, cursor, label,
+        lead: split < 0 ? label + after : label.slice(0, split),
+        tail: split < 0 ? "" : label.slice(split) + after,
+      };
     });
   });
 </script>
@@ -43,7 +54,7 @@
 {#if quoted}
   {value}
 {:else}
-{#each parseRulesCopy(value, !interactive) as segment, index (index)}
+{#each parseRulesCopy(value, !annotated) as segment, index (index)}
   {#if segment.kind === "text"}
     {segment.text}
   {:else if segment.kind === "symbol"}
@@ -63,12 +74,12 @@
 {/if}
 {/snippet}
 
-{#each terms as term (term.start)}{@render ordinary(term.before)}<span class:joined={!!term.after}><RuleTerm
-  topic={term.topic} symbol={term.symbol} mention={term.mention} text={text.slice(term.start, term.end)}
-/>{term.after}</span>{/each}{@render ordinary(text.slice(terms.at(-1)?.cursor ?? 0))}
+{#each terms as term (term.start)}{@render ordinary(term.before)}{#if interactive}<span class:joined={!!term.after}><RuleTerm
+  topic={term.topic} symbol={term.symbol} mention={term.mention} text={term.label}
+/>{term.after}</span>{:else}<span class="lead"><FieldSymbol symbol={term.symbol} text={term.label} />&nbsp;{term.lead}</span>{term.tail}{/if}{/each}{@render ordinary(text.slice(terms.at(-1)?.cursor ?? 0))}
 
 <style>
-  .joined { white-space: nowrap; }
+  .joined, .lead { white-space: nowrap; }
   .joined :global(button) { white-space: normal; max-width: 98%; }
   .debrief-stamp {
     display: inline-flex;
