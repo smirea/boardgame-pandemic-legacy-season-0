@@ -742,10 +742,7 @@ function disclosedAt(pending: Presentation, index: number) {
     for (const cue of pending.packet.signals[i] ?? []) {
       if (cue.cue !== "objective-resolved") continue;
       const objective = world.game?.objectives.find(o => o.id === cue.objective);
-      // Hidden targets and trials resolve with their physical card transfers.
-      if (objective && objective.kind !== "unknown-city" && objective.kind !== "disrupt-trial") {
-        objective.status = cue.status;
-      }
+      if (objective) objective.status = cue.status;
     }
     if (pending.trialDiscard?.index === i) {
       const trial = world.game?.objectives.find(o => o.id === pending.trialDiscard!.id);

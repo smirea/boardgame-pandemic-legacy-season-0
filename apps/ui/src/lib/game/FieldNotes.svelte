@@ -11,11 +11,12 @@
 
   const guide = getGuide();
 
-  let { view, recalled, palette, choosing, pinned, onpreview, oninspect }: {
+  let { view, recalled, palette, choosing, presenting = false, pinned, onpreview, oninspect }: {
     view: PlayerView;
     recalled: ReadonlyMap<CityId, number>;
     palette: Palette;
     choosing: boolean;
+    presenting?: boolean;
     pinned?: { id: string; city?: CityId };
     onpreview: (id?: string) => void;
     oninspect: (objective: ObjectiveView) => void;
@@ -62,7 +63,7 @@
 
 <nav aria-label="Objectives" {@attach guide?.mark("objectives")} {@attach feedback("FieldNotes", () => ({ month: view.campaign.month }))}>
   {#each view.game?.objectives ?? [] as o, i (o.id)}
-    {@const ready = readyOrder(view, o)}
+    {@const ready = presenting ? undefined : readyOrder(view, o)}
     {@const marked = pinned?.id === o.id}
     {@const target = o.status === "active" && marked && pinned?.city ? o.positions.find(p => p.city === pinned?.city) : undefined}
     {@const quarantine = quarantineProgress(o, target)}

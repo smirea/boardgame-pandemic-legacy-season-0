@@ -50,6 +50,31 @@ test("a guest sees Sabik completed during the debrief even after the host reload
   }
 });
 
+test("hidden-target and trial objectives disclose resolution during their debrief without revealing hidden cards early", () => {
+  const jan = toSave(createMilestoneScenario("january-play", { playerCount: 3, seed: 42 })).world;
+  const unknown = jan.game!.objectives.find(o => o.kind === "unknown-city")!;
+  const hiddenCard = unknown.hiddenCardId!;
+  const targetCity = cityOfCard(jan.game!, hiddenCard)!;
+  jan.game!.teams[`${pack.cityById[targetCity].affiliation}-1`]!.city = targetCity;
+  const janPlayer = jan.table.seats.find(s => s.seat === jan.game!.active)!.player;
+  const janSession = createGameSession({ world: jan });
+  janSession.dispatch({ type: "ACTION", player: janPlayer, action: { a: "acquire-targets", objective: unknown.id } });
+  const janPending = presentTransition(jan, janSession.state.world)!;
+  const janDebrief = janPending.moments.findIndex(m => m.kind === "reading" && m.reading.ref === `debrief/${unknown.debriefComplete}`);
+  const janVisible = disclosedWorld(janPending, janDebrief).game!.objectives.find(o => o.id === unknown.id)!;
+  expect(janVisible.status).toBe("completed");
+  expect(janVisible.targetRevealed).toBe(false);
+  expect(janVisible.hiddenCardId).toBe(hiddenCard);
+
+  const { before: junBefore, after: junAfter } = failedTrials("june-infiltration");
+  const trial = junBefore.game!.objectives.find(o => o.kind === "disrupt-trial")!;
+  const junPending = presentTransition(junBefore, junAfter)!;
+  const trialDebrief = junPending.moments.findIndex(m => m.kind === "reading" && m.reading.ref === `debrief/${trial.debriefFail}`);
+  const trialVisible = disclosedWorld(junPending, trialDebrief).game!.objectives.find(o => o.id === trial.id)!;
+  expect(trialVisible.status).toBe("failed");
+  expect(trialVisible.trialCardIds).toEqual(trial.trialCardIds);
+});
+
 test("saving between quarantine steps preserves the Exposed City sticker until the named Infection card has been destroyed and the sticker removed", () => {
   const before = toSave(createMilestoneScenario("february-play", { playerCount: 3, seed: 42 })).world;
   exposeCity(before, "cairo", 1);

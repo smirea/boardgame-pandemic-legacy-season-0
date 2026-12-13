@@ -852,7 +852,7 @@
       </div>
     </div>
     <div bind:this={sidebar} class="right" inert={!!detail}>
-      <FieldNotes view={reported} {recalled} {palette} {choosing} {pinned} onpreview={id => preview = id} oninspect={inspectObjective} />
+      <FieldNotes view={reported} {recalled} {palette} {choosing} {presenting} {pinned} onpreview={id => preview = id} oninspect={inspectObjective} />
       <Orders bind:this={panel} view={reported} risks={supplies!.insights.threat.atRisk} placement={report?.placement} localPlayers={session.localPlayers} {presenting} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} passive={ordersPassive} {deckPrompt} drawingPair={!!pair} resolvingDraw={report?.dealing === false} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} onforecast={() => detail = { kind: "known" }} onchoose={begin} oncommand={commit} />
       <nav aria-label="Table supplies">
         {#if sites.length > 1 || (sites.length && !site)}
@@ -1034,7 +1034,7 @@
               {:else if detail.kind === "objective"}
                 {@const selectedObjective = detail.objective}
                 {@const o = reported.game?.objectives.find(item => item.id === selectedObjective.id) ?? selectedObjective}
-                {@const ready = readyOrder(reported, o)}
+                {@const ready = presenting ? undefined : readyOrder(reported, o)}
                 <h2 data-ping={`objective:${o.id}`}>{o.title}</h2>
                 {#if ready}<p><strong>Use {ready} to complete this objective.</strong></p>{/if}
                 {#if o.cardCode === "10-04"}<p>Objective 3 · The British exporter from the briefing.</p>{/if}
