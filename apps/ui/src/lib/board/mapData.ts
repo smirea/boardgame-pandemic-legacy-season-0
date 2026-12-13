@@ -138,6 +138,8 @@ if (undrawn.length > 0) {
 }
 
 export const CITY_RADIUS = 19;
+export const CITY_HEAVY_STROKE = 4;
+export const CITY_RIM = CITY_RADIUS + CITY_HEAVY_STROKE / 2;
 export const SIGN_FACE = { size: 20, stroke: 3.6, spacing: 0.15 };
 
 export type EdgeSign = {

@@ -2,6 +2,7 @@ import { pack } from "@repo/game";
 import type { CityId, RegionId } from "@repo/game";
 import type { Palette } from "#lib/scene/palette.ts";
 import {
+  CITY_HEAVY_STROKE,
   CITY_POS,
   CITY_RADIUS,
   SIGN_FACE,
@@ -189,7 +190,7 @@ export function paintCityMarker(
   paint.arc(cx, cy, CITY_RADIUS, 0, 2*Math.PI);
   paint.fillStyle = pattern;
   paint.fill();
-  paint.lineWidth=sticker?.contaminated || sticker?.target ? 4 : 2;
+  paint.lineWidth = sticker?.contaminated || sticker?.target ? CITY_HEAVY_STROKE : 2;
   paint.strokeStyle=rim;
   paint.stroke();
   medallion(paint,affiliation.icon,cx,cy,12,{disc:palette.medallion,glyph:affiliation.color,rim:palette.margin});

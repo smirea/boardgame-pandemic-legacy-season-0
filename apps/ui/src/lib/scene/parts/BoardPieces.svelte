@@ -3,7 +3,7 @@
   import { T, useTask, useThrelte } from "@threlte/core";
   import { untrack } from "svelte";
   import { DoubleSide } from "three";
-  import { CITY_POS, CITY_RADIUS, labelOffset, type SheetPoint } from "#lib/board/mapData.ts";
+  import { CITY_POS, CITY_RIM, labelOffset, type SheetPoint } from "#lib/board/mapData.ts";
   import { miniatures, type MiniatureId } from "#lib/pieces/inventory.ts";
   import { RESERVE } from "../board.ts";
   import type { Table } from "../table.svelte.ts";
@@ -186,7 +186,7 @@
       if (item.pursuit) place("pursuit", item.city, slot(item.city, [-32, -16], 16, 16, 0, 0, "pursuit"));
       const eyes = item.surveillance ?? 0;
       if (eyes) {
-        const row = slot(item.city, [0, -Math.sign(labelOffset(item.city)) * 29], eyes * 10, 10);
+        const row = slot(item.city, [0, -Math.sign(labelOffset(item.city)) * (CITY_RIM + 10)], eyes * 10, 10);
         for (let i = 0; i < eyes; i++) {
           const dx = i - (eyes - 1) / 2;
           place("surveillance", item.city, { x: row.x + dx * 20, y: row.y }, 0, 0, i);
@@ -285,7 +285,7 @@
     });
   });
 
-  const ringRadius = (CITY_RADIUS + 1) * SHEET_SCALE;
+  const ringRadius = CITY_RIM * SHEET_SCALE;
   const renderedLegalRings = $derived.by(() => {
     if (!legalCities || legalCities.size === 0) return [];
     const list: { city: CityId; pos: [number, number, number] }[] = [];

@@ -1,5 +1,5 @@
 import { pack, type CityId } from "@repo/game";
-import { CITY_POS, CITY_RADIUS, REGION_LABELS, ROUTE_LINES, SIGN_FACE, cityLabel, cityStickers, EDGE_SIGNS, MAP_FRAME, type SheetPoint } from "#lib/board/mapData.ts";
+import { CITY_POS, CITY_RIM, REGION_LABELS, ROUTE_LINES, SIGN_FACE, cityLabel, cityStickers, EDGE_SIGNS, MAP_FRAME, type SheetPoint } from "#lib/board/mapData.ts";
 import { CAMPAIGN_MONTHS, MONTH_TRACK, monthTileCenter, standOffset, THREAT_RATES, THREAT_TRACK } from "./layout.ts";
 import type { BoardCityPieces } from "./parts/BoardPieces.svelte";
 
@@ -7,8 +7,9 @@ type Footprint = SheetPoint & { halfW: number; halfH: number; city?: CityId; wei
 type Offset = readonly [x: number, y: number];
 
 const print: Footprint[] = pack.cities.flatMap(({ id, name }) => [
-  { ...CITY_POS[id], city: id, halfW: CITY_RADIUS, halfH: CITY_RADIUS, weight: 5, printed: true },
-  { ...cityLabel(id), halfW: name.length * 5 + 4, halfH: 12, weight: 5, printed: true },
+  { ...CITY_POS[id], city: id, halfW: CITY_RIM, halfH: CITY_RIM },
+  // WARSAW is the widest over the ten-unit advance, at 80.2 units including the target strip.
+  { ...cityLabel(id), halfW: name.length * 5 + 11, halfH: 12, printed: true },
 ]);
 
 // Project the token rectangle onto the normal of each printed run as well as the sheet axes.
@@ -27,6 +28,10 @@ const crossings = EDGE_SIGNS.map(({ width, at, align, angle }) => {
   const along = (offset: number) => ({ x: at.x + offset * Math.cos(radians), y: at.y + offset * Math.sin(radians) });
   return crossing(along(start), along(start + width), (SIGN_FACE.size + SIGN_FACE.stroke) / 2 + 3);
 });
+for (const { id } of pack.cities) {
+  const label = cityLabel(id);
+  if (label.y < CITY_POS[id].y) crossings.push(crossing(CITY_POS[id], label, 2));
+}
 for (const { a, edge, points } of ROUTE_LINES) {
   if (!edge) continue;
   crossings.push(crossing(CITY_POS[a], points[0]!, 4));
@@ -105,8 +110,13 @@ export function tokenLayout(pieces: readonly BoardCityPieces[]) {
         const w = halfW + other.halfW - Math.abs(other.x - x);
         const h = halfH + other.halfH - Math.abs(other.y - y);
         if (w > 0 && h > 0) {
-          if (other.printed && (kind || !other.city)) continue candidate;
-          score += w * h * (other.weight ?? 1);
+          if (other.printed) continue candidate;
+          if (other.city) {
+            // A token can use the corners of the rim's bounding box.
+            const nearestX = Math.max(0, Math.abs(other.x - x) - halfW);
+            const nearestY = Math.max(0, Math.abs(other.y - y) - halfH);
+            if (Math.hypot(nearestX, nearestY) < CITY_RIM - 1e-6) continue candidate;
+          } else score += w * h * (other.weight ?? 1);
         }
         if (other.city && other.city !== city) {
           for (let i = 0; i < centers.length; i++) {
