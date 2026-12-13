@@ -198,3 +198,25 @@ At both sizes I used a copy of the August attempt-one turn-8 HQ Entrance in the 
 Separately used the Sabik’s HQ Approach fixture for Security at wall hq-2, seed 42, setting the active cover to the last mark. Revealed New York, scratched the flame, then continued. On the earlier build the destination had already cleared and the pawn tap played. Now the entry supplies the destination for the one match and token flip. Both flows worked at both sizes. The scratch remained hidden until the press.
 
 In the November offer I held the mouse on Continue in two seats while the third dismissed Operations 76. Releasing and clicking again at the same point left Choose visible at both sizes. After the guard expired, right-clicking elsewhere then deliberately clicking at that point opened the log. Previously the auxiliary release re-armed the guard.
+
+### Quarantine and the May follow-up
+
+After `a72e80c`, run the built app at 1440×932 and 1728×1117. Open Box & Dossiers, choose **Quarantine Cairo**, then use full view. This example prints Cairo at intensity 1. Press Enter twice, then **Next · Peel sticker**. A short pull (11 pixels) left the sticker on the city. Escape midway through a longer pull brought it back. Dragging clear or pressing Enter moved it to its backing, leaving the city clear. Each half registered once. **Following Up** exposed the printed reverse of 05-06 for the tear.
+
+For a live reproduction, start a three-person campaign with seed 42 and use the default `advanceThroughMonth` choices through the first loss in the month. Stop at the retry's first action. Place two matching teams in the indicated city and clear restrictions. Acquire from Washington. The five separate backups and four May variants verified in the recording CLI. Reconstructing and resuming each of their 133 presentation positions gave the same stop, with clean frame invariants.
+
+| Retry | City | Reading |
+| --- | --- | --- |
+| February | Cairo | 175 |
+| April | Lima | 170 |
+| June | Istanbul | 132 |
+| August | Shanghai | 233 |
+| September | Atlanta | 124 |
+
+- In the three-client February rehearsal a guest continued the reading, another guest tore the card, the first guest left and rejoined at the sticker, and the host peeled it. All three showed completion. The acting player returned to **End actions** and both other players to the turn label.
+- Played Istanbul through both steps at both sizes, including the wider screen with reduced motion. On copies of the earned August retry before Acquire, the Shanghai card showed starting intensity 2. The original campaign was untouched. Initially the map simply appeared under the tear. With the correction, the 1440 map grew from 594 to 666 pixels as opacity rose from 0 through 22%, 54%, 82% and 98%. The 1728 map grew from 712 to 799 pixels. The sticker stayed attached until the gesture, traveled to its paper, then left with the map. Checked both keyboard and drag, the return to End actions and zero document scroll.
+- Before starting May, set the filed method to animal contact, airborne, saliva or waterborne. Each reconstruction went from 05-06 to its own debrief (121, 154, 135 or 213), through the tear, then to the 05-07 draw. Played the airborne sequence at both sizes. An incomplete drag held the card for another try. Enter twice and a full pull each reached the draw.
+- Presentation v9 and table protocol 11 carry the separate steps. A v8 Shanghai reading and three v8 May positions including 05-07 kept their original stops in both saved games and capped replays. Rejoining after a tear cannot put the named card back in the deck. The root logic check also exercises a card still in Game End and a second city that must stay exposed.
+- With lid decode held back on 0005 in both production windows, Enter during the first 150 ms previously advanced to the unopened parcel. It now leaves the lid disabled while invisible. At 400 ms the paper fallback received focus. Finishing the decode kept focus on the lid. Space opened the tray.
+
+These are controlled checks of the revised handling. The earned August playthrough used the previous sequence. The alternate transmission outcomes and the April and September retries were checked through recorded state, without playing all their screens.

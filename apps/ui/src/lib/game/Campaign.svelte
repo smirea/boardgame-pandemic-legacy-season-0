@@ -152,12 +152,14 @@
     if (moment?.kind === "scratch" || moment?.kind === "mark") return "passport";
     if (moment?.kind === "ready" && moment.destination === "upkeep") return "debrief";
     if (moment?.kind === "handling") {
+      if (moment.task.kind === "quarantine") return "quarantine";
       if (moment.task.kind === "expose") return "exposure";
       if (moment.task.kind === "mark") return moment.task.sticker === "bug" ? "Bug" : "Control Center";
       if (moment.task.kind === "destroy") {
         const loss = moment.task;
         if (loss.item === "card") return "card";
         if (loss.item === "restrictions" || loss.item === "objectives") return loss.label;
+        if (loss.item === "infection") return "Infection card";
         if (loss.item === "blanks") return loss.count === 1 ? "card" : "cards";
         if (loss.item === "legacy-deck") return "Legacy deck";
       }

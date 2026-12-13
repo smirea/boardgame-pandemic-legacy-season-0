@@ -15,10 +15,11 @@
     switch (task.kind) {
       case "inventory": return task.kind;
       case "box": case "door": return task.kind + task.id;
-      case "expose": return `expose/${task.city}/${task.intensity}`;
+      case "quarantine": case "expose": return `${task.kind}/${task.city}/${task.intensity}`;
       case "mark": return `mark/${task.city}/${task.sticker}`;
       case "destroy":
         if (task.item === "restrictions" || task.item === "objectives") return `${task.item}/${task.cards.join("-")}`;
+        if (task.item === "infection") return `infection/${task.city}`;
         if (task.item === "blanks") return `blanks/${task.count}/${task.intensity}`;
         return task.item === "card" ? task.ref : task.item;
     }
@@ -45,7 +46,7 @@
     {@attach feedback("GameBox")}>
     {#if task.kind === "destroy"}
       <Destroy {view} {palette} {task} done={complete} oncomplete={advance} />
-    {:else if task.kind === "expose" || task.kind === "mark"}
+    {:else if task.kind === "expose" || task.kind === "quarantine" || task.kind === "mark"}
       <Exposure {view} {palette} {task} done={complete} oncomplete={advance} />
     {:else}
       <OpeningDesk {view} {task} {palette} step={position} oncomplete={advance} />

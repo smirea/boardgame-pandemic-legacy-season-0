@@ -7,6 +7,7 @@ import {
   createRecording,
   discardFromHand,
   endGameNow,
+  exposeCity,
   giveSymptomCard,
   objectiveCities,
   openBox,
@@ -27,6 +28,31 @@ import { parseCampaignSave } from "./backup";
 import { disclosedWorld, presentTransition, resumePresentation, saveCampaign } from "./presentation";
 import { loadReplay } from "./replay";
 import { describeReplay } from "./replays";
+
+test("saving between quarantine steps preserves the Exposed City sticker until the named Infection card has been destroyed and the sticker removed", () => {
+  const before = toSave(createMilestoneScenario("february-play", { playerCount: 3, seed: 42 })).world;
+  exposeCity(before, "cairo", 1);
+  exposeCity(before, "lagos", 1);
+  const after = structuredClone(before);
+  readDebrief(after, 175, { targetCity: "cairo" });
+  const pending = presentTransition(before, after)!;
+  const stateAt = (step: string) => {
+    const index = pending.moments.findIndex(m => m.kind === "handling" && m.step === step);
+    expect(index).toBeGreaterThan(0);
+    const save = parseCampaignSave(saveCampaign(after, { ...pending, index }));
+    return disclosedWorld(resumePresentation(save)!);
+  };
+  const issued = before.campaign.infectionCards.find(c => c.city === "cairo")!;
+  expect(stateAt("destroy").campaign.infectionCards).toContainEqual(issued);
+  const torn = stateAt("destroyed");
+  expect(torn.campaign.infectionCards).not.toContainEqual(issued);
+  expect(torn.game!.gameEndArea.some(c => c.id === issued.id)).toBe(false);
+  expect(torn.campaign.cities.cairo.exposedIntensity).toBe(1);
+  const removed = stateAt("filed");
+  expect(removed.campaign.cities.cairo.exposedIntensity).toBeNull();
+  expect(removed.campaign.cities.lagos.exposedIntensity).toBe(1);
+  expect(removed.campaign.infectionCards).toEqual(after.campaign.infectionCards);
+});
 
 test("the table can read its accepted assessment before agreeing to reveal the board setup", () => {
   const session = createMilestoneScenario("january-forge", { seed: 42, playerCount: 2 });

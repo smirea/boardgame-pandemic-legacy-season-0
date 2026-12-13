@@ -4,20 +4,20 @@
   import type { PackageTask } from "#lib/game/surfaces.ts";
 
   let { task, written = false }: {
-    task: Extract<PackageTask, { kind: "expose" } | { item: "blanks" }>;
+    task: Extract<PackageTask, { kind: "expose" } | { item: "blanks" | "infection" }>;
     written?: boolean;
   } = $props();
 
   // A blank has no city. Use the first original print of each stock, without exposing the later Outbreak rules.
   const blanks = ["legacy/02-06", "legacy/06-09", "legacy/08-05", "legacy/09-06"];
   const card = $derived.by(() => {
-    if (task.kind === "expose") return infection(task.city, task.intensity);
+    if ("city" in task) return infection(task.city, task.intensity);
     const id = blanks[task.intensity];
     if (!id) throw new Error(`Missing blank Infection print for intensity ${task.intensity}`);
     return getCard(id);
   });
   const front = $derived(originalSide(card, false));
-  const name = $derived(written && task.kind === "expose" ? card.title : "");
+  const name = $derived(written && "city" in task ? card.title : "");
 </script>
 
 <span class="slip" class:numbered={task.intensity > 0} role="img"

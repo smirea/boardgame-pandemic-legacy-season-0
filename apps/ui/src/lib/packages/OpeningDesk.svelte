@@ -105,7 +105,7 @@
   });
 
   $effect(() => {
-    if (inventory || !oncomplete || !desk || done) return;
+    if (inventory || !oncomplete || !desk || done || (closed && !presented)) return;
     void step;
     if (document.activeElement === document.body || desk.contains(document.activeElement)) {
       desk.querySelector<HTMLButtonElement>("button[data-pull]:enabled, [data-finish]")?.focus({ preventScroll: true });
@@ -242,7 +242,7 @@
         <button type="button" class="lid" class:resting={!closed} class:waiting={!presented}
           style:background-image={bareCover ? `url(${illustrated})` : undefined}
           data-pull={closed ? "lift" : undefined} aria-label={closed ? "Lift the lid" : undefined}
-          aria-hidden={!closed} disabled={!closed || !oncomplete} onclick={oncomplete}>
+          aria-hidden={!closed} disabled={!closed || !presented || !oncomplete} onclick={oncomplete}>
           {#if !ready}<strong>{failed ? "Image unavailable" : "Loading image…"}</strong>{/if}
           {#key attempt}
             <span class:printed={ready} class:late={bareCover} {@attach decodeCover}>

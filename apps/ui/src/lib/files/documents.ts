@@ -72,7 +72,7 @@ export function disclosedLoss(campaign: Campaign, ref: string) {
     if (item.text.startsWith("FIELD REPORT\n")) return { report: item.number, text: item.text };
     return { card: getCard(item.id), reverse: false, text: item.text };
   }
-  if (ref === "legacy/03-07") {
+  if (ref === "legacy/03-07" || ref === "legacy/05-06") {
     const { back } = legacy(ref);
     if (reading?.kind !== "legacy" || !reading.text.includes(back)) return null;
     return { card: getCard(ref), reverse: true, text: back };

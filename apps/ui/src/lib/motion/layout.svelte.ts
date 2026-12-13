@@ -11,6 +11,7 @@ const directions = {
   loss: { x: 0.14, y: 0.075, turn: 4, ms: 275 },
   paper: { x: -0.08, y: 0.08, turn: -3, ms: 275 },
   leaf: { x: 0.025, y: 0.015, turn: 1, ms: 210 },
+  map: { x: 0, y: 0.065, turn: -1, ms: 285 },
   sheet: { x: 0.08, y: 0.025, turn: 2, ms: 245 },
   panel: { x: 0, y: 0.055, turn: 0, ms: 180 },
   stamp: { x: 0, y: -0.08, turn: -3, ms: 165 },
@@ -114,7 +115,7 @@ function offset(frame: Frame, exit: boolean) {
   const { x, y, turn } = directions[role];
   return { flip: 0, x: x * rect.width * (exit && role !== "portrait" && role !== "mirror" ? -1 : 1),
     y: y * rect.height * (exit ? -1 : 1), turn: exit ? -turn : turn,
-    scale: role === "stamp" ? 1.14 : role === "token" ? 0.8 : 1, opacity: 0 };
+    scale: role === "stamp" ? 1.14 : role === "token" ? 0.8 : role === "map" ? 0.88 : 1, opacity: 0 };
 }
 
 function difference(a: DOMRect, b: DOMRect) {
@@ -305,7 +306,9 @@ class Layout {
         }
         const replacing = !!root.querySelector(`[data-departing="${role}"]`);
         const entrance = offset(frame, false);
-        if (role === "loss" && (leaf || replacing)) {
+        if (role === "map") {
+          this.#move(node, "Bring the city into view", entrance, rest, directions.map.ms, 72);
+        } else if (role === "loss" && (leaf || replacing)) {
           this.#move(node, "Set out the cards to destroy", entrance, rest, directions.loss.ms, 72);
         } else if (replacing && role === "portrait") {
           entrance.x = -rect.width * 0.18;

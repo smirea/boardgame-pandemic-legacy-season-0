@@ -722,9 +722,8 @@ function clearPursuitAndCheckpoints(world: World, includePursuit: boolean): void
   game.checkpoints = [];
 }
 
-function quarantineCity(world: World, city: CityId): void {
+export function retireInfectionCard(world: World, city: CityId): void {
   const c = world.campaign;
-  c.cities[city].exposedIntensity = null;
   const idx = c.infectionCards.findIndex((ic) => ic.city === city);
   if (idx !== -1) {
     const removed = c.infectionCards.splice(idx, 1)[0]!;
@@ -741,6 +740,11 @@ function quarantineCity(world: World, city: CityId): void {
       );
     }
   }
+}
+
+function quarantineCity(world: World, city: CityId): void {
+  retireInfectionCard(world, city);
+  world.campaign.cities[city].exposedIntensity = null;
   if (world.game) {
     log(world.game, {
       t: "note",

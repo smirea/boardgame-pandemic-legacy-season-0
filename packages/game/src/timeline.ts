@@ -73,6 +73,7 @@ export type AnimationCue =
   | { cue: "restriction-changed"; restriction: RestrictionId; action: "added" | "removed" }
   | {
       cue: "card-destroyed"; ref: string; title: string;
+      infection?: { city: CityId; intensity: number };
       blanks?: { count: number; intensity: number };
       objectives?: { cards: string[]; beforeReading?: number };
     }
@@ -211,6 +212,9 @@ export function buildAnimationCues(before: World, after: World, command?: Comman
         blanks: { count, intensity: trial.trialIntensity ?? 0 },
       });
     }
+  }
+  if (after.campaign.readings.some(r => r.id > prevMaxReading && r.ref === "legacy/05-06")) {
+    cues.push({ cue: "card-destroyed", ref: "legacy/05-06", title: "Following Up" });
   }
   if (!after.campaign.relapseInDeck && after.campaign.readings.some(r => r.id > prevMaxReading && r.ref === "legacy/09-10")) {
     cues.push({ cue: "card-destroyed", ref: "legacy/09-11", title: "Relapse" });
@@ -487,6 +491,13 @@ export function buildAnimationCues(before: World, after: World, command?: Comman
       if (nextC.exposedIntensity !== null) {
         cues.push({ cue: "city-exposed", city, intensity: nextC.exposedIntensity });
       } else {
+        const card = before.campaign.infectionCards.find(c => c.city === city);
+        if (card && !after.campaign.infectionCards.some(c => c.id === card.id)) {
+          cues.push({
+            cue: "card-destroyed", ref: `infection/${city}`, title: `${pack.cityById[city].name} Infection card`,
+            infection: { city, intensity: card.startingIntensity },
+          });
+        }
         cues.push({ cue: "city-quarantined", city });
       }
     }

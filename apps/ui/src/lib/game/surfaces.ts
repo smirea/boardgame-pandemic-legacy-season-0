@@ -39,6 +39,8 @@ export type PackageTask =
   | { kind: "inventory" }
   | { kind: "box"; id: BoxId }
   | { kind: "door"; id: DoorId }
+  | { kind: "quarantine"; city: CityId; intensity: number }
+  | { kind: "destroy"; item: "infection"; city: CityId; intensity: number; label: string }
   | { kind: "expose"; city: CityId; intensity: number }
   | { kind: "mark"; city: CityId; sticker: "control-center" | "bug" }
   | { kind: "destroy"; item: "restrictions"; cards: number[]; label: string }

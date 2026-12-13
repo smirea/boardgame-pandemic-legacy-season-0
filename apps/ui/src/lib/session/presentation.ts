@@ -14,6 +14,7 @@ import {
   discardableHandCards,
   entriesSince,
   exposeCity,
+  retireInfectionCard,
   isCoverPip,
   issueBox,
   issueDoor,
@@ -67,7 +68,7 @@ export type Moment =
   | { kind: "ready"; destination: "setup" | "upkeep" };
 
 export type Presentation = {
-  version: 5 | 6 | 7 | 8;
+  version: 5 | 6 | 7 | 8 | 9;
   before: World;
   filed?: World;
   assessments?: World["campaign"]["personnelFile"];
@@ -77,7 +78,7 @@ export type Presentation = {
   cues: AnimationCue[][];
 };
 
-export type ReadingPosition = { index: number; version?: 2 | 3 | 4 | 5 | 6 | 7 | 8 };
+export type ReadingPosition = { index: number; version?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 };
 export type CampaignSave = Save & {
   assignments?: readonly Assignment[];
   record?: GameRecording;
@@ -244,9 +245,10 @@ export function presentTransition(
   const entries = after.campaign.readings.filter((item) => item.id > lastRead);
   // Before v7 a resume can have a different tear order. The original December briefing only gains a page.
   const oldOrder = resume && (resume.version ?? 1) < 7 && !entries.some(entry => entry.ref === "legacy/12-02");
-  const version = oldOrder ? (resume.version === 6 ? 6 : 5) : 8;
+  const version = oldOrder ? (resume.version === 6 ? 6 : 5) : resume && (resume.version ?? 1) < 9 ? 8 : 9;
   const moments: Moment[] = [];
-  const queue = new Set(cues.filter(cue => version >= 7 || cue.cue !== "card-destroyed" || !cue.objectives));
+  const queue = new Set(cues.filter(cue => cue.cue !== "card-destroyed" ||
+    (version >= 7 || !cue.objectives) && (version >= 9 || !cue.infection && cue.ref !== "legacy/05-06")));
   const scheduled: AnimationCue[][] = [];
   function signal(cue: AnimationCue) {
     if (queue.delete(cue)) (scheduled[moments.length] ??= []).push(cue);
@@ -306,6 +308,7 @@ export function presentTransition(
     const task: PackageTask = cue.cue === "box-destroyed"
       ? { kind: "destroy", item: "box-0005", label: "Unopened box 0005" }
       : cue.objectives ? objectiveLoss(cue.objectives.cards)
+      : cue.infection ? { kind: "destroy", item: "infection", ...cue.infection, label: cue.title }
       : cue.blanks ? { kind: "destroy", item: "blanks", ...cue.blanks, label: cue.title }
       : { kind: "destroy", item: "card", ref: cue.ref, label: cue.title };
     tear(task, [cue]);
@@ -330,10 +333,22 @@ export function presentTransition(
     r.ref === `debrief/${trial.debriefComplete}` || r.ref === `debrief/${trial.debriefFail}` ||
     r.ref === "legacy/02-06" || r.ref === "operations/78" || r.ref === "legacy/06-09");
 
-  function press(task: Extract<PackageTask, { kind: "expose" | "mark" }>, cue: AnimationCue) {
+  function press(task: Extract<PackageTask, { kind: "expose" | "mark" | "quarantine" }>, cue: AnimationCue) {
     for (const moment of handling(task)) {
       if (moment.kind === "handling" && moment.step === "filed") signal(cue);
       moments.push(moment);
+    }
+  }
+
+  function handleQuarantines() {
+    if (version < 9) return;
+    for (const cue of queue) {
+      if (cue.cue !== "city-quarantined") continue;
+      const intensity = before.campaign.cities[cue.city].exposedIntensity;
+      if (intensity === null) throw new Error("Quarantine requires an exposed city");
+      const card = [...queue].find(c => c.cue === "card-destroyed" && c.infection?.city === cue.city);
+      if (card?.cue === "card-destroyed") destroy(card);
+      press({ kind: "quarantine", city: cue.city, intensity }, cue);
     }
   }
 
@@ -412,6 +427,12 @@ export function presentTransition(
         }
       }
       if (entry === trialInstructions) handleTrials();
+      if (before.game?.objectives.some(o => o.kind === "quarantine-exposed" && entry.ref === `debrief/${o.debriefComplete}`)) {
+        handleQuarantines();
+      }
+      if (entry.kind === "debrief" && entries[cursor - 2]?.ref === "legacy/05-06") {
+        for (const cue of queue) if (cue.cue === "card-destroyed" && cue.ref === "legacy/05-06") destroy(cue);
+      }
       if (entry.ref === "legacy/11-02" || entry.ref === "legacy/sealed-11-01") {
         const removed = [...queue].filter(cue => cue.cue === "restriction-changed").filter(cue => cue.action === "removed");
         if (removed.length) tear(restrictionLoss(removed.map(cue => cue.restriction)), removed);
@@ -446,6 +467,7 @@ export function presentTransition(
     }
   }
   readThrough(Infinity);
+  handleQuarantines();
   // Older saves record losses on inactive aliases as free text.
   for (const [key, mark] of marks) while (mark.next < mark.end) scratch(key);
   tally();
@@ -526,6 +548,7 @@ export function disclosedWorld(pending: Presentation, index = pending.index): Wo
       exposeCity(world, moment.task.city, moment.task.intensity);
     } else if (moment.kind === "handling") {
       const task = moment.task;
+      if (task.kind === "quarantine" && moment.step === "peel") campaign.cities[task.city].exposedIntensity = null;
       if (task.kind === "mark" && moment.step === "press") {
         const city = campaign.cities[task.city];
         if (task.sticker === "control-center") city.controlCenter = true;
@@ -547,6 +570,7 @@ export function disclosedWorld(pending: Presentation, index = pending.index): Wo
         if (task.item === "legacy-deck") replaceLegacyDeck(campaign);
         if (task.item === "box-0005") campaign.destroyedBox0005 = true;
         if (task.item === "restrictions") clearRestrictions(world);
+        if (task.item === "infection") retireInfectionCard(world, task.city);
       }
     }
   }
@@ -578,7 +602,7 @@ export function readingPosition(index: number, version: Presentation["version"])
 
 export function readingIndex(moments: readonly Moment[], cursor: ReadingPosition) {
   if (!Number.isSafeInteger(cursor.index) || cursor.index < 0) throw new Error("Invalid reading position");
-  if (cursor.version === 8) return cursor.index;
+  if (cursor.version === 9 || cursor.version === 8) return cursor.index;
   const back = moments.findIndex(m => m.kind === "reading" && m.reading.ref === "legacy/12-02" && m.line === 1);
   if (cursor.version === 7 || cursor.version === 6 || cursor.version === 5) {
     return back !== -1 && cursor.index >= back ? cursor.index + 1 : cursor.index;

@@ -31,6 +31,7 @@
     { kind: "destroy", item: "legacy-deck", label: "Remaining Legacy deck" },
     { kind: "destroy", item: "card", ref: "door/19", label: "Cash and opals" },
     { kind: "destroy", item: "card", ref: "legacy/03-07", label: "Discretionary Budget" },
+    { kind: "destroy", item: "card", ref: "legacy/05-06", label: "Following Up" },
     { kind: "destroy", item: "card", ref: "legacy/09-11", label: "Relapse" },
     ...Object.values(pack.operationsArchive)
       .filter(item => item.text.startsWith("FIELD REPORT\n") || archive.campaign.destroyedOpsCards.includes(item.number) || item.number === 81)
@@ -77,7 +78,8 @@
     dropNext = false;
     task = next;
     view = staged;
-    step = restore ?? (opening || task.kind === "mark" ? steps[0] : undefined);
+    step = restore ?? (opening || task.kind === "mark" || task.kind === "quarantine" ||
+      task.kind === "destroy" && task.item === "infection" ? steps[0] : undefined);
     revision++;
   }
 
@@ -120,6 +122,17 @@
     intensity = level;
     if (task.kind === "destroy" && task.item === "blanks") blanks(task.count);
     else stage({ kind: "expose", city: task.kind === "expose" ? task.city : "johannesburg", intensity });
+  }
+
+  function quarantine(city: "cairo" | "shanghai", intensity: number) {
+    const projected = projection("april-play");
+    projected.game!.cities[city].exposedIntensity = intensity;
+    replay({ kind: "destroy", item: "infection", city, intensity, label: `${pack.cityById[city].name} Infection card` }, projected);
+  }
+
+  function peel() {
+    if (task.kind !== "destroy" || task.item !== "infection" || step !== "destroyed") return;
+    replay({ kind: "quarantine", city: task.city, intensity: task.intensity });
   }
 
   function mark(city: "santiago" | "warsaw" | "lima", sticker: "control-center" | "bug") {
@@ -179,7 +192,7 @@
         <output>Funding {campaign.funding} · {campaign.door14State}</output>
         <button type="button" onclick={restore}>Save &amp; restore · {restored}</button>
       {:else}
-        {#if (task.kind === "destroy" || task.kind === "expose" || task.kind === "mark" || step === "delivery") && !readonly && !completions && !settled(step ?? steps[0]!)}
+        {#if (task.kind === "destroy" || task.kind === "expose" || task.kind === "mark" || task.kind === "quarantine" || step === "delivery") && !readonly && !completions && !settled(step ?? steps[0]!)}
           <label><input type="checkbox" bind:checked={dropNext} /> Drop next confirmation</label>
         {/if}
         <select aria-label="Motion" bind:value={speed}>
@@ -189,6 +202,9 @@
           <option value={0}>Reduced motion</option>
         </select>
         <output>Completions · {completions}</output>
+        {#if task.kind === "destroy" && task.item === "infection" && step === "destroyed"}
+          <button type="button" onclick={peel}>Next · Peel sticker</button>
+        {/if}
         {#if task.kind === "mark" && task.city !== "warsaw" && task.sticker === "control-center" && step === "filed"}
           <button type="button" onclick={followCenter}>Next · Bug</button>
         {/if}
@@ -243,7 +259,11 @@
   </div>
   <aside data-debug-fixture aria-label="Package registry">
     <h2>City stickers</h2>
-    <p>Press one mark at a time. Keep the earlier marks. A Bug goes on a Control Center.</p>
+    <p>Keep earlier marks. A Bug goes on a Control Center. Quarantine retires the named card before its sticker.</p>
+    <div class="cases">
+      <button type="button" onclick={() => quarantine("cairo", 1)}>Quarantine Cairo</button>
+      <button type="button" onclick={() => quarantine("shanghai", 2)}>Quarantine Shanghai</button>
+    </div>
     <div class="cases">
       <button type="button" onclick={() => mark("santiago", "control-center")}>Santiago · Center → Bug</button>
       <button type="button" onclick={() => mark("warsaw", "control-center")}>Warsaw · Center only</button>

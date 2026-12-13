@@ -53,6 +53,7 @@
   const warning = $derived({
     "box-0005": "The box will be crushed unopened.",
     "legacy-deck": "All remaining cards will be destroyed unread.",
+    infection: "Tear up this city’s Infection card, then remove its Exposed City sticker.",
     blanks: "Only the unused Infection cards will be destroyed.",
     restrictions: stack.length === 1 ? "The restriction will be permanently lifted." : "The restrictions will be permanently lifted.",
     objectives: stack.length === 1 ? "This objective will be replaced." : "These objectives will be destroyed permanently.",
@@ -134,10 +135,10 @@
 <section aria-label="Permanent loss" {@attach feedback("Destruction", () => ({ item: task.item }))}>
   <h2 class:objective={task.item === "objectives"}>{label}</h2>
   <p>{warning[face?.report ? "report" : task.item]}</p>
-  <button type="button" data-briefing-step bind:this={handle} class:blanks={task.item === "blanks"} class:deck={task.item === "legacy-deck"}
+  <button type="button" data-briefing-step bind:this={handle} class:blanks={task.item === "blanks" || task.item === "infection"} class:deck={task.item === "legacy-deck"}
     class:stack={!!stack.length} style:--behind={stack.length - 1} style:--offset={task.item === "objectives" ? "26cqw" : "12.5cqw"} class:report={!!face?.report} class:award={!!insert} class:print={!!print} class:crush class:done style:--pull={done ? 1 : progress}
     disabled={done || !oncomplete} aria-disabled={submitted || done || !oncomplete}
-    aria-label={`${verb} ${label}${task.item === "blanks" && task.intensity ? " · Starting intensity " + task.intensity : ""}`}
+    aria-label={`${verb} ${label}${"intensity" in task && task.intensity ? " · Starting intensity " + task.intensity : ""}`}
     aria-describedby={face || stack.length ? "handling loss-text" : "handling"}
     onpointerdown={start} onpointermove={move} onpointerup={release}
     onpointercancel={cancel} onlostpointercapture={() => { if (drag) cancel(); }}
@@ -151,6 +152,8 @@
             {#each Array(task.count) as _, i (i)}
               <span class="blank" style:--depth={task.count - i - 1}><InfectionSlip {task} /></span>
             {/each}
+          {:else if task.item === "infection"}
+            <span class="blank" style:--depth={0}><InfectionSlip {task} written /></span>
           {:else if stack.length}
             {#each stack as card, i (card.src)}
               <span class="order" style:--tilt={i % 2 === 0 ? -1 : 1}>
