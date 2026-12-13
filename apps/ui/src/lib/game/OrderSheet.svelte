@@ -2,7 +2,7 @@
   import { tick } from "svelte";
   import { assetForAction, pack, withPassengers, type Command, type OptionItem, type PlayerView, type RoomId, type TeamId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { agentLabel, atAgentLimit, incidentWarning, surveillanceLabel } from "#lib/board/cityInfo.ts";
+  import { agentLabel, atAgentLimit, cubeLabel, incidentWarning, surveillanceLabel } from "#lib/board/cityInfo.ts";
   import { CITY_POS, SHEET_W } from "#lib/board/mapData.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import { SITE_LAYOUTS } from "#lib/packages/blueprints.ts";
@@ -42,6 +42,7 @@
   const first = $derived(order.choices[0]!.command);
   // The engine supplies an arrival preview, including zero symptoms, for every pawn move.
   const destinations = $derived(order.choices.every(item => item.symptomsOnArrival !== undefined) ? view.game!.cities : undefined);
+  const teamDestinations = $derived(plan.kind === "cities" && plan.map && order.choices.every(item => item.removesPursuit !== undefined) ? view.game!.cities : undefined);
   const action = $derived.by(() => {
     if (first.type !== "ACTION") return;
     const kind = first.action.a;
@@ -165,7 +166,7 @@
         {:else}
           {#if discard}<strong>Discard {discard}</strong>{/if}
           {#if plan.prompt}<p>{plan.prompt}</p>{/if}
-          <CitySpread cities={[...cities.keys()]} {destinations} blockedOnArrival={id => !!cities.get(id)![0]!.blockedOnArrival}
+          <CitySpread cities={[...cities.keys()]} {destinations} {teamDestinations} blockedOnArrival={id => !!cities.get(id)![0]!.blockedOnArrival}
             onpick={(id) => onchoose(pack.cityById[id].name, cities.get(id)!)}>
             {#snippet marker(id)}
               {@const item = cities.get(id)![0]!}
@@ -231,7 +232,9 @@
   {#if destinations}
     {@const state = destinations[destination(view, item.command)!]}
     <p class="counts">
-      <InlineSymbol id="agent" /> {agentLabel(state)} · <InlineSymbol id="surveillance" /> {surveillanceLabel(state)}
+      <span><InlineSymbol id="agent" /> {agentLabel(state)}</span>
+      <span><InlineSymbol id="surveillance" /> {surveillanceLabel(state)}</span>
+      {#if state.diseaseCubes}<span><InlineSymbol id="medusa" /> {cubeLabel(state)}</span>{/if}
       {#if atAgentLimit(state)}<strong>{incidentWarning}</strong>{/if}
     </p>
   {/if}
@@ -279,13 +282,18 @@
   @keyframes open-order { from { opacity: 0; transform: translate(0.75rem,-1rem) rotate(2deg); } }
   @media (prefers-reduced-motion: reduce) { section { animation: none; } }
   .slip { display: grid; gap: var(--space-3); padding: var(--space-3); }
-  .routes .slip { --city-width: 9.5rem; gap: var(--space-1); }
+  .routes .slip { gap: var(--space-1); }
+  .spread.routes .slip { --city-width: 11.25rem; grid-template-columns: auto auto 1fr auto; align-items: center; column-gap: var(--space-4); }
+  .spread.routes header { display: contents; }
+  .spread.routes header button { grid-row: 1; grid-column: -2; }
+  .spread.routes footer { grid-column: 1 / -1; }
   header { display: flex; justify-content: space-between; gap: var(--space-2); border-bottom: 1px solid var(--border-paper); align-items: center; }
   h2 { font-family: var(--font-display); font-size: var(--font-size-overlay-title); text-transform: uppercase; font-weight: 700; line-height: 1.1; }
   button { cursor: pointer; }
   header button { font-size: var(--font-size-overlay-title); }
   .rule { font-size: var(--font-size-label); line-height: 1.3; }
-  .counts { font-size: var(--font-size-label); font-variant-numeric: tabular-nums; }
+  .counts { display: flex; flex-wrap: wrap; column-gap: var(--space-2); font-size: var(--font-size-label); font-variant-numeric: tabular-nums; }
+  .counts span { white-space: nowrap; }
   .counts strong { display: block; color: var(--signal-espionage-deep); }
   .marker { margin-left: auto; text-align: right; font-size: var(--font-size-label); font-weight: 600; }
   .identity { display: block; font-size: var(--font-size-label); font-variant-numeric: tabular-nums; margin-top: var(--space-1); }

@@ -3,7 +3,7 @@
   import { pack, type EventChoice, type EventDraft, type Play, type SeatId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
-  import { agentLabel, atAgentLimit, incidentWarning, surveillanceLabel } from "#lib/board/cityInfo.ts";
+  import { agentLabel, atAgentLimit, cubeLabel, incidentWarning, surveillanceLabel } from "#lib/board/cityInfo.ts";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import { getCard, type Card } from "#lib/cards/catalog.ts";
   import type { CardStock } from "#lib/cards/print.ts";
@@ -237,9 +237,9 @@
         {#if aim.reason && !aim.groups.some(g => g.title === aim.reason)} · {readable(view, aim.reason)}{/if}
       {:else if aim.play}
         {summary(view, aim.play)}
-        {#if movesPawn && (aim.play.e === "airlift" || aim.play.e === "weekend-rendezvous")}
+        {#if !showCities && aim.play.e === "airlift" && aim.play.target.kind === "pawn"}
           {@const state = view.game!.cities[aim.play.to]}
-          <small>{[agentLabel(state), surveillanceLabel(state), atAgentLimit(state) && incidentWarning].filter(Boolean).join(" · ")}</small>
+          <small>{[agentLabel(state), surveillanceLabel(state), state.diseaseCubes && cubeLabel(state), atAgentLimit(state) && incidentWarning].filter(Boolean).join(" · ")}</small>
         {/if}
         {#if aim.pursuit}<small>{aim.pursuit}</small>{/if}
       {:else if aim.reason}

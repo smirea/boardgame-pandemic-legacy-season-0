@@ -16,6 +16,10 @@ export function agentLabel(state: PublicCities[CityId]) {
   return `${state.agents} ${state.agents === 1 ? "agent" : "agents"}`;
 }
 
+export function cubeLabel(state: PublicCities[CityId]) {
+  return `${state.diseaseCubes} ${state.diseaseCubes === 1 ? "cube" : "cubes"}`;
+}
+
 export const incidentWarning = "A fourth agent triggers an Incident.";
 
 export function atAgentLimit(state: PublicCities[CityId]) {
@@ -29,7 +33,7 @@ export function cityFacts(state: PublicCities[CityId]) {
   }
   facts.push({ icon: "agent", text: atAgentLimit(state) ? `${agentLabel(state)} · ${incidentWarning}` : agentLabel(state) });
   facts.push({ icon: "surveillance", text: surveillanceLabel(state) });
-  if (state.diseaseCubes) count("medusa", state.diseaseCubes, "cube");
+  if (state.diseaseCubes) facts.push({ icon: "medusa", text: cubeLabel(state) });
   if (state.incidents) count("incident", state.incidents, "incident");
   if (state.outbreaks) count("outbreak", state.outbreaks, "outbreak");
   if (state.safehouse) facts.push({ icon: "safehouse", text: state.permanentSafehouse ? "Permanent safehouse" : "Safehouse" });

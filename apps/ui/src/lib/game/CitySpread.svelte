@@ -2,16 +2,17 @@
   import type { Snippet } from "svelte";
   import { pack, type CityId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { agentLabel, atAgentLimit, cityContext, incidentWarning, surveillanceLabel, type PublicCities } from "#lib/board/cityInfo.ts";
+  import { agentLabel, atAgentLimit, cityContext, cubeLabel, incidentWarning, surveillanceLabel, type PublicCities } from "#lib/board/cityInfo.ts";
   import RegionPatternDefs from "#lib/design/RegionPatternDefs.svelte";
   import { REGION_TOKENS } from "#lib/design/tokens.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
 
-  let { cities, selected, unavailable, destinations, blockedOnArrival, marker, onpick }: {
+  let { cities, selected, unavailable, destinations, teamDestinations, blockedOnArrival, marker, onpick }: {
     cities: readonly CityId[];
     selected?: CityId | readonly CityId[];
     unavailable?: ReadonlySet<CityId>;
     destinations?: PublicCities;
+    teamDestinations?: PublicCities;
     blockedOnArrival?: (city: CityId) => boolean;
     marker?: Snippet<[CityId]>;
     onpick: (city: CityId) => void;
@@ -31,29 +32,39 @@
     {@const state = destinations?.[city.id]}
     {@const full = state && atAgentLimit(state)}
     {@const blocked = state && blockedOnArrival?.(city.id)}
+    {@const cubes = state && state.diseaseCubes > 0}
+    {@const pursuit = (state ?? teamDestinations?.[city.id])?.pursuit}
+    {#snippet cityName()}
+      <InlineSymbol id={city.affiliation} labeled />{city.name}
+      {#if pursuit}
+        <span class="pursuit"><InlineSymbol id="pursuit" labeled={dense} />{dense ? "1" : "1 Pursuit"}</span>
+      {/if}
+    {/snippet}
     <button type="button" disabled={unavailable?.has(city.id)} aria-describedby={full ? prefix + "-risk" : undefined}
-      aria-label={state && [city.name, cityContext(city.id), agentLabel(state), surveillanceLabel(state), blocked && "No Neutralize"].filter(Boolean).join(" · ")}
+      aria-label={state && [city.name, cityContext(city.id), agentLabel(state), surveillanceLabel(state), cubes && cubeLabel(state), pursuit && "1 Pursuit token", blocked && "No Neutralize"].filter(Boolean).join(" · ")}
       aria-pressed={typeof selected === "string" ? selected === city.id : !!selected?.includes(city.id)} onclick={() => onpick(city.id)}>
       <svg width="12" height="28" aria-label={pack.regionNames[city.region]}>
         <rect width="100%" height="100%" fill={`url(#${prefix}-${REGION_TOKENS[city.region].patternId})`} />
       </svg>
       {#if state}
-        {@const compact = blocked && dense}
+        {@const compact = dense ? blocked || cubes : blocked && cubes}
         <span class="route">
-          <span class="city"><InlineSymbol id={city.affiliation} labeled />{city.name}</span>
+          <span class="city">{@render cityName()}</span>
           <span class="counts" class:compact>
             <span class:full>
               <InlineSymbol id="agent" />{compact ? state.agents : agentLabel(state)}
             </span>
             <span>
-              <InlineSymbol id="surveillance" />{blocked || dense ? state.effectiveSurveillance : surveillanceLabel(state)}
+              <InlineSymbol id="surveillance" />{blocked || dense || cubes ? state.effectiveSurveillance : surveillanceLabel(state)}
             </span>
+            {#if cubes}
+              <span><InlineSymbol id="medusa" />{blocked && dense ? state.diseaseCubes : cubeLabel(state)}</span>
+            {/if}
             {#if blocked}<strong>No Neutralize</strong>{/if}
           </span>
         </span>
       {:else}
-        <InlineSymbol id={city.affiliation} labeled />
-        {city.name}
+        {@render cityName()}
         {@render marker?.(city.id)}
       {/if}
     </button>
@@ -70,10 +81,13 @@
   button svg { flex: none; }
   .route { padding-block: var(--space-0-5); font-weight: 600; }
   .city, .counts, .counts > span { display: flex; align-items: center; gap: var(--space-1); }
+  .pursuit { display: inline-flex; align-items: center; gap: var(--space-0-5); white-space: nowrap; font-family: var(--font-display); font-size: var(--font-size-label); font-variant-numeric: tabular-nums; }
   .counts { font-size: var(--font-size-label); font-variant-numeric: tabular-nums; font-weight: 500; gap: var(--space-2); }
   .counts strong, .warning { font-family: var(--font-display); }
   .warning { font-size: var(--font-size-body); }
-  .compact, .compact > span { gap: var(--space-0-5); }
+  .compact { gap: var(--space-1); }
+  .compact > span, .dense .compact:has(strong) { gap: var(--space-0-5); }
+  .dense { grid-column: 1 / -1; }
   .dense .route { padding-block: 0; }
   .full { background: var(--signal-espionage-deep); color: var(--ink-primary); font-weight: 700; }
 </style>
