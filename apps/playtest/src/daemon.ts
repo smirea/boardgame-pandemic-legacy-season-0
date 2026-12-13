@@ -6,7 +6,6 @@ import {
   createGameSession,
   createRecording,
   decisionOwner,
-  optionsFor,
   pack,
   parseSave,
   phaseOf,
@@ -21,6 +20,7 @@ import {
 import type { AuditState } from "./audit";
 import { createAuditState, formatAuditSummary, recordCommandAudit } from "./audit";
 import { RunCoverage } from "./coverage";
+import { terminalOptions } from "./passages";
 import { parseDoCommand } from "./commands";
 import type { DaemonMeta, PlaytestConfig } from "./config";
 import { ACTIVE_RUN_FILE, ensureRunDirs, loadConfig } from "./config";
@@ -251,8 +251,8 @@ function consumeStatusPayload(player: PlayerId, actionFeedback?: string): string
 
   writeFileSync(cursorsPath, JSON.stringify(cursors, null, 2));
 
-  const view = viewFor(world, player, 30);
-  const opts = sessionGameFinished ? [] : optionsFor(world, player, undo.length);
+  const view = viewFor(world, player, 30, undo.length);
+  const opts = sessionGameFinished ? [] : terminalOptions(world, view);
   return renderStatus(view, opts, unreadReadings, unreadChat, {
     sessionGameFinished,
     waitingFor: waitingForSummary(world, phase),
@@ -411,9 +411,9 @@ const server = Bun.serve({
 
       if (path === "/log") {
         const count = Number(url.searchParams.get("n") ?? "30");
-        const g = session.state.world.game;
+        const g = viewFor(session.state.world, leadPlayerId(), count).game;
         if (!g) return new Response("No active game log.");
-        return new Response(g.log.slice(-count).map(formatLogLine).join("\n"));
+        return new Response(g.recentLog.map(formatLogLine).join("\n"));
       }
 
       if (path === "/summary") {

@@ -67,7 +67,7 @@ In addition, these helpers and parameterized commands are available:
 - `do assemble-team:<city1>,<city2>,... [relocate:<teamId>]` — Assemble Team with specific cards.
 - `do complete-infiltration:<objId>:<city1>,<city2>,...` — Complete an infiltration objective with specific cards.
 - `do unlock-hatchway:<edgeId>:<city1>,<city2>,...` — Unlock a PEARL hatchway with specific cards summing >= 10.
-- `do infiltrate:<roomId>[:<city1>,<city2>...]` — Infiltrate a room revealing specific City cards.
+- `do infiltrate:<passage-or-open-room>[:<city1>,<city2>...]` — Use the passage ID from `sites` (for example `p-e1`) or a discovered room ID. Reveal the listed City cards. Copy the full option key to use its exact payment.
 - `do coord-team:<teamId>:<city>` / `do coord-pawn:<seat>:<city>` — Medical Conference Coordinator move to ANY city 1-3 hops away.
 - `do clinic-fly:<cardCity>:<destCity>` — Clinic Planner flight discarding any City card.
 - `do buy:asset:<assetId>:<passport>:<aff>[:<city>]` — Buy any available Asset in upkeep (choose ANY valid city for Contacts/Visas!).

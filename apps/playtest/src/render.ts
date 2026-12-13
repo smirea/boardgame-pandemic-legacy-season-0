@@ -13,7 +13,8 @@ import type {
   RestrictionId,
   SpecializationId,
 } from "@repo/game";
-import { formatSecuritySymbol, pack, PASSPORT_COLORS } from "@repo/game";
+import { printedRoom } from "./passages";
+import { formatSecuritySymbol, isRoomDiscovered, pack, PASSPORT_COLORS, roomInstruction } from "@repo/game";
 
 export type ChatMessage = {
   seq: number;
@@ -549,36 +550,32 @@ export function renderSites(view: PlayerView): string {
     const active = g.infiltrationSites[sid]!;
     lines.push(`\n## ${def.name} (${sid}) — City: ${def.city}, Required Alias: ${def.requiredAffiliation}`);
     lines.push("Rooms:");
+    const closed = new Set<string>();
     for (const r of def.rooms) {
-      const opened =
-        sid !== "pearl" ||
-        (r.pearlDoor !== undefined && view.campaign.pearlOpenedDoors.includes(r.pearlDoor));
+      if (!isRoomDiscovered(view.campaign, sid, r.id)) {
+        closed.add(printedRoom(view.campaign, r.id));
+        continue;
+      }
       const occupants = g.seats.filter(
         (s) => g.players[s].infiltration?.site === sid && g.players[s].infiltration?.room === r.id,
       );
       const doorTag = r.pearlDoor !== undefined ? ` [Door ${r.pearlDoor}]` : "";
       const occTag = occupants.length ? ` <--- PAWNS: ${occupants.join(",")}` : "";
-      if (opened) {
-        const overrideText =
-          r.id === "pearl-records-room" && view.campaign.pearlDoor41Placed
-            ? "DOOR 41 OVERRIDE: When you enter this room, reveal the City card underneath Stop Operation LION'S TOOTH!"
-            : r.text;
-        lines.push(`  - ${r.id} (${r.name}${doorTag})${occTag}: ${overrideText}`);
-      } else {
-        lines.push(`  - ${r.id} [UNOPENED PEARL Door ${r.pearlDoor}]`);
-      }
+      lines.push(`  - ${r.id} (${r.name}${doorTag})${occTag}: ${roomInstruction(r.id, view.campaign.pearlDoor41Placed)}`);
     }
+    for (const door of closed) lines.push(`  - ${door} [UNOPENED]`);
     lines.push("Connections:");
     for (const edge of def.edges) {
+      const route = `${edge.id}: ${printedRoom(view.campaign, edge.a)} <-> ${printedRoom(view.campaign, edge.b)}`;
       if (edge.hatchway) {
         const tun = view.campaign.pearlTunnels.includes(edge.id) ? "TUNNEL OPEN (1 card)" : "LOCKED HATCHWAY (sum>=10 to unlock)";
-        lines.push(`  - ${edge.id}: ${edge.a} <-> ${edge.b} [${tun}]`);
+        lines.push(`  - ${route} [${tun}]`);
       } else {
         const toks = active.tokens.filter((t) => t.edgeId === edge.id);
         const tokDesc = toks
           .map((t) => (t.revealed && t.symbol ? `${t.id}=${formatSecuritySymbol(t.symbol)}` : `${t.id}=?`))
           .join(", ");
-        lines.push(`  - ${edge.id}: ${edge.a} <-> ${edge.b} [${tokDesc}]`);
+        lines.push(`  - ${route} [${tokDesc}]`);
       }
     }
   }

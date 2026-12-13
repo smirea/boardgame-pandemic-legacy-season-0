@@ -500,16 +500,14 @@ export class GameHost {
 
   inspect(player: PlayerId, query: string): string {
     const q = query.trim();
-    const view = viewFor(this.world, player);
+    const view = viewFor(this.world, player, q.startsWith("log:") ? Number(q.slice(4)) || 30 : 30);
     if (q === "board") return renderBoard(view);
     if (q === "sites") return renderSites(view);
     if (q === "files") return renderFiles(view);
     if (q === "strategy") return this.readStrategy() || "(No shared strategy written yet.)";
     if (q === "memory") return this.readMemory(player) || "(Memory empty.)";
     if (q === "log" || q.startsWith("log:")) {
-      const n = q.startsWith("log:") ? Number(q.slice(4)) || 30 : 30;
-      const g = this.world.game;
-      return g ? g.log.slice(-n).map(formatLogLine).join("\n") : "No active game log.";
+      return view.game ? view.game.recentLog.map(formatLogLine).join("\n") : "No active game log.";
     }
     if (q === "readings" || q.startsWith("readings:")) {
       const after = q.startsWith("readings:") ? Number(q.slice(9)) || 0 : 0;
