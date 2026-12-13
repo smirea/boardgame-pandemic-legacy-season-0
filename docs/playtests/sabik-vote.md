@@ -14,3 +14,9 @@ On the built app, start with the November scenario `november-sabik-langley`, see
 ## Motion handoff
 
 Choose brings the security sheet down and left from the existing order entrance beside Orders. The portrait and quote stay mounted as the two choices give way to the focused local answer and confirmation in the same sheet. Back restores the pair. Cancel discards the preview. A submitted answer goes to the existing portrait strip, where withdrawal returns it to Waiting. Consensus dismisses any open preview and the shared reading takes over. Reduced motion skips the sheet entrance. No new recording step, sound or motion owner.
+
+## Keyboard review
+
+Neon found that the desk’s yellow outline disappeared against the paper and that Confirm lacked the description on the proposed answer. After the correction, Table & Turns and One screen at both sizes showed a 2px solid #101d26 outline on the focused answer and Confirm. Both referenced the permanence and voting text. A second Enter stayed on the answer. Tab then Enter reached 139 for Decline and 242 for Accept with no document scroll. This checked the browser’s description reference, without a screen reader.
+
+The existing strip can also submit Agree while a local preview is open. If others still need to vote, that draft remains visible until the player closes it or agreement resolves. The sheet has no ballot state.

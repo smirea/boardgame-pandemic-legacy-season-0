@@ -318,12 +318,13 @@
       <p data-response role="status">{item.passengerPursuit.text}</p>
     {/if}
   {/if}
-  <button type="button" data-response class="commit" onclick={() => oncommit(selected.command)}>{offer ? `Confirm · ${orderLabel(view, item)}` : verb(item.command)} →</button>
+  <button type="button" data-response class="commit" aria-describedby={offer ? promptId : undefined} onclick={() => oncommit(selected.command)}>{offer ? `Confirm · ${orderLabel(view, item)}` : verb(item.command)} →</button>
 {/snippet}
 
 <style>
   section { position: absolute; right: 17rem; top: 6rem; width: 15.75rem; z-index: var(--z-pick); }
   section.offer { width: 36rem; }
+  .offer :focus-visible { outline-color: var(--ink-paper); }
   .terms { display: grid; grid-template-columns: 10rem 1fr; gap: var(--space-3); align-items: center; }
   .portrait { height: 12rem; align-self: end; }
   blockquote { font-size: var(--font-size-body); line-height: 1.4; }
