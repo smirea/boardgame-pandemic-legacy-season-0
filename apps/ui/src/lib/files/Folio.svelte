@@ -230,7 +230,7 @@
               {/if}
             </header>
             {#if card && stock && transcript !== key}
-              <div data-preview class="print" class:landscape={card.face.kind === "operations" && leaf.sabikChecks === undefined}>
+              <div data-preview class="print" class:landscape={card.face.kind === "operations" && !leaf.pencilMarks}>
                 {#await stock then ready}
                   {#if leaf.references}
                     <button type="button" class="enlarge" aria-label="Enlarge reference card" onclick={() => enlargement?.showModal()}>
@@ -241,10 +241,10 @@
                         <PlayingCard stock={ready} {card} />
                       </button>
                     </dialog>
-                  {:else if leaf.sabikChecks !== undefined}
+                  {:else if leaf.pencilMarks}
                     <div class="checked-card">
-                      <PlayingCard stock={ready} {card} />
-                      <PencilMarks card="operations/81" count={leaf.sabikChecks} />
+                      <PlayingCard stock={ready} {card} reverse={leaf.pencilMarks.card === "legacy/03-07"} />
+                      <PencilMarks {...leaf.pencilMarks} />
                     </div>
                   {:else}
                     <PlayingCard stock={ready} {card} />

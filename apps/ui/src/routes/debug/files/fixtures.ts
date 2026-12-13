@@ -11,7 +11,7 @@ export function milestone(id: MilestoneId) {
 }
 
 export const steps = [
-  "00-05", "01-05", 210, 191, "03-04", "03-06", "04-01", 224, "05-06", "05-07", 223,
+  "00-05", "01-05", 210, 191, "03-04", "03-06", "03-07", "04-01", 224, "05-01", "05-06", "05-07", 223,
   "06-01", "06-06", "06-07", 104, "07-05", 113, 123, 151, "08-09", "08-10", "09-09", "10-05", "12-01",
 ] as const;
 export type Step = (typeof steps)[number];
@@ -91,6 +91,7 @@ export const timeline = steps.map(step => {
     d?.t === "file-report" ? "File " + d.options.join(" or ") :
     d?.t === "transmission-report" ? "Transmission" : d?.t === "deployment-report" ? "Deployment" :
     typeof step === "number" ? "Evidence " + supplements.map(item => item.number).join(", ") :
+    step === "03-07" ? "Receive Discretionary Budget" : step === "05-01" ? "Destroy Discretionary Budget" :
     step === "00-05" ? "Coop’s notes" : step === "05-06" || step === "06-01" || step === "12-01" ? "Follow-up" : "Evaluation";
   return { step, source, label, supplements, decision: !!d };
 });

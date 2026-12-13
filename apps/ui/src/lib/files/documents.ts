@@ -17,7 +17,7 @@ export type Leaf = {
   faceDown?: boolean;
   art?: string;
   mark?: string;
-  sabikChecks?: number;
+  pencilMarks?: { card: "operations/81" | "legacy/03-07"; count: number };
   links?: readonly string[];
   stock?: { name: string; count: number; symbol: AnySymbolId }[];
 };
@@ -186,7 +186,7 @@ export function operations({ game, campaign }: PlayerView): Operation[] {
     cards.push({
       id: item.id, card: item.id, number: item.number, source: "Operations 81",
       title: `Help from Sabik · ${left} ${left === 1 ? "use" : "uses"} left`,
-      text: item.text, sabikChecks: 3 - left, usesLeft: left,
+      text: item.text, pencilMarks: { card: "operations/81", count: 3 - left }, usesLeft: left,
     });
   }
   return cards;
@@ -201,6 +201,16 @@ export function reserve({ campaign: c, game, phase }: PlayerView): Leaf[] {
   if (c.openedDoors.includes("42")) stock.push({ name: "Tunnels", count: c.availableTunnels, symbol: "tunnel" });
   if (c.openedDoors.includes("43")) stock.push({ name: "Chronic infection", count: c.availableChronicInfections, symbol: "chronic-infection" });
   const leaves: Leaf[] = [{ title: "Sticker sheets", source: "Reserve", text: "", stock }];
+  if (c.discretionaryBudgetBoxesLeft !== null) {
+    const card = "legacy/03-07";
+    const pending = phase === "setup.events" ? game!.discretionaryCheckedThisGame : 0;
+    const count = 3 - c.discretionaryBudgetBoxesLeft + pending;
+    const { code, back } = legacy(card);
+    leaves.push({
+      card, title: `Discretionary Budget · ${count} of 3 checked`, source: `Legacy ${code}`,
+      text: back, pencilMarks: { card, count },
+    });
+  }
   if (c.door14State === "ignored") {
     leaves.push({ title: "New Zealand briefcase", source: "Reserve", text: "Still sealed. Revisit it during upgrades or between missions." });
   }
