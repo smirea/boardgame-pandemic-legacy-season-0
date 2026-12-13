@@ -30,7 +30,7 @@
     onfit: (f: Fitting) => void;
     onseen: (ids: string[]) => void;
     header: Snippet;
-    onpassport: () => void;
+    onpassport?: () => void;
     view?: PlayerView | null;
     sampleWearer?: (owner: Booklet) => string;
   } = $props();
@@ -167,7 +167,7 @@
   <section class="case" class:dense aria-label="Shared wardrobe" {@attach feedback("SharedWardrobe")}>
     <header onclickcapture={endPreview}>
       {@render header()}
-      <button type="button" class="passport" data-motion={actor("slot", book.color + "-" + book.affiliation)} data-open-passport onclick={onpassport}>
+      <button type="button" class="passport" data-motion={actor("slot", book.color + "-" + book.affiliation)} data-open-passport disabled={!onpassport} onclick={onpassport}>
         <svg aria-hidden="true" viewBox="0 0 22 24" width="21" height="23" fill="none" stroke="currentColor" stroke-width="1.5">
           <rect x="2" y="1.5" width="17.5" height="21" rx="2" />
           <path d="M5 1.5v21M8.5 18h8M8 10.5h8.5" />
@@ -375,6 +375,7 @@
     outline-offset: 1px;
   }
   .piece:enabled { cursor: pointer; }
+  .passport:disabled { opacity: 0.55; cursor: default; }
   .piece[aria-disabled="true"] { cursor: not-allowed; }
   .piece:has(.taken) .print { opacity: 0.65; filter: grayscale(1); }
   .taken {

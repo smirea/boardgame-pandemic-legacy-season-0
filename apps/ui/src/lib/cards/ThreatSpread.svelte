@@ -1,5 +1,7 @@
 <script lang="ts">
   import { actor, watchLayout } from "#lib/motion/layout.svelte.ts";
+  import { matchesForecast } from "#lib/session/liveStage.ts";
+  import type { LiveStage } from "#lib/session/protocol.ts";
   import { tick } from "svelte";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { pack, type PlayerView, type ThreatCard } from "@repo/game";
@@ -8,7 +10,10 @@
   import PlayingCard from "./PlayingCard.svelte";
   import RuleLinks from "#lib/tutorial/RuleLinks.svelte";
 
-  let { view, stock, onorder, onclose }: {
+  type Forecast = Extract<LiveStage, { kind: "forecast" }>;
+  let { view, stock, onorder, onclose, liveStage, onstage }: {
+    liveStage?: Forecast | null;
+    onstage?: (stage: Forecast) => void;
     view: PlayerView;
     stock: CardStock;
     onorder?: (order: string[]) => void;
@@ -21,7 +26,16 @@
   const editable = $derived(!!onorder && !!forecast && forecast.seat === view.viewerSeat && source.length > 0);
   const owner = $derived(view.table.seats.find(s => s.seat === forecast?.seat));
   const decisionKey = $derived(editable ? JSON.stringify([view.viewer, view.viewerSeat, source.map(c => c.id)]) : null);
-  let draft = $derived<{ order?: string[]; picked?: string } | undefined>(decisionKey ? {} : undefined);
+  const shared = $derived(liveStage && liveStage.seat === forecast?.seat && matchesForecast(liveStage, source) ? liveStage : undefined);
+  let local = $state.raw<{ key: string; stage: Forecast }>();
+  const draft = $derived(local?.key === decisionKey ? local.stage : shared);
+
+  function publish(order: string[], picked?: string) {
+    if (!decisionKey || !forecast) return;
+    const stage: Forecast = { kind: "forecast", seat: forecast.seat, order, ...(picked && { picked }) };
+    local = { key: decisionKey, stage };
+    onstage?.(stage);
+  }
   const cards = $derived(draft?.order?.map(id => source.find(c => c.id === id)!) ?? source);
   let spread = $state<HTMLElement>();
   watchLayout(() => spread, () => cards);
@@ -35,14 +49,13 @@
   }
 
   function move(id: string, to: number) {
-    draft = { order: draft?.order };
     dragging = undefined;
     destination = undefined;
     const from = cards.findIndex(c => c.id === id);
-    if (!editable || from < 0 || from === to || to < 0 || to >= cards.length) return;
+    if (!editable || from < 0 || to < 0 || to >= cards.length) return;
     const next = cards.map(card => card.id);
     next.splice(to, 0, ...next.splice(from, 1));
-    draft = { order: next };
+    publish(next);
   }
 
   async function key(event: KeyboardEvent & { currentTarget: HTMLButtonElement }, id: string, i: number) {
@@ -80,10 +93,10 @@
                 draggable="true"
                 aria-label={`${name(card)}, ${i + 1} of ${cards.length}${i === 0 ? ", top" : ""}`}
                 aria-pressed={draft?.picked === card.id}
-                onclick={() => draft?.picked ? move(draft.picked, i) : draft = { ...draft, picked: card.id }}
+                onclick={() => draft?.picked ? move(draft.picked, i) : publish(cards.map(c => c.id), card.id)}
                 onkeydown={e => key(e, card.id, i)}
                 ondragstart={e => {
-                  draft = { order: draft?.order };
+                  publish(cards.map(c => c.id), card.id);
                   dragging = card.id;
                   e.dataTransfer?.setData("text/plain", String(i + 1));
                 }}
@@ -93,7 +106,7 @@
                   destination = i;
                 }}
                 ondragleave={() => { if (destination === i) destination = undefined; }}
-                ondragend={() => { dragging = undefined; destination = undefined; }}
+                ondragend={() => { if (dragging) publish(cards.map(c => c.id)); dragging = undefined; destination = undefined; }}
                 ondrop={e => {
                   e.preventDefault();
                   if (dragging) move(dragging, i);
@@ -102,7 +115,7 @@
                 <PlayingCard {stock} card={threatCard(card)} />
               </button>
             {:else}
-              <PlayingCard {stock} card={threatCard(card)} />
+              <div class="piece" class:picked={draft?.picked === card.id}><PlayingCard {stock} card={threatCard(card)} /></div>
             {/if}
           </li>
         {/each}
@@ -115,7 +128,7 @@
     {#if editable}
       {#if cards.length > 1}
         <p>{draft?.picked ? "Choose a position or use ← and → to move the card." : "Drag a card or use ← and → to move it."}</p>
-        <button type="button" disabled={unchanged} onclick={() => draft = {}}>Reset</button>
+        <button type="button" disabled={unchanged} onclick={() => publish(source.map(c => c.id))}>Reset</button>
       {/if}
       <button type="button" class="commit" data-briefing-step onclick={() => onorder?.(cards.map(c => c.id))}>Confirm order</button>
     {:else if forecast && owner}
@@ -154,6 +167,7 @@
   header button:hover, footer button:enabled:hover { background: var(--signal-attention); color: var(--ink-paper); }
   .piece { transition: translate var(--duration-fast) var(--ease-mechanical); display: block; cursor: grab; border-radius: 3.5% / 2.5%; }
   .piece :global(*) { pointer-events: none; }
-  .piece:is(:hover,:focus-visible), .piece[aria-pressed="true"] { translate: 0 calc(-1 * var(--space-1)); }
-  .target .piece, .piece[aria-pressed="true"] { outline: 0.2rem solid var(--signal-attention); outline-offset: var(--space-1); }
+  div.piece { cursor: default; }
+  button.piece:is(:hover,:focus-visible), .picked, .piece[aria-pressed="true"] { translate: 0 calc(-1 * var(--space-1)); }
+  .target .piece, .picked, .piece[aria-pressed="true"] { outline: 0.2rem solid var(--signal-attention); outline-offset: var(--space-1); }
 </style>

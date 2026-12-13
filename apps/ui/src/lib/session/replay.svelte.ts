@@ -56,6 +56,8 @@ export class ReplaySessionView implements SessionView {
   }
 
   selectLocalPlayer(): void {}
+  readonly liveStage = null;
+  setLiveStage(): void {}
   advance(): void {}
   withdraw(): void {}
   send(_command: Command): string | null {

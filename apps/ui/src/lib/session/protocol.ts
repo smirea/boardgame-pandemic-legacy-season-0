@@ -1,5 +1,5 @@
 import type { FeedbackHistoryFile } from "#lib/feedbackState.ts";
-import { SEAT_IDS, type AgentAppearance, type AnimationCue, type Command, type GameRecording, type LogEntry, type PlayerId, type PlayerView, type SeatId, type World } from "@repo/game";
+import { AFFILIATIONS, PASSPORT_COLORS, pack, type PassportColor, type Affiliation, type OccupationId, SEAT_IDS, type AgentAppearance, type AnimationCue, type Command, type GameRecording, type LogEntry, type PlayerId, type PlayerView, type SeatId, type World } from "@repo/game";
 import type { Attendance, SeatIntent } from "./attendance.ts";
 import type { Ballots } from "./agreement.ts";
 import type { CampaignSave, Moment } from "./presentation.ts";
@@ -35,7 +35,31 @@ export type Presence = null | {
   tool?: CursorTool;
 };
 
+export type LiveStage =
+  | { kind: "forecast"; seat: SeatId; order: string[]; picked?: string }
+  | { kind: "forge"; seat: PassportColor; affiliation: Affiliation; step: "fitting" | "passport" | "occupation"; name: string; occupation: OccupationId; signing?: boolean };
+
+export function parseLiveStage(raw: unknown): LiveStage | null {
+  if (raw === null) return null;
+  const stage = raw as LiveStage;
+  if (stage?.kind === "forecast" && SEAT_IDS.includes(stage.seat) &&
+    Array.isArray(stage.order) && stage.order.length > 0 && stage.order.length <= 6 &&
+    stage.order.every(id => typeof id === "string" && id.length > 0) &&
+    new Set(stage.order).size === stage.order.length &&
+    (stage.picked === undefined || stage.order.includes(stage.picked)) &&
+    Object.keys(stage).every(k => ["kind", "seat", "order", "picked"].includes(k))) return stage;
+  if (stage?.kind === "forge" && PASSPORT_COLORS.includes(stage.seat) &&
+    AFFILIATIONS.includes(stage.affiliation) && ["fitting", "passport", "occupation"].includes(stage.step) &&
+    typeof stage.name === "string" && stage.name.length <= 36 &&
+    typeof stage.occupation === "string" && pack.occupationById[stage.occupation]?.affiliation === stage.affiliation &&
+    (stage.signing === undefined || typeof stage.signing === "boolean") &&
+    (!stage.signing || stage.step === "passport") &&
+    Object.keys(stage).every(k => ["kind", "seat", "affiliation", "step", "name", "occupation", "signing"].includes(k))) return stage;
+  throw new Error("Invalid live stage");
+}
+
 export type TableSnapshot = {
+  liveStage?: LiveStage | null;
   view: PlayerView;
   revision: string;
   previousRevision?: string;
@@ -47,6 +71,7 @@ export type TableSnapshot = {
 };
 
 export type Msg =
+  | { t: "stage"; revision: string; stage: LiveStage | null }
   | { t: "seat"; revision: string; intent: SeatIntent }
   | { t: "command"; revision: string; command: Command; photo?: AgentAppearance }
   | { t: "advance" | "withdraw"; revision: string }
@@ -69,7 +94,7 @@ export function parsePresence(raw: unknown): Presence {
   return tool ? { x: obj.x, z: obj.z, tool } : { x: obj.x, z: obj.z };
 }
 
-const tabletopVersion = 20;
+const tabletopVersion = 21;
 
 export function wireSnapshot(snapshot: TableSnapshot) {
   return { version: tabletopVersion, snapshot };
@@ -91,6 +116,7 @@ export function parseSnapshot(raw: unknown): WireSnapshot {
       !snapshot.view.table.seats.some(s => s.player === snapshot.narrationMaster)) {
     throw new Error("Invalid Narration Master");
   }
+  if (snapshot.liveStage !== undefined) parseLiveStage(snapshot.liveStage);
   // Peer patches address this entire packet, including the snapshot prefix.
   return packet;
 }
@@ -116,6 +142,9 @@ export function parseMsg(raw: unknown): Msg {
   if (!raw || typeof raw !== "object") throw new Error("Invalid message");
   const obj = raw as Record<string, unknown>;
   switch (obj.t) {
+    case "stage":
+      if (typeof obj.revision !== "string") throw new Error("Missing stage revision");
+      return { t: "stage", revision: obj.revision, stage: parseLiveStage(obj.stage) };
     case "seat": {
       const intent = obj.intent as SeatIntent;
       if (typeof obj.revision !== "string" || !intent || typeof intent !== "object") throw new Error("Missing seat request");

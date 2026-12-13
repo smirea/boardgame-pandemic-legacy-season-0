@@ -50,6 +50,7 @@ import {
   parsePresence,
   parseSnapshot,
   wireSnapshot,
+  type LiveStage,
   type TableSnapshot,
   type WireSnapshot,
   type CursorTool,
@@ -58,6 +59,7 @@ import {
   type PeerFeedbackSnapshot,
   type Presence,
 } from "./protocol.ts";
+import { LiveStageRoom, visibleStage } from "./liveStage.ts";
 import { settled } from "#lib/packages/handling.ts";
 import { nextPassport, requiresAgreement, signingOrder, vote, type Ballots, type Proposal } from "./agreement.ts";
 import {
@@ -160,6 +162,8 @@ export interface SessionView {
   readonly sketch: SvelteSketch;
   readonly attendance: Attendance | null;
   readonly ballots: Ballots;
+  readonly liveStage: LiveStage | null;
+  setLiveStage(stage: LiveStage | null): void;
   readonly revision: string;
   readonly moment: Moment | null;
   readonly narrationMaster: PlayerId | null;
@@ -266,6 +270,9 @@ export class GameSession implements SessionView {
   attendance = $state.raw<Attendance | null>(null);
   #assignments: readonly Assignment[] = [];
   #request: Attendance["request"] = null;
+  readonly #stages = new LiveStageRoom();
+  #liveStage = $state.raw<LiveStage | null>(null);
+  get liveStage() { return this.#liveStage; }
   revision = $state("");
   moment = $state.raw<Moment | null>(null);
   narrationMaster = $state<PlayerId | null>(null);
@@ -566,6 +573,20 @@ export class GameSession implements SessionView {
     this.selectedLocalPlayer = id;
     if (this.#engine) {
       this.#publishEngineState(this.#engine.state, [], "room");
+    }
+  }
+
+  setLiveStage(stage: LiveStage | null): void {
+    const msg = { t: "stage", stage, revision: this.revision } as const;
+    if (this.#engine) this.#stage(this.player, msg);
+    else if (this.status === "connected") this.#net.send(msg);
+  }
+
+  #stage(from: PlayerId, msg: Extract<Msg, { t: "stage" }>) {
+    if (!this.#engine || this.#presentation) return;
+    const state = this.#engine.state;
+    if (this.#stages.update(state.world, this.attendance, this.revision, from, msg)) {
+      this.#publishEngineState(state, [], "room");
     }
   }
 
@@ -1191,7 +1212,7 @@ export class GameSession implements SessionView {
         if (release) view.options.push({ ...release, key: `${release.key}:${seat}` });
       }
     }
-    return { view, ...progress };
+    return { view, ...progress, liveStage: visibleStage(envelope.liveStage ?? null, view) };
   }
 
   #receive(snapshot: TableSnapshot): void {
@@ -1204,6 +1225,7 @@ export class GameSession implements SessionView {
     this.view = view;
     this.moment = moment;
     this.narrationMaster = snapshot.narrationMaster;
+    this.#liveStage = snapshot.liveStage ?? null;
     this.revision = revision;
     this.ballots = ballots;
     this.attendance = snapshot.attendance;
@@ -1237,6 +1259,7 @@ export class GameSession implements SessionView {
     const narrationMaster = master ?? (state.world.game || pending ? drawNarrationMaster(seats, attendance) : null);
     // A command may have resolved the whole packet. Only disclose the current page to the network.
     const envelope: HostEnvelope = {
+      liveStage: this.#stages.publish(state.world, attendance, changed || !!pending),
       world: pending ? disclosedWorld(pending) : state.world,
       undoDepth: pending ? 0 : state.undo.length,
       moment: pending?.moments[pending.index] ?? null,
@@ -1299,6 +1322,9 @@ export class GameSession implements SessionView {
 
   #onMessage(msg: Msg, from: PeerId): void {
     switch (msg.t) {
+      case "stage":
+        if (this.#host) this.#stage(from, msg);
+        break;
       case "seat":
         if (this.#host && msg.revision === this.revision) this.#seatAction(from, msg.intent);
         else if (this.#host) this.#refuse(from, "The table has changed. Check seats again.");

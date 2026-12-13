@@ -173,7 +173,7 @@
     if (moment) return surfaces[moment.kind];
     if (inventory) return "inventory";
     if (booklets && view.game) return "passports";
-    if (decision?.t === "forecast" && decision.seat === view.viewerSeat) return "forecast";
+    if (decision?.t === "forecast" && decision.cards.length) return "forecast";
     if (decision?.t === "door14-briefcase") return "briefcase";
     if (pendingFile(view)) return "decision";
     if (decision) return decision.t === "create-aliases" ? "forge" : null;
@@ -399,7 +399,7 @@
         <button type="button" hidden={aside && !!view.game} data-ping="hud:files" onclick={(event) => { files.trigger = event.currentTarget; onfiles("intelligence"); }}>Field files</button>
       {/if}
       {#if inspect}
-        <button bind:this={back} type="button" data-ping={!aside ? "hud:board" : undefined} onclick={() => { if (inventory) inventory = false; else aside = !aside; }}>{inventory ? "Close box" : aside ? `Return to ${returnTo}` : "Inspect board"} · Esc</button>
+        <button bind:this={back} type="button" data-ping={!aside ? "hud:board" : stage === "forecast" ? "hud:forecast" : undefined} onclick={() => { if (inventory) inventory = false; else aside = !aside; }}>{inventory ? "Close box" : aside ? `Return to ${returnTo}` : "Inspect board"} · Esc</button>
       {/if}
       {#if onmenu && !aside && stage !== "finished"}<button type="button" onclick={openSeats} aria-label="Table menu">☰</button>{/if}
     </div>
@@ -429,7 +429,10 @@
             <Briefcase {view} {session} {palette} initial oncommand={canAdvance(session) ? cmd => session.send(cmd) : undefined} />
           {:else if stage === "forecast"}
             <div class="forecast" tabindex="-1" data-vote-return>
-              <ThreatSpread {view} stock={assets} onorder={canAdvance(session) ? orderThreats : undefined} />
+              <ThreatSpread {view} stock={assets}
+                liveStage={session.liveStage?.kind === "forecast" ? session.liveStage : null}
+                onstage={canAdvance(session) ? stage => session.setLiveStage(stage) : undefined}
+                onorder={canAdvance(session) ? orderThreats : undefined} />
             </div>
           {:else if stage === "lobby"}
             <Lobby {session} {view} {palette} onmenu={onmenu && openSeats} onfiles={() => onfiles("intelligence")} />

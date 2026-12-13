@@ -20,7 +20,7 @@
   import type { DeckPrompt } from "#lib/scene/cardMoves.ts";
   import { restoreTrigger } from "./tableFocus.svelte.ts";
 
-  let { view, placement, drawingPair, resolvingDraw, localPlayers, stock, oncard, oninspect, passive, presenting, choosing, deckPrompt = null, firstToken, viewingTokens, onsecurity, onchoose, oncommand, onforecast }: {
+  let { view, placement, drawingPair, resolvingDraw, localPlayers, stock, oncard, oninspect, passive, presenting, choosing, deckPrompt = null, firstToken, viewingTokens, onsecurity, onchoose, oncommand }: {
     view: PlayerView;
     placement?: Placement;
     drawingPair: boolean;
@@ -38,7 +38,6 @@
     oninspect: (card: Card) => void;
     onchoose: (label: string, options: OptionItem[]) => void;
     oncommand: (command: Command) => void;
-    onforecast: () => void;
   } = $props();
   const alternatives = new Intl.ListFormat("en", { type: "disjunction" });
   const palette = $derived(stock.palette);
@@ -347,9 +346,6 @@
         {#if passive || (view.decisionOwner && view.decisionOwner !== view.viewerSeat)}
           {#if view.decisionOwner}
             <p>Waiting for {nameOf(view, view.decisionOwner)}{#if pending.t === "reveal-pearl-tokens"}{" · "}{pending.remaining} {pending.remaining === 1 ? "reveal" : "reveals"} left{/if}</p>
-          {/if}
-          {#if !passive && pending.t === "forecast" && pending.cards.length}
-            <button type="button" class="go" data-forecast data-ping="hud:forecast" onclick={onforecast}>Inspect Forecast</button>
           {/if}
         {:else if pending.t === "hand-limit" || pending.t === "discard-card"}
           {@const hand = game.players[pending.seat].hand}

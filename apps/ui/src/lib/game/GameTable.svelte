@@ -436,12 +436,7 @@
   }
 
   $effect.pre(() => {
-    if (detail?.kind === "known") {
-      if ((pending?.t !== "forecast" || !pending.cards.length) && inspection.trigger?.matches("[data-forecast]")) {
-        inspection.trigger = sidebar?.parentElement?.querySelector<HTMLButtonElement>('[data-ping="deck:threat"], [data-ping="hud:supplies"]') ?? null;
-      }
-      if (!resolving() && !supplies?.peekedThreatCards.length) detail = null;
-    }
+    if (detail?.kind === "known" && !resolving() && !supplies?.peekedThreatCards.length) detail = null;
   });
 
   $effect.pre(() => {
@@ -498,8 +493,12 @@
       lastAttempt = attempt;
       const latest = game?.recentLog.at(-1);
       const peek = latest?.t === "action" && latest.action === "tracking-device-peek"
-        && sameAttempt && latest.seat === viewer && lastLog !== undefined && latest.seq > lastLog;
+        && sameAttempt && !!view.viewerSeat && lastLog !== undefined && latest.seq > lastLog;
       lastLog = latest?.seq;
+      if (peek && !passive && game?.peekedThreatCards.length) {
+        detail = { kind: "known" };
+        return;
+      }
       if (sameAttempt && !hidden && game && (eventPlayer || detail?.kind === "decks" ||
           detail?.kind === "known")) return;
       if (detail?.kind === "card" && continuous && sameAttempt && !hidden && view.phase.startsWith("playing.")) {
@@ -520,7 +519,7 @@
       }
       if (detail?.kind === "city" && game && !hidden) return;
       if (detail?.kind === "calendar" && sameAttempt && game && !hidden) return;
-      detail = peek && !passive && game?.peekedThreatCards.length ? { kind: "known" } : null;
+      detail = null;
       page = 0;
     });
   });
@@ -834,7 +833,7 @@
     </div>
     <div bind:this={sidebar} class="right" inert={!!detail}>
       <FieldNotes view={notes} {recalled} {palette} {choosing} {presenting} {pinned} onpreview={id => preview = id} oninspect={inspectObjective} />
-      <Orders bind:this={panel} view={reported} placement={report?.placement} localPlayers={session.localPlayers} {presenting} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} passive={ordersPassive} {deckPrompt} drawingPair={!!pair} resolvingDraw={report?.dealing === false} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} onforecast={() => detail = { kind: "known" }} onchoose={begin} oncommand={commit} />
+      <Orders bind:this={panel} view={reported} placement={report?.placement} localPlayers={session.localPlayers} {presenting} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} passive={ordersPassive} {deckPrompt} drawingPair={!!pair} resolvingDraw={report?.dealing === false} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} onchoose={begin} oncommand={commit} />
       <nav aria-label="Table supplies">
         {#if sites.length > 1 || (sites.length && !site)}
           <button bind:this={blueprintButton} type="button" class:blue={!!site} data-ping="hud:blueprints" onclick={() => {

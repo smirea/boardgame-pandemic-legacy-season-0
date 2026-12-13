@@ -19,7 +19,7 @@
     type OccupationId,
     type PassportColor,
   } from "@repo/game";
-  import { onMount, tick, type Snippet } from "svelte";
+  import { onMount, tick, untrack, type Snippet } from "svelte";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { actor, liveMotion, quietArrival, watchLayout } from "#lib/motion/layout.svelte.ts";
   import { attachStageRaf, Stage } from "#lib/motion/stage.svelte.ts";
@@ -28,6 +28,7 @@
   import { seatForPassport } from "#lib/game/seatHelpers.ts";
   import { rememberVote } from "#lib/game/tableFocus.svelte.ts";
   import type { Palette } from "#lib/scene/palette.ts";
+  import type { LiveStage } from "#lib/session/protocol.ts";
   import { nextPassport } from "#lib/session/agreement.ts";
   import { canAdvance, type SessionView } from "#lib/session/session.svelte.ts";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
@@ -137,7 +138,12 @@
   pen.add("signature", { written: 0, dry: 0 });
   onMount(() => attachStageRaf(pen));
   const written = $derived(pen.poses.signature!.written!);
-  const pending = $derived(submitting?.key === key || inking === key);
+  const following = $derived(!!live && !ownsDraft && seat === turn);
+  const shared = $derived(session?.liveStage);
+  const mirror = $derived(following && shared?.kind === "forge" && shared.seat === turn &&
+    shared.affiliation === affiliation ? shared : null);
+  const writing = $derived(inking === key || !!mirror?.signing);
+  const pending = $derived(submitting?.key === key || writing);
   const canEdit = $derived(ownsDraft && !pending);
   const defaults = $derived(defaultAliasEntries(affiliation, signed, wardrobe));
   function sampleWearer({ color, affiliation: aff }: Booklet) {
@@ -148,11 +154,7 @@
     return drafts[color + "-" + aff]?.name.trim() || defaultAliasEntries(aff, {}, wardrobe)[color].name;
   }
 
-  // Defaults redistribute unclaimed occupations after each signature. Only use them on first presentation.
-  $effect.pre(() => {
-    if (canEdit) drafts[key] ??= defaults[seat];
-  });
-  const draft = $derived(signed[seat] ?? drafts[key] ?? defaults[seat]);
+  const draft = $derived(signed[seat] ?? mirror ?? drafts[key] ?? defaults[seat]);
   const name = $derived(draft.name);
   const occupations = $derived(pack.occupations.filter((o) => o.affiliation === affiliation));
   const taken = $derived(new Map(Object.values(signed).map((s) => [s.occupation, s.name])));
@@ -161,7 +163,7 @@
   const valid = $derived(!!name.trim() && !conflict);
   const viewer = $derived(view?.wardrobeViewer ?? "bench");
   let choosing = $state<string>();
-  const picking = $derived(choosing === key && canEdit);
+  const picking = $derived(following ? mirror?.step === "occupation" : choosing === key && canEdit);
   let slips = $state<HTMLElement>();
   const illustrations = new PrintFailures();
   const selectedIllustration = '.occupations button[aria-pressed="true"]:not([aria-disabled])';
@@ -178,7 +180,47 @@
   let signButton = $state<HTMLButtonElement>();
   let builder = $state<HTMLElement>();
   let opened = $state<{ key: string; turn: PassportColor | undefined }>();
-  const inspecting = $derived(opened?.key === key && opened.turn === turn);
+  const inspecting = $derived(following ? mirror?.step === "passport" || picking : opened?.key === key && opened.turn === turn);
+
+  // Defaults redistribute unclaimed occupations after each signature. Only use them on first presentation.
+  $effect.pre(() => {
+    if (!canEdit || drafts[key]) return;
+    if (shared?.kind === "forge" && shared.seat === seat && shared.affiliation === affiliation) {
+      drafts[key] = { name: shared.name, occupation: shared.occupation };
+      if (shared.step !== "fitting") opened = { key, turn };
+      if (shared.step === "occupation") choosing = key;
+    } else drafts[key] = defaults[seat];
+  });
+
+  type ForgeStage = Extract<LiveStage, { kind: "forge" }>;
+  let sent: ForgeStage | undefined;
+  $effect(() => {
+    if (!session || session.mode === "solo" || !turn || !ownsDraft || submitting) {
+      sent = undefined;
+      return;
+    }
+    const table = session;
+    const stage: ForgeStage = {
+      kind: "forge", seat, affiliation, name, occupation, signing: inking === key,
+      step: picking ? "occupation" : inspecting ? "passport" : "fitting",
+    };
+    function publish() {
+      sent = stage;
+      table.setLiveStage(stage);
+    }
+    if (sent?.seat === seat && sent.affiliation === affiliation && sent.step === stage.step &&
+        sent.occupation === occupation && sent.signing === stage.signing) {
+      if (sent.name === name) return;
+      const timer = setTimeout(publish, 80);
+      return () => clearTimeout(timer);
+    }
+    untrack(publish);
+  });
+
+  const remoteSigning = $derived(!!mirror?.signing);
+  $effect.pre(() => {
+    if (remoteSigning) untrack(writeSignature);
+  });
   const showForgeGuide = $derived(
     !!live && affiliation === "allied" && !inspecting && !review && !forgeClosed &&
     !!guide && guide.enabled && !guide.suspended(),
@@ -257,6 +299,10 @@
     if (picking || !canEdit || !valid || !photoReady || event.detail > 1) return;
     refused = undefined;
     inking = key;
+    writeSignature();
+  }
+
+  function writeSignature() {
     pen.reset();
     pen.add("signature", { written: 0, dry: 0 });
     pen.play({ name: "Sign alias", steps: [
@@ -328,7 +374,7 @@
       if (!event.repeat) dismissForgeGuide();
       return;
     }
-    if (!inspecting) return;
+    if (!inspecting || following) return;
     event.stopPropagation();
     event.preventDefault();
     if (event.repeat || pending) return;
@@ -369,11 +415,17 @@
     {#if inspecting}
       <PassportEditor {palette} {wardrobe} color={seat} alias={proof} draft={!signed[seat]}
         infections={view?.campaign.passports[seat].chronicInfections} onfit={canEdit && !picking ? dress : undefined}
-        busy={pending}
-        exit={picking ? { label: "Cancel", onclick: closeOccupations }
+        busy={pending || following}
+        exit={following ? undefined : picking ? { label: "Cancel", onclick: closeOccupations }
           : { label: review ? "Review passports" : "Back to operatives", onclick: dress, awayFromPhoto: true }}
-        nameField={ownsDraft ? aliasField : undefined} signature={ownsDraft ? signHere : undefined}
+        nameField={ownsDraft ? aliasField : undefined} signature={ownsDraft || remoteSigning ? signHere : undefined}
         edit={ownsDraft ? changeJob : undefined} picker={picking ? occupationSlips : undefined} />
+      {#if following && live}
+        <div class="watching" role="status">
+          Waiting for {wearer(seat)?.name || defaults[seat].name}…
+          <button type="button" class="inspect" data-ping="hud:board" onclick={live.onstepaside}>Inspect board</button>
+        </div>
+      {/if}
     {:else if review && live && session}
       <section class="review" data-motion={actor("panel", "review")} aria-label="Signed passports" {@attach feedback("SignedPassports", () => ({ affiliation }))}>
         <h2 data-vote-return tabindex="-1"><InlineSymbol id={affiliation} /> Aliases signed</h2>
@@ -406,7 +458,7 @@
         book={here}
         {access}
         disabled={!workbench && !canEdit}
-        onpassport={() => { focus = { turn, color: seat }; opened = { key, turn }; }}
+        onpassport={following ? undefined : () => { focus = { turn, color: seat }; opened = { key, turn }; }}
         {view}
         {sampleWearer}
         onfit={(f) => {
@@ -525,8 +577,8 @@
 {#snippet signHere()}
   {#if pending}
     <span class="autograph" {@attach fitLine}>
-      <span style:clip-path={inking === key ? `inset(-40% ${(1 - written) * 100}% -40% -8%)` : undefined}>{name.trim()}</span>
-      {#if inking === key && written > 0 && written < 1}
+      <span style:clip-path={writing ? `inset(-40% ${(1 - written) * 100}% -40% -8%)` : undefined}>{name.trim()}</span>
+      {#if writing && written > 0 && written < 1}
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" style:left={written * 100 + "%"}>
           <path d="M3 21l4-13 7-2 4 4-2 7-13 4 7-7m4-8 3-3 4 4-3 3"/>
         </svg>
@@ -569,8 +621,8 @@
         type="button"
         data-ping={`occupation:${job.id}`}
         aria-pressed={job.id === occupation}
-        aria-disabled={reserved ? true : undefined}
-        tabindex={reserved ? -1 : 0}
+        aria-disabled={reserved || !canEdit ? true : undefined}
+        tabindex={reserved || !canEdit ? -1 : 0}
         onclick={() => selectOccupation(job.id)}
       >
         <img src={occupationPrint(job.id)} alt="" {@attach watchPrint(illustrations, () => job.name)} />
@@ -597,6 +649,18 @@
   .forge-guide button[aria-disabled="true"] { opacity: 0.4; cursor: default; }
   .forge-guide .next { color: var(--ink-primary); background: var(--surface-desk); }
   .forge-guide button:not([aria-disabled="true"]):hover { color: var(--ink-paper); background: var(--surface-saffron); }
+  .watching {
+    position: absolute;
+    right: 6%;
+    bottom: 1%;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-4);
+    background: var(--surface-manila);
+    color: var(--surface-coffee);
+    box-shadow: var(--shadow-slip);
+  }
   .signing {
     position: absolute;
     bottom: 4.6%;
