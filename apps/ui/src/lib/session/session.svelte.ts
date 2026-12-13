@@ -420,6 +420,7 @@ export class GameSession implements SessionView {
       } else {
         this.#notify(error.message);
       }
+      if (this.fatal) clearTimeout(this.#settling);
     });
 
     this.#net.on("message", (msg, from) => this.#onMessage(msg, from));
@@ -853,12 +854,15 @@ export class GameSession implements SessionView {
       return count !== (save.pendingReplays?.length ?? 0);
     };
     this.#pendingWrite = this.#pendingWrite.then(async () => {
+      if (this.replaced) return;
       // A replay must never publish a turn the player couldn't resume after a failed campaign write.
       prune();
       try {
         await write();
+        if (this.replaced) return;
         const pending = queued.filter(item => this.#pendingReplays.get(item.record.id) === item);
         const results = await Promise.allSettled(pending.map(({ record, world }) => replayLibrary.keep(record, world)));
+        if (this.replaced) return;
         for (const [i, result] of results.entries()) {
           const item = pending[i]!;
           if (result.status === "fulfilled" && this.#pendingReplays.get(item.record.id) === item) {

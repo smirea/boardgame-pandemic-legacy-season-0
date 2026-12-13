@@ -50,3 +50,11 @@ Repeated the following in the fixed build at 1440×932 and at 1728×1117 with re
 - Drew with D and a pointer drag on the replacement host. Waited past the one-second save delay. Escape kept focus on Download backup on the retired host and Try this room again on the retired guest. Tab and Enter on Return home reached the poster. The new stroke remained in storage before and after reloading the new host. One stroke rendered with its outline, 15 canvases and 17 window keydown listeners.
 
 The alert now ends the sound session as it takes focus. The existing table and open menu still leave together immediately, with no travel or delayed outro. The pen stays on the new host's map. Neither a pending save timer nor closing the displaced session may write its old sketch. Temporary connection loss keeps the board and score in place. No new controls or motion bindings.
+
+## Replacement during a pending save and a tear
+
+Neon cleared the score and drawing changes at `8c569ef0` and identified two additional retirement paths. Staged February with seed 42, three seats and Debrief 175 at the destroyed Cairo Infection card. Extended the old host’s 1,050 ms settlement to 11 seconds. Held its first IndexedDB write completion callback, opened Table menu, pressed Save now and replaced the host in another tab. Released the completion after the warning.
+
+Before correction, the old tab made two more object store puts after replacement. Download backup moved from presentation index 2 to 3 after the timer fired and Chrome reported “Session is closed”.
+
+At 1440×932 and 1728×1117 with reduced motion, the corrected host stayed at two total puts. Both downloads kept index 2 across the extended deadline, with no page error. The replacement alone moved from the torn card to Quarantine · Cairo and retained it after Return home on the old tab and reload on the new one. Neither page overflowed. A terminal error cancels the pending advance. Replacement also stops queued campaign and replay work at each asynchronous boundary. Writes already submitted to storage can finish. This exercise held a campaign completion, not a replay archive.
