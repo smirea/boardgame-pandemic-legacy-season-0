@@ -21,8 +21,37 @@
       target?.focus({ preventScroll: true });
     });
   });
-  let inspecting = $state("");
-  const files = $derived(section === "decision" && inspecting === identity ? "intelligence" : section);
+  const answers = $derived.by(() => {
+    if (decision?.t !== "psych-questions") return [];
+    const first = Math.min(...decision.questions.map(q => q.number));
+    const personnelFile = view.campaign.personnelFile.filter(({ text }) => text.split("\n").every(line => {
+      const question = /^Q(\d+): .+ -> .+$/.exec(line);
+      return question && Number(question[1]) < first;
+    }));
+    return personnel({ ...view.campaign, personnelFile }).reverse();
+  });
+  let inspecting = $state<"intelligence" | "personnel">();
+  $effect.pre(() => {
+    void identity;
+    inspecting = undefined;
+  });
+  const files = $derived(inspecting ?? section);
+
+  async function inspect(folder: "intelligence" | "personnel") {
+    inspecting = folder;
+    await tick();
+    desk?.querySelector<HTMLElement>(".tabs [data-vote-return]")?.focus({ preventScroll: true });
+  }
+
+  async function returnToForm() {
+    inspecting = undefined;
+    await tick();
+    const form = desk?.querySelector(".form");
+    const target = form?.querySelector<HTMLElement>("input:checked:enabled, button[aria-pressed=true]:enabled")
+      ?? form?.querySelector<HTMLElement>("[data-briefing-step]:enabled")
+      ?? form?.querySelector<HTMLElement>("[data-vote-return]");
+    target?.focus({ preventScroll: true });
+  }
   const titles = {
     operations: "Operations", intelligence: "Intelligence", personnel: "Personnel", reserve: "Reserve", manual: "Field manual",
     player: "Player discard", threat: "Threat discard", end: "Game end area",
@@ -39,7 +68,7 @@
       case "decision": return [];
       case "player": case "threat": case "end": return discarded(stock ?? stockOf(view.game), files);
       case "intelligence": return intelligence(view.campaign).reverse();
-      case "personnel": return personnel(view.campaign).reverse();
+      case "personnel": return decision ? answers : personnel(view.campaign).reverse();
       case "reserve": return reserve(view, stock?.infections);
       case "operations": return issued;
       case "manual": return manual(view);
@@ -56,11 +85,17 @@
         {/each}
       </nav>
     {/if}
-    {#if decision && view.campaign.intelFile.length}
-      <button type="button" data-vote-return={files === "intelligence" ? "" : undefined}
-        onclick={() => inspecting = inspecting === identity ? "" : identity}>
-        {files === "decision" ? "Open intelligence" : "Return to form"}
-      </button>
+    {#if inspecting}
+      <button type="button" data-vote-return onclick={returnToForm}>Return to form</button>
+    {:else if decision}
+      <div class="references">
+        {#if view.campaign.intelFile.length}
+          <button type="button" onclick={() => inspect("intelligence")}>Open intelligence</button>
+        {/if}
+        {#if answers.length}
+          <button type="button" onclick={() => inspect("personnel")}>Open personnel</button>
+        {/if}
+      </div>
     {/if}
     {#if onclose}<button type="button" onclick={onclose}>Close ×</button>{/if}
   </div>
@@ -90,7 +125,7 @@
   .form { width: 100%; }
   .tabs.shared { padding-left: var(--space-10); }
   .tabs { display: flex; justify-content: space-between; gap: var(--space-2); }
-  nav { display: flex; gap: var(--space-2); }
+  nav, .references { display: flex; gap: var(--space-2); }
   nav button[aria-pressed="true"] { background: var(--surface-manila); color: var(--ink-paper); }
   button { background: var(--surface-chrome); box-shadow: var(--shadow-slip); padding: var(--space-1) var(--space-3); cursor: pointer; }
   button:hover { color: var(--signal-attention); }
