@@ -162,7 +162,7 @@ export const EDGE_SIGNS: readonly EdgeSign[] = board.edgeRoutes.map((stub) => {
     "los-angeles|sydney": { at: { x: leftAnchor + 3, y: 441 }, angle: 0, align: "left" },
     "tokyo|san-francisco": { at: { x: rightAnchor - 4, y: 153 }, angle: 0, align: "right", paired: true },
     "saigon|san-francisco": { at: { x: 1516, y: 406 }, angle: stub.label.angle, align: "center" },
-    "sydney|los-angeles": { at: { x: rightAnchor - 22, y: 838 }, angle: 0, align: "right", paired: true },
+    "sydney|los-angeles": { at: { x: rightAnchor - 36, y: 838 }, angle: 0, align: "right", paired: true },
   };
   const placed = layout[routeKey];
   if (!placed) throw new Error("Missing Pacific route sign for " + routeKey);

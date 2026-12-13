@@ -27,3 +27,9 @@ The opened stands span the paper margin. The two westbound signs above the calen
 The existing ferry moved between the two portrait positions and settled back to Green. Sampled intermediate frames, Undo after arrival and Undo during the Sydney crossing. Wait for return travel to finish after the action count returns to four. No additional motion or input path.
 
 Passed `bun run lint:ci`, `bun run lint:design`, `bun run lint:arch`, `bun run typecheck`, `bun run test` (206 passed) and `bun run build` (chunk size warning). This covers the staged groups and sampled moves, not every cargo combination or camera pose.
+
+## Review corrections after `fef2ad01`
+
+- The first pass gave the safehouse the same preference as the threats placed after it. That pushed Los Angeles agents below the name in December Sabik and Pursuit below Washington with three pawns. Restricted the preference to agents and Pursuit. Checked both widths with the Sabik start and with all three October pawns moved to Washington. Both threats sat beside their own medallion. Rechecked the original single-pawn October positions at 1440.
+- Moved the Sydney return sign 14 sheet units inland. In the December CIA copy move seat 1 to San Francisco and return Toronto from that hand to the bottom of the Player deck. Drive to Los Angeles. The new Symptom fits the seventh slot and keeps the long Orders list visible. In Table and One screen at both sizes the turn continued with three actions. In the sampled One screen frames the last letter stayed clear of Orders through the westward lean and return.
+- The first 1440 sweep missed several portrait hit areas. Repeated all 20 Prologue placements at 1440, confirming each surname callout and looking at the expanded groups. All six signs remained clear. The earlier reduced-motion 1728 sweep showed the expanded groups on the crowded board. All six root checks passed again with 206 tests.

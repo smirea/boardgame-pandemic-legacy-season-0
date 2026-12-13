@@ -206,7 +206,7 @@
       }
       for (let i = 0; i < (item.incidents ?? 0); i++) place("incident", item.city, slot(item.city, [-34, 10], 13, 13), 0, 0, i);
       for (let i = 0; i < (item.outbreaks ?? 0); i++) place("outbreak", item.city, slot(item.city, [34, 10], 13, 13), 0, 0, i);
-      if (item.pursuit) place("pursuit", item.city, slot(item.city, [-32, -16], 16, 16));
+      if (item.pursuit) place("pursuit", item.city, slot(item.city, [-32, -16], 16, 16, 0, 0, "pursuit"));
       if (item.controlCenter) place(item.bugged ? "bugged" : "center", item.city, slot(item.city, [36, -14], 16, 16));
       if (item.target) place("target", item.city, slot(item.city, [0, -28], 10, 10), 0, 0.0055);
       else if (item.trial) place("trial", item.city, slot(item.city, [0, -28], 10, 10), 0, 0.0045);

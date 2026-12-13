@@ -62,7 +62,7 @@ export function tokenLayout(pieces: readonly BoardCityPieces[]) {
   }
 
   // Work in sheet coordinates so a camera move never changes a token's destination.
-  function reserve(city: CityId, preferred: Offset, halfW: number, halfH: number, shiftX: number, shiftY: number, kind?: "agent" | "van" | "pair") {
+  function reserve(city: CityId, preferred: Offset, halfW: number, halfH: number, shiftX: number, shiftY: number, kind?: "agent" | "pursuit" | "van" | "pair") {
     const at = CITY_POS[city];
     const label = cityLabel(city);
     // A count badge and agent share one visual center. Vans need separate checks even when parked together.
@@ -79,8 +79,8 @@ export function tokenLayout(pieces: readonly BoardCityPieces[]) {
       const distanceToCity = Math.hypot(dx, dy);
       // Prefer a compact group. Penalize overlap and crossing the midpoint to a different city.
       let score = Math.hypot(dx - preferred[0], dy - preferred[1]) + distanceToCity;
-      // Crossing the nameplate detaches a token from its medallion.
-      if (!van && Math.abs(x - label.x) < halfW + pack.cityById[city].name.length * 5 &&
+      // Reserve the clearest side of the nameplate for threats, even when a safehouse parks first.
+      if ((kind === "agent" || kind === "pursuit") && Math.abs(x - label.x) < halfW + pack.cityById[city].name.length * 5 &&
           (y - label.y) * (label.y - at.y) > 0) score += distanceToCity * 1.5;
       if (score >= best) continue;
       const distances = centers.map(row => Math.hypot(dx, dy + row));
@@ -113,7 +113,7 @@ export function tokenLayout(pieces: readonly BoardCityPieces[]) {
     return { x: choice.x - shiftX, y: choice.y - shiftY };
   }
 
-  function slot(city: CityId, preferred: Offset, halfW: number, halfH: number, shiftX = 0, shiftY = 0, kind?: "agent" | "van") {
+  function slot(city: CityId, preferred: Offset, halfW: number, halfH: number, shiftX = 0, shiftY = 0, kind?: "agent" | "pursuit" | "van") {
     const choice = reserve(city, preferred, halfW, halfH, shiftX, shiftY, kind);
     if (!choice) throw new Error("No space on the map for a token at " + city);
     return choice;
