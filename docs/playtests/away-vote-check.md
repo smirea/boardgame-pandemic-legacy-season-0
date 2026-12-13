@@ -46,3 +46,7 @@ After integrating `cd7b6427`, in a private two-seat January-upkeep room, the fir
 - Repeated the [host reload](shared-burn-check.md) at each size using the Tokyo case in [Incident order](incident-order.md). The guest armed mark 1, intercepted that button's removal blur and waited for the host to reload. Focus returned to Scratch cover mark 1, Enter reached Confirm scratch, and a second Enter yielded Clear once. No document scroll in the sampled views.
 
 The lobby and voter keep their existing motion positions. The change adds no input bindings. The wider network and spoken output were outside this pass.
+
+## Integrated check after `f7d33066`
+
+In a three-person Prologue lobby, open Skip training and vote for January. Then switch to starting training, or agree with someone proposing training while the confirmation is open. The original client could reopen the January prompt over its own changed vote. Tested in shared play with a 1440×932 guest and 1728×1117 host. Changing the vote now leaves the checked, disabled Start button visible with focus on Withdraw. Withdrawing returns to the Start control. A revision or a change to one's own vote dismisses the old question.

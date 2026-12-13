@@ -439,7 +439,7 @@ export function computeGameInsights(world: World, audience: "team" | "spectator"
         odds: iProb,
         agents: loc.agents,
         cubes: loc.diseaseCubes,
-        chainCities: outbreakBlastPreview(world, ct.id),
+        chainCities: outbreakBlastPreview(world, ct.id).filter(city => city !== ct.id),
       });
     }
   }

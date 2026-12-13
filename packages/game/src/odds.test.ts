@@ -9,6 +9,7 @@ import {
   stratifiedDrawOdds,
   threatStrata,
 } from "./odds";
+import { exposeCity } from "./legacy";
 import { createMilestoneScenario } from "./scenarios";
 import { viewFor } from "./view";
 
@@ -74,6 +75,20 @@ describe("game telemetry and probability rules", () => {
     expect(chain).toContain("london");
     expect(chain).toContain("paris");
     expect(chain).not.toContain("madrid");
+  });
+
+  test("An outbreak risk lists only the other cities that would break out in the chain", () => {
+    const world = toSave(createMilestoneScenario("march-medusa", { playerCount: 2, seed: 42 })).world;
+    const game = world.game!;
+    exposeCity(world, "paris", 0);
+    game.threatDeck.unshift(game.gameEndArea.pop()!);
+    game.threatStrataSizes = [game.threatDeck.length];
+    const chain = () => computeGameInsights(world)!.threat.atRisk
+      .find(risk => risk.city === "paris" && risk.kind === "outbreak")?.chainCities;
+    game.locations.paris.diseaseCubes = 3;
+    expect(chain()).toEqual([]);
+    game.locations.london.diseaseCubes = 3;
+    expect(chain()).toEqual(["london"]);
   });
 
   test("Lobby readings emit reading-modal cues even before a game exists, and old saves normalize strata cleanly", () => {

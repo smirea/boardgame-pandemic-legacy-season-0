@@ -1,18 +1,18 @@
 # Motion at the table
 
-Contains campaign spoilers. Paths start at [lib](../../apps/ui/src/lib/). The first survey at `139bca0` counted 388 bindings in 64 components. The integration through `a0ab3d6b` has **409 declarative input bindings in 65 of 108 Svelte files**. This is a count of inputs. Several can act on the same object, and shared events can move it without local input.
+Contains campaign spoilers. Paths start at [lib](../../apps/ui/src/lib/). The first survey at `139bca0` counted 388 bindings in 64 components. The integration through `c38dbef9` has **414 declarative input bindings in 66 of 109 Svelte files**. This is a count of inputs. Several can act on the same object, and shared events can move it without local input.
 
-Count the compiled Svelte syntax tree of 105 library files, the two entry routes and their root layout. Walk the template fragments, including snippets. Count the click, key, pointer, capture, focus, form, drag and popover handlers and value or group bindings on elements, window, document and body. Include lost pointer capture. Count Threlte input separately. Do not count a callback passed between two app components again. This gives 382 DOM bindings plus 23 on `T.Group` and 4 on `T.Mesh`. Programmatic listeners and debug-only switches sit outside this number.
+Count the compiled Svelte syntax tree of 106 library files, the two entry routes and their root layout. Walk the template fragments, including snippets. Count the click, key, pointer, capture, focus, form, drag and popover handlers and value or group bindings on elements, window, document and body. Include lost pointer capture. Count Threlte input separately. Do not count a callback passed between two app components again. This gives 387 DOM bindings plus 23 on `T.Group` and 4 on `T.Mesh`. Programmatic listeners and debug-only switches sit outside this number.
 
 | Area | Files with bindings | Bindings |
 | --- | ---: | ---: |
 | Entry routes and campaign | 11 | 76 |
-| Table, board scene and pieces | 21 | 110 |
+| Table, board scene and pieces | 22 | 114 |
 | Cards, Events and sites | 6 | 31 |
 | Files, packages and story | 10 | 78 |
 | Passports and travel | 8 | 51 |
 | Communication, symbols and audio | 5 | 39 |
-| Resolution | 4 | 24 |
+| Resolution | 4 | 25 |
 
 The ledger below groups the bindings by what the player does and includes changes with no input on this client. The engine vocabulary at this checkpoint has 27 commands, 43 actions, 17 Events, 26 answer tags and 56 cues with the public reveal contract in `ab25a6e`. The conductor adds eight moment kinds. A command can have several destinations. A cue can have none on a restore.
 

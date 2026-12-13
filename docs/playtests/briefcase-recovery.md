@@ -24,3 +24,7 @@ The inspected pages had no document overflow or nested buttons. Emulated reduced
 Add **Retry photo** to the Resolution / Briefcase row. Net **+1 DOM input binding** in the existing component, one click handler shared by both sizes. The load event is outside the input census. The photograph stays in its frame through failure and recovery. Revisit moves the same image from the reserve button into the existing top-layer preview. Escape returns it to the thumbnail. Only a focused retry hands focus back. A replacement decision retires the listener and loading notice. No new cue, reward, vote or command.
 
 All six root checks passed, including 199 logic tests and typecheck with zero warnings. Vite reported its chunk-size warning. No tests changed.
+
+## Integrated check after `f7d33066`
+
+Blocked `*nz-briefcase.webp*` in built Box & Dossiers and in One screen at both laptop sizes. Retry photo failed again and retained focus. Restoring access and pressing Enter displayed the 960 px photograph in its existing 620 or 744 px space. The debug decision still had Ignore selected. Also opened the failed Revisit photo from the live lobby, recovered without opening the briefcase and confirmed zero document overflow. Local profiles and staged saves only.

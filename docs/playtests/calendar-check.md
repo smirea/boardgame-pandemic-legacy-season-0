@@ -30,3 +30,9 @@ I reproduced both findings on `b3fd4f20` with [the UI playtest CLI](../../script
 After changing the radio appearance and reading the full date wrapper, the built December debug table listed twelve radios. I clicked November by name at 1440×932, then March at 1728×1117. Right selected April. Escape focused the December heading. There was no document scroll.
 
 I used Continue with disposable turn 4 copies from the three-seat run above. The runner exposed both the month and the status line. The calendar opener logged `JANUARY 1962 · First attempt ☰` and `JANUARY 1962 · Retry ☰` with turn 4. Each ledger entry counted three completed turns. The host took the first automatic picture at three. With a second isolated browser on the same retry, rotation took its picture at six. I clicked Prologue and January by name, checked keyboard selection and saw a single focus outline. The six checks passed again, including 195 tests.
+
+## Integrated check after `f7d33066`
+
+In two-seat March (Medusa, seed 42), stage exposed Paris with three cubes. Move its Infection from Game End to the Threat deck with one stratum. In built Table at both sizes, Decks used to report “Paris · 5% outbreak → Paris” with no full neighbors. It now ends at “outbreak”. With London also full, One screen at both sizes gave “Paris · 5% outbreak → London”. The source still counts in the outbreak itself. Only additional cities belong after the arrow.
+
+With October in play at both sizes, opening the date focused October. Left went to September and Escape returned to the October button. See the [accompanying payment and handoff](checkpoint-cost.md#integrated-check-after-f7d33066).

@@ -21,3 +21,7 @@ Ran `bun run build` and `bun run start`. Imported the backup through Continue �
 For Host online, assigned the host Agent 3 and a second local browser Agent 1 in the synthetic backup. Joined a third browser without a seat. At both sizes the seated peer saw the active hand's alternatives. With the slip open it updated to the remaining card after payment and both cards after Undo. The unseated slip gave the price without names. Neither observer could start an order.
 
 The [motion inventory](../design/motion.md#operatives-setup-and-turns) gains zero bindings. The existing slip opens to the left of the order and closes on activation. Inspection moves no card or token. Confirmation still sends the chosen card from hand to discard and the token from supply or the old edge to the chosen route. Undo returns them through the existing paths.
+
+## Integrated check after `f7d33066`
+
+Built Table and One screen at both widths, October play, seed 42, three seats. Give Agent 3 the Politician contact for New York. Pass Intel → Give to Agent 1 used to leave just “Choose the City card”. Agent 1 now stays named while selecting Istanbul. Enter on Spend 1 action transferred Istanbul and Undo returned it to Agent 3. The Checkpoint preview offered Istanbul or Washington before choosing London. Paying Istanbul put it in Player discard and placed the checkpoint. Undo put the card back. No document scroll.

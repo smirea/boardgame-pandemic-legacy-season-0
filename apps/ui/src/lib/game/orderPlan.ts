@@ -144,6 +144,8 @@ function planFor(view: PlayerView, choices: OptionItem[]): Plan {
   for (const { id, card } of [...game.seats.flatMap(s => game.players[s].hand), ...game.playerDiscard]) {
     if (card.kind === "city") cardsInPlay.set(id, card.city);
   }
+  const lead = choices[0]!;
+  const transfer = lead.command.type === "ACTION" && ["share-intel", "politician-give", "aluminum-take"].includes(lead.command.action.a);
   const cardTarget = byCity(({ command: c, payment }) => {
     if (c.type !== "ACTION") return;
     const a = c.action;
@@ -152,9 +154,9 @@ function planFor(view: PlayerView, choices: OptionItem[]): Plan {
       return cardsInPlay.get(a.card);
     }
     if (payment?.discardAfterReveal) return cardsInPlay.get(payment.discardAfterReveal);
-  }, false, choices[0]!.payment?.discardAfterReveal ? "Discard for Evasive" : "Choose the City card");
+  }, false, lead.payment?.discardAfterReveal ? "Discard for Evasive"
+    : transfer ? `${subject(lead)} · Choose the City card` : "Choose the City card");
   if (cardTarget) return cardTarget;
-  const lead = choices[0]!;
   const moving = lead.command.type === "ACTION" && (lead.command.action.a === "drive-team" || lead.command.action.a === "coordinator-move");
   const flight = lead.command.type === "ACTION" && lead.command.action.a === "commercial-flight";
   const cities = byCity(o => destination(view, o.command), choices.every(o => o.command.type === "ACTION" ||

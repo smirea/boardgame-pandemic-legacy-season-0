@@ -27,12 +27,18 @@
   const solo = $derived(session.mode === "solo");
   const seated = $derived(!!view.viewerSeat);
   const played = $derived(view.campaign.results.some((r) => r.month === view.campaign.month));
-  let skipping = $state<string>();
+  let skipping = $state(false);
   let training = $state<HTMLButtonElement>();
   let copied = $state("");
 
+  $effect.pre(() => {
+    void session.revision;
+    void vote;
+    skipping = false;
+  });
+
   async function reviewTraining(confirm: boolean) {
-    skipping = confirm ? session.revision : undefined;
+    skipping = confirm;
     await tick();
     restoreTrigger(training);
   }
@@ -131,7 +137,7 @@
       {/each}
     </div>
     <footer>
-      {#if skipping === session.revision && january && vote !== "BEGIN_JANUARY"}
+      {#if skipping && january}
         <p data-response>Begin the permanent campaign? You can repeat training until you leave it.</p>
         <button type="button" data-briefing-step bind:this={training} onclick={() => reviewTraining(false)}>Stay here</button>
         <button type="button" data-vote class="primary" disabled={!canVote} onclick={() => session.send(january!.command)}>Begin January →</button>
