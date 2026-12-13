@@ -2,11 +2,14 @@
   import type { Command, PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { tick } from "svelte";
+  import { PrintFailures } from "#lib/cards/print.ts";
   import { contents } from "#lib/packages/openings.ts";
+  import { watchPrint } from "#lib/passports/prints.ts";
   import { readPalette, type Palette } from "#lib/scene/palette.ts";
   import { deskBackdropUrl } from "#lib/surfaces/materials.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import { centeredTopLayer } from "#lib/surfaces/portal.ts";
+  import { ownsRetryFocus } from "#lib/surfaces/retryFocus.ts";
 
   let { view, palette, initial = false, oncommand }: {
     view: PlayerView;
@@ -17,6 +20,11 @@
 
   const photo = contents({ kind: "door", id: "14" })[0]?.art;
   if (!photo) throw new Error("Missing New Zealand briefcase artwork");
+  const description = "A black briefcase bearing the New Zealand flag, left outside the door";
+  const failures = new PrintFailures();
+  const watch = watchPrint(failures, () => "briefcase photo");
+  let delayed = $state(false);
+  let retryPhoto = $state<HTMLButtonElement>();
   const paper = $derived(palette ?? readPalette());
   const id = $props.id();
   const choices = $derived(view.options.flatMap(({ command, key, label }) => {
@@ -36,6 +44,32 @@
     open = false;
     mark = undefined;
   });
+
+  function watchPhoto(image: HTMLImageElement) {
+    const stop = watch(image);
+    const timer = setTimeout(() => delayed = !image.complete, 400);
+    return () => {
+      clearTimeout(timer);
+      delayed = false;
+      stop();
+    };
+  }
+
+  // Move the same print into the top layer so inspecting it never restarts a pending request.
+  function enlarge(slot: HTMLElement) {
+    const image = trigger!.querySelector("img")!;
+    const home = image.parentElement!;
+    slot.append(image);
+    return () => home.append(image);
+  }
+
+  function restoreFocus() {
+    if (!ownsRetryFocus(retryPhoto)) return;
+    const target = sheet?.querySelector<HTMLInputElement>("input:checked:enabled")
+      ?? sheet?.querySelector<HTMLElement>("input:enabled, .close")
+      ?? sheet?.querySelector("h1") ?? trigger;
+    target?.focus({ preventScroll: true });
+  }
 
   function close() {
     if (initial) sheet?.querySelector<HTMLInputElement>("input:checked")?.focus({ preventScroll: true });
@@ -77,11 +111,30 @@
 
 <svelte:document onkeydown={initial ? key : undefined} />
 
+{#snippet photograph()}
+  <img src={photo} alt={initial || open ? description : ""} {@attach watchPhoto} onload={() => delayed = false} />
+{/snippet}
+
+{#snippet retryButton()}
+  <button type="button" class="retry" bind:this={retryPhoto} onclick={() => failures.retry(restoreFocus)}>Retry photo</button>
+{/snippet}
+
 {#snippet decision()}
   <section bind:this={sheet} aria-label="New Zealand briefcase"
     {@attach feedback("Briefcase", () => ({ initial, choice: selected?.choice }))}>
     <div class="print" data-present={initial ? "" : undefined} data-preview={!initial ? "" : undefined}>
-      <img src={photo} alt="A black briefcase bearing the New Zealand flag, left outside the door" />
+      <div class="frame" {@attach initial ? undefined : enlarge}>
+        {#if initial}{@render photograph()}{/if}
+        {#if failures.size}
+          <div class="notice">
+            <strong role="alert">Photo unavailable</strong>
+            <p>{description}</p>
+            {@render retryButton()}
+          </div>
+        {:else if delayed}
+          <span class="notice" role="status">Loading photo…</span>
+        {/if}
+      </div>
     </div>
     <div class="slip" data-present={initial ? "" : undefined} data-preview={!initial ? "" : undefined}>
       <PaperSheet palette={paper} stock="manila" tilt={2} crease elevated>
@@ -122,10 +175,22 @@
     {@render decision()}
   </div>
 {:else if !initial && choices.length}
-  <button type="button" class="return" bind:this={trigger} aria-expanded={open}
-    onclick={() => { if (open) close(); else open = true; }}>
-    <img alt="" src={photo} />Revisit briefcase
-  </button>
+  <div class="reserve">
+    <button type="button" class="return" bind:this={trigger} aria-expanded={open}
+      onclick={() => { if (open) close(); else open = true; }}>
+      <span class="thumbnail" hidden={!!failures.size || delayed}>{@render photograph()}</span>
+      <span>Revisit briefcase
+        {#if !open && failures.size}
+          <small role="alert">Photo unavailable</small>
+        {:else if !open && delayed}
+          <small role="status">Loading photo…</small>
+        {/if}
+      </span>
+    </button>
+    {#if !open && failures.size}
+      {@render retryButton()}
+    {/if}
+  </div>
   {#if open}
     <div class="inspection" popover="manual" {@attach centeredTopLayer()} {@attach inspect}
       onclick={event => { if (event.target === event.currentTarget) close(); }}>
@@ -140,7 +205,11 @@
   .inspection:popover-open { display: grid; place-items: center; }
   section { display: flex; align-items: center; justify-content: center; width: 59rem; }
   .print { flex: 1; background: var(--surface-sticker); padding: var(--space-3); box-shadow: var(--shadow-document); transform: rotate(-5deg); }
-  img { width: 100%; display: block; }
+  .frame { position: relative; aspect-ratio: 4 / 3; background: var(--surface-desk); color: var(--ink-primary); }
+  img { width: 100%; height: 100%; display: block; }
+  .notice { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--space-4); padding: var(--space-12); text-align: center; font-size: var(--font-size-body); }
+  .retry { padding: var(--space-2); font-size: var(--font-size-body); background: var(--surface-chrome); color: var(--ink-primary); white-space: nowrap; }
+  .retry:hover { color: var(--signal-attention); }
   .slip { width: 24rem; margin-left: calc(-1 * var(--space-12)); }
   .sheet { padding: var(--space-6) var(--space-7); }
   h1, .seal { font-family: var(--font-display); font-weight: 800; text-transform: uppercase; line-height: 1; }
@@ -161,6 +230,9 @@
   .seal:active { transform: translateY(0.125rem); }
   .close { width: 100%; padding-block: var(--space-1); font-size: var(--font-size-body); text-decoration: underline; }
   .return { background: var(--surface-desk); color: var(--ink-primary); display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1); font-weight: 600; font-size: var(--font-size-body); }
-  .return img { width: 2.75rem; border: thin solid var(--surface-sticker); transform: rotate(-4deg); }
+  .reserve { display: flex; align-items: center; gap: var(--space-1); }
+  .return small { display: block; font-size: var(--font-size-label); font-weight: 400; }
+  .thumbnail { width: 2.75rem; aspect-ratio: 4 / 3; border: thin solid var(--surface-sticker); transform: rotate(-4deg); }
+  .return[aria-expanded="true"] .thumbnail { visibility: hidden; }
   .return:hover, .return[aria-expanded="true"] { color: var(--signal-attention); }
 </style>
