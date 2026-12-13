@@ -43,6 +43,7 @@
         transport.querySelector<HTMLInputElement>("input[type=range]")?.focus({ preventScroll: true });
       }
     });
+    if (mode !== "play") guide.closeHandbook();
     if (mode !== "play" || next === total) playing = false;
     const adjacent = mode !== "jump" && next === frame + 1;
     if (!adjacent) epoch++;

@@ -101,6 +101,12 @@
     seatOpener = event.currentTarget;
     onmenu?.();
   }
+  function coverReturn() {
+    return root?.querySelector<HTMLElement>(".attendance") ??
+      root?.querySelector<HTMLElement>('.peek [aria-label="Table menu"], .cover [data-lobby-menu]') ??
+      root?.querySelector<HTMLElement>('.cover :is([data-briefing-step]:enabled, [data-open-passport], [data-turn], [aria-label="Passports"] .close, [data-review]):not([inert] *, [hidden] *, [hidden])') ??
+      root?.querySelector<HTMLElement>(".cover [data-vote-return]:not([inert] *)");
+  }
   $effect.pre(() => {
     if (paused) return;
     void session.attendance;
@@ -108,6 +114,10 @@
     const origin = seatOpener ?? root?.querySelector<HTMLButtonElement>("[data-seat-menu]:focus");
     seatOpener = undefined;
     if (!origin) return;
+    if (guide?.handbook) {
+      handbook.trigger = origin;
+      return;
+    }
     void tick().then(() => {
       if (paused || inspecting || !root?.isConnected) return;
       if (origin.isConnected && !origin.closest("[inert]")) return restoreTrigger(origin);
@@ -118,11 +128,7 @@
         } });
         return;
       }
-      const target = root.querySelector(".attendance") ??
-        root.querySelector('.peek [aria-label="Table menu"], .cover [data-lobby-menu]') ??
-        root.querySelector('.cover :is([data-briefing-step]:enabled, [data-open-passport], [data-turn], [aria-label="Passports"] .close, [data-review])') ??
-        root.querySelector(".cover [data-vote-return]");
-      restoreTrigger(target);
+      restoreTrigger(coverReturn());
     });
   });
   let inventory = $state(false);
@@ -131,8 +137,10 @@
   const files = tableInspection(() => !!folder);
   const handbook = tableInspection(() => !!guide?.handbook, undefined, {
     fallback: () => {
-      const target = root?.querySelector<HTMLElement>("[data-tip-guide]:not([inert] *)") ??
-        root?.querySelector<HTMLElement>("[data-field-guide]:not([inert] *), [data-orders] [data-vote-return]:not([inert] *)");
+      if (!root?.isConnected || paused || inspecting) return;
+      const target = root.querySelector<HTMLElement>("[data-tip-guide]:not([inert] *)") ??
+        root.querySelector<HTMLElement>("[data-field-guide]:not([inert] *), [data-orders] [data-vote-return]:not([inert] *)") ??
+        coverReturn();
       target?.focus({ preventScroll: true });
     },
   });
@@ -143,7 +151,7 @@
   const settling = $derived(awaitingReveal || (view.phase === "setup.events" || view.phase === "over" ||
     view.phase === "finished" || (moment?.kind === "ready" && moment.destination === "upkeep")) && desk?.resolving());
   export function replaySettling() {
-    return settling || (replayFiles && (!!folder || !!guide?.handbook));
+    return settling || !!folder || !!guide?.handbook;
   }
   const surfaces = {
     trials: "briefing", reading: "briefing", handling: "briefing", ready: "briefing",
@@ -235,7 +243,6 @@
     folder = undefined;
     return () => {
       folder = undefined;
-      guide?.closeHandbook();
     };
   });
   const inspect = $derived(stage !== null && stage !== "lobby");
@@ -367,8 +374,8 @@
       {#if aside && view.campaign.month && (view.phase === "lobby" || view.phase === "setup.legacy")}
         <span class="funding" data-response>{fundingNote(view.campaign) ?? `Funding ${view.campaign.funding}`}</span>
       {/if}
-      {#if replayFiles && guide && !aside}
-        <button type="button" onclick={(event) => {
+      {#if replayFiles && guide}
+        <button type="button" hidden={aside} onclick={(event) => {
           handbook.trigger = event.currentTarget;
           guide.showHandbook(view.campaign.month ? "characters" : "concepts");
         }}>Field guide</button>
