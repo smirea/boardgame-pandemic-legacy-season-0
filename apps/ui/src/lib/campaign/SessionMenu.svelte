@@ -9,9 +9,11 @@
   import { describePhase } from "#lib/session/saves.ts";
   import type { GameSession } from "#lib/session/session.svelte.ts";
 
-  let { session, palette, onclose, onexit }: {
+  let { session, palette, covered = false, onshortcuts, onclose, onexit }: {
     palette: Palette;
     session: GameSession;
+    covered?: boolean;
+    onshortcuts: () => void;
     onclose: () => void;
     onexit: (force?: boolean) => Promise<void>;
   } = $props();
@@ -55,13 +57,14 @@
 </script>
 
 <Scrim bind:element={inspection.element} label="Table menu" kind="top" onclose={back} clickaway rise>
-  <article inert={leaving} class:shared={!!session.attendance} {@attach feedback("SessionMenu")}>
+  <article inert={leaving || covered} class:shared={!!session.attendance} {@attach feedback("SessionMenu")}>
     {#if session.attendance && session.view}<Seats {session} {palette} />{/if}
     <section>
     <h1>{session.roomTitle}</h1>
     {#if session.room}<p>{session.locked ? "Private room" : "Room"} · {session.room} · {session.connectionLabel}</p>{/if}
     {#if session.view}<p>{describePhase(session.view)}</p>{/if}
     <AudioMixer />
+    <button type="button" class="keys" aria-keyshortcuts="?" onclick={onshortcuts}>Keyboard shortcuts <kbd>?</kbd></button>
     {#if session.mode !== "join"}
       <div>
         <button type="button" disabled={saving} onclick={save}>{saving ? "Saving…" : "Save now"}</button>
@@ -98,6 +101,8 @@
   p[role="alert"] { margin-block: var(--space-3); color: var(--signal-warning); }
   div { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin-top: var(--space-5); border-top: 1px solid var(--border-strong); padding-top: var(--space-5); }
   button { cursor: pointer; padding: var(--space-2); background: var(--surface-chrome); }
+  .keys { display: flex; justify-content: space-between; width: 100%; margin-top: var(--space-5); padding-inline: var(--space-3); }
+  .keys:not(:hover) kbd { color: var(--signal-attention); }
   .resume, button:hover { background: var(--surface-saffron); color: var(--ink-paper); }
   .resume:hover { background: var(--signal-attention); }
 </style>
