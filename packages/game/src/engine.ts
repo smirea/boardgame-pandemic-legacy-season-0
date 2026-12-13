@@ -648,6 +648,7 @@ function refusal(world: World, cmd: Command, undoDepth: number, recorded?: Recor
 export interface RecordedRules extends IncidentHistory {
   keepBriefcaseApprovals?: boolean;
   keepDecemberBonus?: boolean;
+  earlyDecemberRetirement?: boolean;
   originalInfectionNote?: boolean;
   restoreUndoSeats?: boolean;
   silentSymptomShortfall?: boolean;

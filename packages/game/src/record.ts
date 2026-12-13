@@ -201,6 +201,8 @@ export function recordingEngine(steps: readonly RecordedStep[]) {
     let shortfall = false;
     for (const { p, v } of patch) {
       if (!v || typeof v !== "object") continue;
+      if (p[2] === "results" && "month" in v && v.month === 12 && "evaluation" in v && v.evaluation === "FAILING" &&
+        !patch.some(change => change.p[2] === "objectiveRetirement")) rules.earlyDecemberRetirement = true;
       if (p[2] === "readings" && "ref" in v && v.ref === "prologue-end" &&
         "text" in v && typeof v.text === "string" && v.text.includes("card(s) to the Threat deck.")) rules.originalTrainingText = true;
       if (p[1] !== "game") continue;

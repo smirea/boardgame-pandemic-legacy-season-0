@@ -29,3 +29,11 @@ The objective tear and the separate card-flight caption belong to the lead's int
 ## Review correction
 
 Neon XHigh found that the three briefcase parcels share an illustration kind. Reproduced the premature “Set aside” on 14 at both sizes. Restricted that destination to the budget parcel. Reopened 14 in the built debug table and One screen on each display. The case arrived at Table with Put away focused. Chose both outcomes across the two displays. Cash and opals showed Set aside. Surveillance equipment showed Table and the six stickers showed Board. In a separate January play fixture with the resolved campaign from Door 24, Open box → Pocket 24 showed the same Table and Board destinations with Return to box focused, no placement note and zero document overflow on both displays.
+
+## Retiring the last objectives
+
+On the integrated build after `d9ad9029` I reproduced a spoiler in each branch. The first FAILING grade immediately asked the table to destroy all three objectives. This disclosed the exception to a normal retry even before Pocket 14. Both sets of December instructions settle that question at 12-06.
+
+I used staged failures on the two decks in built Table and One screen at 1440×932 and 1728×1117. At funding 9 with 14 unopened the tally led straight to the sealed pocket. In One screen I opened 14, set the case aside, drew and read the closing instruction, pressed Continue, armed the tear with Enter and pressed Enter again. All three objectives left together. The next draw was ready and focused. I repeated the closing steps after restoring at 12-06 on the Door 19 path and checked the direct path from a three-person tally without the pause. In a local room on the ordinary deck the 1728 host continued from 12-06, the 1440 guest completed the tear, and the 1440 observer saw the same stack and then Waiting for draw. Neither width scrolled.
+
+I compared all 104 saved presentation positions with playback across two original and two new Door 19 recordings. Their final worlds matched command replay. All four had exactly one objective tear. Old recordings kept it immediately after the tally, new recordings after 12-06 and before drawing 12-07. The existing logic check for the unspent award now saves at the interruption and verifies this order. These are controlled finishes. The campaign's earned December games remain separate.

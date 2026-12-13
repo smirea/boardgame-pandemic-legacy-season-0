@@ -2891,7 +2891,7 @@ export function failureDebrief(objective: ActiveObjective, attempt: number) {
   return attempt === 2 ? objective.debriefFailAttempt2 ?? objective.debriefFail : objective.debriefFail;
 }
 
-export function resolveGameEndSteps(world: World, recorded?: { originalTrainingText?: boolean; discardUnspecifiedTarget?: boolean }): void {
+export function resolveGameEndSteps(world: World, recorded?: { originalTrainingText?: boolean; discardUnspecifiedTarget?: boolean; earlyDecemberRetirement?: boolean }): void {
   const c = world.campaign;
   const game = world.game!;
 
@@ -2977,6 +2977,11 @@ export function resolveGameEndSteps(world: World, recorded?: { originalTrainingT
     evaluation,
   });
   adjustFunding(world, fundingDelta, `${evaluation} in ${pack.monthNames[c.month]}`);
+
+  // Door 14 can pause play between the tally and the instruction that rules out a retry.
+  if (c.month === 12 && c.attempt === 1 && evaluation === "FAILING" && !recorded?.earlyDecemberRetirement) {
+    game.objectiveRetirement = "legacy";
+  }
 
   // If FAILING attempt 1 (months 1..11), prepare replay objectives carrying over any completed objectives!
   if (getsLateAttempt(c, evaluation)) {

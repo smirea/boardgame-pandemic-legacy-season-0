@@ -106,6 +106,11 @@ function objectiveLosses(before: World, after: World): CardLoss[] {
       objectives: { cards, beforeReading },
     };
   }
+  if (after.game?.objectiveRetirement === "legacy") {
+    const ending = after.campaign.readings.slice(before.campaign.readings.length)
+      .find(r => r.ref === "legacy/12-07" || r.ref === "legacy/sealed-12-07");
+    return ending ? [retire(goals.map(o => o.cardCode), ending.id)] : [];
+  }
   if (result && !getsLateAttempt(result, result.evaluation)) return [retire(goals.map(o => o.cardCode))];
   const retry = after.campaign.replayObjectives;
   if (!retry) return [];

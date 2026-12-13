@@ -625,6 +625,7 @@ export type Game = {
   aliasesChosen: SeatId[];
   firstPlayerPending?: true;
   objectives: ActiveObjective[];
+  objectiveRetirement?: "legacy";
   activeRestrictions: RestrictionId[];
   infiltrationSites: Partial<Record<InfiltrationSiteId, ActiveInfiltrationSite>>;
   loadingDockVisitsThisGame: number;

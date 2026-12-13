@@ -618,7 +618,7 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     expect(violations(resumed.state.world)).toEqual([]);
   });
 
-  test("December closes an unspent briefcase award without erasing its discovery", () => {
+  test("December holds failed objectives through the briefcase and closes its unspent award", () => {
     const world = toSave(createMilestoneScenario("december-cia", { playerCount: 2, seed: 42 })).world;
     const c = world.campaign;
     c.funding = 9;
@@ -627,9 +627,18 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     c.door14State = "unopened";
     endGameNow(world, "Player deck exhausted");
     const session = createGameSession({ world: stagePhase(world, "over") });
+    const before = session.state.world;
     send(session, { type: "CONTINUE", player: "p1" });
-    send(session, { type: "DECIDE", player: "p1", answer: { t: "door14-briefcase", choice: "open" } });
-    const finished = session.state.world;
+    const paused = session.state.world;
+    expect(buildAnimationCues(before, paused).some(cue => cue.cue === "card-destroyed" && cue.objectives)).toBe(false);
+
+    const resumed = createGameSession({ save: toSave(session) });
+    send(resumed, { type: "DECIDE", player: "p1", answer: { t: "door14-briefcase", choice: "open" } });
+    const finished = resumed.state.world;
+    const cues = buildAnimationCues(paused, finished);
+    const closing = cues.findIndex(cue => cue.cue === "reading-modal" && cue.ref === "legacy/12-06");
+    expect(closing).toBeGreaterThanOrEqual(0);
+    expect(cues.findIndex(cue => cue.cue === "card-destroyed" && cue.objectives)).toBeGreaterThan(closing);
     expect(phaseOf(finished)).toBe("finished");
     expect(finished.campaign.funding).toBe(10);
     expect(finished.campaign.openedDoors).toContain("19");
