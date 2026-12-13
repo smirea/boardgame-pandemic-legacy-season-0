@@ -40,7 +40,7 @@ import type {
   SecuritySymbol,
   TeamId,
 } from "./ids";
-import { failureDebrief, offerCounterSurveillance, readDebrief, readLegacySetup } from "./legacy";
+import { codedLegacyDrafts, failureDebrief, offerCounterSurveillance, readDebrief, readLegacySetup } from "./legacy";
 import {
   intensifiedCards,
   popThreatBottom,
@@ -669,7 +669,8 @@ export function prepareObjectives(world: World): void {
       t: "reveal-pearl-tokens",
       seat: game.seats[0]!,
       remaining: 4,
-      source: "Sabik's PEARL Intel",
+      source: codedLegacyDrafts.has(world)
+        ? "Legacy sealed-11-03 (Sabik's PEARL Intel)" : "Sabik's PEARL Intel",
     });
   }
   // sealed-11-04: immediately place 1 Checkpoint token on the board
@@ -677,7 +678,8 @@ export function prepareObjectives(world: World): void {
     pushDecision(world, {
       t: "place-free-checkpoint",
       seat: game.seats[0]!,
-      source: "Sabik's Australian Contact",
+      source: codedLegacyDrafts.has(world)
+        ? "Legacy sealed-11-04 (Sabik's Australian Contact)" : "Sabik's Australian Contact",
     });
   }
 }

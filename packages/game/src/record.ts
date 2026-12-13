@@ -151,11 +151,25 @@ export function recordedOverrides(steps: readonly RecordedStep[]) {
   return changes;
 }
 
+function recordedLegacyCodes({ p, v }: RecordedStep["patch"][number]): boolean {
+  if (p[1] === "game" && p[2] === "log" && v && typeof v === "object" && "text" in v && typeof v.text === "string") {
+    return v.text.startsWith("Relapse (09-11) added") || v.text.startsWith("Legacy 09-10:") ||
+      v.text.includes("(Legacy 11-02 (Full Agent Status))");
+  }
+  if (p[1] !== "stack") return false;
+  // A new decision can replace a frame, its decision, or just the source field.
+  const decision = v && typeof v === "object" && "decision" in v ? v.decision : v;
+  const source = decision && typeof decision === "object" && "source" in decision ? decision.source : v;
+  return source === "Legacy sealed-11-03 (Sabik's PEARL Intel)" ||
+    source === "Legacy sealed-11-04 (Sabik's Australian Contact)";
+}
+
 export function recordingEngine(steps: readonly RecordedStep[]) {
   const history = new Map<Command, RecordedRules>();
   for (const { command, patch, phaseAfter } of steps) {
     if (!command) continue;
     const rules: RecordedRules = {};
+    if (patch.some(recordedLegacyCodes)) rules.codedLegacyText = true;
     // A single recording can cross the upgrade while sitting at funding.
     // In that case the first command carries the restored draw before its own effects.
     const firstLog = patch.find(({ p }) => p[1] === "game" && p[2] === "log")?.v;

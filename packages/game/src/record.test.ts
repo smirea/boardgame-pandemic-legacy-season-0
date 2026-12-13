@@ -201,3 +201,24 @@ test("Replay preserves both historical and current city entries with an empty Sy
   }
   expect(replayRecording(recording).world).toEqual(resumed.state.world);
 });
+
+test("An archived Sabik offer and a checkpoint recorded after reopening replay to the same world as their patches", () => {
+  const initial = toSave(createMilestoneScenario("november-offer", { seed: 42 }));
+  const session = createGameSession({ save: initial });
+  const offer: Command = { type: "DECIDE", player: "p1", answer: { t: "sabik-offer", choice: "accept" } };
+  expect(session.dispatch(offer).ok).toBe(true);
+  const archived = toSave(session);
+  const frame = archived.world.stack.at(-1);
+  if (frame?.t !== "decide" || frame.decision.t !== "reveal-pearl-tokens") throw new Error("Expected PEARL choice");
+  frame.decision.source = "Legacy sealed-11-03 (Sabik's PEARL Intel)";
+  const record = createRecording(initial, { startedAt: 0 });
+  recordStep(record, initial, archived, { command: offer, at: 1 });
+  const resumed = createGameSession({ save: archived });
+  for (const token of archived.world.game!.infiltrationSites.pearl!.tokens.slice(0, 4)) {
+    const before = resumed.state.world;
+    const command: Command = { type: "DECIDE", player: "p1", answer: { t: "reveal-pearl-tokens", tokenId: token.id } };
+    expect(resumed.dispatch(command).ok).toBe(true);
+    recordGameStep(record, before, resumed.state.world, command, { at: 2 });
+  }
+  expect(replayRecording(record).world).toEqual(recordingFrames(record).at(-1)!);
+});

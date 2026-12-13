@@ -66,6 +66,7 @@ import {
   checkPurchase,
   checkRefund,
   closeGame,
+  codedLegacyDrafts,
   evaluatePsych1,
   evaluatePsych2,
   finishGameEndSteps,
@@ -642,6 +643,7 @@ export interface RecordedRules extends IncidentHistory {
   earlyDecemberRetirement?: boolean;
   burnNames?: ReadonlyMap<SeatId, string>;
   keepRecordedSeats?: boolean;
+  codedLegacyText?: boolean;
   originalInfectionNote?: boolean;
   restoreUndoSeats?: boolean;
   silentSymptomShortfall?: boolean;
@@ -1019,6 +1021,7 @@ function seasonHandlers(history?: ReadonlyMap<Command, RecordedRules>) {
     apply(draft: EngineState, cmd: Command) {
       const rules = history?.get(cmd);
       if (active && rules) active.set(draft, rules);
+      if (rules?.codedLegacyText) codedLegacyDrafts.add(draft.world);
       if (rules?.resumeTrials) prepareTrialCities(draft.world);
       if (rules?.silentSymptomShortfall && draft.world.game) silentSymptomDrafts.add(draft.world.game);
       applyCommand(draft, cmd, rules);

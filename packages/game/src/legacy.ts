@@ -153,7 +153,10 @@ function addRule(campaign: Campaign, rule: RuleId): void {
   if (!campaign.rules.includes(rule)) campaign.rules.push(rule);
 }
 
-export function issueRelapse({ campaign, game }: World): void {
+export const codedLegacyDrafts = new WeakSet<World>();
+
+export function issueRelapse(world: World): void {
+  const { campaign, game } = world;
   campaign.relapseInDeck = true;
   const id = "relapse-09-11";
   if (!game || id in game.playerCards || game.playerDeck.includes(id) || game.playerDiscard.includes(id)) return;
@@ -161,7 +164,9 @@ export function issueRelapse({ campaign, game }: World): void {
   game.playerDiscard.push(id);
   log(game, {
     t: "note",
-    text: "Relapse added to Player discard pile (and Player deck for all future games)",
+    text: codedLegacyDrafts.has(world)
+      ? "Relapse (09-11) added to Player discard pile (and Player deck for all future games)"
+      : "Relapse added to Player discard pile (and Player deck for all future games)",
   });
 }
 
@@ -215,7 +220,10 @@ export function readingFundingDelta(ref: string) {
 // Pocket 14 has its own presentation step after the award.
 export function issueReadingFunding(world: World, ref: string): boolean {
   const award = readingAwards.get(ref);
-  return !!award && adjustFunding(world, award.delta, award.reason);
+  if (!award) return false;
+  const reason = ref === "legacy/11-02" && codedLegacyDrafts.has(world)
+    ? "Legacy 11-02 (Full Agent Status)" : award.reason;
+  return adjustFunding(world, award.delta, reason);
 }
 
 function adjustFunding(world: World, delta: number, reason: string): boolean {
@@ -2541,7 +2549,9 @@ function applyLegacyCard(world: World, cardId: string): boolean {
         if (game) {
           log(game, {
             t: "note",
-            text: "No passport has a Chronic Infection sticker — Relapse destroyed",
+            text: codedLegacyDrafts.has(world)
+              ? "Legacy 09-10: No passport has a Chronic Infection sticker — Relapse (09-11) destroyed"
+              : "No passport has a Chronic Infection sticker — Relapse destroyed",
           });
         }
       }
