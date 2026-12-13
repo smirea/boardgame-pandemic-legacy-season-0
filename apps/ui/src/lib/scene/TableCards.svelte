@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Snippet } from "svelte";
+  import { onDestroy, type Snippet } from "svelte";
   import { pack, type AtRiskCity } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { CITY_POS } from "#lib/board/mapData.ts";
@@ -51,16 +51,25 @@
   let inspecting = $state.raw<{ card: Card; id: string; pile: FacePile; trigger: HTMLButtonElement }>();
   const threatSlipDisabled = $derived(slipDisabled || !!inspecting || !tally || !!flight || deckPrompt?.pile === "threat");
   let spotting = $state(false);
+  let unspot: ReturnType<typeof setTimeout> | undefined;
   function spot(active: boolean) {
+    clearTimeout(unspot);
+    if (spotting === active) return;
     spotting = active;
     onriskhover?.(active);
   }
   $effect(() => {
     if (threatSlipDisabled) spot(false);
   });
+  onDestroy(() => clearTimeout(unspot));
   const riskEvents = {
-    onpointerenter: () => { if (!threatSlipDisabled) spot(true); },
-    onpointerleave: () => spot(false),
+    // A flight can end under a resting pointer, so the next movement counts as entering.
+    onpointermove: () => { if (!threatSlipDisabled) spot(true); },
+    // The pointer has the same 140 ms as the sheet to cross the gap into it.
+    onpointerleave: () => {
+      clearTimeout(unspot);
+      unspot = setTimeout(() => spot(false), 140);
+    },
   };
 
   const monthBounds = $derived.by(() => {
@@ -253,6 +262,8 @@
   }
 </script>
 
+<svelte:window onblur={() => spot(false)} />
+
 {#if motion.increase}
   <EscalationSequence scene={{ kind: "increase", progress: beat, ...motion.increase }} reduced={motion.table.reduced} />
 {:else if escalation && progress > 0.29 && progress < 0.88}
@@ -324,8 +335,9 @@
         </InspectSlip>
       </div>
     {:else if tally && (item.key === "playerDiscard" || item.key === "threatDiscard")}
+      {@const listed = item.key === "playerDiscard" ? tally.player.discard : tally.threat.discard.length}
       <div class="discard-pile" style={position(pose)}>
-        <InspectSlip palette={assets.palette} headline={`${item.label} · ${item.count}`} placement="top" compact
+        <InspectSlip palette={assets.palette} headline={`${item.label} · ${listed}`} placement="top" compact
           disabled={slipDisabled || !!inspecting || !!flight} trigger={pileButton}>
           <p class="discards">
             {#if item.key === "playerDiscard"}
@@ -423,7 +435,7 @@
             type="button"
             aria-label={`${riskCityCount} ${riskCityCount === 1 ? "city" : "cities"} at risk · Open Field supplies`}
             {...riskEvents}
-            onclick={() => { onriskhover?.(false); oninspect?.(); }}
+            onclick={() => { spot(false); oninspect?.(); }}
           >
             <InlineSymbol id={risks.some(r => r.kind === "outbreak") ? "outbreak" : "incident"} />
             {riskCityCount} at risk

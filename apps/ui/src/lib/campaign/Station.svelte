@@ -243,7 +243,8 @@
   });
 
   function idleHint() {
-    const hint = live?.querySelector<HTMLElement>("[data-idle-hint]")?.dataset.idleHint;
+    const hint = document.querySelector("dialog:modal") ? undefined
+      : live?.querySelector<HTMLElement>("[data-idle-hint]")?.dataset.idleHint;
     if (hint) session?.notify(hint);
     return !!hint;
   }

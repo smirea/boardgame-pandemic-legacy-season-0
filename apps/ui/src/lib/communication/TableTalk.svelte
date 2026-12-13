@@ -172,6 +172,11 @@
     indicate(null);
   }
 
+  // The rail leaves focus on the table. The mixer it opens is a descendant and needs its own sliders.
+  function keepFocus(event: MouseEvent) {
+    if (!(event.target instanceof Element && event.target.closest("[popover]"))) event.preventDefault();
+  }
+
   function undoMark() {
     if (!enabled || !undo || !canUndo || before) return;
     session.sketch.redraw(session.player, [...undo.before]);
@@ -348,7 +353,7 @@
   <UiPings pings={uiPings} domOptions={PING_VIEW_OPTIONS} />
 {/if}
 {#if canPing}
-  <nav class:sequence class:inspection={!visible} bind:this={rail} aria-label="Table talk" onmousedown={(event) => event.preventDefault()} {@attach guide?.mark("tools")} {@attach feedback("TableTalk", () => ({ tool: active }))}>
+  <nav class:sequence class:inspection={!visible} bind:this={rail} aria-label="Table talk" onmousedown={keepFocus} {@attach guide?.mark("tools")} {@attach feedback("TableTalk", () => ({ tool: active }))}>
     {#each enabled ? buttons : [buttons[0]] as item (item.tool)}
       <button type="button" data-tool={item.tool} aria-label={item.label} aria-keyshortcuts={item.key}
         aria-pressed={active === item.tool} disabled={item.tool === "eraser" && !own}

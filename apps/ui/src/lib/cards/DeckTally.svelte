@@ -125,7 +125,7 @@
           {#each tally.player.others as kind (kind.label)}<span><b>{kind.count}</b> {kind.label}</span>{/each}
         </p>
       {/if}
-      {#if tally.player.discardEntries.length}
+      {#if !only && tally.player.discardEntries.length}
         <h4><span>Discard pile</span><b>{tally.player.discard}</b></h4>
         <p class="names">
           {#each tally.player.discardEntries as entry, i (entry.key)}
@@ -165,11 +165,13 @@
       {:else}
         {#if tally.threat.count}<p class="note">Only seated agents can count the deck.</p>{/if}
       {/each}
-      <h4><span>Discard pile</span>{#if tally.threat.discard.length}<em>An Escalation returns these to the top</em>{/if}<b>{tally.threat.discard.length}</b></h4>
-      {#if tally.threat.discard.length}{@render names(tally.threat.discard)}{/if}
-      {#if tally.threat.end.length}
-        <h4><span>Game end area</span><em>Out of play until mission end</em><b>{tally.threat.end.length}</b></h4>
-        {@render names(tally.threat.end)}
+      {#if !only}
+        <h4><span>Discard pile</span>{#if tally.threat.discard.length}<em>An Escalation returns these to the top</em>{/if}<b>{tally.threat.discard.length}</b></h4>
+        {#if tally.threat.discard.length}{@render names(tally.threat.discard)}{/if}
+        {#if tally.threat.end.length}
+          <h4><span>Game end area</span><em>Out of play until mission end</em><b>{tally.threat.end.length}</b></h4>
+          {@render names(tally.threat.end)}
+        {/if}
       {/if}
       <div class="piles" data-preview>
         <button type="button" data-ping="deck:threat-discard" disabled={!same(stock.threatDiscard, game.threatDiscard)} onclick={() => onfiles("threat")}>Threat discard · {tally.threat.discard.length}</button>
@@ -191,7 +193,7 @@
   .single { margin-top: 0; gap: var(--space-2); font-size: var(--font-size-label); }
   .single .decks { grid-template-columns: minmax(0, 1fr); }
   .single dl { margin-top: 0; }
-  .single ul.columns { columns: 2; column-gap: var(--space-4); }
+  .single .danger ul { columns: 2; column-gap: var(--space-4); }
   .single .piles { margin-top: var(--space-2); }
   h3, h4 { display: flex; align-items: baseline; gap: var(--space-3); font-family: var(--font-display); font-weight: 700; line-height: 1.08; text-transform: uppercase; }
   h3 { font-size: var(--font-size-sheet-title); padding-bottom: var(--space-1); border-bottom: 2px solid; }

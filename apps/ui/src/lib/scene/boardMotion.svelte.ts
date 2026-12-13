@@ -544,7 +544,7 @@ export class BoardMotion {
       const readingTime = escalation ? 2050 : cue?.cue === "incident" ? 1550
         : from !== "threat" || batch.before.phase === "setup.threat" ? 325
         : flight.bottom || batch.hold === "incident" ? 1350
-        : cue?.cue === "agents-changed" && cue.to < 3 ? 520 : 950;
+        : cues.some(item => item.cue === "agents-changed" && item.city === flight.city && item.to < 3) ? 520 : 950;
       if (reduced) {
         table.stage.poses.flight!.p = 0.5;
         focus();

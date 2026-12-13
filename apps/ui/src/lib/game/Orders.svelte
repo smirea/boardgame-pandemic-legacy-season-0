@@ -89,7 +89,7 @@
     if (mine && end && game.actionsLeft && !game.pendingTop) {
       return `${game.actionsLeft} ${game.actionsLeft === 1 ? "action" : "actions"} left. Click End actions to end early.`;
     }
-    if (lead && lead !== view.viewerSeat) return `Waiting for ${nameOf(view, lead)}.`;
+    if (lead && view.viewerSeat && lead !== view.viewerSeat) return `Waiting for ${nameOf(view, lead)}.`;
   });
   $effect(() => {
     const el = panel;

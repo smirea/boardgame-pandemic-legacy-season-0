@@ -227,6 +227,7 @@
     const holder = view.table.seats.find(s => s.seat === eventSelection.seat)?.player;
     return holder && session.localPlayers.includes(holder) ? holder : undefined;
   });
+  const eventHolder = $derived(pair && !pair.game?.firstDraw ? undefined : eventPlayer);
   const aiming = $derived(eventPlayer && eventSelection?.map);
   let choice = $state.raw<Order | null>(null);
   let menuButton = $state<HTMLButtonElement>();
@@ -575,8 +576,10 @@
   function city(id: CityId, van?: TeamId, piece?: MiniatureId) {
     if (aiming) {
       const selection = eventSelection!;
+      const direct = selection === directAim;
+      directAim = null;
       selection.pickCity(id);
-      if (selection === directAim && !selection.map) playDirectly(selection);
+      if (direct && !selection.map) playDirectly(selection);
       return;
     }
     if (pinned && !choice) {
@@ -619,22 +622,30 @@
     }
   }
 
-  // The card went straight to the map. Its pick plays the Event unless the result still needs a look.
+  // The card went straight to the map. Its first pick plays the Event unless the result still needs a look.
   let directAim: EventSelection | null = null;
+  let sentEvent: { id: string; revision: string } | undefined;
   function playDirectly(selection: EventSelection) {
-    const holder = eventPlayer;
+    const holder = eventHolder;
     const { play, arrivals, pursuit } = selection.aim;
-    if (!holder || !play || playReveals(play) || pursuit || arrivals?.some(a => a.requested || a.symptomsReturned)) return false;
+    if (!holder || !play || playReveals(play) || pursuit || arrivals?.some(a => a.requested || a.symptomsReturned)) return;
+    sentEvent = { id: selection.cardId, revision: session.revision };
     commit({ type: "PLAY", player: holder, play });
-    return true;
+  }
+
+  function leaveAim() {
+    directAim = null;
+    eventSelection?.showMap();
   }
 
   function event(item: Card, id: string, seat: SeatId) {
+    if (sentEvent?.id === id && sentEvent.revision === session.revision) return;
     detail = { kind: "card", card: item, id, seat };
     directAim = null;
     const selection = eventSelection;
-    if (!selection || !eventPlayer || (pair && pair.game?.firstDraw)) return;
-    if (uses(id, seat).some(o => o.command.type === "DECIDE")) return;
+    // Undo is the review for a direct play, and only the active seat has one, during its own actions.
+    if (!selection || !eventHolder || crossing || pending || view.phase !== "playing.actions" ||
+      seat !== game?.active || seat !== view.viewerSeat) return;
     const { groups, play } = selection.aim;
     if (!groups.length) {
       if (play) playDirectly(selection);
@@ -753,7 +764,7 @@
     });
   }
   function shortcut(kind: keyof typeof orders, items: OptionItem[], source: OrderSource, id?: string) {
-    begin(orders[kind][0], items, id, next => source(next).filter(({ command }) => command.type === "ACTION" && command.action.a === kind));
+    begin(orders[kind][0], items, id, next => source(next).filter(({ command }) => command.type === "ACTION" && command.action.a === kind), !!id);
   }
   function markedRoutes(id: CityId) {
     return choice?.plan.kind === "cities" && choice.plan.map ? choice.plan.cities.get(id) : undefined;
@@ -802,7 +813,7 @@
 
   export function dismissTop() {
     if (covered || obscured) return false;
-    if (aiming) eventSelection?.showMap();
+    if (aiming) leaveAim();
     else if (detail) return false;
     else if (pinned) {
       pinned = undefined;
@@ -828,7 +839,7 @@
     {#each groups as [kind, items] (kind)}
       {@const [name, icon] = orders[kind]}
       <button class="primary" type="button" data-ping={`action:${kind}`} onclick={() => shortcut(kind, items, source, id)}>
-        <InlineSymbol id={icon} /> {name} {immediate(view, items) ? "now" : "→"}
+        <InlineSymbol id={icon} /> {name} {immediate(view, items, !!id) ? "now" : "→"}
       </button>
     {/each}
   </div>
@@ -931,7 +942,7 @@
       <section class="aim" aria-label="Event destination" transition:fly={{ y: -8, duration: table.reduced ? 0 : 170 }}>
         <strong>{detail.card.title}</strong>
         <span>{aiming.title}…</span>
-        <button type="button" onclick={() => eventSelection?.showMap()}>Back to card · Esc</button>
+        <button type="button" onclick={leaveAim}>Back to card · Esc</button>
       </section>
     {:else if detail}
       <Scrim bind:element={inspection.element}
@@ -939,7 +950,7 @@
         onclose={() => { detail = null; page = 0; }} clickaway rise={detail.kind !== "calendar" || !table.reduced}>
       {#if eventSelection && detail.kind === "card"}
         {@const event = detail}
-        {@const holder = pair && !pair.game?.firstDraw ? undefined : eventPlayer}
+        {@const holder = eventHolder}
         {@const discard = uses(event.id, event.seat).find(o => o.command.type === "DECIDE" && (o.command.answer.t === "hand-limit" || o.command.answer.t === "discard-card"))}
         <div class="event">
           <EventTable selection={eventSelection} stock={assets} allowMap
