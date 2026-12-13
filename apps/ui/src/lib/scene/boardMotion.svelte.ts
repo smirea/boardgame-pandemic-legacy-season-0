@@ -26,7 +26,7 @@ export function cardAnchor(node: HTMLElement) {
 type Flight = CardMove & { source?: ReturnType<typeof cardAnchor> };
 type Kept = { id: string; hand: Hand; print: ReturnType<typeof playerCard>; source?: ReturnType<typeof cardAnchor> };
 type Modes = NonNullable<Parameters<Table["syncFromView"]>[0]["modes"]>;
-type Batch = { before: PlayerView; view: PlayerView; deferred: AnimationCue[]; flights: Flight[]; shown: Map<AnimationCue, Kept[]>; spectator: boolean; modes: Modes };
+type Batch = { reversing: boolean; before: PlayerView; view: PlayerView; deferred: AnimationCue[]; flights: Flight[]; shown: Map<AnimationCue, Kept[]>; spectator: boolean; modes: Modes };
 
 // A peer can receive the latest projection with only its final transition's cues.
 function missedTransition(prev: Game, game: Game, cues: readonly AnimationCue[]) {
@@ -63,6 +63,7 @@ export class BoardMotion {
   #last?: PlayerView;
   #queue = new CueSequencer<AnimationCue, Batch>({ reduceMotion: () => this.table.reduced });
   #scheduled = new Set<Batch>();
+  #running?: Batch;
   #backlog = $state(0);
   #pendingShows = $state(0);
 
@@ -96,6 +97,7 @@ export class BoardMotion {
   #cancel(keepTransfer = false) {
     this.#queue.cancel();
     this.#scheduled.clear();
+    this.#running = undefined;
     this.#release?.();
     this.#backlog = 0;
     this.#pendingShows = 0;
@@ -112,8 +114,10 @@ export class BoardMotion {
   // An Undo can revoke a queued action while an earlier, committed reveal is still on stage.
   #retractQueued(view: PlayerView) {
     const queued = [...this.#scheduled];
+    // Replay frames have no undo stack. Their log still advances and returns to the same boundary.
     const first = queued.findLastIndex(({ before, view: next }) =>
-      next.undoDepth > before.undoDepth && before.undoDepth === view.undoDepth &&
+      (next.undoDepth > before.undoDepth || next.game!.totalLogCount > before.game!.totalLogCount) &&
+      before.undoDepth === view.undoDepth &&
       before.game?.totalLogCount === view.game?.totalLogCount && before.game?.turn === view.game?.turn);
     if (first < 0) return false;
     for (const batch of queued.slice(first)) {
@@ -171,6 +175,7 @@ export class BoardMotion {
     }
     const reversing = game.totalLogCount < prev.totalLogCount ||
       (game.totalLogCount === prev.totalLogCount && game.turn === prev.turn && view.undoDepth < before.undoDepth && game.actionsLeft > prev.actionsLeft);
+    const followingReturn = reversing && (this.#running?.reversing || [...this.#scheduled].some(batch => batch.reversing));
     if (reversing) {
       if (!spectator && view.undoDepth < before.undoDepth) soundscape.playFoley("ui-undo");
       if (this.#retractQueued(view)) return;
@@ -179,12 +184,17 @@ export class BoardMotion {
           modes[passportForSeat(view, entry.seat)] = travelMode(entry);
         }
       }
-      const card = root.querySelector<HTMLElement>("[data-in-flight]");
-      if (card && this.flight) returning = { ...this.flight, source: cardAnchor(card) };
-      for (const move of this.waiting) stationary.add(move.id);
-      const returningToHand = this.showing;
-      this.#cancel(!!this.table.previousBoard && samePieces(this.table.previousBoard, boardOf(game)));
-      this.showing = returningToHand;
+      if (!followingReturn) {
+        const card = root.querySelector<HTMLElement>("[data-in-flight]");
+        if (card && this.flight) returning = { ...this.flight, source: cardAnchor(card) };
+        for (const move of this.waiting) stationary.add(move.id);
+        for (const move of this.reserved) {
+          if (move.from === "playerDiscard" && this.stock.playerDiscard.some(c => c.id === move.id)) stationary.add(move.id);
+        }
+        const returningToHand = this.showing;
+        this.#cancel(!!this.table.previousBoard && samePieces(this.table.previousBoard, boardOf(game)));
+        this.showing = returningToHand;
+      }
     }
     this.#last = view;
     const shown = new Map<AnimationCue, Kept[]>();
@@ -205,7 +215,7 @@ export class BoardMotion {
     });
     if (reversing && flights.length > 1) {
       // The last card may still be above the discard. Return that face before lifting the stack from the top.
-      const stack = this.stock.playerDiscard.map(card => card.id);
+      const stack = (followingReturn ? prev : this.stock).playerDiscard.map(card => card.id);
       if (returning) stack.push(returning.id);
       flights.sort((a, b) => stack.lastIndexOf(b.id) - stack.lastIndexOf(a.id));
     }
@@ -219,10 +229,11 @@ export class BoardMotion {
     if (shown.size) this.#pendingShows++;
     const deferred = this.revealing ? overlay : [];
     if (!this.revealing && overlay.length) this.effects.ingest(overlay, view, this.table, spectator, before);
-    const next = { before, view, deferred, flights, shown, spectator, modes };
+    const next = { reversing, before, view, deferred, flights, shown, spectator, modes };
     this.#scheduled.add(next);
     this.#queue.enqueue(sequenced, next, async (items, batch, context) => {
       if (!this.#scheduled.delete(batch)) return;
+      this.#running = batch;
       try {
         await this.#perform(items, batch, context);
       } catch (error) {
@@ -230,6 +241,7 @@ export class BoardMotion {
         throw error;
       }
       if (context.alive()) {
+        this.#running = undefined;
         this.#backlog--;
         this.#pace();
       }
@@ -410,7 +422,14 @@ export class BoardMotion {
       if (to === "threat") {
         this.stock = { ...this.stock, threat: view.game!.threatDeckCount };
       } else if (to === "first" || to === "playerDiscard" || to === "threatDiscard" || to === "end") {
-        this.stock = { ...this.stock, [to]: [...this.stock[to], { id: flight.id, print }] };
+        const pile = this.stock[to].slice();
+        // A recovered card goes back beneath the payment that is about to lift off.
+        const at = to === "playerDiscard" && batch.reversing
+          ? view.game!.playerDiscard.findIndex(card => card.id === flight.id)
+          : pile.length;
+        if (at < 0) throw new Error("Missing discard position for " + flight.id);
+        pile.splice(at, 0, { id: flight.id, print });
+        this.stock = { ...this.stock, [to]: pile };
       }
       this.flight = undefined;
       if (cue?.cue === "incident") this.pendingReports = this.pendingReports.filter(item => item.until !== flight);
