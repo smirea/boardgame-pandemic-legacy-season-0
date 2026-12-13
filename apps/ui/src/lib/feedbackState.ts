@@ -1,9 +1,7 @@
 import {
   buildAnimationCues,
-  phaseOf,
   recordingFrames,
   toSave,
-  topDecision,
   viewFor,
   type AnimationCue,
   type BoxId,
@@ -22,11 +20,14 @@ import {
   type World,
 } from "@repo/game";
 import type { ConnectionStatus, PeerInfo } from "@stefan.inc/game-networking";
+import { captureSession } from "#lib/feedback/session.ts";
 import type { Ballots } from "#lib/session/agreement.ts";
 import type { Attendance } from "#lib/session/attendance.ts";
 import {
+  disclosedWorld,
   interruptedReplay,
   presentTransition,
+  resumePresentation,
   saveCampaign,
   type CampaignSave,
   type Moment,
@@ -285,29 +286,38 @@ function formatLogEntry(
   }
 }
 
-function activeViewAndWorld(source: FeedbackGameSource) {
-  const session = source.session?.() ?? source.gameSession?.() ?? null;
-  const gameSession = source.gameSession?.() ?? null;
-  const replay = source.replay?.() ?? null;
+function feedbackSession(source: FeedbackGameSource) {
   const peerSnapshot = source.peerSnapshot?.() ?? null;
-  const world =
-    peerSnapshot?.save.world ??
-    source.world?.() ??
-    replay?.loaded.frames[replay.meta.frame]?.world ??
-    null;
-  const view = session?.view ?? null;
-  return { session, gameSession, replay, peerSnapshot, world, view };
+  const gameSession = peerSnapshot ? null : source.gameSession?.() ?? null;
+  const live = peerSnapshot ? null : source.session?.() ?? gameSession;
+  const session = live ? captureSession(live, gameSession) : peerSnapshot?.session;
+  const joined = session?.mode === "join";
+  const replay = peerSnapshot || joined ? null : source.replay?.() ?? null;
+  return { session, gameSession, live, replay, peerSnapshot, joined };
+}
+
+function feedbackPosition(source: FeedbackGameSource, includeFiles = false) {
+  const state = feedbackSession(source);
+  const { session, live, replay, peerSnapshot, joined } = state;
+  const frame = replay?.loaded.frames[replay.meta.frame];
+  const direct = peerSnapshot || joined ? null : source.world?.() ?? null;
+  const needsSave = !joined && !frame && (includeFiles || !live?.view);
+  const save = peerSnapshot?.save ?? (needsSave ? source.save?.() ?? null : null);
+  const pending = save && !frame ? resumePresentation(save) : null;
+  const world = frame?.world ?? (pending ? disclosedWorld(pending) : save?.world ?? direct);
+  const moment = frame ? frame.moment : pending ? pending.moments[pending.index] : session?.moment;
+  let view = live?.view ?? null;
+  if (world && (includeFiles || !view)) {
+    const viewer = session?.viewer ?? peerSnapshot?.requestedBy.id ?? session?.player ?? world.table.seats[0]?.player ?? "p1";
+    view = viewFor(world, viewer, world.game?.log.length ?? 0);
+  }
+  return { ...state, world, view, save, moment };
 }
 
 export function buildGameSetupLine(source: FeedbackGameSource): string | null {
-  const { session, replay, peerSnapshot, world, view } = activeViewAndWorld(source);
+  const { session, replay, peerSnapshot, view, moment } = feedbackPosition(source);
   const label = source.label?.();
-  const campaign = peerSnapshot?.save.world.campaign ?? view?.campaign ?? world?.campaign;
-  const table = peerSnapshot?.save.world.table ?? view?.table ?? world?.table;
-  const game = peerSnapshot?.save.world.game ?? view?.game ?? world?.game;
-  const phase = peerSnapshot
-    ? phaseOf(peerSnapshot.save.world)
-    : (view?.phase ?? (world ? phaseOf(world) : null));
+  const { campaign, table, game, phase } = view ?? {};
 
   if (!campaign && !session && !replay && !peerSnapshot) return null;
 
@@ -331,11 +341,7 @@ export function buildGameSetupLine(source: FeedbackGameSource): string | null {
   const monthText = campaign
     ? `${monthLabel(campaign.month)}${campaign.month > 0 && campaign.attempt === 2 ? " (attempt 2)" : ""}`
     : null;
-  const phaseText = phase
-    ? !peerSnapshot && session?.moment
-      ? `${phase} (${session.moment.kind})`
-      : phase
-    : null;
+  const phaseText = phase && moment ? `${phase} (${moment.kind})` : phase;
 
   return [
     sourceTag,
@@ -353,7 +359,7 @@ export function buildGameSetupLine(source: FeedbackGameSource): string | null {
 }
 
 export function buildConnectionContext(source: FeedbackGameSource): Record<string, unknown> | null {
-  const { session, gameSession, replay, peerSnapshot } = activeViewAndWorld(source);
+  const { session, gameSession, replay, peerSnapshot } = feedbackSession(source);
   if (!session && !replay && !peerSnapshot) return null;
   if (!session) {
     return {
@@ -376,16 +382,16 @@ export function buildConnectionContext(source: FeedbackGameSource): Record<strin
     source: source.kind,
     mode: replay ? "replay" : session.mode,
     status: session.status,
-    ...(gameSession ? { connectionLabel: gameSession.connectionLabel } : {}),
+    ...(session.connectionLabel ? { connectionLabel: session.connectionLabel } : {}),
     room: session.room,
     roomTitle: session.roomTitle,
     locked: session.locked,
-    saveId: gameSession?.saveId ?? null,
+    saveId: session.saveId,
     player: session.player,
     playerName: session.playerName,
-    viewer: session.view?.viewer ?? null,
-    viewerSeat: session.view?.viewerSeat ?? null,
-    ...(gameSession?.selectedLocalPlayer ? { selectedLocalPlayer: gameSession.selectedLocalPlayer } : {}),
+    viewer: session.viewer,
+    viewerSeat: session.viewerSeat,
+    ...(session.selectedLocalPlayer ? { selectedLocalPlayer: session.selectedLocalPlayer } : {}),
     localPlayers: [...session.localPlayers],
     peers: session.peers.map((peer) => ({ id: peer.id, name: peer.name, connected: peer.connected })),
     ballots: session.ballots.length,
@@ -393,24 +399,17 @@ export function buildConnectionContext(source: FeedbackGameSource): Record<strin
     ...(gameSession?.peerFeedbackSnapshots.length
       ? { pendingPeerSnapshots: gameSession.peerFeedbackSnapshots.length }
       : {}),
-    ...(gameSession?.waitingForHost ? { waitingForHost: true } : {}),
-    ...(gameSession?.savingError ? { savingError: gameSession.savingError } : {}),
-    ...(gameSession?.fatal ? { fatal: gameSession.fatal } : {}),
-    ...(gameSession?.errorCode ? { errorCode: gameSession.errorCode } : {}),
+    ...(session.waitingForHost ? { waitingForHost: true } : {}),
+    ...(session.savingError ? { savingError: session.savingError } : {}),
+    ...(session.fatal ? { fatal: session.fatal } : {}),
+    ...(session.errorCode ? { errorCode: session.errorCode } : {}),
   };
 }
 
 export function buildGameContext(source: FeedbackGameSource): Record<string, unknown> | null {
-  const { session, gameSession, replay, peerSnapshot, world, view } = activeViewAndWorld(source);
-  const campaign = peerSnapshot?.save.world.campaign ?? view?.campaign ?? world?.campaign;
-  if (!campaign) return null;
-  const phase = peerSnapshot
-    ? phaseOf(peerSnapshot.save.world)
-    : (view?.phase ?? (world ? phaseOf(world) : "unknown"));
-  const game = peerSnapshot?.save.world.game ?? view?.game ?? world?.game;
-  const pending = peerSnapshot
-    ? (topDecision(peerSnapshot.save.world)?.t ?? null)
-    : (view?.game?.pendingTop?.t ?? (world ? topDecision(world)?.t ?? null : null));
+  const { gameSession, replay, peerSnapshot, view, moment } = feedbackPosition(source);
+  if (!view) return null;
+  const { campaign, phase, game } = view;
   const extra = source.extra?.();
   return {
     source: source.kind,
@@ -428,18 +427,15 @@ export function buildGameContext(source: FeedbackGameSource): Record<string, unk
     turn: game?.turn ?? null,
     activeSeat: game?.active ?? null,
     actionsLeft: game?.actionsLeft ?? null,
-    threatLevel: view?.game?.threatLevel ?? null,
-    pending,
-    moment: peerSnapshot ? null : (session?.moment?.kind ?? null),
+    threatLevel: game?.threatLevel ?? null,
+    pending: game?.pendingTop?.t ?? null,
+    moment: moment?.kind ?? null,
     stats: game?.stats ?? null,
-    totalLogCount:
-      peerSnapshot?.save.world.game?.log.length ??
-      world?.game?.log.length ??
-      view?.game?.totalLogCount ??
-      0,
+    totalLogCount: game?.totalLogCount ?? 0,
     recordingSteps:
       peerSnapshot?.recording?.steps.length ??
-      replay?.loaded.record.steps.length ??
+      peerSnapshot?.save.record?.steps.length ??
+      replay?.meta.step ??
       gameSession?.recordingSteps ??
       null,
     undoDepth: peerSnapshot ? peerSnapshot.undo.length : (gameSession?.undoDepth ?? 0),
@@ -453,23 +449,22 @@ export async function buildFeedbackBundle(
   route: string,
   options: { capturedAt?: string; formatEntry?: LogEntryFormatter } = {},
 ): Promise<FeedbackBundle> {
-  const capturedAt = options.capturedAt ?? new Date().toISOString();
   if (!source) {
     return { save: null, recording: null, history: null, undo: null };
   }
 
-  const { session, gameSession, replay, peerSnapshot, world: directWorld, view } = activeViewAndWorld(source);
+  const now = Date.now();
+  const { session, gameSession, replay, peerSnapshot, world, view, save: capturedSave, moment, joined: isJoinedPeer } =
+    feedbackPosition(source, true);
   const label = source.label?.() ?? undefined;
   const extra = source.extra?.() ?? undefined;
-  const isJoinedPeer = !peerSnapshot && session?.mode === "join";
 
-  let save: CampaignSave | Save | null = null;
+  let save: CampaignSave | Save | null = capturedSave;
   let recording: GameRecording | null = null;
   let undo: World[] = [];
   let markAck: PeerFeedbackMarkAck | null = null;
 
   if (peerSnapshot) {
-    save = peerSnapshot.save;
     recording = peerSnapshot.recording ?? peerSnapshot.save.record ?? null;
     undo = peerSnapshot.undo;
   } else if (isJoinedPeer) {
@@ -478,12 +473,10 @@ export async function buildFeedbackBundle(
       markAck = await source.requestMark();
     }
   } else {
-    if (source.save) {
-      save = source.save() ?? null;
-    } else if (replay) {
+    if (!save && replay) {
       save = replaySaveForFrame(replay.loaded, replay.meta.frame);
-    } else if (directWorld) {
-      save = toSave(directWorld);
+    } else if (!save && world) {
+      save = toSave(world);
     }
 
     if (replay) {
@@ -499,57 +492,49 @@ export async function buildFeedbackBundle(
     }
   }
 
-  if (!session && !replay && !peerSnapshot && !directWorld && !save && !recording) {
+  if (!session && !replay && !peerSnapshot && !world && !save && !recording) {
     return { save: null, recording: null, history: null, undo: null };
   }
 
-  const world = save?.world ?? directWorld ?? null;
-  const campaign = world?.campaign ?? view?.campaign ?? null;
-  const game = world?.game ?? view?.game ?? null;
-  const phase = peerSnapshot
-    ? phaseOf(peerSnapshot.save.world)
-    : (view?.phase ?? (world ? phaseOf(world) : null));
-
-  let formatView: PlayerView | null = null;
-  if (world?.game) {
-    const viewerId = view?.viewer ?? session?.player ?? world.table.seats[0]?.player ?? "p1";
-    formatView = viewFor(world, viewerId, 0, 0);
-  } else if (view?.game) {
-    formatView = view;
-  }
-
-  const rawEntries = world?.game
-    ? world.game.log
-    : markAck
-      ? markAck.log
-      : (view?.game?.recentLog ?? []);
+  const { campaign, game, phase } = view ?? {};
+  const rawEntries = markAck?.log ?? game?.recentLog ?? [];
   const gameLog = {
     complete: Boolean(world || markAck),
     disclosedOnly: !world,
-    totalCount: world?.game
-      ? world.game.log.length
-      : markAck
-        ? markAck.log.length
-        : (view?.game?.totalLogCount ?? 0),
-    entries: rawEntries.map((entry) => formatLogEntry(formatView, entry, options.formatEntry)),
+    totalCount: game?.totalLogCount ?? 0,
+    entries: rawEntries.map((entry) => formatLogEntry(view, entry, options.formatEntry)),
   };
 
-  const commandHistory = recording
+  // The recording remains complete even when Replay is paused partway through a command.
+  const steps = recording?.steps.slice(0, replay?.meta.step);
+  const meta = { ...recording?.meta };
+  const cursor = save && "presentation" in save ? save.presentation : null;
+  if (replay) {
+    if (cursor) {
+      meta.reading = { step: replay.meta.step, index: cursor.index, version: cursor.version };
+    } else {
+      delete meta.reading;
+    }
+    if (cursor || replay.meta.frame < replay.meta.total) delete meta.evaluation;
+  }
+  const commandHistory = recording && steps
     ? {
         recordingId: recording.id,
         startedAt: recording.startedAt,
-        meta: recording.meta,
-        stepCount: recording.steps.length,
+        meta,
+        stepCount: steps.length,
         ...(replay ? { currentStep: replay.meta.step } : {}),
-        steps: recording.steps.map((step, index) => ({
+        steps: steps.map((step, index) => ({
           step: index + 1,
           at: step.at,
           by: step.by,
           phaseBefore: step.phaseBefore ?? null,
-          phaseAfter: step.phaseAfter ?? null,
+          phaseAfter: cursor && index === steps.length - 1 ? phase ?? null : step.phaseAfter ?? null,
           command: step.command,
         })),
-        notes: recording.notes,
+        notes: replay && replay.meta.frame < replay.meta.total
+          ? recording.notes.filter(note => note.at <= (steps.at(-1)?.at ?? recording.startedAt))
+          : recording.notes,
       }
     : null;
 
@@ -574,10 +559,6 @@ export async function buildFeedbackBundle(
       }
     : null;
 
-  const pending = peerSnapshot
-    ? (topDecision(peerSnapshot.save.world)?.t ?? null)
-    : (view?.game?.pendingTop?.t ?? (world ? topDecision(world)?.t ?? null : null));
-
   const hostSnapshot = isJoinedPeer
     ? markAck
       ? ({
@@ -597,7 +578,7 @@ export async function buildFeedbackBundle(
     : undefined;
 
   const pendingPeerSnapshots =
-    !peerSnapshot && gameSession?.peerFeedbackSnapshots.length
+    !isJoinedPeer && gameSession?.peerFeedbackSnapshots.length
       ? gameSession.peerFeedbackSnapshots.map((entry) => ({
           id: entry.id,
           at: entry.at,
@@ -608,45 +589,11 @@ export async function buildFeedbackBundle(
       : undefined;
 
   const history: FeedbackHistoryFile = {
-    capturedAt,
+    capturedAt: options.capturedAt ?? new Date(peerSnapshot?.at ?? now).toISOString(),
     source: source.kind,
     ...(label ? { label } : {}),
     route,
-    ...(session
-      ? {
-          session: {
-            mode: replay ? "replay" : session.mode,
-            status: session.status,
-            ...(gameSession ? { connectionLabel: gameSession.connectionLabel } : {}),
-            room: session.room,
-            roomTitle: session.roomTitle,
-            locked: session.locked,
-            saveId: gameSession?.saveId ?? null,
-            player: session.player,
-            playerName: session.playerName,
-            viewer: view?.viewer ?? null,
-            viewerSeat: view?.viewerSeat ?? null,
-            ...(gameSession ? { selectedLocalPlayer: gameSession.selectedLocalPlayer } : {}),
-            localPlayers: [...session.localPlayers],
-            activeLocalPlayer: session.activeLocalPlayer,
-            revision: session.revision,
-            cueEpoch: session.cueEpoch,
-            lastCues: [...session.lastCues],
-            moment: session.moment,
-            ballots: [...session.ballots],
-            attendance: session.attendance,
-            peers: [...session.peers],
-            ...(gameSession
-              ? {
-                  waitingForHost: gameSession.waitingForHost,
-                  fatal: gameSession.fatal,
-                  errorCode: gameSession.errorCode,
-                  savingError: gameSession.savingError,
-                }
-              : {}),
-          },
-        }
-      : {}),
+    ...(session ? { session: replay ? { ...session, mode: "replay" as const } : session } : {}),
     ...(replay ? { replay: replay.meta } : {}),
     ...(extra ? { extra } : {}),
     ...(hostSnapshot ? { hostSnapshot } : {}),
@@ -674,12 +621,12 @@ export async function buildFeedbackBundle(
             turn: game?.turn ?? null,
             activeSeat: game?.active ?? null,
             actionsLeft: game?.actionsLeft ?? null,
-            threatLevel: view?.game?.threatLevel ?? null,
-            pending,
-            moment: peerSnapshot ? null : (session?.moment?.kind ?? null),
+            threatLevel: game?.threatLevel ?? null,
+            pending: game?.pendingTop?.t ?? null,
+            moment: moment?.kind ?? null,
             stats: game?.stats ?? null,
             totalLogEntries: gameLog.totalCount,
-            recordedSteps: recording?.steps.length ?? null,
+            recordedSteps: commandHistory?.stepCount ?? null,
             undoDepth: undo.length,
             readingsCount: campaign.readings.length,
             resultsCount: campaign.results.length,

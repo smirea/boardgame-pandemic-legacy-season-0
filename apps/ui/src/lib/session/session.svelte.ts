@@ -75,6 +75,7 @@ import {
   type Assignment, type Attendance, type SeatIntent,
 } from "./attendance.ts";
 import { preserveSoloReceipts, wardrobeViewer } from "./wardrobeViewer.ts";
+import { captureSession } from "#lib/feedback/session.ts";
 import { parseCampaignSave } from "./backup.ts";
 import { loadReplay } from "./replay.ts";
 import { recordedResult, replayLibrary } from "./replays.ts";
@@ -303,7 +304,8 @@ export class GameSession implements SessionView {
   #completed: GameRecording | null = null;
   #pendingReplays = new Map<string, { record: GameRecording; world: World }>();
   peerFeedbackSnapshots = $state.raw<readonly PeerFeedbackSnapshot[]>([]);
-  #lastFeedbackMarkAt = new Map<PeerId, number>();
+  #lastFeedbackMark = new Map<PeerId, { at: number; id: string; position: number }>();
+  #feedbackPosition = 0;
   #feedbackMarks = new Map<
     string,
     {
@@ -988,7 +990,7 @@ export class GameSession implements SessionView {
     }
     clearTimeout(this.#settling);
     this.#clearFeedbackMarks();
-    this.#lastFeedbackMarkAt.clear();
+    this.#lastFeedbackMark.clear();
     this.#sketch.dispose();
     this.#unsubCursors();
     this.#cursors.dispose();
@@ -1198,6 +1200,7 @@ export class GameSession implements SessionView {
     const changed = !!previousRevision && previousRevision !== revision;
     const continuous = snapshot.previousRevision === previousRevision &&
       (this.mode !== "join" || this.status === "connected");
+    this.#feedbackPosition++;
     this.view = view;
     this.moment = moment;
     this.narrationMaster = snapshot.narrationMaster;
@@ -1344,54 +1347,52 @@ export class GameSession implements SessionView {
         }
         break;
       case "feedback-mark":
-        if (this.#host && this.#engine) {
+        if (this.#host && this.#engine && msg.revision === this.revision) {
           const now = Date.now();
-          const previous = this.#lastFeedbackMarkAt.get(from) ?? 0;
-          const recent =
-            now - previous < FEEDBACK_MARK_COOLDOWN_MS
-              ? this.peerFeedbackSnapshots.find((entry) => entry.requestedBy.id === (from as string))
-              : undefined;
-          let snapshotId = recent?.id ?? msg.id;
-          let snapshotRevision = recent?.revision ?? this.revision;
-          let snapshotAt = recent?.at ?? now;
-          if (!recent) {
-            this.#lastFeedbackMarkAt.set(from, now);
-            const save = this.exportSave();
-            if (save) {
-              const author = roomAuthor(this, from as string);
-              const snapshot: PeerFeedbackSnapshot = {
-                id: msg.id,
-                at: now,
-                requestedBy: {
-                  id: from as string as PlayerId,
-                  name: author.name,
-                  ...(author.seat ? { seat: author.seat } : {}),
-                },
-                revision: this.revision,
-                peerRevision: msg.revision,
-                save,
-                recording: save.record ?? null,
-                undo: this.exportUndo(),
-              };
-              this.peerFeedbackSnapshots = [
-                snapshot,
-                ...this.peerFeedbackSnapshots.filter((entry) => entry.id !== msg.id),
-              ].slice(0, MAX_PEER_FEEDBACK_SNAPSHOTS);
-            }
+          for (const [peer, mark] of this.#lastFeedbackMark) {
+            if (now - mark.at >= FEEDBACK_MARK_COOLDOWN_MS) this.#lastFeedbackMark.delete(peer);
           }
-          // Only ever return the spoiler-safe disclosed log projected through `viewFor`.
+          const previous = this.#lastFeedbackMark.get(from);
+          let snapshot: PeerFeedbackSnapshot | undefined;
+          if (previous) {
+            // Votes and seat changes can replace the view without changing the command revision.
+            if (previous.position !== this.#feedbackPosition) break;
+            snapshot = this.peerFeedbackSnapshots.find(entry => entry.id === previous.id);
+            if (!snapshot) break;
+          } else {
+            const save = this.exportSave();
+            if (!save) break;
+            const author = roomAuthor(this, from as string);
+            snapshot = {
+              id: crypto.randomUUID(),
+              at: now,
+              requestedBy: {
+                id: from as string,
+                name: author.name,
+                ...(author.seat ? { seat: author.seat } : {}),
+              },
+              revision: this.revision,
+              peerRevision: msg.revision,
+              session: captureSession(this, this),
+              save,
+              recording: save.record ?? null,
+              undo: this.exportUndo(),
+            };
+            this.#lastFeedbackMark.set(from, { at: now, id: snapshot.id, position: this.#feedbackPosition });
+            this.peerFeedbackSnapshots = [snapshot, ...this.peerFeedbackSnapshots].slice(0, MAX_PEER_FEEDBACK_SNAPSHOTS);
+          }
           const disclosed = this.#presentation ? disclosedWorld(this.#presentation) : this.#engine.state.world;
-          const log =
-            disclosed.game && disclosed.game.log.length > 0
-              ? (viewFor(disclosed, from as string, disclosed.game.log.length, 0).game?.recentLog ?? [])
-              : [];
+          const viewer = operativeFor(disclosed, from as string, this.attendance, from as string, this.moment);
+          const log = disclosed.game
+            ? viewFor(disclosed, viewer, disclosed.game.log.length).game!.recentLog
+            : [];
           this.#host.send(
             {
               t: "feedback-marked",
               id: msg.id,
-              snapshotId,
-              revision: snapshotRevision,
-              at: snapshotAt,
+              snapshotId: snapshot.id,
+              revision: snapshot.revision,
+              at: snapshot.at,
               log,
             },
             from,
@@ -1404,7 +1405,7 @@ export class GameSession implements SessionView {
           if (pending) {
             this.#feedbackMarks.delete(msg.id);
             clearTimeout(pending.timer);
-            pending.resolve({
+            pending.resolve(msg.revision !== pending.peerRevision ? null : {
               id: msg.id,
               snapshotId: msg.snapshotId,
               hostRevision: msg.revision,

@@ -1,3 +1,4 @@
+import type { FeedbackHistoryFile } from "#lib/feedbackState.ts";
 import { SEAT_IDS, type AgentAppearance, type AnimationCue, type Command, type GameRecording, type LogEntry, type PlayerId, type PlayerView, type SeatId, type World } from "@repo/game";
 import type { Attendance, SeatIntent } from "./attendance.ts";
 import type { Ballots } from "./agreement.ts";
@@ -8,6 +9,7 @@ import { parseSketchMsg } from "@stefan.inc/boardgame-engine";
 export type { CursorTool, Point2D };
 
 export type PeerFeedbackSnapshot = {
+  session?: FeedbackHistoryFile["session"];
   id: string;
   at: number;
   requestedBy: { id: PlayerId; name: string; seat?: SeatId };
