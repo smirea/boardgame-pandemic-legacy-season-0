@@ -9,6 +9,7 @@ import {
   fittingAccess,
   fittingRefusal,
   markSeen,
+  markWornSeen,
   recordSharedSections,
   unseenGear,
   type Fitting,
@@ -782,9 +783,11 @@ function applyCommand(draft: EngineState, cmd: Command, rules?: RecordedRules): 
     case "FIT": {
       const mode = topDecision(world)?.t === "create-aliases" ? "forge" : "wardrobe";
       applyFitting(world.campaign.wardrobe, cmd, mode, cmd.viewer);
-      // Keep unrelated fittings through movement undo. A reward vanishes with its final stamp.
+      // An older snapshot may have a different wearer but still own the reward.
       for (const prev of draft.undo) {
-        if (!fittingRefusal(prev.campaign.wardrobe, cmd)) applyFitting(prev.campaign.wardrobe, cmd, mode, cmd.viewer);
+        const wardrobe = prev.campaign.wardrobe;
+        if (!fittingRefusal(wardrobe, cmd)) applyFitting(wardrobe, cmd, mode);
+        if (cmd.viewer) markWornSeen(wardrobe, cmd.viewer, cmd);
       }
       break;
     }

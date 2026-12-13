@@ -43,3 +43,9 @@ For this host rehearsal I also copied the Allied stamp registers into Forge. Rue
 ### Reserve focus after review
 
 At `3f84f5db` the reserve stage stopped tracking the selected seat. In Campaign debug, signing two personal booklets and switching from Reserve 1 to Reserve 2 dropped focus to the body. The next Tab focused Close-up. The handoff now reads the selected signature in every stage. I repeated the switch in debug and in the built One screen campaign at both sizes. Tab and Shift+Tab followed by Enter kept the chosen reserve focused. I also moved to signed Rue and back in the two-seat game and signed May and back in the three-seat game. Each retained the selected button with zero document scroll.
+
+### Undo with a different wearer after review
+
+An older position can have a piece unlocked but reserved by someone else. Undo now retains the receipt independently of whether that earlier outfit can be changed. The logic regression failed on `3f84f5db` because the covering player got New back.
+
+At both sizes I hosted January Play with two seats, seed 42, Black fully stamped and Green missing Atlanta. Rue wore Monte Carlo on Green. Dana obtained approval to cover Lin on Black. Rue drove to Atlanta, unlocked Chamonix and wore it. Dana took Monte Carlo. With Dana’s wardrobe open, Rue undid the drive. Chamonix vanished and Monte Carlo returned to Rue. Dana saw the holder and no New marker. When Rue removed it, the available tile still had no New marker for Dana. Both downloaded backups contained exactly Dana’s Monte Carlo receipt. Command replay and the final recorded frame matched each five-step backup exactly. No document scrolled. All six checks passed with 188 tests.

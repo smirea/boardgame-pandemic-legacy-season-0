@@ -53,6 +53,27 @@ test("Only the person covering a seat loses New when they inspect or wear gear",
   expect(new Set(seen(viewer)[0]?.items)).toEqual(new Set([other, coat.id]));
 });
 
+test("Undo keeps a wear receipt when the unlocked outfit returns to another passport", () => {
+  const world = january();
+  for (const city of pack.cities) {
+    enterCity(world, "seat-1", city.id, { by: "airlift" });
+    if (city.id !== "atlanta") enterCity(world, "seat-2", city.id, { by: "airlift" });
+  }
+  enterCity(world, "seat-2", "washington", { by: "airlift" });
+  const outfit = (color: string) => travelAwards.find(a => a.color === color && a.affiliation === "allied" && a.region === "world")!.item;
+  const prior = outfit("black");
+  const session = createGameSession({ world });
+  expect(session.dispatch(fit("p2", prior)).ok).toBe(true);
+  expect(session.dispatch({ type: "ACTION", player: "p2", action: { a: "drive", to: "atlanta" } }).ok).toBe(true);
+  expect(session.dispatch(fit("p2", outfit("green"))).ok).toBe(true);
+  expect(session.dispatch({ type: "FIT", player: "p1", viewer: "cover", ...black, slot: prior.slot, value: prior.id }).ok).toBe(true);
+  expect(session.dispatch({ type: "UNDO", player: "p2" }).ok).toBe(true);
+  const wardrobe = session.state.world.campaign.wardrobe;
+  expect(wornBy(wardrobe, prior)).toEqual(green);
+  expect(unseenGear(wardrobe, "p1")).toContain(prior.id);
+  expect(unseenGear(wardrobe, "cover")).not.toContain(prior.id);
+});
+
 test("Arrivals stamp only the traveler's current booklet once per city, even when moved by someone else", () => {
   const world = january();
   const w = world.campaign.wardrobe;

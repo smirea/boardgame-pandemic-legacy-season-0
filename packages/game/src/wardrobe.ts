@@ -310,7 +310,11 @@ export function applyFitting(w: Wardrobe, change: Fitting, mode: "forge" | "ward
   }
   fitOperative(agent, change);
   if (change.slot === "baseId" && mode === "wardrobe") agent.fixed = true;
-  if (viewer && mode !== "preview" && !change.remove && awardById.has(change.value) &&
+  if (mode !== "preview" && viewer) markWornSeen(w, viewer, change);
+}
+
+export function markWornSeen(w: Wardrobe, viewer: PlayerId, change: Fitting) {
+  if (!change.remove && awardById.has(change.value) &&
       unseenGear(w, viewer).includes(change.value)) markSeen(w, viewer, [change.value]);
 }
 
