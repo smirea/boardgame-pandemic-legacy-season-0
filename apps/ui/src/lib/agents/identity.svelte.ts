@@ -392,13 +392,25 @@ function hairPlate(hair: Hair) {
   return canvas;
 }
 
-function coiffure(p: Paint, face: Face, hair: Hair, front: boolean) {
+function hairFit(face: Face, hair: Hair) {
   const [earX, earY] = face.ear;
   const [x, y, temple, lift = 0] = hair.seat;
   const span = temple - x;
   const width = (face.temple - earX) / span;
   const height = 1 + (face.crown - 52) / 175;
   const slope = (lift + y * height - earY - 1) / span;
+  return { earX, earY, x, y, width, height, slope };
+}
+
+function hairTop(face: Face, hair: Hair) {
+  const { earY, x, y, height, slope } = hairFit(face, hair);
+  const [left, top, width] = hair.box;
+  const highEdge = slope < 0 ? left + width : left;
+  return earY + 1 + (top - y) * height + (highEdge - x) * slope;
+}
+
+function coiffure(p: Paint, face: Face, hair: Hair, front: boolean) {
+  const { earX, earY, x, y, width, height, slope } = hairFit(face, hair);
   p.save();
   if (front) {
     const t = face.temple;
@@ -796,7 +808,8 @@ export function paintLayeredAppearance(
   const pins = headOnly ? [] : pinLayout(layers);
   const lapelEnd = Math.max(115, ...pins.map(({ y, h }) => y + h / 2 + 5));
   // Reclaim empty space above uncovered hair before reducing the face to fit a low pin.
-  const lift = cap || options.poster ? 0 : Math.min(24, lapelEnd - 115);
+  const headroom = layers.hair ? top + hairTop(face, layers.hair) : top;
+  const lift = cap || options.poster ? 0 : Math.min(24, Math.max(0, headroom - 6), lapelEnd - 115);
   const collarY = eyeY + top - lift;
   const photoHeight = collarY + lapelEnd;
   const scale = options.crop === "cheek" ? width / 57 : headOnly

@@ -25,3 +25,15 @@ The mirror keeps its original framing. The photo uses spare headroom above uncov
 No control or motion path changed. The shelf preview repaints in the mirror. The booklet still travels from Passport to the open spread, the inspection slip rises at the photo and dismissal leaves the spread in place. Sampled intermediate frames during opening, inspection, signing and the live booklet entrance. Saw the correct wearer during travel and focus on the next seat after signing. With reduced motion at both sizes reversed Close-up quickly and dismissed inspection immediately after Enter, then reopened the seven-pin outfit. It settled to one drawing and the selected look survived dismissal. No cabinet loading or vote changes in this pass.
 
 Passed `bun run lint:ci`, `bun run lint:design`, `bun run lint:arch`, `bun run typecheck`, `bun run test` (193) and `bun run build`. This covers the reported placement cases. It leaves other F01 surfaces and the remaining two original findings to their owners.
+
+## December 13 · Neon XHigh review of `beb27a0b`
+
+Neon cleared the cheek fits and raised four placement issues. Reproduced three in the built Wardrobe. The uncovered Beehive was flat at the top on Helen with Cabaret and Clipper. The Baltic strap ran under Pearl dragon on June. Swallow lost its tail at the left edge of Frank’s Greatcoat photograph. The painter now limits the lift to the space above the fitted hair using the same scale and slope as the drawing. Separate Baltic and Greatcoat anchors keep the pins between the strap or buttons and the photo edge.
+
+Rechecked the following in the built app.
+
+- At both sizes compared Helen in Cabaret, June in Baltic and Vera in Bordeaux with uncovered Beehive. The photos showed space above the crown and complete pins below. Checked Frank with a single Swallow. In the mirror tried one through seven pins on Frank’s Greatcoat and Simone’s Baltic. On June’s Baltic also used Inca sun, Pearl dragon and Blue morpho in that order. The pins cleared the leather strap. Paper crane cleared the Greatcoat button.
+- Could not reproduce the fourth finding, a reported seal overlap on June’s Admiralty. In enlarged captures at both sizes, the existing 30% left seal ended short of Inca sun and Pearl dragon with all seven pins in shelf order, with Emerald veil and without a hat. Also checked Screen siren at 1440. The hat made no difference to the lapel positions here because the last anchor already fits inside the original photo depth. Kept that seal placement.
+- Repeated the four signatures and filing, this time with June in uncovered Beehive and Cabaret, Ellis in Greatcoat and Sylvie in Baltic with three pins. Inspected June and Sylvie by keyboard. Checked June’s opening frame, signed review and issued booklet from January play at both sizes. Her hair and both pins remained in the photo. Escape returned focus to Inspect Agent 2. Both documents matched the viewports. All six root checks passed again with 193 tests.
+
+The review covered the first implementation. The builder verified these corrections locally.
