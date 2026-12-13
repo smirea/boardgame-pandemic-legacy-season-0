@@ -34,7 +34,7 @@
   function summary(choice: Proposal) {
     switch (choice.type) {
       case "ADVANCE": return "Ready";
-      case "START_GAME": return "Start";
+      case "START_GAME": return view.campaign.month === 0 ? "Prologue" : "Start";
       case "BEGIN_JANUARY": return "January";
       case "CONFIRM_EVENTS": return "Deal";
       case "FINISH_UPKEEP": return "Finish";

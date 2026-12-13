@@ -1,12 +1,10 @@
 <script lang="ts">
-  import { tick } from "svelte";
   import { PASSPORT_COLORS, SEAT_IDS, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import Briefcase from "#lib/resolution/Briefcase.svelte";
   import { controller, isPresent } from "#lib/session/attendance.ts";
   import { actor } from "#lib/motion/layout.svelte.ts";
-  import { restoreTrigger } from "#lib/game/tableFocus.svelte.ts";
   import { passportForSeat } from "#lib/game/seatHelpers.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import { canAdvance, type SessionView } from "#lib/session/session.svelte.ts";
@@ -27,24 +25,9 @@
   const vote = $derived(session.ballots.find(b => b.player === session.player)?.type);
   const canVote = $derived(canAdvance(session));
   const solo = $derived(session.mode === "solo");
-  const shared = $derived(!solo && seats.some(person => controller(session.attendance, person.player) !== session.player));
   const seated = $derived(!!view.viewerSeat);
   const played = $derived(view.campaign.results.some((r) => r.month === view.campaign.month));
-  let skipping = $state(false);
-  let training = $state<HTMLButtonElement>();
   let copied = $state("");
-
-  $effect.pre(() => {
-    void session.revision;
-    void vote;
-    skipping = false;
-  });
-
-  async function reviewTraining(confirm: boolean) {
-    skipping = confirm;
-    await tick();
-    restoreTrigger(training);
-  }
 
   async function invite() {
     if (!session.room) return;
@@ -147,26 +130,18 @@
       {/each}
     </div>
     <footer>
-      {#if skipping && january}
-        <p data-response>Leave training for January? You can’t replay training once you leave.</p>
-        <button type="button" data-briefing-step bind:this={training} onclick={() => reviewTraining(false)}>Stay here</button>
-        <button type="button" data-vote class="primary" disabled={!canVote} onclick={() => session.send(january!.command)}>
-          {shared ? "Vote to leave training" : "Leave training"} →
+      <Briefcase {view} {session} oncommand={canVote ? cmd => session.send(cmd) : undefined} />
+      {#if start}
+        <button type="button" data-ping="lobby:start" data-vote data-briefing-step={!played || !january ? "" : undefined} class:primary={!played || !january}
+          disabled={!canVote || vote === "START_GAME"} onclick={() => session.send(start!.command)}>
+          {played ? "Replay" : january ? "Play" : "Start"} {month} {vote === "START_GAME" ? "✓" : "→"}
         </button>
-      {:else}
-        <Briefcase {view} {session} oncommand={canVote ? cmd => session.send(cmd) : undefined} />
-        {#if january}
-          <button type="button" data-ping="lobby:skip-training" data-vote={played ? "" : undefined} bind:this={training} data-briefing-step={played ? "" : undefined} class:primary={played}
-            disabled={!canVote || vote === "BEGIN_JANUARY"} onclick={() => reviewTraining(true)}>
-            {vote === "BEGIN_JANUARY" ? "Voted to leave training ✓" : played ? "Review leaving training" : "Skip training"}
-          </button>
-        {/if}
-        {#if start}
-          <button type="button" data-ping="lobby:start" data-vote data-briefing-step class:primary={!played || !january}
-            disabled={!canVote || vote === "START_GAME"} onclick={() => session.send(start!.command)}>
-            {played ? "Replay" : "Start"} {month} {vote === "START_GAME" ? "✓" : "→"}
-          </button>
-        {:else}<p>{seated ? solo ? "Add a second player to start." : "Invite a second player to start." : "Take a seat to join the operation."}</p>{/if}
+      {:else}<p>{seated ? solo ? "Add a second player to start." : "Invite a second player to start." : "Take a seat to join the operation."}</p>{/if}
+      {#if january}
+        <button type="button" data-ping="lobby:january" data-vote data-briefing-step={played ? "" : undefined} class:primary={played}
+          disabled={!canVote || vote === "BEGIN_JANUARY"} onclick={() => session.send(january!.command)}>
+          Start January {vote === "BEGIN_JANUARY" ? "✓" : "→"}
+        </button>
       {/if}
     </footer>
   </main>
