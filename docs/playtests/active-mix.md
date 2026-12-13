@@ -40,7 +40,7 @@ On both laptops Clear had a short dry crackle. The burn added a heavier knock an
 
 I also heard gaps while the VM was loading the table. The silent half-second at 223–223.5 covered the transition from the poster into the smaller June clear run. I cannot tell from the monitor alone whether a pause came from scheduling, loading or the guest audio path.
 
-At both sizes the January log showed Incident in Paris. I heard the sharp flip, then a low accent with a reed-like answer several beats later. I could not separate the Incident hit from the music by ear. In August I heard a card slap followed by a bright, distinct chime as the Office crossing completed. The count dropped from four actions to three. The brush stayed audible between those two sounds.
+At both sizes the January log showed Incident in Paris. I heard the sharp flip, then a low accent with a reed-like answer several beats later. I could not separate the Incident hit from the music by ear. In August at both 1440×932 and 1728×1117 I heard a card slap followed by a bright, distinct chime as the Office crossing completed. The count dropped from four actions to three. The brush stayed audible between those two sounds.
 
 On both original December draws I heard a low note, “December 1962” and the operation’s conclusion clearly over a lighter ringing figure. I left the larger reading during “all field teams” and heard through “the campaign” on the smaller one. This checks the opening of the live ending on a staged loss. It does not cover the rest of the evaluation, the earned histories or a shared vote.
 
@@ -49,3 +49,15 @@ In a separate two-seat December CIA turn at 1728×1117 I drove to Atlanta, used 
 Sampled states had no document scroll. All six root Bun checks passed, including 225 tests. Build reported large chunks.
 
 **Motion handoff.** No changed controls, moving objects, paths or timings. Cards still travel from deck to hand or discard, the operative crosses from Entrance to Office and foil clears in place. Interruptions continue to follow the existing conductor and mixer. Only the gain of the score stroke changed.
+
+## Paired follow-up on de0f9431
+
+I repeated the complementary sizes in a fresh private guest with four CPUs instead of three. Times below start at the second monitor capture. I used the same compiled application and regenerated the synthetic saves. Only Chromium fed the guest null sink.
+
+At 1440×932 with reduced motion in Story I repeated Replay line → Rejoin → Replay line → Silence. I heard the two short “Agents” starts, the score alone, then silence on Mute. Seconds 9–11 were all zero. Unmute brought the score back without a voice. The display read No voice and 100% music.
+
+At 1728×1117 I repeated the same Prologue route and draws through turn three. The 110 seconds from 24 to 134 measured −36.15 dBFS RMS with no wholly silent aligned half-second. There was a brief rough edge on the first drive. The Toronto drive and Undo, Threat flip and handoff stood out from the continuing rhythm. After Undo from Mexico City I used Table menu → Mute all. Seconds 135–137 were all zero. I heard the score return on Unmute without another Undo. Back to table showed turn three and three actions.
+
+At 1440×932 I continued both June results. Clear returned with four actions. I heard a hard knock and bending phrase on the burn, then a swish on Continue and saw zero actions. I also repeated the December CIA drive, Undo and both draws. Each card made a distinct tap over the quicker brush. The prompt reached Draw threat · 2 left. No aligned half-second from 178 to 208 was all zero. I allowed the table another 5.4 seconds to settle before the first drive, so this does not resolve the earlier dropout.
+
+Finally, in Story at 1728×1117 I selected lobby, medusa-dawn, act3-schism, upkeep and victory for about nine seconds each. I sampled four-second clips starting at 216, 226, 236, 245 and 255 seconds to leave time for a bar change. The stroke remained audible behind the higher notes in each sample, particularly between the widely spaced chords in lobby and upkeep. These were short spot checks. Sampled screens throughout this follow-up had no document scroll.
