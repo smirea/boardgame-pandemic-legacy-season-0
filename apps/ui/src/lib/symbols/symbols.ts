@@ -139,7 +139,7 @@ function autoAnnotateText(text: string): RulesSegment[] {
     if (/^agents?$/i.test(raw)) {
       const before = text.slice(0, start);
       const after = text.slice(start + raw.length);
-      if (/^agent$/i.test(raw) && /^\s+(?:Sabik|Cooper|(?:C\.|Charles)\s+Sabik)/i.test(after)) continue;
+      if (/^agent$/i.test(raw) && /^\s+(?:passport\b|Sabik|Cooper|(?:C\.|Charles)\s+Sabik)/i.test(after)) continue;
       // A briefing can address the operatives and mention Soviet agents in the same passage.
       if (/\b(?:field|full|junior|dedicated|loyal|my|(?:every|for) new)\s+$/i.test(before)) continue;
       if (/\b(?:hello|welcome|greetings|probationary period,|(?:development|further|improvement) as)\s+$/i.test(before)) continue;

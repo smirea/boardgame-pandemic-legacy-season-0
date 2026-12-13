@@ -14,3 +14,7 @@ I used fresh browser contexts at 1440×932 with reduced motion and 1728×1117 wi
 - I staged the four-seat December CIA milestone at seed 42 with five succeeding and six adequate prior months and exhausted the Player deck. The engine resolved the failed December and selected 238. I imported that synthetic backup through Continue → One screen at 12-08. After starting the private scan server I retried the card, advanced to 505 points and continued to Adequate. The complete recommendation appeared without a pawn on both screens. The printed text was 640 and 768 pixels wide respectively, with no document overflow. Reload restored 238 and Continue reached Draw card.
 
 No earned save was used. No control, object movement, endpoint or interruption behavior changed. The glyph is part of the existing reading.
+
+## Glossary follow-up
+
+Neon XHigh cleared the story changes and found one more pawn in the Chronic Infection explanation. After excluding “agent passport” I opened Chronic Infection and Enemy Agent in built Debug Symbology at both sizes. The first retained only the D105 stamp. The fourth agent in the Incident rule retained its pawn. I reopened 238 in Story at both sizes and saw the recommendation without a glyph.
