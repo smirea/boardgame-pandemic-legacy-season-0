@@ -61,7 +61,7 @@
       {#each decision.options as number (number)}
         {@const peers = proposals.filter(p => p.answer.t === "file-report" && p.answer.chosen === number)}
         {@const id = form + "-" + number}
-        <button type="button" class="copy" disabled={!editable} aria-pressed={number === selected}
+        <button type="button" class="copy" data-briefing-step disabled={!editable} aria-pressed={number === selected}
           aria-describedby={peers.length ? id : undefined}
           onclick={() => draft = { t: "file-report", chosen: number }}>
           <FieldReport {palette} {number} stamp={selected ? number === selected ? "File" : "Destroy" : editable ? "Select" : undefined} />
@@ -93,7 +93,7 @@
                   {@const peers = proposals.filter(p => p.answer.t === "psych-questions" && p.answer.answers[q.number] === value)}
                   {@const proposalId = form + "-" + q.number + "-" + value}
                   <label>
-                    <input type="radio" data-vote aria-describedby={peers.length ? proposalId : undefined}
+                    <input type="radio" data-vote data-briefing-step aria-describedby={peers.length ? proposalId : undefined}
                       name={"question-" + q.number} {value} checked={marks[q.number] === value}
                       onchange={() => draft = { t: "psych-questions", answers: { ...marks, [q.number]: value } }} />
                     {value}
@@ -113,7 +113,7 @@
               {@const peers = proposals.filter(p => reportChoice(p.answer) === option.key)}
               {@const id = form + "-" + option.key}
               <label class="box">
-                <input type="radio" data-vote name="report" value={option.label} checked={checked === option.key}
+                <input type="radio" data-vote data-briefing-step name="report" value={option.label} checked={checked === option.key}
                   aria-describedby={peers.length ? id : undefined} onchange={() => draft = option.value} />
                 {option.label}
                 {#if peers.length}<span class="proposed" aria-hidden="true">Proposed</span>{/if}

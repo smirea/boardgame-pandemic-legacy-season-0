@@ -2113,7 +2113,8 @@ const scenarios: PlaytestScenario[] = [
       g.objectives = [
         {
           id: "lab-jun-trial",
-          cardCode: "06-02",
+          cardCode: "06-03",
+          trialIntensity: 1,
           title: "Disrupt the Atlanta trial",
           description: "Disrupt the trial with an active team in Atlanta.",
           kind: "disrupt-trial",

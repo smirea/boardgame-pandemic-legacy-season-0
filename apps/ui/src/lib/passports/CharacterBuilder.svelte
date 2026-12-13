@@ -332,7 +332,7 @@
         <div class="review-actions">
           <button type="button" class="inspect" onclick={live.onstepaside}>Inspect board</button>
           {#if file}
-            <button type="button" class="authorize" data-file data-vote disabled={!canParticipate || voted}
+            <button type="button" class="authorize" data-file data-vote data-briefing-step disabled={!canParticipate || voted}
               onclick={() => session?.send(file!.command)}>{voted ? "Waiting for the table" : "File four passports →"}</button>
           {/if}
         </div>
@@ -366,6 +366,7 @@
               {@const label = reserve >= 0 ? `Reserve ${reserve + 1}` : owner?.name || alias?.trim() || defaults[color].name}
               <button
                 class="seat" data-motion={actor("slot", "seat/" + color)}
+                data-briefing-step={live && seat === color ? "" : undefined}
                 type="button"
                 aria-pressed={seat === color}
                 aria-label={workbench ? `Select ${color} operative` : undefined}

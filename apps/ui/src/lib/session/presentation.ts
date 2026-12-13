@@ -181,6 +181,21 @@ function filedDecision(before: World, after: World, cues: readonly AnimationCue[
     for (const cue of cues) if (cue.cue === "contact-killed") signal(cue);
     return filed;
   }
+  if (decision?.t === "choose-return-symptom") {
+    const returned = cues.find(c => c.cue === "symptom-changed" && c.action === "returned");
+    if (returned?.cue !== "symptom-changed" || !before.game) return;
+    const { seat, name } = returned;
+    const game = before.game;
+    const card = game.players[seat].hand.find(id => {
+      const held = game.playerCards[id];
+      return held?.kind === "symptom" && held.name === name;
+    });
+    if (!card) throw new Error(`Returned Symptom ${name} missing from ${seat}`);
+    const filed = structuredClone(before);
+    applyDecide(filed, { t: decision.t, seat, card });
+    signal(returned);
+    return filed;
+  }
   if (decision?.t === "distribute-action-tokens") {
     const token = cues.find(c => c.cue === "action-tokens-changed" && c.to > c.from);
     if (token?.cue !== "action-tokens-changed") return;

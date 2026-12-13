@@ -48,7 +48,7 @@ Each row names the owner and the trigger, then the source, path and resting dest
 | --- | --- | --- | --- |
 | campaign/Briefing, story/ReadingPrint | draw, reading-modal, Legacy or Operations | Deck top to oriented reading, front/back, setup/objective, transcript and return | Wired · Story |
 | story/StoryScene, characters/CastPortrait, StoryArt | reading, next line, next speaker, narration, tape, memo, portrait decode/error/retry | Keep same set and cast, slide departed cast out and new cast in, change dialogue on desk | Wired · Story |
-| story/ReadingPrint, PackageInsert | Letter, insert, clipped photo, private previous/next, shared sheet, return to shared page | Leave printed object in place, turn its leaf, retain shared cursor | Wired · Story |
+| story/ReadingPrint, PackageInsert | Letter, insert, clipped photo, private previous/next, shared sheet, return to shared page | Turn a local leaf before advancing the table, retain the shared cursor and focus on the same transport | Wired · Story |
 | campaign/Briefing, files/AssessmentSlip | Assessment, continue, ready, setup or upkeep vote | Reading to graded slip to signed handoff, leave without replaying the grade | Wired · Story |
 | packages/GameBox, OpeningDesk, DepositBox | Inventory, box-opened, door-opened, lid, tray, backing, bottom, pocket | Closed object to selected compartment, remove layers in order | Keep · Box |
 | packages/Delivery, ParcelPrint, ParcelSample, ReferenceCards | delivery, filed, received item, nested grants | Exposed well or dossier to matching supply, page or deck | Keep · Box |

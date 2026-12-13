@@ -28,6 +28,9 @@
   const position = $derived(`${id}/${sheet ?? 0}`);
   const moreSheets = $derived(sheet !== undefined && sheet + 1 < sheetCount(reading));
   let page = $state(0);
+  let paper = $state<ReturnType<typeof ReadingPrint>>();
+  const localPage = $derived(paper?.hasLocalPage());
+  const advanceKey = $derived(`${position}/${page}/${localPage}`);
   const reviewing = $derived(sheet !== undefined && page < sheet);
   let previousSheet = untrack(() => sheet);
   $effect(() => {
@@ -102,10 +105,14 @@
   function advance(event: MouseEvent) {
     const origin = pressedFor;
     pressedFor = undefined;
-    if (!onadvance || (origin && origin !== position) || !!submitted) return;
+    if (!onadvance || (origin && origin !== advanceKey) || !!submitted) return;
     // The host can replace a line between the two presses of one gesture.
     if (event.timeStamp - lastAdvance < 200) return;
     lastAdvance = event.timeStamp;
+    if (localPage) {
+      paper?.move(1);
+      return;
+    }
     if (reviewing) {
       prepare(true);
       page = sheet!;
@@ -137,7 +144,7 @@
 >
   <div class="print">
     {#key documentKey}
-      <ReadingPrint {reading} {line} {sheet} bind:page {palette} {current} bind:captionInPrint bind:portraitInPrint />
+      <ReadingPrint bind:this={paper} {reading} {line} {sheet} bind:page {palette} {current} bind:captionInPrint bind:portraitInPrint />
     {/key}
   </div>
   <div class="stage" class:scoring={assessment && portrait && !portraitInPrint}>
@@ -198,14 +205,14 @@
       </div>
       {#if onadvance}
         <button type="button" class="advance" data-story-advance aria-disabled={!!submitted}
-          onpointerdown={() => pressedFor = position}
+          onpointerdown={() => pressedFor = advanceKey}
           onkeydown={(event) => {
             if (event.key !== "Enter" && event.key !== " ") return;
             if (event.repeat) event.preventDefault();
-            else pressedFor = position;
+            else pressedFor = advanceKey;
           }}
           onclick={advance}>
-          {reviewing ? "Return to shared page" : moreSheets ? "Turn page" : current && line + 1 < current.beat.dialogue.length ? "Next line" : "Continue"} →
+          {reviewing ? "Return to shared page" : moreSheets || localPage ? "Turn page" : current && line + 1 < current.beat.dialogue.length ? "Next line" : "Continue"} →
         </button>
       {/if}
     </footer>

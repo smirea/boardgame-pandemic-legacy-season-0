@@ -134,7 +134,10 @@
 <style>
   section { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-3); }
   div { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2); color: var(--ink-primary); background: var(--surface-chrome); }
-  span { border-bottom: 0.25rem solid var(--color); }
+  div:not(.exchange) > span::after {
+    content: ""; display: block; height: 0.25rem; background: var(--color);
+    box-shadow: 0 0 0 1px var(--seat-black-rim);
+  }
   p { font-variant-numeric: tabular-nums; font-size: var(--font-size-label); line-height: 1.2; max-width: 12rem; overflow-wrap: anywhere; }
   .exchange { flex: 1 1 18rem; flex-wrap: wrap; line-height: 1.25; padding: var(--space-3); background: var(--surface-manila); color: var(--ink-paper); box-shadow: var(--shadow-slip); }
   .terms { display: grid; flex: 1 1 17rem; gap: var(--space-1); color: inherit; background: transparent; padding: 0; overflow-wrap: anywhere; }
@@ -144,7 +147,7 @@
   .answer button { padding: var(--space-2) var(--space-3); color: var(--ink-paper); }
   .answer .agree { background: var(--surface-desk); color: var(--surface-manila); text-decoration: none; }
   .answer button:is(:hover, :focus-visible) { color: var(--ink-paper); background: var(--surface-sticker); }
-  .exchange span { border: none; font-size: var(--font-size-label); }
+  .exchange span { font-size: var(--font-size-label); }
   .exchange button { font-weight: 700; }
   .exchange:not(.answer) button { color: var(--ink-stamp-allied); }
   div > span { transition: translate var(--duration-fast) var(--ease-mechanical); }

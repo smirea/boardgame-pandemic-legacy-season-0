@@ -206,10 +206,13 @@ export function buildAnimationCues(before: World, after: World, command?: Comman
     const written = after.campaign.infectionCards.length - before.campaign.infectionCards.length;
     const count = unusedTrialCards(trial, written);
     if (count > 0) {
+      const trialMonth = Number.parseInt(trial.cardCode, 10);
+      // Older Lab 9 recordings ran June's trial during November and omitted its intensity.
+      const intensity = trial.trialIntensity ?? (trialMonth === 6 ? 1 : 0);
       cues.push({
         cue: "card-destroyed", ref: "infection/blanks",
         title: `${count} unused Infection card${count === 1 ? "" : "s"}`,
-        blanks: { count, intensity: trial.trialIntensity ?? 0, trialMonth: before.campaign.month },
+        blanks: { count, intensity, trialMonth },
       });
     }
   }

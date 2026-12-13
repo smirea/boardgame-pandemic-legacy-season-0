@@ -140,6 +140,7 @@ function autoAnnotateText(text: string): RulesSegment[] {
     if (/^agent$/i.test(raw) && /^\s+(?:Sabik|Cooper|(?:C\.|Charles)\s+Sabik)/i.test(text.slice(start + raw.length))) {
       continue;
     }
+    if (/^cover$/i.test(raw) && /\b(?:front|back|passport|book)\s+$/i.test(text.slice(0, start))) continue;
     if (start > cursor) out.push({ kind: "text", text: text.slice(cursor, start) });
     const debriefMatch = /^(?:D(\d{3})|[Dd]ebrief\s+(\d{3}))$/.exec(raw);
     if (debriefMatch) {

@@ -37,3 +37,11 @@ Rounded viewport centers in CSS pixels sampled on animation frames, in accordanc
 | 1728 · São Paulo peel | (811,475) → (1174,543) → (1274,562) |
 
 Ran `bun run build`, `lint:ci`, `lint:design`, `lint:arch`, `typecheck` and `test` (193 passed). The build warned about chunk size. Served the built UI through the worktree server entry with a private loopback binding. Synthetic starts and keyboard handling only. No earned campaign, remote peers, audio assessment or full natural playthrough.
+
+### Checking the integrated issue and return
+
+With the [spring retry start](spring-retry-check.md#reproduce-the-two-starts) and the two Neutral teams in São Paulo I loaded 170 at both sizes. The tear used the April 04-16 scan (`8ef8489d5a98-31.webp`) on both halves. In One screen, Enter from the reading, two presses on the tear and one on the peel returned to End actions.
+
+Lab 9 combines a June trial with November play. Using the current campaign month to select the blank originally produced a 500 screen at the first tear. I kept the pre-correction two-command recording and resumed it on the tear in Table & Turns. In One screen I returned Mild Paralysis on the prior decision. Both paths gave the June intensity-one slip (`8ef8489d5a98-6.webp`) and the tear worked at both widths. New lab starts identify the trial by 06-03. Old starts retain their saved data.
+
+Separately took the first matching team to the first site in June Infiltration (three seats, seed 42) and gave the acting player a Symptom. Disrupt, answer 206 with Return Mild Paralysis, confirm and inspect at sealed Pocket 38. The hand went from four cards to three without a Player discard. Before correction the Symptom remained visible at the pocket. Both Table & Turns and One screen passed at both widths. Five commands verified across the three disposable recordings. None of these rehearsals changes the earned route.

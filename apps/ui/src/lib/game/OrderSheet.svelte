@@ -119,6 +119,7 @@
 </script>
 
 <section bind:this={sheet} data-order-sheet class:spread class:flight class:travelPayment class:routes={destinations && plan.kind === "cities" && !aiming}
+  class:temporary={first.type === "DECIDE" && first.answer.t === "pick-temp-alias"}
   class:left={(left && !spread) || placement === "left"} class:center={placement === "center"}
   aria-label="Choose an order" {@attach feedback("OrderSheet", () => ({ title: order.label, count: order.choices.length }))}>
   <PaperSheet {palette} seed={9} stock="security" tilt={-0.6} elevated>
@@ -208,7 +209,11 @@
 
 {#snippet description(item: OptionItem, label: string)}
   {@const identity = changingIdentity(view, item.command)}
-  {#if identity}
+  {#if item.command.type === "DECIDE" && item.command.answer.t === "pick-temp-alias"}
+    {@const role = pack.occupationById[item.command.answer.occupation]}
+    <strong>{role.name}</strong>
+    <span class="identity"><RulesCopy text={role.text} /></span>
+  {:else if identity}
     <strong><InlineSymbol id={identity.alias.affiliation} /> {[label, identity.occupationStatus].filter(Boolean).join(" · ")}</strong>
     <span class="identity">{identity.specialty ? identity.specialty.name + " · " : ""}Cover {identity.cover}</span>
     {#if identity.handChange}<strong class="identity">{identity.handChange}</strong>{/if}
@@ -256,7 +261,7 @@
 <style>
   section { position: absolute; right: 17rem; top: 6rem; width: 15.75rem; z-index: var(--z-pick); }
   section.left { right: auto; left: 1.25rem; top: 11rem; }
-  section.travelPayment { width: 26rem; }
+  section.travelPayment, section.temporary { width: 26rem; }
   .travelPayment .slip { gap: var(--space-1); }
   section.center, section.flight { right: auto; left: calc(50% - 8rem); translate: -50%; }
   section.flight { top: 5.65rem; width: max-content; z-index: var(--z-dock); }

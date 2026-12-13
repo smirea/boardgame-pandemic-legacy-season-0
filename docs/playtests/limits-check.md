@@ -2,7 +2,9 @@
 
 **Campaign spoilers · December 12, 2026 · `5d47d542` · B01 B03 E06 E12 V01 V03.** All [24 liabilities and ten restrictions](../../packages/game/src/content/pack.ts) affected play. Eleven liabilities fired and six restrictions changed a payment in retained recordings. The other 13 stickers and four restrictions blocked otherwise payable orders. The [refusal audit](refusal-check.md) supplies rejected commands. Below are built controls and outcomes. [Equipped effects](equipped-check.md) already covers 12 occupations, three specializations and 31 assets including seven distinct Visa moves.
 
-## Finding for the lead
+## Initial finding
+
+Fixed in `a72e80c`. See the [short-reserve verification](illness-check.md#incautious-with-a-short-reserve). The reproduction below describes `5d47d542`.
 
 **[Incautious](../game/records/tile/d06bb8.md) overstates the cost of disruption.** In Lab 4, discard Agents 2 and 3’s Cities, leave their Symptoms, then give Agent 2 four more and Agent 3 six (1440) or five (1728). Put Incautious on Agent 1. Both the Disrupt trial slip and confirmation promised “Gain two symptoms.” Disrupt Atlanta from Washington for one action and advance 154. With zero left, the hand stayed at five. With one, only Radiating Back Pain arrived. The [order](../../packages/game/src/options.ts#L1329) assumes two even though [the reserve](../../packages/game/src/helpers.ts#L454) can run out. Only the latter earned a trigger.
 

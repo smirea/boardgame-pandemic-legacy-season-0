@@ -366,6 +366,20 @@ test("June waits for the optional Symptom return before issuing the new cards an
   expect(disclosedWorld(sequence, press).campaign.readings.at(-1)?.ref).toBe("legacy/06-09");
 });
 
+test("Returning a Symptom in June removes it from the chosen hand before opening the next door", () => {
+  const { engine, player } = disruptFirstSite("june-infiltration");
+  const before = engine.state.world;
+  const seat = before.game!.active;
+  const card = before.game!.players[seat].hand.find(id => before.game!.playerCards[id]?.kind === "symptom")!;
+  engine.dispatch({ type: "DECIDE", player, answer: { t: "choose-return-symptom", seat, card } });
+  const sequence = presentTransition(before, engine.state.world)!;
+  const opening = sequence.moments.findIndex(m => m.kind === "handling" && m.task.kind === "door" && m.task.id === "38");
+  const visible = disclosedWorld(sequence, opening).game!;
+  expect(visible.players[seat].hand).not.toContain(card);
+  expect(visible.supplies.symptoms).toHaveLength(before.game!.supplies.symptoms.length + 1);
+  expect(visible.playerDiscard).not.toContain(card);
+});
+
 function failedTrials(month: "february-play" | "june-infiltration" | "september-pearl" = "february-play") {
   const before = toSave(createMilestoneScenario(month, { seed: 42, playerCount: 3 })).world;
   endGameNow(before, "Player deck empty");

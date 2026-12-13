@@ -146,6 +146,7 @@
     };
     const observer = new ResizeObserver(measurePages);
     observer.observe(element);
+    measurePages();
     document.fonts.addEventListener("loadingdone", measurePages);
     return () => {
       observer.disconnect();
@@ -169,7 +170,11 @@
   }
 
   let previous = $state<HTMLButtonElement>();
-  function move(delta: -1 | 1) {
+  export function hasLocalPage() {
+    return sheet === undefined && (!print || transcript) && page + 1 < pages;
+  }
+
+  export function move(delta: -1 | 1) {
     const next = page + delta;
     if (next < 0 || next >= pages || (sheet !== undefined && next > sheet)) return;
     prepare?.(true);

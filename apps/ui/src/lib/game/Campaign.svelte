@@ -129,7 +129,8 @@
   });
   const covered = $derived(stage !== null && !aside);
   const briefing = $derived(!session.readOnly && (stage === "briefing" || stage === "tally" ||
-    stage === "annual" || stage === "over" || stage === "finished" || stage === "setup.aliases"));
+    stage === "annual" || stage === "over" || stage === "finished" || stage === "setup.aliases" ||
+    stage === "forge" || stage === "decision"));
   const beforeBriefing = rememberTrigger(() => briefing, { fallback: () => {
     if (covered || paused || inspecting) return;
     const target = root?.querySelector<HTMLElement>("[data-orders] .go:enabled, [data-orders] [data-decision]:enabled") ??
@@ -143,8 +144,8 @@
     void session.revision;
     void session.status;
     const focus = document.activeElement;
-    if (focus === document.body || focus?.closest(".base[inert], [data-scratch-status]")) {
-      const target = root.querySelector<HTMLElement>(".cover .advance, [data-scratch]:enabled, [data-scratch-next]:enabled, [data-briefing-step]:enabled") ??
+    if (focus === document.body || focus?.closest(".base[inert], [data-scratch-status], .cover .surface [data-vote-return], .cover [data-briefing-step]:disabled")) {
+      const target = root.querySelector<HTMLElement>(".cover .advance, [data-scratch]:enabled, [data-scratch-next]:enabled, [data-briefing-step]:enabled:not([hidden] *)") ??
         root.querySelector<HTMLElement>("[data-scratch-status], .cover .surface [data-vote-return]");
       target?.focus({ preventScroll: true });
     }
@@ -193,7 +194,7 @@
     if (clear) untrack(() => { inventory = false; booklets = undefined; });
   });
 
-  rememberVote(() => root, () => session.ballots);
+  rememberVote(() => root, () => [session.ballots, session.status]);
 
   function orderThreats(order: string[]) {
     session.send({ type: "DECIDE", player: view.viewer, answer: { t: "forecast", order } });
