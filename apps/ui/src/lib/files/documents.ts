@@ -131,13 +131,23 @@ export function intelligence(c: Campaign): Leaf[] {
   return leaves.sort((a, b) => a.order - b.order);
 }
 
+function assessmentAnswers(text: string) {
+  return Array.from(text.matchAll(/^Q(\d+): (.+?) -> (.+)$/gm),
+    ([, number, prompt, answer]) => ({ number, prompt, answer }));
+}
+
+export function latestAssessment(c: Campaign) {
+  const form = c.personnelFile.at(-1);
+  return form && form.id === c.readings.at(-1)?.ref ? assessmentAnswers(form.text) : [];
+}
+
 export function personnel(c: Campaign): Leaf[] {
   return c.personnelFile.map(({ id, title, text }) => {
     const source = `Legacy ${legacy(id).code}`;
-    const questions = [...text.matchAll(/^Q(\d+): (.+?) -> (.+)$/gm)];
+    const questions = assessmentAnswers(text);
     if (questions.length) {
-      title = `Assessment · ${questions.map(m => m[1]).join(", ")}`;
-      text = questions.map(([, num, prompt, value]) => `${num}. ${prompt}\n✕  ${value}`).join("\n\n");
+      title = `Assessment · ${questions.map(q => q.number).join(", ")}`;
+      text = questions.map(({ number, prompt, answer }) => `${number}. ${prompt}\n✕  ${answer}`).join("\n\n");
     } else {
       const result = text.match(/ -> Debrief (\d+)/);
       if (result) {

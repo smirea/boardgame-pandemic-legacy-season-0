@@ -56,3 +56,13 @@ December 13, integrated after `06cb0b5a`. Before the correction, the Prologue re
 - In One screen at both sizes, used the keyboard to continue from 00-05 to setup and from the Annual Review to the closing debrief. Opened the corresponding file during the new step. The notes and the respective final score were present, with no document overflow. The unfinished reading withheld each record. No new input or gesture. The existing folder receives the form once and a restored cursor reconstructs the same file quietly.
 
 All six checks passed, 222 tests. These are private restore and transition checks. The December cases use controlled starts. No claim about live peer timing or audible playback in this pass.
+
+## Reading the filed answers before setup
+
+December 13 after `26d4c1c5`. The last filing change cleared the answered decision. The setup summary still looked for a live decision, so the built Table showed no answers at the January, May and July handoffs. The summary and Personnel now read the same filed text, scoped to the most recent reading. The choice stays closed. No wire, recording, motion or input change.
+
+- On private copies in built Table, verified January Q1–3 and July Q10–11 at 1440×932 and May Q5–7 at 1728×1117. Each setup vote showed only its final questionnaire with the submitted values.
+- Used copies from the campaign with a disposable three-person roster in local WebRTC rooms, reversing the two viewport sizes between host and guests. All three confirmed January Agree, Disagree, Disagree. All saw those answers with focus on Set up the board and zero votes. After one ready vote, Withdraw held focus and both other people opened the Personnel entry. In July two people proposed opposing scores for Q10 and Q11. A concurrent vote shifted a pointer target. Withdrew by keyboard, then agreed to 1 and 5. All three saw 1 and 5 at setup.
+- Repeated with the group filing Airborne in April and Pollen in August. Opened Intelligence from Inspect board before the next Legacy draw. All three saw the matching marked report. In January selected Operations 60 and agreed. During the tear of 61, Intelligence contained 60 and Coop’s Notes, with no 61.
+
+Both sizes had zero document overflow. All six checks passed with 222 tests. These are local room checks and isolated starts. No changes to an earned campaign.

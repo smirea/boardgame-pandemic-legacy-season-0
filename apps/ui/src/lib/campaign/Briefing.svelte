@@ -1,5 +1,6 @@
 <script lang="ts">
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { latestAssessment } from "#lib/files/documents.ts";
   import { actor } from "#lib/motion/layout.svelte.ts";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import { setPackageRate } from "#lib/packages/motion.svelte.ts";
@@ -105,17 +106,17 @@
     {/if}
   {:else if moment.kind === "ready"}
     {@const setup = moment.destination === "setup"}
-    {@const form = view.game?.pendingTop}
+    {@const answers = setup ? latestAssessment(view.campaign) : []}
     <article data-motion={actor("paper", moment.destination)}>
       <PaperSheet {palette} stock="manila" tilt={-1} crease elevated>
         <div class="ready">
           <h1 tabindex="-1" data-vote-return>{view.campaign.monthName}</h1>
           <p>{setup ? "Briefing complete" : "Debrief complete"}</p>
-          {#if setup && form?.t === "psych-questions" && view.campaign.personnelFile.some(entry => entry.id === form.cardId)}
+          {#if answers.length}
             <section class="filed" aria-label="Filed answers">
               <h2>Filed in Personnel</h2>
-              {#each form.questions as q (q.number)}
-                <p><span>Q{q.number} · {q.prompt}</span><strong>{view.campaign.psychAnswers[q.number]}</strong></p>
+              {#each answers as q (q.number)}
+                <p><span>Q{q.number} · {q.prompt}</span><strong>{q.answer}</strong></p>
               {/each}
             </section>
           {/if}
