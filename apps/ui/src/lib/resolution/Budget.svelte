@@ -53,11 +53,17 @@
   let recipient = $state<string>();
   let location = $state<CityId>();
   let confirm = $state(false);
-  let pendingFinish = $state<string>();
+  let pendingFinish = $state.raw<Pick<SessionView, "revision" | "notice">>();
   const canFinish = $derived(!!finish && canAdvance(session));
   $effect.pre(() => {
-    if (!canFinish || approvals?.mine || pendingFinish !== session.revision || session.notice) pendingFinish = undefined;
     if (!canFinish || approvals?.mine) confirm = false;
+    if (!pendingFinish) return;
+    if (!canFinish || approvals?.mine || pendingFinish.revision !== session.revision) {
+      pendingFinish = undefined;
+    } else if (session.notice && session.notice !== pendingFinish.notice) {
+      pendingFinish = undefined;
+      if (sheet?.querySelector(".finish:focus")) void focusAfterChange(".finish");
+    }
   });
   let placing = $state(false);
   const placed = $derived(wanted ? undefined : latest);
@@ -235,7 +241,8 @@
 
   function submitFinish() {
     if (!finish || !canFinish || pendingFinish) return;
-    if (!oncommand(finish.command) && session.mode === "join") pendingFinish = session.revision;
+    const { revision, notice } = session;
+    if (!oncommand(finish.command) && session.mode === "join") pendingFinish = { revision, notice };
     review(false);
   }
 

@@ -13,7 +13,7 @@
   import { ownsRetryFocus } from "#lib/surfaces/retryFocus.ts";
 
   let { view, session, palette, initial = false, oncommand }: {
-    session?: Pick<SessionView, "ballots" | "player" | "mode" | "revision">;
+    session?: Pick<SessionView, "ballots" | "player" | "mode" | "revision" | "notice">;
     view: PlayerView;
     palette?: Palette;
     initial?: boolean;
@@ -45,15 +45,21 @@
       : vote?.type === "RESOLVE_DOOR_14" && vote.choice;
     return answer ? choices.find(option => option.choice === answer)?.key : undefined;
   });
-  let sending = $state(false);
+  let sending = $state.raw<Pick<SessionView, "notice">>();
   let mark = $state<string>();
   const selected = $derived(choices.find(option => option.key === mark));
   const context = $derived(JSON.stringify([session?.revision, view.viewer, view.viewerSeat, view.phase, !!oncommand, choices.map(o => o.key)]));
   $effect.pre(() => {
     void context;
-    sending = false;
+    sending = undefined;
     open = false;
     mark = accepted;
+  });
+
+  $effect.pre(() => {
+    if (!sending || !session?.notice || session.notice === sending.notice) return;
+    sending = undefined;
+    if (!initial && !open) mark = accepted;
   });
 
   function enter(heading: HTMLElement) {
@@ -104,8 +110,9 @@
 
   function submit() {
     if (!selected || !oncommand || accepted || sending) return;
+    const notice = session?.notice;
     const refusal = oncommand(selected.command);
-    sending = session?.mode === "join" && !refusal;
+    if (session?.mode === "join" && !refusal) sending = { notice: notice ?? null };
   }
 
   function inspect(node: HTMLElement) {
@@ -161,7 +168,7 @@
         <div class="sheet">
           <h1 {@attach enter} data-vote-return tabindex="-1">The briefcase</h1>
           {#if choices.length}
-            <fieldset disabled={!oncommand || !!accepted || sending}>
+            <fieldset disabled={!oncommand || !!accepted || !!sending}>
               <legend>{initial ? "What do you do?" : "Still sealed. What do you do?"}</legend>
               {#each choices as option (option.key)}
                 <label>
@@ -173,7 +180,7 @@
             <div class="review" aria-live="polite">
               {#if selected && !accepted}
                 {#key selected.choice}<p data-response>{selected.choice === "ignore" ? "Keep it in reserve for later." : "This decision is permanent."}</p>{/key}
-                <button type="button" data-vote class="seal" class:danger={selected.choice === "blow-up"} onclick={submit} aria-disabled={sending} disabled={!oncommand}>
+                <button type="button" data-vote class="seal" class:danger={selected.choice === "blow-up"} onclick={submit} aria-disabled={!!sending} disabled={!oncommand}>
                   {sending ? "Waiting for host…" : selected.choice === "open" ? "Confirm opening" : selected.choice === "blow-up" ? "Confirm destruction" : "Set aside"}
                 </button>
               {/if}
@@ -182,7 +189,7 @@
             <p>The team is deciding.</p>
           {/if}
           {#if !initial}
-            <button type="button" class="close" onclick={close}>{sending || accepted ? "Close" : "Leave in reserve"} · Esc</button>
+            <button type="button" class="close" onclick={close}>{!oncommand || sending || accepted ? "Close" : "Leave in reserve"} · Esc</button>
           {/if}
         </div>
       </PaperSheet>
