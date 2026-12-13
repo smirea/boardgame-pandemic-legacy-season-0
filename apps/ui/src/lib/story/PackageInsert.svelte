@@ -135,6 +135,7 @@
     box-shadow: var(--shadow-slip);
     border: 0.3rem solid var(--surface-sticker);
   }
+  .entrance :global(.image) { transition: none; }
   .strip { display: flex; gap: var(--space-2); justify-content: center; mix-blend-mode: multiply; }
   .strip div { width: 2.75rem; height: 2.75rem; }
   ol { padding-left: var(--space-6); list-style: decimal; }

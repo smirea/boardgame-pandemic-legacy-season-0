@@ -1,6 +1,5 @@
 <script lang="ts">
   import ArchivePrint from "#lib/ArchivePrint.svelte";
-  import { entranceCover } from "./pocketPrints.ts";
   import type { PrintFailures } from "#lib/cards/print.ts";
 
   let { src, failures, fallback }: { src: string; failures: PrintFailures; fallback?: string } = $props();
@@ -32,7 +31,7 @@
       if (current && !fallback) failures.set(retry, "package prints");
     }, true);
     if (fallback) {
-      ready = src === entranceCover && image.complete && image.naturalWidth > 0;
+      ready = image.complete && image.naturalWidth > 0;
       decode();
     } else image.addEventListener("load", () => failures.delete(retry));
     return () => {

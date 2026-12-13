@@ -32,3 +32,13 @@ In the two-seat recording, step from 15/18 to 16/18 to turn the card. Step back 
 Before the matching slot, the reading and outgoing manifest showed the same scan at 44% and 36% opacity in one frame. The manifest now relinquishes the print on withdrawal. The live insert receives `slot/entrance-47` and keeps the issued image behind StoryArt until decode finishes. On this branch the parent reading leaf still adds a fade and about 26 px of translation to the start of that transfer. The lead owns the static wrapper in ReadingPrint. After integration, sample 17 → 18 again. Check that the new slot starts at the manifest center, that the retiring sheet has no visible print and that only one print arrives over the rule. Check a delayed scan as well as a cached one.
 
 All six root checks passed with 193 tests and no type diagnostics. This was staged play. Physical touch and audio were outside this check.
+
+## Independent review corrections · December 13
+
+Neon identified three timing defects on `dec1dc4d`. Reproduced all three in Chrome and repeated the checks after the corrections.
+
+- In Box & Dossiers, warmed the front at Delivery, held decode for 260 ms and restored Filed. The cached scan had disappeared for the delay. It now stayed visible in every sample at both sizes. In a fresh profile, delayed the actual scan request 1,130 ms and aborted it. The rule appeared after the turn, the retry notice followed the failure, and Retry images restored the print in place.
+- In a staged September recording, stepped forward from 15/18, waited 120 ms, stepped to Filed and stepped to the reading another 80 ms later. Before the change the large card was still turning at x 576 on Filed. Afterward the first Filed frame already had the full width and no turn transform at x 860 (208 px) or x 1032 (250 px).
+- Held the reading scan decode for 120 ms. The previous backing disappeared with the image still at 41% opacity. With the correction the last waiting frame kept the backing, then the first frame without it showed the image at 100% in both windows. The separate parent translation above is still visible on this branch. Both readings ended with zero document overflow.
+
+All six checks passed again, including 193 tests.

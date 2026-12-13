@@ -124,8 +124,8 @@
     if (turn && !landed) stage.tick(100_000);
   }
 
-  $effect(() => {
-    if (entrance && motion && !motion.moving()) untrack(settleTurn);
+  $effect.pre(() => {
+    if (entrance && (done || (motion && !motion.moving()))) untrack(settleTurn);
   });
 
   onMount(() => {
