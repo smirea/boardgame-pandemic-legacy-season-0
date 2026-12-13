@@ -125,7 +125,7 @@
                 {#if picker}
                   {@render picker()}
                 {:else}
-                  <div class="held">
+                  <div class="held" class:editing={!!edit}>
                     <Credentials {palette} {alias} {stamps} {used} />
                     {#if edit}<div class="edit">{@render edit()}</div>{/if}
                   </div>
@@ -181,17 +181,13 @@
   .face { position: absolute; inset: 10% 6% 9% 12%; }
   .right .face { inset: 10% 12% 9% 6%; }
   .credentials, .held { height: 100%; }
-  .credentials.editing { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: var(--space-4); }
-  .held { position: relative; min-height: 0; }
-  .edit {
-    position: absolute;
-    right: 7%;
-    top: 17%;
-    rotate: 3deg;
-    opacity: 0;
-    transition: opacity var(--duration-fast);
+  .held { min-height: 0; }
+  .editing {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: var(--space-4);
   }
-  .held:hover .edit, .edit:focus-within, .edit:has(:global([role="alert"])) { opacity: 1; }
+  .edit { justify-self: center; rotate: -1.8deg; }
   .corner {
     --peel: 2.9rem;
     position: absolute;
