@@ -33,6 +33,7 @@
     session,
     view,
     legalCities,
+    cityHint,
     cityTelemetry,
     reserveItems,
     risks,
@@ -57,6 +58,7 @@
     session: SessionView;
     view: PlayerView;
     legalCities: ReadonlySet<CityId>;
+    cityHint?: (city: CityId) => string | undefined;
     cityTelemetry?: (city: CityId) => readonly HoverCardFact[];
     reserveItems?: readonly SupplyItem[];
     risks?: readonly AtRiskCity[];
@@ -256,7 +258,7 @@
     showGameBox={!!view.game} openedBoxesCount={view.campaign.openedBoxes.length}
     visibleSeats={seats} satellites={motion.board.satellites} checkpoints={motion.board.checkpoints}
     explosions={motion.effects.explosions} cameraShake={motion.effects.cameraShake}
-    {cityOnly} cities={displayedCities} {cityTelemetry} {legalCities} riskSpotlights={activeSpotlights} onmonth={cityOnly ? ignore : onmonth} onthreat={inspect}
+    {cityOnly} cities={displayedCities} {cityHint} {cityTelemetry} {legalCities} riskSpotlights={activeSpotlights} onmonth={cityOnly ? ignore : onmonth} onthreat={inspect}
     oncityclick={selectCity} ondeckclick={cityOnly ? ignore : ondeck} ongameboxclick={cityOnly ? undefined : onbox}
     onpawnclick={(color) => {
       const seat = seatForPassport(view, color);

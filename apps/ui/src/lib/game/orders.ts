@@ -305,9 +305,33 @@ export function immediate(view: PlayerView, choices: OptionItem[], aimed = false
   if (cmd.type !== "ACTION") return false;
   if (cmd.action.a === "neutralize-agent") return true;
   if (cmd.action.a === "drive-team") return aimed && item.removesPursuit === false;
-  if (!aimed || item.blockedOnArrival || item.passengers?.length || cmd.action.a !== "drive" || cmd.action.carryTeams?.length) return false;
-  const arrival = actionArrival(view, item, cmd.action.to);
+  return aimed && cmd.action.a === "drive" && simpleArrival(view, item, cmd.action.to);
+}
+
+function simpleArrival(view: PlayerView, item: OptionItem, city: CityId) {
+  const cmd = item.command;
+  if (item.blockedOnArrival || item.passengers?.length ||
+    (cmd.type === "ACTION" && "carryTeams" in cmd.action && cmd.action.carryTeams?.length)) return false;
+  const arrival = actionArrival(view, item, city);
   return !!arrival && !arrival.requested && !arrival.symptomsReturned;
+}
+
+export function directTrips(view: PlayerView, offers: OptionItem[]) {
+  const trips = new Map<CityId, { command: Command; hint: string }>();
+  for (const item of offers) {
+    const { command } = item;
+    if (command.type !== "ACTION") continue;
+    const { action } = command;
+    if (action.a === "drive" && immediate(view, [item], true)) {
+      trips.set(action.to, { command, hint: "Drive or ferry · 1 action" });
+    } else if (action.a === "commercial-flight" && !item.payment && !action.extraCard) {
+      const city = destination(view, command);
+      if (city && !trips.has(city) && keepsFlightCard(view.game!, city) && simpleArrival(view, item, city)) {
+        trips.set(city, { command, hint: "Fly · Keep card · 1 action" });
+      }
+    }
+  }
+  return trips;
 }
 
 export function routeHint(view: PlayerView, city: CityId, choices: OptionItem[]) {

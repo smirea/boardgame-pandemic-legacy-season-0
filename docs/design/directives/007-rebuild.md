@@ -79,6 +79,10 @@ The rules council compared the printed components and the effects on play, saves
 - [Tracking Device](../../game/records/tile/c28507.md) has no once-per-turn text. During actions allow a fresh look whenever a position among the top two available cards becomes unknown, for example when quarantine removes an Infection. The reveal clears Undo. Reading a known card again through inspection costs nothing, creates no entry and leaves Undo intact.
 - [Rule U](../../game/records/tile/564211.md) places a permanent Tunnel sticker. The council differed on when it becomes final. Allow action Undo to restore the exact payment, hatchway and stock until a reveal or another commitment ends that opportunity. Unlocking alone leaves the far side sealed. Opening a dossier door under [Rule R](../../game/records/pearl/piece-5f0011.md) reveals information and ends Undo. Once committed, the Tunnel persists across games.
 
+## Playing from the map
+
+Click a connected city to drive or take the ferry with the active operative. A direct commercial flight that keeps its card also takes one click. Prefer driving when both work. Show the trip on hover and keyboard focus. Keep payment, passengers and consequential arrivals explicit. Pick a different traveler or route in Orders, or select a van on the map.
+
 ## Following a turn · December 13, 2026
 
 Use the Season 2 handoff and draw rhythm at this table. Introduce the incoming operative at full size when their turn begins. Keep the latest action and remaining count beside the active portrait. Hover or focus any seat for the same illustration, occupation and recent moves. Clicking still opens the existing inspection.

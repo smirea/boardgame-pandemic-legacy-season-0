@@ -371,8 +371,6 @@
     pinned = { id: objective.id, city };
   }
 
-  const trips = $derived(!ordersPassive && !presenting && !choice && !aiming && !tracking && !swap && !site
-    ? directTrips(view, offers) : undefined);
   const legal = $derived.by(() => {
     if (aiming) return new Set(aiming.cities);
     if (tracking && !choice) return new Set<CityId>();
@@ -689,6 +687,8 @@
   }
 
   const ordersPassive = $derived(passive || !!crossing || !!pair);
+  const trips = $derived(!ordersPassive && !presenting && !choice && !aiming && !tracking && !swap && !site
+    ? directTrips(view, offers) : undefined);
   const deckPrompt = $derived.by((): DeckPrompt | null => {
     const activeGame = reported.game;
     if (!activeGame || ordersPassive || presenting || report?.dealing === false || report?.placement || activeGame.pendingTop) return null;

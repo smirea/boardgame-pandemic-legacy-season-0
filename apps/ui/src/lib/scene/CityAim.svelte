@@ -1,6 +1,7 @@
 <script lang="ts">
   import { pack, type CityId } from "@repo/game";
   import { DEFAULT_MODAL_SELECTOR, isModalOpen, isTyping } from "@stefan.inc/boardgame-engine/browser";
+  import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { on } from "svelte/events";
   import { CITY_POS, SHEET_H, SHEET_W } from "#lib/board/mapData.ts";
   import { pxToRem, remToPx } from "#lib/design/tokens.ts";
@@ -11,12 +12,13 @@
   import type { BoardSatellite } from "./parts/BoardPieces.svelte";
   import type { Table } from "./table.svelte.ts";
 
-  let { table, cities, satellites, legalCities, cityOnly, cityTelemetry, oncity }: {
+  let { table, cities, satellites, legalCities, cityOnly, cityHint, cityTelemetry, oncity }: {
     table: Table;
     cities?: PublicCities;
     satellites?: readonly BoardSatellite[];
     legalCities?: ReadonlySet<CityId>;
     cityOnly: boolean;
+    cityHint?: (city: CityId) => string | undefined;
     cityTelemetry?: (city: CityId) => readonly HoverCardFact[];
     oncity: (city: CityId) => void;
   } = $props();
@@ -36,7 +38,7 @@
   const target = $derived(pack.cityById[city]);
   const marked = $derived(legalCities?.has(city));
   const unavailable = $derived(cityOnly && !marked);
-  const label = $derived([target.name, cityContext(city), marked ? "Marked" : unavailable ? "Unavailable" : ""].filter(Boolean).join(" · "));
+  const label = $derived([target.name, cityContext(city), cityHint?.(city) ?? (marked ? "Marked" : unavailable ? "Unavailable" : "")].filter(Boolean).join(" · "));
   const facts = $derived(cities ? cityFacts(cities[city], satellites?.some(s => s.region === target.region)) : []);
   const cardFacts = $derived(cityTelemetry ? cityTelemetry(city) : []);
   const position = $derived(surface?.toScreen(CITY_POS[city]));
@@ -179,7 +181,7 @@
     style:width={pxToRem(diameter)} style:left={pxToRem(position.x)} style:top={pxToRem(position.y)}
     onfocus={focus} onblur={blur} onkeydown={keydown} onclick={activate}></button>
   {#if place}
-    <div bind:this={placeEl} class="place" style:left={pxToRem(place.x)} style:top={pxToRem(place.y)}>
+    <div bind:this={placeEl} class="place" {@attach feedback("CityAim", () => ({ city, marked }))} style:left={pxToRem(place.x)} style:top={pxToRem(place.y)}>
       <InlineSymbol id={target.affiliation} size="lg" />
       <div>
         <div aria-live={aimed ? "polite" : "off"} aria-atomic="true">

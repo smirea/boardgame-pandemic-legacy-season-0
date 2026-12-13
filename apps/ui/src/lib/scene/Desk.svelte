@@ -37,6 +37,7 @@
     checkpoints?: readonly [CityId, CityId][];
     mapStickers?: MapStickerState;
     cities?: PublicCities;
+    cityHint?: (city: CityId) => string | undefined;
     cityTelemetry?: (city: CityId) => readonly HoverCardFact[];
     cityOnly?: boolean;
     legalCities?: ReadonlySet<CityId>;
@@ -70,6 +71,7 @@
     checkpoints,
     mapStickers,
     cities,
+    cityHint,
     cityTelemetry,
     cityOnly = false,
     legalCities,
@@ -213,7 +215,7 @@
       />
     </div>
   </Canvas>
-  <CityAim {table} {cities} {cityTelemetry} {satellites} {cityOnly} {legalCities} oncity={selectCity} />
+  <CityAim {table} {cities} {cityHint} {cityTelemetry} {satellites} {cityOnly} {legalCities} oncity={selectCity} />
 
   <div
     bind:this={calloutEl}
