@@ -68,7 +68,8 @@
     if (!flight) return;
     const { from, to, city, id, source, bottom } = flight;
     const start = endpoint(from, id, source);
-    const end = endpoint(to, id);
+    const onward = motion.waiting.find(move => move.arrival === flight);
+    const end = endpoint(to, id, onward?.source);
     const p = Math.max(0, Math.min(1, motion.table.stage.poses.flight!.p!));
     if (to === "threat") end.flip = 180;
     if (from === "player" || from === "threat") start.flip = -180;
@@ -147,7 +148,7 @@
     <PlayingCard stock={assets} card={card.print} />
   </div>
 {/each}
-{#each motion.waiting.filter(held => !motion.showing.some(card => card.id === held.id)) as held (held)}
+{#each motion.waiting.filter(held => (!held.arrival || !motion.reserved.includes(held.arrival)) && !motion.showing.some(card => card.id === held.id)) as held (held)}
   <div class="flight" data-waiting={held.id} style={position(endpoint(held.from, held.id, held.source))} aria-hidden="true">
     <PlayingCard stock={assets} card={held.print} />
   </div>

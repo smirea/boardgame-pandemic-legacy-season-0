@@ -23,7 +23,7 @@ export function cardAnchor(node: HTMLElement) {
   };
 }
 
-type Flight = CardMove & { source?: ReturnType<typeof cardAnchor> };
+type Flight = CardMove & { source?: ReturnType<typeof cardAnchor>; arrival?: Flight };
 type Kept = { id: string; hand: Hand; print: ReturnType<typeof playerCard>; source?: ReturnType<typeof cardAnchor> };
 type Modes = NonNullable<Parameters<Table["syncFromView"]>[0]["modes"]>;
 type Batch = { reversing: boolean; before: PlayerView; view: PlayerView; deferred: AnimationCue[]; flights: Flight[]; shown: Map<AnimationCue, Kept[]>; spectator: boolean; modes: Modes };
@@ -187,7 +187,9 @@ export class BoardMotion {
       if (!followingReturn) {
         const card = root.querySelector<HTMLElement>("[data-in-flight]");
         if (card && this.flight) returning = { ...this.flight, source: cardAnchor(card) };
-        for (const move of this.waiting) stationary.add(move.id);
+        for (const move of this.waiting) {
+          if (!move.arrival || !this.reserved.includes(move.arrival)) stationary.add(move.id);
+        }
         for (const move of this.reserved) {
           if (move.from === "playerDiscard" && this.stock.playerDiscard.some(c => c.id === move.id)) stationary.add(move.id);
         }
@@ -211,7 +213,11 @@ export class BoardMotion {
     const flights = cardMoves(before, view, cues).filter(move => !stationary.has(move.id)).map((move): Flight => {
       const slot = typeof move.from === "object" && handSlot(root, move.from, move.id);
       const source = returning?.id === move.id ? returning.source : slot ? cardAnchor(slot) : undefined;
-      return { ...move, source };
+      // A second Undo can remove the destination slot while the recovery is still in flight.
+      const hand = move.from;
+      const arrival = typeof hand === "object" ? this.reserved.findLast(other =>
+        other.id === move.id && typeof other.to === "object" && other.to.seat === hand.seat) : undefined;
+      return { ...move, source, arrival };
     });
     if (reversing && flights.length > 1) {
       // The last card may still be above the discard. Return that face before lifting the stack from the top.
@@ -221,8 +227,7 @@ export class BoardMotion {
     }
     const incident = flights.findLast(move => move.cue?.cue === "incident");
     if (incident) this.pendingReports = [...this.pendingReports, { before, until: incident }];
-    this.waiting = [...this.waiting, ...flights.filter((move) => move.source && typeof move.from === "object" &&
-      !this.reserved.some((arrival) => arrival.id === move.id))];
+    this.waiting = [...this.waiting, ...flights.filter(move => typeof move.from === "object" && (move.source || move.arrival))];
     this.reserved = [...this.reserved, ...flights.filter((move) => typeof move.to === "object")];
     this.#backlog++;
     this.#pace();
