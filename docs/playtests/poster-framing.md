@@ -30,4 +30,12 @@ Ran the root build and start on private port 49183. Used incognito T3 preview, f
 
 [Close-up](../../apps/ui/src/lib/passports/FittingRoom.svelte) moves the same drawing from the bottom of the mirror to the collar-centered enlargement and back. A single 180 ms zoom parameter keeps size and position together. Sampled Frank’s top moving from 281 to 64 at 1440 and 336 to 76 at 1728, with the lower edge always at or below the viewport edge. Rapid reversals returned to the original bounds. Reduced motion omits the transition. The travel reveal still opens behind blinds, drifts and closes on the existing cue path. No new input, cue or save data.
 
-DOM activation, file upload, screenshots, frame sampling and bitmap measurements cover these rehearsals. No exhaustive accessory combinations, pointer hit testing, keyboard traversal, multiplayer, cold retry, compositor trace or full campaign. The all-outfit sweep measures canvas ink, not individual garment features or every animated frame. All six root checks passed, including 211 tests.
+DOM activation, file upload, screenshots, frame sampling and bitmap measurements cover these rehearsals. No exhaustive accessory combinations, pointer hit testing, keyboard traversal, multiplayer, compositor trace or full campaign. The all-outfit sweep measures canvas ink, not individual garment features or every animated frame. All six root checks passed, including 211 tests.
+
+## Cold artwork after review
+
+Neon reproduced the three crop rows and found a failure before the first successful paint. With a private no-store proxy returning 503 for `face-marcel`, I reproduced a 300×150 mark shifted right in the mirror and a 1418×709 canvas in the 286×358 Hats preview at 1440. The X was outside the preview.
+
+After the poster CSS correction, the failed canvas matched its frame with the X centered. Toggling Close-up kept it centered in the 518×884 and 622×1060 mirrors. Compare → Hats showed it in 286×358 and 344×430 frames. Restored the asset and activated Retry artwork inside Compare. Both close-ups repainted, no marked canvases remained and closing Compare then zooming out returned the Day suit to the bottom edge.
+
+In One screen at both sizes the same cold failure on a stock two-seat January Forge import stopped at Retry opening before mounting the mirror. Restoring the asset and retrying opened Forge. Close-up and back restored the original 518×872 and 622×1047 drawings. No changes to retry behavior. The cold failure was exercised directly in Debug and at the opening gate in live play.

@@ -282,7 +282,21 @@
     cursor: pointer;
   }
   :global(.portrait-recovery button:hover) { color: var(--signal-attention); }
-  .poster { object-position: center bottom; }
+  .poster {
+    --poster-ratio: calc(658 / 430);
+    --poster-center: 50%;
+    --poster-detail: 1;
+    object-position: center bottom;
+  }
+  /* The failure mark belongs to the frame, even when the wearer is magnified. */
+  canvas.agent-portrait.poster:global([data-missing-art]) {
+    inset: 0;
+    width: 100% !important;
+    height: 100% !important;
+    object-position: center;
+    translate: none !important;
+    transform: none;
+  }
   .agent-portrait {
     display: block;
     height: auto;
