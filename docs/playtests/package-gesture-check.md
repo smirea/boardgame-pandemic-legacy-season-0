@@ -16,3 +16,7 @@ Used the engine to stage September’s opening and pocket 43 on separate August 
 - In Replays, a recording stopped at the lid stayed there. Stepped another staged recording through the tray, tab, compartment, delivery and card 47, then back from filed. Drags on the observing desk left the frame unchanged.
 
 All six repository checks passed with 179 tests. This rehearsal covers staged handling and local WebRTC. Natural campaign progression, listening and physical touch hardware were outside the check.
+
+### Integrated handling
+
+On `dec2cae` in Box & Dossiers, lifted the lid 26 pixels and let it settle back, canceled a full lift with Escape and then completed it. Pulled on the tray face and on the diagonal tab. Focus followed the handle, then the tab, then the newly exposed compartment. Dragging the seal moved focus to sticker placement. Peeling 43 moved focus to Put away. Checked both laptop sizes without document overflow. When entering full view from a catalog button, Enter could still activate that button behind the desk. That debug navigation case remains separate from the handling gestures.
