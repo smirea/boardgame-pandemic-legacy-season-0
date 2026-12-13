@@ -121,3 +121,9 @@ The June retry can burn both of the green operative's pages. Declining the Suitc
 After `139bca0`, checked 28 combinations of active page, two or three issued pages, protection, and a final clear, discard, liability or flame. Each sent the holder to Washington once. The disclosed worlds after returning reopened cleanly, including after answering a decision. Three new recordings exercised seven commands and 139 presentation positions. The recording CLI verified all eight commands including an earlier recording.
 
 At 1440×932 and 1728×1117, declined the Suitcase in Table, rubbed Neutral 8 and continued to pink 2. In the built campaign client, resumed a staged three-page backup before the second flame. Rubbed through the last two marks and continued to pink 2. In both cases the board showed Agent 2 in Washington with no cards. Neither viewport scrolled.
+
+## The first burned page after a pause
+
+A June retry with two or three issued pages, green Allied on its flame and green Neutral active with a Suitcase in Bangkok. After D192 burned Allied, accepting or declining protection on Neutral could leave another page to scratch. The final discard was right, but the disclosed log credited the last scratch. The first two-page decline showed Neutral and the three-page case showed Soviet.
+
+After `0a037ea` I repeated both choices on both booklets. All four recordings and the pending pink scratches attributed the discard to green Allied. The 28 earlier combinations still gave one return, with no stale return frame. In two built one-screen sessions at 1440×932 and 1728×1117 I reopened the interrupted three-page case at pink mark 2. Escape showed Dr. Bennett discarding New York, Scramble Teams and Bangkok in the public log. The earlier build showed Ada, whose page had stayed intact.
