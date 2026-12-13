@@ -65,6 +65,9 @@ export class BoardMotion {
   #running?: Batch;
   #backlog = $state(0);
 
+  get turnPending() {
+    return this.#holds.some(batch => batch.hold === "turn");
+  }
   get revealing() {
     return this.#holds.length > 0;
   }

@@ -37,7 +37,10 @@
 
   const surface = $derived(motion.table.surface!);
   const stock = $derived(motion.stock);
-  const supplies = $derived((motion.table.previousBoard ?? motion.board).supplies);
+  const settled = $derived(motion.lastSettled?.game);
+  const supplies = $derived(settled?.supplies ?? motion.board.supplies);
+  const tokens = $derived((motion.table.previousBoard ?? motion.board).supplies?.incidentOutbreakTokens ?? supplies?.incidentOutbreakTokens);
+  const hasCubes = $derived(reserveItems?.some(item => item.key === "cubes") ?? motion.board.pieces.some(piece => piece.cubes));
   const flight = $derived(motion.flight);
   const escalation = $derived(flight?.from === "player" && flight.print.face.kind === "escalation");
   const drawingPlayer = $derived(!motion.pendingPair?.spectator && motion.pendingPair?.before.options.some(o => o.command.type === "DRAW_PLAYER_CARDS"));
@@ -237,6 +240,7 @@
 {/each}
 {#each piles as item (item.key)}
   {@const back = item.key === "player" || item.key === "threat"}
+  {@const count = item.key === "player" ? settled?.playerDeckCount : item.key === "threat" ? settled?.threatDeckCount : undefined}
   {@const print = item.print}
   {@const kind = print?.face.kind === "satellite" ? " · Satellite" : print?.face.kind === "infection" ? " · Infection" : print?.face.kind === "threat" ? " · City" : ""}
   {@const activePrompt = back && deckPrompt?.pile === item.key ? deckPrompt : null}
@@ -251,7 +255,7 @@
         data-ping={item.ping}
         data-ping-group={"topId" in item && item.topId ? `card:${item.topId}` : undefined}
         aria-keyshortcuts={activePrompt ? "Space" : undefined}
-        aria-label={item.label + " · " + (back ? item.count : print.title + kind) + (countLabel ? countLabel + " cards" : "") + (activePrompt ? " · " + activePrompt.label : "")}
+        aria-label={item.label + " · " + (back ? count ?? item.count : print.title + kind) + (countLabel ? countLabel + " cards" : "") + (activePrompt ? " · " + activePrompt.label : "")}
         style={item.key === "end" ? undefined : position(pose)} style:--depth={Math.min(9, Math.ceil(item.count / 5)) + "px"}
         onpointerenter={() => hoveredPile = item.key}
         onpointerleave={() => { if (hoveredPile === item.key) hoveredPile = null; }}
@@ -307,8 +311,8 @@
       {#snippet trigger()}
         <button class="reserve" type="button" data-ping="hud:supplies" aria-label="Inspect supplies" onclick={oninspect}>
           {#key supplies.agents}<span data-ink class:warn={supplies.agents < 4}><InlineSymbol id="agent" />{supplies.agents}</span>{/key}
-          <IncidentTrack {motion} left={supplies.incidentOutbreakTokens} />
-          {#if supplies.diseaseCubes || motion.board.pieces.some((p) => p.cubes)}
+          <IncidentTrack {motion} left={tokens ?? supplies.incidentOutbreakTokens} />
+          {#if supplies.diseaseCubes || hasCubes}
             {#key supplies.diseaseCubes}<span data-ink class:warn={supplies.diseaseCubes < 4}><InlineSymbol id="medusa" />{supplies.diseaseCubes}</span>{/key}
           {/if}
         </button>
@@ -316,7 +320,10 @@
       {#if reserveItems?.length}
         <ul class="slip-list">
           {#each reserveItems as item (item.key)}
-            <li class:warn={item.warn}><InlineSymbol id={item.icon} /><span>{item.label}</span><b>{item.count}</b></li>
+            {@const remaining = item.key === "incidents" ? tokens ?? item.count : item.count}
+            <li class:warn={item.key === "incidents" ? remaining <= 2 : item.warn}>
+              <InlineSymbol id={item.icon} /><span>{item.label}</span><b>{remaining}</b>
+            </li>
           {/each}
         </ul>
       {/if}

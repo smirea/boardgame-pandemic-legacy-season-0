@@ -80,19 +80,7 @@
   const activeSpotlights = $derived(riskSpotlights?.length ? [...targets, ...riskSpotlights] : targets);
   const motion = untrack(() => new BoardMotion(table));
   const guide = getGuide();
-  const displayedCities = $derived.by(() => {
-    const current = view.game?.cities;
-    if (!current || !motion.busy) return current;
-    const staged = { ...(motion.pendingDraw?.cities ?? motion.pendingReport?.before.game?.cities ?? current) };
-    for (const piece of motion.board.pieces) {
-      const city = staged[piece.city];
-      staged[piece.city] = {
-        ...city, agents: piece.agents ?? 0, diseaseCubes: piece.cubes ?? 0,
-        incidents: piece.incidents ?? 0, outbreaks: piece.outbreaks ?? 0,
-      };
-    }
-    return staged;
-  });
+  const displayedCities = $derived(motion.lastSettled?.game?.cities ?? view.game?.cities);
   const seats = $derived(view.game?.seats.map((id) => passportForSeat(view, id)) ?? []);
   let anchor = $state<HTMLDivElement>();
   const root = $derived(anchor?.parentElement);
@@ -172,7 +160,7 @@
   }
 
   export function revealing() {
-    return motion.revealing;
+    return motion.turnPending ? "turn" : motion.revealing;
   }
 
   export function lastSettled() {
