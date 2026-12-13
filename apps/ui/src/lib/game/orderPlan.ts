@@ -14,6 +14,14 @@ type Plan =
 export type OrderSource = (view: PlayerView) => OptionItem[];
 export type Order = Group & { source: OrderSource; plan: Plan; picked: CardId[]; carry: TeamId[]; fromCard?: CardId; previous?: Order; sabikReply?: OptionItem };
 
+function subjectTeam({ command }: OptionItem) {
+  if (command.type !== "ACTION") return;
+  const a = command.action;
+  if ("team" in a) return a.team;
+  if (a.a === "assemble-team") return a.relocateTeam;
+  if (a.a === "coordinator-move" && a.target.kind === "team") return a.target.team;
+}
+
 function cityCards(view: PlayerView, candidates: Set<CardId>) {
   const game = view.game!;
   const cards = new Map<CityId, CardId>();
@@ -100,7 +108,8 @@ function planFor(view: PlayerView, choices: OptionItem[]): Plan {
     return room && approachLabel(view, room);
   });
   if (rooms) return rooms;
-  const subject = ({ command: c }: OptionItem) => {
+  const subject = (item: OptionItem) => {
+    const c = item.command;
     if (c.type === "ACTION") {
       const a = c.action;
       if ("objective" in a) return game.objectives.find(o => o.id === a.objective)?.title;
@@ -108,8 +117,7 @@ function planFor(view: PlayerView, choices: OptionItem[]): Plan {
       if (a.a === "politician-give") return `Give to ${nameOf(view, a.to)}`;
       if (a.a === "aluminum-take") return `Take from ${nameOf(view, a.from)}`;
       if (a.a === "coordinator-move" && a.target.kind === "pawn") return nameOf(view, a.target.seat);
-      const team = "team" in a ? a.team : a.a === "assemble-team" ? a.relocateTeam
-        : a.a === "coordinator-move" && a.target.kind === "team" ? a.target.team : null;
+      const team = subjectTeam(item);
       if (team) {
         const piece = game.teams.find(t => t.id === team)!;
         return `${teamLabel(piece.id)} · ${piece.city && pack.cityById[piece.city].name}`;
@@ -175,7 +183,8 @@ function planFor(view: PlayerView, choices: OptionItem[]): Plan {
 
 export function pieceChoices(order: Order | null) {
   if (order?.plan.kind !== "groups") return;
-  const byPiece = Map.groupBy(order.choices, ({ command }) => {
+  const byPiece = Map.groupBy(order.choices, item => {
+    const { command } = item;
     if (command.type !== "ACTION") return;
     const action = command.action;
     switch (action.a) {
@@ -183,8 +192,8 @@ export function pieceChoices(order: Order | null) {
       case "politician-give": return action.to;
       case "aluminum-take": return action.from;
       case "coordinator-move": return action.target.kind === "pawn" ? action.target.seat : action.target.team;
-      case "drive-team": return action.team;
     }
+    return subjectTeam(item);
   });
   if (byPiece.size > 1 && !byPiece.has(undefined)) return byPiece;
 }
