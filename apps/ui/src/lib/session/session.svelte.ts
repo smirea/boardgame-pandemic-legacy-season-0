@@ -96,6 +96,10 @@ export type GameSessionOptions = {
   temporary?: { library: typeof saveLibrary; replays: Map<string, GameRecording> };
 };
 
+function recordingFinished(world: World, pending: Presentation | null) {
+  return !pending && (!world.game || phaseOf(world) === "finished");
+}
+
 export type DebugApi = {
   getView: () => PlayerView | null;
   getWorld: () => World | null;
@@ -694,7 +698,6 @@ export class GameSession implements SessionView {
     this.#assignments = save.assignments ?? [];
     this.#request = null;
     this.#presentation = resumePresentation(save);
-    this.#completed = null;
     const restore = (saved: GameRecording) => {
       const record = structuredClone(saved);
       if (fork || record.meta.saveId !== this.saveId) {
@@ -703,12 +706,17 @@ export class GameSession implements SessionView {
       }
       return record;
     };
-    this.#record = save.record ? restore(save.record) : null;
-    for (const saved of save.pendingReplays ?? []) {
-      const record = restore(saved);
+    const archive = (record: GameRecording) => {
       if (this.#persist) this.#pendingReplays.set(record.id, { record, world: loadReplay(record).frames.at(-1)!.world });
       this.#temporary?.replays.set(record.id, record);
-    }
+    };
+    const current = save.record ? restore(save.record) : null;
+    const finished = recordingFinished(save.world, this.#presentation);
+    this.#record = finished ? null : current;
+    this.#completed = finished ? current : null;
+    // The next lobby can already have different seats from the recording’s final frame.
+    if (this.#completed) archive(this.#completed);
+    for (const saved of save.pendingReplays ?? []) archive(restore(saved));
   }
 
   importSave(raw: unknown): void {
@@ -1053,7 +1061,7 @@ export class GameSession implements SessionView {
       const recording = !!this.#record;
       if (this.#record) {
         markReading(this.#record, pending);
-        const finished = !pending && (!state.world.game || phaseOf(state.world) === "finished");
+        const finished = recordingFinished(state.world, pending);
         const result = recordedResult(this.#record, state.world);
         if (result) this.#record.meta.evaluation = result.evaluation;
         else delete this.#record.meta.evaluation;
