@@ -1,5 +1,5 @@
 import {
-  formatSecuritySymbol, isRoomDiscovered, pack, roomInstruction, roomTitle,
+  accessSwap, accessTokens, formatSecuritySymbol, isRoomDiscovered, pack, roomInstruction, roomTitle,
   type CardId, type CorridorReachability, type InfiltrationEdgeDef, type InfiltrationSiteId,
   type OptionItem, type PlayerView, type RoomId,
 } from "@repo/game";
@@ -100,11 +100,8 @@ export function selectToken(view: PlayerView, first: string, id: string) {
     if (command.type !== "DECIDE") continue;
     const { answer } = command;
     if (answer.t === "reveal-pearl-tokens" && answer.tokenId === id) return command;
-    if (answer.t !== "room-choice" || answer.choice.room !== "pearl-access-panel" || answer.choice.skip) continue;
-    const { tokenA, tokenB } = answer.choice;
-    if ((tokenA === id && tokenB === first) || (tokenB === id && tokenA === first)) return command;
   }
-  return id === first ? "" : id;
+  return accessSwap(view, first, id) ?? (id === first ? "" : id);
 }
 
 export function securityReveals(remaining: number, choices: OptionItem[]) {
@@ -115,15 +112,11 @@ export function securityReveals(remaining: number, choices: OptionItem[]) {
 }
 
 export function tokenTargets(view: PlayerView) {
-  const ids = new Set<string>();
+  const ids = new Set(accessTokens(view));
   for (const { command } of view.options) {
     if (command.type !== "DECIDE") continue;
     const answer = command.answer;
     if (answer.t === "reveal-pearl-tokens" && answer.tokenId !== null) ids.add(answer.tokenId);
-    if (answer.t === "room-choice" && answer.choice.room === "pearl-access-panel" && !answer.choice.skip) {
-      ids.add(answer.choice.tokenA);
-      ids.add(answer.choice.tokenB);
-    }
   }
   return ids;
 }
@@ -220,16 +213,21 @@ function cost(view: PlayerView, route: CorridorReachability) {
     return route.reason;
   }
   const actions = view.game?.active === view.viewerSeat ? view.options : view.observedActions;
-  const sets = actions.flatMap(({ command }) => {
+  let count = 0;
+  const sets = actions.flatMap(({ command, payment }) => {
     if (command.type !== "ACTION") return [];
     const a = command.action;
-    if (a.a === "unlock-hatchway" && a.edgeId === route.edgeId) return [a.cards];
+    if (a.a === "unlock-hatchway" && a.edgeId === route.edgeId) {
+      count += payment?.site?.choices ?? 1;
+      return payment?.site?.examples ?? [a.cards];
+    }
     if (a.a === "infiltrate" && a.to === route.toRoom) return [a.revealCards];
     return [];
   });
   const verb = unlock ? "Unlock · Discard" : "Reveal";
   const examples = sets.slice(0, 3).map(cards => cardNames(view, cards));
-  const detail = sets.length > 3 ? `${examples[0]} · ${sets.length - 1} alternatives` : examples.join(" or ");
+  const total = unlock ? count : sets.length;
+  const detail = total > 3 ? `${examples[0]} · ${total - 1} alternatives` : examples.join(" or ");
   return `1 action · ${verb} ${detail || cardNames(view, route.suggestedCards)}`;
 }
 
@@ -247,7 +245,7 @@ function localAction(view: PlayerView, site: InfiltrationSiteId) {
     if (a.a === "exit-infiltration") return { room, legal: true, detail: "Exit · 1 action" };
     if (a.a === "complete-infiltration-objective") {
       const alternatives = actions.filter(option => orderRoom(view, option) === room);
-      const cost = alternatives.length > 1 ? `${a.cards.length} City cards` : cardNames(view, a.cards);
+      const cost = alternatives.length > 1 || alternatives[0]?.payment?.site ? `${a.cards.length} City cards` : cardNames(view, a.cards);
       return { room, legal: true, detail: `1 action · Discard ${cost}` };
     }
   }

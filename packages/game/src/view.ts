@@ -44,7 +44,7 @@ import { AFFILIATIONS, PASSPORT_COLORS } from "./ids";
 import type { CampaignStats, GameInsights } from "./odds";
 import { computeCampaignStats, computeGameInsights } from "./odds";
 import type { OptionItem } from "./options";
-import { offersFor } from "./options";
+import { viewOffers } from "./options";
 import { decisionOwner } from "./plays";
 import type {
   ActiveObjective,
@@ -331,7 +331,7 @@ function orderRefusals(
   const limit = actionLimit(world, seat);
   if (limit && !pl.needsTempAlias) {
     const replenished = { ...world, game: { ...g, actionsLeft: 1 } };
-    for (const { command } of offersFor(replenished, viewer, undoDepth)) {
+    for (const { command } of viewOffers(replenished, viewer, undoDepth)) {
       if (command.type === "ACTION" && !hasLegal(command.action.a)) out[command.action.a] = limit;
     }
   }
@@ -590,11 +590,11 @@ export function viewFor(
   }
   const phase = phaseOf(world);
   const readings = readingsSince(world, 0);
-  const options = offersFor(world, viewer, undoDepth);
+  const options = viewOffers(world, viewer, undoDepth);
   const acting = g && phase === "playing.actions" && world.table.seats.find((s) => s.seat === g.active);
   const activePlayer = acting ? acting.player : viewer;
   const observedActions = activePlayer === viewer ? [] :
-    offersFor(world, activePlayer, undoDepth).filter((o) => o.command.type === "ACTION" || o.command.type === "UNDO");
+    viewOffers(world, activePlayer, undoDepth).filter((o) => o.command.type === "ACTION" || o.command.type === "UNDO");
 
   const orders = activePlayer === viewer ? options : observedActions;
   const corridors = g && acting ? infiltrationReachability(world, g.active, undoDepth, orders) : [];

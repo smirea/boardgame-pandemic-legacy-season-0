@@ -31,6 +31,7 @@ import {
   resolveDiseaseInfection,
   resolveIncidentWave,
   seatsOverHandLimit,
+  siteSelection,
   stackForPhase,
   stagePhase,
   topDecision,
@@ -650,6 +651,29 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     expect(overSession.state.world.game!.upkeep!.budget).toBe(9);
     expect(overSession.state.world.campaign.door19BonusPending).toBe(false);
     expect(violations(overSession.state.world)).toEqual([]);
+  });
+
+  test("A hatchway accepts every hand selection totaling at least ten, even after an exact payment is ready", () => {
+    const world = stagePhase(startPlayingGame().state.world, "playing.actions");
+    world.campaign.rules.push("U");
+    world.campaign.availableTunnels = 1;
+    const game = world.game!;
+    game.active = "seat-1";
+    game.actionsLeft = 1;
+    game.infiltrationSites.pearl = { site: "pearl", tokens: [] };
+    const player = game.players[game.active];
+    player.infiltration = { site: "pearl", room: "pearl-gatehouse" };
+    player.hand = ["city:novosibirsk", "city:buenos-aires", "city:delhi", "city:shanghai"];
+
+    const offer = viewFor(world, "p1").options.find(({ command }) =>
+      command.type === "ACTION" && command.action.a === "unlock-hatchway")!;
+    const exact = siteSelection(offer, ["city:buenos-aires", "city:novosibirsk"]);
+    expect(exact.available).toContain("city:delhi");
+    for (let mask = 0; mask < 2 ** player.hand.length; mask++) {
+      const cards = player.hand.filter((_, i) => mask & (1 << i));
+      const command = { type: "ACTION", player: "p1", action: { a: "unlock-hatchway", edgeId: "p-h1", cards } } as const;
+      expect(siteSelection(offer, cards.toReversed()).item?.command).toEqual(reject(world, command) ? undefined : command);
+    }
   });
 
   test("PEARL Compound infiltration opens doors, triggers Loading Dock (Debrief 105), unlocks hatchways (sum>=10), and shifts pawn out on Mop Up", () => {

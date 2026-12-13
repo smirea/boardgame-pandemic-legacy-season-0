@@ -143,9 +143,10 @@
               {:else}
                 <p>{free ? "Free action" : "One action"}</p>
                 {@const item = row.choices[0]!}
-                <p>{actionHint(view, row.kind, row.choices)}</p>
+                {@const count = row.choices.reduce((n, option) => n + (option.payment?.site?.choices ?? 1), 0)}
+                <p>{count > 1 && row.choices.length === 1 ? "Example · " : ""}{actionHint(view, row.kind, row.choices)}</p>
                 {#if item.payment?.instruction}<p>{readable(view, item.payment.instruction)}</p>{/if}
-                {#if row.choices.length > 1}<p>{row.choices.length} choices</p>{/if}
+                {#if count > 1}<p>{count} choices</p>{/if}
               {/if}
               {#if row.kind === "assemble-team"}
                 <div class="assembly">

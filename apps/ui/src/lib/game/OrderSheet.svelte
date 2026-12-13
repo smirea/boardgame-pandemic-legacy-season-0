@@ -12,7 +12,7 @@
   import CitySpread from "./CitySpread.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { changingIdentity, decisionTitles, destination, liabilityTarget, nameOf, orderLabel, orders, teamLabel, verb } from "./orders.ts";
-  import { matchingPayments, pickCard, type Order } from "./orderPlan.ts";
+  import { pickCard, type Order } from "./orderPlan.ts";
 
   let { view, palette, order, room, onchange, onchoose, oncommit, oncancel }: {
     view: PlayerView;
@@ -137,10 +137,10 @@
       {#if plan.kind === "single"}
         {@render confirm(plan.item)}
       {:else if plan.kind === "cards"}
-        {@const { item, available } = matchingPayments(plan, picked)}
+        {@const { item, available } = plan.match(picked)}
         {@const cards = plan.cards}
         {@const cities = [...cards.keys()]}
-        {#if !item && order.choices.length === 1}
+        {#if !item && order.choices.length === 1 && !order.choices[0]!.payment?.site}
           <p>{orderLabel(view, order.choices[0]!)}</p>
         {/if}
         {#if item?.passengers?.length}
@@ -184,7 +184,7 @@
           {#each plan.groups as group (group.choices[0]!.key)}
             {@const gear = asset(group.choices[0]!)}
             {#snippet pick()}
-              <button class="choice" type="button" onclick={() => onchoose(group.choices.length === 1 ? order.label : group.label, group.choices)}>
+              <button class="choice" type="button" onclick={() => onchoose(group.choices.length === 1 && !group.choices[0]!.payment?.site ? order.label : group.label, group.choices)}>
                 {@render description(group.choices[0]!, group.label)}
               </button>
             {/snippet}

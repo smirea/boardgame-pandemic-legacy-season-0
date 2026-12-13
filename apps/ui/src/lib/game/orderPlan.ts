@@ -1,4 +1,4 @@
-import { checkpointOptions, pack, paymentOptions, type CardId, type CityId, type OptionItem, type PlayerView, type TeamId } from "@repo/game";
+import { checkpointOptions, pack, paymentOptions, siteSelection, type CardId, type CityId, type OptionItem, type PlayerView, type TeamId } from "@repo/game";
 import { isEqual } from "es-toolkit";
 import { approachLabel, orderRoom } from "#lib/infiltration/plan.ts";
 import { destination, flightPrompt, involves, nameOf, orderLabel, orders, readable, teamLabel } from "./orders.ts";
@@ -9,12 +9,31 @@ type Plan =
   | { kind: "single"; item: OptionItem }
   | { kind: "groups"; groups: Group[] }
   | { kind: "cities"; cities: Map<CityId, OptionItem[]>; map: boolean; prompt?: string }
-  | { kind: "cards"; payments: Payment[]; cards: Map<CityId, CardId>; prompt: string };
+  | { kind: "cards"; match: (picked: CardId[]) => { item?: OptionItem; available: Set<CardId> }; cards: Map<CityId, CardId>; prompt: string };
 
 export type OrderSource = (view: PlayerView) => OptionItem[];
 export type Order = Group & { source: OrderSource; plan: Plan; picked: CardId[]; carry: TeamId[]; fromCard?: CardId; previous?: Order };
 
+function cityCards(view: PlayerView, candidates: Set<CardId>) {
+  const game = view.game!;
+  const cards = new Map<CityId, CardId>();
+  for (const { id, card } of [...game.players[game.active].hand, ...game.playerDiscard]) {
+    if (candidates.has(id) && card.kind === "city") cards.set(card.city, id);
+  }
+  if (cards.size !== candidates.size) throw new Error("An order references unavailable City cards");
+  return cards;
+}
+
 function payments(view: PlayerView, choices: OptionItem[]): Plan | undefined {
+  const first = choices[0]!;
+  if (first.payment?.site) {
+    const { command, payment: { pool, count } } = first;
+    const verb = command.type === "DECIDE" ? "Choose" : "Discard";
+    const size = command.type === "ACTION" && command.action.a === "unlock-hatchway"
+      ? pool.length === count + 1 ? `${count} or ${pool.length}` : `${count}–${pool.length}`
+      : count;
+    return { kind: "cards", cards: cityCards(view, new Set(pool)), prompt: `${verb} ${size}`, match: picked => siteSelection(first, picked) };
+  }
   const payments: Payment[] = [];
   let prompt = "Discard";
   for (const item of choices) {
@@ -37,21 +56,15 @@ function payments(view: PlayerView, choices: OptionItem[]): Plan | undefined {
     } else return;
   }
   if (payments.length === 1) return { kind: "single", item: payments[0]!.item };
-  const game = view.game!;
-  const candidates = new Set(payments.flatMap(p => p.cards));
-  const cards = new Map<CityId, CardId>();
-  for (const { id, card } of [...game.players[game.active].hand, ...game.playerDiscard]) {
-    if (candidates.has(id) && card.kind === "city") cards.set(card.city, id);
-  }
-  if (cards.size !== candidates.size) throw new Error("An order references unavailable City cards");
+  const cards = cityCards(view, new Set(payments.flatMap(p => p.cards)));
   const sizes = [...new Set(payments.map(p => p.cards.length))].sort((a, b) => a - b);
   const count = sizes.length > 2 ? `${sizes[0]}–${sizes.at(-1)}` : sizes.join(" or ");
   const instruction = choices[0]?.payment?.instruction;
-  return { kind: "cards", cards, payments, prompt: instruction ? readable(view, instruction) : `${prompt} ${count}` };
+  return { kind: "cards", cards, match: picked => matchingPayments(payments, picked), prompt: instruction ? readable(view, instruction) : `${prompt} ${count}` };
 }
 
-export function matchingPayments(plan: Extract<Plan, { kind: "cards" }>, selected: CardId[]) {
-  const fitting = plan.payments.filter(p => selected.every(id => p.cards.includes(id)));
+function matchingPayments(payments: Payment[], selected: CardId[]) {
+  const fitting = payments.filter(p => selected.every(id => p.cards.includes(id)));
   const available = new Set(fitting.flatMap(p => p.cards));
   return {
     item: fitting.find(p => p.cards.length === selected.length)?.item,
@@ -168,7 +181,7 @@ function actionSource(choices: OptionItem[]): OrderSource {
 
 export function orderFor(view: PlayerView, label: string, choices: OptionItem[], previous?: Order, fromCard = previous?.fromCard, origin?: OrderSource): Order {
   const plan = planFor(view, choices);
-  const picked = fromCard && plan.kind === "cards" && plan.payments.some(p => p.cards.includes(fromCard)) ? [fromCard] : [];
+  const picked = fromCard && plan.kind === "cards" && plan.match([]).available.has(fromCard) ? [fromCard] : [];
   const source = previous?.source ?? origin ?? (fromCard ? next => cardOrders(next, fromCard) : actionSource(choices));
   return { label, choices, source, plan, picked, carry: [], fromCard, previous };
 }
@@ -183,11 +196,11 @@ export function stillOffered(order: Order, view: PlayerView) {
 export function selectedOrder(order: Order) {
   const { plan } = order;
   if (plan.kind === "single") return plan.item;
-  if (plan.kind === "cards") return matchingPayments(plan, order.picked).item;
+  if (plan.kind === "cards") return plan.match(order.picked).item;
 }
 
 export function pickCard(order: Order, id: CardId) {
   const { plan, picked } = order;
-  if (plan.kind !== "cards" || !matchingPayments(plan, picked).available.has(id)) return;
+  if (plan.kind !== "cards" || !plan.match(picked).available.has(id)) return;
   return { ...order, picked: picked.includes(id) ? picked.filter(other => other !== id) : [...picked, id] };
 }

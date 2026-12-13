@@ -9,7 +9,7 @@
   import { decisionTitles } from "#lib/game/orders.ts";
   import { rememberTrigger } from "#lib/game/tableFocus.svelte.ts";
   import OrderSheet from "#lib/game/OrderSheet.svelte";
-  import { orderFor, type Order } from "#lib/game/orderPlan.ts";
+  import { orderFor, selectedOrder, type Order } from "#lib/game/orderPlan.ts";
   import { roomLabel, roomOrders, securityReveals, selectedRoomFor, selectToken } from "#lib/infiltration/plan.ts";
   import { loadPaintFonts, readPalette } from "#lib/scene/palette.ts";
   import { deskBackdropUrl } from "#lib/surfaces/materials.ts";
@@ -98,7 +98,8 @@
     const { world, undo } = boards[i]!;
     const result = step({ world, undo }, command);
     if (!result.ok) throw new Error(result.error);
-    const option = boards[i]!.view.options.find(o => o.command === command);
+    const { order, view } = boards[i]!;
+    const option = order ? selectedOrder(order) : view.options.find(o => o.command === command);
     apply(i, result.state.world, result.cues, result.state.undo, option?.label ?? command.type);
   }
 
