@@ -36,24 +36,48 @@ function harmony(s: AudioStateSnapshot, base: Chord, bar: number): Harmony {
   return { tonic: score.tonic, mode, chord, pcs: availablePitchClasses(chord, mode, score.tonic) };
 }
 
-type Beat = { at: number; bar: number; beat: number; harmony: Harmony };
-type Session = { ctx: BaseAudioContext; dry: GainNode; send: GainNode; audio: AudioBuffer };
+type Cursor = { at: number; period: AudioStateSnapshot["period"]; bar: number; section: number; chorus: number; pressure: number };
+type Bar = { before: Cursor; cursor: Cursor; bpm: number; chords: Harmony[] };
+type Session = {
+  ctx: BaseAudioContext;
+  dry: GainNode;
+  send: GainNode;
+  audio: AudioBuffer;
+  sources: Map<AudioScheduledSourceNode, number>;
+};
+
+// Keep the shared instruments on the real context, but own the sources they start for each bar.
+function barOutput(session: Session, at: number) {
+  const track = <T extends AudioScheduledSourceNode>(source: T) => {
+    session.sources.set(source, at);
+    source.onended = () => session.sources.delete(source);
+    return source;
+  };
+  const ctx = new Proxy(session.ctx, {
+    get(target, key) {
+      if (key === "createBufferSource") return () => track(target.createBufferSource());
+      if (key === "createOscillator") return () => track(target.createOscillator());
+      const value = Reflect.get(target, key);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+  return { ...session, ctx };
+}
+
+function opening(state: AudioStateSnapshot, at: number): Cursor {
+  return { at, period: state.period, bar: 0, section: 0, chorus: 0, pressure: tension(state) };
+}
 
 export class Composer {
   readonly #rig: Rig;
   readonly #random: () => number;
   #state = DEFAULT_AUDIO_SNAPSHOT;
-  #period = DEFAULT_AUDIO_SNAPSHOT.period;
   #session?: Session;
   #timer?: ReturnType<typeof setInterval>;
   #running = false;
-  #beats: Beat[] = [];
-  #bar = 0;
-  #section = 0;
-  #chorus = 0;
-  #time = 0;
-  #pressure = 0;
-  #bpm = PERIOD_SCORES.lobby.bpm;
+  #bars: Bar[] = [];
+  #next = opening(this.#state, 0);
+  #planned = this.#state;
 
   constructor(rig: Rig, opts: { random?: () => number } = {}) {
     this.#rig = rig;
@@ -64,28 +88,37 @@ export class Composer {
     return this.#running;
   }
   get period() {
-    return this.#period;
+    return this.#playing()?.cursor.period ?? this.#state.period;
   }
   get bpm() {
-    return this.#bpm;
+    return this.#playing()?.bpm ?? PERIOD_SCORES[this.period].bpm;
   }
 
   #playing() {
-    return this.#beats.findLast((b) => b.at <= this.#rig.ctx.currentTime);
+    const now = this.#rig.ctx.currentTime;
+    const current = this.#bars.findLast((b) => b.cursor.at <= now);
+    if (!current) return;
+    const elapsed = now - current.cursor.at;
+    return { ...current, beat: Math.min(3, Math.floor((elapsed * current.bpm) / 60)) };
   }
 
   harmony() {
-    return this.#playing()?.harmony ?? harmony(this.#state, PERIOD_SCORES[this.#state.period].form[0]!.bars[0]![0]!, 0);
+    const current = this.#playing();
+    if (!current) return harmony(this.#state, PERIOD_SCORES[this.#state.period].form[0]!.bars[0]![0]!, 0);
+    return current.chords[Math.floor((current.beat * current.chords.length) / 4)]!;
   }
 
   position() {
-    const beat = this.#playing();
-    return { bar: beat?.bar ?? 0, beat: beat?.beat ?? 0 };
+    const current = this.#playing();
+    return { bar: current?.cursor.bar ?? 0, beat: current?.beat ?? 0 };
   }
 
   setState(next: AudioStateSnapshot) {
     this.#state = next;
-    if (this.#session) this.#mix(this.#session);
+    if (this.#session) {
+      this.#mix(this.#session);
+      if (this.#timer !== undefined) this.#fill(this.#session);
+    }
   }
 
   #mix(session: Session) {
@@ -99,19 +132,33 @@ export class Composer {
       send = gainNode(ctx, 0);
     dry.connect(music.dry);
     send.connect(music.send);
-    const session = { ctx, dry, send, audio };
+    const session: Session = { ctx, dry, send, audio, sources: new Map() };
     this.#session = session;
     this.#mix(session);
-    this.#time = ctx.currentTime + 0.055;
-    this.#beats = [];
-    this.#reset();
+    this.#next = opening(this.#state, ctx.currentTime + 0.055);
     return session;
   }
 
-  #reset() {
-    this.#period = this.#state.period;
-    this.#section = this.#bar = this.#chorus = 0;
-    this.#pressure = tension(this.#state);
+  #fill(session: Session) {
+    if (session.ctx.state !== "running") return;
+    const now = session.ctx.currentTime;
+    const state = this.#state;
+    const planned = this.#planned;
+    if (planned.period !== state.period || planned.threatLevel !== state.threatLevel || tension(planned) !== tension(state)) {
+      // Leave the imminent downbeat alone, then rewind pressure and form together.
+      const index = this.#bars.findIndex((b) => b.cursor.at > now + 0.04);
+      if (index >= 0) {
+        this.#next = index === 0 ? opening(state, this.#bars[index]!.cursor.at) : this.#bars[index]!.before;
+        this.#bars.length = index;
+        for (const [source, at] of session.sources) if (at >= this.#next.at) source.stop();
+      }
+    }
+    this.#planned = state;
+    const current = this.#bars.findLastIndex((b) => b.cursor.at <= now);
+    if (current > 0) this.#bars.splice(0, current);
+    if (this.#next.at < now) this.#next = { ...this.#next, at: now + 0.04 };
+    // The longest observed callback gap under 150× throttling was 16.57 s.
+    while (this.#next.at < now + 18) this.#playBar(session);
   }
 
   #schedule = () => {
@@ -122,11 +169,7 @@ export class Composer {
       return;
     }
     if (this.#timer !== undefined) return;
-    const cue = () => {
-      const now = session.ctx.currentTime;
-      if (this.#time < now) this.#time = now + 0.04;
-      if (this.#time < now + 0.18) this.#playBar(session);
-    };
+    const cue = () => this.#fill(session);
     cue();
     this.#timer = setInterval(cue, 70);
   };
@@ -146,7 +189,7 @@ export class Composer {
     const audio = await this.#rig.recordings;
     if (!audio) throw new Error("Table recordings unavailable");
     const session = this.#session ?? this.#begin(audio);
-    while (this.#time < until) this.#playBar(session);
+    while (this.#next.at < until) this.#playBar(session);
   }
 
   stop() {
@@ -155,8 +198,10 @@ export class Composer {
     this.#timer = undefined;
     const session = this.#session;
     this.#session = undefined;
-    this.#beats = [];
+    this.#bars = [];
     if (!session) return;
+    const now = session.ctx.currentTime;
+    for (const [source, at] of session.sources) source.stop(at > now || session.ctx.state !== "running" ? now : now + 0.32);
     session.ctx.removeEventListener("statechange", this.#schedule);
     for (const bus of [session.dry, session.send]) bus.gain.setTargetAtTime(0, session.ctx.currentTime, 0.06);
     setTimeout(() => {
@@ -165,23 +210,22 @@ export class Composer {
     }, 550);
   }
 
-  #playBar(out: Session) {
+  #playBar(session: Session) {
     const state = this.#state;
-    if (this.#period !== state.period) this.#reset();
-    const score = PERIOD_SCORES[this.#period];
-    const section = score.form[this.#section]!;
-    const bar = this.#bar;
+    const cursor = this.#next.period === state.period ? this.#next : opening(state, this.#next.at);
+    const { at: start, bar, section: sectionIndex, chorus } = cursor;
+    const out = barOutput(session, start);
+    const score = PERIOD_SCORES[state.period];
+    const section = score.form[sectionIndex]!;
     const chords = section.bars[bar]!.map((c) => harmony(state, c, bar));
     const chordAt = (pos: number) => chords[Math.floor((pos * chords.length) / 4)]!;
-    this.#pressure += (tension(state) - this.#pressure) * 0.38;
-    const push = this.#pressure;
-    this.#bpm = score.bpm + push * 7;
-    const beat = 60 / this.#bpm;
-    const start = this.#time;
+    const push = cursor.pressure + (tension(state) - cursor.pressure) * 0.38;
+    const bpm = score.bpm + push * 7;
+    const beat = 60 / bpm;
     const swing = 0.5 + (score.swing - 0.5) * 0.58;
     const at = (pos: number) => start + pos * beat + 0.012 * this.#random();
     const level = score.texture.energy;
-    const variation = (this.#chorus + this.#section) % 3;
+    const variation = (chorus + sectionIndex) % 3;
     const turnaround = bar === section.bars.length - 1;
     const spare = !score.texture.drums;
     const breakBar = bar % 8 === 7 && variation === 1 && push < 0.4;
@@ -199,15 +243,14 @@ export class Composer {
         wet: 0.23,
       });
 
-    this.#beats = this.#beats.filter((b) => b.at > start - 6);
-    for (let i = 0; i < 4; i++) this.#beats.push({ at: start + i * beat, bar, beat: i, harmony: chordAt(i) });
+    this.#bars.push({ before: this.#next, cursor, bpm, chords });
     if (!spare || bar % 2 === 0) bass(0, root, 1.6, 1);
     if (!breakBar && !spare) {
       const mid = nearestIn([chords.length > 1 || bar % 4 === 3 ? second.root : fifth], 43);
       if (push > 0.38 || (variation === 1 && bar % 2 === 1)) bass(1 + swing, root, 0.4, 0.45);
       bass(2, mid, push > 0.5 ? 0.85 : 1.25, 0.77);
       if (turnaround || push > 0.62 || (bar % 4 === 2 && variation === 2)) {
-        const next = section.bars[bar + 1] ?? score.form[(this.#section + 1) % score.form.length]!.bars[0]!;
+        const next = section.bars[bar + 1] ?? score.form[(sectionIndex + 1) % score.form.length]!.bars[0]!;
         bass(3 + swing, nearestIn([next[0]!.root], 41) - 1, 0.44, 0.64);
       }
 
@@ -275,13 +318,14 @@ export class Composer {
       }
     }
 
-    this.#time += beat * 4;
-    if (++this.#bar >= section.bars.length) {
-      this.#bar = 0;
-      if (++this.#section >= score.form.length) {
-        this.#section = 0;
-        this.#chorus++;
-      }
-    }
+    const nextSection = turnaround ? (sectionIndex + 1) % score.form.length : sectionIndex;
+    this.#next = {
+      at: start + beat * 4,
+      period: state.period,
+      pressure: push,
+      bar: turnaround ? 0 : bar + 1,
+      section: nextSection,
+      chorus: turnaround && nextSection === 0 ? chorus + 1 : chorus,
+    };
   }
 }
