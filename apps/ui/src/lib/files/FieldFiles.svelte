@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from "svelte";
   import type { FieldFilesProps } from "#lib/game/surfaces.ts";
   import { stockOf, type Stock } from "#lib/scene/cardMoves.ts";
   import DecisionSheet from "./DecisionSheet.svelte";
@@ -9,6 +10,17 @@
   let { view, section, stock, palette, solo, ballot, proposals, onnavigate, onanswer, onclose }: FieldFilesProps & { stock?: Stock } = $props();
   const decision = $derived(section === "decision" ? pendingFile(view) : null);
   const identity = $derived(JSON.stringify([section, decision, section === "decision" ? view.viewer : !!view.viewerSeat, !!onanswer]));
+  let desk: HTMLDivElement;
+  $effect.pre(() => {
+    void identity;
+    const origin = document.activeElement;
+    if (section === "decision" || !origin || !desk?.querySelector("[data-file-content]")?.contains(origin)) return;
+    void tick().then(() => {
+      if (origin.isConnected || document.activeElement !== document.body || !desk?.isConnected) return;
+      const target = desk.querySelector<HTMLElement>('input[type="search"]') ?? desk.querySelector<HTMLElement>('button[aria-pressed="true"]');
+      target?.focus({ preventScroll: true });
+    });
+  });
   let inspecting = $state("");
   const files = $derived(section === "decision" && inspecting === identity ? "intelligence" : section);
   const titles = {
@@ -35,7 +47,7 @@
   });
 </script>
 
-<div class="desk">
+<div class="desk" bind:this={desk}>
   <div class="tabs" class:shared={!!decision && !solo}>
     {#if onnavigate}
       <nav aria-label="Field files">
