@@ -25,3 +25,11 @@ The existing campaign layout owns `sheet/game-box-lid`, `slot/game-box-tray` and
 For 0005, Put away leaves the 16-card parcel stationary during the session's 1,050 ms Filed hold. The next reading is the box insert. On Continue, the outgoing `leaf/217/box/0005/false/0/0` and incoming tear control were both fully opaque at 77 and 82 ms in the smaller run and 73 and 81 ms in the larger run. At 115 ms in the larger run the insert was still 53% opaque. The tear control stayed at 100%. This later handoff belongs to the reading and destruction surfaces and remains outside the lid change.
 
 All six repository checks passed, including 185 tests. These checks cover staged play and local WebRTC. They do not establish physical touch behavior, audio timing or natural campaign progression.
+
+## Independent review and corrections
+
+Neon identified three regressions on `296c29e`. Rechecked the corrections in the built app at both sizes.
+
+- Unsealed 0004, 0006 and 0007 after the lift at normal speed and 45 ms into the lift at quarter speed. The tray now yields its slot to the reference layout before Delivery measures the compartment. Simply removing the slot left an interrupted translation in place long enough to misplace 0006 by 203 px horizontally. Clearing that translation on transfer put the first visible parcel at the compartment center in all six quarter-speed runs. At normal speed the first visible samples were within 4 px. The tray stayed 16 or 19 px above the paper. Pressed the two 0006 stacks and saw one completion.
+- Delayed the lid image by 1.3 seconds after Debrief 242 in Table & Turns. Clicked and dragged the middle of the reserved space during the hold. Neither action opened the invisible lid. Clicked the visible backing while the image was still loading, unsealed 0005 with Space and pressed Enter to file. Both sizes reached the insert.
+- Failed the lid and pocket 43 folio prints in Box & Dossiers. With Read only enabled, Enter on Retry moved focus to the Game box section at both sizes. With control restored, Retry returned focus to the lid or pocket. All six checks passed again with 185 tests.

@@ -68,7 +68,9 @@
       if (!current) return;
       clearTimeout(timer);
       if (!presented) prepare();
-      if (ownsRetryFocus(retry)) desk?.querySelector<HTMLButtonElement>("button[data-pull]:enabled")?.focus({ preventScroll: true });
+      if (desk && ownsRetryFocus(retry)) {
+        (desk.querySelector<HTMLButtonElement>("button[data-pull]:enabled") ?? desk).focus({ preventScroll: true });
+      }
       ready = true;
       failed = false;
     }, () => {
@@ -176,7 +178,7 @@
 <svelte:document onkeydown={pull.escape} />
 <svelte:window onblur={pull.cancel} />
 
-<section bind:this={desk} data-choreography={motion ? undefined : ""} class:browse={!current} aria-label="Game box" {@attach feedback("DepositTray")}
+<section bind:this={desk} tabindex="-1" data-choreography={motion ? undefined : ""} class:browse={!current} aria-label="Game box" {@attach feedback("DepositTray")}
   class:transfer class:restored={restored || quiet()} class:closed
   onpointerdown={pull.start} onpointermove={pull.move} onpointerup={pull.release}
   onpointercancel={pull.interrupt} onlostpointercapture={pull.interrupt} onfocusout={pull.cancel}
@@ -192,7 +194,9 @@
   </header>
 
   <div class="spread" data-tray>
-    <div class="stock" data-motion={target?.kind === "box" ? actor("slot", "game-box-tray") : undefined}>
+    <!-- Delivery measures on mount, before layout releases an interrupted tray slide. -->
+    <div class="stock" data-motion={target?.kind === "box" && !transfer ? actor("slot", "game-box-tray") : undefined}
+      style:translate={transfer ? "none" : undefined}>
       {#if showTray && !closed}
         <div class="tray" data-lift={concealed && layer === "tray" && oncomplete ? "" : undefined} style:background-image={`url(${felt})`}>
           {#if layer === "backing" || layer === "bottom"}
@@ -266,7 +270,7 @@
   .spread { position: relative; justify-content: center; min-height: min(38rem, 76cqh); }
   .stock { width: 49%; display: grid; justify-items: center; gap: var(--space-4); position: relative; }
   .closed .stock { position: absolute; aspect-ratio: 1.25; opacity: 0; }
-  section:not(.restored) .stock { transition: opacity calc(var(--duration-fast) * var(--time-scale)) var(--ease-mechanical); }
+  section:not(.restored, .transfer) .stock { transition: opacity calc(var(--duration-fast) * var(--time-scale)) var(--ease-mechanical); }
   .transfer { width: min(96%, 82rem); }
   .transfer .spread {
     display: grid;
@@ -295,7 +299,7 @@
   .lid span.late { transition: opacity calc(var(--duration-fast) * var(--time-scale)) var(--ease-mechanical); }
   .lid span:not(.printed) { opacity: 0; }
   .lid.resting { transform: rotate(3deg); pointer-events: none; }
-  .lid.waiting { opacity: 0; }
+  .lid.waiting { opacity: 0; pointer-events: none; }
   .retry { position: absolute; bottom: 0; left: 50%; translate: -50%; padding: var(--space-3); background: var(--surface-valise-well); z-index: 1; }
   .tray {
     display: grid;
