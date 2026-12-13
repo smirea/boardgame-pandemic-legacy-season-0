@@ -4,6 +4,7 @@
   } from "@repo/game";
   import { onDestroy } from "svelte";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
+  import { registerSessionFeedback } from "#lib/feedback.ts";
   import { groups, type Card } from "#lib/cards/catalog.ts";
   import HeldCard from "#lib/cards/HeldCard.svelte";
   import { loadCardStock } from "#lib/cards/print.ts";
@@ -46,6 +47,11 @@
   let desk = $state.raw<ReturnType<typeof loadDeskAssets>>();
   let top = $state<HTMLElement>();
   const guide = provideSessionGuide(() => session);
+  $effect(() => {
+    const active = session;
+    if (!active) return;
+    return registerSessionFeedback("debug-tutorials", () => active);
+  });
 
   function stop() {
     guide.closeHandbook();

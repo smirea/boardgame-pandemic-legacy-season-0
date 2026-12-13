@@ -2,6 +2,7 @@
   import { pack, type SeatId } from "@repo/game";
   import { onMount, untrack } from "svelte";
   import { isEditableTarget, stepItem } from "#lib/debug/keys.ts";
+  import { registerFeedbackSource } from "#lib/feedback.ts";
   import PlayerHand from "#lib/game/PlayerHand.svelte";
   import Desk from "#lib/scene/Desk.svelte";
   import BoardSurface from "#lib/game/BoardSurface.svelte";
@@ -46,7 +47,26 @@
   $effect(() => { table.stage.speed = speed; });
   onMount(() => {
     go(0, false);
-    return () => session.dispose();
+    const unregisterFeedback = registerFeedbackSource({
+      kind: "debug-renderer",
+      label: () => (fixture === "Free play" ? null : fixture),
+      session: () => (fixture === "Free play" ? null : session),
+      world: () => (fixture === "Free play" ? null : (sequence[index]?.world ?? null)),
+      extra: () =>
+        fixture === "Free play"
+          ? null
+          : {
+              fixture,
+              frame: index,
+              total: sequence.length - 1,
+              speed,
+              inspected: inspected || null,
+            },
+    });
+    return () => {
+      unregisterFeedback();
+      session.dispose();
+    };
   });
   $effect(() => {
     const host = window as typeof window & { __desk?: Table };

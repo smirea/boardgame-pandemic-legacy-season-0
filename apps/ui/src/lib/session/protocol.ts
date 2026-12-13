@@ -1,11 +1,31 @@
-import { SEAT_IDS, type AgentAppearance, type AnimationCue, type Command, type PlayerView, type SeatId } from "@repo/game";
+import { SEAT_IDS, type AgentAppearance, type AnimationCue, type Command, type GameRecording, type LogEntry, type PlayerId, type PlayerView, type SeatId, type World } from "@repo/game";
 import type { Attendance, SeatIntent } from "./attendance.ts";
 import type { Ballots } from "./agreement.ts";
-import type { Moment } from "./presentation.ts";
+import type { CampaignSave, Moment } from "./presentation.ts";
 import type { CursorTool, Point2D, SketchMsg } from "@stefan.inc/boardgame-engine";
 import { parseSketchMsg } from "@stefan.inc/boardgame-engine";
 
 export type { CursorTool, Point2D };
+
+export type PeerFeedbackSnapshot = {
+  id: string;
+  at: number;
+  requestedBy: { id: PlayerId; name: string; seat?: SeatId };
+  revision: string;
+  peerRevision: string;
+  save: CampaignSave;
+  recording: GameRecording | null;
+  undo: World[];
+};
+
+export type PeerFeedbackMarkAck = {
+  id: string;
+  snapshotId: string;
+  hostRevision: string;
+  peerRevision: string;
+  at: number;
+  log: LogEntry[];
+};
 
 export const CHAT_LIMIT = 360;
 
@@ -50,7 +70,9 @@ export type Msg =
   | { t: "save-meta"; saveId: string; title: string }
   | { t: "chat"; entry: ChatEntry }
   | { t: "draw-ask" }
-  | { t: "sketch"; message: SketchMsg };
+  | { t: "sketch"; message: SketchMsg }
+  | { t: "feedback-mark"; id: string; revision: string }
+  | { t: "feedback-marked"; id: string; snapshotId: string; revision: string; at: number; log: LogEntry[] };
 
 export function parsePresence(raw: unknown): Presence {
   if (raw === null) return null;
@@ -64,7 +86,7 @@ export function parsePresence(raw: unknown): Presence {
   return tool ? { x: obj.x, z: obj.z, tool } : { x: obj.x, z: obj.z };
 }
 
-const tabletopVersion = 17;
+const tabletopVersion = 18;
 
 export function wireSnapshot(snapshot: TableSnapshot) {
   return { version: tabletopVersion, snapshot };
@@ -167,6 +189,38 @@ export function parseMsg(raw: unknown): Msg {
       return { t: "draw-ask" };
     case "sketch":
       return { t: "sketch", message: parseSketchMsg(obj.message) };
+    case "feedback-mark":
+      if (
+        typeof obj.id !== "string" ||
+        !obj.id ||
+        obj.id.length > 64 ||
+        typeof obj.revision !== "string" ||
+        obj.revision.length > 64
+      ) {
+        throw new Error("Invalid feedback-mark");
+      }
+      return { t: "feedback-mark", id: obj.id, revision: obj.revision };
+    case "feedback-marked":
+      if (
+        typeof obj.id !== "string" ||
+        !obj.id ||
+        typeof obj.snapshotId !== "string" ||
+        !obj.snapshotId ||
+        typeof obj.revision !== "string" ||
+        typeof obj.at !== "number" ||
+        !Number.isFinite(obj.at) ||
+        !Array.isArray(obj.log)
+      ) {
+        throw new Error("Invalid feedback-marked");
+      }
+      return {
+        t: "feedback-marked",
+        id: obj.id,
+        snapshotId: obj.snapshotId,
+        revision: obj.revision,
+        at: obj.at,
+        log: obj.log as LogEntry[],
+      };
     default:
       throw new Error(`Unknown message type: ${String(obj.t)}`);
   }

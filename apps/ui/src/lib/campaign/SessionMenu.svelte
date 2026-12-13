@@ -2,12 +2,14 @@
   import { downloadJson, readJsonFile } from "@stefan.inc/boardgame-engine/browser";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { Scrim } from "@stefan.inc/boardgame-engine/svelte";
+  import { tick } from "svelte";
+  import { buildPeerSnapshotBundle, presentFeedbackForPeerSnapshot } from "#lib/feedback.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import { tableInspection } from "#lib/game/tableFocus.svelte.ts";
   import Seats from "./Seats.svelte";
   import AudioMixer from "#lib/audio/AudioMixer.svelte";
   import { describePhase, type saveLibrary } from "#lib/session/saves.ts";
-  import type { GameSession } from "#lib/session/session.svelte.ts";
+  import type { GameSession, PeerFeedbackSnapshot } from "#lib/session/session.svelte.ts";
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
 
   let { session, library, palette, covered = false, onshortcuts, onclose, onexit }: {
@@ -28,6 +30,18 @@
   let importing = $state(false);
   let leaving = $state(false);
   let fileInput = $state<HTMLInputElement>();
+  const latestPeerSnapshot = $derived(session.mode === "host" ? (session.peerFeedbackSnapshots[0] ?? null) : null);
+
+  async function downloadPeerSnapshot(snapshot: PeerFeedbackSnapshot) {
+    const bundle = await buildPeerSnapshotBundle(snapshot, session);
+    downloadJson(`feedback-snapshot-${snapshot.id.slice(0, 8)}.json`, bundle);
+  }
+
+  async function sendPeerSnapshot(snapshot: PeerFeedbackSnapshot) {
+    onclose();
+    await tick();
+    await presentFeedbackForPeerSnapshot(snapshot, session);
+  }
 
   function back() {
     if (!leaving && !importing) onclose();
@@ -114,6 +128,23 @@
         />
       </div>
     {/if}
+    {#if latestPeerSnapshot}
+      {@const older = session.peerFeedbackSnapshots.length - 1}
+      <div class="peer-snapshot">
+        <p class="snapshot-meta">
+          Peer feedback · {latestPeerSnapshot.requestedBy.name} · {latestPeerSnapshot.id.slice(0, 8)}{older > 0 ? ` · +${older} earlier` : ""}
+        </p>
+        <button type="button" disabled={leaving || importing} onclick={() => void sendPeerSnapshot(latestPeerSnapshot)}>
+          Attach to Feedback
+        </button>
+        <button type="button" disabled={leaving || importing} onclick={() => void downloadPeerSnapshot(latestPeerSnapshot)}>
+          Download snapshot
+        </button>
+        <button type="button" class="snapshot-dismiss" disabled={leaving || importing} onclick={() => session.dismissPeerFeedbackSnapshot(latestPeerSnapshot.id)}>
+          Dismiss snapshot
+        </button>
+      </div>
+    {/if}
     {#if importError}
       <p data-response role="alert">{importError}</p>
     {/if}
@@ -147,7 +178,8 @@
   p[role="alert"] { margin-block: var(--space-3); color: var(--signal-warning); }
   div { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin-top: var(--space-5); border-top: 1px solid var(--border-strong); padding-top: var(--space-5); }
   button { cursor: pointer; padding: var(--space-2); background: var(--surface-chrome); }
-  .guide-open, .import-backup { grid-column: 1 / -1; }
+  .guide-open, .import-backup, .snapshot-meta, .snapshot-dismiss { grid-column: 1 / -1; }
+  .snapshot-meta { margin-bottom: 0; font-size: var(--font-size-label); color: var(--ink-muted); }
   .keys { display: flex; justify-content: space-between; width: 100%; margin-top: var(--space-5); padding-inline: var(--space-3); }
   .keys:not(:hover) kbd { color: var(--signal-attention); }
   .resume, button:hover { background: var(--surface-saffron); color: var(--ink-paper); }

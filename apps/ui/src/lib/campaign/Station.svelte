@@ -9,6 +9,7 @@
   import { onDestroy, onMount, untrack } from "svelte";
   import { online } from "svelte/reactivity/window";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
+  import { registerSessionFeedback } from "#lib/feedback.ts";
   import Campaign from "#lib/game/Campaign.svelte";
   import { loadDeskAssets, type DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
   import { loadReplay, type LoadedReplay } from "#lib/session/replay.ts";
@@ -89,6 +90,12 @@
       replaceState(next, {});
     }
   }
+
+  $effect(() => {
+    const active = session;
+    if (!active) return;
+    return registerSessionFeedback(isolated ? "debug-campaign" : "campaign", () => active);
+  });
 
   $effect(() => {
     stalled = false;

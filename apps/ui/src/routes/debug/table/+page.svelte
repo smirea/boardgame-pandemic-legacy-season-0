@@ -6,6 +6,7 @@
   import { getContext, onMount, untrack } from "svelte";
   import { coverFixture, endFixture, tableFixture } from "#lib/debug/table.ts";
   import { fixture } from "#lib/debug/infiltration.ts";
+  import { registerSessionFeedback } from "#lib/feedback.ts";
   import { rememberTrigger } from "#lib/game/tableFocus.svelte.ts";
   import Campaign from "#lib/game/Campaign.svelte";
   import { loadDeskAssets } from "#lib/scene/deskAssets.svelte.ts";
@@ -268,12 +269,27 @@
     if (restored?.selectedLocalPlayer) session.selectLocalPlayer(restored.selectedLocalPlayer);
     initialRevision = session.revision;
     instance = session;
+    const unregisterFeedback = registerSessionFeedback("debug-table", () => instance, {
+      label: () => staged,
+      extra: () => ({
+        staged,
+        currentId: typeof current === "string" ? current : current.id,
+        players,
+        seed,
+        full,
+        open,
+        fileName: fileName || null,
+        forkStep: frames.length ? step : null,
+        hasCheckpoint: Boolean(checkpoint),
+      }),
+    });
     const scope = window as typeof window & { __season0?: ReturnType<GameSession["debugApi"]> };
     scope.__season0 = session.debugApi();
     const onPageHide = () => persistTable();
     window.addEventListener("pagehide", onPageHide);
     return () => {
       window.removeEventListener("pagehide", onPageHide);
+      unregisterFeedback();
       unregReset?.();
       delete scope.__season0;
       session.close();

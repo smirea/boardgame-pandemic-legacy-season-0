@@ -5,6 +5,7 @@
   import { onDestroy, tick, untrack } from "svelte";
   import { tableRoot } from "./tableRoot.ts";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
+  import { registerReplayFeedback } from "#lib/feedback.ts";
   import Campaign from "#lib/game/Campaign.svelte";
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
   import { replayTurn, type LoadedReplay } from "#lib/session/replay.ts";
@@ -117,7 +118,24 @@
     const timer = setTimeout(() => seek(frame + 1, "play"), ms / rate);
     return () => clearTimeout(timer);
   });
-  onDestroy(() => { session.dispose(); soundscape.hushForReplay(1); });
+  const unregisterFeedback = registerReplayFeedback(() => ({
+    session,
+    loaded: replay,
+    meta: {
+      id: replay.record.id,
+      frame,
+      total,
+      step: current.step,
+      playing,
+      speed,
+      markersCount: replay.markers.length,
+    },
+  }));
+  onDestroy(() => {
+    unregisterFeedback();
+    session.dispose();
+    soundscape.hushForReplay(1);
+  });
 </script>
 
 {#snippet table()}

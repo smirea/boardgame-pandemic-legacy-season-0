@@ -55,6 +55,8 @@ import {
   CHAT_LIMIT, type ChatEntry, type EventRequest,
   type CursorTool,
   type Msg,
+  type PeerFeedbackMarkAck,
+  type PeerFeedbackSnapshot,
   type Presence,
 } from "./protocol.ts";
 import { requestMessage } from "./eventRequest.ts";
@@ -94,6 +96,10 @@ import {
 } from "./stored.ts";
 
 export type Mode = "solo" | "host" | "join";
+export type { PeerFeedbackMarkAck, PeerFeedbackSnapshot };
+
+const MAX_PEER_FEEDBACK_SNAPSHOTS = 6;
+const FEEDBACK_MARK_COOLDOWN_MS = 2_000;
 
 export type GameSessionOptions = {
   mode: Mode;
@@ -293,6 +299,16 @@ export class GameSession implements SessionView {
   #record: GameRecording | null = null;
   #completed: GameRecording | null = null;
   #pendingReplays = new Map<string, { record: GameRecording; world: World }>();
+  peerFeedbackSnapshots = $state.raw<readonly PeerFeedbackSnapshot[]>([]);
+  #lastFeedbackMarkAt = new Map<PeerId, number>();
+  #feedbackMarks = new Map<
+    string,
+    {
+      peerRevision: string;
+      resolve: (ack: PeerFeedbackMarkAck | null) => void;
+      timer: ReturnType<typeof setTimeout>;
+    }
+  >();
   savingError = $state<string | null>(null);
   #creating: boolean;
   #dirtyWrite = false;
@@ -380,7 +396,10 @@ export class GameSession implements SessionView {
     });
 
     this.#net.on("status", (status) => {
-      if (status !== "connected") this.#drawRevision = undefined;
+      if (status !== "connected") {
+        this.#drawRevision = undefined;
+        this.#clearFeedbackMarks();
+      }
       this.waitingForHost = false;
       if (this.mode === "join" && status === "connected") {
         // The channel opens before the host sends the current revision and seat ownership.
@@ -518,6 +537,15 @@ export class GameSession implements SessionView {
 
   get canUndo(): boolean {
     return Boolean(this.view?.canUndo);
+  }
+
+  get recordingSteps(): number | null {
+    return (this.#record ?? this.#completed)?.steps.length ?? null;
+  }
+
+  get undoDepth(): number {
+    if (!this.#engine || this.#presentation) return 0;
+    return this.#engine.state.undo.length;
   }
 
   get localPlayers(): readonly PlayerId[] {
@@ -727,6 +755,46 @@ export class GameSession implements SessionView {
     return this.#engine.state.undo.map((entry) => structuredClone(entry));
   }
 
+  exportRecord(): GameRecording | null {
+    const record = this.#record ?? this.#completed;
+    if (!record) return null;
+    const copy = structuredClone(record);
+    markReading(copy, this.#presentation);
+    return copy;
+  }
+
+  dismissPeerFeedbackSnapshot(id: string): void {
+    this.peerFeedbackSnapshots = this.peerFeedbackSnapshots.filter((entry) => entry.id !== id);
+  }
+
+  /**
+   * Asks the host to freeze an authoritative in-memory snapshot for this feedback capture and
+   * returns only the spoiler-safe disclosed game log plus correlation metadata.
+   */
+  requestFeedbackMark(timeoutMs = 3_000): Promise<PeerFeedbackMarkAck | null> {
+    if (this.mode !== "join" || this.status !== "connected") {
+      return Promise.resolve(null);
+    }
+    const id = crypto.randomUUID();
+    const peerRevision = this.revision;
+    return new Promise<PeerFeedbackMarkAck | null>((resolve) => {
+      const timer = setTimeout(() => {
+        this.#feedbackMarks.delete(id);
+        resolve(null);
+      }, timeoutMs);
+      this.#feedbackMarks.set(id, { peerRevision, resolve, timer });
+      this.#net.send({ t: "feedback-mark", id, revision: peerRevision });
+    });
+  }
+
+  #clearFeedbackMarks(): void {
+    for (const entry of this.#feedbackMarks.values()) {
+      clearTimeout(entry.timer);
+      entry.resolve(null);
+    }
+    this.#feedbackMarks.clear();
+  }
+
   #restoreCampaign(save: CampaignSave, fork = false): void {
     this.#pendingReplays.clear();
     this.#assignments = save.assignments ?? [];
@@ -771,6 +839,7 @@ export class GameSession implements SessionView {
       this.#host.send({ t: "sketch", message: { t: "draw-clear" } });
     }
     this.#restoreCampaign(parsed, true);
+    this.peerFeedbackSnapshots = [];
     this.#engine.replaceState({ world: parsed.world, undo: [] });
     this.#publishEngineState(this.#engine.state, []);
   }
@@ -814,6 +883,7 @@ export class GameSession implements SessionView {
     this.#record = null;
     this.#completed = null;
     this.#pendingReplays.clear();
+    this.peerFeedbackSnapshots = [];
     this.#assignments = [];
     this.#request = null;
     this.#publishEngineState(this.#engine.state, []);
@@ -831,6 +901,7 @@ export class GameSession implements SessionView {
     this.#record = null;
     this.#completed = null;
     this.#pendingReplays.clear();
+    this.peerFeedbackSnapshots = [];
     this.#assignments = [];
     this.#request = null;
     this.#publishEngineState(this.#engine.state, []);
@@ -885,7 +956,7 @@ export class GameSession implements SessionView {
         }
         return stepped;
       },
-      exportRecord: () => this.#record ?? this.#completed,
+      exportRecord: () => this.exportRecord(),
       chat: (text) => this.sendChat(text),
     };
   }
@@ -917,6 +988,8 @@ export class GameSession implements SessionView {
       void saveLibrary.flush();
     }
     clearTimeout(this.#settling);
+    this.#clearFeedbackMarks();
+    this.#lastFeedbackMarkAt.clear();
     this.#sketch.dispose();
     this.#unsubCursors();
     this.#cursors.dispose();
@@ -1287,6 +1360,78 @@ export class GameSession implements SessionView {
         if (this.#host) {
           this.#host.send(msg, { except: from });
           if (this.#persist) this.#scheduleDrawingsSave();
+        }
+        break;
+      case "feedback-mark":
+        if (this.#host && this.#engine) {
+          const now = Date.now();
+          const previous = this.#lastFeedbackMarkAt.get(from) ?? 0;
+          const recent =
+            now - previous < FEEDBACK_MARK_COOLDOWN_MS
+              ? this.peerFeedbackSnapshots.find((entry) => entry.requestedBy.id === (from as string))
+              : undefined;
+          let snapshotId = recent?.id ?? msg.id;
+          let snapshotRevision = recent?.revision ?? this.revision;
+          let snapshotAt = recent?.at ?? now;
+          if (!recent) {
+            this.#lastFeedbackMarkAt.set(from, now);
+            const save = this.exportSave();
+            if (save) {
+              const author = roomAuthor(this, from as string);
+              const snapshot: PeerFeedbackSnapshot = {
+                id: msg.id,
+                at: now,
+                requestedBy: {
+                  id: from as string as PlayerId,
+                  name: author.name,
+                  ...(author.seat ? { seat: author.seat } : {}),
+                },
+                revision: this.revision,
+                peerRevision: msg.revision,
+                save,
+                recording: save.record ?? null,
+                undo: this.exportUndo(),
+              };
+              this.peerFeedbackSnapshots = [
+                snapshot,
+                ...this.peerFeedbackSnapshots.filter((entry) => entry.id !== msg.id),
+              ].slice(0, MAX_PEER_FEEDBACK_SNAPSHOTS);
+            }
+          }
+          // Only ever return the spoiler-safe disclosed log projected through `viewFor`.
+          const disclosed = this.#presentation ? disclosedWorld(this.#presentation) : this.#engine.state.world;
+          const log =
+            disclosed.game && disclosed.game.log.length > 0
+              ? (viewFor(disclosed, from as string, disclosed.game.log.length, 0).game?.recentLog ?? [])
+              : [];
+          this.#host.send(
+            {
+              t: "feedback-marked",
+              id: msg.id,
+              snapshotId,
+              revision: snapshotRevision,
+              at: snapshotAt,
+              log,
+            },
+            from,
+          );
+        }
+        break;
+      case "feedback-marked":
+        if (!this.#host) {
+          const pending = this.#feedbackMarks.get(msg.id);
+          if (pending) {
+            this.#feedbackMarks.delete(msg.id);
+            clearTimeout(pending.timer);
+            pending.resolve({
+              id: msg.id,
+              snapshotId: msg.snapshotId,
+              hostRevision: msg.revision,
+              peerRevision: pending.peerRevision,
+              at: msg.at,
+              log: msg.log,
+            });
+          }
         }
         break;
     }
