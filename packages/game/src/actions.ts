@@ -219,30 +219,31 @@ export function cardsByAffiliation(game: Game, seat: SeatId) {
 
 export function assemblyRequirements(world: World, seat: SeatId) {
   const cost = actionCost(world, seat, "assemble-team");
-  const { affiliation, name } = cityDef(world.game!.players[seat].location);
+  const { affiliation } = cityDef(world.game!.players[seat].location);
   const team = affiliationLabel(affiliation);
-  const discount = cost.administrator ? " · Hospital Administrator discount included" : "";
-  return { cost, team, instruction: `${priceText(cost, team)} at a safehouse in ${name}${discount}` };
+  return { cost, team, instruction: priceText(cost, team) };
 }
 
 export function checkpointRequirements(world: World, seat: SeatId) {
   const { affiliation } = cityDef(world.game!.players[seat].location);
+  const label = affiliationLabel(affiliation);
   return {
-    restriction: hasLiability(world, seat, "marginalized") ? "Marginalized liability prevents Create Checkpoint" : null,
-    price: `Discard 1 ${affiliationLabel(affiliation)} City card to mark an open route.`,
+    restriction: hasLiability(world, seat, "marginalized") ? "Blocked by Marginalized." : null,
+    price: `Discard 1 ${label} City card`,
+    missing: `Need 1 ${label} City card.`,
   };
 }
 
 export function occupationUseRefusal(player: PlayerState, occupation: "aluminum-salesperson" | "first-assistant") {
   const use = occupation === "aluminum-salesperson" ? "aluminum-take" : occupation;
-  if (player.usedThisTurn.includes(use)) return `Already used ${pack.occupationById[occupation].name} this turn`;
+  if (player.usedThisTurn.includes(use)) return "Already used this turn.";
   return null;
 }
 
 export function actionLimit(world: World, seat: SeatId, free = false) {
   const game = world.game!;
-  if (game.players[seat].needsTempAlias) return "Alias was burned. No actions remaining this turn.";
-  return !free && game.actionsLeft <= 0 ? "No actions left this turn" : null;
+  if (game.players[seat].needsTempAlias) return "Alias burned — no actions left.";
+  return !free && game.actionsLeft <= 0 ? "No actions left." : null;
 }
 
 type ShareIntel = Extract<Action, { a: "share-intel" }>;
@@ -262,10 +263,10 @@ export function intelRestriction(world: World, seat: SeatId) {
   const game = world.game!;
   const city = game.players[seat].location;
   if (isRestrictionActive(game, "erratic") && city === "washington") {
-    return "Restriction Erratic prevents Share Intel in Washington";
+    return "Blocked in Washington (Erratic).";
   }
   if (hasLiability(world, seat, "cipher-decoded") && liabilityRegion(world, seat, "cipher-decoded") === cityDef(city).region) {
-    return "Cipher Decoded liability prevents Share Intel in this region";
+    return `Blocked in ${pack.regionNames[cityDef(city).region]} (Cipher Decoded).`;
   }
   return null;
 }
@@ -301,14 +302,14 @@ export function identifyRequirements(world: World, seat: SeatId, region: RegionI
 export function neutralizeRestriction(world: World, seat: SeatId, city: CityId, entry?: ReturnType<typeof cityEntrySymptomEffect>) {
   const game = world.game!;
   if (hasLiability(world, seat, "authorities-watching") && game.locations[city].incidents > 0) {
-    return "Authorities Watching liability prevents Neutralize Agent in a city with an Incident token";
+    return "Blocked by Authorities Watching (Incident here).";
   }
   if (hasLiability(world, seat, "careless") && world.campaign.cities[city].controlCenter) {
-    return "Careless liability prevents Neutralize Agent in a city with a Control Center";
+    return "Blocked by Careless (Control Center here).";
   }
   if (!entry?.clearsSymptoms && hasLiability(world, seat, "symptomatic")) {
     const held = game.players[seat].hand.filter(id => isSymptomCard(game, id)).length;
-    if (held + (entry?.symptomsGained ?? 0) >= 2) return "Symptomatic liability prevents Neutralize Agent with 2 or more Symptom cards";
+    if (held + (entry?.symptomsGained ?? 0) >= 2) return "Blocked by Symptomatic (2+ Symptoms in hand).";
   }
 }
 
@@ -346,16 +347,16 @@ export function checkAction(world: World, seat: SeatId, action: Action, legacyTr
 
   switch (action.a) {
     case "spend-action-token":
-      if (!hasRule(world.campaign, "E")) return "Action tokens are not unlocked";
-      if (player.actionTokens <= 0) return "You have no Action tokens";
+      if (!hasRule(world.campaign, "E")) return "Action tokens are not unlocked.";
+      if (player.actionTokens <= 0) return "No Action tokens.";
       return null;
 
     case "tracking-device-peek": {
-      if (!hasAsset(world, seat, "tracking-device")) return "Requires Tracking Device asset";
-      if (game.threatDeck.length === 0) return "Threat deck is empty";
-      if (legacyTracking) return player.usedThisTurn.includes("tracking-device") ? "Already used Tracking Device this turn" : null;
+      if (!hasAsset(world, seat, "tracking-device")) return "Requires Tracking Device.";
+      if (game.threatDeck.length === 0) return "Threat deck is empty.";
+      if (legacyTracking) return player.usedThisTurn.includes("tracking-device") ? "Already used this turn." : null;
       if (normalizeThreatStrataSizes(game).slice(0, TRACKING_DEVICE_LIMIT).every(size => size === 1)) {
-        return "Already known. Inspect the Threat deck without losing Undo.";
+        return "Top 2 Threat cards are already known.";
       }
       return null;
     }
@@ -368,46 +369,49 @@ export function checkAction(world: World, seat: SeatId, action: Action, legacyTr
         world.campaign.helpFromSabikBoxesLeft === null ||
         world.campaign.helpFromSabikBoxesLeft <= 0
       ) {
-        return "Help from Sabik is not available";
+        return "No uses left.";
       }
       if (game.ignoredRestrictionsThisTurn.includes(action.restriction)) {
-        return "Already ignoring that Restriction card this turn";
+        return "Already ignoring that Restriction this turn.";
       }
       if (!game.activeRestrictions.includes(action.restriction)) {
-        return "That Restriction card is not active";
+        return "That Restriction is not active.";
       }
       return null;
 
     case "drive": {
       const cityErr = badCity(action.to);
       if (cityErr) return cityErr;
-      if (!areAdjacent(loc, action.to)) return `${cityDef(action.to).name} is not adjacent to ${locDef.name}`;
+      if (!areAdjacent(loc, action.to)) return `${cityDef(action.to).name} is not connected to ${locDef.name}.`;
       return checkCarryTeams(world, seat, action.carryTeams);
     }
 
     case "commercial-flight": {
-      if (!player.hand.includes(action.card)) return "Card is not in your hand";
+      if (!player.hand.includes(action.card)) return "Card is not in your hand.";
       const targetCity = cityOfCard(game, action.card);
-      if (!targetCity) return "Must use a City card for Commercial Flight";
-      if (targetCity === loc) return "Already in that city";
+      if (!targetCity) return "Must use a City card.";
+      if (targetCity === loc) return "Already in that city.";
       const targetDef = cityDef(targetCity);
       if (!commercialDestinations(world, seat).includes(targetDef.affiliation)) {
-        return "Commercial flights require an Allied or Neutral destination card";
+        return "Cannot fly commercially to Soviet cities.";
       }
       if (hasLiability(world, seat, "watch-list")) {
-        if (gameLoc.incidents > 0 || game.locations[targetCity].incidents > 0) {
-          return "Watch List liability prevents Commercial Flight into or out of a city with an Incident token";
+        if (gameLoc.incidents > 0) {
+          return `Blocked by Watch List (Incident in ${locDef.name}).`;
+        }
+        if (game.locations[targetCity].incidents > 0) {
+          return `Blocked by Watch List (Incident in ${targetDef.name}).`;
         }
       }
       // Restriction 56 (Hesitant): must discard an additional City card to Commercial Flight to a neutral city
       if (targetDef.affiliation === "neutral" && isRestrictionActive(game, "hesitant")) {
-        if (!action.extraCard) return "Restriction Hesitant requires discarding an additional City card";
-        if (action.extraCard === action.card) return "Extra card must be distinct";
+        if (!action.extraCard) return "Hesitant requires 1 extra City card.";
+        if (action.extraCard === action.card) return "Extra card must be distinct.";
         if (!player.hand.includes(action.extraCard) || !cityOfCard(game, action.extraCard)) {
-          return "Extra card for Hesitant must be a City card in your hand";
+          return "Hesitant requires an extra City card from your hand.";
         }
       } else if (action.extraCard) {
-        return "No extra card required for this flight";
+        return "No extra card required for this flight.";
       }
       return checkCarryTeams(world, seat, action.carryTeams);
     }
@@ -415,56 +419,56 @@ export function checkAction(world: World, seat: SeatId, action: Action, legacyTr
     case "unrecorded-flight": {
       const cityErr = badCity(action.to);
       if (cityErr) return cityErr;
-      if (!player.hand.includes(action.card)) return "Card is not in your hand";
-      if (cityOfCard(game, action.card) !== loc) return "Must discard the City card matching your current city";
-      if (action.to === loc) return "Already in that city";
+      if (!player.hand.includes(action.card)) return "Card is not in your hand.";
+      if (cityOfCard(game, action.card) !== loc) return `You don't have the ${locDef.name} card.`;
+      if (action.to === loc) return "Already in that city.";
       if (
         (locDef.affiliation === "soviet" && hasLiability(world, seat, "airports-alerted-soviet")) ||
         (locDef.affiliation === "neutral" && hasLiability(world, seat, "airports-alerted-neutral")) ||
         (locDef.affiliation === "allied" && hasLiability(world, seat, "airports-alerted-allied"))
       ) {
-        return `Airports Alerted liability prevents Unrecorded Flight from ${locDef.affiliation} cities`;
+        return `Blocked from ${affiliationLabel(locDef.affiliation)} cities (Airports Alerted).`;
       }
       return checkCarryTeams(world, seat, action.carryTeams);
     }
 
     case "neutralize-agent": {
-      if (gameLoc.agents <= 0) return "No agents in your current city";
+      if (gameLoc.agents <= 0) return `No agents in ${locDef.name}.`;
       const block = neutralizeRestriction(world, seat, loc);
       if (block) return block;
       const want = action.count === undefined ? 1 : action.count;
-      if (want !== 1 && want !== 2) return "Choose one or two agents";
+      if (want !== 1 && want !== 2) return "Choose 1 or 2 agents.";
       if (want === 2 && !hasAsset(world, seat, "gunbrella") && spec !== "deep-cover") {
-        return "Need Gunbrella or Deep Cover to remove more than 1 agent";
+        return "Need Gunbrella or Deep Cover to remove more than 1 agent.";
       }
       return null;
     }
 
     case "share-intel": {
-      if (action.target === seat || !game.seats.includes(action.target)) return "Pick another player";
+      if (action.target === seat || !game.seats.includes(action.target)) return "Pick another player.";
       const other = game.players[action.target];
-      if (other.infiltration || other.location !== loc) return "Other player must be in your city";
+      if (other.infiltration || other.location !== loc) return `No other player in ${locDef.name}.`;
       const restriction = intelRestriction(world, seat);
       if (restriction) return restriction;
       const { from: giver } = intelTransfer(seat, action);
       const giverHand = game.players[giver].hand;
-      if (!giverHand.includes(action.card)) return "Giver does not hold that card";
+      if (!giverHand.includes(action.card)) return "Giver does not hold that card.";
       const cardCity = cityOfCard(game, action.card);
-      if (!cardCity) return "Can only Share Intel with a City card";
+      if (!cardCity) return "Must be a City card.";
       if (!canGiveCity(world, giver, cardCity)) {
-        return "Shared card must match your current city (unless giver is Research Assistant)";
+        return `Card must be ${locDef.name} (unless giver is Research Assistant).`;
       }
       // Restriction 58 (Soft): active player must discard a City card to do Share Intel
       if (isRestrictionActive(game, "soft")) {
-        if (!action.extraDiscard) return "Restriction Soft requires discarding a City card";
+        if (!action.extraDiscard) return "Soft requires 1 extra City card to discard.";
         if (!player.hand.includes(action.extraDiscard) || !cityOfCard(game, action.extraDiscard)) {
-          return "Extra discard for Soft must be a City card in your hand";
+          return "Soft requires an extra City card from your hand.";
         }
         if (action.direction === "give" && action.extraDiscard === action.card) {
-          return "Cannot discard the same card you are giving";
+          return "Cannot discard the same card you are giving.";
         }
       } else if (action.extraDiscard) {
-        return "No extra discard required for Share Intel";
+        return "No extra discard required.";
       }
       return null;
     }
@@ -475,40 +479,50 @@ export function checkAction(world: World, seat: SeatId, action: Action, legacyTr
       const needsOwnCard = occ !== "clinic-planner";
       if (needsOwnCard || action.card !== undefined) {
         if (!action.card || !player.hand.includes(action.card) || cityOfCard(game, action.card) !== loc) {
-          return "Must discard the City card matching your current city";
+          return `You don't have the ${locDef.name} card.`;
         }
       }
       if (isRestrictionActive(game, "passive")) {
         if (!action.extraCard || !player.hand.includes(action.extraCard) || !cityOfCard(game, action.extraCard)) {
-          return "Restriction Passive requires discarding an additional City card";
+          return "Passive requires 1 extra City card.";
         }
-        if (action.card && action.extraCard === action.card) return "Extra card must be distinct";
+        if (action.card && action.extraCard === action.card) return "Extra card must be distinct.";
       } else if (action.extraCard) {
-        return "No extra card required";
+        return "No extra card required.";
       }
       return null;
     }
 
     case "identify-target-city": {
       if (hasLiability(world, seat, "suspected-identify")) {
-        return "Suspected liability prevents Identify Target City";
+        return "Blocked by Suspected.";
       }
       const obj = game.objectives.find((o) => o.id === action.objective && o.status === "active");
-      if (!obj || obj.kind !== "unknown-city") return "Not an active unknown-target objective";
-      if (obj.targetRevealed) return "Target city is already known";
-      if (obj.noIdentifyAction) return "Identify Target City cannot be used on this objective";
-      if (!obj.unknownRegion) return "Objective does not specify a region";
+      if (!obj || obj.kind !== "unknown-city") return "No searchable unknown target.";
+      if (obj.targetRevealed) return "Target city is already known.";
+      if (obj.noIdentifyAction) return "This target cannot be identified directly.";
+      if (!obj.unknownRegion) return "Objective does not specify a region.";
       const { cost, remote, where, price } = identifyRequirements(world, seat, obj.unknownRegion);
       if (!gameLoc.safehouse || (!remote && locDef.region !== obj.unknownRegion)) {
-        return `Go to ${where}. ${price}.`;
+        return `Go to ${where}.`;
       }
       const err = checkUniqueCityCardsInHand(world, seat, action.cards);
       if (err) return err;
-      if (action.cards.length !== cost.total) return price;
+      const regionName = pack.regionNames[obj.unknownRegion];
+      const heldMatching = player.hand.filter((id) => {
+        const city = cityOfCard(game, id);
+        return city !== null && cityDef(city).region === obj.unknownRegion;
+      }).length;
+      if (heldMatching < cost.matching) {
+        return `Need ${cost.matching} ${regionName} City cards${cost.extra ? " + 1 extra" : ""} (have ${heldMatching}).`;
+      }
+      const heldCities = player.hand.filter((id) => cityOfCard(game, id) !== null).length;
+      if (heldCities < cost.total) return "Evasive requires 1 extra City card.";
+      if (action.cards.length !== cost.total) return `${price}.`;
       const matchingRegionCount = action.cards.filter(
         (id) => cityDef(cityOfCard(game, id)!).region === obj.unknownRegion,
       ).length;
-      if (matchingRegionCount < cost.matching) return price;
+      if (matchingRegionCount < cost.matching) return `${price}.`;
       return null;
     }
 
@@ -516,16 +530,25 @@ export function checkAction(world: World, seat: SeatId, action: Action, legacyTr
       const { cost, team, instruction: price } = assemblyRequirements(world, seat);
       const teams = Object.values(game.teams).filter(t => t.affiliation === locDef.affiliation);
       if (teams.every(t => t.city === loc)) return `All ${team} teams are already in ${locDef.name}.`;
-      if (!gameLoc.safehouse) return `No safehouse here. ${price}`;
       if (isRestrictionActive(game, "too-cautious") && loc === "washington") {
-        return "Restriction Too Cautious prevents Assemble Team in Washington";
+        return "Blocked in Washington (Too Cautious).";
+      }
+      const qualifying = cardsByAffiliation(game, seat)[locDef.affiliation];
+      if (!gameLoc.safehouse) {
+        return qualifying.length < cost.matching
+          ? `No safehouse in ${locDef.name} (${qualifying.length}/${cost.matching} ${team} cards).`
+          : `No safehouse in ${locDef.name}.`;
       }
       const err = checkUniqueCityCardsInHand(world, seat, action.cards);
       if (err) return err;
-      if (action.cards.length !== cost.total) return price;
-      const qualifying = cardsByAffiliation(game, seat)[locDef.affiliation];
+      if (qualifying.length < cost.matching) {
+        return `Need ${cost.matching} ${team} City cards${cost.extra ? " + 1 extra" : ""} (have ${qualifying.length}).`;
+      }
+      const heldCities = player.hand.filter((id) => cityOfCard(game, id) !== null).length;
+      if (heldCities < cost.total) return "Arrogant requires 1 extra City card.";
+      if (action.cards.length !== cost.total) return `${price}.`;
       const matchingAff = action.cards.filter(id => qualifying.includes(id)).length;
-      if (matchingAff < cost.matching) return price;
+      if (matchingAff < cost.matching) return `${price}.`;
       const unused = teams.find(t => t.city === null);
       if (!unused) {
         if (
@@ -534,10 +557,10 @@ export function checkAction(world: World, seat: SeatId, action: Action, legacyTr
           game.teams[action.relocateTeam]?.city === null ||
           game.teams[action.relocateTeam]?.city === loc
         ) {
-          return `All ${team} teams are on the board. Pick one to relocate.`;
+          return `All ${team} teams are on the board — pick one to move.`;
         }
       } else if (action.relocateTeam) {
-        return "An unused team of this affiliation is still in supply";
+        return "An unused team of this affiliation is still in supply.";
       }
       return null;
     }
@@ -546,45 +569,51 @@ export function checkAction(world: World, seat: SeatId, action: Action, legacyTr
       const cityErr = badCity(action.to);
       if (cityErr) return cityErr;
       const team = game.teams[action.team];
-      if (!team || !team.city) return "That team is not on the board";
-      if (!areAdjacent(team.city, action.to)) return `${cityDef(action.to).name} is not adjacent to team's location`;
+      if (!team || !team.city) return "That team is not on the board.";
+      if (!areAdjacent(team.city, action.to)) return `${cityDef(action.to).name} is not connected to the team's city.`;
       if (isRestrictionActive(game, "callous") && !gameLoc.safehouse) {
-        return "Restriction Callous requires being in a safehouse to Drive/Ferry a team";
+        return "Must be at a safehouse (Callous).";
       }
       if (
         hasLiability(world, seat, "tracked") &&
         liabilityRegion(world, seat, "tracked") === locDef.region
       ) {
-        return "Tracked liability prevents Drive/Ferry Team while in this region";
+        return `Blocked in ${pack.regionNames[locDef.region]} (Tracked).`;
       }
       if (hasLiability(world, seat, "suspected-allied-team") && team.affiliation === "allied") {
-        return "Suspected liability prevents moving an Allied team";
+        return "Cannot move Allied teams (Suspected).";
       }
       return null;
     }
 
     case "acquire-targets": {
       if (isRestrictionActive(game, "oversight-required") && loc !== "washington") {
-        return "Restriction Oversight Required: must be in Washington to Acquire Targets";
+        return "Must be in Washington (Oversight Required).";
       }
       const obj = game.objectives.find((o) => o.id === action.objective && o.status === "active");
-      if (!obj) return "Not an active objective";
+      if (!obj) return "Not an active objective.";
       const req = objectiveTeamCount(obj);
       const cities = objectiveCities(world, obj);
       const short = (id: CityId) => activeTeamsInCity(game, id).length < req;
       const needed = (id: CityId) => {
         const { affiliation, name } = cityDef(id);
         const team = affiliationLabel(affiliation);
-        return `Need ${req} active ${team} ${req === 1 ? "team" : "teams"} in ${name}`;
+        return `Need ${req} active ${team} ${req === 1 ? "team" : "teams"} in ${name}.`;
       };
       if (obj.kind === "unknown-city" && !obj.targetRevealed) {
-        if (cities.every(short)) return `Place ${req} active ${req === 1 ? "team" : "teams"} in a remaining candidate city.`;
+        if (cities.every(short)) return `Need ${req} active ${req === 1 ? "team" : "teams"} in a possible target city.`;
         return null;
       }
       if (obj.kind === "known-cities" || obj.kind === "unknown-city" || obj.kind === "bug-existing-control-center") {
-        if (!cities.length) return "No target in this region";
-        const target = cities.find(short);
-        return target ? scientistsProgress(game, obj, cities) ?? needed(target) : null;
+        if (!cities.length) return "No target in this region.";
+        const missing = cities.filter(short);
+        if (!missing.length) return null;
+        if (missing.length > 1 && new Set(missing.map(id => cityDef(id).affiliation)).size === 1) {
+          const team = affiliationLabel(cityDef(missing[0]!).affiliation);
+          const names = missing.map(id => cityDef(id).name).join(" and ");
+          return `Need ${req} active ${team} ${req === 1 ? "team" : "teams"} in ${names}.`;
+        }
+        return needed(missing[0]!);
       }
       if (obj.kind === "quarantine-exposed") {
         const target = action.targetCity;
@@ -592,185 +621,193 @@ export function checkAction(world: World, seat: SeatId, action: Action, legacyTr
           const region = obj.region ? pack.regionNames[obj.region] : "the target region";
           if (!cities.length) return `No Exposed city in ${region}.`;
           if (cities.every(short)) {
-            const where = cities.length === 1 ? cityDef(cities[0]!).name : `one of the ${cities.length} Exposed cities in ${region}`;
-            return `Place ${req} active teams together in ${where}.`;
+            const where = cities.length === 1 ? cityDef(cities[0]!).name : `an Exposed city in ${region}`;
+            return `Need ${req} active teams in ${where}.`;
           }
           return "Choose an Exposed city to quarantine.";
         }
         const cityErr = badCity(target);
         if (cityErr) return cityErr;
-        if (cityDef(target).region !== obj.region) return "Target city is not in the objective region";
-        if (world.campaign.cities[target].exposedIntensity === null) return "That city is not Exposed";
+        if (cityDef(target).region !== obj.region) return "Target city is not in the objective region.";
+        if (world.campaign.cities[target].exposedIntensity === null) return "That city is not Exposed.";
         if (short(target)) return needed(target);
         return null;
       }
-      return "Cannot use Acquire Targets on this objective type";
+      return "Cannot use Acquire Targets on this objective.";
     }
 
     case "treat":
-      if (spec !== "treat") return "Requires Treat specialization (Allied alias after March)";
-      if (gameLoc.diseaseCubes <= 0) return "No Disease cubes in your current city";
+      if (spec !== "treat") return "Requires an Allied alias (Treat).";
+      if (gameLoc.diseaseCubes <= 0) return `No disease cubes in ${locDef.name}.`;
       return null;
 
     case "disrupt-trial": {
-      if (!hasRule(world.campaign, "L")) return "Disrupt Trial action is not unlocked";
+      if (!hasRule(world.campaign, "L")) return "Disrupt Trial is not unlocked.";
       const obj = game.objectives.find((o) => o.id === action.objective && o.status === "active");
-      if (!obj || obj.kind !== "disrupt-trial") return "Not an active Disrupt Trial objective";
+      if (!obj || obj.kind !== "disrupt-trial") return "Not an active Disrupt Trial objective.";
       const { disrupted, remaining } = trialCoverage(world, obj);
       if (obj.trialRequireAll) {
         if (!disrupted.length || remaining.length) {
-          return "September Disrupt Trial requires an active team in ALL remaining trial cities";
+          return "Need an active team in every remaining trial city.";
         }
       } else if (!disrupted.length) {
-        return "Must have an active team in at least 1 trial city";
+        return "Need an active team in at least 1 trial city.";
       }
       return null;
     }
 
     case "change-alias": {
-      if (!hasRule(world.campaign, "M")) return "Change Alias action is not unlocked";
-      if (!gameLoc.safehouse) return "Must be in a city with a safehouse to Change Alias";
-      if (!player.passport) return "Temporary aliases cannot change pages";
-      if (player.activeAlias === action.affiliation) return "Already using that alias";
+      if (!hasRule(world.campaign, "M")) return "Change Alias is not unlocked.";
+      if (!gameLoc.safehouse) return "Must be at a safehouse.";
+      if (!player.passport) return "Temporary aliases cannot switch.";
+      if (player.activeAlias === action.affiliation) return "Already using that alias.";
       const targetAlias = world.campaign.passports[player.passport].aliases[action.affiliation];
-      if (!targetAlias.created) return "That alias has not been created yet";
-      if (targetAlias.burned) return "That alias is burned";
+      if (!targetAlias.created) return "That alias is not created yet.";
+      if (targetAlias.burned) return "That alias is burned.";
       return null;
     }
 
     case "create-checkpoint": {
-      if (!hasRule(world.campaign, "N")) return "Create Checkpoint action is not unlocked";
-      const { restriction, price } = checkpointRequirements(world, seat);
+      if (!hasRule(world.campaign, "N")) return "Create Checkpoint is not unlocked.";
+      const { restriction, missing } = checkpointRequirements(world, seat);
       if (restriction) return restriction;
       const cityErr = badCity(action.neighbor);
       if (cityErr) return cityErr;
-      if (!player.hand.includes(action.card)) return "Card not in hand";
+      if (!player.hand.includes(action.card)) return "Card not in hand.";
       const cardCity = cityOfCard(game, action.card);
       if (!cardCity || cityDef(cardCity).affiliation !== locDef.affiliation) {
-        return price;
+        return missing;
       }
       return checkpointRefusal(game, loc, action.neighbor, action.relocateFrom);
     }
 
     case "get-treatment": {
-      if (!hasRule(world.campaign, "O")) return "Get Treatment action is not unlocked";
-      if (!gameLoc.safehouse) return "Must be in a safehouse to Get Treatment";
+      if (!hasRule(world.campaign, "O")) return "Get Treatment is not unlocked.";
+      if (!gameLoc.safehouse) return "Must be at a safehouse.";
       if (!player.hand.includes(action.card) || !isSymptomCard(game, action.card)) {
-        return "Must select a Symptom card in your hand";
+        return "No Symptom cards in hand.";
       }
       return null;
     }
 
     case "disable-satellite": {
-      if (!hasRule(world.campaign, "T")) return "Disable Satellite action is not unlocked";
+      if (!hasRule(world.campaign, "T")) return "Disable Satellite is not unlocked.";
       if (hasLiability(world, seat, "bad-cover-story")) {
-        return "Bad Cover Story liability prevents Disable Satellite";
+        return "Blocked by Bad Cover Story.";
       }
       const cc = world.campaign.cities[loc];
       if (!cc.controlCenter) {
-        return `${locDef.name} does not have a Control Center`;
+        return `No Control Center in ${locDef.name}.`;
       }
       if (!cc.bugged) {
-        return `Control Center in ${locDef.name} is not bugged`;
+        return `Control Center in ${locDef.name} is not bugged.`;
       }
       if (!game.satellites.includes(locDef.region)) {
-        return `No active Satellite token in ${pack.regionNames[locDef.region]}`;
+        return `No active Satellite in ${pack.regionNames[locDef.region]}.`;
       }
       return null;
     }
 
     case "enter-infiltration": {
-      if (!hasRule(world.campaign, "P")) return "Enter/Exit Infiltration Site is not unlocked";
+      if (!hasRule(world.campaign, "P")) return "Enter/Exit Infiltration Site is not unlocked.";
       const activeSite = game.infiltrationSites[action.site];
-      if (!activeSite) return "That Infiltration site is not in play";
+      if (!activeSite) return "That infiltration site is not in play.";
       const siteDef = pack.sites[action.site];
-      if (loc !== siteDef.city) return `Must be in ${cityDef(siteDef.city).name} to enter ${siteDef.name}`;
+      if (loc !== siteDef.city) return `Go to ${cityDef(siteDef.city).name}.`;
       const alias = activeAliasOf(world, seat);
       if (!alias || alias.affiliation !== siteDef.requiredAffiliation) {
-        return `Use ${siteDef.requiredAffiliation === "allied" ? "an" : "a"} ${affiliationLabel(siteDef.requiredAffiliation)} alias to enter ${siteDef.name}`;
+        return `Need ${siteDef.requiredAffiliation === "allied" ? "an" : "a"} ${affiliationLabel(siteDef.requiredAffiliation)} alias.`;
       }
       return null;
     }
 
     case "exit-infiltration": {
-      if (!player.infiltration) return "Not at an Infiltration site";
+      if (!player.infiltration) return "Not in an infiltration site.";
       const siteDef = pack.sites[player.infiltration.site];
       if (player.infiltration.room !== siteDef.entrance) {
-        return "Must be in the Entrance room to exit an Infiltration site";
+        return "Must be in the Entrance.";
       }
       return null;
     }
 
     case "infiltrate": {
-      if (!hasRule(world.campaign, "Q")) return "Infiltrate action is not unlocked";
-      if (!player.infiltration) return "Must be at an Infiltration site to Infiltrate";
+      if (!hasRule(world.campaign, "Q")) return "Infiltrate is not unlocked.";
+      if (!player.infiltration) return "Must be in an infiltration site.";
       const { site, room } = player.infiltration;
       const edge = findInfiltrationEdge(site, room, action.to);
-      if (!edge) return "Target room is not directly connected to your current room";
+      if (!edge) return "Room is not connected to your current room.";
       if (edge.hatchway) {
         if (!hasRule(world.campaign, "S") || !world.campaign.pearlTunnels.includes(edge.id)) {
-          return "Hatchways cannot be infiltrated without a Tunnel sticker and Rule S";
+          return "Hatchway needs a Tunnel sticker.";
         }
-        if (action.revealCards.length !== 1) return "Infiltrating through a tunnel requires revealing 1 City card";
+        if (action.revealCards.length !== 1) return "Need 1 City card.";
         const err = checkUniqueCityCardsInHand(world, seat, action.revealCards);
         if (err) return err;
         return null;
       }
       const tokens = game.infiltrationSites[site]!.tokens.filter((t) => t.edgeId === edge.id);
-      if (tokens.some((t) => !t.revealed)) return "Security tokens along this wall must be revealed first";
+      if (tokens.some((t) => !t.revealed)) return "Security tokens must be revealed first.";
       const required = tokens.map(t => t.symbol);
       if (canSatisfySecurityTokens(world, seat, required, action.revealCards)) return null;
       const cards = player.hand.filter(id => cityOfCard(game, id));
       const missing = required.filter(symbol => !canSatisfySecurityTokens(world, seat, [symbol], cards));
-      if (missing.length) return `Missing a match for ${missing.map(formatSecuritySymbol).join(" + ")} in hand`;
+      if (missing.length) return `Need ${missing.map(formatSecuritySymbol).join(" + ")} in hand.`;
       const symbols = required.map(formatSecuritySymbol).join(" + ");
       if (!canSatisfySecurityTokens(world, seat, required, cards)) {
-        return `Need separate City cards to cover ${symbols}`;
+        return `Need separate City cards for ${symbols}.`;
       }
-      return `Reveal City cards matching ${symbols}`;
+      return `Show City cards matching ${symbols}.`;
     }
 
     case "complete-infiltration-objective": {
-      if (!player.infiltration) return "Must be inside an Infiltration site";
+      if (!player.infiltration) return "Must be in an infiltration site.";
       const obj = game.objectives.find((o) => o.id === action.objective && o.status === "active");
-      if (!obj || obj.kind !== "infiltration") return "Not an active Infiltration objective";
+      if (!obj || obj.kind !== "infiltration") return "Not an active site objective.";
       if (
         player.infiltration.site !== obj.infiltrationSite ||
         player.infiltration.room !== obj.infiltrationRoom
       ) {
-        return `Must be in ${pack.roomById[obj.infiltrationRoom!].name}`;
+        return `Must be in ${pack.roomById[obj.infiltrationRoom!].name}.`;
       }
       const err = checkUniqueCityCardsInHand(world, seat, action.cards);
       if (err) return err;
       const need = obj.infiltrationDiscardCount ?? 3;
-      if (action.cards.length !== need) return `Must discard exactly ${need} City cards`;
+      const handCities = player.hand.filter((id) => cityOfCard(game, id) !== null);
+      const qualifying = obj.infiltrationDiscardAffiliation
+        ? handCities.filter((id) => cityDef(cityOfCard(game, id)!).affiliation === obj.infiltrationDiscardAffiliation)
+        : handCities;
+      const aff = obj.infiltrationDiscardAffiliation ? ` ${affiliationLabel(obj.infiltrationDiscardAffiliation)}` : "";
+      if (qualifying.length < need) {
+        return `Need ${need}${aff} City cards (have ${qualifying.length}).`;
+      }
+      if (action.cards.length !== need) return `Must discard ${need} City cards.`;
       if (obj.infiltrationDiscardAffiliation) {
         const allMatch = action.cards.every(
           (id) => cityDef(cityOfCard(game, id)!).affiliation === obj.infiltrationDiscardAffiliation,
         );
         if (!allMatch) {
-          return `All ${need} discarded cards must be ${obj.infiltrationDiscardAffiliation} City cards`;
+          return `All ${need} cards must be${aff} City cards.`;
         }
       }
       return null;
     }
 
     case "unlock-hatchway": {
-      if (!hasRule(world.campaign, "U")) return "Unlock Hatchway action is not unlocked";
+      if (!hasRule(world.campaign, "U")) return "Unlock Hatchway is not unlocked.";
       if (!player.infiltration || player.infiltration.site !== "pearl") {
-        return "Must be inside PEARL Compound to Unlock Hatchway";
+        return "Must be in PEARL Compound.";
       }
-      if (world.campaign.availableTunnels <= 0) return "No Tunnel stickers left in reserve";
+      if (world.campaign.availableTunnels <= 0) return "No Tunnel stickers left.";
       const edge = pack.sites.pearl.edges.find((e) => e.id === action.edgeId && e.hatchway);
-      if (!edge) return "Not a PEARL hatchway";
+      if (!edge) return "Not a PEARL hatchway.";
       if (edge.a !== player.infiltration.room && edge.b !== player.infiltration.room) {
-        return "That hatchway is not in your current room";
+        return "Hatchway is not in this room.";
       }
-      if (world.campaign.pearlTunnels.includes(edge.id)) return "Hatchway already has a Tunnel sticker";
+      if (world.campaign.pearlTunnels.includes(edge.id)) return "Hatchway already has a Tunnel.";
       const err = checkUniqueCityCardsInHand(world, seat, action.cards);
       if (err) return err;
       const sum = action.cards.reduce((acc, id) => acc + cityDef(cityOfCard(game, id)!).keypad, 0);
-      if (sum < 10) return `Keypad numbers total ${sum}; need 10 or more`;
+      if (sum < 10) return `Hand keypad total is ${sum} (need 10+).`;
       return null;
     }
 
@@ -846,150 +883,151 @@ export function checkAction(world: World, seat: SeatId, action: Action, legacyTr
     case "visa-move": {
       const asset = findAsset(world, seat, action.asset);
       if (!asset || pack.assetById[asset.id].category !== "visa" || !asset.city) {
-        return "You do not have that Visa on your active alias";
+        return "You do not have that Visa on your active alias.";
       }
-      if (asset.city === loc) return "Already in the Visa's city";
+      if (asset.city === loc) return `Already in ${cityDef(asset.city).name}.`;
       return checkCarryTeams(world, seat, action.carryTeams);
     }
 
     case "shop-owner-swap": {
       const contact = findAsset(world, seat, "shop-owner");
-      if (!contact || !contact.city) return "Requires active Shop Owner contact";
-      if (loc !== contact.city) return `Must be in Shop Owner's city (${cityDef(contact.city).name})`;
+      if (!contact || !contact.city) return "Requires Shop Owner contact.";
+      if (loc !== contact.city) return `Must be in ${cityDef(contact.city).name}.`;
       if (!Array.isArray(action.discardCards) || action.discardCards.length !== 2) {
-        return "Exchange exactly two City cards";
+        return "Choose 2 City cards to trade.";
       }
       const err = checkUniqueCityCardsInHand(world, seat, action.discardCards);
       if (err) return err;
       if (!game.playerDiscard.includes(action.takeCard) || !cityOfCard(game, action.takeCard)) {
-        return "Must take a City card from the Player discard pile";
+        return "No City cards in discard.";
       }
       return null;
     }
 
     case "crime-boss-remove": {
       const contact = findAsset(world, seat, "crime-boss");
-      if (!contact || !contact.city) return "Requires active Crime Boss contact";
+      if (!contact || !contact.city) return "Requires Crime Boss contact.";
       const cityErr = badCity(action.city);
       if (cityErr) return cityErr;
-      if (player.usedThisTurn.includes("crime-boss")) return "Already used Crime Boss this turn";
+      if (player.usedThisTurn.includes("crime-boss")) return "Already used this turn.";
       if (action.city !== contact.city && !areAdjacent(contact.city, action.city)) {
-        return `City must be ${cityDef(contact.city).name} or adjacent to it`;
+        return `Must be ${cityDef(contact.city).name} or an adjacent city.`;
       }
-      if (game.locations[action.city].agents <= 0) return "No agents in that city";
+      if (game.locations[action.city].agents <= 0) return `No agents in ${cityDef(action.city).name}.`;
       return null;
     }
 
     case "politician-give": {
       const contact = findAsset(world, seat, "politician");
-      if (!contact || !contact.city) return "Requires active Politician contact";
-      if (player.usedThisTurn.includes("politician")) return "Already used Politician this turn";
-      if (loc !== contact.city) return `Must be in Politician's city (${cityDef(contact.city).name})`;
-      if (action.to === seat || !game.seats.includes(action.to)) return "Choose another player";
+      if (!contact || !contact.city) return "Requires Politician contact.";
+      if (player.usedThisTurn.includes("politician")) return "Already used this turn.";
+      if (loc !== contact.city) return `Must be in ${cityDef(contact.city).name}.`;
+      if (action.to === seat || !game.seats.includes(action.to)) return "Choose another player.";
       if (!player.hand.includes(action.card) || !cityOfCard(game, action.card)) {
-        return "Must give a City card from your hand";
+        return "No City cards in hand.";
       }
       return null;
     }
 
     case "field-medic-treat": {
       const contact = findAsset(world, seat, "field-medic");
-      if (!contact || !contact.city) return "Requires active Field Medic contact";
+      if (!contact || !contact.city) return "Requires Field Medic contact.";
       const cityErr = badCity(action.city);
       if (cityErr) return cityErr;
       if (action.city !== contact.city && !areAdjacent(contact.city, action.city)) {
-        return `City must be ${cityDef(contact.city).name} or adjacent to it`;
+        return `Must be ${cityDef(contact.city).name} or an adjacent city.`;
       }
-      if (game.locations[action.city].diseaseCubes <= 0) return "No Disease cubes in that city";
+      if (game.locations[action.city].diseaseCubes <= 0) return `No disease cubes in ${cityDef(action.city).name}.`;
       return null;
     }
 
     case "cobbler-convert": {
       const contact = findAsset(world, seat, "cobbler");
-      if (!contact || !contact.city) return "Requires active Cobbler contact";
+      if (!contact || !contact.city) return "Requires Cobbler contact.";
       const team = game.teams[action.team];
       if (!team || team.city !== contact.city) {
-        return `Team must be in Cobbler's city (${cityDef(contact.city).name})`;
+        return `No team in ${cityDef(contact.city).name}.`;
       }
       const err = checkUniqueCityCardsInHand(world, seat, action.cards);
       if (err) return err;
-      if (action.cards.length !== 3) return "Must discard 3 City cards of the same affiliation";
+      if (action.cards.length !== 3) return "Need 3 City cards of the same affiliation.";
       const targetAff = cityDef(cityOfCard(game, action.cards[0]!)!).affiliation;
       if (!action.cards.every((id) => cityDef(cityOfCard(game, id)!).affiliation === targetAff)) {
-        return "All 3 discarded cards must share the same affiliation";
+        return "All 3 cards must share the same affiliation.";
       }
-      if (team.affiliation === targetAff) return "Team already has that affiliation";
+      if (team.affiliation === targetAff) return "Team already has that affiliation.";
       const replacement = unusedTeam(game, targetAff);
-      if (!replacement) return `No unused ${targetAff} team piece left in supply`;
+      if (!replacement) return `No unused ${affiliationLabel(targetAff)} team left.`;
       return null;
     }
 
     case "test-pilot-remove-satellite": {
       const contact = findAsset(world, seat, "test-pilot");
-      if (!contact || !contact.city) return "Requires active Test Pilot contact";
-      if (loc !== contact.city) return `Must be in Test Pilot's city (${cityDef(contact.city).name})`;
-      if (!game.satellites.includes(action.region)) return "No Satellite token in that region";
+      if (!contact || !contact.city) return "Requires Test Pilot contact.";
+      if (loc !== contact.city) return `Must be in ${cityDef(contact.city).name}.`;
+      if (!game.satellites.includes(action.region)) return "No Satellites in play.";
       return null;
     }
 
     case "spy-camera-draw": {
-      if (!hasAsset(world, seat, "spy-camera")) return "Requires Spy Camera asset";
+      if (!hasAsset(world, seat, "spy-camera")) return "Requires Spy Camera.";
       const matching = game.playerDiscard.find((id) => cityOfCard(game, id) === loc);
-      if (!matching) return `City card for ${locDef.name} is not in Player discard pile`;
+      if (!matching) return `${locDef.name} is not in discard.`;
       return null;
     }
 
     case "auth-424-remove": {
-      if (!hasAsset(world, seat, "auth-424")) return "Requires Authorization Code 424";
+      if (!hasAsset(world, seat, "auth-424")) return "Requires Authorization Code 424.";
       const cityErr = badCity(action.city);
       if (cityErr) return cityErr;
-      if (player.usedThisTurn.includes("auth-424")) return "Already used Authorization Code 424 this turn";
-      if (!areAdjacent(loc, action.city)) return "Target city must be adjacent";
-      if (game.locations[action.city].agents <= 0) return "No agents in that city";
+      if (player.usedThisTurn.includes("auth-424")) return "Already used this turn.";
+      if (!areAdjacent(loc, action.city)) return "Target city must be adjacent.";
+      if (game.locations[action.city].agents <= 0) return `No agents in ${cityDef(action.city).name}.`;
       return null;
     }
 
     case "auth-715-clear": {
-      if (!hasAsset(world, seat, "auth-715")) return "Requires Authorization Code 715";
+      if (!hasAsset(world, seat, "auth-715")) return "Requires Authorization Code 715.";
       const cityErr = badCity(action.city);
       if (cityErr) return cityErr;
       if (activeTeamsInCity(game, action.city).length === 0) {
-        return "City must contain an active team";
+        return "City needs an active team.";
       }
-      if (game.locations[action.city].agents <= 0) return "No agents in that city";
+      if (game.locations[action.city].agents <= 0) return `No agents in ${cityDef(action.city).name}.`;
       return null;
     }
 
     case "auth-405-move-team": {
-      if (!hasAsset(world, seat, "auth-405")) return "Requires Authorization Code 405";
+      if (!hasAsset(world, seat, "auth-405")) return "Requires Authorization Code 405.";
       const team = game.teams[action.team];
-      if (!team || !team.city) return "Team is not on the board";
+      if (!team || !team.city) return "No teams on the board.";
       if (!player.hand.includes(action.card) || !cityOfCard(game, action.card)) {
-        return "Must discard a City card from your hand";
+        return "No City cards in hand.";
       }
-      if (team.city === cityOfCard(game, action.card)) return "Team is already in that city";
+      const target = cityOfCard(game, action.card)!;
+      if (team.city === target) return `Team is already in ${cityDef(target).name}.`;
       return null;
     }
 
     case "black-book-safehouse": {
-      if (!hasAsset(world, seat, "black-book")) return "Requires Black Book asset";
-      if (!player.hand.includes(action.card)) return "Card not in hand";
+      if (!hasAsset(world, seat, "black-book")) return "Requires Black Book.";
+      if (!player.hand.includes(action.card)) return "Card is not in your hand.";
       const target = cityOfCard(game, action.card);
-      if (!target) return "Must discard a City card";
+      if (!target) return "Must discard a City card.";
       return safehouseRefusal(game.locations, game.supplies.safehouses, target, action.relocateFrom);
     }
 
     case "experimental-medicine-treat":
-      if (!hasAsset(world, seat, "experimental-medicine")) return "Requires Experimental Medicine";
-      if (gameLoc.diseaseCubes <= 0) return "No Disease cubes in your city";
+      if (!hasAsset(world, seat, "experimental-medicine")) return "Requires Experimental Medicine.";
+      if (gameLoc.diseaseCubes <= 0) return `No disease cubes in ${locDef.name}.`;
       return null;
 
     case "unapproved-supplements-treat": {
-      if (!hasAsset(world, seat, "unapproved-supplements")) return "Requires Unapproved Supplements";
+      if (!hasAsset(world, seat, "unapproved-supplements")) return "Requires Unapproved Supplements.";
       const cityErr = badCity(action.city);
       if (cityErr) return cityErr;
-      if (!areAdjacent(loc, action.city)) return "Target city must be adjacent";
-      if (game.locations[action.city].diseaseCubes <= 0) return "No Disease cubes in that city";
+      if (!areAdjacent(loc, action.city)) return "Target city must be adjacent.";
+      if (game.locations[action.city].diseaseCubes <= 0) return `No disease cubes in ${cityDef(action.city).name}.`;
       return null;
     }
   }

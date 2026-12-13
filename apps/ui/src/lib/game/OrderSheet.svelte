@@ -15,7 +15,7 @@
   import CitySpread from "./CitySpread.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import type { Mode } from "#lib/session/session.svelte.ts";
-  import { contactChoice, changingIdentity, decisionTitles, destination, driveTeamHint, endMopUp, teamArrival, gogglesCandidate, immediate, liabilityTarget, nameOf, orderLabel, orders, routeHint, teamLabel, verb } from "./orders.ts";
+  import { actionDescription, contactChoice, changingIdentity, decisionTitles, destination, driveTeamHint, endMopUp, teamArrival, gogglesCandidate, immediate, liabilityTarget, nameOf, orderLabel, orders, routeHint, teamLabel, verb } from "./orders.ts";
   import { pickCard, type Order } from "./orderPlan.ts";
 
   let { view, palette, mode = "solo", order, room, onchange, onchoose, oncommit, oncancel }: {
@@ -174,8 +174,8 @@
       {#if first.type === "DECIDE" && first.answer.t === "choose-liability"}
         <p class="rule">{liabilityTarget(view)}</p>
       {/if}
-      {#if issued && plan.kind !== "single"}
-        <p class="rule"><RulesCopy help text={issued.text} /></p>
+      {#if issued && action && plan.kind !== "single"}
+        <p class="rule"><RulesCopy help text={actionDescription(view, action)} /></p>
       {/if}
       {#if order.sabikReply}
         {@render confirm(order.sabikReply)}

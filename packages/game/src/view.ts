@@ -299,24 +299,10 @@ export function assemblyReadiness(assembly: NonNullable<PlayerView["game"]>["pla
 function clearanceRefusal(game: Game) {
   if (!pack.cities.some(city => game.locations[city.id].agents)) return "No agents on the board.";
   const cities = new Set(Object.values(game.teams).flatMap(team => team.city ? [team.city] : []));
-  if (!cities.size) return "No teams on the board. Assemble a team matching the affiliation of a city with agents.";
-
-  const inactive: string[] = [];
-  const active: string[] = [];
-  for (const city of cities) {
-    const { name, affiliation } = pack.cityById[city];
-    if (activeTeamsInCity(game, city).length) active.push(name);
-    else {
-      const label = affiliation[0]!.toUpperCase() + affiliation.slice(1);
-      const teams = teamsInCity(game, city).map(team => team.id).join(", ");
-      const { agents } = game.locations[city];
-      inactive.push(`${name} (${label}) · ${teams} inactive · ${agents} ${agents === 1 ? "agent" : "agents"}.`);
-    }
-  }
-  const reason = active.length
-    ? `No agents with the active teams in ${active.join(", ")}.`
+  if (!cities.size) return "No teams on the board.";
+  return [...cities].some(city => activeTeamsInCity(game, city).length > 0)
+    ? "No agents with any active team."
     : "No active teams on the board.";
-  return [reason, ...inactive, "Move a team to a city with agents. The team must match the city’s affiliation."].join(" ");
 }
 
 function orderRefusals(
@@ -349,17 +335,17 @@ function orderRefusals(
   }
 
   const rejected = (action: Action) => reject(world, { type: "ACTION", player: viewer, action }, undoDepth);
-  function refusal(action: Action, location?: CityId) {
+  function refusal(action: Action) {
     if (hasLegal(action.a)) return;
     const reason = rejected(action);
-    if (reason) out[action.a] = location && !limit ? `${pack.cityById[location].name} · ${reason}` : reason;
+    if (reason) out[action.a] = reason;
   }
   const assets = activeAssets(world, seat);
   if (assets.some(a => a.id === "tracking-device")) refusal({ a: "tracking-device-peek" });
   if (hasRule(world.campaign, "E")) refusal({ a: "spend-action-token" });
   if (world.campaign.helpFromSabikBoxesLeft !== null && !hasLegal("use-help-from-sabik")) {
     out["use-help-from-sabik"] = actionLimit(world, seat, true) ??
-      (world.campaign.helpFromSabikBoxesLeft ? "No active restrictions left to ignore this turn" : "No uses left");
+      (world.campaign.helpFromSabikBoxesLeft ? "No active Restrictions left this turn." : "No uses left.");
   }
   if (pl.infiltration) {
     refusal({ a: "exit-infiltration" });
@@ -374,16 +360,16 @@ function orderRefusals(
         type: "ACTION", player: viewer, action: { a: "unlock-hatchway", edgeId: route.edgeId, cards: cityCards },
       }, undoDepth) : next.reason;
       const cards = next.suggestedCards.map(id => pack.cityById[cityOfCard(g, id)!].name);
-      const detail = reason ?? `${unlock ? "Discard" : "Reveal"} ${cards.join(" + ")}`;
-      route.reason = previewWorld === world ? detail : `${limit} · ${detail}`;
+      const detail = reason ?? `${unlock ? "Discard" : "Show"} ${cards.join(" + ")}.`;
+      route.reason = previewWorld === world ? detail : `${limit} ${detail}`;
       if (unlock) {
-        if (!hasLegal("unlock-hatchway")) out["unlock-hatchway"] = route.reason;
+        if (!hasLegal("unlock-hatchway")) out["unlock-hatchway"] = limit ?? detail;
       } else {
-        passages.push(`${roomTitle(world.campaign, route.toRoom)} — ${detail}`);
+        passages.push(`${roomTitle(world.campaign, route.toRoom)}: ${detail.replace(/\.$/, "")}`);
       }
     }
     if (!hasLegal("infiltrate") && passages.length) {
-      out.infiltrate = pl.needsTempAlias && limit ? limit : [limit, ...passages].filter(Boolean).join(" · ");
+      out.infiltrate = limit ?? `${passages.join("; ")}.`;
     }
     const objective = g.objectives.find(o => o.status === "active" && o.infiltrationRoom === pl.infiltration!.room);
     if (objective) refusal({ a: "complete-infiltration-objective", objective: objective.id, cards: cityCards.slice(0, objective.infiltrationDiscardCount ?? 3) });
@@ -397,27 +383,28 @@ function orderRefusals(
   const missing = (kind: CoreActionKind, reason: string) => {
     if (!hasLegal(kind) && !out[kind]) out[kind] = limit ?? reason;
   };
-  const teammate = g.seats.find(id => id !== seat && !g.players[id].infiltration && g.players[id].location === pl.location);
+  const teammates = g.seats.filter(id => id !== seat && !g.players[id].infiltration && g.players[id].location === pl.location);
+  const teammate = teammates[0];
   const occupation = currentOccupation(world, seat);
   switch (occupation) {
     case "medical-conference-coordinator":
-      missing("coordinator-move", "No teams on the board and no other operatives outside an Infiltration site.");
+      missing("coordinator-move", "No teams or other players on the map.");
       break;
     case "clinic-planner":
       missing("clinic-planner-flight", g.locations[pl.location].safehouse
-        ? "No City card in hand to discard for the flight."
-        : `No safehouse in ${here.name}. Fly from a safehouse by discarding a City card.`);
+        ? "No City cards in hand."
+        : "Must be at a safehouse.");
       break;
     case "aluminum-salesperson":
       missing("aluminum-take", occupationUseRefusal(pl, occupation) ?? (teammate
-        ? `No other operative in ${here.name} has a City card to give you.`
-        : "No other operative here. Meet one who has a City card."));
+        ? "No other player here has a City card."
+        : `No other player in ${here.name}.`));
       break;
     case "cargo-pilot":
-      missing("cargo-pilot-flight", "No other city has a safehouse to fly to.");
+      missing("cargo-pilot-flight", "No other city has a safehouse.");
       break;
     case "first-assistant":
-      missing("first-assistant-draw", occupationUseRefusal(pl, occupation) ?? "No Soviet City cards in the Player discard pile.");
+      missing("first-assistant-draw", occupationUseRefusal(pl, occupation) ?? "No Soviet City cards in discard.");
       break;
   }
   for (const { id, city } of assets) {
@@ -425,7 +412,7 @@ function orderRefusals(
     if (!kind) {
       if (id === "spy-camera") refusal({ a: "spy-camera-draw" });
       else if (id === "experimental-medicine") refusal({ a: "experimental-medicine-treat" });
-      else if (pack.assetById[id].category === "visa") refusal({ a: "visa-move", asset: id }, city ?? undefined);
+      else if (pack.assetById[id].category === "visa") refusal({ a: "visa-move", asset: id });
       continue;
     }
     if (hasLegal(kind)) continue;
@@ -440,38 +427,42 @@ function orderRefusals(
         break;
       case "auth-424-remove":
         if (pl.usedThisTurn.includes(id)) refusal({ a: kind, city: here.connections[0]! });
-        else out[kind] = `No agents in any city adjacent to ${here.name}.`;
+        else out[kind] = `No agents in cities next to ${here.name}.`;
         break;
       case "crime-boss-remove":
         if (!contact || pl.usedThisTurn.includes(id)) refusal({ a: kind, city: city ?? here.id });
-        else out[kind] = `No agents in ${contact} or any adjacent city.`;
+        else out[kind] = `No agents in or next to ${contact}.`;
         break;
       case "field-medic-treat":
         if (!contact) refusal({ a: kind, city: here.id });
-        else out[kind] = `No Disease cubes in ${contact} or any adjacent city.`;
+        else out[kind] = `No disease cubes in or next to ${contact}.`;
         break;
       case "unapproved-supplements-treat":
-        out[kind] = `No Disease cubes in any city adjacent to ${here.name}.`;
+        out[kind] = `No disease cubes in cities next to ${here.name}.`;
         break;
       case "test-pilot-remove-satellite":
-        if (city === here.id) out[kind] = "No Satellites on the board.";
+        if (city === here.id) out[kind] = "No Satellites in play.";
         else refusal({ a: kind, region: here.region });
         break;
       case "politician-give":
         refusal({ a: kind, to: g.seats.find(other => other !== seat) ?? seat, card: hand[0] ?? "" });
         break;
       case "shop-owner-swap":
-        if (city === here.id && hand.length < 2) out[kind] = `Need 2 City cards to exchange. Holding ${hand.length}.`;
+        if (city === here.id && hand.length < 2) out[kind] = `Need 2 City cards (have ${hand.length}).`;
         else refusal({ a: kind, discardCards: [hand[0] ?? "", hand[1] ?? ""], takeCard: g.playerDiscard.find(card => cityOfCard(g, card)) ?? "" });
         break;
       case "black-book-safehouse":
-        if (!hand.length) out[kind] = "No City cards in hand. Discard one to place a safehouse in that city.";
-        else out[kind] = hand.map(card => rejected({ a: kind, card })).join(" · ");
+        if (!hand.length) out[kind] = "No City cards in hand.";
+        else if (hand.every(card => g.locations[cityOfCard(g, card)!].safehouse)) {
+          out[kind] = hand.length === 1
+            ? `${pack.cityById[cityOfCard(g, hand[0]!)!].name} already has a safehouse.`
+            : "All cities in your hand already have safehouses.";
+        } else out[kind] = hand.map(card => rejected({ a: kind, card })).filter(Boolean).join(" ");
         break;
       case "auth-405-move-team": {
         const team = Object.values(g.teams).find(t => t.city);
-        if (!team) out[kind] = "No teams on the board. Assemble a team first.";
-        else refusal({ a: kind, team: team.id, card: hand[0] ?? "" }, hand[0] ? team.city! : undefined);
+        if (!team) out[kind] = "No teams on the board.";
+        else refusal({ a: kind, team: team.id, card: hand[0] ?? "" });
         break;
       }
       case "cobbler-convert": {
@@ -488,7 +479,7 @@ function orderRefusals(
           const reason = rejected({ a: kind, team: team.id, cards: cards[affiliation].slice(0, 3) });
           if (reason) reasons.add(reason);
         }
-        out[kind] = reasons.size ? [...reasons].join(" · ") : `No set of 3 City cards to change a team in ${contact} to a different affiliation.`;
+        out[kind] = reasons.size ? [...reasons].join(" ") : "Need 3 matching City cards for another affiliation.";
         break;
       }
     }
@@ -504,29 +495,43 @@ function orderRefusals(
     if (command.action.a === "commercial-flight") flights.add(command.action.card);
     if (command.action.a === "drive-team") vans.add(command.action.team);
   }
+  const allowedFlights = commercialDestinations(world, seat);
   const flightReasons = new Set<string>();
+  const specificFlightReasons = new Set<string>();
   for (const card of hand) {
     const city = cityOfCard(g, card)!;
     if (city === pl.location || flights.has(card)) continue;
     const reason = rejected({ a: "commercial-flight", card });
     if (!reason) continue;
-    if (flights.size) targetRefusals.push({ kind: "commercial-flight", city, reason });
-    else flightReasons.add(reason);
-  }
-  if (flightReasons.size) missing("commercial-flight", [...flightReasons].join(" · "));
-  missing("commercial-flight", "Use a City card in your hand for a different destination.");
-  if (local) refusal({ a: "unrecorded-flight", card: local, to: here.connections[0]! });
-  missing("unrecorded-flight", `Discard the ${here.name} card to fly from here.`);
-
-  if (teammate && !hasLegal("share-intel")) {
-    const offer = intelExchanges(world, seat).next().value;
-    if (offer) refusal(offer.action);
-    else {
-      const restriction = intelRestriction(world, seat);
-      if (restriction) missing("share-intel", restriction);
+    const eligibleAff = allowedFlights.includes(pack.cityById[city].affiliation);
+    if (flights.size) {
+      if (eligibleAff) targetRefusals.push({ kind: "commercial-flight", city, reason });
+    } else {
+      flightReasons.add(reason);
+      if (eligibleAff) specificFlightReasons.add(reason);
     }
   }
-  missing("share-intel", teammate ? `Exchange the ${here.name} card or receive a City card from a Research Assistant.` : "Meet another operative in this city.");
+  const shownFlightReasons = specificFlightReasons.size ? specificFlightReasons : flightReasons;
+  if (shownFlightReasons.size) missing("commercial-flight", [...shownFlightReasons].join(" "));
+  missing("commercial-flight", allowedFlights.includes("soviet")
+    ? "No City cards for another city."
+    : "No Allied or Neutral City cards for another city.");
+  if (local) refusal({ a: "unrecorded-flight", card: local, to: here.connections[0]! });
+  missing("unrecorded-flight", `You don't have the ${here.name} card.`);
+
+  if (!hasLegal("share-intel")) {
+    const restriction = intelRestriction(world, seat);
+    if (restriction) missing("share-intel", restriction);
+    else if (teammate) {
+      const offer = intelExchanges(world, seat).next().value;
+      if (offer) refusal(offer.action);
+    }
+  }
+  const anyResearchAssistantHere = occupation === "research-assistant" ||
+    teammates.some(id => currentOccupation(world, id) === "research-assistant");
+  missing("share-intel", teammate
+    ? (anyResearchAssistantHere ? "Nobody here has a shareable City card." : `Nobody here has the ${here.name} card.`)
+    : `No other player in ${here.name}.`);
   refusal({ a: "build-safehouse", ...(local && { card: local }), ...(g.supplies.safehouses === 0 && {
     relocateFrom: pack.cities.find(c => g.locations[c.id].safehouse)?.id,
   }) });
@@ -541,27 +546,29 @@ function orderRefusals(
     const reason = rejected(action);
     if (reason) targetRefusals.push({ kind: "drive-team", team: team.id, reason });
   }
-  missing("drive-team", "Assemble a team before moving it.");
-  const unknown = active.find(o => o.kind === "unknown-city" && o.unknownRegion && !o.targetRevealed && !o.noIdentifyAction);
+  missing("drive-team", "No teams on the board.");
+  const unknowns = active.filter(o => o.kind === "unknown-city" && o.unknownRegion && !o.targetRevealed && !o.noIdentifyAction);
+  const unknown = unknowns.find(o => o.unknownRegion === here.region) ?? unknowns[0];
   if (unknown) refusal({ a: "identify-target-city", objective: unknown.id, cards: [] });
-  missing("identify-target-city", "No unidentified target currently allows a search.");
+  missing("identify-target-city", "No searchable unknown target.");
   const targets = active.filter(usesAcquireTargets);
   if (!hasLegal("acquire-targets") && targets.length) {
     const reasons = targets.map(o => reject(world, { type: "ACTION", player: viewer, action: {
       a: "acquire-targets", objective: o.id,
     } }, undoDepth));
-    missing("acquire-targets", [...new Set(reasons.filter(Boolean))].join(" · "));
+    missing("acquire-targets", [...new Set(reasons.filter(Boolean))].join(" "));
   }
-  missing("acquire-targets", "No active objective uses Acquire Targets.");
+  missing("acquire-targets", "No active Acquire Targets objective.");
   const rules = world.campaign;
   const trial = active.find(o => o.kind === "disrupt-trial");
   if (hasRule(rules, "L") && trial) refusal({ a: "disrupt-trial", objective: trial.id });
-  if (hasRule(rules, "M")) missing("change-alias", g.locations[pl.location].safehouse
-    ? "You need another valid alias." : "Go to a safehouse to change aliases.");
+  if (hasRule(rules, "M")) missing("change-alias", !g.locations[pl.location].safehouse
+    ? "Must be at a safehouse."
+    : !pl.passport ? "Temporary aliases cannot switch." : "No other available alias.");
   if (hasRule(rules, "N")) {
-    const { restriction, price } = checkpointRequirements(world, seat);
+    const { restriction, missing: missingCard } = checkpointRequirements(world, seat);
     const route = here.connections.find(id => !hasCheckpoint(g, pl.location, id));
-    missing("create-checkpoint", restriction ?? (route ? price : "Every route here already has a checkpoint."));
+    missing("create-checkpoint", restriction ?? (route ? missingCard : `All routes from ${here.name} already have checkpoints.`));
   }
   if (hasRule(rules, "O")) refusal({ a: "get-treatment", card: pl.hand.find(id => isSymptomCard(g, id)) ?? "" });
   if (hasRule(rules, "P")) {
@@ -572,7 +579,7 @@ function orderRefusals(
       if (sites.length > 1) (unavailable.entryRefusals ??= {})[site] = reason;
       if (pack.sites[site].city === pl.location) missing("enter-infiltration", reason);
     }
-    if (sites.length) missing("enter-infiltration", `Travel to ${sites.map(s => pack.cityById[pack.sites[s.site].city].name).join(" or ")}.`);
+    if (sites.length) missing("enter-infiltration", `Go to ${sites.map(s => pack.cityById[pack.sites[s.site].city].name).join(" or ")}.`);
   }
   if (hasRule(rules, "T") && g.satellites.length) refusal({ a: "disable-satellite" });
   return targetRefusals.length ? { ...unavailable, targetRefusals } : unavailable;

@@ -236,13 +236,13 @@ function checkpointIndex(game: Pick<Game, "checkpoints">, a: CityId, b: CityId) 
 }
 
 export function checkpointRefusal(game: Game, a: CityId, b: CityId, source?: [CityId, CityId]) {
-  if (!areAdjacent(a, b)) return `${cityDef(a).name} and ${cityDef(b).name} are not adjacent`;
-  if (hasCheckpoint(game, a, b)) return "A checkpoint already covers that route";
+  if (!areAdjacent(a, b)) return `${cityDef(a).name} and ${cityDef(b).name} are not connected.`;
+  if (hasCheckpoint(game, a, b)) return "Route already has a checkpoint.";
   if (!game.supplies.checkpointTokens) {
     if (!Array.isArray(source) || source.length !== 2 || !hasCheckpoint(game, source[0], source[1])) {
-      return "Choose a checkpoint to move. All 12 are on the board.";
+      return "All 12 checkpoints placed — pick one to move.";
     }
-  } else if (source) return "Checkpoint tokens remain in supply";
+  } else if (source) return "Checkpoints remain in supply.";
   return null;
 }
 
@@ -261,10 +261,10 @@ export function placeCheckpoint(game: Game, a: CityId, b: CityId, source?: [City
 export function safehouseRefusal(
   locations: Record<CityId, { safehouse: boolean }>, supply: number, target: CityId, source?: CityId,
 ) {
-  if (locations[target].safehouse) return `${cityDef(target).name} already has a safehouse`;
+  if (locations[target].safehouse) return `${cityDef(target).name} already has a safehouse.`;
   if (!supply) {
-    if (!source || !locations[source]?.safehouse) return "Choose a safehouse to move. All 8 are on the board.";
-  } else if (source) return "Safehouses remain in supply";
+    if (!source || !locations[source]?.safehouse) return "All 8 safehouses built — pick one to move.";
+  } else if (source) return "Safehouses remain in supply.";
   return null;
 }
 

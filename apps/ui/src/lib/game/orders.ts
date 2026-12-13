@@ -1,5 +1,5 @@
 import {
-  actionArrival, roomTitle, aliasHandLimit, assetForAction, decemberChoices, intelTransfer, isFreeAction, isRestrictionActive, isTeamActive, keepsFlightCard, pursuitPreview, teamOn, pack, safehouseRemovalLabel, viewOptions, type RestrictionId, type PassportColor,
+  actionArrival, passageRoom, roomTitle, aliasHandLimit, decemberChoices, intelTransfer, isFreeAction, isRestrictionActive, isTeamActive, keepsFlightCard, pursuitPreview, teamOn, pack, safehouseRemovalLabel, viewOptions, type AssetId, type RestrictionId, type PassportColor,
   type Action, type Answer, type IntelAction, type EventId, type CityId, type Command, type Decision, type OptionItem, type ObjectiveView, type PlayerView, type SeatId, type TeamId, type ThreatCard,
 } from "@repo/game";
 import { assetDetails, identityDetails } from "#lib/passports/identityDetails.ts";
@@ -69,29 +69,415 @@ export function teamLabel(id: string) {
   return id.replace("-", " ").replace(/^./, c => c.toUpperCase());
 }
 
+const listOr = new Intl.ListFormat("en", { type: "disjunction" });
+const listAnd = new Intl.ListFormat("en", { type: "conjunction" });
+
 export function flightPrompt(view: PlayerView) {
   const game = view.game!;
   const labels = game.players[game.active].commercialDestinations.map(id => SYMBOL_BY_ID[id].label);
-  const allowed = new Intl.ListFormat("en", { type: "disjunction" }).format(labels);
-  return `Choose a destination in your hand · ${allowed}`;
+  return `Choose a city from your hand (${listOr.format(labels)})`;
 }
 
-export function actionHint(view: PlayerView, kind: Kind, choices: OptionItem[]) {
-  if (kind === "commercial-flight" || kind === "drive-team") {
-    const hint = kind === "commercial-flight" ? flightPrompt(view) : "Move a team to a connected city. You can be elsewhere.";
-    const blocked = view.targetRefusals?.filter(item => item.kind === kind) ?? [];
-    const reasons = Array.from(Map.groupBy(blocked, item => item.reason), ([reason, items]) => {
-      const names = items.map(item => item.kind === "commercial-flight" ? pack.cityById[item.city].name : teamLabel(item.team));
-      return `${names.join(", ")} — ${reason}`;
-    });
-    return [hint, ...reasons].join(" · ");
+function joinSentences(...parts: (string | false | null | undefined)[]) {
+  return parts.filter(Boolean).join(" ") || undefined;
+}
+
+function activeActor(view: PlayerView) {
+  const game = view.game!;
+  const seat = game.active;
+  const player = game.players[seat];
+  const here = pack.cityById[player.location];
+  const city = game.cities[player.location];
+  const alias = player.passport && player.activeAlias
+    ? view.campaign.passports[player.passport].aliases[player.activeAlias]
+    : null;
+  const occupation = player.tempAlias ?? alias?.occupation ?? null;
+  const specialization = alias?.specialization ?? null;
+  const assets = alias ? alias.assets.filter(a => !a.dead) : [];
+  const hasAsset = (id: AssetId) => assets.some(a => a.id === id);
+  const contactCity = (id: AssetId) => {
+    const c = assets.find(a => a.id === id)?.city;
+    return c ? pack.cityById[c].name : null;
+  };
+  return { game, seat, player, here, city, alias, occupation, specialization, assets, hasAsset, contactCity };
+}
+
+function singleTransferStatus(view: PlayerView, offer: IntelAction) {
+  const { active, players } = view.game!;
+  const { from, to, netGain } = intelTransfer(active, offer);
+  const card = players[from].hand.find(c => c.id === offer.card)?.card;
+  if (card?.kind !== "city") return;
+  const city = pack.cityById[card.city].name;
+  const over = players[to].hand.length + netGain > players[to].handLimit ? " (over hand limit)" : "";
+  return from === active
+    ? `Gives ${city} to ${nameOf(view, to)}${over}.`
+    : `Takes ${city} from ${nameOf(view, from)}${over}.`;
+}
+
+export function actionDescription(view: PlayerView, kind: Kind): string {
+  const { game, player, occupation, specialization, assets, hasAsset, contactCity } = activeActor(view);
+  switch (kind) {
+    case "drive":
+      return "Move to a connected city.";
+    case "commercial-flight":
+      return player.commercialDestinations.includes("soviet")
+        ? "Fly to a city in your hand. Keep Allied cards; discard Neutral or Soviet."
+        : "Fly to a city in your hand. Keep Allied cards; discard Neutral.";
+    case "unrecorded-flight":
+      return "Discard your current city's card to fly to any city.";
+    case "share-intel":
+      return occupation === "research-assistant"
+        ? "Give any City card to a player here, or take this city's card."
+        : "Give or take this city's card with another player here.";
+    case "neutralize-agent":
+      if (specialization === "deep-cover") return "Remove all agents from your city.";
+      if (hasAsset("gunbrella")) return "Remove 1 or 2 agents from your city.";
+      return "Remove 1 agent from your city.";
+    case "build-safehouse":
+      return occupation === "clinic-planner"
+        ? "Build a safehouse in your city (no card needed)."
+        : "Discard your current city's card to build a safehouse here.";
+    case "identify-target-city": {
+      const verb = occupation === "electrician" ? "show" : "discard";
+      const count = hasAsset("code-book") ? 2 : 3;
+      return hasAsset("shortwave-radio")
+        ? `At any safehouse, ${verb} ${count} City cards from the target's region to reveal the city.`
+        : `At a safehouse in the target's region, ${verb} ${count} cards from that region to reveal the city.`;
+    }
+    case "assemble-team": {
+      const count = occupation === "hospital-administrator" ? 4 : 5;
+      return `At a safehouse, discard ${count} City cards matching this city's affiliation to place a team here.`;
+    }
+    case "drive-team":
+      return "Move any team to a connected city (from anywhere).";
+    case "acquire-targets":
+      return "Complete an objective once active teams cover its target cities.";
+    case "treat":
+      return "Remove 1 disease cube from your city.";
+    case "disrupt-trial": {
+      const trial = game.objectives.find(o => o.status === "active" && o.kind === "disrupt-trial");
+      return trial?.trialRequireAll
+        ? "Disrupt all remaining trial cities at once with active teams."
+        : "Disrupt trials in every trial city with an active team.";
+    }
+    case "change-alias":
+      return "At a safehouse, switch to another alias in your passport.";
+    case "spend-action-token":
+      return "Spend 1 Action token for 1 extra action (free).";
+    case "create-checkpoint":
+      return "Discard a City card matching this city's affiliation to block Pursuit on an adjacent route.";
+    case "get-treatment":
+      return "At a safehouse, remove 1 Symptom card from your hand.";
+    case "disable-satellite":
+      return "At a bugged Control Center, remove that region's Satellite for this game.";
+    case "enter-infiltration":
+      return "Enter an infiltration site here with a matching alias.";
+    case "exit-infiltration":
+      return "Leave the infiltration site from the Entrance.";
+    case "infiltrate": {
+      const pad = hasAsset("portable-computing-device") ? " (keypads ±1)" : "";
+      return view.campaign.rules.includes("S")
+        ? `Show matching City cards for a doorway, or any City card for a tunnel, to enter the next room${pad}.`
+        : `Show City cards matching a doorway's security to enter the next room${pad}.`;
+    }
+    case "complete-infiltration-objective": {
+      const obj = player.infiltration && game.objectives.find(o =>
+        o.status === "active" && o.infiltrationSite === player.infiltration!.site && o.infiltrationRoom === player.infiltration!.room);
+      if (!obj) return "Discard the required City cards here to complete the site objective.";
+      const need = obj.infiltrationDiscardCount ?? 3;
+      const aff = obj.infiltrationDiscardAffiliation ? ` ${SYMBOL_BY_ID[obj.infiltrationDiscardAffiliation].label}` : "";
+      return `Discard ${need}${aff} City cards here to complete ${obj.title}.`;
+    }
+    case "unlock-hatchway":
+      return "Discard City cards totaling 10+ on keypads to place a Tunnel on a hatchway.";
+    case "coordinator-move":
+      return "Move any team or another player up to 3 cities away.";
+    case "clinic-planner-flight":
+      return "At a safehouse, discard any City card to fly to any city.";
+    case "aluminum-take":
+      return "Take any City card from another player in your city (once per turn).";
+    case "cargo-pilot-flight":
+      return "Fly to any city with a safehouse.";
+    case "first-assistant-draw":
+      return "Take a Soviet City card from the Player discard pile (once per turn).";
+    case "visa-move": {
+      const visas = assets.filter(a => pack.assetById[a.id].category === "visa" && a.city);
+      if (visas.length === 1) return `Fly directly to ${pack.cityById[visas[0]!.city!].name}.`;
+      return "Fly directly to a Visa city.";
+    }
+    case "shop-owner-swap":
+      return `In ${contactCity("shop-owner") ?? "the Shop Owner's city"}, trade 2 City cards for 1 City card from discard.`;
+    case "crime-boss-remove":
+      return `Remove 1 agent from ${contactCity("crime-boss") ?? "the Crime Boss's city"} or an adjacent city (once per turn).`;
+    case "politician-give":
+      return `In ${contactCity("politician") ?? "the Politician's city"}, give any City card to any player (once per turn).`;
+    case "field-medic-treat":
+      return `Remove 1 disease cube from ${contactCity("field-medic") ?? "the Field Medic's city"} or an adjacent city.`;
+    case "cobbler-convert":
+      return `Discard 3 City cards of one affiliation to switch a team in ${contactCity("cobbler") ?? "the Cobbler's city"} to it.`;
+    case "test-pilot-remove-satellite":
+      return `In ${contactCity("test-pilot") ?? "the Test Pilot's city"}, remove any Satellite from the game.`;
+    case "spy-camera-draw":
+      return "Take your current city's card from the Player discard pile.";
+    case "auth-424-remove":
+      return "Remove 1 agent from an adjacent city (once per turn).";
+    case "auth-715-clear":
+      return "Remove all agents from a city with an active team.";
+    case "auth-405-move-team":
+      return "Discard a City card to move any team to that city.";
+    case "black-book-safehouse":
+      return "Discard a City card to place a safehouse in that city.";
+    case "experimental-medicine-treat":
+      return "Remove all disease cubes from your city.";
+    case "unapproved-supplements-treat":
+      return "Remove 1 disease cube from an adjacent city.";
+    case "tracking-device-peek":
+      return "Peek at the top 2 Threat cards (free).";
+    case "use-help-from-sabik":
+      return "Ignore 1 active Restriction this turn (free).";
   }
-  if (kind === "drive") return "Move your pawn to a connected city.";
-  if (kind === "coordinator-move") return pack.occupationById["medical-conference-coordinator"].text;
-  const issued = assetForAction(kind);
-  if (issued) return issued.text;
-  const label = orderLabel(view, choices[0]!);
-  return choices.length > 1 ? `Example · ${label}` : label;
+}
+
+function actionStatus(view: PlayerView, kind: Kind, choices: OptionItem[], reason?: string): string | undefined {
+  if (reason) return reason;
+  if (!choices.length) return;
+  const { game, player, here, city, alias, specialization, assets, hasAsset } = activeActor(view);
+  const carryNote = specialization === "transport-crew" && game.teams.some(t => t.city === player.location)
+    ? "Can bring teams here along."
+    : "";
+  const gogglesNote = hasAsset("infrared-goggles") && !player.usedThisTurn.includes("infrared-goggles")
+    ? "Gain 2 Action tokens (Infrared Goggles)."
+    : "";
+  const firstAction = choices[0]!.command.type === "ACTION" ? choices[0]!.command.action : null;
+
+  switch (kind) {
+    case "drive":
+      return joinSentences(
+        choices.length === 1 && firstAction?.a === "drive" && `Moves to ${pack.cityById[firstAction.to].name}.`,
+        carryNote,
+      );
+    case "commercial-flight": {
+      const blocked = view.targetRefusals?.filter(item => item.kind === "commercial-flight") ?? [];
+      const blockedNotes = Array.from(Map.groupBy(blocked, item => item.reason), ([why, items]) => {
+        const names = listAnd.format(items.map(item => pack.cityById[item.city].name));
+        return why.startsWith("Blocked by Watch List")
+          ? `Can't fly to ${names} (Watch List).`
+          : `${names}: ${why}`;
+      });
+      return joinSentences(
+        isRestrictionActive(game, "unpredictable") && "Unpredictable: Allied flights also discard the card.",
+        isRestrictionActive(game, "hesitant") && "Hesitant: Neutral flights discard 1 extra City card.",
+        ...blockedNotes,
+        carryNote,
+      );
+    }
+    case "unrecorded-flight":
+      return carryNote || undefined;
+    case "share-intel":
+      return joinSentences(
+        choices.length === 1 && firstAction?.a === "share-intel" && singleTransferStatus(view, firstAction),
+        isRestrictionActive(game, "soft") && "Soft: also discard 1 City card.",
+      );
+    case "neutralize-agent":
+      return specialization === "deep-cover" && city.agents > 1
+        ? `Removes ${city.agents} agents in ${here.name}.`
+        : undefined;
+    case "build-safehouse":
+      return joinSentences(
+        game.supplies.safehouses <= 0 && "All 8 built — choose one to move.",
+        isRestrictionActive(game, "passive") && "Passive: also discard 1 extra City card.",
+      );
+    case "identify-target-city": {
+      const regions = [...new Set(choices.flatMap(({ command }) => {
+        if (command.type !== "ACTION" || command.action.a !== "identify-target-city") return [];
+        const id = command.action.objective;
+        const region = game.objectives.find(o => o.id === id)?.unknownRegion;
+        return region ? [pack.regionNames[region]] : [];
+      }))];
+      return joinSentences(
+        regions.length > 0 && `Reveals the ${listOr.format(regions)} target.`,
+        isRestrictionActive(game, "evasive") && "Evasive: discard 1 extra City card.",
+      );
+    }
+    case "assemble-team": {
+      const aff = SYMBOL_BY_ID[here.affiliation].label;
+      const relocating = choices.some(c => c.command.type === "ACTION" && c.command.action.a === "assemble-team" && !!c.command.action.relocateTeam);
+      return joinSentences(
+        relocating
+          ? `All ${aff} teams placed — choose one to move to ${here.name}.`
+          : `Places ${here.affiliation === "allied" ? "an" : "a"} ${aff} team in ${here.name}.`,
+        isRestrictionActive(game, "arrogant") && "Arrogant: also discard 1 extra City card.",
+      );
+    }
+    case "drive-team": {
+      const blocked = view.targetRefusals?.filter(item => item.kind === "drive-team") ?? [];
+      return joinSentences(...new Set(blocked.map(item => item.reason)));
+    }
+    case "acquire-targets": {
+      const ids = [...new Set(choices.flatMap(({ command }) =>
+        command.type === "ACTION" && command.action.a === "acquire-targets" ? [command.action.objective] : []))];
+      const ready = ids.map(id => game.objectives.find(o => o.id === id)).filter((o): o is ObjectiveView => !!o);
+      if (ready.length === 1) {
+        const obj = ready[0]!;
+        if (obj.kind === "unknown-city" && !obj.targetRevealed) {
+          const covered = obj.positions.filter(p => p.required && p.active >= p.required).length;
+          const total = obj.remainingCandidates?.length ?? obj.positions.length;
+          if (covered < total) return `Guesses ${obj.title} (${covered}/${total} possible cities covered — wrong guess fails).`;
+        }
+        return `Completes ${obj.title}.`;
+      }
+      if (ready.length > 1) {
+        const hasGuess = ready.some(obj => {
+          if (obj.kind !== "unknown-city" || obj.targetRevealed) return false;
+          const covered = obj.positions.filter(p => p.required && p.active >= p.required).length;
+          return covered < (obj.remainingCandidates?.length ?? obj.positions.length);
+        });
+        return joinSentences(
+          `Ready: ${listAnd.format(ready.map(o => o.title))}.`,
+          hasGuess && "Wrong guess on an unknown target fails it.",
+        );
+      }
+      return;
+    }
+    case "treat":
+      return;
+    case "disrupt-trial": {
+      const trial = game.objectives.find(o => o.status === "active" && o.kind === "disrupt-trial");
+      if (!trial) return;
+      const disrupted = trial.positions.filter(p => p.required && p.active >= p.required).map(p => pack.cityById[p.city].name);
+      const remaining = trial.positions.filter(p => p.required && p.active < p.required).map(p => pack.cityById[p.city].name);
+      const exposed = view.campaign.rules.includes("F");
+      const outcome = remaining.length
+        ? `Disrupts ${listAnd.format(disrupted)}; leaves ${listAnd.format(remaining)} ${exposed ? "exposed" : "undisrupted"}. Closes objective.`
+        : `Disrupts ${listAnd.format(disrupted)} and closes objective.`;
+      const incautious = alias?.liabilities.some(l => l.id === "incautious");
+      const symptoms = !incautious ? ""
+        : !game.supplies.symptoms.length ? "No Symptoms left in reserve."
+        : game.supplies.symptoms.length === 1 ? "Gain the last Symptom."
+        : "Gain 2 Symptoms.";
+      return joinSentences(outcome, symptoms);
+    }
+    case "change-alias": {
+      if (choices.length === 1) {
+        const target = changingIdentity(view, choices[0]!.command);
+        if (!target) return;
+        const aff = SYMBOL_BY_ID[target.alias.affiliation].label;
+        return joinSentences(`Switches to ${target.alias.name} (${aff}).`, target.handChange && `${target.handChange}.`);
+      }
+      const labels = choices.flatMap(({ command }) =>
+        command.type === "ACTION" && command.action.a === "change-alias"
+          ? [SYMBOL_BY_ID[command.action.affiliation].label] : []);
+      return labels.length ? `${listOr.format(labels)} available.` : undefined;
+    }
+    case "spend-action-token":
+      return player.actionTokens === 1 ? "Last token." : `${player.actionTokens} tokens left.`;
+    case "create-checkpoint": {
+      const aff = SYMBOL_BY_ID[here.affiliation].label;
+      return joinSentences(
+        `Uses 1 ${aff} City card.`,
+        choices[0]?.moveCheckpoint && "All 12 placed — choose one to move.",
+      );
+    }
+    case "get-treatment": {
+      if (choices.length !== 1 || firstAction?.a !== "get-treatment") return;
+      const card = player.hand.find(c => c.id === firstAction.card)?.card;
+      return card?.kind === "symptom" ? `Removes ${card.name}.` : undefined;
+    }
+    case "disable-satellite":
+      return `Removes the ${pack.regionNames[here.region]} Satellite.`;
+    case "enter-infiltration": {
+      const site = firstAction?.a === "enter-infiltration" ? pack.sites[firstAction.site].name : null;
+      return joinSentences(site && `Enters ${site}.`, gogglesNote);
+    }
+    case "exit-infiltration":
+      return joinSentences(`Returns to ${here.name}.`, gogglesNote);
+    case "infiltrate": {
+      const rooms = [...new Set(choices.flatMap(({ command }) =>
+        command.type === "ACTION" && command.action.a === "infiltrate"
+          ? [roomTitle(view.campaign, command.action.to)] : []))];
+      return rooms.length ? `Can enter ${listAnd.format(rooms)}.` : undefined;
+    }
+    case "complete-infiltration-objective":
+      return;
+    case "unlock-hatchway": {
+      const rooms = [...new Set(choices.flatMap(({ command }) =>
+        command.type === "ACTION" && command.action.a === "unlock-hatchway"
+          ? [roomTitle(view.campaign, passageRoom(view, command.action.edgeId))] : []))];
+      return rooms.length ? `Opens tunnel to ${listAnd.format(rooms)}.` : undefined;
+    }
+    case "coordinator-move":
+    case "clinic-planner-flight":
+      return;
+    case "aluminum-take":
+      return choices.length === 1 && firstAction?.a === "aluminum-take"
+        ? singleTransferStatus(view, firstAction) : undefined;
+    case "cargo-pilot-flight":
+      return joinSentences(
+        choices.length === 1 && firstAction?.a === "cargo-pilot-flight" && `Flies to ${pack.cityById[firstAction.to].name}.`,
+        carryNote,
+      );
+    case "first-assistant-draw": {
+      if (choices.length !== 1 || firstAction?.a !== "first-assistant-draw") return;
+      const card = game.playerDiscard.find(c => c.id === firstAction.card)?.card;
+      return card?.kind === "city" ? `Takes ${pack.cityById[card.city].name}.` : undefined;
+    }
+    case "visa-move": {
+      const cities = [...new Set(choices.flatMap(item => {
+        const id = destination(view, item.command);
+        return id ? [pack.cityById[id].name] : [];
+      }))];
+      const multiple = assets.filter(a => pack.assetById[a.id].category === "visa" && a.city).length > 1;
+      return joinSentences(multiple && cities.length > 0 && `Flies to ${listOr.format(cities)}.`, carryNote);
+    }
+    case "shop-owner-swap":
+      return;
+    case "crime-boss-remove":
+      return choices.length === 1 && firstAction?.a === "crime-boss-remove"
+        ? `Removes 1 agent in ${pack.cityById[firstAction.city].name}.` : undefined;
+    case "politician-give":
+      return choices.length === 1 && firstAction?.a === "politician-give"
+        ? singleTransferStatus(view, firstAction) : undefined;
+    case "field-medic-treat":
+      return choices.length === 1 && firstAction?.a === "field-medic-treat"
+        ? `Removes 1 cube in ${pack.cityById[firstAction.city].name}.` : undefined;
+    case "cobbler-convert": {
+      if (choices.length !== 1 || firstAction?.a !== "cobbler-convert") return;
+      const cardId = firstAction.cards[0] ?? choices[0]!.payment?.pool[0];
+      const card = player.hand.find(c => c.id === cardId)?.card;
+      if (card?.kind !== "city") return;
+      const targetAff = SYMBOL_BY_ID[pack.cityById[card.city].affiliation].label;
+      return `Switches ${teamLabel(firstAction.team)} to ${targetAff}.`;
+    }
+    case "test-pilot-remove-satellite":
+      return choices.length === 1 && firstAction?.a === "test-pilot-remove-satellite"
+        ? `Removes the ${pack.regionNames[firstAction.region]} Satellite.` : undefined;
+    case "spy-camera-draw":
+      return `Takes ${here.name}.`;
+    case "auth-424-remove":
+      return choices.length === 1 && firstAction?.a === "auth-424-remove"
+        ? `Removes 1 agent in ${pack.cityById[firstAction.city].name}.` : undefined;
+    case "auth-715-clear": {
+      if (choices.length !== 1 || firstAction?.a !== "auth-715-clear") return;
+      const count = game.cities[firstAction.city].agents;
+      return `Clears ${count} ${count === 1 ? "agent" : "agents"} in ${pack.cityById[firstAction.city].name}.`;
+    }
+    case "auth-405-move-team":
+      return;
+    case "black-book-safehouse":
+      return game.supplies.safehouses <= 0 ? "All 8 built — choose one to move." : undefined;
+    case "experimental-medicine-treat":
+      return city.diseaseCubes > 1 ? `Removes ${city.diseaseCubes} cubes in ${here.name}.` : undefined;
+    case "unapproved-supplements-treat":
+      return choices.length === 1 && firstAction?.a === "unapproved-supplements-treat"
+        ? `Removes 1 cube in ${pack.cityById[firstAction.city].name}.` : undefined;
+    case "tracking-device-peek":
+      return;
+    case "use-help-from-sabik": {
+      const left = view.campaign.helpFromSabikBoxesLeft;
+      if (!left) return;
+      return left === 1 ? "Last use — destroys this card." : `${left} uses left.`;
+    }
+  }
 }
 
 export function exchangeLabel(view: PlayerView, offer: IntelAction, selecting = false) {
@@ -248,7 +634,9 @@ export function actionRows(view: PlayerView) {
     const restrictions = view.game?.activeRestrictions
       .filter(id => affectedOrder[id] === kind && isRestrictionActive(view.game!, id))
       .map(id => pack.restrictionById[id]) ?? [];
-    return [{ kind, name, symbol, choices, reason, restrictions }];
+    const description = actionDescription(view, kind);
+    const status = actionStatus(view, kind, choices, reason);
+    return [{ kind, name, symbol, description, status, choices, reason, restrictions }];
   });
 }
 

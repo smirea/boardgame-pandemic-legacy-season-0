@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { assemblyReadiness, eventRefusal, isFreeAction, mopUpReturn, pack, playerDrawLabel, type Command, type PlayerId, type SeatId, type OptionItem, type PlayerView } from "@repo/game";
+  import { eventRefusal, isFreeAction, mopUpReturn, pack, playerDrawLabel, type Command, type PlayerId, type SeatId, type OptionItem, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { untrack } from "svelte";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
@@ -15,7 +15,7 @@
   import { decisionNotes } from "#lib/tutorial/references.ts";
   import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
   import EscalationSequence from "#lib/scene/EscalationSequence.svelte";
-  import { actionHint, actionRows, decisionTitle, decisionTitles, escalationStep, immediate, liabilityTarget, nameOf, readable } from "./orders.ts";
+  import { actionRows, decisionTitle, decisionTitles, escalationStep, immediate, liabilityTarget, nameOf, readable } from "./orders.ts";
   import { compromisedSafehouses, turnSteps } from "./history.ts";
   import type { DeckPrompt } from "#lib/scene/cardMoves.ts";
   import { restoreTrigger } from "./tableFocus.svelte.ts";
@@ -41,7 +41,6 @@
     oncommand: (command: Command) => void;
     reopen: boolean;
   } = $props();
-  const alternatives = new Intl.ListFormat("en", { type: "disjunction" });
   const palette = $derived(stock.palette);
   const guide = getGuide();
   const game = $derived(view.game!);
@@ -288,46 +287,8 @@
                   {:else if mine}<span aria-hidden="true">›</span>{/if}
                 </button>
               {/snippet}
-              {#if row.reason}
-                {row.kind === "auth-715-clear" ? readable(view, row.reason) : row.reason}
-              {:else}
-                <p>{direct ? (free ? "Use free action now" : "Spend 1 action now") : (free ? "Free action" : "One action")}</p>
-                {@const item = row.choices[0]!}
-                {#if row.kind === "create-checkpoint" && item.payment}
-                  <p>{item.payment.instruction}</p>
-                  {#if view.viewerSeat}
-                    <p><strong>{alternatives.format(item.payment.pool.map(id => readable(view, id)))}</strong></p>
-                  {/if}
-                  {#if item.moveCheckpoint}<p>Move an existing checkpoint.</p>{/if}
-                {:else}
-                  {@const count = row.choices.reduce((n, option) => n + (option.payment?.site?.choices ?? 1), 0)}
-                  <p>{count > 1 && row.choices.length === 1 ? "Example · " : ""}{actionHint(view, row.kind, row.choices)}</p>
-                  {#if item.payment?.instruction}<p>{readable(view, item.payment.instruction)}</p>{/if}
-                  {#if count > 1}<p>{count} choices</p>{/if}
-                {/if}
-              {/if}
-              {#if row.kind === "assemble-team"}
-                <div class="assembly">
-                  <strong>{here.name} · {palette.affiliation[here.affiliation].label} teams only</strong>
-                  <p>Assemble at a safehouse. The team must match the city’s affiliation.</p>
-                  {#each assemblyReadiness(active.assembly) as { id, held, needed, needsExtra } (id)}
-                    {@const label = palette.affiliation[id].label}
-                    <span class:local={id === here.affiliation}>
-                      <InlineSymbol {id} />{label}
-                      <b>{held}/{active.assembly.matching}</b>
-                      <span>
-                        {#if needed}{needed} more{needsExtra ? " + 1 extra" : ""}
-                        {:else if needsExtra}Need 1 extra
-                        {:else if id !== here.affiliation}{label} city only
-                        {:else}Cards ready{/if}
-                      </span>
-                    </span>
-                  {/each}
-                </div>
-              {/if}
-              {#each row.restrictions as restriction (restriction.id)}
-                <p><strong>Operations {restriction.opsNumber}</strong> · {restriction.text}</p>
-              {/each}
+              <p>{row.description}</p>
+              {#if row.status}<p class="status" class:refusal={!!row.reason}>{row.status}</p>{/if}
             </InspectSlip>
           </div>
         {/each}
@@ -489,10 +450,8 @@
   .dense .order { height: 1.625rem; }
   .dense .row { font-size: var(--font-size-label); }
   .order-name { flex: 1; }
-  .assembly { margin-top: var(--space-2); border-top: 1px solid var(--border-paper); padding-top: var(--space-1); font-variant-numeric: tabular-nums; }
-  .assembly > span { display: grid; grid-template-columns: auto 1fr 2.25rem 7.25rem; gap: var(--space-1); align-items: center; font-size: var(--font-size-label); }
-  .assembly span span { text-align: right; }
-  .assembly .local { font-weight: 700; }
+  .status { margin-top: var(--space-1); color: var(--ink-paper-muted); font-size: var(--font-size-label); }
+  .status.refusal { color: var(--signal-espionage-deep); }
   .row .restriction { background: var(--ink-stamp-soviet); color: var(--surface-manila); font-weight: 700; line-height: 1.15; padding-inline: var(--space-1); }
   .row small { font-size: var(--font-size-label); }
   .row[aria-disabled="true"] { cursor: help; }
