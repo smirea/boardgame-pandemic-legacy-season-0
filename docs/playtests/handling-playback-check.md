@@ -22,11 +22,11 @@ I put all seven in `pendingReplays` on a copy of the Ledger lobby save. Use Cont
 
 ## What moved
 
-I used Play, Pause, Step forward and the position slider at 1728×1117 with ordinary motion and 1440×932 with reduced motion. I also interrupted the entrance at 1440 with ordinary motion. Document width and height matched the viewport at the sampled stops. Coordinates below are rounded CSS pixels at 1728, measured from the left or top of the viewport.
+I used Play, Pause, Step forward and the position slider at 1728×1117 with ordinary motion and 1440×932 with reduced motion. After review I repeated the transitions below with both motion settings at both sizes. Document width and height matched the viewport at the sampled stops. Coordinates below are rounded CSS pixels at 1728, measured from the left or top of the viewport.
 
 | Recording | Playback witness |
 | --- | --- |
-| Case · 0–5 | Revisit briefcase was inert at 0. Play paused at sealed pocket 19 at 1. Cash and opals appeared at 2 with +6 held for the next budget, then Filed at 3 and the reading at 4. The final lobby had no Revisit. Seeking to 0 restored it without the reward. |
+| Case · 0–5 | Revisit briefcase was inert at 0. I pressed Pause at sealed pocket 19 on frame 1. Cash and opals appeared at 2 with +6 held for the next budget, then Filed at 3 and the reading at 4. The final lobby had no Revisit. Seeking to 0 restored it without the reward. |
 | Entrance · 7–12 | Lid, tray, pull tab and sealed 0003 preceded the manifest. At 11 the Rule R parcel moved from x=479 through 795 to 907. The dossier went to Table, 21 security tokens to Supply and R to Field manual, page 12. Filed appeared at 12. At 2× with reduced motion I paused on 11 and stepped to the same three filed rows. |
 | Entrance · 15–18 | The sealed accessible name at 15 identified only 47. The front stayed concealed at x=432 and 593, then showed at 903 and settled at 914. Delivery named Novosibirsk, 17 showed Filed and 18 gave the Soviet alias condition. Seeking back during the turn to 7 or 10 removed the face and address. Interrupting unpacking with 10 → 11 → 17 → 9 left only the pull tab. |
 | Trials · 14–17 | The Lagos sticker moved from x=1207 through 688 to 609 and gave way to the filed Infection card. Cairo followed separately. With reduced motion the loose sticker disappeared by the next settled view. All 22 hand card keys stayed in order. |
@@ -39,3 +39,24 @@ I used Play, Pause, Step forward and the position slider at 1728×1117 with ordi
 I compared SHA-256 digests of each IndexedDB store’s serialized rows before stepping, after rapid seeks and after closing playback and reloading. Both replay stores kept the same seven IDs and contents. The save and its summary also matched. This comparison starts after import, which assigns new library IDs. Reopening the older February entry still gave the two-city ledger.
 
 These are independent excerpts, including two incompatible November outcomes. They cover local playback and selected interruptions. I did not exercise remote votes, sound, every possible destination or a full earned campaign. The six project checks passed, including 207 tests.
+
+## Interruptions and reduced motion after review
+
+I rebuilt the same seven excerpts and imported them into a fresh browser profile. Each pair below gives 1440×932 first and 1728×1117 second. I used Step forward, sampled moving objects and used the slider to seek back. Document overflow was zero on both axes in the moving and restored samples. With reduced motion I compared early and settled positions after stepping. These are samples, not timing guarantees.
+
+| Transition | Ordinary motion and rollback | Reduced motion |
+| --- | --- | --- |
+| Case 1 → 2 | Cash and opals crossed x=482 / 565. Back at 1 there was no parcel or bonus text. | The parcel stayed at x=756 / 907 with +6 held for the next budget. |
+| Entrance 10 → 11 and 15 → 16 | Rule R crossed x=411 / 518 behind the other two parcels. Rewinding to 10 removed all three. Card 47 narrowed to 86 / 135 pixels while turning. Seeking to 15 cleared the front and address. | All three rows stayed aligned at x=756 / 907. The entrance showed Novosibirsk at full width, 208 / 250 pixels. |
+| Trials 14 → 15 | The moving sticker passed x=539 / 717. Rewinding returned one loose sticker to x=1006 / 1207. I also let it land and rewound again. The map label lost “Exposed”, the written Lagos name disappeared from the card and the log no longer said “Lagos exposed”. | The loose sticker had zero width and the filed card named Lagos. |
+| Lagos 4 → 5 | The peel passed x=915 / 1098. Seeking to 4 returned the sticker to x=646 / 775 on the city. | The sticker stayed on its backing at x=1004 / 1204 with Exposure removed. |
+| Deck 7 → 8 | The torn right half measured 302 / 415 pixels across. Back at 7 the intact half measured 256 / 307 with no Destroyed result. | The torn half stayed at 380 / 456 pixels and the result read Destroyed. |
+| Crush 11 → 12 | The box top passed y=375 / 450. Rewinding restored the full unopened box at y=304 / 364. | The crushed box stayed at y=403 / 483 with the unopened result. |
+
+### From the packet to the tear
+
+On Deck 4 → 5, the sealed packet moved above the count to the Legacy deck label. At 1440 its top left moved from (756, 423) through (844, 350) to (997, 423). The count moved left from x=896 to 756. At 1728 the packet went from (907, 506) through (1012, 419) to (1196, 506) while the count went from x=1075 to 907. Seeking to 2 during filing left the lid with neither packet nor count. On 6 → 7 I saw the departing reading and a distinct incoming `loss/legacy-deck` at x=133 / 185. Only the loss remained at x=0. With reduced motion the packet and count were already in their final positions and the tear prompt had no departing reading.
+
+### Reversing the same receipt
+
+I sought to Ledger 2, then clicked Step forward twice without touching the slider between clicks. Havana started as `receipt/0` at x=1035 / 1242. On the refund its departing copy reached x=382 / 458 toward `slot/upgrade/Counter-surveillance` at x=126 / 151. The second step caught it in flight. Havana returned as `receipt/0` through x=754 / 887 and settled below Mexico City at x=1033 / 1240. Mexico City kept `receipt/1` throughout. Catalog stock went 8 → 9 → 8. With reduced motion frame 3 contained only Mexico City and frame 4 contained Mexico City then Havana, with the same keys and no departing copy in either sample.
