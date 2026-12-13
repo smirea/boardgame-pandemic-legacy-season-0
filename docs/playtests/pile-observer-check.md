@@ -47,3 +47,9 @@ Neon reproduced two additional early disclosures on `0864f07b`. The odds gave aw
 - On the original December peer both Threat discard and Game End were unavailable during Cairo. Once Cairo landed, both matched their folders and reopened even while Algiers traveled. On the sealed branch Game End became available at zero when Manila lifted. Threat discard stayed unavailable at 24 until Manila landed. The unaffected Player discard remained available. The guard covers links from Decks. It does not change an independently opened Field files window.
 
 Repeated the New York then Escalation draw in Table, One screen, seated peer and Replay at both sizes and speeds. On rapid consecutive draws at 1440 the odds held at the original 33% through both flights and changed to 0% at 2169 ms. Also repeated both December orders and the 40 → 49 shuffle in Table, One screen and Replay at both sizes and speeds. On peers repeated original ordinary and sealed reduced at both sizes, plus the 34 → 58 known pair at 1440 ordinary. No document overflow. All six checks passed again with 219 tests.
+
+## Integrated check
+
+The lead advanced a private copy of August attempt one to its intensify step with 40 Threat cards and 9 discards. The 1440 Table menu held 22/40 through lift. The open folder showed 20 in Player discard and its link was disabled. After landing the menu showed 22/49 and the link enabled on 21. Reduced motion at 1728 settled at the same counts.
+
+In One screen I used both three-seat December positions above with seed 42 at both widths. At 1728 the open panel had one Game End card left and 24 in Threat discard during each return. Both links were disabled. The original branch ended on Cairo and the sealed branch on Manila at both sizes. Reduced motion at 1440 kept the same order. No document overflow. The earlier Step back observation about brief overlapping inert controls is separate from the counts.

@@ -25,3 +25,7 @@ Hosted the Black-active copy at 1728. Clover joined at 1440 and took Agent 2. Th
 Hosted January separately. Both players opened Spy Camera. Clover chose Hayes and pressed Enter on Place · 1. The guest log and host receipt agreed on Hayes and one point remaining. In One screen, Escape from the placement preview returned focus to Hayes without spending.
 
 Repeated movement and recipient inspection at both sizes in One screen with the JavaScript reduced-motion media query forced true before entering play. Same endpoints and focus returns. Used direct focus and DOM activation alongside preview keys and pointer hover. No OS-level CSS preference change, exhaustive frame audit or wardrobe sweep. No controls, anchors, token timing or interruption handling changed. The rim travels with its pawn and settles with the existing [motion](../design/motion.md) on restore.
+
+## Combined check
+
+Verified in the integrated built app at `2f028f77`. Table at 1440 and One screen at 1728 kept the four Entrance portraits with the active gold frame on Green. The one-pixel inner edge on Black was present at 6 and 7 px band heights. Table at 1728 and One screen at 1440 showed the dark edge on White for Spy Camera → Dr. Hayes, including on hover. No overflow.
