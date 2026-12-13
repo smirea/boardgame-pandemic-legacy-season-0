@@ -3,7 +3,7 @@
   import { DEFAULT_MODAL_SELECTOR, isModalOpen, isTyping } from "@stefan.inc/boardgame-engine/browser";
   import { on } from "svelte/events";
   import { CITY_POS, SHEET_H, SHEET_W } from "#lib/board/mapData.ts";
-  import { pxToRem } from "#lib/design/tokens.ts";
+  import { pxToRem, remToPx } from "#lib/design/tokens.ts";
   import { cityContext, cityFacts, type PublicCities } from "#lib/board/cityInfo.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { arrowCity, typedCity } from "./cityAim.ts";
@@ -21,6 +21,8 @@
 
   const help = $props.id();
   let control = $state<HTMLButtonElement>();
+  let placeEl = $state<HTMLDivElement>();
+  let placeSize = $state({ width: 0, height: 0 });
   let aimed = $state<CityId>();
   let previous: HTMLElement | undefined;
   let selected: CityId | undefined;
@@ -40,7 +42,49 @@
     const { x, y } = CITY_POS[city];
     return (surface.toScreen({ x: x + 26, y }).x - position.x) * 2;
   });
-  const margin = $derived(surface?.toScreen({ x: SHEET_W / 2, y: SHEET_H - 65 }));
+  const place = $derived.by(() => {
+    if (!aimed && !table.hovered) return null;
+    const base = surface?.toScreen({ x: SHEET_W / 2, y: SHEET_H - 65 });
+    if (!base || !surface) return null;
+    const desk = control?.closest(".desk");
+    const bottom = desk?.closest(".table")?.querySelector<HTMLElement>(".bottom");
+    const deskRect = desk?.getBoundingClientRect();
+    const bottomRect = bottom?.getBoundingClientRect();
+    // Keep the city readout strictly above the player hand on wide viewports where the southern ocean tucks under it.
+    const maxBottom = deskRect && bottomRect ? bottomRect.top - deskRect.top - remToPx(0.375) : Infinity;
+    const y = Math.min(base.y + remToPx(1.25), maxBottom);
+    let x = base.x;
+    if (position) {
+      const boxW = placeSize.width || remToPx(20);
+      const boxH = placeSize.height || remToPx(3.5);
+      const cityBottom = position.y + diameter / 2 + remToPx(1.75);
+      const overlapsCity = Math.abs(position.x - x) < boxW / 2 + diameter / 2 + remToPx(0.5) && cityBottom > y - boxH;
+      if (overlapsCity) {
+        const ocean = surface.toScreen({ x: 455, y: SHEET_H - 65 });
+        x = ocean.x;
+      }
+    }
+    if (deskRect) {
+      const halfW = (placeSize.width || remToPx(20)) / 2;
+      const rightRail = desk?.closest(".table")?.querySelector<HTMLElement>(".right")?.getBoundingClientRect();
+      const maxX = (rightRail ? rightRail.left - deskRect.left : deskRect.width) - halfW - remToPx(0.5);
+      x = Math.max(halfW + remToPx(0.5), Math.min(maxX, x));
+    }
+    return { x, y };
+  });
+
+  $effect(() => {
+    const el = placeEl;
+    if (!el) return;
+    const update = () => {
+      const rect = el.getBoundingClientRect();
+      placeSize = { width: rect.width, height: rect.height };
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  });
 
   $effect(() => {
     const button = control;
@@ -126,13 +170,13 @@
   }
 </script>
 
-{#if position && margin}
+{#if position}
   <button bind:this={control} type="button" class="aim" aria-label={[`Map · ${label}`, ...facts.map(f => f.text)].join(" · ")} aria-disabled={unavailable}
     aria-describedby={aimed ? help : undefined}
     style:width={pxToRem(diameter)} style:left={pxToRem(position.x)} style:top={pxToRem(position.y)}
     onfocus={focus} onblur={blur} onkeydown={keydown} onclick={activate}></button>
-  {#if aimed || table.hovered}
-    <div class="place" style:left={pxToRem(margin.x)} style:top={pxToRem(margin.y)}>
+  {#if place}
+    <div bind:this={placeEl} class="place" style:left={pxToRem(place.x)} style:top={pxToRem(place.y)}>
       <InlineSymbol id={target.affiliation} size="lg" />
       <div>
         <div aria-live={aimed ? "polite" : "off"} aria-atomic="true">
@@ -168,8 +212,8 @@
     clip-path: inset(18% -6px);
   }
   .place {
-    z-index: var(--z-hud);
-    transform: translate(-50%, min(-50%, calc(var(--space-5) - 100%)));
+    z-index: var(--z-bar);
+    transform: translate(-50%, -100%);
     display: flex;
     align-items: center;
     gap: var(--space-2);
@@ -177,6 +221,7 @@
     border-radius: 4px;
     color: var(--surface-map-margin);
     background: var(--ink-paper);
+    box-shadow: var(--shadow-lifted);
     font-size: var(--font-size-body);
     font-weight: 600;
     line-height: 1.2;
