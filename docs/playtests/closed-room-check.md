@@ -25,3 +25,9 @@ Passed all three lints, typecheck, 211 tests and build. The build retained the l
 ## Playtest status after review
 
 Neon independently checked 1,025 projections and found a formatter issue. Both engine lab formats appended `/undefined` when the objective room was absent. With separate synthetic Rule R and Open saves, ran the lab daemon and `./apps/playtest/play --as p1 status` in scratch and checked compact state directly. Both now print `site=pearl` while closed and `site=pearl/pearl-laboratory` after opening, retaining the printed description and five-card cost.
+
+## Version 15 integration
+
+After `bfbc44a8`. The receiver requires version 15 for edge offers. Saves and recorded actions still carry exact moves. I serialized 295 views on the integrated game. For each of the four seats and an observer, compare the reconstructed active crossings to the engine commands after JSON transport. Check each room ID against that position’s opened doors. Observe starts with a partner in Gatehouse and doors 1 and 2 open. No unearned IDs or differences in payments. The sample includes the eight Rule R, Two routes, Computer, No computer, Observe, Wrong alias, Empty hand and Spent positions and the Visit, Revisit and Open cases across seventeen room entries.
+
+At both laptop sizes, use the Rule R state in Table and One screen. Select Door 2, confirm Santiago with Enter, then continue the Area 2 reading. Focus reached the occupied Gatehouse. In a local room the 1728 host chose the same move. A second seat and observer at 1440 saw only Door 2 before the command and Gatehouse after. The second seat continued for everyone. All three reached three actions with Gatehouse on the blueprint. No document overflow. The two remaining seats were away.

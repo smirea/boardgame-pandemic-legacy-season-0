@@ -32,3 +32,7 @@ The initial 22-unit disk ran beneath the target banners and aiming rings. The fi
 
 
 I repeated the 40 portrait hovers, the 288 van center measurements, and the December commercial flight at both sizes. I rechecked Osaka Pursuit, one to three Saigon agents and one to three Los Angeles cubes at 1440. In One screen with reduced motion, I aimed at Tokyo at 1728, shrank to 1440, confirmed the ferry by keyboard and saw Tokyo in the log. At 1440 with ordinary motion I reversed the Sydney ferry in transit and completed it on a second try by clicking the medallion. The six checks passed again with 210 tests.
+
+## Integrated checks
+
+After `bfbc44a8`. Table and One screen at 1440×932 and 1728×1117. On the December copy with two agents’ portraits in Los Angeles I hovered the shared stand. Both left signs remained legible above the markers. With the four pawns together, first in Tokyo, then Saigon and then Sydney, the right-hand signs remained legible at rest. The Saigon group comes close to the Shanghai name above it. These are checks on sign clearance, not an exhaustive audit of stand overlap. No document scroll.
