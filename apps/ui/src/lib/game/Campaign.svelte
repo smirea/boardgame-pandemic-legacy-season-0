@@ -216,7 +216,7 @@
   }
 
   // A fast second press can reach an unrelated control beneath a dismissed reading.
-  let lastAdvance: { x: number; y: number; at: number; pointer: number } | undefined;
+  let lastAdvance: { x: number; y: number; at: number; pointer?: number } | undefined;
   let repeatedPress = false;
   function checkPress(event: PointerEvent) {
     if (!event.isPrimary || event.button !== 0) return;
@@ -234,7 +234,11 @@
 
   function checkRelease(event: PointerEvent) {
     // A peer can remove the button before its click fires.
-    if (!repeatedPress && lastAdvance?.pointer === event.pointerId) lastAdvance.at = event.timeStamp;
+    if (event.type === "pointercancel" && event.isPrimary) repeatedPress = false;
+    if (lastAdvance?.pointer !== event.pointerId) return;
+    lastAdvance.pointer = undefined;
+    if (event.type === "pointercancel") lastAdvance = undefined;
+    else if (event.isPrimary && event.button === 0 && !repeatedPress) lastAdvance.at = event.timeStamp;
   }
 
   function checkClick(event: MouseEvent) {
@@ -258,10 +262,10 @@
   }
 </script>
 
-<svelte:window onkeydown={key} />
+<svelte:window onkeydown={key} onpointerupcapture={checkRelease} onpointercancelcapture={checkRelease} />
 
 <div class="campaign" data-running={moving() ? "" : undefined} data-choreography bind:this={root}
-  onpointerdowncapture={checkPress} onpointerupcapture={checkRelease} onclickcapture={checkClick}
+  onpointerdowncapture={checkPress} onclickcapture={checkClick}
   {@attach feedback("Campaign", () => ({ stage, month: view.campaign.month, phase: view.phase }))}>
   {#if inspect && stage !== "passports" && (stage !== "forge" || aside)}
     <div class="peek" class:aside inert={inspecting}>

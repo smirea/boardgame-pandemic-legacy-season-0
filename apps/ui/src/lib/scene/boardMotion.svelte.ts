@@ -62,6 +62,7 @@ export class BoardMotion {
   pendingReports = $state.raw<{ before: PlayerView; until: Flight }[]>([]);
   #last?: PlayerView;
   #queue = new CueSequencer<AnimationCue, Batch>({ reduceMotion: () => this.table.reduced });
+  #scheduled = new Set<Batch>();
   #backlog = $state(0);
   #pendingShows = $state(0);
 
@@ -94,6 +95,7 @@ export class BoardMotion {
 
   #cancel(keepTransfer = false) {
     this.#queue.cancel();
+    this.#scheduled.clear();
     this.#release?.();
     this.#backlog = 0;
     this.#pendingShows = 0;
@@ -105,6 +107,26 @@ export class BoardMotion {
     this.reserved = [];
     this.waiting = [];
     this.pendingReports = [];
+  }
+
+  // An Undo can revoke a queued action while an earlier, committed reveal is still on stage.
+  #retractQueued(view: PlayerView) {
+    const queued = [...this.#scheduled];
+    const first = queued.findLastIndex(({ before, view: next }) =>
+      next.undoDepth > before.undoDepth && before.undoDepth === view.undoDepth &&
+      before.game?.totalLogCount === view.game?.totalLogCount && before.game?.turn === view.game?.turn);
+    if (first < 0) return false;
+    for (const batch of queued.slice(first)) {
+      this.#scheduled.delete(batch);
+      if (batch.shown.size) this.#pendingShows--;
+      this.#backlog--;
+      this.waiting = this.waiting.filter(move => !batch.flights.includes(move));
+      this.reserved = this.reserved.filter(move => !batch.flights.includes(move));
+      this.pendingReports = this.pendingReports.filter(report => !batch.flights.includes(report.until));
+    }
+    this.#pace();
+    this.#last = view;
+    return true;
   }
 
   restore(view: PlayerView) {
@@ -151,6 +173,7 @@ export class BoardMotion {
       (game.totalLogCount === prev.totalLogCount && game.turn === prev.turn && view.undoDepth < before.undoDepth && game.actionsLeft > prev.actionsLeft);
     if (reversing) {
       if (!spectator && view.undoDepth < before.undoDepth) soundscape.playFoley("ui-undo");
+      if (this.#retractQueued(view)) return;
       for (const entry of prev.recentLog) {
         if (entry.t === "move" && entry.from === game.players[entry.seat].location && entry.to === prev.players[entry.seat].location) {
           modes[passportForSeat(view, entry.seat)] = travelMode(entry);
@@ -196,7 +219,10 @@ export class BoardMotion {
     if (shown.size) this.#pendingShows++;
     const deferred = this.revealing ? overlay : [];
     if (!this.revealing && overlay.length) this.effects.ingest(overlay, view, this.table, spectator, before);
-    this.#queue.enqueue(sequenced, { before, view, deferred, flights, shown, spectator, modes }, async (items, batch, context) => {
+    const next = { before, view, deferred, flights, shown, spectator, modes };
+    this.#scheduled.add(next);
+    this.#queue.enqueue(sequenced, next, async (items, batch, context) => {
+      if (!this.#scheduled.delete(batch)) return;
       try {
         await this.#perform(items, batch, context);
       } catch (error) {

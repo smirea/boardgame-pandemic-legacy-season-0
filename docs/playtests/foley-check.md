@@ -7,7 +7,7 @@ Campaign spoilers. Partial G04, B05–08, D07 and V04. Built `bb0de15` on `660bd
 | Live effect | Trigger and boundaries |
 | --- | --- |
 | `deck-shuffle` | Intensify brings the Threat discard back to the deck. Use the public count in the current Intensify entry. A single card or empty pile gets no riffle. This replaces the repeated Escalation accent on that step. |
-| `security-token-match` | One chime replaces the pawn tap on a crossing with security slots. Match the accepted room cue against the previous and arriving public positions. A payment alone, tunnel, swap, entry or newly revealed symbol cannot establish a match. A group of new discs has one flip sound. |
+| `security-token-match` | One chime replaces the pawn tap on a crossing with security slots. Use the previous public room and the accepted entry, even if that room burns the alias. See the [interrupted Office crossing](motion-check.md#a-later-action-during-a-committed-crossing). A payment alone, tunnel, swap, entry or newly revealed symbol cannot establish a match. A group of new discs has one flip sound. |
 | `consensus-vote`, `ui-confirm` | The shared Ready sheet leaves for setup or budget on a continuous transition. The final ballot lands in a room. One screen gets the smaller tap. Proposing or withdrawing stays quiet. |
 | `ui-undo` | The live board starts reversing and the Undo stack shrinks. A spent Action token can raise the action count without reversing anything. |
 | `ui-reject` | The active player explicitly activates an unavailable order with a refusal. Hover, keyboard focus and spectator inspection stay quiet. |

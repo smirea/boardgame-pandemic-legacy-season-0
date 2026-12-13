@@ -1,17 +1,17 @@
 # Motion at the table
 
-Contains campaign spoilers. Paths start at [lib](../../apps/ui/src/lib/). The first survey at `139bca0` counted 388 bindings in 64 components. The integration after `f33b7e2` has **406 declarative input bindings in 65 of 108 Svelte files**. This is a count of inputs. Several can act on the same object, and shared events can move it without local input.
+Contains campaign spoilers. Paths start at [lib](../../apps/ui/src/lib/). The first survey at `139bca0` counted 388 bindings in 64 components. The integration after `b37fa3b6` has **408 declarative input bindings in 65 of 108 Svelte files**. This is a count of inputs. Several can act on the same object, and shared events can move it without local input.
 
-Count the compiled Svelte syntax tree of 105 library files, the two entry routes and their root layout. Walk the template fragments, including snippets. Count the click, key, pointer, capture, focus, form, drag and popover handlers and value or group bindings on elements, window, document and body. Include lost pointer capture. Count Threlte input separately. Do not count a callback passed between two app components again. This gives 379 DOM bindings plus 23 on `T.Group` and 4 on `T.Mesh`. Programmatic listeners and debug-only switches sit outside this number.
+Count the compiled Svelte syntax tree of 105 library files, the two entry routes and their root layout. Walk the template fragments, including snippets. Count the click, key, pointer, capture, focus, form, drag and popover handlers and value or group bindings on elements, window, document and body. Include lost pointer capture. Count Threlte input separately. Do not count a callback passed between two app components again. This gives 381 DOM bindings plus 23 on `T.Group` and 4 on `T.Mesh`. Programmatic listeners and debug-only switches sit outside this number.
 
 | Area | Files with bindings | Bindings |
 | --- | ---: | ---: |
-| Entry routes and campaign | 11 | 77 |
-| Table, board scene and pieces | 21 | 108 |
+| Entry routes and campaign | 11 | 76 |
+| Table, board scene and pieces | 21 | 110 |
 | Cards, Events and sites | 6 | 31 |
 | Files, packages and story | 10 | 77 |
 | Passports and travel | 8 | 51 |
-| Communication, symbols and audio | 5 | 38 |
+| Communication, symbols and audio | 5 | 39 |
 | Resolution | 4 | 24 |
 
 The ledger below groups the bindings by what the player does and includes changes with no input on this client. The engine vocabulary at this checkpoint has 27 commands, 43 actions, 17 Events, 26 answer tags and 56 cues with the public reveal contract in `ab25a6e`. The conductor adds eight moment kinds. A command can have several destinations. A cue can have none on a restore.
@@ -37,7 +37,7 @@ Each row names the owner and the trigger, then the source, path and resting dest
 | campaign/Lobby, Seats | JOIN, LEAVE, SEAT, TAKE_SEAT, rename, claim, consent, cover, return, disconnect, ASSIGN_PASSPORT | Open seat to portrait and booklet, request to voter to new owner | Wired · Lobby |
 | game/VoteStrip, Campaign | Propose, compare, edit, agree, reject, retract, stale ballot, BEGIN_JANUARY, START_GAME | Person to ready mark, withdrawn mark back to neutral, commitment to briefing | Wired · Table |
 | campaign/Replay, Station | Play, pause, speed, step, rewind, seek, exit | Recording to same surfaces, discontinuity clears pending runs | Wired · Replay |
-| communication/TableTalk, MapInk, RoomChat | Cursor, ping, pen, erase, chat compose, send, receive, unread, dismiss | Peer pointer to map mark, draft to transcript, room badge to panel | Wired · Network |
+| communication/TableTalk, MapInk, RoomChat | Cursor, ping, pen, erase, chat compose, send, receive, unread, dismiss | Peer pointer to map mark, draft to transcript or [refusal](../playtests/long-message-check.md), room badge to panel | Wired · Network |
 | audio/AudioMixer, story/StoryScene | Unlock, level, mute, replay, stop, cancel, retry voice or score | Control to level or reel, failed request to retry in place | Wired · Sound |
 | symbols/InspectSlip, RulesCopy, cards/HeldCard, PlayingCard, DrawPile | Hover, focus, pin, flip, explain, dismiss, Escape | Object to top layer then return focus to object | Keep · Cards |
 | game/Campaign, GameTable, FieldNotes | Inspect board, return, overlay, notice, decline, log, calendar, odds, risks, history, deck/discard and reference tabs | Preserve underlying camera and current scene, bring selected detail forward | Wired · Table |
@@ -133,7 +133,7 @@ Use the seat and card together for a slot. Retained cards slide into the new fan
 </button>
 ```
 
-Carry the public view from before an action with its queued cues. Resolve the sound of a crossing against its two endpoints even if a later interaction arrives during a card lift. Only an accepted `cards-revealed` cue lifts retained cards. Measure the projected hand before the command redraws it. Present a set together and return it to the current hand positions. Do not reconstruct a payment from a destination or from legal alternatives. Undo takes the cards back from their current lift. An absent prior City card is a contract error.
+Carry the public view from before an action with its queued cues. [Undo during a queued action](../playtests/motion-check.md#a-later-action-during-a-committed-crossing) leaves earlier committed actions in motion. Resolve the sound of a crossing against its two endpoints even if a later interaction arrives during a card lift. Only an accepted `cards-revealed` cue lifts retained cards. Measure the projected hand before the command redraws it. Present a set together and return it to the current hand positions. Do not reconstruct a payment from a destination or from legal alternatives. Undo takes the cards back from their current lift. An absent prior City card is a contract error.
 
 For a small shared change use `{#key cityName}<span data-ink>{cityName}</span>{/key}`. Use `data-present` for a larger shared inset. The campaign opts into these starting styles only during live transitions. Private messages and previews use `data-response` and `data-preview`. Keep focused controls mounted. Key just the changed label. For a report or grade with a one-time entrance, read `quietArrival()` at component creation and suppress the entrance and its sound on restore.
 

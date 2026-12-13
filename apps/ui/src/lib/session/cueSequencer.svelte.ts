@@ -462,9 +462,8 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
       // Opening a door and entering its room can describe the same crossing.
       if (item === ctx.cues.find(c => c.cue === item.cue && c.seat === item.seat && c.room === item.room)) {
         const from = ctx.before?.game?.players[item.seat].infiltration;
-        const to = ctx.view.game?.players[item.seat].infiltration;
-        const edge = from?.site === item.site && to?.room === item.room
-          && findInfiltrationEdge(item.site, from.room, item.room);
+        // A burn may already have returned the pawn to Washington. The entry records the room it reached.
+        const edge = from?.site === item.site && findInfiltrationEdge(item.site, from.room, item.room);
         if (edge && edge.securitySlots) soundscape.playFoley("security-token-match", { intensity: 0.65 });
         else soundscape.playFoley("pawn-place");
       }
