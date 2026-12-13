@@ -1,6 +1,6 @@
 import {
-  actionArrival, aliasHandLimit, assetForAction, decemberChoices, intelTransfer, isFreeAction, isRestrictionActive, keepsFlightCard, pack, safehouseRemovalLabel, viewOptions, type RestrictionId, type OccupationId, type PassportColor,
-  type Action, type Answer, type IntelAction, type EventId, type CityId, type Command, type Decision, type OptionItem, type ObjectiveView, type PlayerView, type SeatId, type ThreatCard,
+  actionArrival, aliasHandLimit, assetForAction, decemberChoices, intelTransfer, isFreeAction, isRestrictionActive, isTeamActive, keepsFlightCard, pursuitPreview, teamOn, pack, safehouseRemovalLabel, viewOptions, type RestrictionId, type OccupationId, type PassportColor,
+  type Action, type Answer, type IntelAction, type EventId, type CityId, type Command, type Decision, type OptionItem, type ObjectiveView, type PlayerView, type SeatId, type TeamId, type ThreatCard,
 } from "@repo/game";
 import { temporaryAliases } from "#lib/cards/catalog.ts";
 import { assetDetails, identityDetails } from "#lib/passports/identityDetails.ts";
@@ -334,6 +334,36 @@ export function directTrips(view: PlayerView, offers: OptionItem[]) {
   return trips;
 }
 
+function agentCount(count: number) {
+  return `${count} agent${count === 1 ? "" : "s"}`;
+}
+
+export function endMopUp(view: PlayerView) {
+  const game = view.game!;
+  const covered = new Set(game.teams.flatMap(team => team.city && isTeamActive(team) ? [team.city] : []));
+  const total = [...covered].reduce((sum, city) => sum + game.cities[city].agents, 0);
+  return total ? `Mop Up clears ${agentCount(total)}` : undefined;
+}
+
+export function teamArrival(view: PlayerView, city: CityId, teams: TeamId[], removed = 0) {
+  const game = view.game!;
+  const active = teams.some(id => isTeamActive(teamOn(game, id)!, city));
+  const covered = game.teams.some(team => team.city === city && isTeamActive(team));
+  const count = game.cities[city].agents - removed;
+  if (!count) return removed ? "None left for Mop Up" : "No agents to clear";
+  if (covered) return `Already covered · Mop Up clears ${agentCount(count)}`;
+  return active ? `Mop Up clears ${agentCount(count)} if still here` : "Mop Up clears none";
+}
+
+export function driveTeamHint(view: PlayerView, item: OptionItem) {
+  const cmd = item.command;
+  if (cmd.type !== "ACTION" || cmd.action.a !== "drive-team") return;
+  const { team, to } = cmd.action;
+  const active = isTeamActive(teamOn(view.game!, team)!, to);
+  const effect = item.removesPursuit ? pursuitPreview(view, [{ team, to }])!.text : teamArrival(view, to, [team]);
+  return `${active ? "Active" : "Inactive"} · ${effect}`;
+}
+
 export function routeHint(view: PlayerView, city: CityId, choices: OptionItem[]) {
   const item = choices[0]!;
   const cmd = item.command;
@@ -344,7 +374,7 @@ export function routeHint(view: PlayerView, city: CityId, choices: OptionItem[])
       return item.payment ? `Discard ${1 + item.payment.count} cards` : "Discard card";
     case "drive":
     case "drive-team":
-      return immediate(view, choices, true) ? "Move now" : "Review move";
+      return [immediate(view, choices, true) ? "Move now" : "Review move", driveTeamHint(view, item)].filter(Boolean).join(" · ");
   }
 }
 

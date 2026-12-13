@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tick } from "svelte";
-  import { actionArrival, ASSET_SLOTS, assetForAction, pack, withPassengers, type Command, type OptionItem, type PlayerView, type RoomId, type TeamId } from "@repo/game";
+  import { actionArrival, ASSET_SLOTS, assetForAction, isTeamActive, pack, withPassengers, type Command, type OptionItem, type PlayerView, type RoomId, type TeamId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { agentLabel, atAgentLimit, atCubeLimit, cityContext, cubeLabel, incidentWarning, outbreakWarning, surveillanceLabel } from "#lib/board/cityInfo.ts";
   import { CITY_POS, SHEET_W } from "#lib/board/mapData.ts";
@@ -14,7 +14,7 @@
   import CitySpread from "./CitySpread.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import type { Mode } from "#lib/session/session.svelte.ts";
-  import { contactChoice, temporaryCard, changingIdentity, decisionTitles, destination, gogglesCandidate, immediate, liabilityTarget, nameOf, orderLabel, orders, routeHint, teamLabel, verb } from "./orders.ts";
+  import { contactChoice, temporaryCard, changingIdentity, decisionTitles, destination, driveTeamHint, endMopUp, teamArrival, gogglesCandidate, immediate, liabilityTarget, nameOf, orderLabel, orders, routeHint, teamLabel, verb } from "./orders.ts";
   import { pickCard, type Order } from "./orderPlan.ts";
 
   let { view, palette, mode = "solo", order, room, onchange, onchoose, oncommit, oncancel }: {
@@ -219,7 +219,7 @@
           {#if discard}<strong>Discard {discard}</strong>{/if}
           {#if prompt}<p>{prompt}</p>{/if}
           <CitySpread cities={[...cities.keys()]} {destinations} {teamDestinations} blockedOnArrival={id => !!cities.get(id)![0]!.blockedOnArrival}
-            hint={movePrompt ? undefined : id => routeHint(view, id, cities.get(id)!)}
+            hint={id => movePrompt ? driveTeamHint(view, cities.get(id)![0]!) : routeHint(view, id, cities.get(id)!)}
             onpick={(id) => onchoose(pack.cityById[id].name, cities.get(id)!)}>
             {#snippet marker(id)}
               {@const item = cities.get(id)![0]!}
@@ -324,6 +324,8 @@
   {:else}
     <p>{@render description(item, orderLabel(view, item))}</p>
   {/if}
+  {@const preview = item.command.type === "END_ACTIONS" ? endMopUp(view) : !item.removesPursuit && driveTeamHint(view, item)}
+  {#if preview}<p>{preview}</p>{/if}
   {#if destinations}
     {@const to = destination(view, item.command)!}
     {@const state = destinations[to]}
@@ -349,13 +351,14 @@
   {/if}
   {#if gear}<RulesCopy help text={gear.text} />{/if}
   {#if item.passengers?.length}
+    {@const to = destination(view, item.command)!}
     <fieldset>
       <legend>Carry teams · {order.carry.length} of {item.passengers.length}</legend>
       <div class="passengers" data-preview>
         {#each item.passengers as id (id)}
           {@const team = view.game!.teams.find(t => t.id === id)!}
           <button class="choice" type="button" data-ping={`team:${id}`} aria-pressed={order.carry.includes(id)} onclick={() => carry(id)}>
-            <InlineSymbol id={`van-${team.affiliation}`} />{teamLabel(id)}
+            <InlineSymbol id={`van-${team.affiliation}`} /><span>{teamLabel(id)}<br />{isTeamActive(team, to) ? "Active" : "Inactive"}</span>
             {#if order.carry.includes(id)}<span aria-hidden="true">✓</span>{/if}
           </button>
         {/each}
@@ -363,6 +366,8 @@
     </fieldset>
     {#if selected.removesPursuit && item.passengerPursuit}
       <p data-response role="status">{item.passengerPursuit.text}</p>
+    {:else if order.carry.length}
+      <p role="status">{teamArrival(view, to, order.carry, item.agentsRemovedOnArrival)}</p>
     {/if}
   {/if}
   <button type="button" data-response class="commit" data-ping="order:confirm"

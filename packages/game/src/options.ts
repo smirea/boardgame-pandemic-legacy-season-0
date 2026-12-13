@@ -72,6 +72,7 @@ export type OptionItem = {
   removesPursuit?: boolean;
   payment?: CityPayment;
   passengers?: TeamId[];
+  agentsRemovedOnArrival?: number;
   passengerPursuit?: NonNullable<ReturnType<typeof pursuitPreview>>;
   moveCheckpoint?: boolean;
 };
@@ -1128,7 +1129,8 @@ function addActionOptions(
       case "cargo-pilot-flight": to = action.to; break;
     }
     const entry = to && cityEntrySymptomEffect(world, traveler, to);
-    const block = to && entry && game.locations[to].agents > (agentsRemovedOnEntry(world, traveler, to, action.a)?.count ?? 0)
+    const removed = to ? agentsRemovedOnEntry(world, traveler, to, action.a)?.count : undefined;
+    const block = to && entry && game.locations[to].agents > (removed ?? 0)
       ? neutralizeRestriction(world, traveler, to, entry) : undefined;
     const effect = van && pursuitPreview(world, [van]);
     const carry = passengers.length > 0 && canCarry(action);
@@ -1143,6 +1145,7 @@ function addActionOptions(
       ...(entry && { symptomsOnArrival: entry.symptomsGained }),
       ...(block && { blockedOnArrival: { seat: traveler, reason: block } }),
       ...(carry && { passengers }),
+      ...(carry && removed && { agentsRemovedOnArrival: removed }),
       ...(passengerPursuit && { passengerPursuit }),
     });
   };

@@ -15,7 +15,7 @@
   import { decisionNotes } from "#lib/tutorial/references.ts";
   import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
   import EscalationSequence from "#lib/scene/EscalationSequence.svelte";
-  import { actionHint, actionRows, decisionTitles, escalationStep, immediate, liabilityTarget, nameOf, readable } from "./orders.ts";
+  import { actionHint, actionRows, endMopUp, decisionTitles, escalationStep, immediate, liabilityTarget, nameOf, readable } from "./orders.ts";
   import { compromisedSafehouses } from "./history.ts";
   import type { DeckPrompt } from "#lib/scene/cardMoves.ts";
   import { restoreTrigger } from "./tableFocus.svelte.ts";
@@ -424,8 +424,10 @@
       <footer>
         <button type="button" data-ping="action:undo" aria-keyshortcuts="Z" aria-disabled={!undo} onclick={() => { if (undo) oncommand(undo); }}>↶ Undo</button>
         {#if end && mine && !game.pendingTop}
+          {@const cleanup = !active.infiltration && endMopUp(view)}
           <button class="go" data-ping="action:end-actions" class:leaving={active.infiltration !== null} type="button" aria-keyshortcuts={game.actionsLeft ? undefined : "Space"} onclick={() => game.actionsLeft ? onchoose("End actions", [end]) : oncommand(end.command)}>
             End actions →
+            {#if cleanup}<br /><span class="mop">{cleanup}</span>{/if}
             {#if active.infiltration}
               {#each mopUpReturn(active.infiltration) as line (line)}<br />{line}{/each}
             {/if}
@@ -491,6 +493,7 @@
   .intercept { text-align: left; color: var(--ink-stamp-soviet); font-weight: 600; }
   .task { display: grid; gap: var(--space-3); padding: var(--space-3); }
   .go { background: var(--ink-stamp-allied); color: var(--surface-manila); padding: var(--space-1-5) var(--space-2); font-weight: 600; }
+  .mop { font-size: var(--font-size-label); font-variant-numeric: tabular-nums; }
   .go.leaving { max-width: 75%; text-wrap: balance; font-size: var(--font-size-label); }
   .go:hover { background: var(--ink-paper); }
   footer button[data-ping="action:undo"] { white-space: nowrap; }

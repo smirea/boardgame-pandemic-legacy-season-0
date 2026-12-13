@@ -88,7 +88,7 @@
   .route { flex: 1; padding-block: var(--space-0-5); font-weight: 600; }
   .city, .counts, .counts > span { display: flex; align-items: center; gap: var(--space-1); }
   .city { flex-wrap: wrap; }
-  .city strong { margin-left: auto; font-size: var(--font-size-label); white-space: nowrap; }
+  .city strong { margin-left: auto; font-size: var(--font-size-label); text-wrap: pretty; font-variant-numeric: tabular-nums; }
   .counts { flex-wrap: wrap; gap: var(--space-0-5) var(--space-1); font-size: var(--font-size-label); font-family: var(--font-display); font-variant-numeric: tabular-nums; }
   .counts > span { gap: var(--space-0-5); white-space: nowrap; }
   .warnings { display: flex; flex-wrap: wrap; column-gap: var(--space-3); font-family: var(--font-display); font-size: var(--font-size-body); }
