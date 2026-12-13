@@ -21,7 +21,7 @@
   import { rootFontSizePx } from "#lib/design/tokens.ts";
   import { frameBoard } from "./framing.ts";
   import { paintBlinds, paintWood } from "./art.ts";
-  import { projectSheetRect, registerSceneFeedback, type Feedback3DTag, type ProjectedTarget } from "./feedback3d.ts";
+  import { IGNORE_3D_BOUNDS, projectSheetRect, registerSceneFeedback, type Feedback3DTag, type ProjectedTarget } from "./feedback3d.ts";
   import {
     agentChannel,
     medusaChannel,
@@ -30,7 +30,7 @@
     TRACKED_MEDUSA_CITIES,
     TRACKED_SAT_REGIONS,
   } from "./dread.ts";
-  import { ASHTRAY, CAMERA, CAMPAIGN_MONTHS, CUP, DESK, SEATS, sharedStandSpot, THREAT_RATES, deskToSheet, foldHeight, sheetToDesk } from "./layout.ts";
+  import { ASHTRAY, CAMERA, CAMPAIGN_MONTHS, CUP, DESK, SEATS, sharedStandSpot, standeeCrownOffset, THREAT_RATES, deskToSheet, foldHeight, sheetToDesk } from "./layout.ts";
   import type { DeskModels } from "./models.ts";
   import type { Palette } from "./palette.ts";
   import Ashtray from "./parts/Ashtray.svelte";
@@ -419,24 +419,45 @@
   });
   let hoveredSeat = $state<PassportColor | null>(null);
   let hoveredGroupCity = $state<string | null>(null);
+  let bridgeCity = $state<string | null>(null);
   let groupLeaveTimer: ReturnType<typeof setTimeout> | null = null;
   const projectVec = new Vector3();
 
   // Smooth hover-zoom state for solo standees and fanned co-located player groups (zero idle GPU frames once settled).
-  type HoverAnim = { zoom: number; dx: number; dy: number; dz: number };
+  type HoverAnim = { zoom: number; dx: number; dy: number; dz: number; upright: number };
   let seatHoverAnim = $state<Record<PassportColor, HoverAnim>>({
-    black: { zoom: 1, dx: 0, dy: 0, dz: 0 },
-    green: { zoom: 1, dx: 0, dy: 0, dz: 0 },
-    pink: { zoom: 1, dx: 0, dy: 0, dz: 0 },
-    white: { zoom: 1, dx: 0, dy: 0, dz: 0 },
+    black: { zoom: 1, dx: 0, dy: 0, dz: 0, upright: 0 },
+    green: { zoom: 1, dx: 0, dy: 0, dz: 0, upright: 0 },
+    pink: { zoom: 1, dx: 0, dy: 0, dz: 0, upright: 0 },
+    white: { zoom: 1, dx: 0, dy: 0, dz: 0, upright: 0 },
   });
   let groupExpand = $state<Record<string, number>>({});
+
+  function fanStep(count: number) {
+    return count <= 2 ? 0.044 : count === 3 ? 0.042 : 0.04;
+  }
+
+  function fanCenterX(x: number, count: number) {
+    const half = ((count - 1) * fanStep(count)) / 2 + 0.024;
+    const limit = 0.495 - half;
+    return Math.max(-limit, Math.min(limit, x));
+  }
 
   function clearGroupTimer() {
     if (groupLeaveTimer) {
       clearTimeout(groupLeaveTimer);
       groupLeaveTimer = null;
     }
+  }
+
+  function scheduleGroupLeave(city: string) {
+    clearGroupTimer();
+    groupLeaveTimer = setTimeout(() => {
+      if ((hoveredSeat === null || table.at[hoveredSeat] !== city) && bridgeCity !== city) {
+        if (hoveredGroupCity === city) hoveredGroupCity = null;
+        invalidate();
+      }
+    }, 240);
   }
 
   function handleSeatHover(seat: PassportColor, over: boolean) {
@@ -450,15 +471,7 @@
       return;
     }
     if (hoveredSeat === seat) hoveredSeat = null;
-    if (inShared && hoveredGroupCity === city) {
-      clearGroupTimer();
-      groupLeaveTimer = setTimeout(() => {
-        if (hoveredSeat === null || table.at[hoveredSeat] !== city) {
-          hoveredGroupCity = null;
-          invalidate();
-        }
-      }, 150);
-    }
+    if (inShared && hoveredGroupCity === city) scheduleGroupLeave(city);
     invalidate();
   }
 
@@ -471,16 +484,23 @@
       invalidate();
       return;
     }
-    onhot(false);
-    if (hoveredGroupCity === city) {
+    if (!hoveredSeat && bridgeCity !== city) onhot(false);
+    if (hoveredGroupCity === city) scheduleGroupLeave(city);
+    invalidate();
+  }
+
+  function handleBridgeHover(city: CityId, over: boolean) {
+    if (over) {
       clearGroupTimer();
-      groupLeaveTimer = setTimeout(() => {
-        if (hoveredSeat === null || table.at[hoveredSeat] !== city) {
-          hoveredGroupCity = null;
-          invalidate();
-        }
-      }, 150);
+      bridgeCity = city;
+      hoveredGroupCity = city;
+      onhot(true);
+      invalidate();
+      return;
     }
+    if (bridgeCity === city) bridgeCity = null;
+    if (!hoveredSeat) onhot(false);
+    if (hoveredGroupCity === city) scheduleGroupLeave(city);
     invalidate();
   }
 
@@ -506,25 +526,25 @@
         let tDx = 0;
         let tDy = 0;
         let tDz = 0;
+        let tUpright = 0;
 
         if (inActiveGroup && group && pose) {
-          // Fan the co-located group northward along a widened multicolor stand so every cutout stays grounded
-          // on its enameled seat wedge while clearing the crimson Surveillance Eye arc underneath.
           const count = group.seats.length;
           const idx = Math.max(0, group.seats.indexOf(seat));
-          const spanStep = 0.027;
+          const spanStep = fanStep(count);
           const centerOffset = (idx - (count - 1) / 2) * spanStep;
-          const archZ = -Math.abs(idx - (count - 1) / 2) * 0.0022;
-          const targetWorldX = group.pos[0] + centerOffset;
-          const targetWorldZ = group.pos[2] - 0.0095 + archZ + (isSelf ? 0.0022 : 0);
+          const targetWorldX = fanCenterX(group.pos[0], count) + centerOffset;
+          const targetWorldZ = group.pos[2] - 0.0085 + (isSelf ? 0.003 : 0);
           tDx = targetWorldX - (pose.x ?? group.pos[0]);
           tDz = targetWorldZ - (pose.z ?? group.pos[2]);
-          tZoom = isSelf ? 1.46 : 1.28;
-          tDy = isSelf ? 0.006 : 0.0028;
+          tZoom = isSelf ? 1.44 : 1.24;
+          tDy = isSelf ? 0.0065 : 0.0028;
+          tUpright = 1;
         } else if (isSelf) {
-          tZoom = 1.36;
-          tDy = 0.0042;
+          tZoom = 1.38;
+          tDy = 0.0044;
           tDz = -0.0042;
+          tUpright = 1;
         }
 
         const lerp = (c: number, t: number) => (Math.abs(t - c) < 0.0008 ? t : c + (t - c) * step);
@@ -532,8 +552,9 @@
         const ndx = lerp(cur.dx, tDx);
         const ndy = lerp(cur.dy, tDy);
         const ndz = lerp(cur.dz, tDz);
-        if (nz !== cur.zoom || ndx !== cur.dx || ndy !== cur.dy || ndz !== cur.dz) {
-          nextSeats[seat] = { zoom: nz, dx: ndx, dy: ndy, dz: ndz };
+        const nu = lerp(cur.upright, tUpright);
+        if (nz !== cur.zoom || ndx !== cur.dx || ndy !== cur.dy || ndz !== cur.dz || nu !== cur.upright) {
+          nextSeats[seat] = { zoom: nz, dx: ndx, dy: ndy, dz: ndz, upright: nu };
           dirty = true;
         }
       }
@@ -626,12 +647,18 @@
       onhovercallout(null);
       return;
     }
-    // Project zoomed/fanned standee crown in world space into canvas pixel coordinates for crisp world-map readability.
+    // Project the actual tilted top edge of the hovered standee cutout so the callout clears the head cleanly.
     const h = seatHoverAnim[hoveredSeat];
+    const crown = standeeCrownOffset(
+      (p.scale ?? 1) * h.zoom,
+      seatsOnSharedStand.has(hoveredSeat),
+      (p.ry ?? 0) * (1 - h.upright),
+      (p.rz ?? 0) * (1 - h.upright),
+    );
     projectVec.set(
-      (p.x ?? 0) + h.dx,
-      (p.y ?? 0) + h.dy + 0.042 * (p.scale ?? 1) * h.zoom,
-      (p.z ?? 0) + h.dz - 0.004,
+      (p.x ?? 0) + h.dx + crown.x,
+      (p.y ?? 0) + h.dy + crown.y,
+      (p.z ?? 0) + h.dz + crown.z,
     );
     projectVec.project(lens);
     const x = ((projectVec.x + 1) / 2) * $size.width;
@@ -818,20 +845,42 @@
 {#each sharedCityStands as group (group.city)}
   {@const ex = groupExpand[group.city] ?? 0}
   {@const span = group.seats.length === 4 ? 1.88 : group.seats.length === 3 ? 1.55 : 1.29}
+  {@const grow = group.seats.length === 4 ? 0.86 : group.seats.length === 3 ? 0.78 : 0.62}
+  {@const centerX = fanCenterX(group.pos[0], group.seats.length)}
+  {@const standX = group.pos[0] + (centerX - group.pos[0]) * ex}
   <T.Group userData={{ boardTarget: true }} onclick={(event) => {
     event.stopPropagation();
     oncityclick(group.city);
   }}>
     <SharedStandBase
-      position={[group.pos[0], group.pos[1], group.pos[2] - ex * 0.0095]}
+      position={[standX, group.pos[1], group.pos[2] - ex * 0.0085]}
       seats={group.seats}
       city={group.city}
       {palette}
-      scale={[span * (1 + ex * 0.42), 1, 0.62]}
+      scale={[span * (1 + ex * grow), 1, 0.62]}
       selected={group.seats.includes(table.inHand)}
       onhoverchange={(over) => handleSharedStandHover(group.city, over)}
     />
   </T.Group>
+  {#if hoveredGroupCity === group.city || ex > 0.02}
+    <T.Mesh
+      position={[standX, group.pos[1] + 0.0005, group.pos[2] - 0.024]}
+      rotation.x={-Math.PI / 2}
+      userData={IGNORE_3D_BOUNDS}
+      onpointerenter={(event) => {
+        event.stopPropagation();
+        handleBridgeHover(group.city, true);
+      }}
+      onpointerleave={() => handleBridgeHover(group.city, false)}
+      onclick={(event) => {
+        event.stopPropagation();
+        oncityclick(group.city);
+      }}
+    >
+      <T.PlaneGeometry args={[(group.seats.length - 1) * fanStep(group.seats.length) + 0.064, 0.074]} />
+      <T.MeshBasicMaterial transparent opacity={0} depthWrite={false} depthTest={false} />
+    </T.Mesh>
+  {/if}
 {/each}
 
 {#each activeSeats as seat (seat)}
@@ -851,6 +900,7 @@
     show3dCallout={false}
     hoverScale={h.zoom}
     hoverOffset={[h.dx, h.dy, h.dz]}
+    upright={h.upright}
     onpick={() => (onpawnclick ? onpawnclick(seat) : table.pickPawn(seat))}
     onhoverchange={(over) => handleSeatHover(seat, over)}
     {onhot}

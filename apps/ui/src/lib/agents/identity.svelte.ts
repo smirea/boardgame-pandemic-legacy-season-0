@@ -857,6 +857,7 @@ type AppearanceOptions = {
   background?: "studio" | "transparent";
   poster?: ReturnType<typeof posterFrame>;
   passport?: boolean;
+  standee?: boolean;
   pilotRadius?: number;
   crop?: "face" | "detail" | "cheek";
 };
@@ -907,7 +908,7 @@ function paintAppearanceInFrame(
   const hairEnd = layers.hair ? layers.hair.box[1] + layers.hair.box[3] : 0;
   const bottom = Math.max(97, hairEnd + 4, layers.beard?.design === "braid" ? 132 : 0);
   const pins = headOnly ? [] : pinLayout(layers);
-  const shape = options.crop === "face" || options.passport || options.pilotRadius || pins.length
+  const shape = options.crop === "face" || options.passport || options.standee || options.pilotRadius || pins.length
     ? outline(appearance, layers) : undefined;
   if (shape && pins.length) {
     let drop = 0;
@@ -940,6 +941,16 @@ function paintAppearanceInFrame(
     scale = fit.scale;
     x = (fit.x - eyeX) * scale;
     y = (fit.y + eyeY) * scale;
+  } else if (shape && options.standee) {
+    const left = shape.left - 4;
+    const right = shape.right + 4;
+    const high = shape.top - 4;
+    const low = Math.max(shape.bottom + 14, eyeY + 72);
+    const headSpan = Math.max(right - left, 194);
+    scale = Math.min(width / headSpan, height / (low - high));
+    const headCenter = (left + right) / 2;
+    x = width / 2 - (headCenter + eyeX) * scale;
+    y = height - (low - eyeY) * scale;
   } else if (shape && (options.crop === "face" || options.passport)) {
     const left = Math.min(shape.left, ...pins.map(pin => pin.x - pin.w / 2 - eyeX)) - 4;
     const right = Math.max(shape.right, ...pins.map(pin => pin.x + pin.w / 2 - eyeX)) + 4;
@@ -969,7 +980,7 @@ function paintAppearanceInFrame(
 export function paintStandeeCutout(
   palette: Palette,
   seat: PassportColor,
-  options: { hovered?: boolean; selected?: boolean; appearance?: AgentAppearance } = {},
+  options: { hovered?: boolean; selected?: boolean; tapered?: boolean; appearance?: AgentAppearance } = {},
 ): HTMLCanvasElement {
   const width = 256;
   const height = 320;
@@ -978,13 +989,47 @@ export function paintStandeeCutout(
 
   const subject = makeCanvas(width, height, 2);
   const sCtx = subject.context;
-  const padX = 24;
-  const padTop = 32;
+  const padX = 18;
+  const padTop = 18;
+  const padBottom = 16;
+  const bottom = height - padBottom;
   sCtx.save();
   sCtx.translate(padX, padTop);
-  paintLayeredAppearance(sCtx, palette, appearance, width - padX * 2, height - padTop, {
+  paintLayeredAppearance(sCtx, palette, appearance, width - padX * 2, bottom - padTop, {
     background: "transparent",
+    standee: true,
   });
+  sCtx.restore();
+
+  const cx = width / 2;
+  sCtx.save();
+  sCtx.globalCompositeOperation = "destination-in";
+  sCtx.beginPath();
+  if (options.tapered) {
+    // Taper the lower bust into a V wedge so co-located standees converge onto a shared base without shoulder overlap.
+    const shoulderY = 196;
+    const tipHalf = 15;
+    sCtx.moveTo(0, 0);
+    sCtx.lineTo(width, 0);
+    sCtx.lineTo(width, shoulderY);
+    sCtx.lineTo(width - 22, shoulderY + 14);
+    sCtx.lineTo(cx + tipHalf, bottom - 6);
+    sCtx.quadraticCurveTo(cx, bottom + 2, cx - tipHalf, bottom - 6);
+    sCtx.lineTo(22, shoulderY + 14);
+    sCtx.lineTo(0, shoulderY);
+  } else {
+    const cornerY = 262;
+    const baseHalf = 86;
+    sCtx.moveTo(0, 0);
+    sCtx.lineTo(width, 0);
+    sCtx.lineTo(width, cornerY);
+    sCtx.quadraticCurveTo(width - 14, bottom, cx + baseHalf, bottom);
+    sCtx.lineTo(cx - baseHalf, bottom);
+    sCtx.quadraticCurveTo(14, bottom, 0, cornerY);
+  }
+  sCtx.closePath();
+  sCtx.fillStyle = "#000";
+  sCtx.fill();
   sCtx.restore();
 
   const stampOutline = (color: string, radius: number, steps = 20) => {
@@ -1002,14 +1047,31 @@ export function paintStandeeCutout(
     }
   };
 
+  const seatSpec = palette.seat[seat];
+  const rim = seatSpec.rim ?? palette.margin;
+  const seatColor = seatSpec.color;
+
   if (options.hovered) {
-    stampOutline(palette.ink, 11.5, 24);
-    stampOutline(palette.seat[seat].color, 8.5, 24);
+    if (seat === "black") {
+      stampOutline(rim, 16.0, 24);
+      stampOutline(seatColor, 13.8, 24);
+      stampOutline(rim, 4.4, 18);
+    } else {
+      stampOutline(palette.ink, 15.8, 24);
+      stampOutline(seatColor, 11.8, 24);
+      stampOutline(palette.margin, 3.0, 16);
+    }
   } else if (options.selected) {
-    stampOutline(palette.ink, 6.2, 18);
-    stampOutline(palette.seat[seat].color, 4.2, 18);
+    stampOutline(palette.ink, 14.0, 22);
+    stampOutline(palette.attention, 11.4, 20);
+    stampOutline(seatColor, 8.2, 20);
+    if (seat === "black") stampOutline(rim, 3.2, 16);
+  } else if (seat === "black") {
+    stampOutline(seatColor, 10.6, 20);
+    stampOutline(rim, 3.4, 16);
   } else {
-    stampOutline(palette.ink, 2.8, 14);
+    stampOutline(palette.ink, 11.0, 20);
+    stampOutline(seatColor, 7.2, 18);
   }
 
   paint.drawImage(subject.canvas, 0, 0, width, height);

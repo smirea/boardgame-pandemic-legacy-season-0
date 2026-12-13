@@ -108,11 +108,12 @@
     const rawX = (rect?.left ?? 0) + hoverCallout.x;
     const rawY = (rect?.top ?? 0) + hoverCallout.y;
     const padX = remToPx(6);
-    const padTop = remToPx(3.5);
+    const padTop = remToPx(4.5);
     const padBottom = remToPx(1);
     const x = Math.max(padX, Math.min(vw - padX, rawX));
     const y = Math.max(padTop, Math.min(vh - padBottom, rawY));
-    return { seat: hoverCallout.seat, x, y, identity: agentRoster[hoverCallout.seat] };
+    const arrowShift = Math.max(-remToPx(3), Math.min(remToPx(3), rawX - x));
+    return { seat: hoverCallout.seat, x, y, arrowShift, identity: agentRoster[hoverCallout.seat] };
   });
 
   $effect(() => {
@@ -219,6 +220,7 @@
     aria-live="polite"
     style:left={clampedCallout ? pxToRem(clampedCallout.x) : "0"}
     style:top={clampedCallout ? pxToRem(clampedCallout.y) : "0"}
+    style:--arrow-shift={clampedCallout ? pxToRem(clampedCallout.arrowShift) : "0"}
     style:--seat-col={clampedCallout
       ? clampedCallout.seat === "white"
         ? "var(--seat-white-rim)"
@@ -251,7 +253,7 @@
     inset: auto;
     margin: 0;
     overflow: visible;
-    transform: translate(-50%, calc(-100% - 14px));
+    transform: translate(-50%, calc(-100% - 0.875rem));
     pointer-events: none;
     display: inline-flex;
     align-items: center;
@@ -274,7 +276,7 @@
   .standee-callout::after {
     content: "";
     position: absolute;
-    left: 50%;
+    left: calc(50% + var(--arrow-shift, 0rem));
     top: 100%;
     transform: translateX(-50%);
     border-width: 6px 6px 0 6px;

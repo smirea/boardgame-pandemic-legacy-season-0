@@ -13,6 +13,7 @@
   import { makeCanvas } from "#lib/board/paint.ts";
   import type { Channels } from "#lib/motion/sequence.ts";
   import { IGNORE_3D_BOUNDS, tag3D } from "../feedback3d.ts";
+  import { STANDEE, standeeCrownOffset } from "../layout.ts";
   import { cloneTintedModel, type DeskModels, type VehicleKey } from "../models.ts";
   import type { Palette } from "../palette.ts";
   import { printed, rad } from "../three.ts";
@@ -32,6 +33,7 @@
     show3dCallout?: boolean;
     hoverScale?: number;
     hoverOffset?: readonly [number, number, number];
+    upright?: number;
     onpick: () => void;
     onhot: (hot: boolean) => void;
     onhoverchange?: (hovered: boolean) => void;
@@ -51,6 +53,7 @@
     show3dCallout = true,
     hoverScale = 1,
     hoverOffset = [0, 0, 0],
+    upright = 0,
     onpick,
     onhot,
     onhoverchange,
@@ -61,20 +64,6 @@
 
   let localHover = $state(false);
   const isHovered = $derived(hovered || localHover);
-
-  // Standee physical dimensions in metres (calibrated for the 0.99 m folded world map).
-  const STAND = {
-    feltRadius: 0.0086,
-    feltHeight: 0.001,
-    baseRadiusTop: 0.0074,
-    baseRadiusBottom: 0.0084,
-    baseHeight: 0.0034,
-    cutoutW: 0.032,
-    cutoutH: 0.0386,
-    cutoutTilt: -0.87,
-    calloutW: 0.068,
-    calloutH: 0.0196,
-  };
 
   // Pilot/driver/skipper portrait medallion sockets inside each normalized 3D vehicle (metres, +X forward, +Y up).
   const PILOT_SOCKET: Record<VehicleKey, { pos: [number, number, number]; radius: number; tilt: number }> = {
@@ -109,7 +98,7 @@
   $effect(() => {
     const appearance = { ...agentRoster[seat].appearance };
     const nextStandee = printed(
-      paintStandeeCutout(palette, seat, { hovered: isHovered, selected, appearance }),
+      paintStandeeCutout(palette, seat, { hovered: isHovered, selected, tapered: hideBase, appearance }),
       anisotropy,
     );
     depthMat.map = nextStandee;
@@ -168,7 +157,11 @@
   const morph = $derived(Math.max(carMorph, ferryMorph, planeMorph));
   const fanScale = $derived(pose.scale ?? 1);
   const activeHoverScale = $derived(morph < 0.08 ? hoverScale : 1);
+  const uprightBlend = $derived(morph < 0.08 ? upright : 0);
+  const standeeRy = $derived((pose.ry ?? 0) * (1 - uprightBlend));
+  const standeeRz = $derived((pose.rz ?? 0) * (1 - uprightBlend));
   const standeeScale = $derived(Math.max(0.001, 1 - morph) * fanScale * activeHoverScale);
+  const crown3d = $derived(standeeCrownOffset(standeeScale, hideBase, standeeRy, standeeRz));
   const groupPos = $derived<[number, number, number]>([
     (pose.x ?? 0) + (morph < 0.08 ? hoverOffset[0] : 0),
     (pose.y ?? 0) + (morph < 0.08 ? hoverOffset[1] : 0),
@@ -215,36 +208,36 @@
 >
   <!-- Background-free Character Silhouette Cutout Standee -->
   {#if morph < 0.99}
-    <T.Group rotation={[rad(pose.rx ?? 0), rad(pose.ry ?? 0), rad(pose.rz ?? 0)]} scale={standeeScale}>
+    <T.Group rotation={[rad(pose.rx ?? 0), rad(standeeRy), rad(standeeRz)]} scale={standeeScale}>
       {#if !hideBase}
         <!-- Dark felt foot pad so pale seat colors keep a crisp dark edge against light map paper -->
-        <T.Mesh position.y={STAND.feltHeight / 2} castShadow receiveShadow>
-          <T.CylinderGeometry args={[STAND.feltRadius, STAND.feltRadius, STAND.feltHeight, 28]} />
+        <T.Mesh position.y={STANDEE.feltHeight / 2} castShadow receiveShadow>
+          <T.CylinderGeometry args={[STANDEE.feltRadius, STANDEE.feltRadius, STANDEE.feltHeight, 28]} />
           <T.MeshStandardMaterial color={palette.medallion} roughness={1} />
         </T.Mesh>
 
         <!-- Weighted enameled seat-color circular plinth -->
-        <T.Mesh position.y={STAND.feltHeight + STAND.baseHeight / 2} castShadow receiveShadow>
-          <T.CylinderGeometry args={[STAND.baseRadiusTop, STAND.baseRadiusBottom, STAND.baseHeight, 28]} />
+        <T.Mesh position.y={STANDEE.feltHeight + STANDEE.baseHeight / 2} castShadow receiveShadow>
+          <T.CylinderGeometry args={[STANDEE.baseRadiusTop, STANDEE.baseRadiusBottom, STANDEE.baseHeight, 28]} />
           <T.MeshStandardMaterial color={seatColor} roughness={0.34} metalness={0.08} />
         </T.Mesh>
 
         <!-- Slim turned brass collar accent on the stand rim -->
-        <T.Mesh position.y={STAND.feltHeight + STAND.baseHeight} rotation.x={Math.PI / 2}>
-          <T.TorusGeometry args={[STAND.baseRadiusTop, 0.00045, 8, 28]} />
+        <T.Mesh position.y={STANDEE.feltHeight + STANDEE.baseHeight} rotation.x={Math.PI / 2}>
+          <T.TorusGeometry args={[STANDEE.baseRadiusTop, 0.00045, 8, 28]} />
           <T.MeshStandardMaterial color={palette.foil} roughness={0.28} metalness={0.74} />
         </T.Mesh>
 
         <!-- Subtle active-seat ring around the base -->
         {#if selected}
           <T.Mesh position.y={0.0008} rotation.x={-Math.PI / 2}>
-            <T.RingGeometry args={[STAND.feltRadius + 0.0014, STAND.feltRadius + 0.0032, 32]} />
+            <T.RingGeometry args={[STANDEE.feltRadius + 0.0014, STANDEE.feltRadius + 0.0032, 32]} />
             <T.MeshBasicMaterial color={palette.attention} transparent opacity={0.9} depthWrite={false} toneMapped={false} />
           </T.Mesh>
         {/if}
 
         <!-- Compact slot clip anchoring a solo cutout silhouette into its individual plinth -->
-        <T.Mesh position.y={STAND.feltHeight + STAND.baseHeight + 0.0008} castShadow>
+        <T.Mesh position.y={STANDEE.feltHeight + STANDEE.baseHeight + 0.0008} castShadow>
           <T.BoxGeometry args={[0.009, 0.0022, 0.0026]} />
           <T.MeshStandardMaterial color={seatColor} roughness={0.36} metalness={0.14} />
         </T.Mesh>
@@ -252,25 +245,25 @@
 
       <!-- Transparent-background character silhouette plane seated cleanly above the plinth & brass collar -->
       <T.Group
-        position.y={hideBase ? STAND.feltHeight + STAND.baseHeight + 0.0018 : STAND.feltHeight + STAND.baseHeight + 0.001}
-        rotation.x={STAND.cutoutTilt}
+        position.y={hideBase ? STANDEE.feltHeight + STANDEE.baseHeight + 0.0018 : STANDEE.feltHeight + STANDEE.baseHeight + 0.001}
+        rotation.x={STANDEE.cutoutTilt}
       >
         {#if standeeTex}
           <T.Mesh
             userData={{ standeeCity: city, sharedStand: hideBase, feedbackMask: coversPortrait }}
-            position.y={hideBase ? STAND.cutoutH / 2 : STAND.cutoutH / 2 - 0.0012}
-            renderOrder={5}
+            position.y={hideBase ? STANDEE.cutoutH / 2 : STANDEE.cutoutH / 2 - 0.0012}
+            renderOrder={isHovered ? 8 : 5}
             castShadow
             customDepthMaterial={depthMat}
           >
-            <T.PlaneGeometry args={[STAND.cutoutW, STAND.cutoutH]} />
+            <T.PlaneGeometry args={[STANDEE.cutoutW, STANDEE.cutoutH]} />
             <T.MeshStandardMaterial
               map={standeeTex}
               transparent
               alphaTest={0.12}
               side={DoubleSide}
-              roughness={0.44}
-              metalness={0.02}
+              roughness={0.78}
+              metalness={0}
             />
           </T.Mesh>
         {/if}
@@ -280,13 +273,13 @@
     <!-- Floating 3D Hover Callout Plate (used in close-up specimen views; DeskScene projects a crisp screen-space badge at world-map zoom) -->
     {#if show3dCallout && isHovered && calloutTex && morph < 0.25}
       <T.Group
-        position={[0, (STAND.feltHeight + STAND.baseHeight + STAND.cutoutH + 0.0085) * standeeScale, -0.004]}
+        position={[crown3d.x, crown3d.y + 0.009 * standeeScale, crown3d.z - 0.007 * standeeScale]}
         rotation.x={-0.55}
         scale={Math.max(0.92, standeeScale)}
         userData={IGNORE_3D_BOUNDS}
       >
         <T.Mesh renderOrder={25}>
-          <T.PlaneGeometry args={[STAND.calloutW, STAND.calloutH]} />
+          <T.PlaneGeometry args={[STANDEE.calloutW, STANDEE.calloutH]} />
           <T.MeshBasicMaterial
             map={calloutTex}
             transparent

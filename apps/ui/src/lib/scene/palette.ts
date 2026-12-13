@@ -82,6 +82,7 @@ export function readPalette() {
     })),
     seat: each(seats, (id) => ({
       color: readCssToken(SEAT_TOKENS[id].colorToken),
+      rim: SEAT_TOKENS[id].rimToken ? readCssToken(SEAT_TOKENS[id].rimToken) : null,
       label: SEAT_TOKENS[id].label,
     })),
     font: {
