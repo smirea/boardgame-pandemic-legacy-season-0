@@ -5,6 +5,7 @@
   import { onMount } from "svelte";
   import { coverFixture, endFixture, tableFixture } from "#lib/debug/table.ts";
   import { fixture } from "#lib/debug/infiltration.ts";
+  import { rememberTrigger } from "#lib/game/tableFocus.svelte.ts";
   import Campaign from "#lib/game/Campaign.svelte";
   import { loadDeskAssets } from "#lib/scene/deskAssets.svelte.ts";
   import { parseCampaignSave } from "#lib/session/backup.ts";
@@ -20,6 +21,7 @@
   let current = $state.raw<MilestoneId | PlaytestScenario>("prologue-play");
   let revision = $state(0);
   let open = $state(true);
+  rememberTrigger(() => open);
   let error = $state("");
   let checkpoint = $state.raw<ReturnType<GameSession["exportSave"]>>(null);
 

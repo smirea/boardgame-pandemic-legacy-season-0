@@ -68,7 +68,7 @@
   let panel: HTMLElement;
 
   export function orderReturn(origin: Element | null) {
-    if (!origin || (!panel.contains(origin) && !origin.matches("[data-hand-card]"))) return;
+    if (!origin || origin === document.body) return;
     const index = [...panel.querySelectorAll(".row")].indexOf(origin);
     return () => {
       if (!panel?.isConnected || passive || presenting || choosing || !localPlayers.length) return;

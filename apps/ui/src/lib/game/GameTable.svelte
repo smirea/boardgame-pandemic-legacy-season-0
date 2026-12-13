@@ -37,7 +37,7 @@
   import { cityContext, cityFacts } from "#lib/board/cityInfo.ts";
   import { destination, immediate, involves, nameOf, orders, pursuitWarning } from "./orders.ts";
   import { entryText, historyCard, recalledCities, visibleHistory } from "./history.ts";
-  import { orderFor, pickCard, selectedOrder, type Order } from "./orderPlan.ts";
+  import { orderFor, pickCard, selectedOrder, stillOffered, type Order } from "./orderPlan.ts";
   import { passportForSeat } from "./seatHelpers.ts";
 
   type Detail =
@@ -86,11 +86,10 @@
     return () => {
       const origin = sidebar?.querySelector(":focus");
       if (!origin) return;
+      const restore = panel?.orderReturn(origin);
       void tick().then(() => {
         if (!sidebar?.isConnected || covered || obscured || document.activeElement !== document.body || origin.isConnected) return;
-        const target = sidebar.querySelector<HTMLElement>(".go:enabled, [data-decision]:enabled") ??
-          sidebar.querySelector<HTMLElement>("[data-vote-return]");
-        target?.focus({ preventScroll: true });
+        restore?.();
       });
     };
   });
@@ -98,6 +97,7 @@
   const recalled = $derived(recalledCities(reported, history[0]?.t === "turn" ? history[1] : history[0]));
   const issued = $derived(operations(view));
   const viewer = $derived(view.viewerSeat ?? game?.active);
+  const perspective = $derived(view.viewer);
   const readings = $derived(view.campaign.readings
     .flatMap(entry => readingMoments(entry, view.campaign.pearlDoor41Placed))
     .filter(m => m.kind === "reading"));
@@ -163,6 +163,8 @@
   const inspection = tableInspection(() => detail?.kind, () => !!aiming);
   const choosing = $derived(!!choice || !!detail);
   let panel = $state<ReturnType<typeof Orders>>();
+  let picker = $state<ReturnType<typeof OrderSheet>>();
+  let blueprintButton = $state<HTMLButtonElement>();
   let pendingReturn: {
     origin: Element;
     submitter: Element;
@@ -186,10 +188,14 @@
       !ballots.some(vote => vote.player === session.player && sameProposal(vote, request.command))) return;
     pendingReturn = undefined;
     if (disconnected || epoch !== request.epoch + 1) return;
-    if (document.activeElement !== request.origin && document.activeElement !== request.submitter) return;
+    const active = document.activeElement;
+    if (active !== request.origin && active !== request.submitter &&
+      !(request.command.type === "PLAY" && active === document.body && request.submitter.closest("[inert]"))) return;
     void tick().then(() => {
-      if (session.revision !== revision || covered || obscured || choosing || swap) return;
-      if (!request.origin.isConnected && document.activeElement === document.body) request.restore();
+      if (session.revision !== revision || covered || obscured || detail || swap) return;
+      if (document.activeElement !== document.body && !document.activeElement?.closest("[inert]")) return;
+      if (picker) picker.focusChoice();
+      else request.restore();
     });
   });
 
@@ -258,6 +264,14 @@
   let firstToken = $state("");
 
   function showSite(id?: InfiltrationSiteId) {
+    const origin = document.activeElement;
+    if (!id && site && origin?.closest(".blueprint")) {
+      void tick().then(() => {
+        if (!site && !covered && !obscured && !choosing && (document.activeElement === document.body || origin === document.activeElement)) {
+          blueprintButton?.focus({ preventScroll: true });
+        }
+      });
+    }
     detail = null;
     override = { focus, site: id };
   }
@@ -278,11 +292,21 @@
 
   let lastLog: number | undefined;
   let lastAttempt: string | undefined;
-  $effect(() => {
+  let lastViewer: string | undefined;
+  let lastEpoch: number | undefined;
+  $effect.pre(() => {
     void session.revision;
+    const player = perspective;
     const hidden = covered;
     untrack(() => {
-      choice = null;
+      const keepOrder = choice && !hidden && !passive && player === lastViewer &&
+        lastEpoch !== undefined && session.cueEpoch === lastEpoch + 1 &&
+        view.phase === "playing.actions" && game?.active === view.viewerSeat && !pending &&
+        session.lastCues.some(cue => cue.cue === "event-played" && cue.seat !== view.viewerSeat) &&
+        stillOffered(choice, offers);
+      lastViewer = player;
+      lastEpoch = session.cueEpoch;
+      if (!keepOrder) choice = null;
       swap = undefined;
       firstToken = "";
       if (pinned) {
@@ -353,14 +377,15 @@
   function commit(command: Command) {
     if (passive) return;
     const submitter = document.activeElement;
-    const origin = submitter?.closest("[data-order-sheet]") ? orderTrigger.current : submitter;
+    const origin = command.type === "PLAY" ? inspection.trigger ?? submitter :
+      submitter?.closest("[data-order-sheet]") ? orderTrigger.current : submitter;
     const restore = panel?.orderReturn(origin);
     const { cueEpoch: epoch, revision, notice } = session;
     const problem = session.send(command);
     pendingReturn = !problem && origin && submitter && restore
       ? { origin, submitter, restore, command, revision, epoch, notice } : undefined;
     if (!problem) {
-      choice = null;
+      if (command.type !== "PLAY" || command.player === perspective) choice = null;
       if (command.type === "PLAY") detail = null;
     }
   }
@@ -472,7 +497,7 @@
     <div style="display: contents" inert={!!detail}>
       {#key choice.choices}
         {#key choice.plan}
-          <OrderSheet {view} {palette} room={selectedRoom} order={choice} onchange={order => choice = order} onchoose={choose} oncommit={commit} oncancel={() => choice = null} />
+          <OrderSheet bind:this={picker} {view} {palette} room={selectedRoom} order={choice} onchange={order => choice = order} onchoose={choose} oncommit={commit} oncancel={() => choice = null} />
         {/key}
       {/key}
     </div>
@@ -534,7 +559,7 @@
       <PlayerHand {view} {requests} seat={viewer} stock={assets} offers={swap?.seat === viewer ? swap.cards : undefined} {selected} onportrait={person} oncard={card} />
       <nav aria-label="Table supplies">
         {#if sites.length > 1 || (sites.length && !site)}
-          <button type="button" class:blue={!!site} onclick={() => {
+          <button bind:this={blueprintButton} type="button" class:blue={!!site} onclick={() => {
             if (sites.length > 1) detail = { kind: "sites" };
             else showSite(sites[0]);
           }}>{sites.length > 1 ? "Blueprints" : "Blueprint"}</button>

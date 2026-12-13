@@ -57,3 +57,12 @@ At nine cards, Discard without playing focused Confirm. Escape returned to Scram
 Checked Table & Turns and imported one-screen copies at both sizes. In the nine-card hand, switching directly from London to Madrid showed only the new confirmation. Escape focused Madrid. Confirming Madrid instead focused List discards. Switching from a Scramble Teams discard to Rome and confirming reached Draw threat. Choosing London from List discards kept Back and returned to the list.
 
 In Two routes, switching from Greenhouse to Door 10 or from End actions to Greenhouse removed the unrelated Back step. Escape returned to Door 10 and Greenhouse respectively. Choosing Greenhouse from the Infiltrate list kept Back, which returned to the route choices. No document overflow. All six checks passed with 179 tests.
+
+## Local perspective and interrupted choices
+
+Integrated after `660bdca` at 1440×932 and 1728×1117. Used disposable profiles and copies of the August positions, with no input to the ongoing game.
+
+- In full-view Table, Prologue play, four seats, seed 42, start Agent 2 in San Francisco. Drive or ferry and Tab twice to Tokyo. It reads 0 surveillance. In Training change Follow the action to Agent 1 and return. Previously Tokyo still spent Agent 2’s action on either screen. The picker now closes, focus returns to Training and the log remains at the turn start.
+- On one screen, while choosing how to Coordinate, another seat played Counter-Intelligence on the Leningrad Infection. All 30 choices remained identical. Focus returned to the first choice at 1440. With no pending order at 1728 it returned to Drive or ferry. At 1440, substitute Airlift for Counter-Intelligence, pick the first operative and move them to Atlanta. This changed the destinations and correctly dismissed the stale order.
+- In a separate three-person local room the active guest had chosen the host for Coordinate. They kept focus on List destinations while the host played Counter-Intelligence. The host returned to the current turn label. The guest opened the list, read Atlanta at 1 surveillance, London at 0 and Havana at 3, moved the host to Atlanta and returned to Coordinate. All three logs agreed. No document overflow.
+- Entering headquarters, cancelling a departure, returning to the map with Escape and leaving by the Entrance all kept keyboard control. On Escape from the site the Blueprint control received focus. After spending the action to leave, Drive or ferry received it. The command issued once. These checks do not simulate internet packet loss.

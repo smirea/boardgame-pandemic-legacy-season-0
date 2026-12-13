@@ -1,4 +1,5 @@
 import { checkpointOptions, pack, paymentOptions, type CardId, type CityId, type OptionItem, type PlayerView, type TeamId } from "@repo/game";
+import { isEqual } from "es-toolkit";
 import { approachLabel, orderRoom } from "#lib/infiltration/plan.ts";
 import { destination, flightPrompt, nameOf, orderLabel, orders, readable, teamLabel } from "./orders.ts";
 
@@ -159,6 +160,12 @@ export function orderFor(view: PlayerView, label: string, choices: OptionItem[],
   const plan = planFor(view, choices);
   const picked = fromCard && plan.kind === "cards" && plan.payments.some(p => p.cards.includes(fromCard)) ? [fromCard] : [];
   return { label, choices, plan, picked, carry: [], fromCard, previous };
+}
+
+export function stillOffered(order: Order, offers: OptionItem[]) {
+  while (order.previous) order = order.previous;
+  const current = new Map(offers.map(option => [option.key, option]));
+  return order.choices.every(item => isEqual(item, current.get(item.key)));
 }
 
 export function selectedOrder(order: Order) {

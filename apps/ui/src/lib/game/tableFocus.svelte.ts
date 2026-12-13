@@ -34,6 +34,7 @@ export function tableInspection(open: () => boolean | string | undefined, aiming
   const visible = $derived(!aiming() && open());
   const dialog = $state({
     element: null as HTMLElement | null,
+    get trigger() { return trigger.current; },
     takeTrigger() {
       const origin = trigger.current;
       trigger.current = null;

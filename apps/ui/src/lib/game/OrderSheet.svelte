@@ -80,6 +80,11 @@
   });
   const promptId = $props.id();
   let sheet: HTMLElement;
+
+  export function focusChoice() {
+    sheet.querySelector<HTMLButtonElement>(".slip button:enabled:not(header button, footer button, .cancel)")?.focus({ preventScroll: true });
+  }
+
   $effect.pre(() => {
     void list;
     void picked;
@@ -88,7 +93,7 @@
     void tick().then(() => {
       if (!sheet?.isConnected) return;
       if (document.activeElement !== document.body && (!first || document.activeElement !== before)) return;
-      sheet.querySelector<HTMLButtonElement>(".slip button:enabled:not(header button, footer button, .cancel)")?.focus({ preventScroll: true });
+      focusChoice();
     });
   });
   function carry(id: TeamId) {
