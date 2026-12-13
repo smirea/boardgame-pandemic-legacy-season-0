@@ -6,6 +6,8 @@
   import { CITY_POS, SHEET_W } from "#lib/board/mapData.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import { SITE_LAYOUTS } from "#lib/packages/blueprints.ts";
+  import CastPortrait from "#lib/characters/CastPortrait.svelte";
+  import { storyLine } from "#lib/story/reading.ts";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
@@ -48,6 +50,7 @@
     const kind = first.action.a;
     return order.choices.every(o => o.command.type === "ACTION" && o.command.action.a === kind) ? kind : undefined;
   });
+  const offer = $derived(first.type === "DECIDE" && first.answer.t === "sabik-offer" ? storyLine("operations/76", 0) : null);
   const goggles = $derived(first.type === "DECIDE" && first.answer.t === "free-infrared-goggles");
   const discarding = $derived(first.type === "DECIDE" && (first.answer.t === "hand-limit" || first.answer.t === "discard-card"));
   const issued = $derived(action && assetForAction(action));
@@ -101,12 +104,17 @@
   let sheet: HTMLElement;
 
   export function focusChoice() {
+    if (offer) {
+      sheet.querySelector<HTMLElement>("[data-reply], .choices .choice")?.focus({ preventScroll: true });
+      return;
+    }
     sheet.querySelector<HTMLButtonElement>(".slip button:enabled:not(header button, footer button, .cancel)")?.focus({ preventScroll: true });
   }
 
   $effect.pre(() => {
     void list;
     void picked;
+    void order.sabikReply;
     const before = document.activeElement;
     const first = !sheet;
     void tick().then(() => {
@@ -121,16 +129,26 @@
   }
 </script>
 
-<section bind:this={sheet} data-order-sheet class:spread class:goggles class:flight class:travelPayment class:routes={destinations && plan.kind === "cities" && !aiming}
+<section bind:this={sheet} data-order-sheet class:offer={!!offer} class:spread class:goggles class:flight class:travelPayment class:routes={destinations && plan.kind === "cities" && !aiming}
   class:temporary={first.type === "DECIDE" && first.answer.t === "pick-temp-alias"}
   class:left={(left && !spread) || placement === "left"} class:center={placement === "center"}
-  aria-label="Choose an order" {@attach feedback("OrderSheet", () => ({ title: order.label, count: order.choices.length }))}>
+  aria-label={offer ? heading : "Choose an order"} {@attach feedback("OrderSheet", () => ({ title: order.label, count: order.choices.length }))}>
   <PaperSheet {palette} seed={9} stock="security" tilt={-0.6} elevated>
     <div class="slip">
       <header>
         <h2>{heading}</h2>
         {#if !flight}<button type="button" onclick={oncancel} aria-label="Cancel order">×</button>{/if}
       </header>
+      {#if offer}
+        <div class="terms">
+          <div class="portrait"><CastPortrait pose={offer.pose!} name={offer.actor.name} /></div>
+          <blockquote>“{offer.line.text}”</blockquote>
+        </div>
+        <p id={promptId} class="agreement">
+          <strong>The decision is permanent.</strong>
+          Everyone must agree. In a room, each player votes once and can withdraw until all votes match. On One screen, confirm once for the table.
+        </p>
+      {/if}
       {#if goggles || discarding}
         <p class="rule">{view.decisionOwner ? nameOf(view, view.decisionOwner) + " chooses" : "Shared decision"}</p>
       {/if}
@@ -140,7 +158,9 @@
       {#if issued && plan.kind !== "single"}
         <p class="rule"><RulesCopy text={issued.text} /></p>
       {/if}
-      {#if plan.kind === "single"}
+      {#if order.sabikReply}
+        {@render confirm(order.sabikReply)}
+      {:else if plan.kind === "single"}
         {@render confirm(plan.item)}
       {:else if plan.kind === "cards"}
         {@const { item, available, keypad } = plan.match(picked)}
@@ -198,7 +218,9 @@
           {#each plan.groups as group (group.choices[0]!.key)}
             {@const gear = asset(group.choices[0]!)}
             {#snippet pick()}
-              <button class="choice" type="button" onclick={() => onchoose(group.choices.length === 1 && !group.choices[0]!.payment?.site ? order.label : group.label, group.choices)}>
+              <button class="choice" type="button" aria-describedby={offer ? promptId : undefined} onclick={() => offer
+                ? onchange({ ...order, previous: order, sabikReply: group.choices[0]! })
+                : onchoose(group.choices.length === 1 && !group.choices[0]!.payment?.site ? order.label : group.label, group.choices)}>
                 {@render description(group.choices[0]!, group.label)}
               </button>
             {/snippet}
@@ -251,7 +273,11 @@
 {#snippet confirm(item: OptionItem)}
   {@const gear = asset(item)}
   {@const selected = withPassengers(item, order.carry)}
-  <p>{@render description(item, orderLabel(view, item))}</p>
+  {#if offer}
+    <p tabindex="-1" data-reply data-response aria-describedby={promptId}>Your choice · <strong>{orderLabel(view, item)}</strong></p>
+  {:else}
+    <p>{@render description(item, orderLabel(view, item))}</p>
+  {/if}
   {#if destinations}
     {@const to = destination(view, item.command)!}
     {@const state = destinations[to]}
@@ -292,11 +318,19 @@
       <p data-response role="status">{item.passengerPursuit.text}</p>
     {/if}
   {/if}
-  <button type="button" data-response class="commit" onclick={() => oncommit(selected.command)}>{verb(item.command)} →</button>
+  <button type="button" data-response class="commit" onclick={() => oncommit(selected.command)}>{offer ? `Confirm · ${orderLabel(view, item)}` : verb(item.command)} →</button>
 {/snippet}
 
 <style>
   section { position: absolute; right: 17rem; top: 6rem; width: 15.75rem; z-index: var(--z-pick); }
+  section.offer { width: 36rem; }
+  .terms { display: grid; grid-template-columns: 10rem 1fr; gap: var(--space-3); align-items: center; }
+  .portrait { height: 12rem; align-self: end; }
+  blockquote { font-size: var(--font-size-body); line-height: 1.4; }
+  .agreement { border-top: 1px solid var(--border-paper); padding-top: var(--space-2); line-height: 1.35; }
+  .agreement strong { display: block; }
+  .offer .choices { grid-template-columns: repeat(2, 1fr); gap: var(--space-3); }
+  .offer .choice { text-align: center; }
   section.left { right: auto; left: 1.25rem; top: 11rem; }
   section.travelPayment, section.temporary { width: 26rem; }
   .travelPayment .slip { gap: var(--space-1); }

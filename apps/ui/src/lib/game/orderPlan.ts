@@ -12,7 +12,7 @@ type Plan =
   | { kind: "cards"; match: (picked: CardId[]) => ReturnType<typeof siteSelection>; cards: Map<CityId, CardId>; prompt: string };
 
 export type OrderSource = (view: PlayerView) => OptionItem[];
-export type Order = Group & { source: OrderSource; plan: Plan; picked: CardId[]; carry: TeamId[]; fromCard?: CardId; previous?: Order };
+export type Order = Group & { source: OrderSource; plan: Plan; picked: CardId[]; carry: TeamId[]; fromCard?: CardId; previous?: Order; sabikReply?: OptionItem };
 
 function cityCards(view: PlayerView, candidates: Set<CardId>) {
   const game = view.game!;
@@ -196,6 +196,7 @@ export function stillOffered(order: Order, view: PlayerView) {
 }
 
 export function selectedOrder(order: Order) {
+  if (order.sabikReply) return order.sabikReply;
   const { plan } = order;
   if (plan.kind === "single") return plan.item;
   if (plan.kind === "cards") return plan.match(order.picked).item;
