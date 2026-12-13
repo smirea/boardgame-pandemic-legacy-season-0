@@ -44,11 +44,30 @@
     return order.choices.every(o => o.command.type === "ACTION" && o.command.action.a === kind) ? kind : undefined;
   });
   const issued = $derived(action && assetForAction(action));
+  const discard = $derived.by(() => {
+    if (plan.kind !== "cities" || (action !== "unrecorded-flight" && action !== "clinic-planner-flight")) return;
+    const cards = new Set<string>();
+    for (const { command, payment } of order.choices) {
+      if (payment) {
+        if (payment.reveal || payment.count !== 1) return;
+        for (const id of payment.pool) cards.add(id);
+      } else if (command.type === "ACTION" && command.action.a === "unrecorded-flight") {
+        cards.add(command.action.card);
+      } else return;
+    }
+    if (cards.size > 1) return "1 City card";
+    const game = view.game!;
+    const card = game.players[game.active].hand.find(item => cards.has(item.id))?.card;
+    if (card?.kind === "city") return pack.cityById[card.city].name;
+  });
   const heading = $derived.by(() => {
     if (first.type === "DECIDE" && first.answer.t === "place-free-checkpoint") return decisionTitles[first.answer.t];
     return action ? orders[action][0] : order.label;
   });
   let list = $state(false);
+  const aiming = $derived(plan.kind === "cities" && plan.map && !list && plan.cities.size > 8);
+  const flight = $derived(aiming && !!discard);
+  const promptId = $props.id();
   let sheet: HTMLElement;
   $effect.pre(() => {
     void list;
@@ -73,12 +92,12 @@
   );
 </script>
 
-<section bind:this={sheet} data-order-sheet class:spread class:left={left && !spread} aria-label="Choose an order" {@attach feedback("OrderSheet", () => ({ title: order.label, count: order.choices.length }))}>
+<section bind:this={sheet} data-order-sheet class:spread class:flight class:left={left && !spread} aria-label="Choose an order" {@attach feedback("OrderSheet", () => ({ title: order.label, count: order.choices.length }))}>
   <PaperSheet {palette} seed={9} stock="security" tilt={-0.6} elevated>
     <div class="slip">
       <header>
         <h2>{heading}</h2>
-        <button type="button" onclick={oncancel} aria-label="Cancel order">×</button>
+        {#if !flight}<button type="button" onclick={oncancel} aria-label="Cancel order">×</button>{/if}
       </header>
       {#if first.type === "DECIDE" && first.answer.t === "choose-liability"}
         <p class="rule">{liabilityTarget(view)}</p>
@@ -108,10 +127,14 @@
         {#if item}{@render confirm(item)}{/if}
       {:else if plan.kind === "cities"}
         {@const cities = plan.cities}
-        {#if plan.map && !list && cities.size > 8}
-          <p>{plan.prompt ?? `Choose one of the ${cities.size} marked cities.`}</p>
-          <button class="choice" type="button" onclick={() => list = true}>List destinations</button>
+        {#if aiming}
+          <p id={promptId}>
+            {#if discard}<strong>Discard {discard}</strong>{/if}
+            {plan.prompt ?? `Choose one of the ${cities.size} marked cities.`}
+          </p>
+          <button class="choice" type="button" aria-describedby={promptId} onclick={() => list = true}>List destinations</button>
         {:else}
+          {#if discard}<strong>Discard {discard}</strong>{/if}
           {#if plan.prompt}<p>{plan.prompt}</p>{/if}
           <CitySpread cities={[...cities.keys()]} onpick={(id) => onchoose(pack.cityById[id].name, cities.get(id)!)}>
             {#snippet marker(id)}
@@ -203,6 +226,14 @@
 <style>
   section { position: absolute; right: 17rem; top: 6rem; width: 15.75rem; z-index: var(--z-pick); }
   section.left { right: auto; left: 1.25rem; top: 11rem; }
+  section.flight { top: auto; bottom: 12rem; right: 22rem; width: 45rem; }
+  .flight .slip { display: flex; align-items: center; padding: var(--space-2) var(--space-3); }
+  .flight header { border: 0; padding: 0; }
+  .flight h2 { font-size: var(--font-size-sheet-title); }
+  .flight p { flex: 1; font-size: var(--font-size-label); }
+  .flight strong { display: block; font-size: var(--font-size-body); }
+  .flight .choice { width: auto; }
+  .flight footer { gap: var(--space-3); }
   section.spread { right: 17rem; top: 9rem; width: calc(100% - 19rem); }
   section { animation: open-order var(--duration-standard) var(--ease-mechanical); }
   @keyframes open-order { from { opacity: 0; transform: translate(0.75rem,-1rem) rotate(2deg); } }

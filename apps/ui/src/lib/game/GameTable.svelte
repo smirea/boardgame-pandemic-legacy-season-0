@@ -135,7 +135,7 @@
   const print = $derived(focusLine?.card);
   const offers = $derived(view.options.filter((item) => item.command.type === "ACTION"));
   const orderTrigger = rememberTrigger(() => !!choice);
-  const inspection = tableInspection(() => detail?.kind, () => !!aiming);
+  const inspection = tableInspection(() => detail?.kind, () => !!aiming, () => !!choice?.fromCard);
   const choosing = $derived(!!choice || !!detail);
   let panel = $state<ReturnType<typeof Orders>>();
   let pendingReturn: { origin: Element; submitter: Element; epoch: number; restore: () => void } | undefined;
@@ -307,7 +307,8 @@
   function commit(command: Command) {
     if (passive) return;
     const submitter = document.activeElement;
-    const origin = submitter?.closest("[data-order-sheet]") ? orderTrigger() : submitter;
+    const opener = choice?.fromCard && !orderTrigger()?.isConnected ? inspection.trigger() : orderTrigger();
+    const origin = submitter?.closest("[data-order-sheet]") ? opener : submitter;
     const restore = panel?.orderReturn(origin);
     const epoch = session.cueEpoch;
     const problem = session.send(command);

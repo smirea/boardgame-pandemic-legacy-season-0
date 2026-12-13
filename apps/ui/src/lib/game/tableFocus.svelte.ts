@@ -29,10 +29,14 @@ export function rememberTrigger(open: () => boolean, options?: RestoreOptions) {
   return () => trigger;
 }
 
-export function tableInspection(open: () => boolean | string | undefined, aiming: () => boolean = () => false) {
-  rememberTrigger(() => !!open());
+export function tableInspection(
+  open: () => boolean | string | undefined,
+  aiming: () => boolean = () => false,
+  continuing: () => boolean = () => false,
+) {
+  const trigger = rememberTrigger(() => !!open() || continuing());
   const visible = $derived(!aiming() && open());
-  const dialog = $state<{ element: HTMLElement | null }>({ element: null });
+  const dialog = $state({ element: null as HTMLElement | null, trigger });
   $effect(() => {
     const surface = dialog.element;
     if (!visible || !surface) return;

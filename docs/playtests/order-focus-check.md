@@ -25,3 +25,11 @@ In `lab-kit-occupations-events`, the second draw took the hand to nine and focus
 Hosted the staged November game at 1440×932 and joined at 1728×1117. The guest took Agent 1. While the host observed, Save now stayed focused during the satellite removal. An unsent message kept its text and focus through the guest’s end of turn. Repeated Enter presses before the host replied to End actions left a single first draw ready. After the second Threat, the guest landed on the Turn 2 label while waiting. The host took Agent 2 and began the turn. The host reached Drive or ferry while the guest stayed inside the open action log. Escape returned the guest to the log button.
 
 These rehearsals did not force a reconnect, a story interruption or a wardrobe reward during a pending order. All six repository checks passed with 179 tests.
+
+## Choosing a flight · E04
+
+In the November fixture the original sheet hid Japan and named the Washington discard only after selecting a destination. The order now sits above the hand while aiming. The same cost stays visible on the list. Opening Use card previously sent keyboard focus back to the hand under the open sheet.
+
+Checked both built routes at both sizes with no document overflow. Opened Unrecorded flight directly and through Washington → Use card. Both showed Discard Washington before any destination was picked. Selected Tokyo and Osaka on the map, checked both list targets and reached the same confirmation from the list. In live play at 1728×1117, Tab twice from List destinations reached the map and typing “tok” picked Tokyo. Escape backed out to the same order or card. Confirming Osaka from the card removed Washington, left four cards and three actions, and focused Drive or ferry.
+
+With the Clinic Planner fixture, Unrecorded flight named Atlanta. Moved the London safehouse to Atlanta and discarded Atlanta for the extra payment. Clinic flight showed Discard 1 City card. Choosing Tokyo offered all five remaining cards without preselecting one. Reran all six checks with 179 tests passing.
