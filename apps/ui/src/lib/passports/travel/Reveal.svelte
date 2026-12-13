@@ -133,13 +133,14 @@
   dialog::backdrop {
     background: color-mix(in srgb, var(--surface-desk) 68%, transparent);
   }
+  dialog.reduced { transition: none; }
   @media (prefers-reduced-motion: no-preference) {
     dialog:not(.reduced) {
       transition: display 150ms allow-discrete, overlay 150ms allow-discrete, translate 150ms var(--ease-mechanical), opacity 150ms;
     }
-    dialog:not([open]) { translate: 0 2rem; opacity: 0; pointer-events: none; }
+    dialog:not(.reduced):not([open]) { translate: 0 2rem; opacity: 0; pointer-events: none; }
     @starting-style {
-      dialog[open] { translate: 0 2rem; opacity: 0; }
+      dialog:not(.reduced)[open] { translate: 0 2rem; opacity: 0; }
     }
   }
   .single { width: min(54rem, 72vw); }

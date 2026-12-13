@@ -172,6 +172,7 @@
   function move(delta: -1 | 1) {
     const next = page + delta;
     if (next < 0 || next >= pages || (sheet !== undefined && next > sheet)) return;
+    prepare?.(true);
     page = next;
     if (delta > 0 && page === sheet) previous?.focus({ preventScroll: true });
     soundscape.playFoley("paper-slide");
@@ -264,6 +265,7 @@
   .plain { grid-template-rows: minmax(0, 1fr); gap: 0; }
   .plain nav { display: none; }
   .object { position: relative; display: grid; place-items: center; container-type: size; }
+  .object[data-pending-print] { z-index: 1; }
   .object :global(.art .notice) { position: relative; z-index: 1; }
   .card { width: max-content; transform: rotate(-1deg); perspective: 80rem; }
   /* Let the visible scan size HeldCard. The two sides can have opposite orientations. */

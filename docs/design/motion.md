@@ -1,6 +1,18 @@
 # Motion at the table
 
-Input inventory counted at `139bca0`. Status describes the motion branch plus the integration dependencies named below. Contains campaign spoilers. Paths start at [lib](../../apps/ui/src/lib/). The two entry routes and layout plus 105 library Svelte files contain 388 declarative input bindings in 64 files. This counts click, pointer, mouse, keyboard, focus, touch, drag, wheel, toggle, form, value, checked, group and popover bindings individually. A press and the matching release belong to one gesture. Debug fixtures reuse these objects. Debug-only selectors and preparation controls do not play campaign effects.
+Contains campaign spoilers. Paths start at [lib](../../apps/ui/src/lib/). The first survey at `139bca0` counted 388 bindings in 64 components. The integration after `de338d1` has **403 declarative input bindings in 65 of 108 Svelte files**. This is a count of inputs. Several can act on the same object, and shared events can move it without local input.
+
+Count the compiled Svelte syntax tree of 105 library files, the two entry routes and their root layout. Walk the template fragments, including snippets. Count the click, key, pointer, capture, focus, form, drag and popover handlers and value or group bindings on elements, window, document and body. Include lost pointer capture. Count Threlte input separately. Do not count a callback passed between two app components again. This gives 376 DOM bindings plus 23 on `T.Group` and 4 on `T.Mesh`. Programmatic listeners and debug-only switches sit outside this number.
+
+| Area | Files with bindings | Bindings |
+| --- | ---: | ---: |
+| Entry routes and campaign | 11 | 76 |
+| Table, board scene and pieces | 21 | 106 |
+| Cards, Events and sites | 6 | 31 |
+| Files, packages and story | 10 | 76 |
+| Passports and travel | 8 | 52 |
+| Communication, symbols and audio | 5 | 38 |
+| Resolution | 4 | 24 |
 
 The ledger below groups the bindings by what the player does and includes changes with no input on this client. The engine vocabulary at this checkpoint has 27 commands, 43 actions, 17 Events, 26 answer tags and 56 cues with the public reveal contract in `ab25a6e`. The conductor adds eight moment kinds. A command can have several destinations. A cue can have none on a restore.
 
@@ -101,7 +113,9 @@ A Svelte component that spans the change owns the layout. The campaign already p
 </div>
 ```
 
-On a local turn call `prepare()` before changing the page. On accepted shared steps the campaign already does that. A deck followed by a paper or leaf turns at the measured midpoint. Only the authorized face is in the live reading. The departing face is inert, has no listeners, is hidden from accessibility and goes away on settlement. Keep motion on an untransformed wrapper and any permanent tilt on its contents. Avoid nested owners. Leave direct manipulation, card flights and on-map pieces with their existing stages.
+Keep the same booklet open across several cover marks. Only the holder gets a live scratch target. Observers follow the foil and wait for the shared result. Use `data-ink` on the status and `data-present` on the revealed mark. Count only the publicly announced risk, never the number of hidden outcomes.
+
+On a private turn call `prepare(true)` before changing the page, including a return to the shared sheet after rejoining. When inputs arrive before the next paint, the layout retains the first measured positions and moves to the last requested state. Avoid an extra local timer. On accepted shared steps the campaign already does that. A deck followed by a paper or leaf turns at the measured midpoint. Only the authorized face is in the live reading. The departing face is inert, has no listeners, is hidden from accessibility and goes away on settlement. Keep motion on an untransformed wrapper and any permanent tilt on its contents. Avoid nested owners. Leave direct manipulation, card flights and on-map pieces with their existing stages.
 
 Scene and line arrivals are active in Story and the live briefing. The debug Rejoin control and discontinuous session projections start at rest. See [observations](../playtests/motion-check.md) for the cases exercised.
 
@@ -125,10 +139,12 @@ The campaign's exhaustive `surfaces` mapping sends each Moment kind to the corre
 
 The ledger describes implementation coverage. A row may combine several gestures. The [motion check](../playtests/motion-check.md) records specific observations and limitations. Engine coverage alone cannot establish the quality of a transition.
 
-A kept-card payment can be the first cue of a reading. `BoardMotion.revealing` covers the accepted group through its return. Campaign waits to show the latest moment and the board waits to play that moment’s overlay sound. Seeking or restoring cancels both. Do not delay the command or infer a payment from an action.
+A kept-card payment can be the first cue of a reading. `BoardMotion.revealing` covers the accepted group through its return. Campaign waits to show the latest moment. Each queued batch retains its physical effects until its own reveal lands. A newer projection supersedes an old reading sound, even when it has no physical effects of its own. Seeking or restoring cancels both. Do not delay the command or infer a payment from an action.
 
-Mark a hidden campaign cover with `data-motion-hidden` so an update cannot lift its contents onto the board. Mark an undecoded card wrapper with `data-pending-print` and call `prepare` when StoryArt signals readiness. The prior face stays inert in the print area while retry controls remain live. During a turn the projected width can be zero. Layout keeps the full face, current rotation, translation and scale separately and continues from whichever face is visible.
+Mark a hidden campaign cover with `data-motion-hidden` so an update cannot lift its contents onto the board. Mark an undecoded card wrapper with `data-pending-print` and call `prepare` when StoryArt signals readiness. Carry a waiting deck into the print area before turning it. The prior face stays inert while retry controls remain live. During a turn the projected width can be zero. Layout keeps the full face, current rotation, translation and scale separately and continues from whichever face is visible.
 
 Use a different inspection key for each seat and card. Capture the visible face on close and hide the old print inside an inert Scrim. Its dimmer may remain for a few frames. The return copy owns the journey until it lands or is interrupted.
 
 The receipt list includes every purchase key even while the budget is covered. An off-page receipt has a hidden marker. Measure all keys for membership and only visible nodes for geometry. A purchase or refund changes membership. Paging, opening an editor or returning from one only changes visibility. Give a reopened editor the receipt key as its origin. In PassportDesk a shared scratch or result can arrive without a local scratch handler. Check the campaign motion state on those arrivals and explicitly prepare a private booklet choice.
+
+GameTable presents each blueprint as one keyed sheet. The sheet retires beneath any campaign cover. Only a visible blueprint can hold the log and orders on the preceding view. Closing it releases that view immediately, even during a crossing.

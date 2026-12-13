@@ -25,7 +25,7 @@ export function cardAnchor(node: HTMLElement) {
 type Flight = CardMove & { source?: ReturnType<typeof cardAnchor> };
 type Kept = { id: string; hand: Hand; print: ReturnType<typeof playerCard>; source?: ReturnType<typeof cardAnchor> };
 type Modes = NonNullable<Parameters<Table["syncFromView"]>[0]["modes"]>;
-type Batch = { view: PlayerView; flights: Flight[]; shown: Map<AnimationCue, Kept[]>; spectator: boolean; modes: Modes };
+type Batch = { view: PlayerView; deferred: AnimationCue[]; flights: Flight[]; shown: Map<AnimationCue, Kept[]>; spectator: boolean; modes: Modes };
 
 // A peer can receive the latest projection with only its final transition's cues.
 function missedTransition(prev: Game, game: Game, cues: readonly AnimationCue[]) {
@@ -63,7 +63,6 @@ export class BoardMotion {
   #queue = new CueSequencer<AnimationCue, Batch>({ reduceMotion: () => this.table.reduced });
   #backlog = $state(0);
   #pendingShows = $state(0);
-  #afterShow?: () => void;
 
   get revealing() {
     return this.#pendingShows > 0;
@@ -97,7 +96,6 @@ export class BoardMotion {
     this.#release?.();
     this.#backlog = 0;
     this.#pendingShows = 0;
-    this.#afterShow = undefined;
     this.table.catchUp = 1;
     if (!keepTransfer) this.table.previousBoard = undefined;
     this.effects.reset();
@@ -186,11 +184,9 @@ export class BoardMotion {
     this.#backlog++;
     this.#pace();
     if (shown.size) this.#pendingShows++;
-    // Only the latest shared page may sound when the payer's cards land.
-    const present = overlay.length ? () => this.effects.ingest(overlay, view, this.table, spectator) : undefined;
-    if (this.revealing) this.#afterShow = present;
-    else present?.();
-    this.#queue.enqueue(sequenced, { view, flights, shown, spectator, modes }, async (items, batch, context) => {
+    const deferred = this.revealing ? overlay : [];
+    if (!this.revealing && overlay.length) this.effects.ingest(overlay, view, this.table, spectator);
+    this.#queue.enqueue(sequenced, { view, deferred, flights, shown, spectator, modes }, async (items, batch, context) => {
       try {
         await this.#perform(items, batch, context);
       } catch (error) {
@@ -291,11 +287,10 @@ export class BoardMotion {
       if (!context.alive()) return;
       this.showing = [];
     }
-    if (batch.shown.size && --this.#pendingShows === 0) {
-      const present = this.#afterShow;
-      this.#afterShow = undefined;
-      present?.();
-    }
+    if (batch.shown.size) this.#pendingShows--;
+    // A peer may already be on a later reading. Physical effects still belong to their own batch.
+    const overlay = batch.deferred.filter(item => item.cue !== "reading-modal" || view === this.#last);
+    if (overlay.length) this.effects.ingest(overlay, view, table, spectator);
     if (table.previousBoard) {
       this.#sync(view, !reduced, batch.modes);
       if (!reduced) {

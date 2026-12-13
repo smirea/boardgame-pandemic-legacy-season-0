@@ -68,3 +68,7 @@ Table menu → Download backup, then [`./scripts/recording-coverage.ts --json <b
 **Command probes only.** On the six recorded overflow frames [reject](../../packages/game/src/engine.ts) refused all 12 forced Symptom discards. In each fork it also refused treating Cairo and resubmitting the already returned second card. Agent 1 could not take either Player draw or the Threat draw in the shared Relapse sequence. Agent 2 could not answer Agent 1’s hand limit there or on the deal. Naming Agent 2 for Agent 3’s card failed at 206. These probes contributed no recorded commands.
 
 All six root checks passed, including 183 tests and a build with a chunk size warning. No document scroll in sampled views. No campaign reachability, historical results, exhaustive motion or unseen combinations claimed. The [earlier draw matrix](threat-check.md) covers deferred overflow after Escalation, Outbreak chains and cleanup.
+
+## Integrated follow-up
+
+The empty-reserve issue above describes the original build. The [short reserve rehearsal](threat-check.md#short-symptom-reserve) checks the fix in `0a3e973` with zero, one and two cards left. The earlier evidence remains for comparison.

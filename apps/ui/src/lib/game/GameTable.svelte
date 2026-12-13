@@ -78,7 +78,7 @@
   const view = $derived(session.view!);
   const game = $derived(view.game);
   let blueprint = $state<ReturnType<typeof Blueprint>>();
-  const crossing = $derived(blueprint?.beforeDiscovery());
+  const crossing = $derived.by(() => blueprint && site && !aiming ? blueprint.beforeDiscovery() : undefined);
   const reported = $derived(crossing ?? board?.beforeIncident() ?? view);
   let sidebar = $state<HTMLElement>();
   $effect.pre(() => {
@@ -105,7 +105,9 @@
   const palette = $derived(assets.palette);
   let detail = $state.raw<Detail | null>(null);
   $effect.pre(() => {
-    if (detail?.kind === "card") return () => campaign?.prepare(true);
+    if (detail?.kind !== "card") return;
+    void aiming;
+    return () => campaign?.prepare(true);
   });
   const eventSelection = $derived(detail?.kind === "card" && detail.card.face.kind === "event"
     ? new EventSelection(() => view, detail.seat, detail.id) : null);
@@ -264,6 +266,7 @@
   let firstToken = $state("");
 
   function showSite(id?: InfiltrationSiteId) {
+    campaign?.prepare(true);
     const origin = document.activeElement;
     if (!id && site && origin?.closest(".blueprint")) {
       void tick().then(() => {
@@ -507,7 +510,7 @@
   {#if game && viewer}
     {#if site && !aiming}
       {#key site}
-        <div class="blueprint" inert={!!detail} transition:fly={{ x: -70, y: 36, duration: table.reduced ? 0 : 330 }}>
+        <div class="blueprint" inert={!!detail} data-motion={actor("sheet", "blueprint/" + site)}>
           <Blueprint bind:this={blueprint} {view} {palette} {site} corridors={game.corridors} selected={selectedRoom} selectedToken={firstToken}
             ontransition={listener => session.onTransition(listener)} speed={session.playbackRate}
             onclose={() => showSite()}
@@ -775,7 +778,7 @@
 
 <style>
   .table { display: block; width: 100%; height: 100%; position: relative; isolation: isolate; overflow: hidden; font-variant-numeric: tabular-nums; }
-  .blueprint { position: absolute; z-index: 1; inset: 8.5rem 17rem 11.75rem var(--space-3); }
+  .blueprint { --z-departure: 1; position: absolute; z-index: 1; inset: 8.5rem 17rem 11.75rem var(--space-3); }
   .top, .bottom, .right { position: absolute; display: flex; pointer-events: none; }
   .top, .bottom { left: var(--space-3); right: 16.875rem; align-items: center; gap: var(--space-3); }
   .top { top: 0; height: 5.5rem; z-index: var(--z-dock); }

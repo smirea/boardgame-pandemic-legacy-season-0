@@ -97,7 +97,7 @@ function departing(root: HTMLElement, frame: Frame, key: string) {
   }
   const origin = root.getBoundingClientRect();
   Object.assign(copy.style, {
-    position: "absolute", pointerEvents: "none", inset: "auto", margin: "0", zIndex: "var(--z-cover)",
+    position: "absolute", pointerEvents: "none", inset: "auto", margin: "0", zIndex: "var(--z-departure, var(--z-cover))",
     left: rect.left - origin.left + "px", top: rect.top - origin.top + "px",
     width: rect.width + "px", height: rect.height + "px", transition: "none", animation: "none",
   });
@@ -126,6 +126,7 @@ class Layout {
   #detach = attachStageRaf(this.stage, () => this.#paint());
   #next = 0;
   #retired = new Set<string>();
+  #turning = new WeakSet<HTMLElement>();
   #targets = new WeakMap<HTMLElement, { key: string; rect: DOMRect }>();
   #held?: { key: string; frame: Frame; copy: HTMLElement };
 
@@ -145,8 +146,10 @@ class Layout {
     }
     for (const [key, node] of this.#nodes) {
       const pose = this.stage.poses[key]!;
+      if (this.#held?.copy === node) this.#held.frame.pose = { ...pose } as typeof rest;
       if (pose.done === 1) {
-        if (node.hasAttribute("data-departing")) node.remove();
+        if (this.#held?.copy === node) paint(node, pose);
+        else if (node.hasAttribute("data-departing")) node.remove();
         else release(node);
         this.#nodes.delete(key);
         delete this.stage.poses[key];
@@ -181,7 +184,13 @@ class Layout {
     }
     const pending = root.querySelector<HTMLElement>("[data-pending-print]:not([data-motion-hidden] *)");
     if (this.#held && (!pending || this.#held.copy.parentElement !== pending)) {
-      before.set(this.#held.key, this.#held.frame);
+      const { key, frame } = this.#held;
+      if (frame.role === "deck") {
+        frame.rect.x += frame.pose.x;
+        frame.rect.y += frame.pose.y;
+        frame.pose.x = frame.pose.y = 0;
+      }
+      before.set(key, frame);
       this.#held.copy.remove();
       this.#held = undefined;
     }
@@ -192,7 +201,7 @@ class Layout {
         const role = node.dataset.departing;
         if (role !== "deck" && role !== "leaf" && role !== "paper") continue;
         const pose = { ...this.stage.poses[id] } as typeof rest;
-        if (!pose.flip || Math.abs(pose.flip) >= 90) continue;
+        if (!this.#turning.has(node) || Math.abs(pose.flip) >= 90) continue;
         const rect = restingBounds(node, pose);
         before.delete(key);
         before.set(node.dataset.departingKey!, { ...frame, role, rect, pose, node, opacity: pose.opacity });
@@ -219,6 +228,10 @@ class Layout {
         copy.style.zIndex = "0";
         paint(copy, frame.pose);
         this.#held = { key, frame, copy };
+        if (frame.role === "deck") {
+          const { x, y } = difference(pending.getBoundingClientRect(), frame.rect);
+          this.#move(copy, "Carry the deck to the reading", frame.pose, { ...rest, x, y }, 200);
+        }
         continue;
       }
       if (Math.abs(frame.pose.flip) >= 90) continue;
@@ -229,6 +242,7 @@ class Layout {
       } else if (frame.cover) {
         this.#move(copy, "Close the passport", frame.pose, frame.cover, 235);
       } else if (turning && frame === source) {
+        this.#turning.add(copy);
         const delta = difference(print.rect, frame.rect);
         this.#move(copy, "Lift the visible face", frame.pose,
           { ...rest, x: delta.x / 2, y: delta.y / 2 - 18, scale: (1 + delta.scale) / 2, flip: frame.pose.flip > 0 ? 90 : -90 }, lift);
@@ -310,7 +324,8 @@ class Layout {
 export function watchLayout(root: () => HTMLElement | undefined, change: () => unknown, options: Options = {}) {
   const layout = new Layout();
   let active = true;
-  let pending = false;
+  let pending: (() => void) | undefined;
+  let revision = 0;
   let first = true;
   function clear() {
     if (document.hidden) layout.clear();
@@ -322,20 +337,26 @@ export function watchLayout(root: () => HTMLElement | undefined, change: () => u
   $effect(() => { layout.stage.speed = options.speed?.() ?? 1; });
   function prepare(local = false) {
     const element = root();
-    if (!element || pending) return;
-    untrack(() => {
-      pending = true;
+    if (!element) return;
+    // Keep the first visible pose when a second turn arrives between the DOM update and measurement.
+    pending ??= untrack(() => {
       const initial = first;
       const hidden = element.querySelector("[data-motion-hidden]");
       const before = initial ? new Frames() : layout.capture(element);
       first = false;
-      void tick().then(() => {
-        pending = false;
+      return () => {
         if (!active || !element.isConnected) return;
         if (hidden || element.querySelector("[data-motion-hidden]") || document.hidden ||
             (initial && options.skipInitial) || options.reduced?.() || prefersReducedMotion() || (!local && options.quiet?.())) layout.clear();
         else layout.reconcile(element, before);
-      });
+      };
+    });
+    const current = ++revision;
+    void tick().then(() => {
+      if (revision !== current) return;
+      const apply = pending;
+      pending = undefined;
+      apply?.();
     });
   }
   $effect.pre(() => {

@@ -84,6 +84,7 @@
     if (event.timeStamp - lastAdvance < 200) return;
     lastAdvance = event.timeStamp;
     if (reviewing) {
+      prepare(true);
       page = sheet!;
       soundscape.playFoley("paper-slide");
       return;
@@ -107,7 +108,7 @@
 
 <section
   bind:this={scene} data-choreography={campaign ? undefined : ""}
-  class="scene" class:solo class:reduced={soundscape.prefersReduced || restored || (campaign && !campaign.moving())} data-speaker={current?.actor.id}
+  class="scene" class:solo class:reduced={soundscape.prefersReduced} data-speaker={current?.actor.id}
   aria-label={reading.title} style:background-image={`url(${deskBackdropUrl(palette)})`}
   {@attach feedback("StoryScene", () => ({ ref: reading.ref, line }))}
 >
