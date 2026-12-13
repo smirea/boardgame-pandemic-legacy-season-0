@@ -267,6 +267,18 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     expect(violations(final)).toEqual([]);
   });
 
+  test("a saved opening must have enough Threat cards to finish its nine flips", () => {
+    const session = createSeatedCampaign(3, 42);
+    send(session, { type: "START_GAME", player: "p1" });
+    send(session, { type: "FLIP_OPENING_THREAT", player: "p1" });
+    const save = toSave(session);
+    expect(parseSave(save).world.game!.openingThreatsLeft).toBe(8);
+    const game = save.world.game!;
+    game.threatDeck.length = 7;
+    game.threatStrataSizes = [7];
+    expect(() => parseSave(save)).toThrow();
+  });
+
   test("a save can resume one Incident wave only while its cover decision is still pending", () => {
     const world = stagePhase(createMilestoneScenario("prologue-play", { playerCount: 2, seed: 42 }).state.world, "playing.threat");
     const game = world.game!;
