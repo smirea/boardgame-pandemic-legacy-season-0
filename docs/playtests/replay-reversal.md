@@ -35,3 +35,9 @@ At 8× Play from April frame 4 I saw delivery at 5 and the later reading at 8 in
 Use [three seats, seed 42](../../packages/game/src/scenarios.ts), BEGIN_JANUARY and advanceThroughMonth with Sabik accepted. Record each indicated command separately with createRecording and recordGameStep, retaining the first occurrence of each opening. For August take the first Intensify decision, p2 with 34 Threats and 24 discards. Put the eight recordings in pendingReplays on a fresh seated lobby. Import via Continue → Import a backup → One screen → Continue → Save and leave → Replays. For the live control use the August recording's initial save separately.
 
 All six project checks passed including 223 tests. These excerpts cover local playback and the staged One screen turn. No earned campaign or connected room was used.
+
+## Integrated replay
+
+After `1df1f713` I opened Decks on the [August handover](pile-observer-check.md#passing-the-turn-with-a-folder-open) and stepped forward, back and forward in quick succession. Each observed DOM mutation batch had one campaign, one table base and one full-width canvas. At 1440 the first flight disappeared with the old inspection and the forward step started a new flight. At 1728 with reduced motion the index reached the same 1/1 without a lingering inspection. Both retained focus on Step forward.
+
+I then used the April recording at position 4/10 and reversed to 5 while pressing the stickers in Box 0007. At 1440 reduced and 1728 ordinary, six parcels, four sticker copies and the heading were visible again. The viewport matched the document at each size. This was an isolated synthetic copy in One screen and Replay.
