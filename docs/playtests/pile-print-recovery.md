@@ -20,3 +20,13 @@ I started in Table & Turns, then imported through Continue in One screen and Hos
 The pile click still opens a private enlargement. Its existing Retry images control now shares focus with the pile and its enlarged face. Leaving that group or changing the top card dismisses the inspection. The bitmap recovers in place. The pile lost two declarative DOM handlers (blur and keydown), replaced by scoped focusout and keydown listeners while open. No new controls or game commands.
 
 All six root checks passed with Bun, including 217 tests. I sampled frames, visible controls, DOM labels, focus and dimensions. No screen reader, WAN, earned campaign or replay seek was exercised here.
+
+## Review follow-up after `defead03`
+
+Neon found three additional cases. I rebuilt on loopback port 28544 and ran all six checks again, with 217 tests passing.
+
+- Renderer mounts the board without Campaign. At both sizes I advanced Escalation to step 1, enlarged North America Satellite on Player discard and saw a 750-pixel print. Escape kept the pile focused, Tab moved to Threat discard and the renderer controls stayed mounted.
+- In Table & Turns I staged December CIA with South America Satellite discarded and blocked. While Retry held focus I loaded a copy with the active seat in the PEARL greenhouse. At both sizes the enlargement disappeared, the blueprint appeared and Shift+Tab went to Open box. With a Forecast decision instead, Inspect board showed no stale enlargement. The debug save replacement left focus on the body when the cover removed Retry. The cover’s focus destination belongs to Campaign.
+- In a second private July room I put Forecast in Agent 3’s hand and the blocked Satellite on Player discard. The guest inspected Leningrad Infection and clicked Retry. The inspection survived the host’s drive to Atlanta. Playing Forecast replaced the missing Satellite and focus settled on the enlarged Infection. The two Player draws left it there. As Toronto landed on Threat discard the enlargement closed and focus moved to the Toronto pile button at 1440. At 1728 I also replaced a recovered Satellite with Cover of Darkness through the debug save loader. Focus returned to Player discard with the new name.
+
+The inspection follows the physical card ID at its pile and retires when the board becomes inert. No additional input bindings.

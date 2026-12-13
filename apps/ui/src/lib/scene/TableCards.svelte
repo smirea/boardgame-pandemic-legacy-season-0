@@ -113,17 +113,30 @@
   function position(pose: Pose) {
     return `left:${pose.x}px;top:${pose.y}px;width:${pose.width}px;transform:translate(-50%, -50%) rotate(${pose.turn}deg) rotateY(${pose.flip}deg)`;
   }
-  let inspecting = $state.raw<{ card: Card; pile: Pile; trigger: HTMLButtonElement }>();
-
-  $effect(() => {
-    const open = inspecting;
-    if (open && !piles.some(item => item.key === open.pile && item.print === open.card)) inspecting = undefined;
-  });
+  type FacePile = Exclude<Pile, "player" | "threat" | "reserve">;
+  let inspecting = $state.raw<{ card: Card; id: string; pile: FacePile; trigger: HTMLButtonElement }>();
 
   function inspectionFocus(face: HTMLElement) {
-    const trigger = inspecting!.trigger;
-    const campaign = root.closest<HTMLElement>(".campaign")!;
-    const retry = () => campaign.querySelector<HTMLButtonElement>(".print-retry button");
+    const { trigger, pile, id } = inspecting!;
+    const scope = root.closest<HTMLElement>(".campaign") ?? root;
+    const retry = () => scope.querySelector<HTMLButtonElement>(".print-retry button");
+
+    $effect(() => {
+      if (stock[pile].at(-1)?.id === id) return;
+      if (document.activeElement === face) {
+        const target = trigger.isConnected ? trigger : root.querySelector<HTMLButtonElement>("button.pile");
+        target?.focus({ preventScroll: true });
+      }
+      inspecting = undefined;
+    });
+
+    // Retry is outside the board, so a remote cover can make the pile inert without blurring it.
+    const cover = new MutationObserver(() => {
+      if (trigger.closest("[inert]")) inspecting = undefined;
+    });
+    for (let parent = trigger.parentElement; parent; parent = parent.parentElement) {
+      cover.observe(parent, { attributeFilter: ["inert"] });
+    }
 
     function leave(event: FocusEvent) {
       const next = event.relatedTarget;
@@ -149,11 +162,12 @@
       }
     }
 
-    campaign.addEventListener("focusout", leave);
-    campaign.addEventListener("keydown", key);
+    scope.addEventListener("focusout", leave);
+    scope.addEventListener("keydown", key);
     return () => {
-      campaign.removeEventListener("focusout", leave);
-      campaign.removeEventListener("keydown", key);
+      cover.disconnect();
+      scope.removeEventListener("focusout", leave);
+      scope.removeEventListener("keydown", key);
     };
   }
 </script>
@@ -168,7 +182,7 @@
       style={position(pile(item.key))} style:--depth={Math.min(9, Math.ceil(item.count / 5)) + "px"}
       onclick={(event) => {
         if (back) item.click();
-        else inspecting = inspecting?.pile === item.key ? undefined : { card: print, pile: item.key, trigger: event.currentTarget };
+        else inspecting = inspecting?.pile === item.key ? undefined : { card: print, id: stock[item.key].at(-1)!.id, pile: item.key, trigger: event.currentTarget };
       }}
       {@attach feedback("Table pile", () => ({ pile: item.key, count: item.count }))}
     >
