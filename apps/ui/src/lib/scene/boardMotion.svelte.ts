@@ -468,7 +468,7 @@ export class BoardMotion {
         table.stage.poses.flight!.p = 0.5;
         focus();
         table.stage.tick(100_000);
-        if (reveal && !catchingUp) await this.#progress("beat", "Read " + print.title, readingTime);
+        if ((reveal || flight.placements?.length) && !catchingUp) await this.#progress("beat", "Read " + print.title, readingTime);
       } else {
         const steps: Step[] = [];
         if (reveal) steps.push(

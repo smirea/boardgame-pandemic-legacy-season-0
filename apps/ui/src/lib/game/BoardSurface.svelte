@@ -86,7 +86,9 @@
   }
 
   export function pendingDraw() {
-    return motion.pendingDraw;
+    const prior = motion.pendingDraw;
+    if (!prior || !motion.pendingPair || !view.game) return prior;
+    return { ...prior, players: landedHands(prior, view.game) };
   }
 
   export function pendingPair() {
@@ -99,19 +101,25 @@
     const { before, view } = batch;
     if (batch.hold !== "deal") return { view: before, dealing: false, placement: motion.placement };
     const game = before.game!;
+    const players = landedHands(game, view.game!);
+    const playerDiscard = view.game!.playerDiscard.filter(card => motion.stock.playerDiscard.some(item => item.id === card.id));
+    const visible = { ...game, players, playerDiscard, playerDeckCount: motion.stock.player };
+    return { view: { ...before, game: visible }, dealing: true };
+  }
+
+  type Game = NonNullable<PlayerView["game"]>;
+  function landedHands(game: Game, after: Game) {
     const players = { ...game.players };
     const owed = new Set(motion.reserved.map(flight => flight.id));
     for (const seat of game.seats) {
       const player = players[seat];
-      const dealt = view.game!.players[seat];
+      const dealt = after.players[seat];
       const hand = dealt.hand.filter(({ id }) => !owed.has(id));
       const cards = { ...dealt.assembly.cards };
       for (const id of AFFILIATIONS) cards[id] = cards[id].filter(card => !owed.has(card));
       players[seat] = { ...player, hand, assembly: { ...player.assembly, cards } };
     }
-    const playerDiscard = view.game!.playerDiscard.filter(card => motion.stock.playerDiscard.some(item => item.id === card.id));
-    const visible = { ...game, players, playerDiscard, playerDeckCount: motion.stock.player };
-    return { view: { ...before, game: visible }, dealing: true };
+    return players;
   }
 
   export function payment() {

@@ -88,11 +88,7 @@
   const view = $derived.by(() => {
     const live = report?.view ?? current;
     if (!prior || !live.game) return live;
-    // Keep the hand slots for the incoming cards, without giving away the next decision.
-    if (pair) return {
-      ...live, phase: pair.phase, decisionOwner: null, options: [], observedActions: [],
-      game: { ...prior, players: live.game.players },
-    };
+    if (pair) return { ...live, phase: pair.phase, decisionOwner: null, options: [], observedActions: [], game: prior };
     const { cities, satellites, recentLog, surveillanceLoss } = prior;
     const supplies = { ...live.game.supplies, satellites: prior.supplies.satellites };
     return { ...live, game: { ...live.game, cities, satellites, recentLog, surveillanceLoss, supplies } };
@@ -443,6 +439,8 @@
     void session.revision;
     const player = perspective;
     const hidden = covered;
+    // A held City must not tell the guest that the next card forces a decision.
+    if (!hidden && player === lastViewer && untrack(() => detail?.kind === "card") && pair) return;
     untrack(() => {
       const continuous = player === lastViewer && lastEpoch !== undefined && session.cueEpoch === lastEpoch + 1;
       const keepOrder = choice && !hidden && !passive && continuous &&

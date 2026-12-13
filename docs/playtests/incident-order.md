@@ -88,3 +88,7 @@ After `69b19156`, inspected a built four-seat Atlanta draw interrupted by a pass
 | One screen, 1728, Atlanta, reduced | 41 ms | 292 ms | scratch 4 at 657 ms |
 
 Times are relative to each recording start, immediately before the draw. In a three-seat local room all clients named Riyadh for about 485 ms on the empty deck before Martin could Begin turn. Repeated with the full four-Incident chain at the other host width. All three showed the cause through Atlanta, Manila, Khartoum and Leningrad, handing off after about 10.8 s. No additional bottom card or duplicate token. These were private copies. No new controls, inputs or cues.
+
+## Temporary operative with an empty deck
+
+After `5303fd76`, repeated the empty-deck Riyadh Incident on a private December copy with Martin there as a temporary operative and only Karachi in hand. At reduced motion the automatic discard carried the placement and formerly skipped the Incident reading. At 1440×932 and 1728×1117 the built Table now showed **Incident in Riyadh** from 366 to 714 ms and 365 to 712 ms in the sampled transition. Karachi left the hand once and Begin turn followed. The hold applies to a placement attached to a discard even though there is no bottom card to turn up.
