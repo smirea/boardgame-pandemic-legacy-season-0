@@ -50,6 +50,10 @@
   const phaseLabel = $derived(view.phase.startsWith("setup.") ? "Setup" : view.phase === "postgame" ? "Debrief"
     : view.phase === "upkeep" ? "Upgrades" : finished ? pack.monthNames[view.campaign.month] : `Turn ${game.turn}`);
   const alert = $derived(supplyWarning(view));
+  const riskCount = $derived.by(() => {
+    if (!alert?.includes("Incident") || presenting || resolvingDraw || placement) return 0;
+    return new Set(game.insights.threat.atRisk.map(risk => risk.city)).size;
+  });
   const resolvingThreats = $derived(view.phase === "playing.threat" || view.phase === "playing.surveillance" || game.pendingTop?.t === "escalation");
   const losses = $derived(resolvingThreats ? compromisedSafehouses(view) : []);
   const outbreak = $derived.by(() => {
@@ -125,7 +129,12 @@
     </header>
     {#if alert}
       {#key alert}
-        <p class="alert" data-present role="status">{alert}</p>
+        <p class="alert" data-present role="status">
+          {alert}
+          {#if riskCount}
+            <span>{riskCount} {riskCount === 1 ? "city" : "cities"} at risk · See Decks</span>
+          {/if}
+        </p>
       {/key}
     {/if}
     {#if outbreak && !placement}
@@ -417,6 +426,7 @@
   .effect { display: block; font-size: var(--font-size-label); margin-top: var(--space-1); }
   .loss strong, .effect { color: var(--ink-stamp-soviet); }
   .alert { text-wrap: balance; background: var(--ink-stamp-soviet); color: var(--surface-manila); font-weight: 700; line-height: 1.17; padding: var(--space-1-5) var(--space-3); }
+  .alert span { display: block; font-weight: 500; }
   .print { width: 6rem; justify-self: center; box-shadow: var(--shadow-slip); transform: rotate(-2deg); transition: transform var(--duration-fast); }
   .print:hover, .print:focus-visible { transform: rotate(0) scale(1.06); }
   .intercept { text-align: left; color: var(--ink-stamp-soviet); font-weight: 600; }
