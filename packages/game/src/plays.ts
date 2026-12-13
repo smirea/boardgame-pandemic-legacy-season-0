@@ -64,6 +64,7 @@ import {
   optionalRemoval,
   openDoor,
   readDebrief,
+  takeTrialCity,
 } from "./legacy";
 import { peekThreatTop, removePlayerDeckCard, reorderThreatTop } from "./odds";
 import { popFrame } from "./stack";
@@ -1208,24 +1209,9 @@ export function applyDecide(world: World, answer: Answer, immediatePassportRetur
       switch (ans.choice.room) {
         case "pearl-loading-dock": {
           if (ans.choice.skip) break;
-          const trialObj = game.objectives.find(
-            (o) => o.kind === "disrupt-trial" && o.status === "active",
-          )!;
-          const targetCity = ans.choice.trialCity;
-          const idx = trialObj.trialCardIds.findIndex((id) => cityOfCard(game, id) === targetCity);
-          if (idx !== -1) {
-            const [cardId] = trialObj.trialCardIds.splice(idx, 1) as [CardId];
-            p.hand.push(cardId);
-            log(game, {
-              t: "infiltration",
-              seat,
-              site: "pearl",
-              room: "pearl-loading-dock",
-              detail: `Took ${cityDef(targetCity).name} from Disrupt Trial into hand -> Debrief 105`,
-            });
-            readDebrief(world, 105, { seat, objective: trialObj });
-            ensureHandLimitDecisions(world);
-          }
+          const objective = takeTrialCity(game, seat, ans.choice.trialCity);
+          readDebrief(world, 105, { seat, objective });
+          ensureHandLimitDecisions(world);
           break;
         }
         case "pearl-control-room": {

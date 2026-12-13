@@ -122,9 +122,9 @@ export function cardMoves(before: PlayerView, after: PlayerView, cues: readonly 
     if (from === to || (typeof from === "object" && typeof to === "object" && from.seat === to.seat)) continue;
     const print = current?.print ?? prior!.print;
     const face = print.face;
-    if (from === "reserve" && to === "playerDiscard" && face.kind === "city") {
+    if (from === "reserve" && (to === "playerDiscard" || typeof to === "object") && face.kind === "city") {
       const trial = prev.objectives.find(o => o.trialCities.includes(face.city));
-      if (trial) {
+      if (trial && to === "playerDiscard") {
         const last = moves.at(-1);
         if (last?.objective?.id === trial.id && last.packet) {
           last.packet.push({ id, print });
@@ -135,13 +135,14 @@ export function cardMoves(before: PlayerView, after: PlayerView, cues: readonly 
         }
         continue;
       }
+      const acquired = game.objectives.find(o => o.kind === "unknown-city" && o.revealedTargetCity === face.city && o.status !== "active");
+      const source = trial ?? (acquired && prev.objectives.find(o => o.id === acquired.id && o.status === "active"));
+      if (source) {
+        moves.push({ id, print, from, to, objective: { id: source.id, hidden: source.kind === "unknown-city" && !source.targetRevealed } });
+        continue;
+      }
     }
-    const target = from === "reserve" && to === "playerDiscard" && face.kind === "city"
-      ? game.objectives.find(o => o.kind === "unknown-city" && o.revealedTargetCity === face.city)
-      : undefined;
-    const source = target && prev.objectives.find(o => o.id === target.id);
-    const objective = source && { id: source.id, hidden: !source.targetRevealed };
-    moves.push({ id, print, from, to, cue: draw, objective, deal: dealing && typeof to === "object" });
+    moves.push({ id, print, from, to, cue: draw, deal: dealing && typeof to === "object" });
   }
 
   const discarded = new Set(prev.threatDiscard.map((c) => c.id));

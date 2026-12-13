@@ -17,7 +17,9 @@ import {
   entriesSince,
   exposeCity,
   failureDebrief,
-  finalizeUnknownTargetCard,
+  finishLoadingDockVisit,
+  moveUnknownTargetCard,
+  takeTrialCity,
   retireInfectionCard,
   isCoverPip,
   issueBox,
@@ -51,6 +53,7 @@ import {
   type PassportColor,
   type ReadingEntry,
   type Save,
+  type SeatId,
   type World,
 } from "@repo/game";
 import type { Assignment } from "./attendance.ts";
@@ -85,7 +88,7 @@ export type Presentation = {
   incidents?: IncidentDisclosure[][];
   objectiveDraws?: Partial<Record<number, CityId[]>>;
   trialDiscard?: { index: number; id: string; status: "completed" | "failed" };
-  targetDiscards?: Partial<Record<number, string>>;
+  targetTransfers?: Partial<Record<number, { id: string; seat: SeatId | null }>>;
   assessments?: World["campaign"]["personnelFile"];
   moments: Moment[];
   index: number;
@@ -140,6 +143,18 @@ function filedDecision(before: World, after: World, cues: readonly AnimationCue[
     const filed = structuredClone(before);
     filed.campaign.helpFromSabikBoxesLeft = 0;
     if (filed.game && after.game) filed.game.ignoredRestrictionsThisTurn = [...after.game.ignoredRestrictionsThisTurn];
+    return filed;
+  }
+  if (decision?.t === "room-choice" && decision.room === "pearl-loading-dock" && before.game && after.game) {
+    const hand = after.game.players[decision.seat].hand;
+    const trial = before.game.objectives.find(o => o.kind === "disrupt-trial" && o.status === "active");
+    const card = trial?.trialCardIds.find(id => hand.includes(id));
+    if (!card) return;
+    const city = before.game.playerCards[card];
+    if (city?.kind !== "city") throw new Error("Invalid Loading Dock card");
+    const filed = structuredClone(before);
+    popFrame(filed.stack);
+    takeTrialCity(filed.game!, decision.seat, city.city);
     return filed;
   }
   if (decision?.t === "choose-liability" || decision?.t === "discard-card" || decision?.t === "cover-mitigation") {
@@ -291,7 +306,7 @@ export function presentTransition(
   const queue = new Set(cues.filter(cue => cue.cue !== "card-destroyed" ||
     (version >= 7 || !cue.objectives) && (version >= 9 || !cue.infection && cue.ref !== "legacy/05-06")));
   const scheduled: AnimationCue[][] = [];
-  const targetDiscards: Partial<Record<number, string>> = {};
+  const targetTransfers: NonNullable<Presentation["targetTransfers"]> = {};
   function signal(cue: AnimationCue) {
     if (queue.delete(cue)) (scheduled[moments.length] ??= []).push(cue);
   }
@@ -378,7 +393,7 @@ export function presentTransition(
     }
   }
 
-  const trial = before.game?.objectives.find(o => o.kind === "disrupt-trial" && o.trialCardIds.length);
+  const trial = (filed ?? before).game?.objectives.find(o => o.kind === "disrupt-trial" && o.trialCardIds.length);
   const trialInstructions = trial && entries.findLast(r =>
     r.ref === `debrief/${trial.debriefComplete}` || r.ref === `debrief/${trial.debriefFail}` ||
     r.ref === "legacy/02-06" || r.ref === "operations/78" || r.ref === "legacy/06-09");
@@ -478,10 +493,14 @@ export function presentTransition(
         if (version >= 10 && cities.length) moments.push({ kind: "trials" });
       }
       const target = before.game?.objectives.find(o => o.kind === "unknown-city" && o.hiddenCardId &&
-        entry.ref === `debrief/${failureDebrief(o, before.campaign.attempt)}` && after.game?.playerDiscard.includes(o.hiddenCardId));
-      if (target) {
-        targetDiscards[entry.id] = target.id;
-        for (const cue of queue) if (cue.cue === "target-revealed" && cue.objectiveId === target.id) signal(cue);
+        (entry.ref === `debrief/${o.debriefComplete}` || entry.ref === `debrief/${failureDebrief(o, before.campaign.attempt)}`));
+      if (target?.hiddenCardId && after.game) {
+        const id = target.hiddenCardId;
+        const seat = after.game.seats.find(seat => after.game!.players[seat].hand.includes(id)) ?? null;
+        if (seat || after.game.playerDiscard.includes(id)) {
+          targetTransfers[entry.id] = { id: target.id, seat };
+          for (const cue of queue) if (cue.cue === "target-revealed" && cue.objectiveId === target.id) signal(cue);
+        }
       }
       markCity(entry);
       if (score) {
@@ -576,7 +595,7 @@ export function presentTransition(
     }
   }
   if (!moments.length) return null;
-  const pending: Presentation = { version, before, filed, assessments, incidents, objectiveDraws, trialDiscard, targetDiscards, readings: entries, moments, index: 0, cues: scheduled };
+  const pending: Presentation = { version, before, filed, assessments, incidents, objectiveDraws, trialDiscard, targetTransfers, readings: entries, moments, index: 0, cues: scheduled };
   if (incidents.length) {
     // An agent count can rise more than once across a wave. Only the visible part belongs before a scratch.
     const agents = [...queue].filter(cue => cue.cue === "agents-changed");
@@ -634,12 +653,16 @@ export function disclosedWorld(pending: Presentation, index = pending.index): Wo
         if (cities.length) dealTrialCities(world.game!, objective, cities);
         world.game!.objectives.push(objective);
       }
-      const target = pending.targetDiscards?.[entry.id];
+      if (entry.ref === "door/43" || (entry.ref === "debrief/105" && !pending.readings.some(r => r.ref === "door/43"))) {
+        const choice = topDecision(pending.before);
+        if (choice?.t === "room-choice" && choice.room === "pearl-loading-dock") finishLoadingDockVisit(world, choice.seat);
+      }
+      const target = pending.targetTransfers?.[entry.id];
       if (target) {
-        const objective = world.game?.objectives.find(o => o.id === target);
-        if (!objective) throw new Error(`Missing objective ${target} at ${entry.ref}`);
-        objective.status = "failed";
-        finalizeUnknownTargetCard(world, objective, null);
+        const objective = world.game?.objectives.find(o => o.id === target.id);
+        if (!objective || !world.game) throw new Error(`Missing objective ${target.id} at ${entry.ref}`);
+        objective.status = target.seat ? "completed" : "failed";
+        moveUnknownTargetCard(world.game, objective, target.seat);
       }
       if (moment.assessment) {
         const sheet = pending.assessments?.find(item => item.id === entry.ref);

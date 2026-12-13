@@ -3,6 +3,7 @@ import {
   activeAliasOf,
   advanceThroughMonth,
   buildAnimationCues,
+  cityOfCard,
   createEngineState,
   createGameSession,
   createSeasonEngine,
@@ -429,6 +430,55 @@ test("the discretionary budget belongs to the reserve from the end of its readin
   const tear = removal.moments.findIndex(m => m.kind === "handling" && m.step === "destroy");
   expect(disclosedWorld(removal, tear).campaign.discretionaryBudgetBoxesLeft).toBe(3);
   expect(disclosedWorld(removal, tear + 1).campaign.discretionaryBudgetBoxesLeft).toBeNull();
+});
+
+test("the last Loading Dock card stays in the choosing player's hand throughout both debriefs and their saved continuation", () => {
+  const before = toSave(createMilestoneScenario("september-pearl", { playerCount: 3, seed: 42 })).world;
+  const game = before.game!;
+  const trial = game.objectives.find(o => o.kind === "disrupt-trial")!;
+  game.playerDiscard.push(...trial.trialCardIds.splice(1));
+  const card = trial.trialCardIds[0]!;
+  const city = objectiveCities(before, trial)[0]!;
+  pushDecision(before, { t: "room-choice", seat: game.active, room: "pearl-loading-dock" });
+  const session = createGameSession({ world: before });
+  session.dispatch({ type: "DECIDE", player: "p1", answer: {
+    t: "room-choice", choice: { room: "pearl-loading-dock", skip: false, trialCity: city },
+  } });
+  const pending = presentTransition(before, session.state.world)!;
+  expect(session.state.world.game!.players[game.active].hand).toContain(card);
+  for (const index of [0, pending.moments.length - 1]) {
+    const saved = parseCampaignSave(saveCampaign(session.state.world, { ...pending, index }));
+    const viewed = disclosedWorld(resumePresentation(saved)!);
+    expect(topDecision(viewed)).toBeNull();
+    expect(viewed.game!.players[game.active].hand).toContain(card);
+    expect(viewed.game!.objectives.find(o => o.id === trial.id)!.trialCardIds).toEqual([]);
+    expect(viewed.game!.playerDiscard).not.toContain(card);
+  }
+});
+
+test("a successful acquisition gives the agent the target after its debrief and before the next instruction", () => {
+  for (const id of ["january-play", "april-play"] as const) {
+    const before = toSave(createMilestoneScenario(id, { seed: 42, playerCount: 3 })).world;
+    const game = before.game!;
+    const goal = game.objectives.find(o => o.kind === "unknown-city")!;
+    const card = goal.hiddenCardId!;
+    const city = cityOfCard(game, card)!;
+    game.teams[`${pack.cityById[city].affiliation}-1`]!.city = city;
+    const player = before.table.seats.find(s => s.seat === game.active)!.player;
+    const session = createGameSession({ world: before });
+    session.dispatch({ type: "ACTION", player, action: { a: "acquire-targets", objective: goal.id } });
+    const pending = presentTransition(before, session.state.world)!;
+    const last = pending.moments.findLastIndex(m => m.kind === "reading" && m.reading.ref === `debrief/${goal.debriefComplete}`);
+    expect(last).toBeGreaterThanOrEqual(0);
+    for (const index of [last, last + 1]) {
+      const save = parseCampaignSave(saveCampaign(session.state.world, { ...pending, index }));
+      const visible = disclosedWorld(resumePresentation(save)!).game!;
+      const objective = visible.objectives.find(o => o.id === goal.id)!;
+      expect(visible.players[game.active].hand.includes(card)).toBe(index > last);
+      expect(objective.targetRevealed).toBe(index > last);
+      expect(objective.hiddenCardId).toBe(index > last ? null : card);
+    }
+  }
 });
 
 test("restoring a timed-out mission discards the target only after a debrief that orders it", () => {

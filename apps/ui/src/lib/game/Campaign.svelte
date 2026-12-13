@@ -54,9 +54,9 @@
   const priorIncident = $derived(desk?.beforeIncident());
   const placingIncident = $derived(!!priorIncident);
   const revealing = $derived(placingIncident || !!desk?.revealing());
-  const awaitingReveal = $derived(revealing && (!!session.moment || placingIncident || view.phase === "upkeep"));
-  const moment = $derived(revealing ? undefined : session.moment);
   const decision = $derived(view.game?.pendingTop);
+  const awaitingReveal = $derived(revealing && (!!session.moment || !!decision || placingIncident || view.phase === "upkeep"));
+  const moment = $derived(revealing ? undefined : session.moment);
   $effect.pre(() => {
     // A deferred briefcase can produce readings and setup decisions before the first Legacy face.
     const { readings, results, month, attempt } = view.campaign;

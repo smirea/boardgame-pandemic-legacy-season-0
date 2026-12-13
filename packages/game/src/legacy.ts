@@ -691,8 +691,54 @@ export function discardTrialCards(game: Game, obj: ActiveObjective): void {
   obj.trialCardIds = [];
 }
 
-export function finalizeUnknownTargetCard(world: World, obj: ActiveObjective, toSeat: SeatId | null): void {
+export function takeTrialCity(game: Game, seat: SeatId, city: CityId): ActiveObjective {
+  const trial = game.objectives.find(o => o.kind === "disrupt-trial" && o.status === "active");
+  const index = trial?.trialCardIds.findIndex(id => cityOfCard(game, id) === city) ?? -1;
+  if (!trial || index < 0) throw new Error(`Missing trial card for ${city}`);
+  const [card] = trial.trialCardIds.splice(index, 1);
+  game.players[seat].hand.push(card!);
+  log(game, {
+    t: "infiltration",
+    seat,
+    site: "pearl",
+    room: "pearl-loading-dock",
+    detail: `Took ${cityDef(city).name} from Disrupt Trial into hand -> Debrief 105`,
+  });
+  return trial;
+}
+
+export function finishLoadingDockVisit(world: World, seat: SeatId): ActiveObjective | undefined {
   const game = world.game!;
+  const c = world.campaign;
+  const { passport } = game.players[seat];
+  if (passport && c.availableChronicInfections > 0) {
+    c.passports[passport].chronicInfections += 1;
+    c.availableChronicInfections -= 1;
+    log(game, {
+      t: "note",
+      text: `${passport} passport gained a Chronic Infection sticker (total: ${c.passports[passport].chronicInfections})`,
+    });
+  }
+  game.loadingDockVisitsThisGame += 1;
+  const trial = game.objectives.find(o => o.kind === "disrupt-trial" && o.status === "active");
+  if (!trial || trial.trialCardIds.length) return;
+  trial.status = "completed";
+  log(game, {
+    t: "objective",
+    objective: trial.id,
+    status: "completed",
+    detail: "Prevented all trials via PEARL Loading Dock",
+  });
+  return trial;
+}
+
+function finalizeUnknownTargetCard(world: World, obj: ActiveObjective, toSeat: SeatId | null): void {
+  if (!obj.hiddenCardId) return;
+  moveUnknownTargetCard(world.game!, obj, toSeat);
+  if (toSeat) ensureHandLimitDecisions(world);
+}
+
+export function moveUnknownTargetCard(game: Game, obj: ActiveObjective, toSeat: SeatId | null): void {
   if (!obj.hiddenCardId) return;
   const cardId = obj.hiddenCardId;
   const revealed = cityOfCard(game, cardId);
@@ -705,7 +751,6 @@ export function finalizeUnknownTargetCard(world: World, obj: ActiveObjective, to
       t: "note",
       text: `Added hidden target card ${revealed ? cityDef(revealed).name : cardId} to ${toSeat}'s hand`,
     });
-    ensureHandLimitDecisions(world);
   } else {
     game.playerDiscard.push(cardId);
     log(game, {
@@ -1215,33 +1260,11 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
 
     // --- September ---
     case 105: {
-      // Loading Dock in PEARL
       openDoor(world, "43");
-      if (game && seat) {
-        const p = game.players[seat];
-        if (p.passport && c.availableChronicInfections > 0) {
-          c.passports[p.passport].chronicInfections += 1;
-          c.availableChronicInfections -= 1;
-          log(game, {
-            t: "note",
-            text: `${p.passport} passport gained a Chronic Infection sticker (total: ${c.passports[p.passport].chronicInfections})`,
-          });
-        }
-        game.loadingDockVisitsThisGame += 1;
-        const trialObj = game.objectives.find(
-          (o) => o.kind === "disrupt-trial" && o.status === "active",
-        );
-        if (trialObj && trialObj.trialCardIds.length === 0) {
-          trialObj.status = "completed";
-          log(game, {
-            t: "objective",
-            objective: trialObj.id,
-            status: "completed",
-            detail: "Prevented all trials via PEARL Loading Dock",
-          });
-          readDebrief(world, trialObj.debriefComplete, { seat, objective: trialObj });
-          pushEffect(world, { t: "check-objectives-resolved" });
-        }
+      const completed = game && seat && finishLoadingDockVisit(world, seat);
+      if (completed) {
+        readDebrief(world, completed.debriefComplete, { seat, objective: completed });
+        pushEffect(world, { t: "check-objectives-resolved" });
       }
       break;
     }
