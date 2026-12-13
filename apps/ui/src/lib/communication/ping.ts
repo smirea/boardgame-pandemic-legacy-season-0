@@ -4,7 +4,7 @@ import {
   type UiPingDomOptions,
 } from "@stefan.inc/boardgame-engine/browser";
 
-export const PING_MODAL_SELECTOR = `:is(${DEFAULT_MODAL_SELECTOR}, .cover:not(.aside)):not([inert], [inert] *)`;
+export const PING_MODAL_SELECTOR = `:is(${DEFAULT_MODAL_SELECTOR}, .campaign > .cover:not(.aside)):not([inert], [inert] *)`;
 
 export const PING_ALWAYS_REACHABLE_SELECTOR =
   "[data-ping-always-reachable]:not([inert], [inert] *), .peek:not([inert]), .votes:not([inert])";

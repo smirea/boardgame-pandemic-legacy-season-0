@@ -13,7 +13,7 @@
 | M02 · February | [African trials](docs/playtests/exposure-check.md) and [retry](docs/playtests/spring-retry-check.md) | [Checked trials, exposure and retry](docs/playtests/february-opening.md) and corrected keyboard return from the Quarantine note. Check the continuing room. |
 | M03 · March | [Evaluation, cover loss and retry](docs/playtests/spring-outcomes.md) | [Checked both attempts and the April handoff](docs/playtests/march-opening.md). [Verified both replay tools at the retry lobby](docs/playtests/replay-files.md#the-two-tools-on-the-recorded-cover). |
 
-**Shared opening work.** After `7ad028c7`, [checked the first budget, backup copies, late draws and free actions](docs/playtests/riviera.md#january-and-the-first-budget). The private table is in the first February lobby. Six checks passed with 247 tests.
+**Shared opening work.** After `66ce29ae`, [verified the two-city objective and passport choice](docs/playtests/riviera.md#january-positions-on-the-updated-table), then [checked pings, orders and February funding](docs/playtests/riviera.md#pings-profile-previews-and-the-february-deal) at both sizes. Riviera has 30 full turns Six checks passed with 247 tests.
 
 **Tutorials and digital readings · December 12.** The [teaching guide](docs/playtests/tutorial-check.md) and [digital edit](docs/design/digital-readings-progress.md) have been exercised at both sizes. T01–07 passed the integrated checks and independent Neon XHigh review through `84a0f95`. The shared campaign and G04 listening work remain separate.
 
@@ -737,6 +737,7 @@ Use this format for results and keep the current checkpoint above short enough t
 | 2026-12-13 · after `8185f991` | M00–02, B02, E05, H07 | [Riviera orders](docs/playtests/riviera.md#when-an-order-spends-an-action) show which destinations spend immediately and which cards a flight costs. [January’s budget and February’s opening](docs/playtests/january-february.md) exercised two seats, older saves and the first trials. |
 | 2026-12-13 · after `b1bab434` | B02, C03–04, C07, D05 | [Aiming past a shared stand](docs/playtests/shared-stand-aim.md) and [shared history](docs/playtests/riviera.md#room-tools-and-turn-history) cover travel, inspection and host recovery. Check duplicate submission of a guest’s Threat draw on a delayed link and inspection by a waiting player. |
 | 2026-12-13 · after `7ad028c7` | M01 · D03–07 · B02 · E05 · E11 · V04 | [Riviera](docs/playtests/riviera.md#january-and-the-first-budget) reached February on 232 January commands. [Menu imports](docs/playtests/riviera.md#a-copy-in-continue) preserve the live campaign. [Late draws](docs/playtests/riviera.md#the-last-action-and-the-next-card) stay single through an outstanding reply. Automatic picture rotation missed January and was repaired separately. |
+| 2026-12-13 · after `66ce29ae` | M01–02 · B02 · C04 · D04 · E02 · E05 · E08 · F02 · V04 | [Reopened January](docs/playtests/riviera.md#january-positions-on-the-updated-table) and verified the signature and both missing Neutral team cases. Six turn pictures came from Replay. [Three shared seats](docs/playtests/riviera.md#pings-profile-previews-and-the-february-deal) saw the intended ping or its fallback. The February vote no longer shifts the deal control. The larger Replay and delayed-response checks remain open. |
 
 ### Milestone follow-through
 

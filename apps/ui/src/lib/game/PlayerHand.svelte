@@ -24,7 +24,7 @@
   import { nameOf, orders } from "./orders.ts";
   import { passportForSeat } from "./seatHelpers.ts";
 
-  let { view, seat, cards, stock, requests, motion, small = false, targeted = false, spreadUp = false, position = 0, selected = [], offers, actions, onportrait, oncard }: {
+  let { view, seat, cards, stock, requests, motion, small = false, choosing = false, targeted = false, spreadUp = false, position = 0, selected = [], offers, actions, onportrait, oncard }: {
     view: PlayerView;
     cards?: NonNullable<PlayerView["game"]>["players"][SeatId]["hand"];
     seat: SeatId;
@@ -36,6 +36,7 @@
       passing: readonly { id: string; print: Card; lifted: boolean }[];
     };
     small?: boolean;
+    choosing?: boolean;
     targeted?: boolean;
     spreadUp?: boolean;
     requests?: ReadonlyMap<string, ChatEntry>;
@@ -220,7 +221,7 @@
   {@attach feedback("PlayerHand", () => ({ seat, small, color, count: owner.hand.length }))}
 >
   <span hidden id={handId}>{description}</span>
-  <InspectSlip palette={stock.palette} headline={name} placement={small && !spreadUp ? "bottom" : "top"} unframed>
+  <InspectSlip palette={stock.palette} headline={name} disabled={choosing} placement={small && !spreadUp ? "bottom" : "top"} unframed>
     {#snippet trigger()}
       <button class="person" class:targeted type="button" data-ping={`seat:${seat}`} {@attach !small ? guide?.mark("passport") : undefined} onclick={() => onportrait(seat)} aria-label={`${targeted ? "Choose" : "Inspect"} ${name}`} aria-describedby={handId}>
         <span class="portrait">

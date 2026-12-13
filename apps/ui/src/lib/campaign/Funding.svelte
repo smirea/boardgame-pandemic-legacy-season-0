@@ -28,7 +28,7 @@
   const editable = $derived(canAdvance(session));
   const remaining = $derived(limit - chosen.length);
   const voted = $derived(session.ballots.some(b => b.type === "CONFIRM_EVENTS" && b.player === session.player));
-  const voting = $derived(session.mode !== "solo" && session.ballots.length > 0);
+  const voting = $derived(session.mode !== "solo");
   const density = $derived(events.length > 10 ? "large" : events.length > 5 ? "medium" : "compact");
 
   function update(selection: EventId[], discretionaryBoxes: number) {

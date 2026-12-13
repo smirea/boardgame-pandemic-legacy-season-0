@@ -865,7 +865,7 @@
       </div>
       <div class="team">
         {#each team as seat, i (seat)}
-          <PlayerHand view={reported} cards={current.game!.players[seat].hand} motion={board?.handMotion(seat)} {requests} {seat} targeted={targets?.has(seat)} stock={assets} offers={swap?.seat === seat ? swap.cards : undefined} small position={team.length <= 1 ? 1 : i * 2 / (team.length - 1)} onportrait={person} oncard={card} />
+          <PlayerHand {choosing} view={reported} cards={current.game!.players[seat].hand} motion={board?.handMotion(seat)} {requests} {seat} targeted={targets?.has(seat)} stock={assets} offers={swap?.seat === seat ? swap.cards : undefined} small position={team.length <= 1 ? 1 : i * 2 / (team.length - 1)} onportrait={person} oncard={card} />
         {/each}
       </div>
     </div>
@@ -932,7 +932,7 @@
       </nav>
     </div>
     <div class="bottom" inert={!!detail}>
-      <PlayerHand actions={mapReady && !detail && viewer === game.active ? handActions : undefined}
+      <PlayerHand {choosing} actions={mapReady && !detail && viewer === game.active ? handActions : undefined}
         view={reported} cards={current.game!.players[viewer].hand} motion={board?.handMotion(viewer)} {requests} seat={viewer} stock={assets} offers={swap?.seat === viewer ? swap.cards : undefined} {selected} onportrait={person} oncard={card} />
     </div>
     {#if aiming && detail?.kind === "card"}
