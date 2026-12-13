@@ -225,9 +225,11 @@ export class BoardMotion {
       const hand = move.from;
       const arrival = typeof hand === "object" ? this.reserved.findLast(other =>
         other.id === move.id && typeof other.to === "object" && other.to.seat === hand.seat) : undefined;
-      // An arrival sharing a retained row must keep its share until the next lift.
-      const throughHand = returning?.id !== move.id &&
-        ((!!arrival && (!source || arrival !== this.flight)) || (!!slot && slot.hasAttribute("data-hand-shared")));
+      // The layout stage and hover transitions can outlast the shared row.
+      const movingSlot = !!slot && (slot.hasAttribute("data-hand-shared") || !!slot.style.translate ||
+        !!slot.style.scale || slot.getAnimations().length > 0);
+      const measuredReturn = followingReturn && arrival === this.flight && source;
+      const throughHand = returning?.id !== move.id && (movingSlot || (!!arrival && !measuredReturn));
       return { ...move, source, arrival, throughHand };
     });
     if (reversing && flights.length > 1) {

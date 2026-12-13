@@ -75,3 +75,13 @@ Neon found that the final hand could hide an earlier visit by the same card. Rep
 - **Request during arrival.** At a hosted table the first player exchanged London for the second player’s Cover of Darkness using Encoded Messages. A reduced-motion third player at 1728 requested the Event while it was still arriving for the 1440 host. The host received the request during flight. Its outline appeared on touchdown.
 
 Both laptop sizes had zero document overflow. All six project checks passed with 190 tests.
+
+## Spend while the fan is still moving after `4de7a2b4`
+
+Neon found two more interruptions during the short interval after the hand stops sharing slots. Reproduced in built Table & Turns, then used the keyboard through the imported One screen orders at both sizes. Deal Havana, Toronto, Paris, Moscow and London in the clear Washington setup above. Exchange Havana and Toronto for Washington.
+
+- **Undo and spend during pickup.** Queue a second exchange of Paris and Moscow for Toronto. Undo that exchange as Washington lifts and immediately build the safehouse. Before the fix, spending 30 ms after Undo froze Washington at x918 with a width of 75 pixels at 1440. The landing and lift now follow the expanding slot. With 30 ms between commands at 1440 and 80 ms at 1728, the sampled widths at the hand were 118 and 141 pixels. In One screen the card reached x853 and x1020 during the same interruption and continued to discard. Paris, Moscow and London remained.
+- **Spend while the neighbors slide.** Instead of queuing the second exchange immediately, commit it 20 ms after Washington lifts. Moscow used to wait at x753 on top of London at x729. In both modes Moscow now slid to x609 or x731 while London reached x729 or x875. Repeat with Khartoum replacing London and commit a commercial flight to Khartoum during the pickup. Khartoum slid to x729 or x875 and lifted beside Washington at x849 or x1019.
+- **Reverse again.** Rechecked the short Khartoum double Undo in Table & Turns. A stationary return held x729 or x875 through Toronto and Johannesburg. Also repeated the London reveal into payment, the second Tokyo recovery, replacement during a slide and reduced motion at 1728. The replacement left no flights or vacancies. The reduced exchange, Undo and safehouse left the correct three cards with no sampled flights.
+
+All six checks passed with 190 tests. No document overflow at either size.
