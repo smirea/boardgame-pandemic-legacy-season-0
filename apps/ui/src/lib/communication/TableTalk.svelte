@@ -35,6 +35,7 @@
   let scope: HTMLDivElement;
   let rail = $state<HTMLElement>();
   let chatButton = $state<HTMLButtonElement>();
+  let roomChat = $state<ReturnType<typeof RoomChat>>();
   let chat = $state(false);
   let draft = $state("");
   const unsent = $derived(!chat && !!draft.trim());
@@ -231,6 +232,9 @@
   }
 
   $effect(() => {
+    if (chat) roomChat?.focusDraft();
+  });
+  $effect(() => {
     if (chat) seen = latest;
   });
   $effect(() => {
@@ -303,7 +307,7 @@
     <span aria-hidden="true">Undo mark</span>
     {/if}
     {#if chat}
-      <RoomChat {session} {palette} bind:draft onclose={toggleChat} />
+      <RoomChat bind:this={roomChat} {session} {palette} bind:draft onclose={toggleChat} />
     {/if}
   </nav>
 {/if}

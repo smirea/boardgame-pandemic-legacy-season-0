@@ -54,7 +54,7 @@
     if (!event.repeat) field.form?.requestSubmit();
   }
 
-  function open() {
+  export function focusDraft() {
     refusals = 0;
     field.focus();
   }
@@ -76,7 +76,7 @@
 
 <svelte:window bind:innerHeight={viewport} />
 
-<section aria-label="Room chat" onintrostart={open} transition:fly={{ y: -10, duration: prefersReducedMotion() ? 0 : 170 }} {@attach feedback("RoomChat")}>
+<section aria-label="Room chat" transition:fly={{ y: -10, duration: prefersReducedMotion() ? 0 : 170 }} {@attach feedback("RoomChat")}>
   <header>
     <h2>Room chat</h2>
     <button type="button" aria-label="Close room chat" onclick={onclose}>×</button>

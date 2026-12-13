@@ -15,6 +15,10 @@ At `4870525a`, 361 characters already showed the removal count. Closing showed D
 
 Each refused submit restarts the existing `data-response` on the words “Not sent.” below the field. They settle from 0.16 rem above the line at 45% opacity to their resting position in 185 ms. Observed intermediate positions on both sizes. Reduced motion at 1728×1117 showed the same words immediately without translation. Editing or closing retires the response. No message moves into the log on refusal.
 
-One new form input binding resets the response on edit. The intro event restores focus and is outside the input count. At this base the [inventory](../design/motion.md) goes from 405 to 406 bindings across the same 65 files, including 379 DOM bindings and 39 in Communication, symbols and audio.
+One new form input binding resets the response on edit. At this base the [inventory](../design/motion.md) goes from 405 to 406 bindings across the same 65 files, including 379 DOM bindings and 39 in Communication, symbols and audio.
+
+## First keystroke after opening
+
+Review caught a gap at `59e7929a` before the intro event. Reopening 45 ms into the exit still exposed the last refusal with focus on the toggle and dropped an immediate Backspace. TableTalk now focuses the draft and resets the attempt when it opens the panel, independently of animation. At both sizes an immediate letter after / reached the field. Reopening 48 ms into the exit exposed “Too long.” immediately. Backspace produced 360/360 on one client and an immediate Enter on the other produced a fresh refusal that stayed visible across the peer’s next message. Rechecked reduced motion during a shared advance.
 
 The limit still counts trimmed JavaScript string length. The draft lives in the open client. This check covers local peers and the Chrome accessibility tree. It does not measure spoken output or delivery across an internet connection.
