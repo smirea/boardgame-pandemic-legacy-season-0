@@ -253,7 +253,8 @@ export class BoardMotion {
     this.reserved = [...this.reserved, ...flights.filter((move) => typeof move.to === "object")];
     this.#backlog++;
     this.#pace();
-    const transfer = flights.some(move => move.objective || move.from === "end");
+    const transfer = flights.some(move => move.objective || move.from === "end" ||
+      (move.from === "reserve" && move.to === "playerDiscard" && move.print.face.kind === "relapse"));
     const deal = flights.some(move => move.deal);
     const hold = incident ? "incident" : deal ? "deal" : transfer ? "flight" : shown.size ? "shown" : null;
     const defer = hold !== null || this.revealing;

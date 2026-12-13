@@ -26,6 +26,7 @@ import {
   issueBox,
   issueDoor,
   issueLegacySupply,
+  issueRelapse,
   issueRestriction,
   log,
   objectiveCities,
@@ -703,6 +704,7 @@ export function disclosedWorld(pending: Presentation, index = pending.index): Wo
       campaign.nextReadingId = entry.id + 1;
       if (campaign.legacyOrder[campaign.legacyIndex] === entry.ref) campaign.legacyIndex++;
       if (entry.kind === "legacy") issueLegacySupply(campaign, entry.ref);
+      if (entry.ref === "legacy/09-11") issueRelapse(world);
       if (entry.kind === "debrief") returnDebriefPieces(world, entry.ref);
       const cities = pending.objectiveDraws?.[entry.id];
       if (cities) {

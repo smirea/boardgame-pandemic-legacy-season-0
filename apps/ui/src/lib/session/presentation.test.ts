@@ -422,8 +422,12 @@ test("Returning a Symptom in June removes it from the chosen hand before opening
   expect(visible.playerDiscard).not.toContain(card);
 });
 
-function failedTrials(month: "february-play" | "june-infiltration" | "september-pearl" = "february-play") {
+function failedTrials(month: "february-play" | "june-infiltration" | "september-pearl" = "february-play", chronic = false) {
   const before = toSave(createMilestoneScenario(month, { seed: 42, playerCount: 3 })).world;
+  if (chronic) {
+    before.campaign.passports.black.chronicInfections++;
+    before.campaign.availableChronicInfections--;
+  }
   endGameNow(before, "Player deck empty");
   before.stack = stackForPhase("over");
   const engine = createGameSession({ world: before });
@@ -601,6 +605,19 @@ test("saves and recordings interrupted at February’s second debrief before sti
   const moment = pending.moments[pending.index]!;
   expect(moment.kind === "reading" && moment.reading.ref).toBe("debrief/149");
   expect(loadReplay(save.record).frames.at(-1)!.moment).toEqual(moment);
+});
+
+test("Relapse joins future decks and Player discard only after its own reading, including on resume", () => {
+  const { before, after } = failedTrials("september-pearl", true);
+  const pending = presentTransition(before, after)!;
+  const last = pending.moments.findLastIndex(m => m.kind === "reading" && m.reading.ref === "legacy/09-11");
+  const reading = disclosedWorld(pending, last);
+  expect(reading.campaign.relapseInDeck).toBe(false);
+  expect(reading.game!.playerCards["relapse-09-11"]).toBeUndefined();
+  const saved = parseCampaignSave(saveCampaign(after, { ...pending, index: last + 1 }));
+  const filed = disclosedWorld(resumePresentation(saved)!);
+  expect(filed.campaign.relapseInDeck).toBe(true);
+  expect(filed.game!.playerDiscard).toEqual([...reading.game!.playerDiscard, "relapse-09-11"]);
 });
 
 test("September saves and recordings from before the Relapse tear resume at the next debrief without repeating the decision", () => {

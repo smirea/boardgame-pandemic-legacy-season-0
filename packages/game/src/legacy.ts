@@ -152,6 +152,18 @@ function addRule(campaign: Campaign, rule: RuleId): void {
   if (!campaign.rules.includes(rule)) campaign.rules.push(rule);
 }
 
+export function issueRelapse({ campaign, game }: World): void {
+  campaign.relapseInDeck = true;
+  const id = "relapse-09-11";
+  if (!game || id in game.playerCards || game.playerDeck.includes(id) || game.playerDiscard.includes(id)) return;
+  game.playerCards[id] = { id, kind: "relapse" };
+  game.playerDiscard.push(id);
+  log(game, {
+    t: "note",
+    text: "Relapse (09-11) added to Player discard pile (and Player deck for all future games)",
+  });
+}
+
 export function issueLegacySupply(campaign: Campaign, ref: string) {
   if (ref === "legacy/00-05") {
     campaign.intelFile.push({ id: ref, title: "Coop's Notes", text: pack.legacyArchive[ref]!.back });
@@ -2499,22 +2511,7 @@ function applyLegacyCard(world: World, cardId: string): boolean {
     case "legacy/09-10": {
       const anyChronic = PASSPORT_COLORS.some((color) => c.passports[color].chronicInfections > 0);
       if (anyChronic) {
-        c.relapseInDeck = true;
-        if (game) {
-          const relapseId = "relapse-09-11";
-          const alreadyInGame =
-            relapseId in game.playerCards ||
-            game.playerDeck.includes(relapseId) ||
-            game.playerDiscard.includes(relapseId);
-          if (!alreadyInGame) {
-            game.playerCards[relapseId] = { id: relapseId, kind: "relapse" };
-            game.playerDiscard.push(relapseId);
-            log(game, {
-              t: "note",
-              text: "Relapse (09-11) added to Player discard pile (and Player deck for all future games)",
-            });
-          }
-        }
+        issueRelapse(world);
       } else {
         if (c.legacyOrder[c.legacyIndex] === "legacy/09-11") {
           c.legacyIndex += 1;
