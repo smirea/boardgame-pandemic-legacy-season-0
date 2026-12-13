@@ -59,7 +59,11 @@
         {:else}
           <div class="ledger">
             <p>Funding <b>{result.fundingBefore === result.fundingAfter ? `unchanged at ${result.fundingAfter}` : `${result.fundingBefore} → ${result.fundingAfter}`}</b></p>
-            {#if retry}<p>{campaign.monthName} continues with a second attempt.</p>{/if}
+            {#if retry}
+              <p>{campaign.monthName} continues with a second attempt.</p>
+            {:else if campaign.month < 12}
+              <p>Next mission · <b>{pack.monthNames[campaign.month + 1]}</b></p>
+            {/if}
             {#if report.surveillance.length}
               <p><InlineSymbol id="surveillance" /> +1 surveillance{report.surveillance.length > 1 ? " each" : ""} · {report.surveillance.map((id) => pack.cityById[id].name).join(", ")}</p>
             {/if}

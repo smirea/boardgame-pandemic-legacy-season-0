@@ -79,7 +79,7 @@
       {@const hidden = i + offset < start || i + offset >= end}
       <article data-response={!hidden ? "" : undefined} bind:offsetHeight={heights[message.id]} class:measuring={hidden} aria-hidden={hidden}>
         {#if color}
-          <span style:border-color={palette.seat[color].color}><AgentPortrait {palette} seat={color} size="xs" transparent /></span>
+          <span style:border-color={palette.seat[color].color}><AgentPortrait label={message.name} {palette} seat={color} size="xs" transparent /></span>
         {/if}
         <p><strong>{message.name}</strong> {message.text}</p>
       </article>

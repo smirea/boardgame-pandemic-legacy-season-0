@@ -117,7 +117,7 @@
       {@const ballot = session.ballots.find((b) => b.player === person.player)}
       {@const label = ballot && summary(ballot)}
       <div class:voted={person.voted} class:differs={mine && ballot && !sameProposal(mine, ballot)} style:--color={person.color}>
-        <span><AgentPortrait {palette} seat={passportForSeat(view, seat)} size="xs" transparent /></span>
+        <span><AgentPortrait label={person.name} {palette} seat={passportForSeat(view, seat)} size="xs" transparent /></span>
         {#key away ? "away" : label}<p data-response><strong>{person.name}</strong><br />{away ? "Away" : ballot ? `✓ ${label}` : "Waiting"}</p>{/key}
         {#if eligible && ballot && person.player === session.player}
           <button type="button" data-withdraw onclick={() => session.withdraw()}>Withdraw</button>

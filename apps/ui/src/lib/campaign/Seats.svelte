@@ -21,7 +21,7 @@
     {@const person = people[i]!}
     {@const away = !isPresent(room, entry.player)}
     <div data-preview class="seat" class:away style:--color={palette.seat[color].color}>
-      <span><AgentPortrait {palette} seat={color} size="xs" transparent /></span>
+      <span><AgentPortrait label={entry.name} {palette} seat={color} size="xs" transparent /></span>
       <p>
         <strong>{entry.name}</strong>
         {#if away} · Away
@@ -48,7 +48,7 @@
           {@const person = people.find((p) => p.player === voter)}
           {@const color = person && passportForSeat(view, person.seat)}
           <span style:--color={color && palette.seat[color].color}>
-            {#if color}<AgentPortrait {palette} seat={color} size="xs" transparent />{/if}
+            {#if color}<AgentPortrait label={person?.name} {palette} seat={color} size="xs" transparent />{/if}
             {person?.name ?? room.present.find((p) => p.id === voter)?.name}
             {#key request.vote.votes[voter]}<b data-response>{request.vote.votes[voter] === "yes" ? "✓" : "…"}</b>{/key}
           </span>

@@ -46,6 +46,10 @@
     untrack(() => table.hover(null));
   });
 
+  export function visibleStock() {
+    return motion.stock;
+  }
+
   export function beforeIncident() {
     return motion.pendingReports[0]?.before;
   }

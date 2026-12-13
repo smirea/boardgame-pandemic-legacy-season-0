@@ -145,7 +145,7 @@
   <span hidden id={handId}>{description}</span>
   <button class="person" type="button" onclick={() => onportrait(seat)} aria-label={`Inspect ${name}`} aria-describedby={handId}>
     <span class="portrait">
-      <AgentPortrait palette={stock.palette} seat={color} transparent fill />
+      <AgentPortrait label={name} palette={stock.palette} seat={color} transparent fill />
       {#if tokens}
         <span class="coins" class:empty={!owner.actionTokens} aria-hidden="true">
           <InlineSymbol id="action-token" />{#key owner.actionTokens}<span data-ink>{owner.actionTokens}</span>{/key}

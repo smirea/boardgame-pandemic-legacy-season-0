@@ -255,3 +255,11 @@ On an isolated copy of the accepted Office and Annex sequence, opened the memora
 The [shared mark rehearsal](scratch-check.md#shared-marks-and-incomplete-runs) uses copies of the two August turns that prompted the reports. The owner and both peers followed the same covered circle, and a burn on the first of two marks no longer gives away its outcome through the count.
 
 [Movement follow-up](order-focus-check.md#local-perspective-and-interrupted-choices) covers the off-turn interruption in August and [pawn previews](destination-check.md) include effective surveillance in the list and on the map. This was verified on a separate local table.
+
+### The next mission and the hands at the table
+
+Used copies of the July and August recordings after `ed76b15`. At 1440×932 and 1728×1117 the built Table and imported one-screen game showed the next mission as August on July’s Adequate report. August’s Failing report kept the same month, named a second attempt and marked the completed objective as carried over. Continue moved July to the objective tear and August to the Legacy draw. The live table stayed at the result.
+
+During the August deal I inspected the board, opened Kit and saw Prague and Baghdad marked Soviet and Algiers marked Allied. Each row included the region and a color medallion. The three portrait canvases used the seated names. Escape closed the inspection and put focus back on Kit. Neither document scrolled. These checks used Chrome’s exposed controls and names.
+
+At HQ I chose Office and confirmed the action. The three key cards lifted. Throughout the crossing Morgan’s badge and the hand description both showed zero Action tokens. Both changed to one when the blueprint settled, about 0.6 seconds from the start of the crossing. The cards returned to the same hand. See the [draw timing check](threat-check.md#returning-the-threat-pile-in-august) for the deck and history reports.

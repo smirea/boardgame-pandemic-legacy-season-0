@@ -167,7 +167,7 @@
                       <span class="place" data-slot={seat}>
                         <span class="pawn" class:acting={seat === active} style:--seat={palette.seat[color].color}
                           style:transform={motion.transform(seat)} class:traveling={!!motion.transform(seat)}>
-                          <AgentPortrait {palette} seat={color} {affiliation} transparent fill
+                          <AgentPortrait label={nameOf(view, seat)} {palette} seat={color} {affiliation} transparent fill
                             appearance={appearanceFor(view.campaign.wardrobe, { color, affiliation })}
                           />
                         </span>

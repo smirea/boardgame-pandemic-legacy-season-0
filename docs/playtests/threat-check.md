@@ -186,3 +186,11 @@ After `5f10f34`, October, four players, seed 42. Gave the other three players Sy
 | 2 | Two Symptoms and No Neutralize. | Two gained. Neutralize blocked until treatment. |
 
 The three single-command recordings replayed. The change makes the preview respect the number of physical cards actually left. It leaves the existing exhaustion behavior in place. The late empty supply was staged.
+
+### Returning the Threat pile in August
+
+On `ed76b15` I could see 49 on the menu and 40 on the pile for about half a second at both laptop sizes on the August Intensify before the last round. The Escalation left first. Both counts converged even without drawing again.
+
+Repeated after the transfer change in built Table and on one-screen imports at 1440×932 and 1728×1117. Sampled the pile’s accessible count, menu text, moving card and top of each discard each frame. The nine cards topped by East Berlin left the discard while both counts remained at 40. When they landed, both reached 49 together. Then Escalation 3 landed on the player discard. Drawing the next Threat reduced both to 48 as the São Paulo Infection card lifted. On a second run I clicked Draw before the pile landed. The same three movements finished in order at both sizes. The staged double Escalation’s last Intensify also returned Peking before the required Pursuit step, leaving both Escalations face up.
+
+I could not reproduce a blank history in the first draw of turn 14. Three entries stayed on the table in both builds and sizes. Morgan’s Lima draw remained visible while Osaka turned and Khartoum left the bottom. The new Incident led the log once Khartoum landed. The isolated copies do not measure delays in the original peer session.

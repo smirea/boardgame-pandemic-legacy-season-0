@@ -82,7 +82,7 @@
 </script>
 
 {#snippet portrait(id: SeatId)}
-  <span class="portrait"><AgentPortrait {palette} seat={passportForSeat(view, id)} headOnly /></span>
+  <span class="portrait"><AgentPortrait label={nameOf(view, id)} {palette} seat={passportForSeat(view, id)} headOnly /></span>
 {/snippet}
 
 {#snippet pick(item: EventChoice)}

@@ -371,7 +371,9 @@ export class BoardMotion {
         await this.#play("flight", "Place " + print.title, steps, (p) => { if (p >= 0.5) focus(); });
       }
       if (!context.alive()) return;
-      if (to === "first" || to === "playerDiscard" || to === "threatDiscard" || to === "end") {
+      if (to === "threat") {
+        this.stock = { ...this.stock, threat: view.game!.threatDeckCount };
+      } else if (to === "first" || to === "playerDiscard" || to === "threatDiscard" || to === "end") {
         this.stock = { ...this.stock, [to]: [...this.stock[to], { id: flight.id, print }] };
       }
       this.flight = undefined;

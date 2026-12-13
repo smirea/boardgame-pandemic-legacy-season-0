@@ -125,7 +125,7 @@ export function cardMoves(before: PlayerView, after: PlayerView, cues: readonly 
   }
   if (prev.threatDiscard.length && !game.threatDiscard.length && cues.some((c) => c.cue === "escalation" && c.step === "intensify")) {
     const top = prev.threatDiscard.at(-1)!;
-    moves.push({ id: top.id, print: threatCard(top), from: "threatDiscard", to: "threat" });
+    moves.unshift({ id: top.id, print: threatCard(top), from: "threatDiscard", to: "threat" });
   }
   return moves;
 }

@@ -157,6 +157,7 @@
     seat: PassportColor;
     affiliation?: Affiliation;
     appearance?: AgentAppearance;
+    label?: string;
     size?: PortraitSize;
     poster?: boolean;
     thumbnail?: boolean;
@@ -171,6 +172,7 @@
     seat,
     affiliation,
     appearance,
+    label,
     size = "xl",
     fill = false,
     poster = false,
@@ -234,7 +236,7 @@
   style:height={poster ? "100%" : undefined}
   style:object-fit={poster ? "cover" : undefined}
   style:aspect-ratio={headOnly ? "232 / 235" : poster ? "430 / 658" : "5 / 6"}
-  aria-label={people[activeAppearance.baseId].name}
+  aria-label={label ?? people[activeAppearance.baseId].name}
   {@attach feedback("AgentPortrait", () => ({
     seat,
     size,

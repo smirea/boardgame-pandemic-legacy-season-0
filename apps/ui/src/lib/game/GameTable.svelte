@@ -77,6 +77,7 @@
   $effect(() => { table.stage.speed = session.playbackRate; });
   const view = $derived(session.view!);
   const game = $derived(view.game);
+  const piles = $derived(board?.visibleStock());
   let blueprint = $state<ReturnType<typeof Blueprint>>();
   const crossing = $derived.by(() => blueprint && site && !aiming ? blueprint.beforeDiscovery() : undefined);
   const reported = $derived(crossing ?? board?.beforeIncident() ?? view);
@@ -550,7 +551,7 @@
       </div>
       <div class="team">
         {#each team as seat, i (seat)}
-          <PlayerHand {view} {requests} {seat} stock={assets} offers={swap?.seat === seat ? swap.cards : undefined} small position={team.length <= 1 ? 1 : i * 2 / (team.length - 1)} onportrait={person} oncard={card} />
+          <PlayerHand view={crossing ?? view} {requests} {seat} stock={assets} offers={swap?.seat === seat ? swap.cards : undefined} small position={team.length <= 1 ? 1 : i * 2 / (team.length - 1)} onportrait={person} oncard={card} />
         {/each}
       </div>
     </div>
@@ -559,7 +560,7 @@
       <Orders bind:this={panel} view={crossing ?? view} {history} localPlayers={session.localPlayers} presenting={!!session.moment} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} passive={passive || !!crossing} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} onforecast={() => detail = { kind: "known" }} onchoose={begin} oncommand={commit} onlog={() => { inspectedEntry = undefined; page = 0; detail = { kind: "log" }; }} />
     </div>
     <div class="bottom" inert={!!detail}>
-      <PlayerHand {view} {requests} seat={viewer} stock={assets} offers={swap?.seat === viewer ? swap.cards : undefined} {selected} onportrait={person} oncard={card} />
+      <PlayerHand view={crossing ?? view} {requests} seat={viewer} stock={assets} offers={swap?.seat === viewer ? swap.cards : undefined} {selected} onportrait={person} oncard={card} />
       <nav aria-label="Table supplies">
         {#if sites.length > 1 || (sites.length && !site)}
           <button bind:this={blueprintButton} type="button" class:blue={!!site} onclick={() => {
@@ -567,7 +568,7 @@
             else showSite(sites[0]);
           }}>{sites.length > 1 ? "Blueprints" : "Blueprint"}</button>
         {/if}
-        <button type="button" onclick={() => detail = { kind: "decks" }}>Decks · {game.playerDeckCount}/{game.threatDeckCount}</button>
+        <button type="button" onclick={() => detail = { kind: "decks" }}>Decks · {piles?.player ?? game.playerDeckCount}/{piles?.threat ?? game.threatDeckCount}</button>
         <button type="button" onclick={() => detail = { kind: "history" }}>Readings</button>
         <button type="button" onclick={() => onfiles("intelligence")}>Field files</button>
         {#if onbox}<button type="button" onclick={onbox}>Open box</button>{/if}
@@ -627,10 +628,22 @@
               {:else if detail.kind === "person"}
                 {@const player = game.players[detail.seat]}
                 <div class="pair">
-                  <AgentPortrait {palette} seat={passportForSeat(view, detail.seat)} size="xl" transparent />
+                  <AgentPortrait label={nameOf(view, detail.seat)} {palette} seat={passportForSeat(view, detail.seat)} size="xl" transparent />
                   <div>
                     <h2>{nameOf(view, detail.seat)}</h2>
                     <p>{pack.cityById[player.location].name} · {player.hand.length}/{player.handLimit} cards</p>
+                    {#if player.hand.length}
+                      <ul class="inventory">
+                        {#each player.hand as { id, card } (id)}
+                          <li data-ink>
+                            <b>{playerCard(card).title}</b>
+                            {#if card.kind === "city"}
+                              <span><InlineSymbol id={pack.cityById[card.city].affiliation} /> {cityContext(card.city)}</span>
+                            {/if}
+                          </li>
+                        {/each}
+                      </ul>
+                    {/if}
                     {#if player.tempAlias}
                       {@const occupation = pack.occupationById[player.tempAlias]}
                       <h3>{occupation.name}</h3>
@@ -820,6 +833,9 @@
   .targets { --city-width: 16.5rem; margin-block: var(--space-3) var(--space-5); }
   .targets strong { margin-left: auto; font-size: var(--font-size-label); font-variant-numeric: tabular-nums; }
   .targets .ready { font-weight: 800; }
+  .inventory { list-style: none; padding: 0; margin-top: var(--space-4); font-size: var(--font-size-body); }
+  .inventory li { display: flex; gap: var(--space-4); justify-content: space-between; align-items: center; padding-block: var(--space-1); border-top: 1px solid var(--border-paper); }
+  .inventory span { white-space: nowrap; }
   .pair { display: flex; align-items: center; gap: var(--space-6); }
   .aim {
     position: absolute; z-index: var(--z-pick); left: calc(50% - 8rem); top: 5.65rem; translate: -50%;

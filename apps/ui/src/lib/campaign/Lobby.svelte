@@ -62,7 +62,7 @@
           {@const mine = session.localPlayers.includes(person.player)}
           {@const holder = controller(session.attendance, person.player)}
           <article data-motion={actor("slot", person.player)} style:--color={palette.seat[color].color}>
-            {#key color}<div data-present class="portrait"><AgentPortrait {palette} seat={color} transparent size="xl" /></div>{/key}
+            {#key color}<div data-present class="portrait"><AgentPortrait label={person.name} {palette} seat={color} transparent size="xl" /></div>{/key}
             <div class="plate">
               {#if mine}
                 <input autocomplete="off" disabled={!canAdvance(session)} aria-label={`Name for ${seat}`} value={person.name} maxlength="28"
