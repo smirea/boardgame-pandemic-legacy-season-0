@@ -21,7 +21,7 @@
   const photo = contents({ kind: "door", id: "14" })[0]?.art;
   if (!photo) throw new Error("Missing New Zealand briefcase artwork");
   const description = "A black briefcase bearing the New Zealand flag, left outside the door";
-  const failures = new PrintFailures();
+  const failures = PrintFailures.forCover();
   const watch = watchPrint(failures, () => "briefcase photo");
   let delayed = $state(false);
   let retryPhoto = $state<HTMLButtonElement>();
@@ -129,7 +129,7 @@
           <div class="notice">
             <strong role="alert">Photo unavailable</strong>
             <p>{description}</p>
-            {@render retryButton()}
+            {#if failures.local}{@render retryButton()}{/if}
           </div>
         {:else if delayed}
           <span class="notice" role="status">Loading photo…</span>
@@ -187,7 +187,7 @@
         {/if}
       </span>
     </button>
-    {#if !open && failures.size}
+    {#if !open && failures.local && failures.size}
       {@render retryButton()}
     {/if}
   </div>

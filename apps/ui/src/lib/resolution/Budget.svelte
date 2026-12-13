@@ -36,7 +36,7 @@
   const latest = $derived(ledger.bought.at(-1)?.purchase);
   const finish = $derived(view.options.find(o => o.command.type === "FINISH_UPKEEP"));
   let sheet: HTMLElement;
-  const failures = new PrintFailures();
+  const failures = PrintFailures.forCover();
   $effect.pre(() => {
     if (!failures.size && sheet?.querySelector(".order .notice :focus")) {
       sheet.querySelector<HTMLElement>('nav [aria-pressed="true"]')?.focus({ preventScroll: true });
@@ -284,7 +284,7 @@
               {/if}
               <div><h2>{selected.name}</h2><p><RulesCopy text={selected.text} /></p></div>
             </div>
-            {@render printNotice(failures, '.catalog nav [aria-pressed="true"]')}
+            {#if failures.local}{@render printNotice(failures, '.catalog nav [aria-pressed="true"]')}{/if}
             {#if placed}
               <div data-present class="placed" role="status">
                 <h3>Placed</h3>

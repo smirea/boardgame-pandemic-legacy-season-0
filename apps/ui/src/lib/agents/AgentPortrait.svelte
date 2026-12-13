@@ -15,7 +15,8 @@
   }
 
   function visibleIn(scope: Element, element: HTMLElement) {
-    return scope.contains(element) && !element.closest("[inert]") && element.checkVisibility({ visibilityProperty: true });
+    const blocked = element instanceof HTMLCanvasElement ? "[inert]:not([data-replay-cover])" : "[inert]";
+    return scope.contains(element) && !element.closest(blocked) && element.checkVisibility({ visibilityProperty: true });
   }
 
   function firstFailure(scope: Element) {
@@ -65,7 +66,9 @@
       if (event.relatedTarget instanceof HTMLElement && event.relatedTarget !== document.body && visibleIn(scope, event.relatedTarget)) {
         origin = event.relatedTarget;
       } else if (!origin || !visibleIn(scope, origin)) {
-        origin = firstFailure(scope)?.closest("button") ?? undefined;
+        const canvas = firstFailure(scope);
+        origin = canvas?.closest(".playback")?.querySelector<HTMLInputElement>('.bge-transport input[type="range"]')
+          ?? canvas?.closest("button") ?? undefined;
       }
     };
     notice.append(message, button);
@@ -275,6 +278,7 @@
     font-family: var(--font-ui);
     font-size: var(--font-size-label);
   }
+  :global(body:has(.playback) > .portrait-recovery) { bottom: calc(var(--space-14) + var(--space-3)); }
   :global(.portrait-recovery button) {
     background: var(--surface-desk);
     color: var(--ink-primary);

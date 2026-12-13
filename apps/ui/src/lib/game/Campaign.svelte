@@ -9,7 +9,7 @@
   import { storyLine } from "#lib/story/reading.ts";
   import AliasChoice from "#lib/campaign/AliasChoice.svelte";
   import { printNotice } from "#lib/cards/PlayingCard.svelte";
-  import { PrintFailures } from "#lib/cards/print.ts";
+  import { PrintFailures, provideReplayPrints } from "#lib/cards/print.ts";
   import ThreatSpread from "#lib/cards/ThreatSpread.svelte";
   import { canRequest, isPresent } from "#lib/session/attendance.ts";
   import Booklets, { wardrobeControls } from "#lib/campaign/Booklets.svelte";
@@ -231,6 +231,8 @@
     session.send({ type: "DECIDE", player: view.viewer, answer: { t: "forecast", order } });
   }
 
+  const replayCover = $derived(session.readOnly && !moment && !inventory && !booklets && stage !== "finished");
+  provideReplayPrints(() => replayCover ? assets.failures : undefined);
   const failures = $derived(covered ? assets.failures : tableAssets.failures);
   const showRetry = $derived(!folder && !paused && failures.size > 0);
 
@@ -321,7 +323,7 @@
   {#if stage}
     <div class="cover" data-motion-hidden={aside ? "" : undefined} class:aside inert={aside || !!folder}>
       {#key stage}
-        <div class="surface" inert={session.readOnly && !moment && !inventory && !booklets && stage !== "finished"}>
+        <div class="surface" inert={replayCover} data-replay-cover={replayCover ? "" : undefined}>
           {#if stage === "tally" || stage === "annual" || stage === "over" || stage === "finished" || stage === "upkeep"}
             <Resolution {session} {palette} {onmenu} />
           {:else if moment}
