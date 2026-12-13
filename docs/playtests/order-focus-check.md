@@ -28,7 +28,7 @@ These rehearsals did not force a reconnect, a story interruption or a wardrobe r
 
 ## Choosing a flight · E04
 
-In the November fixture the original sheet hid Japan and named the Washington discard only after selecting a destination. The order now sits above the hand while aiming. The same cost stays visible on the list. Opening Use card previously sent keyboard focus back to the hand under the open sheet.
+In the November fixture the original sheet hid Japan and named the Washington discard only after selecting a destination. The order sits along the upper edge of the map while aiming. The same cost stays visible on the list. Opening Use card previously sent keyboard focus back to the hand under the open sheet.
 
 Checked both built routes at both sizes with no document overflow. Opened Unrecorded flight directly and through Washington → Use card. Both showed Discard Washington before any destination was picked. Selected Tokyo and Osaka on the map, checked both list targets and reached the same confirmation from the list. In live play at 1728×1117, Tab twice from List destinations reached the map and typing “tok” picked Tokyo. Escape backed out to the same order or card. Confirming Osaka from the card removed Washington, left four cards and three actions, and focused Drive or ferry.
 
@@ -41,3 +41,13 @@ After review, repeated the November scenario at both laptop sizes. Switched stra
 Started with Swap tokens in Table & Turns. Left the tokens in place, revealed Delhi to enter the Courtyard and declined its offer. From Orders, chose Infiltrate → Access Panel and revealed Delhi again. Confirming focused Leave them in place. Repeated in the built live client at both sizes with a copy from the Courtyard.
 
 On a joined browser I delayed outgoing WebRTC messages locally. A second satellite request produced a stale-order notice. Confirmed End actions with a 6.2-second send delay while that notice was visible. The notice expired before the reply. Another Enter left the sheet closed, the reply focused Draw first card and the observing host retained Save now. Removed the delay and closed both rehearsal tabs. All six checks passed with 179 tests.
+
+## Flight controls during a vote and nested inspections
+
+The first position above the viewer’s hand covered city facts and raised cards. A Share intel vote covered the flight controls. Moved the strip to the upper map margin, below the portraits. A teammate’s expanded cards come in front during inspection.
+
+Hosted the November fixture and joined as Agent 1. With Agent 2 present, switched to the Soviet alias, proposed giving Washington to Agent 2 and opened Unrecorded flight. At 1440×932 the strip occupied y=90–136 and the vote y=672–732. At 1728×1117 they occupied y=107–163 and y=806–877. Hit testing reached List destinations, Cancel and Withdraw. Checked the raised Paris card, Osaka’s city facts, an expanded teammate hand and map selection of Tokyo and Osaka.
+
+Opened Washington → Use card → Unrecorded flight. Opening and closing the action log returned focus to the log button with the flight still open. Switched to Madrid → Use card. Cancel returned to Madrid, while spending it returned to Drive or ferry. In Clinic Planner, narrowing Commercial flight with London and pressing Escape returned to London inside the sheet at both sizes. A second Escape returned to the Commercial flight row.
+
+At nine cards, Discard without playing focused Confirm. Escape returned to Scramble Teams. Confirming instead focused List discards at eight cards. Discarding Border Security next focused Draw threat at seven. Checked the built debug table and imported one-screen game. All six checks passed with 179 tests.

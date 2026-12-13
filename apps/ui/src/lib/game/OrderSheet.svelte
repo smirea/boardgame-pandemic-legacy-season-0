@@ -129,8 +129,8 @@
         {@const cities = plan.cities}
         {#if aiming}
           <p id={promptId}>
-            {#if discard}<strong>Discard {discard}</strong>{/if}
-            {plan.prompt ?? `Choose one of the ${cities.size} marked cities.`}
+            {#if discard}<strong>Discard {discard}</strong>
+            {:else}{plan.prompt ?? `Choose one of the ${cities.size} marked cities.`}{/if}
           </p>
           <button class="choice" type="button" aria-describedby={promptId} onclick={() => list = true}>List destinations</button>
         {:else}
@@ -226,12 +226,10 @@
 <style>
   section { position: absolute; right: 17rem; top: 6rem; width: 15.75rem; z-index: var(--z-pick); }
   section.left { right: auto; left: 1.25rem; top: 11rem; }
-  section.flight { top: auto; bottom: 12rem; right: 22rem; width: 45rem; }
-  .flight .slip { display: flex; align-items: center; padding: var(--space-2) var(--space-3); }
+  section.flight { top: 5.65rem; left: calc(50% - 8rem); right: auto; translate: -50%; width: max-content; z-index: var(--z-dock); }
+  .flight .slip { display: flex; align-items: center; padding: var(--space-1) var(--space-3); }
   .flight header { border: 0; padding: 0; }
   .flight h2 { font-size: var(--font-size-sheet-title); }
-  .flight p { flex: 1; font-size: var(--font-size-label); }
-  .flight strong { display: block; font-size: var(--font-size-body); }
   .flight .choice { width: auto; }
   .flight footer { gap: var(--space-3); }
   section.spread { right: 17rem; top: 9rem; width: calc(100% - 19rem); }

@@ -19,7 +19,7 @@ export function rememberTrigger(open: () => boolean, options?: RestoreOptions) {
   const trigger = { current: null as Element | null };
   $effect.pre(() => {
     if (!active) return;
-    trigger.current = document.activeElement;
+    trigger.current ??= document.activeElement;
     return () => {
       const origin = trigger.current;
       trigger.current = null;
@@ -29,14 +29,17 @@ export function rememberTrigger(open: () => boolean, options?: RestoreOptions) {
   return trigger;
 }
 
-export function tableInspection(
-  open: () => boolean | string | undefined,
-  aiming: () => boolean = () => false,
-  continuing: () => boolean = () => false,
-) {
-  const trigger = rememberTrigger(() => !!open() || continuing());
+export function tableInspection(open: () => boolean | string | undefined, aiming: () => boolean = () => false) {
+  const trigger = rememberTrigger(() => !!open());
   const visible = $derived(!aiming() && open());
-  const dialog = $state({ element: null as HTMLElement | null, trigger: () => trigger.current });
+  const dialog = $state({
+    element: null as HTMLElement | null,
+    takeTrigger() {
+      const origin = trigger.current;
+      trigger.current = null;
+      return origin;
+    },
+  });
   $effect(() => {
     const surface = dialog.element;
     if (!visible || !surface) return;

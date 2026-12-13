@@ -135,7 +135,7 @@
   const print = $derived(focusLine?.card);
   const offers = $derived(view.options.filter((item) => item.command.type === "ACTION"));
   const orderTrigger = rememberTrigger(() => !!choice);
-  const inspection = tableInspection(() => detail?.kind, () => !!aiming, () => !!choice?.fromCard);
+  const inspection = tableInspection(() => detail?.kind, () => !!aiming);
   const choosing = $derived(!!choice || !!detail);
   let panel = $state<ReturnType<typeof Orders>>();
   let pendingReturn: {
@@ -311,7 +311,8 @@
   }
 
   function begin(label: string, items: OptionItem[], id?: string) {
-    if (choice) orderTrigger.current = document.activeElement;
+    if (id) orderTrigger.current = inspection.takeTrigger();
+    else if (choice) orderTrigger.current = document.activeElement;
     choice = null;
     choose(label, items, id);
   }
@@ -319,8 +320,7 @@
   function commit(command: Command) {
     if (passive) return;
     const submitter = document.activeElement;
-    const opener = choice?.fromCard && !orderTrigger.current?.isConnected ? inspection.trigger() : orderTrigger.current;
-    const origin = submitter?.closest("[data-order-sheet]") ? opener : submitter;
+    const origin = submitter?.closest("[data-order-sheet]") ? orderTrigger.current : submitter;
     const restore = panel?.orderReturn(origin);
     const { cueEpoch: epoch, revision, notice } = session;
     const problem = session.send(command);
@@ -531,7 +531,7 @@
           <EventTable selection={eventSelection} stock={assets} allowMap shared={session.mode !== "solo"}
             onrequest={offer ? () => session.sendChat(offer.request) : undefined} requested={offer?.sent}
             onplay={holder ? play => commit({ type: "PLAY", player: holder, play }) : undefined}
-            ondiscard={discard ? () => choose("Discard", [discard]) : undefined}
+            ondiscard={discard ? () => begin("Discard", [discard], event.id) : undefined}
             onclose={() => detail = null} />
         </div>
       {:else if detail.kind === "known"}
