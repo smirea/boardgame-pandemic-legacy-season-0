@@ -1,7 +1,7 @@
-import { Vector3, type PerspectiveCamera } from "three";
+import { PerspectiveCamera, Vector3 } from "three";
 import { CITY_POS, EDGE_SIGNS, ROUTE_LINES } from "#lib/board/mapData.ts";
 import { PILES } from "./cardMoves.ts";
-import { GAME_BOX, sheetToDesk } from "./layout.ts";
+import { CAMERA, GAME_BOX, sheetToDesk } from "./layout.ts";
 
 // Extremities of the playable sheet, including the raised lid and the bottom corner of the end pile.
 const limits = [
@@ -13,13 +13,16 @@ const limits = [
 ];
 
 export function frameBoard(lens: PerspectiveCamera, width: number, height: number, rem: number) {
-  // Start with an unshifted projection on every shot, even if a resize interrupted the last one.
-  lens.zoom = 1;
-  lens.setViewOffset(width, height, 0, 0, width, height);
+  // Fit the resting shot even when a resize catches the live camera mid-move.
+  const { x, y, z, tx, ty, tz } = CAMERA.home;
+  const rest = new PerspectiveCamera(lens.fov, width / height);
+  rest.position.set(x, y, z);
+  rest.lookAt(tx, ty, tz);
+  rest.updateMatrixWorld();
   const point = new Vector3();
   let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
   for (const { x, y, z } of limits) {
-    point.set(x, y, z).project(lens);
+    point.set(x, y, z).project(rest);
     left = Math.min(left, point.x * width / 2);
     right = Math.max(right, point.x * width / 2);
     top = Math.min(top, -point.y * height / 2);

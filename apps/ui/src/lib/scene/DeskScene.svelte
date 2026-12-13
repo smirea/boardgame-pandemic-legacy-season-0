@@ -2,7 +2,7 @@
   import { restWhenStill } from "@stefan.inc/boardgame-engine/threlte";
   import { T, useTask, useThrelte } from "@threlte/core";
   import { interactivity } from "@threlte/extras";
-  import { onDestroy, onMount, untrack } from "svelte";
+  import { getAbortSignal, onDestroy, onMount, untrack } from "svelte";
   import { Color, PMREMGenerator, RepeatWrapping, Vector3 } from "three";
   import type { CanvasTexture, Object3D, PerspectiveCamera, SpotLight } from "three";
   import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
@@ -551,9 +551,25 @@
     { autoInvalidate: false },
   );
 
-  const rem = $derived.by(() => {
-    void $size;
-    return rootFontSizePx();
+  let viewport = $state.raw(untrack(() => $size));
+  $effect(() => {
+    const bounds = $size;
+    const camera = lens;
+    const fit = !!ondeckclick;
+    if (!camera) return;
+    const measure = () => {
+      const { width, height } = bounds;
+      if (fit && width && height) frameBoard(camera, width, height, rootFontSizePx());
+      viewport = bounds;
+    };
+    // Reduced motion's 1ms root transition can leave rem-based targets at the old scale.
+    const resize = document.documentElement.getAnimations().find(
+      animation => animation instanceof CSSTransition && animation.transitionProperty === "font-size",
+    );
+    if (!resize) return measure();
+    const signal = getAbortSignal();
+    resize.addEventListener("finish", measure, { signal });
+    resize.addEventListener("cancel", measure, { signal });
   });
 
   $effect(() => {
@@ -562,9 +578,8 @@
     const [sx, sy, sz] = cameraShake;
     lens.position.set(pose.x! + sx, pose.y! + sy, pose.z! + sz);
     lens.lookAt(pose.tx! + sx * 0.45, pose.ty! + sy * 0.45, pose.tz! + sz * 0.45);
-    const { width, height } = $size;
+    const { width, height } = viewport;
     lens.updateMatrixWorld();
-    if (ondeckclick && width && height) frameBoard(lens, width, height, rem);
     const camera = lens;
     table.surface = width && height ? {
       width, height,

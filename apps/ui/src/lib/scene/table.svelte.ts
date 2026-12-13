@@ -309,16 +309,27 @@ export class Table {
     this.stage.play(monthToggled(index, month.name, crossed), "passing");
   }
 
-  frameCity(city: CityId, strength=0.1) {
-    const spot=sheetToDesk(CITY_POS[city]);
-    const home=CAMERA.home;
-    const x=spot.x*strength;
-    const z=spot.z*strength;
-    this.stage.play({name:`Follow ${cityName(city)}`,steps:[
-      {move:"camera",to:{x,y:home.y*(1-strength),z:z+home.z*(1-strength),tx:x,ty:0,tz:z},ms:450,ease:"glide",place:cityName(city)},
-      {wait:380,why:"Read the pieces at the destination"},
-      {move:"camera",to:{...home},ms:650,ease:"glide",place:"the full table"}
-    ]},"passing");
+  frameCity(city: CityId, strength = 0.1) {
+    const spot = sheetToDesk(CITY_POS[city]);
+    const home = CAMERA.home;
+    // Keep the pitch steady and the opposite coast reachable even on a trans-Pacific flight.
+    const lean = strength / 3;
+    const dx = (spot.x - home.tx) * lean / 3;
+    const dz = (spot.z - home.tz) * lean / 3;
+    const to = {
+      x: home.x + dx,
+      y: home.y - (home.y - home.ty) * lean,
+      z: home.z - (home.z - home.tz) * lean + dz,
+      tx: home.tx + dx, ty: home.ty, tz: home.tz + dz,
+    };
+    this.stage.play({
+      name: `Follow ${cityName(city)}`,
+      steps: [
+        { move: "camera", to, ms: 340, ease: "glide", place: cityName(city) },
+        { wait: 180, why: "Read the pieces at the destination" },
+        { move: "camera", to: { ...home }, ms: 440, ease: "glide", place: "the full table" },
+      ],
+    }, "passing");
   }
 
   /** Live-play cue choreography: draws the attention ring around a city where board pieces changed. */
