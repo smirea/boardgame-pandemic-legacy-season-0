@@ -387,7 +387,7 @@ export function renderCompactState(
         }
         if (o.trialCities.length > 0) bits.push(`trials=[${o.trialCities.join(",")}]`);
         if (o.infiltrationSite) {
-          bits.push(`site=${o.infiltrationSite}/${o.infiltrationRoom} disc=${o.infiltrationDiscardCount}${o.infiltrationDiscardAffiliation ? ` ${o.infiltrationDiscardAffiliation}` : ""}`);
+          bits.push(`site=${o.infiltrationSite}${o.infiltrationRoom ? `/${o.infiltrationRoom}` : ""} disc=${o.infiltrationDiscardCount}${o.infiltrationDiscardAffiliation ? ` ${o.infiltrationDiscardAffiliation}` : ""}`);
         }
         if (o.hint) bits.push(`hint:${o.hint}`);
         out.push(

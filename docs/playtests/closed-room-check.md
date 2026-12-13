@@ -21,3 +21,7 @@ Used a private loopback server on port 49387, isolated Chrome contexts and fresh
 Binding delta zero. The existing seat and token `data-slot` anchors, flap, edge and hand slots stay in place. The portrait travels from its former room to the selected side, the hatch opens in place and Undo returns the payment from discard. Replay seeking settles at the chosen frame. No new motion path. No production relay, earned recording or long-duration performance check.
 
 Passed all three lints, typecheck, 211 tests and build. The build retained the large-chunk warning.
+
+## Playtest status after review
+
+Neon independently checked 1,025 projections and found a formatter issue. Both engine lab formats appended `/undefined` when the objective room was absent. With separate synthetic Rule R and Open saves, ran the lab daemon and `./apps/playtest/play --as p1 status` in scratch and checked compact state directly. Both now print `site=pearl` while closed and `site=pearl/pearl-laboratory` after opening, retaining the printed description and five-card cost.

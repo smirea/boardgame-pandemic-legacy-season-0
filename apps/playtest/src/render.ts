@@ -194,7 +194,7 @@ export function renderStatus(
       }
       if (obj.trialCities.length > 0) extra.push(`trials=[${obj.trialCities.join(",")}]`);
       if (obj.infiltrationSite) {
-        extra.push(`site=${obj.infiltrationSite}/${obj.infiltrationRoom} (discard ${obj.infiltrationDiscardCount}${obj.infiltrationDiscardAffiliation ? " " + obj.infiltrationDiscardAffiliation : ""})`);
+        extra.push(`site=${obj.infiltrationSite}${obj.infiltrationRoom ? `/${obj.infiltrationRoom}` : ""} (discard ${obj.infiltrationDiscardCount}${obj.infiltrationDiscardAffiliation ? " " + obj.infiltrationDiscardAffiliation : ""})`);
       }
       if (obj.hint) extra.push(`HINT: ${obj.hint}`);
       lines.push(`  [${obj.status.toUpperCase()}] ${obj.id} (${obj.cardCode}): ${obj.title}`);
