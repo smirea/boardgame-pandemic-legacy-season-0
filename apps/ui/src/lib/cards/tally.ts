@@ -319,7 +319,7 @@ export function cityCardFacts(game: Game, city: CityId, nameOf: (seat: SeatId) =
   return facts;
 }
 
-/** Concise card and Threat draw telemetry for the map hover / keyboard aim bar. */
+/** Concise card and Threat draw telemetry for the map hover. */
 export function cityHoverFacts(game: Game, city: CityId, nameOf: (seat: SeatId) => string): HoverCardFact[] {
   const out: HoverCardFact[] = [];
   const state = game.cities[city];

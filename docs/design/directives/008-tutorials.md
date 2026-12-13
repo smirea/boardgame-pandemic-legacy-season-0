@@ -12,7 +12,7 @@ Cover temporary aliases during Prologue selection and permanent passports during
 
 In Coop’s opening briefing, “Soviet agents” gets the hostile piece. His greeting to the operatives and Agent Sabik get no such mark. Show one example city with agents, then a safehouse and the team van, then all three affiliations and six patterned regions. Explain how to get into a Soviet city when he mentions the Reds. Use the player’s familiar pieces and two or three short points. Keep the spoken and printed words intact.
 
-A first introduction appears above the dialogue as the speaker reaches the phrase. Anchor it to the reading, line and words in data. Follow the actual voice clock, including a change of speed or a stall. For a silent reading, allow local browsing. Hover, keyboard focus and selection can bring an explanation back. The next line, face, page or screen releases the old explanation. Leave narrative uses of a word alone.
+A first introduction appears above the dialogue as the speaker reaches the phrase. Anchor it to the reading, line and words in data. Follow the actual voice clock, including a change of speed or a stall. For a silent reading, allow local browsing. Hover or click to bring an explanation back. The next line, face, page or screen releases the old explanation. Leave narrative uses of a word alone.
 
 ## Preserve discovery
 

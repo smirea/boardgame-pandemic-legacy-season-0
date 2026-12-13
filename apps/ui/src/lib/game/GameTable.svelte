@@ -855,8 +855,7 @@
       <section class="aim" aria-label="Event destination" transition:fly={{ y: -8, duration: table.reduced ? 0 : 170 }}>
         <strong>{detail.card.title}</strong>
         <span>{aiming.title}…</span>
-        <span class="map-keys">Shift+Tab to aim</span>
-        <button type="button" {@attach el => { el.focus({ preventScroll: true }); }} onclick={() => eventSelection?.showMap()}>Back to card · Esc</button>
+        <button type="button" onclick={() => eventSelection?.showMap()}>Back to card · Esc</button>
       </section>
     {:else if detail}
       <Scrim bind:element={inspection.element}
@@ -1110,8 +1109,6 @@
     background: var(--surface-chrome); color: var(--ink-primary); padding: var(--space-2) var(--space-3);
     font-size: var(--font-size-body);
   }
-  .map-keys { font-size: var(--font-size-label); white-space: nowrap; }
-  .aim:not(:has(button:focus-visible)) .map-keys { display: none; }
   .aim button { padding: var(--space-1) var(--space-2); background: var(--surface-desk); }
   .aim button:hover { color: var(--signal-attention); }
   .event { width: min(95vw, 106rem); height: min(90vh, 62rem); }

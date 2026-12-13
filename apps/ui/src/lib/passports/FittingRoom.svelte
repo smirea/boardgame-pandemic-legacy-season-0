@@ -121,32 +121,6 @@
     onfit(change);
   }
 
-  function navigate(e: KeyboardEvent & { currentTarget: HTMLButtonElement }, cols: number) {
-    const button = e.currentTarget;
-    const buttons = button.parentElement!.querySelectorAll("button");
-    const i = Array.from(buttons).indexOf(e.currentTarget);
-    if (e.key === "ArrowUp" || e.key === "ArrowDown") {
-      e.preventDefault();
-      const down = e.key === "ArrowDown";
-      const next = buttons[i + (down ? cols : -cols)];
-      if (next) return next.focus();
-      const shelf = button.closest(".shelf")!;
-      const neighbor = down ? shelf.nextElementSibling : shelf.previousElementSibling;
-      const choices = neighbor?.querySelectorAll<HTMLButtonElement>(".piece:enabled");
-      if (!choices?.length) return;
-      const center = (tile: HTMLElement) => tile.offsetLeft + tile.offsetWidth / 2;
-      const x = center(button);
-      const distance = (tile: HTMLElement) => Math.abs(center(tile) - x);
-      Array.from(choices).reduce((a, b) => distance(a) <= distance(b) ? a : b).focus();
-      return;
-    }
-    const keys: Record<string, number> = {
-      ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: buttons.length - 1,
-    };
-    if (!Object.hasOwn(keys, e.key)) return;
-    e.preventDefault();
-    buttons[(keys[e.key]! + buttons.length) % buttons.length]!.focus();
-  }
   let focused = $state(false);
   onMount(() => {
     const update = () => { focused = document.visibilityState === "visible" && document.hasFocus(); };
@@ -191,7 +165,7 @@
     </button>
   </figure>
   <section class="case" class:dense aria-label="Shared wardrobe" {@attach feedback("SharedWardrobe")}>
-    <header onfocusin={endPreview} onclickcapture={endPreview}>
+    <header onclickcapture={endPreview}>
       {@render header()}
       <button type="button" class="passport" data-motion={actor("slot", book.color + "-" + book.affiliation)} data-open-passport onclick={onpassport}>
         <svg aria-hidden="true" viewBox="0 0 22 24" width="21" height="23" fill="none" stroke="currentColor" stroke-width="1.5">
@@ -207,7 +181,6 @@
     {#each shelves as shelf (shelf.sections[0]!.label)}
       <div class="shelf" style:flex-grow={shelf.lines}>
         {#each shelf.sections as { slot, items, cols, lines, label } (label)}
-          {@const anchor = items.find(selected) ?? items[0]}
           <section class="tray" aria-label={label} style:flex-grow={slot === "mouth" ? cols : Math.max(1.5, cols)}>
             <h3>{label}</h3>
             <div class="rail" style:--cols={cols} style:--lines={lines}>
@@ -227,7 +200,6 @@
                   aria-pressed={active}
                   aria-label={(removable ? "Remove " : "") + choice.label + (isNew ? " · New" : "") + (taken ? " · " + assignmentLabel(choice) + " " + wearerName(taken) : "")}
                   aria-describedby={inspecting ? hintId : undefined}
-                  tabindex={choice === anchor ? 0 : -1}
                   onpointermove={(e) => {
                     if (e.currentTarget !== pointed && !e.buttons) tile = pointed = e.currentTarget;
                   }}
@@ -235,14 +207,6 @@
                     if (pointed === e.currentTarget) pointed = undefined;
                     if (tile === e.currentTarget) tile = undefined;
                   }}
-                  onfocus={(e) => {
-                    if (e.currentTarget.matches(":focus-visible")) {
-                      pointed = undefined;
-                      tile = e.currentTarget;
-                    }
-                  }}
-                  onblur={() => { if (inspecting) tile = undefined; }}
-                  onkeydown={(e) => navigate(e, cols)}
                   onclick={() => fit(choice)}
                 >
                   <span class="print"><GearSwatch {palette} face={choice.face} {slot} {value} /></span>
@@ -328,7 +292,7 @@
     box-shadow: var(--shadow-document);
     border: 1px solid var(--border-strong);
   }
-  .mirror:is(:hover, :focus-visible) span {
+  .mirror:hover span {
     background: var(--surface-manila);
     color: var(--surface-coffee);
   }
@@ -363,7 +327,7 @@
     cursor: pointer;
     flex: none;
   }
-  .passport:is(:hover, :focus-visible) { background-color: var(--surface-sticker); }
+  .passport:hover { background-color: var(--surface-sticker); }
   .passport span { font-family: var(--font-ui); }
   .shelf, .tray { flex-basis: 0; min-height: 0; }
   .tray { display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; gap: var(--space-1); }
@@ -423,7 +387,7 @@
     background: var(--surface-coffee);
     color: var(--surface-sticker);
   }
-  .piece:is(:hover, :focus-visible):enabled {
+  .piece:hover:enabled {
     background-color: var(--surface-sticker);
     outline: 2px solid var(--signal-attention);
     outline-offset: 1px;
@@ -454,8 +418,8 @@
     color: var(--surface-sticker);
     border-radius: 0 0.18rem 0 0.28rem;
   }
-  .removable:enabled:is(:hover, :focus-visible) .check span { display: none; }
-  .removable:enabled:is(:hover, :focus-visible) .check::before { content: "×"; font-size: var(--font-size-card-title); }
+  .removable:enabled:hover .check span { display: none; }
+  .removable:enabled:hover .check::before { content: "×"; font-size: var(--font-size-card-title); }
   .dense .piece { padding: var(--space-0-5); }
   .dense .rail { gap: var(--space-1); }
   .dense h3 { font-size: var(--font-size-card-title); }

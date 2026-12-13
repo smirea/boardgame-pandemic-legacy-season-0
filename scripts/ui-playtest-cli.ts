@@ -10,7 +10,7 @@ const help = `./scripts/ui-playtest-cli.ts start RUN URL HOST [PEER ...]   (serv
 ./scripts/ui-playtest-cli.ts stop RUN
 
 open [WIDTHxHEIGHT] [URL or /path]  | state | wait | resize WIDTHxHEIGHT | reload
-click TARGET    hover TARGET    scroll x,y dy [dx]    key Shift+Tab    type TEXT
+click TARGET    hover TARGET    scroll x,y dy [dx]    key Space    type TEXT
 drag FROM | TO
 fill LABEL | VALUE
 shot [reason]
@@ -244,7 +244,7 @@ function serve(root: string, socket: string, origin: string, seats: string[]) {
           }
           case "type": await browser.type(arg); break;
           case "key": {
-            if (!arg) throw new Error("Give a key, e.g. Tab.");
+            if (!arg) throw new Error("Give a key, e.g. Escape.");
             await browser.pressKey(arg);
             break;
           }

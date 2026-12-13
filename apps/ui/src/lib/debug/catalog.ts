@@ -65,7 +65,7 @@ export const DEBUG_ENDPOINTS = [
   },
   {
     slug: "renderer", kind: "subsystem", status: "ready", title: "Renderer",
-    principles: ["Tab to the map. Aim with arrows or type a city.", "Keep routes and shared cities legible. Follow each print.", "Show the cause before the pieces move."],
+    principles: ["Hover a city for its route and cost. Click it to act.", "Keep routes and shared cities legible. Follow each print.", "Show the cause before the pieces move."],
   },
   {
     slug: "table", kind: "subsystem", status: "in-progress", title: "Table & Turns",

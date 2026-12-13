@@ -41,12 +41,6 @@
     pinned = open = false;
     if (topic) reading?.leave(id);
   }
-  function blur(event: FocusEvent) {
-    if (topic && reading && event.relatedTarget instanceof Element &&
-      document.getElementById(reading.description)?.contains(event.relatedTarget)) {
-      reading.enterPanel(topic, id);
-    } else dismiss();
-  }
   function activate() {
     if (!topic) return;
     if (reading) reading.select(topic, id);
@@ -64,9 +58,8 @@
 <button type="button" class="term" class:active bind:this={trigger} id={reading ? id : undefined}
   aria-describedby={active ? reading?.description ?? id : undefined}
   onpointermove={point}
-  onpointerleave={() => { if (!pinned && !trigger?.matches(":focus-visible")) dismiss(); }}
-  onfocus={e => { if (e.currentTarget.matches(":focus-visible")) show(); }}
-  onblur={blur} onclick={activate}
+  onpointerleave={() => { if (!pinned) dismiss(); }}
+  onblur={dismiss} onclick={activate}
 ><FieldSymbol symbol={symbol ?? notes[topic].symbol} {text} />&nbsp;{text}</button>{#if open && !reading}
   <div class="tip" role="tooltip" {id}
     {@attach anchoredTopLayer(() => trigger, { placement: "top", align: "center" })}

@@ -9,32 +9,18 @@
   const reader = getReading();
   if (!reader) throw new Error("A field note needs a reading or a printed face");
 
-  let panel = $state<HTMLElement>();
-
-  function close() {
-    if (panel?.contains(document.activeElement)) {
-      const scene = panel.closest("[data-story-scene]");
-      const target = (reader?.origin && document.getElementById(reader.origin)) ||
-        (scene ?? panel.parentElement)?.querySelector<HTMLButtonElement>(`button[aria-describedby="${CSS.escape(panel.id)}"]`) ||
-        scene?.querySelector<HTMLButtonElement>("[data-story-advance]") ||
-        scene?.querySelector<HTMLButtonElement>("[data-story-sound]");
-      target?.focus({ preventScroll: true });
-    }
-    reader?.dismiss();
-  }
-
   function dismiss(event: KeyboardEvent) {
     if (event.key !== "Escape" || !reader?.active || event.defaultPrevented || hasActiveSlip()) return;
     if (isModalOpen("[data-table-modal]:popover-open")) return;
     event.preventDefault();
-    close();
+    reader.dismiss();
   }
 </script>
 
 <svelte:window onkeydowncapture={dismiss} />
 {#if reader.active}
   {@const index = reader.topics.indexOf(reader.active)}
-  <div bind:this={panel} class="reference" class:above id={reader.description} aria-live="polite" aria-atomic="true">
+  <div class="reference" class:above id={reader.description}>
     <RuleCard {palette} topic={reader.active}>
       {#snippet controls()}
         {#if reader.topics.length > 1}
@@ -44,7 +30,7 @@
           <button type="button" aria-label="Next explanation" aria-disabled={index + 1 === reader.topics.length}
             onclick={() => index + 1 < reader.topics.length && reader.select(reader.topics[index + 1]!)}>→</button>
         {/if}
-        <button type="button" class="hide" onclick={close}>Close</button>
+        <button type="button" class="hide" onclick={reader.dismiss}>Close</button>
       {/snippet}
     </RuleCard>
   </div>

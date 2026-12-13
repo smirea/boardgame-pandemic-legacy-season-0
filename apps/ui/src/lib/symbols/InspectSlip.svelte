@@ -156,12 +156,6 @@
   }}
   onpointerleave={scheduleClose}
   onclick={event => { if (isDisabledTrigger(event.target)) show(); }}
-  onfocusin={event => {
-    // Returning to the window can restore :focus-visible after Escape.
-    if (retainOnActivation && suppressPreview && !event.relatedTarget) return;
-    if (interactive || (event.target instanceof Element && event.target.matches(":focus-visible"))) show();
-  }}
-  onfocusout={scheduleClose}
 >
   {@render trigger()}
 

@@ -32,7 +32,7 @@
   const insert = $derived(face?.insert && packagePrint(face.insert, true)?.[0]);
   const stack = $derived.by(() => {
     function stackCard(id: string, title: string, text: string) {
-      return { id, label: title, text: `${title}. ${text}`, print: paintDocumentCard(palette, title, text, { landscape: true }) };
+      return { id, label: title, print: paintDocumentCard(palette, title, text, { landscape: true }) };
     }
     if (task.item === "objectives") return task.cards.map(code => {
       const objective = view.game?.objectives.find(o => o.cardCode === code);
@@ -65,20 +65,17 @@
   const ready = $derived(!illustrated || decoded);
   let drag = $state<{ id: number; y: number; distance: number }>();
   let progress = $state(0);
-  let armed = $state(false);
   let submitted = $state(false);
 
   $effect.pre(() => {
     if (!done && oncomplete) return;
     drag = undefined;
-    armed = false;
     submitted = false;
     progress = 0;
   });
 
   function commit() {
     if (!oncomplete || done || submitted) return;
-    armed = false;
     submitted = true;
     progress = 1;
     drag = undefined;
@@ -87,7 +84,6 @@
 
   function start(event: PointerEvent & { currentTarget: HTMLButtonElement }) {
     if (!ready || drag || !oncomplete || done || submitted || !event.isPrimary || event.button !== 0) return;
-    armed = false;
     event.currentTarget.setPointerCapture(event.pointerId);
     drag = { id: event.pointerId, y: event.clientY, distance: event.currentTarget.offsetHeight * (task.item === "objectives" ? 0.5 : 0.55) };
   }
@@ -99,7 +95,6 @@
 
   function cancel() {
     drag = undefined;
-    armed = false;
     if (!done && !submitted) progress = 0;
   }
 
@@ -121,7 +116,7 @@
   });
 
   function disarm(event: KeyboardEvent) {
-    if (event.defaultPrevented || event.key !== "Escape" || (!drag && !armed)) return;
+    if (event.defaultPrevented || event.key !== "Escape" || !drag) return;
     event.preventDefault();
     cancel();
   }
@@ -131,12 +126,6 @@
     move(event);
     if (progress === 1) commit();
     else cancel();
-  }
-
-  function activate(event: MouseEvent) {
-    if (!ready || event.detail || drag || done || submitted || !oncomplete) return;
-    if (armed) commit();
-    else armed = true;
   }
 </script>
 
@@ -148,10 +137,9 @@
     class:stack={!!stack.length} style:--behind={stack.length - 1} class:report={!!face?.report} class:award={!!insert} class:print={!!print} class:crush class:done style:--pull={done ? 1 : progress}
     disabled={!ready || done || !oncomplete} aria-disabled={!ready || submitted || done || !oncomplete}
     aria-label={`${verb} ${label}${"intensity" in task && task.intensity ? " · Starting intensity " + task.intensity : ""}`}
-    aria-describedby={face || stack.length ? "handling loss-text" : "handling"}
     onpointerdown={start} onpointermove={move} onpointerup={release}
     onpointercancel={cancel} onlostpointercapture={() => { if (drag) cancel(); }}
-    onclick={activate} onkeydown={(event) => { if (event.repeat) event.preventDefault(); }} onblur={cancel}>
+    onblur={cancel}>
     {#if crush}
       <span class="metal"><DepositBox id="0005" {palette} state={done ? "destroyed" : "sealed"} /></span>
     {:else}
@@ -199,10 +187,7 @@
   {:else}
     {@render object()}
   {/if}
-  {#if face || stack.length}
-    <span hidden id="loss-text">{face?.text ?? stack.map(card => card.text).join(" ")}{budgetMarks !== undefined ? ` ${budgetMarks} of 3 boxes checked.` : ""}</span>
-  {/if}
-  <p id="handling" aria-live="polite">
+  <p>
     {#if done}
       {crush ? "Crushed unopened" : "Destroyed"}
     {:else if !ready}
@@ -213,10 +198,8 @@
       Waiting for the table · <button type="button" onclick={retry}>Reset gesture</button>
     {:else if drag}
       {progress === 1 ? "Release to destroy" : "Pull down ↓"}
-    {:else if armed}
-      Press Enter again to destroy · Esc to cancel
     {:else}
-      Drag down to {verb.toLowerCase()} · or press Enter twice
+      Drag down to {verb.toLowerCase()}
     {/if}
   </p>
 </section>

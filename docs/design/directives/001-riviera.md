@@ -10,7 +10,7 @@ Revised 2026-12-11 after playing the first Riviera table. The playable map takes
 
 During the action phase, lay out illustrated choices with short descriptions in the resting shot. A player in Washington should be able to see how to move, fly or exchange a card before opening a menu. Show exact targets and costs before committing. Preserve a quick path to less common orders and explanations for blocked actions.
 
-- Keep the full map and all operatives in the resting shot. Follow [007](007-rebuild.md) for the hand, actions and log. Give teammates a portrait, location, meaningful status and a miniature stack that expands on hover or focus.
+- Keep the full map and all operatives in the resting shot. Follow [007](007-rebuild.md) for the hand and actions. Give teammates a portrait, location, meaningful status and a miniature stack that expands on hover.
 - Preserve legible city cards and map geography. Use city symbols, recognizable standees and physical pieces with readable quantities. Show what matters to the next move. Put details behind inspection.
 - Move the camera closer for a particular destination or consequence, then return to the whole table. The coffee and ashtray belong casually on the desk and participate in destruction scenes.
 

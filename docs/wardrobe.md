@@ -13,7 +13,7 @@ Open `/character-builder` for an in-memory signing table. Choose January, April 
 - When choosing a first portrait, you can use a face pictured on an unclaimed spare. Your previous face moves to the spare. Other players keep their portraits. In an online fitting, **Fitted by** shows who last dressed the spare. If its photo changes before your signature arrives, check it and sign again.
 - **Sign alias** fixes the face for all three affiliations. Before signing, changing faces returns incompatible pieces and keeps the rest of the disguise. A signed seat stays read-only during signing. Once the passport is issued, its owner can change clothes again.
 
-Use Tab to move between trays, Left and Right to compare pieces, and Up and Down to move between shelves. Enter or Space fits a selection. Escape dismisses the active tooltip or returns one step. **Reset preview** or leaving the builder discards the sample table. The signed look travels with the operative in campaign saves and replays.
+Hover to try on a piece. Click to wear it. Click a removable piece again to put it back. Escape dismisses the active tooltip or returns one step. **Reset preview** or leaving the builder discards the sample table. The signed look travels with the operative in campaign saves and replays.
 
 ## Change a disguise or place an upgrade
 

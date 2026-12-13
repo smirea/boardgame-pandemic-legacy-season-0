@@ -205,9 +205,7 @@
           style:width={print.width + "%"} style:left={at.x + "%"} style:top={at.y + "%"}
           style:transform={`translate(-50%, -50%) scale(${at.scale}) rotate(${removing ? (at.scale - 1) * 9 : 0}deg)`}
           onpointerdown={start} onpointermove={move} onpointerup={release} onpointercancel={cancel}
-          onlostpointercapture={cancel} onblur={cancel}
-          onclick={(e) => { if (!e.detail) press(); }}
-          onkeydown={(e) => { if (e.repeat && (e.key === "Enter" || e.key === " ")) e.preventDefault(); }}>
+          onlostpointercapture={cancel} onblur={cancel}>
           <canvas aria-hidden="true" {@attach printFace(print.sticker)}></canvas>
         </button>
       </div>
@@ -231,7 +229,7 @@
       {:else if submitted}
         Waiting for the table · <button type="button" onclick={reset}>Reset gesture</button>
       {:else}
-        {missed ? "Try again · " : ""}{removing ? "Peel off the Exposed City sticker" : `Drag to ${destination}`} or press Enter on the sticker
+        {missed ? "Try again · " : ""}{removing ? "Peel off the Exposed City sticker" : `Drag to ${destination} or click the sticker`}
       {/if}
     </p>
   {:else if failed}

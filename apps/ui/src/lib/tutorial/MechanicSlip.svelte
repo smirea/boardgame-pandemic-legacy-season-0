@@ -23,7 +23,6 @@
     disabled?: boolean;
   } = $props();
 
-  const tipId = $props.id();
   let marker = $state<HTMLSpanElement>();
   const resolvedAnchor = $derived(anchor ?? marker?.parentElement ?? null);
   let open = $state(false);
@@ -61,16 +60,11 @@
     return el.closest('[inert], [aria-hidden="true"], .small');
   }
 
-  function scheduleOpen(immediate = false) {
+  function scheduleOpen() {
     const el = resolvedAnchor;
     if (disabled || !items.length || !el) return;
     if (hidden(el)) return;
     if (open) return;
-    if (immediate) {
-      cancelTimer();
-      open = true;
-      return;
-    }
     if (openTimer) return;
     openTimer = setTimeout(() => {
       openTimer = null;
@@ -85,7 +79,7 @@
   $effect(() => {
     const el = resolvedAnchor;
     if (!el || disabled || !items.length) return;
-    const trigger = el.closest<HTMLElement>('button, a[href], [tabindex="0"]') ?? el;
+    const trigger = el.closest<HTMLElement>('button, a[href]') ?? el;
     const controller = new AbortController();
     const { signal } = controller;
 
@@ -97,16 +91,6 @@
     }, { signal });
     trigger.addEventListener("pointerleave", close, { signal });
     trigger.addEventListener("pointerdown", dismiss, { signal });
-    trigger.addEventListener("focusin", () => {
-      if (trigger.matches(":focus-visible")) {
-        suppressed = false;
-        scheduleOpen(true);
-      }
-    }, { signal });
-    trigger.addEventListener("focusout", () => untrack(close), { signal });
-    trigger.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" || event.key === " ") dismiss();
-    }, { signal });
     window.addEventListener("keydown", (event) => {
       if (openTimer && event.key === "Escape") dismiss();
     }, { signal });
@@ -115,21 +99,6 @@
     return () => {
       controller.abort();
       untrack(close);
-    };
-  });
-
-  $effect(() => {
-    const el = resolvedAnchor;
-    if (!open || !el || disabled || !items.length) return;
-    const trigger = el.closest<HTMLElement>('button, a[href], [tabindex="0"]') ?? el;
-    const current = trigger.getAttribute("aria-describedby")?.split(/\s+/).filter(Boolean) ?? [];
-    if (!current.includes(tipId)) {
-      trigger.setAttribute("aria-describedby", [...current, tipId].join(" "));
-    }
-    return () => {
-      const next = (trigger.getAttribute("aria-describedby")?.split(/\s+/).filter(Boolean) ?? []).filter((token) => token !== tipId);
-      if (next.length) trigger.setAttribute("aria-describedby", next.join(" "));
-      else trigger.removeAttribute("aria-describedby");
     };
   });
 
@@ -156,7 +125,6 @@
 {#if open && !disabled && items.length && resolvedAnchor}
   <div
     bind:this={popoverEl}
-    id={tipId}
     class="mechanic-tip slip-popover"
     role="tooltip"
     {@attach portalOut}

@@ -39,8 +39,7 @@
         { keys: ["Click piece"], label: guide?.campaign() && guide.disclosed("treat")
           ? "Neutralize a local agent, treat a cube or select a van"
           : "Neutralize a local agent or select a van" },
-        { keys: ["Hover", "Focus"], label: "See City card orders or inspect a portrait" },
-        { keys: ["Arrows", "Letters"], label: "Aim at a city while the map has focus" },
+        { keys: ["Hover"], label: "See City card orders or inspect a portrait" },
         { keys: ["G"], label: "Ping the map or element at your pointer" },
         { keys: ["D"], label: "Draw on the map" },
         { keys: ["E"], label: "Erase your own marks" },

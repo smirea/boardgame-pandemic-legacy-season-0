@@ -217,7 +217,7 @@
       />
     </div>
   </Canvas>
-  <CityAim {table} {cities} {cityHint} {cityTelemetry} satellites={inspectionSatellites ?? satellites} {cityOnly} {legalCities} oncity={selectCity} />
+  <CityAim {table} {cities} {cityHint} {cityTelemetry} satellites={inspectionSatellites ?? satellites} {cityOnly} {legalCities} desk={deskEl} />
 
   <div
     bind:this={calloutEl}

@@ -8,7 +8,7 @@ Keep the full-screen dressing room. The cast should evoke a Washington intellige
 
 Show distinct choices together. A silhouette should identify a piece at cabinet size. Thin out similar hats, keep about a quarter of the spectacles and remove most pins. Add expressive hair as a travel reward alongside the clothes. Some full booklets should unlock daring cuts such as a plunging evening dress or a leather vest open over bare muscle.
 
-Design separate collections of hairstyles and hats for men and women. Give each its own silhouettes. Offer earrings to women and facial hair to men. Remove locked pieces and other wearers' choices from the regular cabinet. Keep the current look visible and removable. Hover or focus to see the actual fit, who earned it, when and how.
+Design separate collections of hairstyles and hats for men and women. Give each its own silhouettes. Offer earrings to women and facial hair to men. Remove locked pieces and other wearers' choices from the regular cabinet. Keep the current look visible and removable. Hover to see the actual fit, who earned it, when and how.
 
 **December 12 revision.** Choosing an operative changes the contents of a single Hairstyle shelf and a single Hats shelf. Omit gender labels. Enforce the same compatibility everywhere, including comparisons, previews and rewards. Changing from Jack to Helen returns his fedora and moustache from every alias and keeps compatible gear. Show a shared prize that the traveler cannot wear on felt. This replaces unrestricted debug combinations. Debug still reveals unearned and borrowed pieces locally.
 
@@ -16,7 +16,7 @@ Keep the cast’s complexions. Give the fair faces enough variation in age, expr
 
 ## One passport for the alias
 
-**December 12 revision.** Give the full mirror to the portrait. Put the name and history of a piece beside its tile on hover or keyboard focus. Keep the shirt, lapels and pins visible while trying things on. The top-right **Passport** button opens the actual booklet. In debug, **Compare** keeps both fitting grids together.
+**December 12 revision.** Give the full mirror to the portrait. Put the name and history of a piece beside its tile on hover. Keep the shirt, lapels and pins visible while trying things on. The top-right **Passport** button opens the actual booklet. In debug, **Compare** keeps both fitting grids together.
 
 ![Frank tries a boxed beard with his jacket and rose still in view](../reference/wardrobe-mirror.webp)
 

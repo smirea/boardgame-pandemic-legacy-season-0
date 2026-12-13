@@ -4,9 +4,9 @@ Owner direction, December 11, 2026. This expands the scope of [005](005-reset.md
 
 ## Sit down at a table
 
-The minimum viewport is **1440×932**. This replaces the old laptop sizes. Keep the viewer's own hand visible even on another person's turn and the active player's actions in view. Open the calendar from the Month track. Other players have miniature overlapping hands that fan out on hover or keyboard focus. Use Season 2 as a reference for following another turn. Check the same composition on a larger laptop at 1728×1117.
+The minimum viewport is **1440×932**. This replaces the old laptop sizes. Keep the viewer's own hand visible even on another person's turn and the active player's actions in view. Open the calendar from the Month track. Other players have miniature overlapping hands that fan out on hover. Use Season 2 as a reference for following another turn. Check the same composition on a larger laptop at 1728×1117.
 
-The map is the working surface. Let the eye move from a face to its piece, from a card to a destination and from an objective to the thing that would complete it. Keep the room and the warm Riviera light present without crowding the geography. A small movement, mark or sound can convey more than a permanent label. Players can ping both the map and shared UI elements (`G` at pointer or focus, or the Ping tool) across the table, inspection sheets and cover screens, resolving collapsed stacks and closed panels through semantic fallbacks. Symbols must be recognizable, with a way to inspect unfamiliar ones.
+The map is the working surface. Let the eye move from a face to its piece, from a card to a destination and from an objective to the thing that would complete it. Keep the room and the warm Riviera light present without crowding the geography. A small movement, mark or sound can convey more than a permanent label. Players can ping both the map and shared UI elements (`G` at the pointer, or the Ping tool) across the table, inspection sheets and cover screens, resolving collapsed stacks and closed panels through semantic fallbacks. Symbols must be recognizable, with a way to inspect unfamiliar ones.
 
 Keep the character builder's work visible. Use freestanding illustrated profiles for the people around the table. A group choice shows who has responded through the actual players' faces and colors. A passport is a different object. Let it land on the table, open under the light, turn through its leaves and return to its owner. All issued booklets are within reach.
 
@@ -58,7 +58,7 @@ The table council considered two questions about shared information and control.
 - Keep the room reachable while handling a shared object or inspecting the map. Distinguish the player who can act from the ones who are waiting. Say what caused a cover loss before the owner scratches it. Keep the mark itself hidden until then.
 - When a plan depends on affiliation, give the medallion a name in the inspection and transfer. Show the acting player any required extra discard before the transfer.
 - Use the objective to answer where, how many teams and what it costs to identify a city. Let the players pin candidate cities, with the same marks used in the dossier. Keep hidden cards indistinguishable in the data as well as in the picture.
-- Keep routine action controls steady when the last action is spent. Let keyboard focus follow the next real choice and return to the control that opened it.
+- Keep routine action controls steady when the last action is spent. Use the visible control under the pointer. Keep Space for the next step and Z for Undo.
 - Preserve the physical identity of a document from a proposed choice through filing and destruction. Take time to read it. Leave shared advances to the Narration Master.
 
 ## When a debrief scratches several passports
@@ -85,10 +85,10 @@ The rules council compared the printed components and the effects on play, saves
 
 ## Playing from the map
 
-Click a connected city to drive or take the ferry with the active operative. A direct commercial flight that keeps its card also takes one click. Prefer driving when both work. Show the trip on hover and keyboard focus. Keep payment, passengers and consequential arrivals explicit. Pick a different traveler or route in Orders, or select a van on the map.
+Click a connected city to drive or take the ferry with the active operative. A direct commercial flight that keeps its card also takes one click. Prefer driving when both work. Show the trip on hover. Keep payment, passengers and consequential arrivals explicit. Pick a different traveler or route in Orders, or select a van on the map.
 
 ## Following a turn · December 13, 2026
 
-Use the Season 2 handoff and draw rhythm at this table. Introduce the incoming operative at full size when their turn begins. Keep the latest action and remaining count beside the active portrait. Hover or focus any seat for the same illustration, occupation and recent moves. Clicking still opens the existing inspection.
+Use the Season 2 handoff and draw rhythm at this table. Introduce the incoming operative at full size when their turn begins. Keep the latest action and remaining count beside the active portrait. Hover over any seat for the same illustration, occupation and recent moves. Clicking still opens the existing inspection.
 
 Let each Threat turn face up before its city changes. Keep earlier names visible through the draw. Give Escalation its own marker advance, bottom draw and visible shuffle back onto the deck. Preserve the opportunity to play an Event before Intensify. For example, a fourth agent in Paris should lead to a separate bottom card whose effect is clearly attributed to the Paris Incident.

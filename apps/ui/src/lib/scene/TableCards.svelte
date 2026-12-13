@@ -15,7 +15,7 @@
   import { deskToSheet, GAME_BOX, MONTH_TRACK, SHEET_SCALE } from "./layout.ts";
   import { PILES, type DeckPrompt, type Destination, type Pile } from "./cardMoves.ts";
 
-  let { motion, assets, root, deckPrompt = null, tally, reserveItems, risks, slipDisabled = false, onriskhover, ondeck, onthreat, oninspect, onmonth, onbox }: {
+  let { motion, assets, root, deckPrompt = null, tally, reserveItems, risks, slipDisabled = false, onriskhover, ondeck, onthreat, oninspect, showBox }: {
     motion: BoardMotion;
     assets: CardStock;
     root: HTMLElement;
@@ -28,8 +28,7 @@
     ondeck: () => void;
     onthreat: () => void;
     oninspect?: () => void;
-    onmonth?: () => void;
-    onbox?: () => void;
+    showBox: boolean;
   } = $props();
 
   const riskCityCount = $derived(risks ? new Set(risks.map(r => r.city)).size : 0);
@@ -55,10 +54,6 @@
   const riskEvents = {
     onpointerenter: () => { if (!threatSlipDisabled) onriskhover?.(true); },
     onpointerleave: () => onriskhover?.(false),
-    onfocusin: (event: FocusEvent) => {
-      if (!threatSlipDisabled && event.target instanceof Element && event.target.matches(":focus-visible")) onriskhover?.(true);
-    },
-    onfocusout: () => onriskhover?.(false),
   };
 
   const monthBounds = $derived.by(() => {
@@ -238,16 +233,6 @@
         event.preventDefault();
         trigger.focus({ preventScroll: true });
         inspecting = undefined;
-      } else if (event.key === "Tab") {
-        const button = retry();
-        if (!button) return;
-        if (event.shiftKey && event.target === button) {
-          event.preventDefault();
-          trigger.focus({ preventScroll: true });
-        } else if (!event.shiftKey && event.target === trigger && (face.querySelector(".missing") || trigger.querySelector(".missing")) && button.checkVisibility({ visibilityProperty: true })) {
-          event.preventDefault();
-          button.focus({ preventScroll: true });
-        }
       }
     }
 
@@ -383,31 +368,23 @@
   </div>
 {/if}
 
-{#if onmonth}
-  <button
-    type="button"
-    class="board-access"
-    data-ping="hud:calendar"
-    aria-label="Open calendar and statistics"
-    style:left={monthBounds.left + "px"}
-    style:top={monthBounds.top + "px"}
-    style:width={monthBounds.width + "px"}
-    style:height={monthBounds.height + "px"}
-    onclick={onmonth}
-  ></button>
-{/if}
-{#if onbox}
-  <button
-    type="button"
-    class="board-access"
+<div
+  class="ping-anchor"
+  data-ping="hud:calendar"
+  style:left={monthBounds.left + "px"}
+  style:top={monthBounds.top + "px"}
+  style:width={monthBounds.width + "px"}
+  style:height={monthBounds.height + "px"}
+></div>
+{#if showBox}
+  <div
+    class="ping-anchor"
     data-ping="hud:box"
-    aria-label="Open game box"
     style:left={boxBounds.left + "px"}
     style:top={boxBounds.top + "px"}
     style:width={boxBounds.width + "px"}
     style:height={boxBounds.height + "px"}
-    onclick={onbox}
-  ></button>
+  ></div>
 {/if}
 
 {#if supplies}
@@ -582,12 +559,7 @@
   .deck-count.risk, .deck-count.hot {
     background: var(--ink-stamp-soviet); color: var(--surface-manila);
   }
-  .board-access {
-    position: absolute; z-index: 1; background: transparent; pointer-events: none;
-  }
-  .board-access:focus-visible {
-    outline: 2px solid var(--signal-attention); outline-offset: 2px;
-  }
+  .ping-anchor { position: absolute; pointer-events: none; }
   .deck-slip { display: grid; gap: var(--space-0-5); font-size: var(--font-size-label); font-variant-numeric: tabular-nums; }
   .deck-slip .hot { color: var(--ink-stamp-soviet); }
   .pile.prompted { outline: 2px solid var(--signal-attention); outline-offset: 3px; }
