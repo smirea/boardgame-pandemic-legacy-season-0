@@ -74,6 +74,7 @@ import {
   currentRequest, heldSeats, permission, requestSeatChange, voterSeats,
   type Assignment, type Attendance, type SeatIntent,
 } from "./attendance.ts";
+import { preserveSoloReceipts, wardrobeViewer } from "./wardrobeViewer.ts";
 import { parseCampaignSave } from "./backup.ts";
 import { loadReplay } from "./replay.ts";
 import { recordedResult, replayLibrary } from "./replays.ts";
@@ -193,10 +194,6 @@ export function roomAuthor(session: SessionView, id: string) {
   const person = session.attendance?.present.find(p => p.id === id);
   const name = seat?.name ?? person?.name ?? (session.player === id ? session.playerName : session.peers.find(p => p.id === id)?.name) ?? "Guest";
   return { name, seat: seat?.seat };
-}
-
-function wardrobeViewer(world: World, person: PlayerId, attendance: Attendance | null) {
-  return attendance ? person : world.table.seats[0]?.player ?? person;
 }
 
 function operativeFor(
@@ -936,6 +933,10 @@ export class GameSession implements SessionView {
       return this.#refuse(actor, "The passport photo changed. Check it before signing again.");
     }
     if (requiresAgreement(world, cmd) && !this.#agreed({ ...cmd, player: actor })) return null;
+    if (this.mode === "solo" && cmd.type === "LEAVE") {
+      const next = preserveSoloReceipts(world, cmd.player);
+      if (next) this.#engine.replaceState({ world: next, undo });
+    }
     if (cmd.type === "FINISH_UPKEEP") {
       for (const player of new Set(world.table.seats.map((s) => s.player))) {
         if (!this.#engine.state.world.game?.upkeep?.done.includes(player)) this.#engine.dispatch({ type: "FINISH_UPKEEP", player });
@@ -1182,5 +1183,5 @@ export class GameSession implements SessionView {
 
 export function createReplayPlayerView(world: World): PlayerView {
   const viewer = operativeFor(world, "spectator", null);
-  return viewFor(world, viewer, 40, 0);
+  return viewFor(world, viewer, 40, 0, wardrobeViewer(world, viewer, null));
 }
