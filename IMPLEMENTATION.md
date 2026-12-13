@@ -4,7 +4,7 @@
 
 ## Current checkpoint
 
-**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `035b13e`, verified that revising a funding vote keeps keyboard focus and that the file desk reaches all three May follow-ups. Six checks passed with 180 tests. The same three players began the next attempt from the July result on `eb7323a`. Keep the earned save separate from rehearsals. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh cleared the production relay through `d74d15c`. Neon XHigh cleared the July map and all four repaired starts. Neon XHigh cleared deck validation. Neon XHigh cleared live replacement. Recheck the replay, draft, vote and Event corrections. Recheck first-player timing, reserve signatures, a three-page burn and mission cleanup. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
+**In progress · December 12.** Start with [AGENTS.md](AGENTS.md) and [007](docs/design/directives/007-rebuild.md) again after compaction. Work from the actual Git head. After `cfca6d5`, read both sides of the five illustrated Intelligence cards in Cards and Decks and reopened the floor plan in Files and Story. Six checks passed with 180 tests. The same three players reached August turn 8 on `eb7323a`. Keep the earned save separate from rehearsals. The [December matrix](docs/playtests/ending-check.md) is integrated. Neon XHigh cleared the production relay through `d74d15c`. Neon XHigh cleared the July map and all four repaired starts. Neon XHigh cleared deck validation. Neon XHigh cleared live replacement. Recheck the replay, draft, vote and Event corrections. Recheck first-player timing, reserve signatures, a three-page burn and mission cleanup. Keep this checkpoint, the relevant rows, assignments and [evidence](#evidence-and-handoff) current in each integrated change. Completion requires the full campaign and the final independent review.
 
 **Earned campaign.** July attempt one ended at 2/3 on turn 19, with three Incidents and one Outbreak. All three stopped before the debrief vote. The host archived the result. All 1,699 commands through that point verified. Morgan leads the next leg on `eb7323a`. All three original seats rejoined at 122 turns. The archived July result stays separate from the new play. The [play log and decisions](docs/playtests/seaside.md) distinguish real play from staged coverage. The live save stays private.
 
@@ -438,6 +438,7 @@ Use this format for results and keep the current checkpoint above short enough t
 | 2026-12-12 · after `ef5aaa6` | B02, B05, B09, D04, D06, E07, M07 · [Replay and interrupted choices](docs/playtests/network-check.md#replay-steps-and-interrupted-choices) | Renderer and Replays animate adjacent steps. A three-client offer left the draw running. Two interrupted Event controls and four withdrawn votes recovered focus at laptop sizes. |
 | 2026-12-12 · after `1c26c47` | D03, E02, M00 · [Shared seats and the first player](docs/playtests/opening-check.md#shared-seats-and-the-first-player) | A remote controller released and reclaimed both cards at both sizes. Old and new November starts agreed after selection. Five recordings verified. |
 | 2026-12-12 · after `035b13e` | B09, E02, F07–08 · [Funding edits](docs/playtests/network-check.md#funding-edits-after-a-vote) and [May files](docs/playtests/reference-check.md#may-reports-in-staged-history) | Withdrew a selected Event after a proposal, restored it, agreed and dealt. Verified both May reports and their absence independently. |
+| 2026-12-12 · after `cfca6d5` | A04–05, F07, G01, M07 · [Illustrated fronts](docs/playtests/clue-check.md#illustrated-fronts-in-cards-and-decks) | Inspected and flipped all five cards at both sizes. Numbered backs withheld the clues. |
 
 ### Milestone follow-through
 
@@ -451,6 +452,8 @@ Use this format for results and keep the current checkpoint above short enough t
 - [x] D04. Repeat host replacement, version mismatch, room recovery and tab replacement through the shared production relay.
 - [x] A08, B05–07. Reject an entire invalid cue batch before playback and preserve scheduled arrivals on a quiet next page.
 - [ ] E10–11, H06. Finish Intensify before discarding Escalations. Move revealed targets and Game End cards at cleanup, including December.
+- [ ] B01, B03, C06. Check alternative payments and blocked targets under Watch List and Suspected. Keep a relocated team’s origin in the log.
+- [ ] F04, F05, M08. Check spectator scratch targeting through consecutive marks and the default names offered to spare Soviet operatives.
 - [ ] M00–06. Retain the earned record. Check the revised deal, signing, report handling and first-player sequence separately. Include May’s 05-06 and D132.
 
 - [x] B04 D06. Clear a hovered replay marker’s description when seeking back past its first disclosure. Neon found this after verifying the November choice and all objective retirements at `8434698`.

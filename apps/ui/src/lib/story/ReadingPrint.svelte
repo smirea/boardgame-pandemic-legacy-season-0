@@ -40,7 +40,8 @@
   import { packagePrint, printedFields } from "./inserts.ts";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
 
-  import { intelligencePrint, type storyLine } from "./reading.ts";
+  import { intelligencePrint } from "#lib/cards/intelligence.ts";
+  import type { storyLine } from "./reading.ts";
 
   let { reading, line, palette, current, sheet, page = $bindable(0), portraitInPrint = $bindable(false), captionInPrint = $bindable(false) }: {
     reading: ReadingEntry;

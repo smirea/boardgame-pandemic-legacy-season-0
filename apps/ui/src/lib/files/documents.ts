@@ -3,7 +3,7 @@ import { getCard, infection, playerCard, threatCard, type Card } from "#lib/card
 import type { FileAnswer } from "#lib/game/surfaces.ts";
 import type { AnySymbolId } from "#lib/symbols/symbols.ts";
 import { getCardArtUrl } from "#lib/story/artManifest.generated.ts";
-import { intelligencePrint } from "#lib/story/reading.ts";
+import { intelligencePrint } from "#lib/cards/intelligence.ts";
 
 export type FileDecision = Extract<Decision, { t: FileAnswer["t"] }>;
 export type Campaign = PlayerView["campaign"];

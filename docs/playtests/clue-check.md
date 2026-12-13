@@ -24,3 +24,9 @@ The review of `149146e` identified two missing illustrations, one divider varian
 I imported a separate synthetic sequence from `august-soviet` through Home, grouping all three dividers for comparison and staging 191 → 77 → 151 → 82 → 186. At 1440×932 I drew and turned the cards. At 1728×1117 I stepped back through them in Readings. The [ordinary end](../game/records/legacy/end-of-legacy-deck.md) included the printed warning. The [sealed end](../game/records/legacy/sealed-end-of-legacy-deck.md) showed only “END OF LEGACY DECK”. [77](../game/records/operations/i13.md) described the weather map and [82](../game/records/operations/i08.md) the torn blueprint. Both backs showed only the Operations number. I reopened both fronts in Intelligence at both sizes. No document scroll.
 
 All six root checks passed again, including 173 tests.
+
+## Illustrated fronts in Cards and Decks
+
+On `cfca6d5` the July floor plan ended at the filing instruction in both indexes. With the shared print description, inspected Operations 77, 78, 79, 80 and 82 in both Cards and Decks at 1440×932 and 1728×1117. The weather map, arrow sketch, stamped form, floor plan and burned blueprint were described on the fronts. Flipped all five with F. Their numbered backs contained none of those clues. The scans and archive text are unchanged.
+
+Also reopened Debrief 113 in Files and selected Read text. Opened Operations 80 in Story and chose Read print. Both showed the same floor plan description at both sizes. No document overflow. This verifies the rendered text, without an audible screen reader.

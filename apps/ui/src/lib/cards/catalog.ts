@@ -14,6 +14,7 @@ import {
   type ThreatCard,
 } from "@repo/game";
 import { printedSide as print, type PrintRecord } from "#lib/archive.ts";
+import { intelligencePrint } from "./intelligence.ts";
 import { getCardArtUrl } from "#lib/story/artManifest.generated.ts";
 
 const entries = Object.values(
@@ -61,6 +62,10 @@ export function originalSide(card: Card, reverse: boolean) {
 
 export function inspectionCopy(card: Card, reverse: boolean) {
   if (reverse) return card.back && card.back !== "player" ? card.back.text : "";
+  if (card.face.kind === "operations") {
+    const number = record(card.source).printedCode;
+    if (number) return intelligencePrint(`operations/${number}`, card.text);
+  }
   if (card.face.kind === "infection") {
     return [card.text, pack.ruleByLetter.Y!.text, pack.ruleByLetter.Z!.text].join("\n\n");
   }
