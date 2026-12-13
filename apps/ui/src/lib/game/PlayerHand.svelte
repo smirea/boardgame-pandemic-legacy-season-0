@@ -177,7 +177,7 @@
   let profile = $state<"open" | "closing" | "closed">("closed");
   const expanded = $derived(profile === "open");
   let closing: ReturnType<typeof setTimeout> | undefined;
-  let restoring = false;
+  let restoring = $state(false);
   let pointerInside = false;
 
   function inspect() {
@@ -207,10 +207,22 @@
     dismiss();
     restoring = true;
     onportrait(seat);
-    void tick().then(() => {
-      if (document.activeElement === person && !person.closest("[inert]")) restoring = false;
-    });
   }
+
+  $effect(() => {
+    if (!restoring) return;
+    // The cover restores focus on the next tick unless another tool kept it.
+    const finish = async () => {
+      await tick();
+      if (!person.closest("[inert]")) restoring = false;
+    };
+    const observer = new MutationObserver(finish);
+    for (let parent = person.parentElement; parent; parent = parent.parentElement) {
+      observer.observe(parent, { attributeFilter: ["inert"] });
+    }
+    void finish();
+    return () => observer.disconnect();
+  });
 
   $effect(() => {
     if (profile === "closed") return;

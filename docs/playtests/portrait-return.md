@@ -16,3 +16,9 @@ The inspection now watches the persistent seat button. The existing scale transi
 - Clicking the dossier opened Dr. Mercer’s passport. Escape initially reopened the preview when focus returned because the button still held focus for a tick after the table became inert. Kept the restoration guard through that handoff. Repeated click and Enter followed by Escape on both clients at both sizes. Inspect Agent 3 held focus with the row at rest.
 
 All six repository checks passed, including 263 tests. This rehearsal covered local inspection in a staged turn. It did not advance the campaign or assess audio.
+
+## When Ping keeps focus
+
+Neon flagged a missed return at `eb8be255`. In Table & Turns open Agent 3’s passport, Tab to Ping, then press Escape. Ping kept focus as intended, but the first Shift+Tab visit back to Inspect Agent 3 showed no dossier. The guard now expires after the table becomes interactive and the focus restoration tick runs, even if the portrait never received focus.
+
+Repeated in debug, then One screen and as the guest in a fresh local room. At both laptop sizes Ping kept focus after Escape and the first keyboard visit opened the 282 or 338 px dossier. Enter and Escape returned quietly to the same button. Tab reached Mexico City with Neutral and North America, Shift+Tab reopened the dossier and Escape dismissed it in place. Rechecked the guest retreat through 119 and 142 px respectively and reran all six checks. No change to inputs or motion.
