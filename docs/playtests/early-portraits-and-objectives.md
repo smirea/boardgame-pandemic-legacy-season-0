@@ -1,8 +1,8 @@
 # Early portraits and objectives
 
-Campaign spoilers · M00–03, B02, B04, C04, E08, V04 · December 13, 2026. Built `db250958` including `1d009c59`, `38dfe5b8`, `d62cecba` and `591555b5`. All six repository checks passed (262 tests).
+Campaign spoilers · M00–03, B02, B04, C04, V04 · December 13, 2026. Built `db250958` including `1d009c59`, `38dfe5b8`, `d62cecba` and `591555b5`. All six repository checks passed (262 tests).
 
-Used `bun run start` on a dedicated loopback port with local signaling, fresh Chrome profiles, 1× and normal motion. Imported seed 42 milestone backups in Table & Turns first, then through Continue → One screen or Host online. Three seats unless specified. Set the named teams’ cities on copies before import. All copies passed engine invariants. These were staged turns, with no campaign progression, forced draws, audio assessment or network payload audit. Sizes below are 1440×932 and 1728×1117.
+Used `bun run start` on a dedicated loopback port with local signaling, fresh Chrome profiles, 1× and normal motion. Imported seed 42 milestone backups in Table & Turns first, then through Continue → One screen or Host online. Three seats unless specified. Set the named teams’ cities on copies before import. All copies passed engine invariants. These were staged turns, with no campaign progression, Player card draws (E08), audio assessment or network payload audit. Sizes below are 1440×932 and 1728×1117.
 
 ## March · four full hands
 
@@ -27,5 +27,5 @@ Use `march-medusa`, four seats, Fill milestone hands. In the private room the ho
 Use `february-play` with Allied 2 in Algiers, Neutral 2 in Leopoldville, Neutral 3 in Khartoum and Allied 1 in San Francisco. Rehearsed Disrupt trial in debug. In a private room the 1440 host played Agent 3 and covered Agent 2. The Agent 1 guest inspected each reading at both sizes.
 
 1. Before spending, the trial showed 3 of 3 and Ready. The other note showed seven candidates, one covered. Guest inspection showed San Francisco at 1/1 among the seven without distinguishing the answer. No Ready on that gamble.
-2. Host spent one action on Disrupt trial. On the guest, Completed first appeared with Inspect board for 174. The hidden objective still showed seven candidates. The guest opened 46 and F, filed the pieces, pressed the rule and tore the three unused blanks.
+2. Host spent one action on Disrupt trial. The guest’s first sampled frame with the Inspect board control for 174 showed Completed behind the reading. Opening the board confirmed it. The hidden objective still showed seven candidates. The guest opened 46 and F, filed the pieces, pressed the rule and tore the three unused blanks.
 3. Host chose Acquire targets. The confirmation warned a miss would fail at 1 of 7. After spending, the guest’s first sampled frame with Inspect board for 191 showed both completed. Inspection showed Completed without a stale candidate list. Continue reached 2 of 2 with both people waiting to begin debrief. No earlier answer or outcome appeared in the inspected controls.
