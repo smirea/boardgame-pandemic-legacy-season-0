@@ -2,7 +2,7 @@
 
 December 13, 2026 · `a892e441` · C03, C08, V02, V04 · Prologue, April and December spoilers
 
-**Two edge signs lose letters behind operatives.** Both routes still worked. I sent both positions to the lead. These observations concern the integrated camera and map. They leave the broader checklist open.
+**Three edge signs lose letters behind operatives.** All six directions still worked. I sent the Los Angeles, Sydney and Tokyo positions to the lead. These observations concern the integrated camera and map. They leave the broader checklist open.
 
 ## Reproduce the positions
 
@@ -18,8 +18,10 @@ Use [tableFixture](../../apps/ui/src/lib/debug/table.ts) with four people and se
 
 In Renderer → Opening the three signs on the left read Tokyo, Saigon and Sydney. On the right there are two San Francisco signs, including the angled one east of Saigon, and a Los Angeles sign above Sydney. These are printed directions. Use Drive or ferry and click the destination medallion to follow them.
 
-- **Los Angeles.** Leave the pointer clear of the stand in crowded December. In the CIA start the two portraits cover the right part of the Saigon sign just below the Tokyo sign, around (49–65, 325) at 1440. Also visible in the Sabik layout. Compare April with the same camera. The CIA van opened Allied 1 from Los Angeles with Sydney available. The Sydney name opened Drive or ferry, Unrecorded flight, Drive team and Place checkpoint. In the Sabik start the San Francisco van offered Saigon and Tokyo. The adjacent printed San Francisco name offered passenger travel and a checkpoint.
+- **Los Angeles.** Even the single green operative in the modified Prologue start hides the final ON of the Saigon sign below the Tokyo sign. Leave the pointer clear of the stand in crowded December. In the CIA start the two portraits cover more of the sign around (49–65, 325) at 1440. The overlap is also visible in the Sabik layout. Compare April with the same camera.
+- **Sydney.** From that Los Angeles Prologue start, drive to Sydney and wait for the boat to land. The operative's head covers the middle of the Los Angeles sign around (1126, 600) at 1440. After review I checked both ends again in Table and One screen at both sizes. The two solo overlaps persisted with the camera at rest.
 - **Tokyo.** Drive from the modified San Francisco start to Tokyo. After the approach and return, the green portrait covers the beginning of the San Francisco sign below Tokyo, around (1090, 266) at 1440. The city name remains above the portrait.
+- **December vehicles.** The CIA van opened Allied 1 from Los Angeles with Sydney available. The Sydney name opened Drive or ferry, Unrecorded flight, Drive team and Place checkpoint. In the Sabik start the San Francisco van offered Saigon and Tokyo. The adjacent printed San Francisco name offered Drive or ferry, Unrecorded flight and Place checkpoint.
 - **Prague.** Both roofs between East Berlin and Prague opened separate Allied 1 and Allied 2 route sheets at both sizes in Table and One screen. Each listed East Berlin, Istanbul, Paris and Warsaw. Clicking Prague's name offered an unrecorded flight paid with Washington, three agents and a fourth-agent warning. In Table, East Berlin's name offered a flight or team move. Escape canceled the choices.
 
 In both Table and One screen at each size the log recorded San Francisco → Tokyo → San Francisco → Saigon → San Francisco and Los Angeles → Sydney → Los Angeles. These were separate starts. Wait for the boat to land to check the portrait. The camera can already be back at rest while the boat is still crossing.
