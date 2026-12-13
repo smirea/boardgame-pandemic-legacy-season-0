@@ -47,7 +47,7 @@ Every record in `docs/game/records/legacy/` and `pack.legacyArchive`, audited on
 | `legacy/01-08` | `ACT` | ACT / — | [x] | [x] | Auto-add Event `Encoded Messages` to Event pool. |
 | `legacy/01-09` | `ACT` | ACT / — | [x] | [x] | Auto-add Event `Weekend Rendezvous` to Event pool. |
 | `legacy/01-10` | `ACT` | ACT / — | [x] | [x] | Auto-add Event `Scramble Teams` to Event pool. |
-| `legacy/02-01` | `TRIM` | SKIP / KEEP | [x] | [x] | Cut F (`STOP`). Keep B Coop February briefing (`legacy-02-01`). |
+| `legacy/02-01` | `TRIM` | SKIP / KEEP | [x] | [x] | Cut F (`STOP`). Keep B Coop February briefing (`legacy-02-01`). Teach Disrupt on the trial spread, after Rule L. |
 | `legacy/02-02` | `ACT` | ACT / — | [x] | [x] | Cut F door-open & reference-sheet prose. `GameBox` opens Doors `L` & `35` directly and updates reference cards. |
 | `legacy/02-03` | `ACT` | ACT / ACT | [x] | [x] | Cut F Africa-deck setup prose. Engine deals 3 face-up Africa trial cities & adds Feb Obj 1 to Objectives rail. |
 | `legacy/02-04` | `ACT` | ACT / ACT | [x] | [x] | Cut F North America shuffling prose. Engine picks hidden NA city & adds Feb Obj 2 to Objectives rail. |
@@ -185,11 +185,11 @@ Every record in `docs/game/records/legacy/` and `pack.legacyArchive`, audited on
 
 ---
 
-## 2. Story Manifest Dialogue & Written Lines (223 / 223)
+## 2. Story Manifest Dialogue & Written Lines (229 / 229)
 
-The original 221 references had 212 voiced and 11 written lines. The five removed entries remain below so their replacements can be traced.
+The original 221 references had 212 voiced and 11 written lines. The five removed entries remain below so their replacements can be traced. A second December line and five new opening lines bring the current manifest to 224, with 214 voiced and ten written. The ledger includes all 229 historical and current rows.
 
-### 2A. Opening briefing & Original Legacy lines · 55 voiced and one written across 51 readings
+### 2A. Opening briefing & Original Legacy lines · 52 current lines across 46 readings, plus five retired entries
 
 | Line Ref | Speaker / Pose | Voice ID | Verdict | Rev | Impl | Preserve / Cut / Edit / Digital Replacement |
 | --- | --- | --- | --- | :---: | :---: | --- |
@@ -197,14 +197,14 @@ The original 221 references had 212 voiced and 11 written lines. The five remove
 | `campaign/intro#1` | `coop/warm` | `campaign-intro-1` | `KEEP` | [x] | [x] | Rulebook p. 3 Coop introduction (*Welcome agents, glad to see you made it through Swampy...*). |
 | `campaign/intro#2` | `coop/commanding` | `campaign-intro-2` | `KEEP` | [x] | [x] | Rulebook p. 3 Project MEDUSA threat & medical training mission (*Analytics are telling us... time of great need.*). |
 | `campaign/intro#3` | `coop/grim` | `campaign-intro-3` | `KEEP` | [x] | [x] | Rulebook p. 3 Agent Charles Sabik warning paired with his pre-capture March 1960 personnel file photo (`sabik-1960-photo.webp`). |
-| `campaign/intro#4` | `coop/warm` | `campaign-intro-4` | `KEEP` | [x] | [x] | Rulebook p. 3 CIA red-tape warning & Coop sign-off (*your buddy Coop... Swampy's top of '61*). Hands straight into `legacy/00-01` or `legacy/01-01`. |
+| `campaign/intro#4` | `coop/warm` | `campaign-intro-4` | `KEEP` | [x] | [x] | Rulebook p. 3 CIA red-tape warning & Coop sign-off (*your buddy Coop... Swampy's top of '61*). Hands straight into `legacy/00-01` or `legacy/01-01`. If the table skips training, show the seven questions from Coop’s already filed notes beside this line. |
 | `legacy/00-01#0` | `coop/commanding` | `legacy-00-01` | `KEEP` | [x] | [x] | Preserve Prologue briefing verbatim. Carries tutorial phrase anchors (`008-tutorials.md`). |
 | `legacy/00-05#0` | `coop/warm` | `legacy-00-05` | `KEEP` | [x] | [x] | Preserve Coop's Notes intro (`gen-voices.ts` already condenses front+back cleanly). Auto-file notes. |
 | `legacy/01-01#0` | `coop/warm` | `legacy-01-01` | `KEEP` | [x] | [x] | Preserve Coop's single short quote. Immediately hand to `CharacterBuilder` in seat order, then auto-advance to `01-02`. |
 | `legacy/01-02#0` | `coop/commanding` | `legacy-01-02` | `KEEP` | [x] | [x] | Preserve January briefing verbatim. |
 | `legacy/01-05#0` | `coop/warm` | `legacy-01-05` | `KEEP` | [x] | [x] | Preserve Q1–3 intro. Hand directly into `psych-questions` UI. |
 | `legacy/02-01#0` | `coop/commanding` | `legacy-02-01` | `KEEP` | [x] | [x] | Preserve February briefing & trial advice verbatim. |
-| `legacy/03-01#0` | `coop/commanding` | `legacy-03-01` | `KEEP` | [x] | [x] | Preserve March briefing. Hand directly to `GameBox` Box `0001`. |
+| `legacy/03-01#0` | `coop/commanding` | `legacy-03-01` | `KEEP` | [x] | [x] | Preserve March briefing. Hand directly to `GameBox` Box `0001` and teach treatment there. |
 | `legacy/03-04#0` | `coop/warm` | `legacy-03-04` | `KEEP` | [x] | [x] | Preserve Q4 intro (`"Got another question for your personnel file..."`). Hand directly into `psych-questions` UI. |
 | `legacy/03-05#0` | `coop/warm` | `legacy-03-05` | `KEEP` | [x] | [x] | Preserve brief Coop bridge into `AssessmentSlip` #1. |
 | `legacy/03-07#0` | `coop/warm` | `legacy-03-07` | `KEEP` | [x] | [x] | Preserve Discretionary Budget monologue. Attach concise lasting rule and auto-add to reserve. |

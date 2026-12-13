@@ -134,7 +134,7 @@ export function briefingCopy(entry: ReadingEntry, line: number): BriefingCopy | 
   if (entry.kind === "legacy" && getReadingDisposition(ref) === "auto-handled") {
     const title = legacyTitles[ref];
     if (ref === "legacy/09-11") return { title, detail: "Now in the player discard pile. On a draw or deal, each operative takes two Symptoms for every Chronic Infection on their passport." };
-    if (title) return { title, detail: "Your team’s answers determine the result. Restrictions carry over from one mission to the next." };
+    if (title) return { title, detail: "The answers you filed determine the result. Restrictions carry over from one mission to the next." };
     return;
   }
   if (ref === "campaign/intro") {
@@ -155,6 +155,10 @@ export function briefingCopy(entry: ReadingEntry, line: number): BriefingCopy | 
           caption: "File photo: Charles Sabik, circa March 1960",
         },
       };
+    }
+    if (line === 4 && entry.month === 1) {
+      const notes = "legacy/00-05";
+      return { title: legacyTitles[notes], subtitle: "Intelligence file", detail: pack.legacyArchive[notes]!.backFlavor };
     }
     return { quote: spoken.text, conversation: true };
   }

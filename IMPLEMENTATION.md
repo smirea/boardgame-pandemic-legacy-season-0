@@ -8,12 +8,12 @@
 
 | Chapter | Established outcomes | Current work |
 | --- | --- | --- |
-| M00 · Prologue | [Timeout, judgment, replay and repeat](docs/playtests/opening-outcomes.md#training) | [Fast setup](docs/playtests/opening-priority.md#opening-threats-and-the-person-who-must-act) and the tour work. Recheck the new voiced introduction on both starts. |
+| M00 · Prologue | [Timeout, judgment, replay and repeat](docs/playtests/opening-outcomes.md#training) | [Fast setup](docs/playtests/opening-priority.md#opening-threats-and-the-person-who-must-act) and the tour work. [Voiced briefing](docs/playtests/opening-priority.md#first-briefing-and-signed-answers) verified on both starts. Check a continuous room through March. |
 | M01 · January | [Failed attempt and successful retry](docs/playtests/opening-outcomes.md#january) | Signatures, Q1–3 and agreement verified in a room. Check the first budget, older saves and the handoff into February. |
 | M02 · February | [African trials](docs/playtests/exposure-check.md) and [retry](docs/playtests/spring-retry-check.md) | Check the trial draw and exposure at the table, including restore and a clean city. |
-| M03 · March | [Evaluation, cover loss and retry](docs/playtests/spring-outcomes.md) | Check the first box, treatment, outbreaks, assessment, budget and transition to April. |
+| M03 · March | [Evaluation, cover loss and retry](docs/playtests/spring-outcomes.md) | [Checked both attempts and the April handoff](docs/playtests/march-opening.md). Recheck Replay lobby access. |
 
-**Shared opening work.** After `d6df3366`, checked [opening draw timing, decision owners, Incident warnings and March budget returns](docs/playtests/opening-priority.md#opening-threats-and-the-person-who-must-act) on an isolated build of the table changes. Six checks passed with 232 tests.
+**Shared opening work.** After `29faf794`, verified [the first briefing, the January shortcut and March’s signed answers](docs/playtests/opening-priority.md#first-briefing-and-signed-answers) at both sizes. Six checks passed with 233 tests.
 
 **Tutorials and digital readings · December 12.** The [teaching guide](docs/playtests/tutorial-check.md) and [digital edit](docs/design/digital-readings-progress.md) have been exercised at both sizes. T01–07 passed the integrated checks and independent Neon XHigh review through `84a0f95`. The shared campaign and G04 listening work remain separate.
 
@@ -272,7 +272,7 @@ Use `delegate_task` in async mode. Give a reviewer read-only access to the build
 | Retry focus | A05 A08 D07 V04 | debug Pieces, Renderer, Story, lib/story/StoryArt and docs/playtests/retry-focus-check.md | existing | Integrated [retry coverage](docs/playtests/retry-focus-check.md) through `65935b4`. |
 | Tutorial framework and Originals | T01–06 B04 E02 G01 G03 | Shared topics, rule cards, table guidance, illustrated readings, debug archive and integration | Tutorials, Originals | [Built rehearsal and surface audit](docs/playtests/tutorial-check.md). Both opening paths, a shared Prologue, replay and archive recovery. |
 | Digital readings | T07 G01–03 G09 B04 F02 | lib/story, session, creator, audio and [line decisions](docs/design/digital-readings-progress.md) | Story & Sound, Table & Turns | Neon Medium reviewed both faces of 150 cards and all 223 original lines. Integrated the cuts, ordered signatures and save compatibility. |
-| Briefing annotations | T03 B04 G01–03 G09 | lib/tutorial/briefings.ts | Dialogue | Integrated [70 reviewed lines](docs/playtests/tutorial-briefings.md), including Operations and written inserts. |
+| Briefing annotations | T03 B04 G01–03 G09 | lib/tutorial/briefings.ts | Dialogue | Integrated [71 lines](docs/playtests/tutorial-check.md), including the voiced opening, Operations and written inserts. |
 | Debrief annotations | T03 B04 G01–03 G09 | lib/tutorial/debriefs.ts | Dialogue | Integrated [153 reviewed lines](docs/playtests/tutorial-debriefs.md), including both voices in the interrupted memo. |
 | Printed references | T04 B04 G01 E01 | lib/tutorial/cards.ts and lib/tutorial/vocabulary.ts | Cards | Integrated [all 386 entries](docs/playtests/tutorial-cards.md), both sides and reference sticker combinations. |
 
@@ -726,6 +726,7 @@ Use this format for results and keep the current checkpoint above short enough t
 | 2026-12-13 · after `e64c0f64` | M00 M01 T01–07 B02 B05–08 D03–07 F02 G04 V04 | Rehearsed the [combined opening](docs/playtests/opening-priority.md#the-new-opening-and-signatures), verified [silent replacement](docs/playtests/room-retirement.md#january-with-protocol-16) and integrated [music during a stall](docs/playtests/score-stall.md) and [cross-system recovery](docs/playtests/secure-peer-check.md). Counted 432 declarative inputs in 70 components. The secure network rehearsal used older protocols. |
 | 2026-12-13 · after `bbf5d0bf` | M00 M01 T01–02 T05 B02 B09 D05–06 F02 V04 | Rehearsed [closing explanations and the table tour, three-person January and four-person direct entry](docs/playtests/opening-priority.md#closing-a-note-or-a-tour). The completed year still scores 460 across 3,855 current Replay positions. |
 | 2026-12-13 · after `d6df3366` | M00–03 E02 E11–12 B02 B04 C09 | [Three people, nine opening draws and off-turn discards](docs/playtests/opening-priority.md#opening-threats-and-the-person-who-must-act), [risk count](docs/playtests/last-incident-warning.md) and [returning a box](docs/playtests/discretionary-return.md). |
+| 2026-12-13 · after `29faf794` | M00–03 E01–02 F07–08 T03 T05 | [Training paths](docs/playtests/teaching-prologue.md), [first briefing](docs/playtests/opening-priority.md#first-briefing-and-signed-answers), [Personnel](docs/playtests/assessment-review.md) and [March](docs/playtests/march-opening.md). Replay lobby access remains open. |
 
 ### Milestone follow-through
 

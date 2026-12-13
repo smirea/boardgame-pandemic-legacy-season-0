@@ -8,11 +8,11 @@ The [framework](../design/directives/008-tutorials.md) first ran in the isolated
 
 | Material | Reviewed | Linked | Intentionally plain | Phrases |
 | --- | ---: | ---: | ---: | ---: |
-| [Briefings, Operations and inserts](tutorial-briefings.md) | 65 lines | 34 | 31 | 55 timed, 17 written |
+| [Briefings, Operations and inserts](tutorial-briefings.md) | 71 lines | 33 | 38 | 53 timed, 17 written |
 | [Debriefs](tutorial-debriefs.md) | 153 lines | 80 | 73 | 120 timed |
-| Total | 218 lines | 114 | 104 | 192 |
+| Total | 224 lines | 113 | 111 | 190 |
 
-The [digital edit](../design/digital-readings-progress.md) retained 208 recorded lines and ten written ones. Five of the original 70 briefing and insert lines gave way to their actions. The final evaluation now goes straight to the score. The tutorial data covers all 218 remaining lines. We aligned cues to words in the supplied audio, checked anchors against every caption and sampled real playback. G04 tracks the full listening pass.
+The [digital edit](../design/digital-readings-progress.md) and December 13 opening changes give 214 recorded lines and ten written ones. Five of the original 70 briefing and insert lines gave way to their actions. The final evaluation now goes straight to the score. The tutorial data covers all 224 current lines, including the five new opening beats and the second line of the December briefing. [February and March](opening-priority.md#first-briefing-and-signed-answers) now teach the new rules on the trial spread and box contents. The earlier timed phrases would have explained undisclosed rules. We aligned cues to words in the supplied audio, checked anchors against every caption and sampled real playback. G04 tracks the full listening pass.
 
 The [card audit](tutorial-cards.md) covers both orientations of all 386 entries in 15 families. I reloaded the integrated catalog through Vite. There are candidate notes on 318 fronts and 93 reverses before campaign filtering. All 226 generic or absent reverses yielded no topics. I also exercised every subset of eight action stickers on four reference sheets, 1,024 combinations. The [62 topics](../../apps/ui/src/lib/tutorial/topics.ts) also serve board pieces, decisions, rules and documents.
 

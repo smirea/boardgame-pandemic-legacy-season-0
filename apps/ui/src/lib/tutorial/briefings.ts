@@ -24,8 +24,9 @@ export const briefings: Dialogue = {
     { phrase: "South America", topic: "map", at: 10.12 },
   ],
   "legacy/01-05": [{ phrase: "Answer these three questions", topic: "assessment", at: 12.7 }],
-  "legacy/02-01": [{ phrase: "trials", topic: "trial", at: 12.54 }],
-  "legacy/03-01": [{ phrase: "partial treatment", topic: "treat", at: 15.68 }],
+  // Coop names both before the rules arrive. The trial spread and first box teach them once disclosed.
+  "legacy/02-01": [],
+  "legacy/03-01": [],
   "legacy/03-04": [],
   "legacy/03-05": [],
   "legacy/03-07": [{ phrase: "internal fund", topic: "discretionary", at: 4 }],
