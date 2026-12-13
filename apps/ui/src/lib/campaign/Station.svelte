@@ -2,7 +2,7 @@
   import { replaceState } from "$app/navigation";
   import { page } from "$app/state";
   import type { GameRecording } from "@repo/game";
-  import { downloadJson } from "@stefan.inc/boardgame-engine/browser";
+  import { createTabletopKeyHandler, downloadJson, pressShortcut } from "@stefan.inc/boardgame-engine/browser";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { provideCovers } from "@stefan.inc/boardgame-engine/svelte";
   import { createPeerId } from "@stefan.inc/game-networking";
@@ -22,7 +22,6 @@
   import { tableRoot } from "./tableRoot.ts";
   import SessionMenu from "./SessionMenu.svelte";
   import Shortcuts from "./Shortcuts.svelte";
-  import { opensShortcuts, pressDeclared } from "./shortcuts.ts";
 
   let { isolated = false }: { isolated?: boolean } = $props();
   const library = untrack(() => isolated ? campaignLibrary(true) : saveLibrary);
@@ -165,12 +164,15 @@
     event.preventDefault();
   }
 
+  // Space and Z press the control on screen that declares them, so it stays the only path to its command.
+  const keys = createTabletopKeyHandler({
+    onToggleHotkeys: () => shortcuts = !shortcuts,
+    onUndo: () => pressShortcut(live!, "Z"),
+    onAdvance: () => pressShortcut(live!, "Space"),
+  });
+
   function hotkey(event: KeyboardEvent) {
-    if (!live?.isConnected) return;
-    if (opensShortcuts(event)) {
-      event.preventDefault();
-      shortcuts = !shortcuts;
-    } else if (!menu && !shortcuts) pressDeclared(event, live);
+    if (live?.isConnected) keys.onkeydown(event);
   }
 
   onMount(() => {

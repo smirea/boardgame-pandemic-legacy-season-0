@@ -1,0 +1,21 @@
+# Opening play after the first full campaign
+
+December 13 · Shared turn timing and focus. The positions use private copies and disposable rooms. The original [three-player run](seaside.md) stays separate. Dimensions are CSS pixels.
+
+## Mixed motion in January
+
+Started from the January position after command 96, with Forecast up, Sydney next, Algiers and Hanoi in the active hand. At 1440×932 and 1728×1117 in the built app a reduced-motion host finished the pair, then pressed Draw threat while two normal-motion guests inspected Algiers. Compared the live hand total, active inspection, moving card and text in Orders at each frame.
+
+- Ordinary top card Lagos. Both guests saw two cards at the Forecast lift, three as Sydney moved, four on landing. The next draw prompt appeared at the turn of Lagos (1,731 ms on one guest, following lift at 1,338 ms). The inspection remained open.
+- With three agents at the active operative’s location and Peking drawn first, Orders named the Incident after the card landed. The inspection stayed open through the token move. The cover reading then took over.
+- Same draw with all Incident tokens spent. Before the fix, both guests lost the inspection as the face-down Threat lifted. On the corrected build Sydney landed at 1,342–1,345 ms. The inspection closed with the mission result at 2,623–2,639 ms. No early result or invented token.
+- A second copy started with six cards. A guest opened Algiers at 695 ms, while Sydney was already moving. It closed on landing at 1,572 ms, with the new eight-card hand and the request for Clare to discard.
+- With Encoded Messages in place of Forecast the host immediately proposed exchanging Hanoi for Martin’s Peking. Martin accepted before Sydney landed on the other guest. The guest saw two then three, Martin stayed at six, then the Event went to discard, Peking and Hanoi crossed, and the hands settled at three and six. A later transfer can no longer subtract a card from the draw or initial deal.
+
+## Keyboard return across a change of surface
+
+Used January just before its ninth opening draw. Both guests opened Table menu while the host drew the last Threat. Escape returned to the menu button above the Event selection. For the opposite transition, the host proposed Shuffle and deal. A guest agreed, opened Table menu and left it open through the final vote and the deal. Escape used to leave focus on the document. After the fix it focused Table menu beside the live turn. Checked the active element after the fade.
+
+In Table & Turns, used February’s budget with the briefcase deferred. Chose Revisit briefcase, Open, Confirm opening, then opened pocket 19, put the item away and continued from the award. Focus had gone to the document at that point. It now returns to Review upgrades at both sizes. The document stayed within 1440×932 and 1728×1117.
+
+The fixes keep the existing draw, menu, report and booklet transitions. The next ordinary Threat can be drawn on the reveal beat. An Incident or mission outcome waits until its placement finishes. There are no new controls, commands, save fields or input bindings in this change.

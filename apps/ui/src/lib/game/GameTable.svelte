@@ -59,7 +59,7 @@
     marks: Snippet;
     session: SessionView;
     assets: DeskAssetBundle;
-    onmenu?: () => void;
+    onmenu?: (event: MouseEvent & { currentTarget: HTMLButtonElement }) => void;
     onfiles: (section: Folder) => void;
     onbox?: () => void;
     seatStatus?: string | null;
@@ -473,11 +473,10 @@
     const epoch = session.cueEpoch;
     const continuous = player === lastViewer && lastEpoch !== undefined &&
       (epoch === lastEpoch + 1 || (heldEpoch !== undefined && (epoch === heldEpoch || epoch === heldEpoch + 1)));
-    if (continuous && !hidden && untrack(() => detail?.kind === "card") && pair) {
+    if (continuous && !hidden && placing) {
       heldEpoch = epoch;
-      return;
-    }
-    heldEpoch = undefined;
+      if (untrack(() => detail?.kind === "card")) return;
+    } else heldEpoch = undefined;
     untrack(() => {
       const keepOrder = choice && !hidden && !passive && continuous &&
         view.phase === "playing.actions" && game?.active === view.viewerSeat && !pending &&
@@ -504,10 +503,10 @@
       lastLog = latest?.seq;
       if (sameAttempt && !hidden && game && (eventPlayer || detail?.kind === "decks" ||
           detail?.kind === "known")) return;
-      if (detail?.kind === "card" && continuous && sameAttempt && !hidden && current.phase.startsWith("playing.")) {
+      if (detail?.kind === "card" && continuous && sameAttempt && !hidden && view.phase.startsWith("playing.")) {
         const { seat, id, card } = detail;
-        if (current.game?.players[seat]?.hand.some(item => item.id === id)) {
-          if (card.face.kind === "city" && !peek && !current.game.pendingTop) return;
+        if (game?.players[seat]?.hand.some(item => item.id === id)) {
+          if (card.face.kind === "city" && !peek && !game.pendingTop) return;
         } else if (inspection.trigger?.matches("[data-hand-card]")) {
           inspection.trigger = inspection.trigger.closest("[data-seat]")?.querySelector(".person") ?? null;
         }

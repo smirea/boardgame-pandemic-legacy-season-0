@@ -434,7 +434,7 @@
               </button>
             </div>
           {:else}
-            <button type="button" data-vote class="commit finish" disabled={!canFinish} onclick={() => review(true)}>Review upgrades →</button>
+            <button type="button" data-vote data-briefing-step class="commit finish" disabled={!canFinish} onclick={() => review(true)}>Review upgrades →</button>
           {/if}
         {/if}
       </div>

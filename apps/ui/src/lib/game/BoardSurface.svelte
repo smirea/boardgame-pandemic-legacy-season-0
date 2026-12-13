@@ -91,8 +91,8 @@
 
   export function pendingDraw() {
     const prior = motion.pendingDraw;
-    const after = motion.pendingPair?.view.game;
-    return prior && after ? { ...prior, players: landedHands(prior, after) } : prior;
+    const pair = motion.pendingPair;
+    return prior && pair?.view.game ? { ...prior, players: landedHands(prior, pair.view.game, pair.flights) } : prior;
   }
 
   export function pendingPair() {
@@ -105,17 +105,19 @@
     const { before, view } = batch;
     if (batch.hold !== "deal") return { view: before, dealing: false, placement: motion.placement };
     const game = before.game!;
-    const players = landedHands(game, view.game!);
+    const players = landedHands(game, view.game!, batch.flights);
     const playerDiscard = view.game!.playerDiscard.filter(card => motion.stock.playerDiscard.some(item => item.id === card.id));
     const visible = { ...game, players, playerDiscard, playerDeckCount: motion.stock.player };
     return { view: { ...before, game: visible }, dealing: true };
   }
 
   type Game = NonNullable<PlayerView["game"]>;
-  function landedHands(game: Game, after: Game) {
+  function landedHands(game: Game, after: Game, flights: typeof motion.reserved) {
     const players = { ...game.players };
-    const owed = new Set(motion.reserved.map(flight => flight.id));
+    // A queued exchange can carry one of these same prints to the next player.
+    const arrivals = flights.filter(move => motion.reserved.includes(move));
     for (const seat of game.seats) {
+      const owed = new Set(arrivals.filter(move => typeof move.to === "object" && move.to.seat === seat).map(move => move.id));
       const player = players[seat];
       const dealt = after.players[seat];
       const hand = dealt.hand.filter(({ id }) => !owed.has(id));
