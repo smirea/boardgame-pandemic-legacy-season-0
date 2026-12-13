@@ -35,7 +35,7 @@
   import Orders from "./Orders.svelte";
   import OrderSheet from "./OrderSheet.svelte";
   import PlayerHand from "./PlayerHand.svelte";
-  import { cityContext, cityFacts } from "#lib/board/cityInfo.ts";
+  import { cityCardContext, cityContext, cityFacts } from "#lib/board/cityInfo.ts";
   import { destination, immediate, involves, nameOf, orders, pursuitWarning } from "./orders.ts";
   import { entryText, historyCard, recalledCities, visibleHistory } from "./history.ts";
   import { cardOrders, orderFor, pickCard, selectedOrder, stillOffered, type Order, type OrderSource } from "./orderPlan.ts";
@@ -361,8 +361,8 @@
     const player = perspective;
     const hidden = covered;
     untrack(() => {
-      const keepOrder = choice && !hidden && !passive && player === lastViewer &&
-        lastEpoch !== undefined && session.cueEpoch === lastEpoch + 1 &&
+      const continuous = player === lastViewer && lastEpoch !== undefined && session.cueEpoch === lastEpoch + 1;
+      const keepOrder = choice && !hidden && !passive && continuous &&
         view.phase === "playing.actions" && game?.active === view.viewerSeat && !pending &&
         session.lastCues.some(cue => cue.cue === "event-played" && cue.seat !== view.viewerSeat) &&
         stillOffered(choice, view);
@@ -387,6 +387,14 @@
       lastLog = latest?.seq;
       if (sameAttempt && !hidden && game && (eventPlayer || detail?.kind === "decks" ||
           (detail?.kind === "known" && game.peekedThreatCards.length))) return;
+      if (detail?.kind === "card" && continuous && sameAttempt && !hidden && current.phase.startsWith("playing.")) {
+        const { seat, id, card } = detail;
+        if (current.game?.players[seat]?.hand.some(item => item.id === id)) {
+          if (card.face.kind === "city" && !peek && !current.game.pendingTop) return;
+        } else if (inspection.trigger?.matches("[data-hand-card]")) {
+          inspection.trigger = inspection.trigger.closest("[data-seat]")?.querySelector(".person") ?? null;
+        }
+      }
       if (detail?.kind === "objective" && game && !hidden) {
         const { id } = detail.objective;
         const current = game.objectives.find(o => o.id === id);
@@ -684,7 +692,7 @@
                     <p>{nameOf(view, item.seat)}</p>
                     <h2>{item.card.title}</h2>
                     {#if item.card.face.kind === "city"}
-                      <p><InlineSymbol id={pack.cityById[item.card.face.city].affiliation} /> {cityContext(item.card.face.city)}</p>
+                      <p><InlineSymbol id={pack.cityById[item.card.face.city].affiliation} /> {cityCardContext(item.card.face.city)}</p>
                     {:else}<p>{item.card.text}</p>{/if}
                     {#if choices.length}
                       <button class="primary" type="button" onclick={() => begin(item.card.title, choices, item.id)}>Use card →</button>
@@ -707,7 +715,7 @@
                           <li data-ink>
                             <b>{playerCard(card).title}</b>
                             {#if card.kind === "city"}
-                              <span><InlineSymbol id={pack.cityById[card.city].affiliation} /> {cityContext(card.city)}</span>
+                              <span><InlineSymbol id={pack.cityById[card.city].affiliation} /> {cityCardContext(card.city)}</span>
                             {/if}
                           </li>
                         {/each}
@@ -731,6 +739,7 @@
                 {@const selectedObjective = detail.objective}
                 {@const o = reported.game?.objectives.find(item => item.id === selectedObjective.id) ?? selectedObjective}
                 <h2>{o.title}</h2>
+                {#if o.cardCode === "10-04"}<p>Objective 3 · The British exporter from the briefing.</p>{/if}
                 <p>{o.description}</p>
                 {#if o.acquireRule}<p><strong>{o.acquireRule}</strong></p>{/if}
                 {#if o.identify}<p><strong>Identify city</strong> · {o.identify}</p>{/if}

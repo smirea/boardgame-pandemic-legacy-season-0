@@ -35,7 +35,7 @@ function pocket(id: DoorId): ParcelPiece[] {
   const assets = pack.assets.filter((asset) => asset.unlockedBy === id);
   if (assets.length) return assetStacks(assets.map(asset => asset.id)).map(({ id: asset, count }) => ({
     kind: "sticker", label: count > 1 ? `${count} × ${pack.assetById[asset].name}` : pack.assetById[asset].name,
-    mark: id, to: "assets", art: getCardArtUrl("asset", asset),
+    mark: id, to: "assets", asset, art: getCardArtUrl("asset", asset),
   }));
   const liabilities = pack.liabilities.filter((item) => item.unlockedBy === id);
   if (liabilities.length) return liabilities.map(({ name }) => ({

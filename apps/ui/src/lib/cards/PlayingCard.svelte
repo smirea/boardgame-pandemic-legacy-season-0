@@ -31,7 +31,7 @@
 
 <script lang="ts">
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { cityContext } from "#lib/board/cityInfo.ts";
+  import { cityCardContext } from "#lib/board/cityInfo.ts";
   import ArchivePrint from "#lib/ArchivePrint.svelte";
   import { originalSide, type Card } from "./catalog.ts";
   import { NO_MARKS, type CardMarks } from "./cityCard.ts";
@@ -62,7 +62,7 @@
     if (face.kind === "reference") return [title, ...face.stickers.map(s => s.title)].join(" · ");
     if (face.kind !== "city") return `${title} · ${face.kind}`;
     const { here, shown, counted, ruledOut, target, report, locked } = marks;
-    return [title, "city", cityContext(face.city), here && `Here · ${here}`, shown && "Shown", counted && `${counted.place} of ${counted.of}`,
+    return [title, "city", cityCardContext(face.city), here && `Here · ${here}`, shown && "Shown", counted && `${counted.place} of ${counted.of}`,
       ruledOut && "Ruled out", target && "Target", locked && "Locked", report && `${report.agents} agents`,
       report?.safehouse && "Safehouse", report?.incident && "Incident", report?.team && `${report.team} team`,
       report?.surveillance && `Surveillance ${report.surveillance}`].filter(Boolean).join(" · ");

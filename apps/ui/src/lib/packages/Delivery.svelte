@@ -10,6 +10,7 @@
   import { entranceCover, entranceText, labelsFor } from "./pocketPrints.ts";
   import ReferenceCards from "./ReferenceCards.svelte";
   import type { Palette } from "#lib/scene/palette.ts";
+  import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import { BOX_METADATA, DESTINATIONS, type PackagePiece } from "./packageData.ts";
@@ -285,7 +286,15 @@
                 {/if}
                 <span class="caption" data-motion={packet ? actor("slot", "sealed-count") : undefined}>{#if !piece.sample}<b class={piece.kind}>{piece.mark}</b>{/if}{piece.label}</span>
               </span>
-              <strong>{destination(piece)}</strong>
+              {#if piece.asset}
+                {@const asset = pack.assetById[piece.asset]}
+                <span class="effect" style:opacity={restored || history || done ? 1 : stage.poses[i]?.progress ?? 0}>
+                  <strong>{destination(piece)}{asset.maxBoxes ? " · " + asset.maxBoxes + " uses" : ""}</strong>
+                  <RulesCopy text={asset.text.replace("a box below", "a box on this sticker")} />
+                </span>
+              {:else}
+                <strong>{destination(piece)}</strong>
+              {/if}
             </li>
           {/if}
         {/each}
@@ -319,6 +328,9 @@
   :global([data-departing="slot"]) [data-entrance] { visibility: hidden; }
   .front { position: absolute; inset: 0; font-size: var(--font-size-label); }
   .address { display: grid; gap: var(--space-1); text-align: right; }
+  .effect { flex: 1; margin-left: var(--space-1); font-size: var(--font-size-body); line-height: 1.3; }
+  .effect strong { display: block; margin-bottom: var(--space-1); text-align: left; }
+  .parcel:has(+ .effect) { width: 15rem; }
   .illustrated { flex-direction: column; align-items: start; }
   .photo { width: 15rem; height: 13rem; }
   .photo.small { width: 13rem; height: 6rem; }

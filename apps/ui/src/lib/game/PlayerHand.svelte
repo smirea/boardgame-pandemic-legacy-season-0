@@ -7,7 +7,7 @@
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { tick, untrack } from "svelte";
   import { actor, liveMotion } from "#lib/motion/layout.svelte.ts";
-  import { cityContext } from "#lib/board/cityInfo.ts";
+  import { cityCardContext } from "#lib/board/cityInfo.ts";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import { agentRoster } from "#lib/agents/identity.svelte.ts";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
@@ -275,7 +275,7 @@
                 <span class="affiliation" aria-hidden="true">Locked</span>
               {:else if item.card.face.kind === "city"}
                 {@const city = pack.cityById[item.card.face.city]}
-                <span hidden id={`${handId}-${i}`}>{cityContext(city.id)}</span>
+                <span hidden id={`${handId}-${i}`}>{cityCardContext(city.id)}</span>
                 {#if !small || browsing}
                   <span class="affiliation" aria-hidden="true">
                     <InlineSymbol id={city.affiliation} />

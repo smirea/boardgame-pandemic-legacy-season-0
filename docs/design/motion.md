@@ -1,8 +1,8 @@
 # Motion at the table
 
-Contains campaign spoilers. Paths start at [lib](../../apps/ui/src/lib/). The first survey at `139bca0` counted 388 bindings in 64 components. The integration through `c38dbef9` has **414 declarative input bindings in 66 of 109 Svelte files**. This is a count of inputs. Several can act on the same object, and shared events can move it without local input.
+Contains campaign spoilers. Paths start at [lib](../../apps/ui/src/lib/). The first survey at `139bca0` counted 388 bindings in 64 components. The integration through `9dd74b9f` has **418 declarative input bindings in 67 of 109 Svelte files**. This is a count of inputs. Several can act on the same object, and shared events can move it without local input.
 
-Count the compiled Svelte syntax tree of 106 library files, the two entry routes and their root layout. Walk the template fragments, including snippets. Count the click, key, pointer, capture, focus, form, drag and popover handlers and value or group bindings on elements, window, document and body. Include lost pointer capture. Count Threlte input separately. Do not count a callback passed between two app components again. This gives 387 DOM bindings plus 23 on `T.Group` and 4 on `T.Mesh`. Programmatic listeners and debug-only switches sit outside this number.
+Count the compiled Svelte syntax tree of 106 library files, the two entry routes and their root layout. Walk the template fragments, including snippets. Count the click, key, pointer, capture, focus, form, drag and popover handlers and value or group bindings on elements, window, document and body. Include lost pointer capture. Count Threlte input separately. Do not count a callback passed between two app components again. This gives 391 DOM bindings plus 23 on `T.Group` and 4 on `T.Mesh`. Programmatic listeners and debug-only switches sit outside this number.
 
 | Area | Files with bindings | Bindings |
 | --- | ---: | ---: |
@@ -10,8 +10,8 @@ Count the compiled Svelte syntax tree of 106 library files, the two entry routes
 | Table, board scene and pieces | 22 | 114 |
 | Cards, Events and sites | 6 | 31 |
 | Files, packages and story | 10 | 78 |
-| Passports and travel | 8 | 51 |
-| Communication, symbols and audio | 5 | 39 |
+| Passports and travel | 9 | 54 |
+| Communication, symbols and audio | 5 | 40 |
 | Resolution | 4 | 25 |
 
 The ledger below groups the bindings by what the player does and includes changes with no input on this client. The engine vocabulary at this checkpoint has 27 commands, 43 actions, 17 Events, 26 answer tags and 56 cues with the public reveal contract in `ab25a6e`. The conductor adds eight moment kinds. A command can have several destinations. A cue can have none on a restore.
@@ -37,10 +37,10 @@ Each row names the owner and the trigger, then the source, path and resting dest
 | campaign/Lobby, Seats | JOIN, LEAVE, SEAT, TAKE_SEAT, rename, claim, consent, cover, return, disconnect, ASSIGN_PASSPORT | Open seat to portrait and booklet, request to voter to new owner. The next start arrives with the lobby. A submitted choice changes to a check in its own slot until withdrawal | Wired · Lobby |
 | game/VoteStrip, Campaign | Propose, compare, edit, agree, reject, retract, stale ballot, BEGIN_JANUARY, START_GAME | Person to ready mark, withdrawn mark back to neutral, commitment to briefing | Wired · Table |
 | campaign/Replay, Station | Play, pause, speed, step, rewind, seek, exit | Recording to same surfaces, discontinuity clears pending runs | Wired · Replay |
-| communication/TableTalk, MapInk, RoomChat | Cursor, ping, pen, erase, chat compose, send, receive, unread, dismiss | Peer pointer to map mark, draft to transcript or [refusal](../playtests/long-message-check.md), room badge to panel | Wired · Network |
+| communication/TableTalk, MapInk, RoomChat | Cursor, ping, pen, erase, chat compose, send, receive, unread, page, open with /, dismiss | Peer pointer to map mark, draft to transcript or [refusal](../playtests/long-message-check.md), [unread count](../playtests/room-requests.md) to last page. Keep drafts when the result minimizes chat | Wired · Network |
 | audio/AudioMixer, story/StoryScene | Unlock, level, mute, replay, stop, cancel, retry voice or score | Control to level or reel, failed request to retry in place | Wired · Sound |
 | symbols/InspectSlip, RulesCopy, cards/HeldCard, PlayingCard, DrawPile | Hover, focus, pin, flip, explain, dismiss, Escape | Object to top layer then return focus to object | Keep · Cards |
-| game/Campaign, GameTable, FieldNotes | Inspect board, return, overlay, notice, decline, log, calendar, odds, risks, history, deck/discard and reference tabs | Preserve underlying camera and current scene, bring selected detail forward | Wired · Table |
+| game/Campaign, GameTable, FieldNotes, MissionCalendar | Inspect board, return, overlay, notice, decline, log, date, month radios, training report arrows, odds, risks, history, deck/discard and reference tabs | Preserve underlying camera. The calendar rises onto the table and changes reports in place. Closing returns to the date | Wired · Table |
 
 ### Shared reading and discovery
 
@@ -51,7 +51,7 @@ Each row names the owner and the trigger, then the source, path and resting dest
 | story/ReadingPrint, PackageInsert | Letter, insert, clipped photo, private previous/next, shared sheet, return to shared page | Turn a local leaf before advancing the table, retain the shared cursor and focus on the same transport | Wired · Story |
 | campaign/Briefing, files/AssessmentSlip | Assessment, continue, ready, setup or upkeep vote | Reading to graded slip to signed handoff, leave without replaying the grade | Wired · Story |
 | packages/GameBox, OpeningDesk, DepositBox | Inventory, box-opened, door-opened, lid, tray, backing, bottom, pocket | Closed object to selected compartment, remove layers in order | Keep · Box |
-| packages/Delivery, ParcelPrint, ParcelSample, ReferenceCards | delivery, filed, received item, nested grants | Exposed well or dossier to matching supply, page or deck | Keep · Box |
+| packages/Delivery, ParcelPrint, ParcelSample, ReferenceCards | delivery, filed, received item, nested grants | Exposed well or dossier to matching supply, page or deck. The asset rule appears with the sticker | Keep · Box |
 | packages/Exposure, InfectionSlip | press, peel, filed, city-exposed, city-quarantined, control-center-changed, control-center-bugged | Lift sticker to city, press Center before Bug, return removed exposure to its backing | Wired · [Box](../playtests/motion-check.md#quarantine-and-the-may-follow-up) |
 | packages/Destroy | destroy, destroyed, box-destroyed, card-destroyed | Direct tear or keyboard equivalent, named Infection card, follow-up, blank stack, objectives, restrictions, deck or box to residue | Keep · Box |
 | files/FieldFiles, Folio, FieldReport | Open, search, clear, jump, index, next result, pages, flip, transcript, enlarge, close, intel-filed, personnel-filed | Issued record to folder and private rereading to same tab | Wired · Files |
@@ -62,6 +62,7 @@ Each row names the owner and the trigger, then the source, path and resting dest
 | Owner | Gestures or changes | Path | Check |
 | --- | --- | --- | --- |
 | passports/CharacterBuilder, FittingRoom, RegisterPage, GearTag, GearSwatch | create-aliases, style, switch person, name, occupation, outfit, preview, SIGN_PASSPORT, FIT, SEEN_GEAR | Rack to portrait, new fitter credit in ink, signature to booklet, cancel to prior outfit | Wired · Builder |
+| passports/Credentials | Preview, pin, replace and dismiss contact effects | Keep one [slip](../playtests/asset-inspection.md) at the lifted sticker. Escape drops it without closing the page | Wired · Passports |
 | campaign/Booklets, passports/PassportDesk, PassportBook, PassportEditor, PassportIdentity | Open, change booklet, turn, browse, credentials, change-alias, alias-created, alias-changed | Stack to open desk and back, separate browsing from activation | Wired · Passports |
 | passports/CoverStrip, PassportDesk, campaign/Briefing | cover-mitigation, scratch, mark, cover-scratch, alias-burned, chronic-infection-added, choose-liability, liability-added, kill-contact, contact-killed | Foil to exposed mark, then owner page and consequence | Wired · Passports |
 | passports/TravelNotice, travel/Reveal, Impression, Poster, Proof | First visit, repeat, simultaneous arrival, inspect, acknowledge, close | City to passport impression, major reward to wardrobe | Wired · Travel |
@@ -87,7 +88,7 @@ Each row names the owner and the trigger, then the source, path and resting dest
 | game/Orders, FieldNotes, scene/CityAim | identify-target-city, acquire-targets, disrupt-trial, target-revealed, objective-resolved | Candidate to confirmed city, objective to visible outcome | Wired · Table |
 | infiltration/Blueprint, pieces/SecurityToken | enter-infiltration, infiltrate, exit-infiltration, infiltration-step, room-choice, reveal-pearl-tokens, security-token-revealed | Map to site, room to room, deal, flip, peek, swap, reset, return to map. On [entry](../playtests/site-continuation.md#entering-from-the-room-passage-or-hand), wait for the pawn to land before focusing a required token. Leave the flipped token focused. | Wired · Infiltration |
 | infiltration/Blueprint | complete-infiltration-objective, unlock-hatchway, pearl-door-opened, pearl-tunnel-unlocked, pearl-door41-placed | Locked edge to open path, reveal authorized overlay and reward | Wired · Infiltration |
-| resolution/Briefcase | door14-briefcase, RESOLVE_DOOR_14, defer, open, destroy, place-counter-surveillance | Case to chosen outcome to city or budget | Wired · Resolution |
+| resolution/Briefcase | door14-briefcase, RESOLVE_DOOR_14, defer, open, destroy, place-counter-surveillance, Retry photo | Case to chosen outcome to city or budget. The [photograph](../playtests/briefcase-recovery.md) returns in its old frame without losing the decision | Wired · Resolution |
 | resolution/MissionReport, Resolution | game-ended, tally, cleanup, retry | Last action to reason, then evaluation, return stock and mark month | Wired · Resolution |
 | resolution/Budget, game/VoteStrip | PURCHASE, REFUND, FINISH_UPKEEP, free-infrared-goggles, funding-changed, asset-acquired, restriction-changed | Select recipient, place or return sticker, count funds, confirm together | Wired · Budget |
 | resolution/AnnualReview, Resolution | annual, closing branch, review, navigation, return | Final report to breakdown to terminal desk | Wired · Resolution |

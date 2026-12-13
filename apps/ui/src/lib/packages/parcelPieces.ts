@@ -1,4 +1,4 @@
-import { pack, PASSPORT_COLORS, type BoxId, type DoorId } from "@repo/game";
+import { pack, PASSPORT_COLORS, type AssetId, type BoxId, type DoorId } from "@repo/game";
 import type { MiniatureId, SecurityBox } from "#lib/pieces/inventory.ts";
 import { printGroups } from "#lib/pieces/prints.ts";
 import { boxPlan } from "#lib/story/boxPlan.ts";
@@ -11,7 +11,7 @@ export type Sample =
   | { kind: "satellite-cards" }
   | { kind: "sealed" };
 
-export type ParcelPiece = PackagePiece & { sample?: Sample };
+export type ParcelPiece = PackagePiece & { sample?: Sample; asset?: AssetId };
 
 export function parcelPrint(source: `Box ${BoxId}` | `Door ${DoorId}`, name: string) {
   const title = name.split(" (")[0]!.toUpperCase();

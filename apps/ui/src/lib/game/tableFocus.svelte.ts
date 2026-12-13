@@ -56,6 +56,7 @@ export function tableInspection(open: () => boolean | string | undefined, aiming
   const dialog = $state({
     element: null as HTMLElement | null,
     get trigger() { return trigger.current; },
+    set trigger(next: Element | null) { trigger.current = next; },
     takeTrigger() {
       const origin = trigger.current;
       trigger.current = null;

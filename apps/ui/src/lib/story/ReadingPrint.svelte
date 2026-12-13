@@ -95,7 +95,9 @@
     ? (reverse ? "Show setup" : "Show objective")
     : (reverse ? "Show front" : "Show back"));
   const face = $derived(reverse && !singleSide ? sides[1] ?? "" : sides[0]!);
-  const text = $derived(face.replace(/^\[(FRONT|BACK)\]\n/, "").replaceAll("\n\n---\n\n", "\n\n")
+  const exporter = $derived(ref === "legacy/10-04" && reverse);
+  const corrected = $derived(exporter ? face.replace("OCTOBER OBJECTIVE 2", "OCTOBER OBJECTIVE 3") : face);
+  const text = $derived(corrected.replace(/^\[(FRONT|BACK)\]\n/, "").replaceAll("\n\n---\n\n", "\n\n")
     .replace('sigh."Look...', 'sigh. "Look...')
     .replace(/OPEN\s+(000\d)\s+and read its contents\./g, "Open box $1 and read its contents.")
     .replace(/THEN, DESTROY\n0005\nwithout opening it\./, "Then destroy box 0005 without opening it.")
@@ -117,8 +119,9 @@
     return { number, rooms, overlay, src: areaPrint(number).url };
   });
   const leaf = $derived(!!inserts || splitBriefing(ref) || (transcript && !!print));
-  const eventNote = $derived.by(() => {
+  const filingNote = $derived.by(() => {
     if (!legacy) return;
+    if (exporter) return "Correction · Objective 3 is the British exporter from the briefing.";
     const instruction = text.match(/add the following Event card(s?)\b/i);
     if (instruction) return instruction[1] ? "The Event cards follow in the Legacy deck." : "The Event card follows in the Legacy deck.";
     if (!reverse && pack.events.some(event => event.unlockedBy === ref)) return "Legacy deck → Event pool";
@@ -197,7 +200,7 @@
   }
 </script>
 
-<div class="evidence" class:filing={!!eventNote} class:archived={current === undefined} class:plain={!print && pages === 1}
+<div class="evidence" class:filing={!!filingNote} class:archived={current === undefined} class:plain={!print && pages === 1}
   {@attach feedback("ReadingPrint", () => ({ ref, line }))}>
   {#key print && !transcript ? (splitBriefing(ref) ? line : "card") : inserts ? page : text}
   <div class="object"
@@ -280,7 +283,7 @@
     {/if}
   </div>
   {/key}
-  {#if eventNote}<p class="destination">{eventNote}</p>{/if}
+  {#if filingNote}<p class="destination">{filingNote}</p>{/if}
   <nav aria-label="Inspect locally">
     {#if print}
       {#if !singleSide && (!transcript || sides[1])}
