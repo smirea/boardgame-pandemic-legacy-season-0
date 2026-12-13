@@ -231,9 +231,7 @@
 
   function move(event: PointerEvent) {
     if (!event.isPrimary) return;
-    if (canPing) {
-      pointer = { x: event.clientX, y: event.clientY };
-    }
+    pointer = { x: event.clientX, y: event.clientY };
     if (!enabled || (capture !== null && capture !== event.pointerId)) return;
     const target = event.target;
     const overMap = target === layer || (target instanceof HTMLCanvasElement && target.matches(".desk canvas") && layer.parentElement?.contains(target));
@@ -287,8 +285,10 @@
   }
 
   $effect(() => {
-    if (!canPing) untrack(suspend);
-    else {
+    if (!canPing) {
+      untrack(cancel);
+      clearSuppression();
+    } else {
       void sequence;
       void enabled;
       untrack(cancel);
@@ -347,11 +347,10 @@
   <UiPings pings={uiPings} domOptions={PING_VIEW_OPTIONS} />
 {/if}
 {#if canPing}
-  <nav class:sequence class:inspection={!visible} bind:this={rail} aria-label="Table talk" {@attach guide?.mark("tools")} {@attach feedback("TableTalk", () => ({ tool: active }))}>
+  <nav class:sequence class:inspection={!visible} bind:this={rail} aria-label="Table talk" onmousedown={(event) => event.preventDefault()} {@attach guide?.mark("tools")} {@attach feedback("TableTalk", () => ({ tool: active }))}>
     {#each enabled ? buttons : [buttons[0]] as item (item.tool)}
       <button type="button" data-tool={item.tool} aria-label={item.label} aria-keyshortcuts={item.key}
         aria-pressed={active === item.tool} disabled={item.tool === "eraser" && !own}
-        onmousedown={(event) => { if (item.tool === "ping") event.preventDefault(); }}
         onclick={() => select(item.tool)}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d={item.path} /></svg>
       </button>
@@ -401,7 +400,6 @@
   button[aria-pressed="true"] svg { stroke-width: 2.5; }
   svg { width: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
   span { display: none; position: absolute; top: 100%; left: 0; white-space: nowrap; padding: var(--space-1) var(--space-2); font-size: var(--font-size-label); background: var(--ink-paper); color: var(--surface-manila); pointer-events: none; }
-  button:hover + span,
-  nav:not(:has(button:hover)) button:focus-visible + span { display: block; }
+  button:hover + span { display: block; }
   kbd { color: var(--signal-attention); margin-left: var(--space-1); }
 </style>
