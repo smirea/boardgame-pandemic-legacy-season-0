@@ -8,6 +8,9 @@
   import { passportForSeat, seatForPassport } from "#lib/game/seatHelpers.ts";
   import type { SessionView } from "#lib/session/session.svelte.ts";
   import { BoardMotion, handSlot } from "#lib/scene/boardMotion.svelte.ts";
+  import { TurnInterlude } from "@stefan.inc/boardgame-engine/svelte";
+  import OperativeProfile from "./OperativeProfile.svelte";
+  import { nameOf } from "./orders.ts";
   import Desk from "#lib/scene/Desk.svelte";
   import type { CityPick } from "#lib/scene/parts/BoardPieces.svelte";
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
@@ -241,6 +244,21 @@
   {/if}
 </div>
 
+{#if motion.introduction}
+  {@const intro = motion.introduction}
+  {@const seat = intro.view.game!.active}
+  {@const name = nameOf(intro.view, seat)}
+  {@const rate = Math.max(0.25, session.playbackRate)}
+  {#key intro}
+    <TurnInterlude data-turn-intro="" {name} color={assets.palette.seat[passportForSeat(intro.view, seat)].color}
+      mine={!session.readOnly && seat === intro.view.viewerSeat}
+      originSelector={`[data-seat="${seat}"] .person`}
+      growMs={300 / rate} holdMs={1150 / rate} shrinkMs={245 / rate} ondone={intro.done}>
+      <OperativeProfile view={intro.view} {seat} palette={assets.palette} introducing />
+    </TurnInterlude>
+  {/key}
+{/if}
+
 <div role="status">
   {#if motion.launches.length && motion.captions.poses.launch!.opacity}
     <div class="launch" style:opacity={motion.captions.poses.launch!.opacity}>
@@ -253,6 +271,8 @@
 </div>
 
 <style>
+  :global(.table:has([data-turn-intro]) .slip-popover) { visibility: hidden; }
+  :global([data-turn-intro] .kicker) { font-size: var(--font-size-label); }
   .launch {
     position: absolute; z-index: var(--z-draw); left: 42%; top: 43%; translate: -50% -50%;
     pointer-events: none; width: 22rem; padding: var(--space-3); text-align: center; text-wrap: balance;

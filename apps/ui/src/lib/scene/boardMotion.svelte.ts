@@ -29,7 +29,7 @@ export type Placement = { kind: "incident" | "outbreak"; cities: CityId[]; botto
 type Flight = CardMove & { source?: ReturnType<typeof cardAnchor>; arrival?: Flight; throughHand?: boolean };
 type Kept = { id: string; hand: Hand; queued: boolean; reverseAt?: number; print: ReturnType<typeof playerCard>; source?: ReturnType<typeof cardAnchor> };
 type Modes = NonNullable<Parameters<Table["syncFromView"]>[0]["modes"]>;
-type Batch = { hold: "shown" | "flight" | "threat" | "incident" | "deal" | null; reversing: boolean; before: PlayerView; view: PlayerView; deferred: AnimationCue[]; flights: Flight[]; shown: Map<AnimationCue, Kept[]>; spectator: boolean; modes: Modes };
+type Batch = { hold: "shown" | "flight" | "threat" | "incident" | "deal" | "turn" | null; reversing: boolean; before: PlayerView; view: PlayerView; deferred: AnimationCue[]; flights: Flight[]; shown: Map<AnimationCue, Kept[]>; spectator: boolean; modes: Modes };
 
 function withToken(board: Board, city: CityId, kind: "incidents" | "outbreaks"): Board {
   const supplies = board.supplies!;
@@ -47,6 +47,7 @@ export class BoardMotion {
   stock = $state.raw(stockOf(null));
   flight = $state.raw<Flight>();
   placement = $state.raw<Placement>();
+  introduction = $state.raw<{ view: PlayerView; done: () => void }>();
   reserved = $state.raw<Flight[]>([]);
   showing = $state.raw<Kept[]>([]);
   waiting = $state.raw<Flight[]>([]);
@@ -116,6 +117,7 @@ export class BoardMotion {
     this.table.catchUp = 1;
     if (!keepTransfer) this.table.previousBoard = undefined;
     this.effects.reset();
+    this.introduction = undefined;
     this.flight = undefined;
     this.showing = [];
     this.reserved = [];
@@ -165,6 +167,7 @@ export class BoardMotion {
     const before = this.#last;
     const { overlay, sequenced } = partitionCues(cues);
     if (before === view) return;
+    this.introduction?.done();
     const prev = before?.game;
     const game = view.game;
     // Shared readings can open doors and boxes before there is a board to animate.
@@ -266,7 +269,8 @@ export class BoardMotion {
       (move.from === "reserve" && move.to === "playerDiscard" && move.print.face.kind === "relapse"));
     const deal = flights.some(move => move.deal);
     const threat = flights.some(move => move.from === "threat" || move.to === "threat");
-    const hold = incident ? "incident" : threat ? "threat" : deal ? "deal" : transfer ? "flight" : shown.size ? "shown" : null;
+    const turn = cues.some(cue => cue.cue === "turn-changed");
+    const hold = incident ? "incident" : threat ? "threat" : turn ? "turn" : deal ? "deal" : transfer ? "flight" : shown.size ? "shown" : null;
     const defer = hold !== null || this.revealing;
     const deferred = defer ? overlay : [];
     if (!defer && overlay.length) this.effects.ingest(overlay, view, this.table, spectator, before);
@@ -556,6 +560,18 @@ export class BoardMotion {
         await this.#progress("beat", "Read the Incident", 325);
         if (!context.alive()) return;
       }
+    }
+    if (batch.hold === "turn") {
+      if (!catchingUp) {
+        await new Promise<void>(done => {
+          this.#release = done;
+          this.introduction = { view, done };
+        });
+        if (!context.alive()) return;
+        this.#release = undefined;
+        this.introduction = undefined;
+      }
+      release();
     }
     if (batch.hold === "incident") {
       this.placement = undefined;
