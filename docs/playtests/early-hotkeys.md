@@ -35,3 +35,12 @@ Rechecked the built fix in Campaign debug, then in two disposable browsers with 
 - In January and again in One screen February and March, Z with no Undo left four actions. Help over Drive or ferry returned to the destination list, then Escape returned to the order. In February and March, Z on the list left three actions and Z after dismissal restored four. Drove between Washington and New York until no actions remained. Space and Z inside help left the turn alone. Escape returned to the unavailable order, Space ended actions, Z left the first draw due and Space drew one card.
 
 No new bindings or motion. The existing shortcut sheet rises and fades. Once it releases focus, the current table’s restored chat opener takes focus without scrolling. A control that already holds focus keeps it. No shared command or draft submission is part of the return.
+
+### Interrupted dismissal
+
+Neon reproduced two cases on fc1d5f87. Reopening help 40 ms into its 180 ms fade lost the original trigger. Opening help from Full view with chat open sent focus back to chat. Reproduced both in Campaign debug and rechecked the fixes at both sizes, ordinary motion at 1440 and reduced at 1728.
+
+- Full view retained focus after dismissal. Reopening during the fade focused Keyboard shortcuts again and kept the original return target. Checked Send in debug and the January board, × in the connected Prologue briefing, and the heading and Send during board inspection. The draft retained “z ?”. The same interruption from Local sound returned to Sound.
+- On the January board, the restored Ping and Draw buttons also took focus when they opened help. A repeated ? keydown left the dialog up. Space and Z there left four actions and Close returned to the chat opener.
+
+No new bindings or travel. A second press reverses the existing fade. Holding ? no longer toggles help repeatedly.

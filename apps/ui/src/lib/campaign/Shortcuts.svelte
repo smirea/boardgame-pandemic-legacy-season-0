@@ -1,16 +1,22 @@
 <script lang="ts">
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { HotkeysModal, Scrim, type HotkeySection } from "@stefan.inc/boardgame-engine/svelte";
+  import { tick } from "svelte";
   import { tableInspection } from "#lib/game/tableFocus.svelte.ts";
 
-  let { chatOrigin, onclose }: { chatOrigin?: HTMLElement; onclose: () => void } = $props();
+  let { live, railKey, onclose }: { live?: HTMLElement; railKey?: string; onclose: () => void } = $props();
   const inspection = tableInspection(() => true, undefined, {
     prefer: () => {
-      const opener = chatOrigin?.querySelector<HTMLElement>("[aria-keyshortcuts='/']:not([inert] *)");
+      if (!railKey) return false;
+      const opener = live?.querySelector<HTMLElement>(`button[aria-keyshortcuts="${CSS.escape(railKey)}"]:enabled:not([inert] *)`);
       opener?.focus({ preventScroll: true });
       return document.activeElement === opener;
     },
   });
+
+  export function refocus() {
+    void tick().then(() => inspection.element?.focus({ preventScroll: true }));
+  }
 
   const sections: HotkeySection[] = [
     {

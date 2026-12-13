@@ -38,7 +38,8 @@
   let stalled = $state(false);
   let menu = $state(false);
   let shortcuts = $state(false);
-  let returnToChat = $state(false);
+  let shortcutSheet = $state<ReturnType<typeof Shortcuts>>();
+  let railKey = $state<string>();
   const guide = provideSessionGuide(() => session, {
     persist: untrack(() => !isolated), suspended: () => menu || shortcuts,
   });
@@ -169,10 +170,15 @@
   function toggleShortcuts() {
     if (!shortcuts) {
       live?.querySelector<HTMLElement>("[data-table-modal]:popover-open")?.hidePopover();
-      // TableTalk removes both chat and its opener while the table is inert.
-      const focus = document.activeElement;
-      returnToChat = !!focus?.closest("[data-room-chat], [aria-keyshortcuts='/']") ||
-        (!live?.contains(focus) && !!live?.querySelector("[data-room-chat]:not([inert])"));
+      // Reversing the scrim's outro resumes the same inspection and its original trigger.
+      if (shortcutSheet) shortcutSheet.refocus();
+      else {
+        const focus = document.activeElement;
+        const heading = focus === document.body || focus?.matches("[role=region][tabindex='-1']");
+        railKey = focus?.closest("[data-room-chat]") || (heading && live?.querySelector("[data-room-chat]:not([inert])"))
+          ? "/"
+          : focus?.closest("[data-tool], [aria-keyshortcuts='/']")?.getAttribute("aria-keyshortcuts") ?? undefined;
+      }
     }
     shortcuts = !shortcuts;
   }
@@ -187,6 +193,7 @@
   });
 
   function hotkey(event: KeyboardEvent) {
+    if (event.repeat && event.key === "?") return;
     if (live?.isConnected) keys.onkeydown(event);
   }
 
@@ -216,7 +223,7 @@
         onclose={() => menu = false} onexit={(force) => leave(force)} />
     {/if}
     {#if shortcuts}
-      <Shortcuts chatOrigin={returnToChat ? live : undefined} onclose={() => shortcuts = false} />
+      <Shortcuts bind:this={shortcutSheet} {live} {railKey} onclose={() => shortcuts = false} />
     {/if}
   {/if}
 {/snippet}
