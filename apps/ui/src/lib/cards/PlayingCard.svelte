@@ -52,7 +52,7 @@
   const guide = getGuide();
   const showMechanics = $derived(mechanics ?? (!thumbnail && !reverse));
   const referenced = $derived(showMechanics
-    ? cardMechanics(card, reverse, topic => guide ? guide.disclosed(topic) : true)
+    ? cardMechanics(card, reverse, topic => guide?.allows(topic) ?? true)
     : []);
 
   const backing = $derived(backingFor(card, reverse));

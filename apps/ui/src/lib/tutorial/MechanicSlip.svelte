@@ -57,10 +57,14 @@
     close();
   }
 
+  function hidden(el: HTMLElement) {
+    return el.closest('[inert], [aria-hidden="true"], .small');
+  }
+
   function scheduleOpen(immediate = false) {
     const el = resolvedAnchor;
     if (disabled || !items.length || !el) return;
-    if (el.closest("[inert], .small")) return;
+    if (hidden(el)) return;
     if (open) return;
     if (immediate) {
       cancelTimer();
@@ -70,7 +74,7 @@
     if (openTimer) return;
     openTimer = setTimeout(() => {
       openTimer = null;
-      if (!disabled && el.isConnected && !el.closest("[inert], .small")) open = true;
+      if (!disabled && el.isConnected && !hidden(el)) open = true;
     }, 110);
   }
 
@@ -99,7 +103,7 @@
         scheduleOpen(true);
       }
     }, { signal });
-    trigger.addEventListener("focusout", close, { signal });
+    trigger.addEventListener("focusout", () => untrack(close), { signal });
     trigger.addEventListener("keydown", (event) => {
       if (event.key === "Enter" || event.key === " ") dismiss();
     }, { signal });
@@ -135,10 +139,10 @@
     if (!popover || !el) return;
     untrack(() => claimActiveSlip(dismiss, popover));
     const observer = new MutationObserver(() => {
-      if (el.closest("[inert]")) dismiss();
+      if (hidden(el)) dismiss();
     });
     for (let parent = el.parentElement; parent; parent = parent.parentElement) {
-      observer.observe(parent, { attributeFilter: ["inert"] });
+      observer.observe(parent, { attributeFilter: ["inert", "aria-hidden"] });
     }
     return () => {
       observer.disconnect();

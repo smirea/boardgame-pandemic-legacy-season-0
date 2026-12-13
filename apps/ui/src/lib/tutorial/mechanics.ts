@@ -54,7 +54,7 @@ const MECHANICS = {
     title: "Drive / Ferry",
     symbol: "action",
     badge: "1 action",
-    summary: "Move your pawn to a connected city along a printed land or sea route.",
+    summary: "Move to an adjacent city by land or sea.",
     topic: "drive",
   },
   "commercial-flight": {
@@ -166,7 +166,7 @@ const MECHANICS = {
     title: "Escalation",
     symbol: "agent",
     badge: "Event",
-    summary: "Raise Threat level, add 3 agents to the bottom Threat card, then shuffle Threat discards back on top of the deck.",
+    summary: "The Threat level rises. The bottom Threat card’s city gains 3 agents. Intensify shuffles the discards back on top.",
     topic: "escalation",
   },
   threats: {
@@ -243,12 +243,15 @@ const MECHANICS = {
     title: "Symptoms",
     symbol: "medusa",
     badge: "Rule",
-    summary: "Occupy hand space and cannot be discarded for the hand limit. You can still share or trade them with teammates.",
+    summary: "Symptoms count toward your hand limit. You can’t share them, swap them or discard them to meet the limit.",
     topic: "symptoms",
   },
 } as const satisfies Record<string, Entry>;
 
 export type MechanicId = keyof typeof MECHANICS;
+
+export const mechanicIndex: readonly MechanicRef[] = (Object.keys(MECHANICS) as MechanicId[])
+  .map(id => ({ id, ...MECHANICS[id] }));
 
 // Ordered from specific named actions to general mechanics so action references win over broad nouns.
 const PATTERNS: readonly (readonly [RegExp, MechanicId])[] = [

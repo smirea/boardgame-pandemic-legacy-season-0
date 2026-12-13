@@ -1,6 +1,6 @@
 <script lang="ts">
   import {
-    createMilestoneScenario, createSeatedCampaign, optionsFor, phaseOf, readingForPlayers, toSave,
+    createMilestoneScenario, createSeatedCampaign, optionsFor, pack, phaseOf, readingForPlayers, toSave,
   } from "@repo/game";
   import { onDestroy } from "svelte";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
@@ -17,6 +17,8 @@
   import { cardTopics } from "#lib/tutorial/cards.ts";
   import { dialogue } from "#lib/tutorial/dialogue.ts";
   import { provideSessionGuide } from "#lib/tutorial/guide.svelte.ts";
+  import MechanicSlip from "#lib/tutorial/MechanicSlip.svelte";
+  import { cardMechanics, mechanicIndex, referencedMechanics } from "#lib/tutorial/mechanics.ts";
   import FieldGuide from "#lib/tutorial/FieldGuide.svelte";
   import RuleCard from "#lib/tutorial/RuleCard.svelte";
   import PrintNotes from "#lib/tutorial/PrintNotes.svelte";
@@ -29,7 +31,10 @@
   const stock = loadCardStock();
   const cards = groups.map(group => ({
     ...group,
-    cards: group.cards.map(card => ({ card, front: cardTopics(card, false), back: cardTopics(card, true) })),
+    cards: group.cards.map(card => ({ card, slips: cardMechanics(card), front: cardTopics(card, false), back: cardTopics(card, true) })),
+  }));
+  const jobs = [...pack.occupations, ...pack.specializations].map(job => ({
+    job, slips: referencedMechanics(job.text),
   }));
   const topics = Object.keys(notes) as Topic[];
   const examples = lines.filter(l => dialogue[lineKey(l.reading.ref, l.index)]?.length);
@@ -110,6 +115,7 @@
 
 <main bind:this={top}>
   <nav>
+    <span>Teach only visible words. Keep inspection available with tutorials off.</span>
     <button onclick={() => show(opener, true)}>Coop · voice</button>
     <button onclick={() => show(opener)}>Silent briefing</button>
     <button onclick={() => openGuide()} aria-pressed={showGuide}>Field guide</button>
@@ -120,6 +126,7 @@
     <button onclick={() => guide.toggle()} aria-pressed={guide.enabled}>Tutorials {guide.enabled ? "on" : "off"}</button>
     <button onclick={() => guide.reset()}>Forget tips</button>
     <button onclick={() => document.getElementById("notes")?.scrollIntoView()}>All notes ↓</button>
+    <button onclick={() => document.getElementById("mechanics")?.scrollIntoView()}>Mechanics ↓</button>
     <button onclick={() => document.getElementById("script")?.scrollIntoView()}>Dialogue ↓</button>
     <button onclick={() => document.getElementById("cards")?.scrollIntoView()}>Cards ↓</button>
     {#if soundscape.voicePlaying}<output>{soundscape.voiceSeconds.toFixed(1)} s</output>{/if}
@@ -180,6 +187,26 @@
       <RuleCard {topic} {palette} />
     {/each}
   </div>
+  <h2 id="mechanics">Mechanic slips · {mechanicIndex.length}</h2>
+  <p>Hover or focus for the slip. Open a row to read the copy. Card rows below also show their front’s matches.</p>
+  <div class="notes">
+    {#each mechanicIndex as item (item.id)}
+      <details>
+        <summary>{item.title}<MechanicSlip items={[item]} {palette} disabled={!guide.enabled} /></summary>
+        <p>{item.summary}</p>
+      </details>
+    {/each}
+  </div>
+  <h2>Occupations and specializations · {jobs.length}</h2>
+  {#each jobs as { job, slips }}
+    <details>
+      <summary>
+        {job.name} · {slips.map(item => item.title).join(" · ") || "No slips"}
+        <MechanicSlip items={slips} {palette} disabled={!guide.enabled} />
+      </summary>
+      <p>{job.text}</p>
+    </details>
+  {/each}
   <h2>Table sequences</h2>
   {#each sequences as sequence (sequence.id)}
     <p><strong>{sequence.phase ?? sequence.decision}</strong> · {sequence.steps.map(s => notes[s.topic].title).join(" → ")}</p>
@@ -195,10 +222,15 @@
   <h2 id="cards">Cards · {cards.reduce((count, group) => count + group.cards.length, 0)}</h2>
   {#each cards as group (group.id)}
     <h3>{group.name} · {group.cards.length}</h3>
-    {#each group.cards as { card, front, back } (card.id)}
+    {#each group.cards as { card, slips, front, back } (card.id)}
       <article>
-        <button onclick={() => inspect(card)}>{card.id} ↗</button>
-        <p>{card.title} · {front.map(topic => notes[topic].title).join(" · ") || "No notes"}</p>
+        <button onclick={() => inspect(card)}>
+          {card.id} ↗
+          {#if slips.length}<MechanicSlip items={slips} {palette} disabled={!guide.enabled} />{/if}
+        </button>
+        <p>{card.title} · {front.map(topic => notes[topic].title).join(" · ") || "No notes"}
+          {#if slips.length} · Slips · {slips.map(item => item.title).join(" · ")}{/if}
+        </p>
         {#if card.back}
           <button onclick={() => inspect(card, true)}>Back · {back.map(topic => notes[topic].title).join(" · ") || "No notes"} ↗</button>
         {/if}
@@ -226,6 +258,7 @@
   section { padding: var(--space-6); display: grid; gap: var(--space-3); }
   .notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(27rem, 1fr)); gap: var(--space-4); }
   h1, h2 { font-family: var(--font-display); font-size: var(--font-size-display); }
+  summary { cursor: pointer; }
   article { align-items: start; border-top: 1px solid var(--border-strong); }
   article button { min-width: 12rem; }
   article p { flex: 1; }

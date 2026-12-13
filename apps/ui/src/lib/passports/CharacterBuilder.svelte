@@ -564,7 +564,7 @@
   <div class="occupations" role="group" aria-label="Occupation" bind:this={slips} {@attach feedback("OccupationPicker", () => ({ affiliation }))}>
     {#each occupations as job (job.id)}
       {@const reserved = taken.get(job.id)}
-      {@const jobMechanics = referencedMechanics(job.text, topic => guide ? guide.disclosed(topic) : true)}
+      {@const jobMechanics = referencedMechanics(job.text, topic => guide?.allows(topic) ?? true)}
       <button
         type="button"
         data-ping={`occupation:${job.id}`}

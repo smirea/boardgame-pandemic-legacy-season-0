@@ -129,7 +129,7 @@
       {#each choices as command (command.affiliation)}
         {@const alias = view.campaign.passports[color].aliases[command.affiliation]}
         {@const { occupation, specialty, cover, assets, liabilities } = identityDetails(alias)}
-        {@const mechanics = referencedMechanics([occupation?.text, specialty?.text].filter(Boolean).join(" "), topic => guide ? guide.disclosed(topic) : true)}
+        {@const mechanics = referencedMechanics([occupation?.text, specialty?.text].filter(Boolean).join(" "), topic => guide?.allows(topic) ?? true)}
         <button data-present type="button" data-ping={`alias:${color}:${command.affiliation}`} data-briefing-step disabled={!canAdvance(session)} onclick={() => session.send(command)}>
           <AgentPortrait label={alias.name} {palette} seat={color} affiliation={command.affiliation} transparent size="xl" />
           <strong><InlineSymbol id={command.affiliation} /> {alias.name}</strong>
