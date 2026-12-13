@@ -53,16 +53,17 @@
   const moment = $derived(revealing ? undefined : session.moment);
   const decision = $derived(view.game?.pendingTop);
   $effect.pre(() => {
-    // START_GAME keeps the public world in the lobby until the briefing settles.
+    // A deferred briefcase can produce readings and setup decisions before the first Legacy face.
     const { readings, results, month, attempt } = view.campaign;
-    const last = readings.at(-1);
-    const betweenReadings = view.phase === "lobby" && moment && moment.kind !== "ready" && attempt === 1
-      && last?.month === month && last.gameIndex === results.length && last.kind !== "system";
-    const reading = moment?.kind === "reading" ? moment.reading : betweenReadings ? last : undefined;
+    const opening = view.phase === "lobby" || view.phase === "setup.legacy";
+    const briefing = opening && (moment?.kind === "ready" || (moment?.kind === "reading" && moment.reading.kind === "legacy")
+      || (attempt === 1 && readings.some(r => r.kind === "legacy" && r.month === month && r.gameIndex === results.length)));
+    const reading = moment?.kind === "reading" ? moment.reading
+      : briefing && moment && moment.kind !== "ready" ? readings.at(-1) : undefined;
     const hint = reading && storyLine(reading.ref, moment?.kind === "reading" ? moment.line : 0)?.beat.moodHint;
     const accent = moment?.kind === "tally" ? evaluationMusic(moment.report.result.evaluation)
       : hint === "confrontation" || hint === "epilogue" || (hint === "infiltration" && reading?.kind === "box") ? hint : undefined;
-    const score = deriveAudioSnapshot(view, accent, !!reading || moment?.kind === "ready");
+    const score = deriveAudioSnapshot(view, accent, opening && !briefing);
     untrack(() => soundscape.syncState(score));
   });
   const fileBallot = $derived.by(() => {

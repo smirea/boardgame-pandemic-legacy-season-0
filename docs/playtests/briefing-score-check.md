@@ -34,3 +34,13 @@ At 1440, Mute all held the clock at 9.28 seconds and the source count at 31 thro
 **Motion handoff.** No changes to controls, paths or timing. Draw carries the card from the deck to the reading. Tear takes the budget off the table. Opening takes the contents from the tray to their destinations. Audio follows the disclosed position on interruption or rejoin. Only forward cue delivery plays the sting.
 
 All six Bun checks passed (`lint:ci`, `lint:design`, `lint:arch`, `typecheck`, `test` with 204 passing, and `build`). This checks browser signal and staged transitions. Acoustic listening, fatigue, earned endings and a full campaign replay remain outside this pass.
+
+## Deferred briefcase before the opening
+
+Neon found that a lobby reading shared the upcoming game's month and result count. Reproduced on `abb15ffc` in Table & Turns. Opening the deferred briefcase changed the score to crisis on Door 19, back to lobby on dismissal and back to crisis on Operations 74. Destroying the case can also move the table into Legacy setup for counter-surveillance placement before a single Legacy face is visible.
+
+Use the lobby recipe above and the ignored Door 14 staging from the November playtest scenario. Keep 14 open, remove 19 and 24 from opened doors and set door14State to ignored. For a single placement leave one surveillance mark in Paris and clear the rest. All staged worlds passed violations. Choose Revisit briefcase, confirm the choice, peel the pocket, put away its contents, read and start the month.
+
+The corrected score waits for a visible Legacy face from this attempt or the setup handoff. In built Table at 1728×1117, destruction kept lobby through Door 24 and the Paris sticker, then 11-01 and the Operations draw and reading all used confrontation. In one-screen play at the same size, sealed December kept lobby through Door 24, placement, retirements 74 and 75 and the first card back. Crisis started on 12-01. Opening Door 19 on the May retry stayed in lobby until Briefing complete brought in paranoia.
+
+At 1440×932, opening Door 19 before November played the clasp on lobby music. The unopened Legacy card stayed in lobby. Confrontation covered 11-01 through Operations 76 and schism followed at the decision. In the resulting replay, stepping back to frame 3 at ½× kept confrontation at unity. Stepping forward to frame 4 dispatched unmask once and ducked to 50%. All six checks passed again with 204 tests. The briefcase, pocket, sticker and card paths are unchanged.

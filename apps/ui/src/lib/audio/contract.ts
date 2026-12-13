@@ -127,7 +127,7 @@ export function evaluationMusic(evaluation: Evaluation | null) {
   return "upkeep";
 }
 
-export function deriveAudioSnapshot(view: PlayerView | null, accent?: AudioPeriod, briefing = false): AudioStateSnapshot {
+export function deriveAudioSnapshot(view: PlayerView | null, accent?: AudioPeriod, awaitingBriefing = view?.phase === "lobby"): AudioStateSnapshot {
   if (!view) return { ...DEFAULT_AUDIO_SNAPSHOT };
   const c = view.campaign;
   const g = view.game;
@@ -142,7 +142,7 @@ export function deriveAudioSnapshot(view: PlayerView | null, accent?: AudioPerio
     period = "upkeep";
   } else if (view.phase === "over" || view.phase === "postgame") {
     period = evaluationMusic(g?.outcome?.evaluation ?? null);
-  } else if (view.phase === "lobby" && !briefing) {
+  } else if (awaitingBriefing) {
     period = "lobby";
   } else if (g && Object.values(g.players).some((p) => p.infiltration !== null)) {
     period = "infiltration";
