@@ -48,6 +48,7 @@
   const guide = provideSessionGuide(() => session);
 
   function stop() {
+    guide.closeHandbook();
     soundscape.stopVoice();
     session?.close();
     session = undefined;

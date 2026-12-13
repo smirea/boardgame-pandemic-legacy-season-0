@@ -42,7 +42,7 @@
     {#if guide}
       <div class="guide-note">
         {#if guide.enabled}
-          <p>Prologue aliases give you a cover occupation ability to learn with. They have no cover track — discard 1 Player card whenever you would lose cover.</p>
+          <p>A temporary alias gives you an occupation ability but no cover track. Discard 1 Player card whenever you would lose cover.</p>
         {/if}
         <div class="guide-links">
           <RuleLinks topics={["temporary", "surveillance", "alias"]} />
