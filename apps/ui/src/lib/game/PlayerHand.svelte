@@ -5,7 +5,7 @@
 <script lang="ts">
   import { AFFILIATIONS, pack, type PlayerView, type SeatId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { tick, untrack } from "svelte";
+  import { tick, untrack, type Snippet } from "svelte";
   import { actor, liveMotion } from "#lib/motion/layout.svelte.ts";
   import { cityCardContext } from "#lib/board/cityInfo.ts";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
@@ -24,7 +24,7 @@
   import { nameOf, orders } from "./orders.ts";
   import { passportForSeat } from "./seatHelpers.ts";
 
-  let { view, seat, cards, stock, requests, motion, small = false, targeted = false, spreadUp = false, position = 0, selected = [], offers, onportrait, oncard }: {
+  let { view, seat, cards, stock, requests, motion, small = false, targeted = false, spreadUp = false, position = 0, selected = [], offers, actions, onportrait, oncard }: {
     view: PlayerView;
     cards?: NonNullable<PlayerView["game"]>["players"][SeatId]["hand"];
     seat: SeatId;
@@ -42,6 +42,7 @@
     position?: number;
     selected?: readonly string[];
     offers?: readonly string[];
+    actions?: Snippet<[string, SeatId]>;
     onportrait: (id: SeatId) => void;
     oncard: (card: Card, id: string, owner: SeatId) => void;
   } = $props();
@@ -152,7 +153,13 @@
   const towardFan = (y: number) => spreadUp ? -y : y;
 
   function browse(event: FocusEvent | PointerEvent) {
-    if (!small) return;
+    if (!small) {
+      const focus = document.activeElement;
+      if (actions && event instanceof PointerEvent && (event.movementX || event.movementY) &&
+          focus instanceof HTMLElement && focus.closest(".fan")?.parentElement === event.currentTarget &&
+          !focus.closest(".held-card")?.contains(event.target as Node)) focus.blur();
+      return;
+    }
     if (event instanceof PointerEvent && (!browsing || event.target === event.currentTarget)) {
       const y = towardFan(event.clientY);
       departureY = browsing && departureY !== undefined ? Math.min(departureY, y) : y;
@@ -287,47 +294,55 @@
             <span class="card vacancy" aria-hidden="true"></span>
           {:else}
             {@const request = requests?.get(item.id)}
-            <button
-              type="button" class="card" data-motion={actor("slot", seat + "/" + item.id)} data-hand-card={item.id}
-              data-ping={!small || browsing ? `card:${item.id}` : undefined}
-              class:requested={!!request && !arriving} class:chosen={selected.includes(item.id)}
-              data-hand-shared={share < 1 || fanPlan.separate ? "" : undefined} data-arriving={arriving ? "" : undefined} inert={arriving}
-              style:--share={share}
-              disabled={offers && !offers.includes(item.id)}
-              aria-label={`${offers?.includes(item.id) ? "Offer " : ""}${item.card.title} · ${name}${item.marks.locked ? " · Cannot discard" : ""}`}
-              aria-describedby={item.card.face.kind === "city" || request ? `${handId}-${i}` : undefined}
-              style:--tilt={tilt} style:--rise={rise}
-              onclick={() => oncard(item.card, item.id, seat)}
-            >
-              <PlayingCard {stock} card={item.card} marks={item.marks} />
-              {#if !small || browsing}
-                <span class="loading" aria-hidden="true">{item.card.title}</span>
-              {/if}
-              {#if item.marks.locked && (!small || browsing)}
-                <span class="affiliation" aria-hidden="true">Locked</span>
-              {:else if item.card.face.kind === "city"}
-                {@const city = pack.cityById[item.card.face.city]}
-                <span hidden id={`${handId}-${i}`}>{cityCardContext(city.id)}</span>
+            <div class="held-card">
+              <button
+                style:anchor-name={actions ? `--${handId}-card-${i}` : undefined}
+                type="button" class="card" data-motion={actor("slot", seat + "/" + item.id)} data-hand-card={item.id}
+                data-ping={!small || browsing ? `card:${item.id}` : undefined}
+                class:requested={!!request && !arriving} class:chosen={selected.includes(item.id)}
+                data-hand-shared={share < 1 || fanPlan.separate ? "" : undefined} data-arriving={arriving ? "" : undefined} inert={arriving}
+                style:--share={share}
+                disabled={offers && !offers.includes(item.id)}
+                aria-label={`${offers?.includes(item.id) ? "Offer " : ""}${item.card.title} · ${name}${item.marks.locked ? " · Cannot discard" : ""}`}
+                aria-describedby={item.card.face.kind === "city" || request ? `${handId}-${i}` : undefined}
+                style:--tilt={tilt} style:--rise={rise}
+                onclick={() => oncard(item.card, item.id, seat)}
+              >
+                <PlayingCard {stock} card={item.card} marks={item.marks} />
                 {#if !small || browsing}
-                  <span class="affiliation" aria-hidden="true">
-                    <InlineSymbol id={city.affiliation} />
-                    <span>
-                      {stock.palette.affiliation[city.affiliation].label}
-                      {#if !small}<span class="region">{pack.regionNames[city.region]}</span>{/if}
+                  <span class="loading" aria-hidden="true">{item.card.title}</span>
+                {/if}
+                {#if item.marks.locked && (!small || browsing)}
+                  <span class="affiliation" aria-hidden="true">Locked</span>
+                {:else if item.card.face.kind === "city"}
+                  {@const city = pack.cityById[item.card.face.city]}
+                  <span hidden id={`${handId}-${i}`}>{cityCardContext(city.id)}</span>
+                  {#if !small || browsing}
+                    <span class="affiliation" aria-hidden="true">
+                      <InlineSymbol id={city.affiliation} />
+                      <span>
+                        {stock.palette.affiliation[city.affiliation].label}
+                        {#if !small}<span class="region">{pack.regionNames[city.region]}</span>{/if}
+                      </span>
                     </span>
+                  {/if}
+                {/if}
+                {#if browsing}
+                  <span class="title" aria-hidden="true">{item.card.title}</span>
+                {/if}
+                {#if request}
+                  <span class="request" role="status" id={`${handId}-${i}`}>
+                    <span class="sr-only">{request.name} asks for {item.card.title}.</span>
+                    <span aria-hidden="true">{small ? "Play?" : request.name + " asks"}</span>
                   </span>
                 {/if}
+              </button>
+              {#if actions && !motion && item.card.face.kind === "city"}
+                <div class="card-actions" style:position-anchor={`--${handId}-card-${i}`}>
+                  {@render actions(item.id, seat)}
+                </div>
               {/if}
-              {#if browsing}
-                <span class="title" aria-hidden="true">{item.card.title}</span>
-              {/if}
-              {#if request}
-                <span class="request" role="status" id={`${handId}-${i}`}>
-                  <span class="sr-only">{request.name} asks for {item.card.title}.</span>
-                  <span aria-hidden="true">{small ? "Play?" : request.name + " asks"}</span>
-                </span>
-              {/if}
-            </button>
+            </div>
           {/if}
         {/each}
       </div>
@@ -446,7 +461,7 @@
     .title { display: block; }
     .loading { display: none; }
   }
-  .card:last-child .title { left: auto; right: 0; translate: none; }
+  .held-card:last-child .title { left: auto; right: 0; translate: none; }
   .requested { outline: 0.15rem solid var(--signal-attention); }
   .request {
     position: absolute; left: 50%; translate: -50% 0; bottom: 100%; width: max-content; max-width: 100%;
@@ -461,7 +476,17 @@
   .small .request { top: 100%; bottom: auto; max-width: none; }
   .card:disabled { opacity: 0.48; cursor: default; }
   .fan:not(.holding) .card.chosen { top: -0.6rem; }
-  section:not(.small) .fan:not(.holding) .card:is(:hover, :focus-visible) { flex-grow: 1.5; max-width: 10.5rem; transform: none; }
+  .held-card { display: contents; }
+  .card-actions { display: none; }
+  @supports (position-anchor: --card) {
+    .card-actions {
+      position: absolute; bottom: anchor(top); left: anchor(center); translate: -50% 0.0625rem;
+      z-index: var(--z-hover); width: max-content;
+    }
+    .held-card:focus-within .card-actions,
+    .fan:not(:focus-within) .held-card:hover .card-actions { display: block; }
+  }
+  section:not(.small) .fan:not(.holding) .card:is(:hover, :focus-visible, :has(+ .card-actions:is(:hover, :focus-within))) { flex-grow: 1.5; max-width: 10.5rem; transform: none; }
   .small { gap: var(--space-1); position: relative; }
   .browsing { z-index: var(--z-hover); }
   .small .portrait { width: 4.125rem; }

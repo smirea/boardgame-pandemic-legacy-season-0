@@ -577,7 +577,9 @@
 
   function begin(label: string, items: OptionItem[], id?: string, source?: OrderSource) {
     if (!items.length || passive) return;
-    if (id || detail?.kind === "city") orderTrigger.current = inspection.takeTrigger();
+    if (id || detail?.kind === "city") {
+      orderTrigger.current = inspection.takeTrigger() ?? document.activeElement?.closest(".card-actions")?.previousElementSibling ?? null;
+    }
     else if (choice) orderTrigger.current = document.activeElement;
     choice = null;
     choose(label, items, id, source);
@@ -721,8 +723,8 @@
       return command.action.a;
     });
   }
-  function shortcut(kind: keyof typeof orders, items: OptionItem[], source: OrderSource) {
-    begin(orders[kind][0], items, undefined, next => groupActions(source(next)).get(kind) ?? []);
+  function shortcut(kind: keyof typeof orders, items: OptionItem[], source: OrderSource, id?: string) {
+    begin(orders[kind][0], items, id, next => source(next).filter(({ command }) => command.type === "ACTION" && command.action.a === kind));
   }
   function cityHint(id: CityId) {
     if (id !== here || !localOrders.size) return trips?.get(id)?.hint;
@@ -772,6 +774,24 @@
     return true;
   }
 </script>
+
+{#snippet handActions(id: string, seat: SeatId)}
+  {@const items = uses(id, seat)}
+  {#if items.length && items.every(o => o.command.type === "ACTION")}
+    {@render shortcuts(groupActions(items), next => cardOrders(next, id), id, true)}
+  {/if}
+{/snippet}
+
+{#snippet shortcuts(groups: ReturnType<typeof groupActions>, source: OrderSource, id?: string, floating = false)}
+  <div class="shortcuts" class:floating>
+    {#each groups as [kind, items] (kind)}
+      {@const [name, icon] = orders[kind]}
+      <button class="primary" type="button" data-ping={`action:${kind}`} onclick={() => shortcut(kind, items, source, id)}>
+        <InlineSymbol id={icon} /> {name} {immediate(view, items) ? "now" : "→"}
+      </button>
+    {/each}
+  </div>
+{/snippet}
 
 <div class="table" onkeydown={orderKey} {@attach feedback("GameTable", () => ({ phase: view.phase, turn: game?.turn }))}>
   {#if game && viewer && choice && !aiming}
@@ -906,7 +926,8 @@
       </nav>
     </div>
     <div class="bottom" inert={!!detail}>
-      <PlayerHand view={reported} cards={current.game!.players[viewer].hand} motion={board?.handMotion(viewer)} {requests} seat={viewer} stock={assets} offers={swap?.seat === viewer ? swap.cards : undefined} {selected} onportrait={person} oncard={card} />
+      <PlayerHand actions={mapReady && !detail && viewer === game.active ? handActions : undefined}
+        view={reported} cards={current.game!.players[viewer].hand} motion={board?.handMotion(viewer)} {requests} seat={viewer} stock={assets} offers={swap?.seat === viewer ? swap.cards : undefined} {selected} onportrait={person} oncard={card} />
     </div>
     {#if aiming && detail?.kind === "card"}
       <section class="aim" aria-label="Event destination" transition:fly={{ y: -8, duration: table.reduced ? 0 : 170 }}>
@@ -971,7 +992,9 @@
                       <p><RuleTerm topic="map" symbol={pack.cityById[item.card.face.city].affiliation} text={cityCardContext(item.card.face.city)} /></p>
                     {:else}<p><RulesCopy help text={item.card.text} /></p>{/if}
                     <RuleLinks card={item.card} />
-                    {#if choices.length}
+                    {#if choices.length && choices.every(o => o.command.type === "ACTION")}
+                      {@render shortcuts(groupActions(choices), next => cardOrders(next, item.id), item.id)}
+                    {:else if choices.length}
                       <button class="primary" type="button" onclick={() => begin(item.card.title, choices, item.id)}>Use card →</button>
                     {/if}
                   </div>
@@ -1015,14 +1038,7 @@
                   <p><RuleTerm symbol={fact.icon} text={fact.text} topic={fact.icon === "safehouse" && state.permanentSafehouse ? "permanent" : symbolNotes[fact.icon]} /></p>
                 {/each}
                 {#if detail.id === here && localOrders.size}
-                  <div class="shortcuts">
-                    {#each localOrders as [kind, items] (kind)}
-                      {@const [name, icon] = orders[kind]}
-                      <button class="primary" type="button" data-ping={`action:${kind}`} onclick={() => shortcut(kind, items, localOptions)}>
-                        <InlineSymbol id={icon} /> {name} {immediate(view, items) ? "now" : "→"}
-                      </button>
-                    {/each}
-                  </div>
+                  {@render shortcuts(localOrders, localOptions)}
                 {/if}
                 {#each cityCardFacts(supplies!, detail.id, seat => nameOf(view, seat)) as fact (fact.label + fact.text)}
                   <p class="filed"><strong>{fact.label}</strong> · {fact.text}</p>
@@ -1239,5 +1255,11 @@
   .close { position: absolute; right: var(--space-4); top: var(--space-2); font-size: var(--font-size-display); }
   .shortcuts { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-block: var(--space-3); }
   .shortcuts .primary { display: flex; gap: var(--space-2); align-items: center; margin: 0; font-size: var(--font-size-body); }
+  .shortcuts.floating {
+    display: grid; gap: var(--space-0-5); margin: 0; padding: var(--space-1);
+    background: var(--surface-chrome); box-shadow: var(--shadow-slip);
+  }
+  .floating .primary { padding: var(--space-2); background: var(--surface-chrome); font-size: var(--font-size-label); }
+  .floating .primary:is(:hover, :focus-visible) { background: var(--surface-saffron); color: var(--ink-paper); }
   .primary { padding: var(--space-2) var(--space-4); margin-top: var(--space-4); color: var(--ink-primary); background: var(--ink-stamp-allied); }
 </style>
