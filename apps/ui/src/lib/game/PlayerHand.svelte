@@ -146,15 +146,38 @@
 
   const browsing = $derived(small && lastStack === handId && hand.length > 0);
   let keyboard = $state(false);
+  let dismissed = $state<string>();
+  let keyboardCard = $state<string>();
+
+  function followHandPointer(event: PointerEvent) {
+    if (!actions || (!event.movementX && !event.movementY)) return;
+    dismissed = undefined;
+    if (!keyboardCard) return;
+    const focus = document.activeElement;
+    if (focus instanceof HTMLElement && handRoot.contains(focus) &&
+        !focus.closest(".held-card")?.contains(event.target as Node)) focus.blur();
+  }
+
+  function dismissActions(event: KeyboardEvent) {
+    if (!actions || event.key !== "Escape" || event.defaultPrevented) return;
+    const menu = Array.from(handRoot.querySelectorAll<HTMLElement>(".card-actions")).find(node => node.offsetHeight);
+    const card = menu?.previousElementSibling;
+    if (!(card instanceof HTMLElement)) return;
+    event.preventDefault();
+    if (menu?.contains(document.activeElement)) card.focus({ preventScroll: true });
+    dismissed = card.dataset.handCard;
+  }
+
   let departureY: number | undefined;
   const towardFan = (y: number) => spreadUp ? -y : y;
 
   function browse(event: FocusEvent | PointerEvent) {
     if (!small) {
-      const focus = document.activeElement;
-      if (actions && event instanceof PointerEvent && (event.movementX || event.movementY) &&
-          focus instanceof HTMLElement && focus.closest(".fan")?.parentElement === event.currentTarget &&
-          !focus.closest(".held-card")?.contains(event.target as Node)) focus.blur();
+      if (actions && event instanceof FocusEvent && event.target instanceof HTMLElement) {
+        dismissed = undefined;
+        keyboardCard = event.target.matches(":focus-visible")
+          ? event.target.closest(".held-card")?.querySelector<HTMLElement>(".card")?.dataset.handCard : undefined;
+      }
       return;
     }
     if (event instanceof PointerEvent && (!browsing || event.target === event.currentTarget)) {
@@ -173,6 +196,7 @@
 
   function leaveStack(event: FocusEvent & { currentTarget: HTMLElement }) {
     if (event.target === movingFocus && !event.relatedTarget) return;
+    if (!small && event.target instanceof Element && !(event.relatedTarget instanceof Node && event.target.closest(".held-card")?.contains(event.relatedTarget))) keyboardCard = undefined;
     if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) closeStack();
   }
 
@@ -206,6 +230,8 @@
     return closeStack;
   }
 </script>
+
+<svelte:window onkeydown={dismissActions} onpointermove={followHandPointer} />
 
 <section bind:this={handRoot}
   class:small class:spreadUp class:active class:browsing class:keyboard data-seat={seat}
@@ -291,7 +317,7 @@
             <span class="card vacancy" aria-hidden="true"></span>
           {:else}
             {@const request = requests?.get(item.id)}
-            <div class="held-card">
+            <div class="held-card" class:aimed={keyboardCard === item.id} class:dismissed={item.id === dismissed}>
               <button
                 style:anchor-name={actions ? `--${handId}-card-${i}` : undefined}
                 type="button" class="card" data-motion={actor("slot", seat + "/" + item.id)} data-hand-card={item.id}
@@ -477,8 +503,8 @@
       position: absolute; bottom: anchor(top); left: anchor(center); translate: -50% 0.0625rem;
       z-index: var(--z-hover); width: max-content;
     }
-    .held-card:focus-within .card-actions,
-    .fan:not(:focus-within) .held-card:hover .card-actions { display: block; }
+    .held-card.aimed:not(.dismissed) .card-actions,
+    .fan:not(:has(.aimed)) .held-card:not(.dismissed):hover .card-actions { display: block; }
   }
   section:not(.small) .fan:not(.holding) .card:is(:hover, :focus-visible, :has(+ .card-actions:is(:hover, :focus-within))) { flex-grow: 1.5; max-width: 10.5rem; transform: none; }
   .small { gap: var(--space-1); position: relative; }
