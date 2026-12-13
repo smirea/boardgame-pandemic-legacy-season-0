@@ -68,7 +68,7 @@
     {@const warning = o.pursuit && pursuitWarning(o.pursuit)}
     <InspectSlip {palette} headline={o.title} align="right" placement="left" compact disabled={choosing || marked || o.status !== "active"}>
       {#snippet trigger()}
-        <button type="button" class:marked class:completed={o.status === "completed"} class:failed={o.status === "failed"}
+        <button type="button" data-objective={o.id} class:marked class:completed={o.status === "completed"} class:failed={o.status === "failed"}
           onpointerenter={() => onpreview(o.id)} onpointerleave={() => onpreview()}
           onfocus={e => { if (e.currentTarget.matches(":focus-visible")) onpreview(o.id); }} onblur={() => onpreview()}
           onclick={() => { onpreview(); oninspect(o); }}>

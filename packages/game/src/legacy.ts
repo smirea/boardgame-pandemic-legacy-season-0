@@ -683,7 +683,7 @@ function finalizeDisruptTrial(
   obj.trialCardIds = [];
 }
 
-function finalizeUnknownTargetCard(world: World, obj: ActiveObjective, toSeat: SeatId | null): void {
+export function finalizeUnknownTargetCard(world: World, obj: ActiveObjective, toSeat: SeatId | null): void {
   const game = world.game!;
   if (!obj.hiddenCardId) return;
   const cardId = obj.hiddenCardId;
@@ -2885,6 +2885,10 @@ export function getsLateAttempt(c: Pick<Campaign, "month" | "attempt">, evaluati
   return evaluation === "FAILING" && c.attempt === 1 && c.month > 0 && c.month < 12;
 }
 
+export function failureDebrief(objective: ActiveObjective, attempt: number) {
+  return attempt === 2 ? objective.debriefFailAttempt2 ?? objective.debriefFail : objective.debriefFail;
+}
+
 export function resolveGameEndSteps(world: World, recorded?: { originalTrainingText?: boolean; discardUnspecifiedTarget?: boolean }): void {
   const c = world.campaign;
   const game = world.game!;
@@ -2893,10 +2897,7 @@ export function resolveGameEndSteps(world: World, recorded?: { originalTrainingT
   const obj = game.objectives.find(candidate => candidate.status === "active");
   if (obj) {
     obj.status = "failed";
-    const debriefNum =
-      c.attempt === 2 && obj.debriefFailAttempt2 !== undefined
-        ? obj.debriefFailAttempt2
-        : obj.debriefFail;
+    const debriefNum = failureDebrief(obj, c.attempt);
     const targetCity =
       obj.hiddenCardId && game.playerCards[obj.hiddenCardId]?.kind === "city"
         ? (game.playerCards[obj.hiddenCardId] as { kind: "city"; city: CityId }).city

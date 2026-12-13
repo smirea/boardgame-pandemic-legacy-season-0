@@ -21,6 +21,7 @@ export type CardMove = {
   from: Destination;
   to: Destination;
   city?: CityId;
+  objective?: { id: string; hidden: boolean };
   bottom?: boolean;
   deal?: boolean;
   infections?: number;
@@ -84,7 +85,13 @@ export function cardMoves(before: PlayerView, after: PlayerView, cues: readonly 
     const to = current?.place ?? "reserve";
     if (from === to || (typeof from === "object" && typeof to === "object" && from.seat === to.seat)) continue;
     const print = current?.print ?? prior!.print;
-    moves.push({ id, print, from, to, cue: draw, deal: dealing && typeof to === "object" });
+    const face = print.face;
+    const target = from === "reserve" && to === "playerDiscard" && face.kind === "city"
+      ? game.objectives.find(o => o.kind === "unknown-city" && o.revealedTargetCity === face.city)
+      : undefined;
+    const source = target && prev.objectives.find(o => o.id === target.id);
+    const objective = source && { id: source.id, hidden: !source.targetRevealed };
+    moves.push({ id, print, from, to, cue: draw, objective, deal: dealing && typeof to === "object" });
   }
 
   const discarded = new Set(prev.threatDiscard.map((c) => c.id));
@@ -109,7 +116,7 @@ export function cardMoves(before: PlayerView, after: PlayerView, cues: readonly 
     const bottom = !cue && cues.some((c) => c.cue === "escalation" && c.step === "add-agents");
     moves.push({ id: card.id, print: threatCard(card), from: "threat", to: "threatDiscard", city: card.city, bottom, cue });
   }
-  if (setAside.size && !game.gameEndArea.length && cues.some(c => c.cue === "phase-change" && c.to === "upkeep")) {
+  if (setAside.size && !game.gameEndArea.length && cues.some(c => c.cue === "phase-change" && (c.to === "upkeep" || c.to === "finished"))) {
     const retained = prev.gameEndArea.filter(card => card.kind === "infection");
     const top = retained.at(-1);
     if (top) moves.push({ id: top.id, print: threatCard(top), from: "end", to: "reserve", infections: retained.length });

@@ -26,7 +26,7 @@ export function cardAnchor(node: HTMLElement) {
 type Flight = CardMove & { source?: ReturnType<typeof cardAnchor>; arrival?: Flight };
 type Kept = { id: string; hand: Hand; print: ReturnType<typeof playerCard>; source?: ReturnType<typeof cardAnchor> };
 type Modes = NonNullable<Parameters<Table["syncFromView"]>[0]["modes"]>;
-type Batch = { reversing: boolean; before: PlayerView; view: PlayerView; deferred: AnimationCue[]; flights: Flight[]; shown: Map<AnimationCue, Kept[]>; spectator: boolean; modes: Modes };
+type Batch = { hold: "shown" | "flight" | null; reversing: boolean; before: PlayerView; view: PlayerView; deferred: AnimationCue[]; flights: Flight[]; shown: Map<AnimationCue, Kept[]>; spectator: boolean; modes: Modes };
 
 // A peer can receive the latest projection with only its final transition's cues.
 function missedTransition(prev: Game, game: Game, cues: readonly AnimationCue[]) {
@@ -122,7 +122,7 @@ export class BoardMotion {
     if (first < 0) return false;
     for (const batch of queued.slice(first)) {
       this.#scheduled.delete(batch);
-      if (batch.shown.size) this.#pendingShows--;
+      if (batch.hold) this.#pendingShows--;
       this.#backlog--;
       this.waiting = this.waiting.filter(move => !batch.flights.includes(move));
       this.reserved = this.reserved.filter(move => !batch.flights.includes(move));
@@ -211,6 +211,13 @@ export class BoardMotion {
       }));
     }
     const flights = cardMoves(before, view, cues).filter(move => !stationary.has(move.id)).map((move): Flight => {
+      if (move.objective) {
+        const note = root.querySelector<HTMLElement>(`[data-objective="${CSS.escape(move.objective.id)}"]`);
+        if (note) {
+          const anchor = cardAnchor(note);
+          return { ...move, source: { ...anchor, width: Math.min(84, anchor.width * 0.45) } };
+        }
+      }
       const slot = typeof move.from === "object" && handSlot(root, move.from, move.id);
       const source = returning?.id === move.id ? returning.source : slot ? cardAnchor(slot) : undefined;
       // A second Undo can remove the destination slot while the recovery is still in flight.
@@ -231,10 +238,11 @@ export class BoardMotion {
     this.reserved = [...this.reserved, ...flights.filter((move) => typeof move.to === "object")];
     this.#backlog++;
     this.#pace();
-    if (shown.size) this.#pendingShows++;
+    const hold = flights.some(move => move.objective) ? "flight" : shown.size ? "shown" : null;
+    if (hold) this.#pendingShows++;
     const deferred = this.revealing ? overlay : [];
     if (!this.revealing && overlay.length) this.effects.ingest(overlay, view, this.table, spectator, before);
-    const next = { reversing, before, view, deferred, flights, shown, spectator, modes };
+    const next: Batch = { hold, reversing, before, view, deferred, flights, shown, spectator, modes };
     this.#scheduled.add(next);
     this.#queue.enqueue(sequenced, next, async (items, batch, context) => {
       if (!this.#scheduled.delete(batch)) return;
@@ -345,10 +353,13 @@ export class BoardMotion {
       if (!context.alive()) return;
       this.showing = [];
     }
-    if (batch.shown.size) this.#pendingShows--;
-    // A peer may already be on a later reading. Physical effects still belong to their own batch.
-    const overlay = batch.deferred.filter(item => item.cue !== "reading-modal" || view === this.#last);
-    if (overlay.length) this.effects.ingest(overlay, view, table, spectator, batch.before);
+    const release = () => {
+      if (batch.hold) this.#pendingShows--;
+      // A peer may already be on a later reading. Physical effects still belong to their own batch.
+      const overlay = batch.deferred.filter(item => item.cue !== "reading-modal" || view === this.#last);
+      if (overlay.length) this.effects.ingest(overlay, view, table, spectator, batch.before);
+    };
+    if (batch.hold !== "flight") release();
     if (table.previousBoard) {
       this.#sync(view, !reduced, batch.modes);
       if (!reduced) {
@@ -446,6 +457,7 @@ export class BoardMotion {
       this.reserved = this.reserved.filter((move) => move !== flight);
     }
     this.stock = stockOf(view.game);
+    if (batch.hold === "flight") release();
     for (const cue of pending) {
       if (cue.cue === "outbreak") {
         deliver(cue);

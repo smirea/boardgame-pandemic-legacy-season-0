@@ -1,7 +1,7 @@
 <script lang="ts">
   import { getsLateAttempt, pack, visibleResult, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { quietArrival } from "#lib/motion/layout.svelte.ts";
+  import { actor, quietArrival } from "#lib/motion/layout.svelte.ts";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import type { Tally } from "#lib/session/presentation.ts";
@@ -26,7 +26,7 @@
   const training = $derived(campaign.month === 0);
 </script>
 
-<section class:restored {@attach feedback("MissionReport", () => ({ month: campaign.month, evaluation: result?.evaluation }))}>
+<section class:restored data-motion={actor("sheet", report ? "evaluation" : "mission-result")} {@attach feedback("MissionReport", () => ({ month: campaign.month, evaluation: result?.evaluation }))}>
   <PaperSheet {palette} stock="security" elevated crease tilt={-1.2}>
     <article>
       <header>
@@ -82,14 +82,14 @@
       <footer>
         <span><InlineSymbol id="incident" /> {stats.incidents} incident{stats.incidents === 1 ? "" : "s"}</span>
         {#if stats.outbreaks}<span><InlineSymbol id="medusa" /> {stats.outbreaks} outbreak{stats.outbreaks === 1 ? "" : "s"}</span>{/if}
-        <button type="button" data-vote disabled={!onadvance} onclick={onadvance}>{report ? "Continue" : "Begin debrief"} →</button>
+        <button type="button" data-briefing-step data-story-advance data-vote disabled={!onadvance} onclick={onadvance}>{report ? "Continue" : "Begin debrief"} →</button>
       </footer>
     </article>
   </PaperSheet>
 </section>
 
 <style>
-  section { width: 44rem; font-variant-numeric: tabular-nums; animation: lay 340ms var(--ease-mechanical) both; }
+  section { width: 44rem; font-variant-numeric: tabular-nums; }
   article { padding: var(--space-8) var(--space-10); display: grid; gap: var(--space-3); position: relative; font-size: var(--font-size-card-title); }
   header, h1, h2, button, b, .stamp { font-family: var(--font-display); font-weight: 700; text-transform: uppercase; line-height: 1.05; }
   header, .objectives p, footer { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); }
@@ -115,7 +115,6 @@
   @media (prefers-reduced-motion: reduce) {
     .stamp { animation-delay: 0ms; }
   }
-  .restored, .restored .stamp { animation: none; }
-  @keyframes lay { from { opacity: 0; transform: translateY(3rem) rotate(5deg); } }
+  .restored .stamp { animation: none; }
   @keyframes stamp { from { opacity: 0; transform: scale(1.55) rotate(-12deg); } 65% { transform: scale(0.95) rotate(-9deg); } }
 </style>

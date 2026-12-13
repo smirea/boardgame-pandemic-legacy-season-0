@@ -88,7 +88,7 @@
   }
   let booklets = $state<PassportColor>();
   const settling = $derived(awaitingReveal || (view.phase === "setup.events" || view.phase === "over" ||
-    (moment?.kind === "ready" && moment.destination === "upkeep")) && desk?.resolving());
+    view.phase === "finished" || (moment?.kind === "ready" && moment.destination === "upkeep")) && desk?.resolving());
   const surfaces = {
     draw: "briefing", reading: "briefing", handling: "briefing", ready: "briefing",
     scratch: "briefing", mark: "briefing", tally: "tally", annual: "annual",
@@ -128,7 +128,8 @@
     if (aside || inventory) back?.focus({ preventScroll: true });
   });
   const covered = $derived(stage !== null && !aside);
-  const briefing = $derived(!session.readOnly && stage === "briefing");
+  const briefing = $derived(!session.readOnly && (stage === "briefing" || stage === "tally" ||
+    stage === "annual" || stage === "over" || stage === "finished"));
   const beforeBriefing = rememberTrigger(() => briefing, { fallback: () => {
     if (covered || paused || inspecting) return;
     const target = root?.querySelector<HTMLElement>("[data-orders] .go:enabled, [data-orders] [data-decision]:enabled") ??

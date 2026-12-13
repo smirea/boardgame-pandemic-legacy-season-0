@@ -375,6 +375,29 @@ function failedTrials(month: "february-play" | "june-infiltration" | "september-
   return { before, after: engine.state.world, command };
 }
 
+test("restoring a timed-out mission discards the target only after a debrief that orders it", () => {
+  for (const [id, explicit] of [["january-play", true], ["february-play", false]] as const) {
+    const before = toSave(createMilestoneScenario(id, { seed: 42, playerCount: 3 })).world;
+    const goal = before.game!.objectives.find(o => o.kind === "unknown-city")!;
+    endGameNow(before, "Player deck empty");
+    before.stack = stackForPhase("over");
+    const engine = createGameSession({ world: before });
+    engine.dispatch({ type: "CONTINUE", player: "p1" });
+    const pending = presentTransition(before, engine.state.world)!;
+    const last = pending.moments.findLastIndex(m => m.kind === "reading" && m.reading.ref === `debrief/${goal.debriefFail}`);
+    expect(last).toBeGreaterThanOrEqual(0);
+    for (const index of [last, last + 1]) {
+      const save = parseCampaignSave(saveCampaign(engine.state.world, { ...pending, index }));
+      const game = disclosedWorld(resumePresentation(save)!).game!;
+      const target = game.objectives.find(o => o.id === goal.id)!;
+      const discarded = explicit && index > last;
+      expect(game.playerDiscard.includes(goal.hiddenCardId!)).toBe(discarded);
+      expect(target.targetRevealed).toBe(discarded);
+      expect(target.hiddenCardId).toBe(discarded ? null : goal.hiddenCardId);
+    }
+  }
+});
+
 test("the report publishes the grade, then the Legacy check returns Game End cards before the budget vote", () => {
   const before = toSave(createMilestoneScenario("january-play", { seed: 42, playerCount: 3 })).world;
   const card = before.game!.threatDiscard.pop()!;

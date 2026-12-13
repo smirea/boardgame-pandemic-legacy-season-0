@@ -1,7 +1,7 @@
 <script lang="ts">
   import { pack, scoreEntries, type FinalScoreBreakdown, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { quietArrival } from "#lib/motion/layout.svelte.ts";
+  import { actor, quietArrival } from "#lib/motion/layout.svelte.ts";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
@@ -20,7 +20,7 @@
   const record = $derived(results[selected] ?? results.at(-1));
 </script>
 
-<section class:restored {@attach feedback("AnnualReview", () => ({ final, score: score.total }))}>
+<section class:restored data-motion={actor("sheet", final ? "final-file" : "annual-review")} {@attach feedback("AnnualReview", () => ({ final, score: score.total }))}>
   {#if final}
     <div class="calendar">
       <PaperSheet {palette} tilt={-2.1} stock="security" seed={13} coffeeRing elevated>
@@ -70,14 +70,14 @@
       <footer><h2>Final score</h2><strong>{score.total}</strong></footer>
       {#if final}<p class="close">End of campaign</p>{/if}
       {#if onadvance}
-        <button type="button" class="go" onclick={onadvance}>{final ? "Table menu" : "Continue"} →</button>
+        <button type="button" class="go" data-briefing-step data-story-advance onclick={onadvance}>{final ? "Table menu" : "Continue"} →</button>
       {/if}
     </article>
   </PaperSheet>
 </section>
 
 <style>
-  section { display: flex; justify-content: center; align-items: center; font-variant-numeric: tabular-nums; animation: arrive 420ms var(--ease-mechanical) both; }
+  section { display: flex; justify-content: center; align-items: center; font-variant-numeric: tabular-nums; }
   .calendar { margin-right: calc(-1 * var(--space-1)); }
   aside, article { width: 38rem; padding: var(--space-8); }
   article { display: flow-root; }
@@ -107,11 +107,10 @@
   .go:hover { color: var(--surface-saffron); }
   .entry { display: grid; align-content: start; gap: var(--space-2); line-height: 1.32; min-height: 10rem; overflow-wrap: anywhere; }
   .agents { font-family: var(--font-typewriter); font-size: var(--font-size-label); border-top: 1px solid var(--border-paper); padding-top: var(--space-2); }
-  .restored, .restored .row, .restored footer strong,
+  .restored .row, .restored footer strong,
   .final .row, .final footer strong { animation: none; }
   @media (prefers-reduced-motion: reduce) {
     .row, footer strong { animation: none; }
   }
-  @keyframes arrive { from { transform: translate(1rem, 3rem) rotate(-3deg); opacity: 0; } }
   @keyframes mark { from { transform: translateY(-0.35rem); opacity: 0; } }
 </style>

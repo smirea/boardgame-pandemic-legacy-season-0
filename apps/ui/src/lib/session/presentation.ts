@@ -14,6 +14,8 @@ import {
   discardableHandCards,
   entriesSince,
   exposeCity,
+  failureDebrief,
+  finalizeUnknownTargetCard,
   retireInfectionCard,
   isCoverPip,
   issueBox,
@@ -73,6 +75,7 @@ export type Presentation = {
   before: World;
   filed?: World;
   incidents?: CityId[][];
+  targetDiscards?: Partial<Record<number, string>>;
   assessments?: World["campaign"]["personnelFile"];
   moments: Moment[];
   index: number;
@@ -252,6 +255,7 @@ export function presentTransition(
   const queue = new Set(cues.filter(cue => cue.cue !== "card-destroyed" ||
     (version >= 7 || !cue.objectives) && (version >= 9 || !cue.infection && cue.ref !== "legacy/05-06")));
   const scheduled: AnimationCue[][] = [];
+  const targetDiscards: Partial<Record<number, string>> = {};
   function signal(cue: AnimationCue) {
     if (queue.delete(cue)) (scheduled[moments.length] ??= []).push(cue);
   }
@@ -298,7 +302,8 @@ export function presentTransition(
   function tally() {
     if (!report) return;
     for (const cue of queue) {
-      if ((cue.cue === "game-ended" && cue.evaluation) || cue.cue === "funding-changed") signal(cue);
+      if ((cue.cue === "game-ended" && cue.evaluation) || cue.cue === "funding-changed" ||
+        (cue.cue === "surveillance-changed" && report.surveillance.includes(cue.city))) signal(cue);
     }
     moments.push({ kind: "tally", report });
     for (const cue of queue) {
@@ -371,7 +376,7 @@ export function presentTransition(
       const objective = before.game?.objectives.find(o => o.kind === "unknown-city" && o.unknownRegion === region ||
         o.kind === "bug-existing-control-center" && o.region === region);
       const source = entries.find(r => r.ref === "door/44") ?? (objective && entries.find(r =>
-        r.ref === `debrief/${objective.debriefComplete}` || r.ref === `debrief/${objective.debriefFail}`));
+        r.ref === `debrief/${objective.debriefComplete}` || r.ref === `debrief/${failureDebrief(objective, before.campaign.attempt)}`));
       if (entry !== source) continue;
       const sticker = cue.cue === "control-center-bugged" ? "bug" : "control-center";
       press({ kind: "mark", city: cue.city, sticker }, cue);
@@ -399,7 +404,7 @@ export function presentTransition(
             if (cue.cue === "objective-resolved") {
               const goal = before.game?.objectives.find(o => o.id === cue.objective);
               if (!goal) continue;
-              const failure = before.campaign.attempt === 2 ? goal.debriefFailAttempt2 ?? goal.debriefFail : goal.debriefFail;
+              const failure = failureDebrief(goal, before.campaign.attempt);
               if (entry.ref === "debrief/" + (cue.status === "completed" ? goal.debriefComplete : failure)) signal(cue);
             }
             if (cue.cue === "reading-modal" && cue.readingId === entry.id) signal(cue);
@@ -416,6 +421,12 @@ export function presentTransition(
         if (moment.kind === "reading" && sheets > 1) {
           for (let sheet = 0; sheet < sheets; sheet++) moments.push({ ...moment, sheet });
         } else moments.push(moment);
+      }
+      const target = before.game?.objectives.find(o => o.kind === "unknown-city" && o.hiddenCardId &&
+        entry.ref === `debrief/${failureDebrief(o, before.campaign.attempt)}` && after.game?.playerDiscard.includes(o.hiddenCardId));
+      if (target) {
+        targetDiscards[entry.id] = target.id;
+        for (const cue of queue) if (cue.cue === "target-revealed" && cue.objectiveId === target.id) signal(cue);
       }
       markCity(entry);
       if (score) {
@@ -499,7 +510,7 @@ export function presentTransition(
   for (const cue of queue) {
     if (cue.cue !== "reading-modal") signal(cue);
   }
-  return { version, before, filed, assessments, incidents, readings: entries, moments, index: 0, cues: scheduled };
+  return { version, before, filed, assessments, incidents, targetDiscards, readings: entries, moments, index: 0, cues: scheduled };
 }
 
 export function disclosedWorld(pending: Presentation, index = pending.index): World {
@@ -521,6 +532,13 @@ export function disclosedWorld(pending: Presentation, index = pending.index): Wo
       campaign.nextReadingId = entry.id + 1;
       if (campaign.legacyOrder[campaign.legacyIndex] === entry.ref) campaign.legacyIndex++;
       if (entry.kind === "legacy") issueLegacyEvent(campaign, entry.ref);
+      const target = pending.targetDiscards?.[entry.id];
+      if (target) {
+        const objective = world.game?.objectives.find(o => o.id === target);
+        if (!objective) throw new Error(`Missing objective ${target} at ${entry.ref}`);
+        objective.status = "failed";
+        finalizeUnknownTargetCard(world, objective, null);
+      }
       if (moment.assessment) {
         const sheet = pending.assessments?.find(item => item.id === entry.ref);
         if (!sheet) throw new Error(`Missing assessment ${entry.ref}`);

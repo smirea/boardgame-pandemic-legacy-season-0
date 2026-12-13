@@ -72,7 +72,7 @@
     const end = endpoint(to, id, onward?.source);
     const p = Math.max(0, Math.min(1, motion.table.stage.poses.flight!.p!));
     if (to === "threat") end.flip = 180;
-    if (from === "player" || from === "threat") start.flip = -180;
+    if (from === "player" || from === "threat" || flight.objective?.hidden) start.flip = -180;
     else if (from !== "reserve" && !flight.infections) return between(start, end, p);
     if (flight.deal) return between(start, end, p);
     const target = city ? surface.toScreen(CITY_POS[city]) : null;
