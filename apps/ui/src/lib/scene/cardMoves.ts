@@ -30,6 +30,7 @@ export type CardMove = {
 };
 type FaceUp = { id: string; print: Card };
 export type Stock = {
+  infections?: PlayerView["campaign"]["reserve"]["infections"];
   player: number;
   threat: number;
   playerDiscard: FaceUp[];
@@ -42,8 +43,9 @@ function faceupDraws(game: Game | null) {
   return game?.firstDraw ? [game.firstDraw] : game?.escalationsInPlay ?? [];
 }
 
-export function stockOf(game: Game | null): Stock {
+export function stockOf(game: Game | null, infections?: Stock["infections"]): Stock {
   return {
+    infections,
     player: game?.playerDeckCount ?? 0,
     threat: game?.threatDeckCount ?? 0,
     first: faceupDraws(game).map(({ id, card }) => ({ id, print: playerCard(card) })),

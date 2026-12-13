@@ -201,7 +201,7 @@ export function operations({ game, campaign }: PlayerView): Operation[] {
   return cards;
 }
 
-export function reserve({ campaign: c, game, phase }: PlayerView): Leaf[] {
+export function reserve({ campaign: c, game, phase }: PlayerView, infections = c.reserve.infections): Leaf[] {
   const stock: NonNullable<Leaf["stock"]> = [
     { name: "Permanent safehouses", count: c.availablePermanentSafehouses, symbol: "safehouse" },
     { name: "Counter surveillance", count: c.availableCounterSurveillance, symbol: "surveillance" },
@@ -250,7 +250,7 @@ export function reserve({ campaign: c, game, phase }: PlayerView): Leaf[] {
       leaves.unshift({ title: r.title, source: "Replacement objective", text: r.text, card: item.id });
     }
   }
-  for (const { city, startingIntensity } of c.reserve.infections) {
+  for (const { city, startingIntensity } of infections) {
     leaves.push(cardLeaf(infection(city, startingIntensity), "Infection"));
   }
   for (const region of c.reserve.satellites) {

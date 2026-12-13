@@ -8,7 +8,7 @@
 
   let { view, section, stock, palette, solo, ballot, proposals, onnavigate, onanswer, onclose }: FieldFilesProps & { stock?: Stock } = $props();
   const decision = $derived(section === "decision" ? pendingFile(view) : null);
-  const identity = $derived(JSON.stringify([section, decision, view.viewer, !!onanswer]));
+  const identity = $derived(JSON.stringify([section, decision, section === "decision" ? view.viewer : !!view.viewerSeat, !!onanswer]));
   let inspecting = $state("");
   const files = $derived(section === "decision" && inspecting === identity ? "intelligence" : section);
   const titles = {
@@ -28,7 +28,7 @@
       case "player": case "threat": case "end": return discarded(stock ?? stockOf(view.game), files);
       case "intelligence": return intelligence(view.campaign).reverse();
       case "personnel": return personnel(view.campaign).reverse();
-      case "reserve": return reserve(view);
+      case "reserve": return reserve(view, stock?.infections);
       case "operations": return issued;
       case "manual": return manual(view);
     }

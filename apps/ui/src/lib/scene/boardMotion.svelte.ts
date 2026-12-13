@@ -132,7 +132,7 @@ export class BoardMotion {
     for (const actor of ["transfer", "flight", "show", "beat"]) this.table.stage.poses[actor]!.p = 1;
     this.#last = view;
     this.board = boardOf(view.game);
-    this.stock = stockOf(view.game);
+    this.stock = stockOf(view.game, view.campaign.reserve.infections);
     this.#sync(view, false);
     this.effects.syncAtmosphere(view, this.table);
     this.table.stage.tick(100_000);
@@ -419,6 +419,7 @@ export class BoardMotion {
       }
       this.waiting = this.waiting.filter((move) => move !== flight);
       this.flight = flight;
+      if (from === "reserve" && to === "threatDiscard") this.stock = { ...this.stock, infections: view.campaign.reserve.infections };
       if (from === "player" || from === "threat") this.stock = { ...this.stock, [from]: Math.max(0, this.stock[from] - 1) };
       if (!flight.source && (from === "first" || from === "end" || from === "playerDiscard" || from === "threatDiscard")) {
         const lifted = new Set(flight.packet?.map(card => card.id) ?? [flight.id]);
@@ -449,6 +450,7 @@ export class BoardMotion {
         await this.#play("flight", "Place " + print.title, steps, (p) => { if (p >= 0.5) focus(); });
       }
       if (!context.alive()) return;
+      if (from === "end" && to === "reserve") this.stock = { ...this.stock, infections: view.campaign.reserve.infections };
       if (to === "threat") {
         this.stock = { ...this.stock, threat: view.game!.threatDeckCount };
       } else if (to === "first" || to === "playerDiscard" || to === "threatDiscard" || to === "end") {
@@ -464,7 +466,7 @@ export class BoardMotion {
       this.flight = undefined;
       this.reserved = this.reserved.filter((move) => move !== flight);
     }
-    this.stock = stockOf(view.game);
+    this.stock = stockOf(view.game, view.campaign.reserve.infections);
     if (batch.hold === "flight" || batch.hold === "deal") release();
     for (const cue of pending) {
       if (cue.cue === "outbreak") {
