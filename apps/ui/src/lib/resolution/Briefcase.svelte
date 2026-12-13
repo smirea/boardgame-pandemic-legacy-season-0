@@ -92,7 +92,10 @@
   }
 
   function restoreFocus() {
-    if (!ownsRetryFocus(retryPhoto)) return;
+    if (ownsRetryFocus(retryPhoto)) focusChoice();
+  }
+
+  function focusChoice() {
     const target = sheet?.querySelector<HTMLInputElement>("input:checked:enabled")
       ?? sheet?.querySelector<HTMLElement>("input:enabled, .close")
       ?? sheet?.querySelector("h1") ?? trigger;
@@ -116,10 +119,29 @@
     if (!oncommand(selected.command)) sending = proposal;
   }
 
+  let notice: HTMLButtonElement | undefined;
+  $effect(() => {
+    if (!open || !session?.notice || !sheet) return;
+    const button = sheet.closest(".campaign")?.querySelector<HTMLButtonElement>("[data-session-notice]");
+    if (!button) return;
+    notice = button;
+    const hide = centeredTopLayer()(button);
+    return () => {
+      hide?.();
+      button.removeAttribute("popover");
+      button.removeAttribute("data-top-layer");
+      notice = undefined;
+    };
+  });
+
+  $effect.pre(() => {
+    if (open && !session?.notice && document.activeElement === notice) focusChoice();
+  });
+
   function inspect(node: HTMLElement) {
     void tick().then(() => node.querySelector<HTMLElement>("input:enabled, .close")?.focus({ preventScroll: true }));
     function outside(event: Event) {
-      if (event.target instanceof Node && !node.contains(event.target)) dismiss();
+      if (event.target instanceof Node && event.target !== notice && !node.contains(event.target)) dismiss();
     }
     document.addEventListener("focusin", outside, true);
     document.addEventListener("keydown", key, true);
@@ -130,6 +152,13 @@
   }
 
   function key(event: KeyboardEvent) {
+    if (event.key === "Tab" && notice) {
+      const leave = sheet?.querySelector<HTMLButtonElement>(".close");
+      if (event.target !== (event.shiftKey ? notice : leave)) return;
+      event.preventDefault();
+      (event.shiftKey ? leave : notice)?.focus({ preventScroll: true });
+      return;
+    }
     if (event.key !== "Escape" || event.defaultPrevented || sheet?.closest("[inert]") || (initial && (!mark || accepted || sending))) return;
     event.preventDefault();
     event.stopPropagation();

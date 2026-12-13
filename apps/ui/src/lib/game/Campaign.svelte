@@ -408,7 +408,10 @@
     </div>
   {/if}
   {#if session.notice}
-    <button class="notice" class:raised={stage === "briefcase"} data-preview type="button" onclick={() => session.dismissNotice()}>{session.notice.text}</button>
+    <div role="alert">
+      <button class="notice" class:raised={stage === "briefcase" || stage === "upkeep" || stage === "lobby"}
+        data-session-notice data-preview type="button" onclick={() => session.dismissNotice()}>{session.notice.text} · Dismiss</button>
+    </div>
   {/if}
 </div>
 
@@ -437,6 +440,7 @@
   .campaign:not(:has(:global(section.aim))) .print-retry.raised { top: var(--space-1); left: 50%; translate: -50% 0; z-index: var(--z-host); }
   .campaign:has(:global([aria-label="Table talk"] [aria-expanded="true"])) .print-retry:not(.raised) { visibility: hidden; }
   .notice { position: absolute; top: 50%; left: 50%; translate: -50% -50%; z-index: var(--z-host); padding: var(--space-4); background: var(--ink-paper); box-shadow: var(--shadow-slip); color: var(--signal-attention); }
+  .notice:popover-open { position: fixed; margin: 0; right: auto; bottom: auto; border: none; }
   .notice.raised { top: var(--space-4); translate: -50% 0; }
   @keyframes uncover { from { opacity: 0; } }
 </style>

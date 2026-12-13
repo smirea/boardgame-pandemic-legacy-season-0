@@ -242,8 +242,12 @@
   function submitFinish() {
     if (!finish || !canFinish || pendingFinish) return;
     const { revision, notice } = session;
-    if (!oncommand(finish.command) && session.mode === "join") pendingFinish = { revision, notice };
-    review(false);
+    if (oncommand(finish.command)) return review(false);
+    confirm = false;
+    if (session.mode === "join") {
+      pendingFinish = { revision, notice };
+      void focusAfterChange(".finish");
+    }
   }
 
   function escape(event: KeyboardEvent) {
