@@ -32,7 +32,7 @@ Built and served with `bun run build` and `bun run start` on a dedicated port. F
 | `playing.surveillance` → `playing.actions` | `BEGIN_TURN` checks the seat, `ACTION` spends or applies a free power, `UNDO` restores an eligible state, `END_ACTIONS` starts mop-up. | L [turn and reversal](order-focus-check.md#one-screen), January above |
 | Allowed interrupts and pending choices | `PLAY` pays the Event. `DECIDE` resolves the current answer. A follow-up can belong to another person. | L [interruptions](event-check.md), [reports](file-check.md) |
 | `playing.draw` → `playing.threat` | `DRAW_PLAYER_CARDS` reveals individually. `DRAW_THREAT` resolves one draw, including interruptions or exhaustion. | L [keyboard](order-focus-check.md), D [pairs](threat-check.md), command matrix for 48 faces |
-| `over` → `postgame` | `CONTINUE` begins debrief. Postgame may resolve without a separate stop. A presentation Continue can just advance a reading. | L [results](summer-check.md#built-interactions-and-limits), E [July](seaside.md#july-result-before-debrief) |
+| `over` → `postgame` | `CONTINUE` begins debrief. Postgame may resolve without a separate stop. A presentation Continue can just advance a reading. | L [results](summer-check.md#built-interactions-and-limits), E [July through the next lobby](seaside.md#august-attempt-one-before-debrief) |
 | `upkeep` or lobby | `RESOLVE_DOOR_14` revisits an ignored case. `PURCHASE`, `REFUND` change stock and budget during upkeep. `FINISH_UPKEEP` records confirmations before returning to lobby. | D [deferred case](briefcase-check.md), L [purchases and votes](upgrade-city-check.md) |
 | `finished` | Incoming annual result only. Engine refuses further commands. Browsing the evaluation is local. | L [December](ending-check.md#interrupt-finish-and-revisit), [review](outcome-check.md#finished-replay-integration) |
 
@@ -42,7 +42,7 @@ All [43 actions](../../packages/game/src/actions.ts#L62) use Table orders, cards
 
 | Action IDs | Effect and built evidence |
 | --- | --- |
-| `drive`, `commercial-flight`, `unrecorded-flight` | Move, retain or pay a City, select passengers. L [drive and flight](partial-check.md), D [unrecorded to Moscow](action-check.md) |
+| `drive`, `commercial-flight`, `unrecorded-flight` | Move, retain or pay a City, select passengers. L [drive to Atlanta](order-focus-check.md#one-screen) and [flight to Rome](partial-check.md#follow-a-specific-van), D [unrecorded to Moscow](action-check.md) |
 | `share-intel`, `build-safehouse`, `assemble-team`, `drive-team` | Transfer, build or relocate, deploy, move selected van. L [exchange](equipped-check.md#two-connected-seats), [construction](action-check.md), [relocation](partial-check.md), E [July turn 15](seaside.md#july-result-before-debrief) |
 | `identify-target-city`, `acquire-targets`, `disrupt-trial` | Reveal, resolve or risk a miss, close trial. L [discounted search](equipped-check.md), retries and Lab 9 above. E [January and February](seaside.md#integrated-replay-through-june) |
 | `neutralize-agent`, `treat`, `change-alias`, `spend-action-token` | Remove agents or cubes, switch job, gain an action at zero. L [equipment](equipped-check.md), [alias](partial-check.md) |
@@ -61,7 +61,7 @@ All [17 Events](../../packages/game/src/plays.ts#L71) have D payment and target 
 | Pawn or team travel | `airlift`, `weekend-rendezvous` L [carried teams](equipped-check.md#two-connected-seats). `scramble-teams` E [Madrid](seaside.md#july-result-before-debrief) |
 | Reorder, place edges, skip Threats | `forecast`, `border-security`, `one-quiet-night` L [holder, guest and observer](event-check.md#networked-interruption--14-steps). Forecast E [training](seaside.md#prologue--first-attempt) |
 | House, agent, Incident, cube or Satellite movement | `a-holdover-from-the-war`, `bureaucratic-entanglements`, `diversion`, `trial-vaccine`, `spectrum-interference` D [map and grid](event-check.md#additional-table-recordings-after-review) |
-| Discard removal, exchange, agent removal on entry, restriction removal | `counter-intelligence`, `encoded-messages`, `cover-of-darkness`, `undocumented-actions` D [timing and follow-through](event-check.md), L [exchange](network-check.md) |
+| Discard removal, exchange, agent removal on entry, restriction removal | `counter-intelligence`, `encoded-messages`, `cover-of-darkness`, `undocumented-actions` D [timing and follow-through](event-check.md), L [exchange](network-check.md), E [Counter-Intelligence](seaside.md#august-attempt-one-before-debrief) |
 | Tokens or authorized flips | `extended-time`, `decryption-book` D [overflow and four flips](event-check.md) |
 
 ## Decisions and objectives
@@ -86,11 +86,11 @@ All [17 Events](../../packages/game/src/plays.ts#L71) have D payment and target 
 
 | Kind | Failed | Successful control and alternative |
 | --- | ---: | --- |
-| `known-cities` | 10 | Acquire Santiago and São Paulo together. L [one city short](opening-check.md#restored-decisions), E January |
+| `known-cities` | 10 | Acquire Santiago and São Paulo together. D [one city short, then both](opening-check.md#restored-decisions), L [May and July pairs](summer-check.md#built-interactions-and-limits), E [January](seaside.md#integrated-replay-through-june) |
 | `unknown-city` | 15 | Cover Karachi before acquiring blind, file 60. E January hit, February miss. [Identification and miss](spring-check.md) |
 | `disrupt-trial` | 5 | Disrupt Atlanta. L Lab 9. E [partial February](seaside.md#integrated-replay-through-june) |
 | `pursuit` | 9 | Drive onto final lead. L Lab 9. E [July escape](seaside.md#july-result-before-debrief) |
-| `infiltration` | 11 | Complete in objective room with four or five cards. L [November and December](site-check.md#rewards-penalties-and-the-clock), D [short payments](room-check.md) |
+| `infiltration` | 11 | L [Cold Storage, three cards](november-check.md#built-interactions-and-limits). [November PEARL, four](site-check.md#rewards-penalties-and-the-clock) by command. D [December Laboratory, five](ending-check.md#what-the-client-showed). E [August HQ and report 64](seaside.md#august-attempt-one-before-debrief) |
 | `quarantine-exposed` | 5 | L Cairo above. Only a covered eligible exposed city can be named. [Other retries](spring-check.md) |
 | `bug-existing-control-center` | 6 | L Paris above. No new Center. D [existing vs new](center-check.md) |
 
@@ -100,14 +100,14 @@ The [generator](../../packages/game/src/timeline.ts#L136) and [binding registry]
 
 | Channel | IDs | Debug trigger and built evidence |
 | --- | --- | --- |
-| stage-sequence · 12 | `turn-changed`, `pawn-move`, `cards-revealed`, `card-drawn`, `threat-drawn`, `event-played`, `alias-changed` | Table → turns, flight, hand, alias. L [peer payments and reversal](motion-check.md#live-crossing-and-interrupted-payments), [interrupted turns](event-check.md), [identity](partial-check.md) |
+| stage-sequence · 12 | `turn-changed`, `pawn-move`, `cards-revealed`, `card-drawn`, `threat-drawn`, `event-played`, `alias-changed` | Table → turns, flight, hand, alias. L [peer payment and one-screen reversal](motion-check.md#integrated-payment-and-handoff), [interrupted turns](event-check.md), [identity](partial-check.md) |
 | | `incident`, `outbreak`, `escalation`, `threat-level-changed`, `relapse-triggered` | Table → draw or bottom card. D [chain, marker and Relapse](threat-check.md). E [July incidents](seaside.md#july-result-before-debrief) |
 | board-diff · 16 | `team-move`, `agents-changed`, `cubes-changed`, `safehouse-changed`, `permanent-safehouse-changed`, `surveillance-changed`, `checkpoint-changed` | Orders or upgrades. L [van](partial-check.md), [equipment](equipped-check.md), [budget](budget-check.md), [edge](event-check.md) |
 | | `city-exposed`, `city-quarantined`, `city-contaminated`, `control-center-changed`, `control-center-bugged` | D [marks](center-check.md), L [exposure](spring-check.md), retries above. Contamination generation from the year, independent live placement unconfirmed. |
 | | `pursuit-changed`, `pursuit-spread`, `satellite`, `target-revealed` | D [spread](ending-check.md#what-the-client-showed), L Lab 9, [Satellite](order-focus-check.md), [search](equipped-check.md) |
 | hud-state · 7 | `symptom-changed`, `temp-alias-picked`, `asset-acquired`, `liability-added`, `restriction-changed`, `funding-changed`, `action-tokens-changed` | D [sticker](scratch-check.md), L January, Lab 9, [upgrades](upgrade-city-check.md), [assessment](file-check.md), [funding and tokens](summer-check.md) |
 | overlay · 21 | `phase-change`, `reading-modal`, `box-opened`, `box-destroyed`, `door-opened`, `card-destroyed`, `intel-filed`, `personnel-filed`, `branch-chosen` | Story, Box, Files and Table. L [reports](file-check.md) and [November alternatives](november-check.md). Only acceptance changes the default CIA branch. |
-| | `cover-scratch`, `alias-burned`, `alias-created`, `chronic-infection-added`, `contact-killed` | D [burn](scratch-check.md), L [issuance](opening-check.md), [Dock](autumn-check.md), [contact](november-check.md#built-interactions-and-limits) |
+| | `cover-scratch`, `alias-burned`, `alias-created`, `chronic-infection-added`, `contact-killed` | D [burn](scratch-check.md), L [issuance](opening-check.md), [Dock](autumn-check.md), [contact](november-check.md#built-interactions-and-limits), E [Grigori’s burn](seaside.md#august-attempt-one-before-debrief) |
 | | `security-token-revealed`, `pearl-door-opened`, `pearl-tunnel-unlocked`, `pearl-door41-placed`, `infiltration-step` | Blueprint. L [crossing and tunnel](site-check.md), D [41 before or after 8](ending-check.md), [paired paths](room-check.md) |
 | | `objective-resolved`, `game-ended` | L Lab 9 and [debrief](summer-check.md). Stop and grading are separate log entries. The year emitted 46 end cues for 23 attempts. |
 
