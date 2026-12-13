@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { assemblyReadiness, eventRefusal, isFreeAction, mopUpReturn, pack, playerDrawLabel, roomTitle, type AtRiskCity, type Command, type PlayerId, type SeatId, type OptionItem, type PlayerView } from "@repo/game";
+  import { assemblyReadiness, eventRefusal, isFreeAction, mopUpReturn, pack, playerDrawLabel, roomTitle, type Command, type PlayerId, type SeatId, type OptionItem, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { untrack } from "svelte";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
@@ -15,14 +15,13 @@
   import { decisionNotes } from "#lib/tutorial/references.ts";
   import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
   import EscalationSequence from "#lib/scene/EscalationSequence.svelte";
-  import { actionHint, actionRows, decisionTitles, escalationStep, immediate, liabilityTarget, nameOf, readable, supplyWarning } from "./orders.ts";
+  import { actionHint, actionRows, decisionTitles, escalationStep, immediate, liabilityTarget, nameOf, readable } from "./orders.ts";
   import { compromisedSafehouses } from "./history.ts";
   import type { DeckPrompt } from "#lib/scene/cardMoves.ts";
   import { restoreTrigger } from "./tableFocus.svelte.ts";
 
-  let { view, risks, placement, drawingPair, resolvingDraw, localPlayers, stock, oncard, oninspect, passive, presenting, choosing, deckPrompt = null, firstToken, viewingTokens, onsecurity, onchoose, oncommand, onforecast }: {
+  let { view, placement, drawingPair, resolvingDraw, localPlayers, stock, oncard, oninspect, passive, presenting, choosing, deckPrompt = null, firstToken, viewingTokens, onsecurity, onchoose, oncommand, onforecast }: {
     view: PlayerView;
-    risks: readonly AtRiskCity[];
     placement?: Placement;
     drawingPair: boolean;
     resolvingDraw: boolean;
@@ -52,12 +51,6 @@
   const heading = $derived(finished ? "Campaign complete" : lead ? nameOf(view, lead) : "Together");
   const phaseLabel = $derived(view.phase.startsWith("setup.") ? "Setup" : view.phase === "postgame" ? "Debrief"
     : view.phase === "upkeep" ? "Upgrades" : finished ? pack.monthNames[view.campaign.month] : `Turn ${game.turn}`);
-  const alert = $derived(placement ? null : supplyWarning(view));
-  const tokenWarning = $derived(alert?.includes("Incident"));
-  const riskCount = $derived.by(() => {
-    if (!tokenWarning || resolvingDraw || placement) return 0;
-    return new Set(risks.map(risk => risk.city)).size;
-  });
   const resolvingThreats = $derived(view.phase === "playing.threat" || view.phase === "playing.surveillance" || game.pendingTop?.t === "escalation");
   const losses = $derived(resolvingThreats ? compromisedSafehouses(view) : []);
   const outbreak = $derived.by(() => {
@@ -76,7 +69,7 @@
     }
   });
   const rows = $derived(actionRows(view));
-  const crowded = $derived(rows.length + (alert ? 2 : 0) > 17);
+  const crowded = $derived(rows.length > 17);
   const mine = $derived(!passive && view.viewerSeat === game.active);
   const undo = $derived(!passive && (mine ? view.options : view.observedActions)
     .find(o => o.command.type === "UNDO" && localPlayers.includes(o.command.player))?.command);
@@ -173,7 +166,7 @@
     !(presenting && (passive || game.escalationsInPlay?.length)),
   );
   const showSheet = $derived(Boolean(
-    alert || (outbreak && !placement) || (losses.length && !placement) || placement || drawingPair || resolvingDraw
+    (outbreak && !placement) || (losses.length && !placement) || placement || drawingPair || resolvingDraw
     || finished || (presenting && (passive || game.pendingTop || game.escalationsInPlay?.length))
     || (view.phase === "playing.actions" && !game.pendingTop) || view.phase === "playing.surveillance" || game.pendingTop || showDraw || undo,
   ));
@@ -186,16 +179,6 @@
       {#key lead}<h2 data-ink class:long={heading.length > 12}>{heading}</h2>{/key}
       <span tabindex="-1" data-vote-return data-mission={`${pack.monthNames[view.campaign.month]} · ${view.campaign.attempt}`}>{phaseLabel}</span>
     </header>
-    {#if alert}
-      {#key alert}
-        <p class="alert" data-present role="status">
-          {alert}
-          {#if riskCount}
-            <span>{riskCount} {riskCount === 1 ? "city" : "cities"} at risk · See Decks</span>
-          {/if}
-        </p>
-      {/key}
-    {/if}
     {#if outbreak && !placement}
       {#key outbreak.seq}
         <div class="loss" data-present role="status">
@@ -462,9 +445,9 @@
   }
   aside > :global(*) { pointer-events: auto; }
   aside > :global(.paper-sheet) { display: flex; flex-direction: column; min-height: 0; }
-  header, .tally, footer, .alert { flex: none; }
+  header, .tally, footer { flex: none; }
   .crowded header, .crowded .tally, .crowded footer { padding-block: var(--space-1); }
-  .crowded .alert, .crowded .tally { padding-block: var(--space-0-5); }
+  .crowded .tally { padding-block: var(--space-0-5); }
   .crowded .order { min-height: 1.125rem; }
   .crowded .row { line-height: 1.15; }
   h2.long { font-size: var(--font-size-card-title); }
@@ -495,8 +478,6 @@
   .loss { padding: var(--space-2) var(--space-3); line-height: 1.2; }
   .effect { display: block; font-size: var(--font-size-label); margin-top: var(--space-1); }
   .loss strong, .effect { color: var(--ink-stamp-soviet); }
-  .alert { text-wrap: balance; background: var(--ink-stamp-soviet); color: var(--surface-manila); font-weight: 700; line-height: 1.17; padding: var(--space-1-5) var(--space-3); }
-  .alert span { display: block; font-weight: 500; }
   .crisis { display: grid; align-items: center; grid-template-columns: 30% 1fr; gap: var(--space-2); }
   .crisis .print { width: 100%; }
   .task:has(.crisis) { border-top: 0.35rem solid var(--ink-stamp-soviet); }

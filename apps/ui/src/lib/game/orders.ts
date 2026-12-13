@@ -419,26 +419,6 @@ export function escalationStep(game: NonNullable<PlayerView["game"]>, pending: E
   }
 }
 
-export function supplyWarning(view: PlayerView) {
-  const game = view.game;
-  if (!game || game.outcome || !view.phase.startsWith("playing.")) return;
-  if (view.stack.includes("wait-draw-cards") && game.insights.playerDeck.turnsLeft === 0) {
-    return "Cannot draw 2 Player cards";
-  }
-  const supply = game.supplies;
-  const outbreak = view.campaign.rules.includes("Y");
-  if (!supply.incidentOutbreakTokens) return outbreak
-    ? "Next Incident or Outbreak ends the mission"
-    : "Next Incident ends the mission";
-  if (!supply.agents) return "No agents left. Placing one ends the mission.";
-  if (outbreak && !supply.diseaseCubes) return "No cubes left. Placing one ends the mission.";
-  if (game.playerDeckCount < 2 && !game.firstDraw) return "Too few cards for another turn’s draw";
-  const left = supply.incidentOutbreakTokens;
-  if (left <= 2) return `${left} ${outbreak ? "Incident or Outbreak" : "Incident"} ${left === 1 ? "token" : "tokens"} left`;
-  if (supply.agents < 4) return `Only ${supply.agents} ${supply.agents === 1 ? "agent" : "agents"} left`;
-  if (outbreak && supply.diseaseCubes < 4) return `Only ${supply.diseaseCubes} ${supply.diseaseCubes === 1 ? "cube" : "cubes"} left`;
-}
-
 export const decisionTitles: Record<Decision["t"], string> = {
   "create-aliases": "Sign your passport",
   "psych-questions": "Mental assessment",
