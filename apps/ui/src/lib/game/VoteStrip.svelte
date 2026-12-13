@@ -120,12 +120,14 @@
       {@const label = ballot && summary(ballot)}
       <div class:voted={!!ballot} class:differs={mine && ballot && !sameProposal(mine, ballot)} style:--color={palette.seat[person.color].color}>
         <span><AgentPortrait label={person.name} {palette} seat={person.color} size="xs" transparent /></span>
-        {#key label}
-          <p data-response aria-atomic="true">
-            <strong>{person.name}{away && ballot ? " · Away" : ""}</strong><br />
-            {ballot ? `✓ ${label}` : away ? "Away" : "Waiting"}
-          </p>
-        {/key}
+        <p aria-live="polite" aria-atomic="true">
+          {#key label}
+            <span data-response>
+              <strong>{person.name}{away && ballot ? " · Away" : ""}</strong><br />
+              {ballot ? `✓ ${label}` : away ? "Away" : "Waiting"}
+            </span>
+          {/key}
+        </p>
         {#if eligible && ballot && person.player === session.player}
           <button type="button" data-withdraw onclick={() => session.withdraw()}>Withdraw</button>
         {:else if !exchange && ballot && ballot.type !== "FINISH_UPKEEP" && onagree && eligible && (!mine || !sameProposal(mine, ballot)) && session.ballots.find((b) => sameProposal(b, ballot)) === ballot}
@@ -144,6 +146,7 @@
     box-shadow: 0 0 0 1px var(--seat-black-rim);
   }
   p { font-variant-numeric: tabular-nums; font-size: var(--font-size-label); line-height: 1.2; max-width: 12rem; overflow-wrap: anywhere; }
+  p > span { display: block; }
   .exchange { flex: 1 1 18rem; flex-wrap: wrap; line-height: 1.25; padding: var(--space-3); background: var(--surface-manila); color: var(--ink-paper); box-shadow: var(--shadow-slip); }
   .terms { display: grid; flex: 1 1 17rem; gap: var(--space-1); color: inherit; background: transparent; padding: 0; overflow-wrap: anywhere; }
   .terms b { font-family: var(--font-display); font-size: var(--font-size-card-title); line-height: 1.1; text-transform: uppercase; }

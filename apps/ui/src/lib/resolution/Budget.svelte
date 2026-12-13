@@ -392,7 +392,8 @@
 </section>
 
 {#if passport}
-  <div class="update" bind:this={update} class:group={!!approvals}>
+  <div class="update" bind:this={update} class:group={!!approvals} data-vote-return tabindex="-1" role="group"
+    aria-label={`${order ? "Preview" : "Receipt"} · ${itemLabel(passport)} · ${destinationLabel(view, order ? { ...order, city } : passport)}`}>
     {#if placing && order && selected}
       <div class="city-picker">
         <PaperSheet {palette} stock="security" crease elevated>
@@ -458,6 +459,7 @@
   section[inert] { visibility: hidden; }
   .update { position: absolute; inset: 2.6rem 0 0; display: grid; place-items: center; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
   .update.group { bottom: 6.25rem; }
+  .update:focus-visible { outline-offset: -2px; }
   .city-picker { width: min(72rem, 90vw); }
   .placement {
     display: flex;

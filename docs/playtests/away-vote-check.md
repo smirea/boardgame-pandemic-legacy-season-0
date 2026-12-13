@@ -22,6 +22,14 @@ In a four-person `january-upkeep` room, repeat Finish upgrades → Tab from Revi
 
 **Separate handoff.** After the final confirmation replaces Budget with the retry lobby, the host focused Replay January. Green and White ended on the document body, as did solo Debug. Reported this screen change to the lead. The pending ballot and its withdrawal were verified while Budget remained open. No screen reader audio or internet latency measurements.
 
+## Review follow-up
+
+Neon found that Chromium omitted the paragraph's atomic flag when only the whole strip was live. The paragraph now stays mounted and owns both attributes. On the rebuilt four-person table, Chrome's accessibility tree showed `live=polite` and `atomic=true` on all four voter paragraphs. The same node for Agent 4 went from Waiting to ✓ Finish, then “Agent 4 · Away” with ✓ Finish and back to “Agent 4” with ✓ Finish. In Debug at both sizes a guest leaving after Start kept the same response span. Agree reached the Legacy draw.
+
+Neon also found that Withdraw lost focus with a passport open over the inert ledger. In Table & turns, preview Crime Boss on Dr. Carter and select London. The preview name omitted the city until selection. In the four-person room both host (1440) and guest (1728) voted Finish, opened this draft and turned to Regions. Tab from Next page through Upgrades to Withdraw and press Enter. Focus returned to the named preview group with a visible outline. Regions stayed open. The next Tab reached Wardrobe for the owner and Previous page for the teammate. Back on Identity both still showed London, Place · 2 and four available points. Withdrawing one vote kept the other votes, including an away person's ✓ Finish.
+
+The host placed the upgrade, spending two points and clearing the remaining vote. Both voted Finish again, opened the receipt and withdrew. The named receipt kept focus and Escape returned to its original button. A reduced-motion client also withdrew into the same receipt at 1728. No new tab stop or input binding.
+
 ## Motion and input
 
 Zero new input bindings, controls, cues or anchors. The existing response and portrait stay in the voter's slot. Casting raises the portrait and shows the checked choice. Withdrawal lowers it. Presence changes update the same paragraph in place without replaying a cast. The polite live region groups each name, presence and choice as an atomic response. Reconnection keeps the current projection. A change of controller clears pending marks. Budget uses the same vote focus handler for Finish, Review, Confirm and the waiting line. No new animation or timer.
