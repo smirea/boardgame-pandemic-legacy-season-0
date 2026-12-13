@@ -28,7 +28,8 @@ import {
   readingForPlayers,
   replaceLegacyDeck,
   returnBurnedPassport,
-  revealIncidentPlacement,
+  revealIncident,
+  type IncidentDisclosure,
   toSave,
   topDecision,
   topFrame,
@@ -74,7 +75,7 @@ export type Presentation = {
   version: 5 | 6 | 7 | 8 | 9;
   before: World;
   filed?: World;
-  incidents?: CityId[][];
+  incidents?: IncidentDisclosure[][];
   targetDiscards?: Partial<Record<number, string>>;
   assessments?: World["campaign"]["personnelFile"];
   moments: Moment[];
@@ -471,15 +472,25 @@ export function presentTransition(
     }
   }
 
-  const incidents: CityId[][] = [];
+  const incidents: IncidentDisclosure[][] = [];
+  const log = entriesSince(after.game?.log ?? [], before.game?.log.at(-1)?.seq ?? -1);
+  const lastIncident = log.findLast(e => e.t === "incident" || e.t === "incident-cover");
+  // Teams Compromised records the recall and any Pursuit reading before the bottom card's log entry.
+  const recall = log.find(e => e.t === "team-move" && e.by === "teams-compromised");
   const drawn = new Set<string>();
-  for (const entry of entriesSince(after.game?.log ?? [], before.game?.log.at(-1)?.seq ?? -1)) {
+  for (const entry of log) {
     if (entry.t === "incident") drawn.add(entry.bottomCard);
-    if (entry.t === "incident-cover") {
-      (incidents[moments.length] ??= []).push(entry.city);
+    if (entry.t === "cover" && entry.result === "temp-discard" && (lastIncident || before.stack.some(f => f.t === "incident-wave"))) {
+      (incidents[moments.length] ??= []).push({ kind: "temporary", seat: entry.seat, source: entry.source });
+    }
+    if (entry.t === "incident-cover" || (lastIncident?.t === "incident" && entry === (recall ?? lastIncident))) {
+      const steps = incidents[moments.length] ??= [];
+      if (entry.t === "incident-cover") steps.push({ kind: "placement", city: entry.city });
+      else if (lastIncident?.t === "incident") steps.push({ kind: "bottom", card: lastIncident.bottomCard });
       for (const cue of queue) {
         if (cue.cue === "threat-drawn" || (cue.cue === "escalation" && cue.step === "add-agents") ||
-          (cue.cue === "incident" && drawn.has(cue.bottomCard))) signal(cue);
+          (cue.cue === "incident" && (drawn.has(cue.bottomCard) || entry === recall)) ||
+          (entry === recall && ((cue.cue === "team-move" && cue.by === "teams-compromised") || cue.cue === "pursuit-changed"))) signal(cue);
       }
     }
     if (entry.t === "reading") readThrough(entry.readingId);
@@ -527,7 +538,7 @@ export function disclosedWorld(pending: Presentation, index = pending.index): Wo
   const world = structuredClone(initial);
   const campaign = world.campaign;
   for (let i = 0; i <= index; i++) {
-    for (const city of pending.incidents?.[i] ?? []) revealIncidentPlacement(world, city);
+    for (const step of pending.incidents?.[i] ?? []) revealIncident(world, step);
     if (i === index) break;
     const moment = pending.moments[i]!;
     if (moment.kind === "reading") {

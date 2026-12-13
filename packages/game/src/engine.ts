@@ -966,7 +966,7 @@ function applyCommand(draft: EngineState, cmd: Command, rules?: RecordedRules): 
       break;
 
     case "DRAW_THREAT":
-      drawOneThreatCard(world, rules?.lateIncidentCover);
+      drawOneThreatCard(world, rules?.lateIncidentCover ? "legacy" : "cover-first");
       break;
 
     case "CONTINUE":

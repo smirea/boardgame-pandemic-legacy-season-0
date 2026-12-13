@@ -743,3 +743,34 @@ test("each Incident token is public at its scratch while the next bottom card st
     expect(activeAliasOf(shown, seat)!.coverScratched).toBe(number - 1);
   }
 });
+
+test("a restored Recognized scratch shows the triggering Incident and the earlier temporary alias payment", () => {
+  const before = toSave(createMilestoneScenario("january-play", { playerCount: 2, seed: 42 })).world;
+  before.stack = stackForPhase("playing.threat");
+  const game = before.game!;
+  game.threatsLeft = 2;
+  const origin = game.threatDeck[0]!.city;
+  game.supplies.agents -= 3 - game.locations[origin].agents;
+  game.locations[origin].agents = 3;
+  const temporary = game.players["seat-1"];
+  temporary.location = origin;
+  activeAliasOf(before, temporary.seat)!.burned = true;
+  temporary.passport = null;
+  temporary.activeAlias = null;
+  temporary.tempAlias = "research-assistant";
+  game.playerDiscard.push(...temporary.hand.splice(1));
+  const second = game.players["seat-2"];
+  second.location = "tokyo";
+  activeAliasOf(before, second.seat)!.coverTrack[0] = "empty";
+  game.threatDeck.push(...game.threatDeck.splice(game.threatDeck.findIndex(c => c.city === "saigon"), 1));
+  const session = createGameSession({ world: before });
+  const result = session.dispatch({ type: "DRAW_THREAT", player: "p2" });
+  if (!result.ok) throw new Error(result.error);
+  const after = session.state.world;
+  const saved = parseCampaignSave(saveCampaign(after, presentTransition(before, after)!));
+  const visible = disclosedWorld(resumePresentation(saved)!);
+  expect(visible.game!.gameEndArea.at(-1)?.city).toBe("saigon");
+  expect(visible.game!.players[temporary.seat].hand).toEqual([]);
+  expect(visible.game!.playerDiscard.at(-1)).toBe(temporary.hand[0]);
+  expect(activeAliasOf(visible, second.seat)!.coverScratched).toBe(0);
+});

@@ -290,3 +290,21 @@ Worked on copies and an isolated three-person room. The original seats stayed at
 
 - [The four payment cards](motion-check.md#one-slot-between-two-undo-commands) left without covering Mild Paralysis. [Long messages](long-message-check.md) kept the draft and showed the excess. [Trial Vaccine](token-event-check.md) allowed map targeting. [Van badges and the destination](van-check.md) and the [quarantine requirement](quarantine-progress.md) stayed visible.
 - With all three players still at the victory screen, updated the pinned client from `abb94ae` to `2ab7ad1a`. The first reload exposed a version mismatch on both older peers. Each rejoined at the same result with no vote placed. Kit leads from frame 2610 at 1728×1117, Jo at 3125 and Morgan at 3150 at 1440×932.
+
+## September attempt one before debrief
+
+Kit led at 1728×1117 on `2ab7ad1a`. Jo and Morgan played at 1440×932. They inspected Morgan's turn 153, Jo's 156 and Kit's 159 in rotation. The group stopped before voting on the debrief. Jo 3376, Kit 2923 and Morgan 3396 show the result on turn 13, with 163 completed turns. They had stopped the trials and accessed Sabik's records. The Pacific Rim Control Center remained unresolved. Delhi needed an eighth Incident token.
+
+The August debrief took funding from seven to six. The group tore the three objectives and Operations 72–73, bought Gunbrella for Alex and reduced surveillance in Moscow and Leningrad. They answered 2 to the twelfth question. They lifted the tray over Box 0003, found the PEARL plan, 21 security tokens and rule R, handled card 47 at Novosibirsk and added three intensity-three blanks.
+
+Kit entered the Gatehouse, reached the Records Room and Archives on turn six and finished the trials on turn nine. Jo used Politician to send Pyongyang. Three Loading Dock visits left Elena with three Chronic Infections. Door 43 opened. Relapse joins future decks. Viktor gained Marginalized. Two Incidents in Mexico City burned Dr. Mercer on turn ten. Morgan took Hospital Administrator on turn thirteen. The team lost the Washington safehouse and built one in Lima.
+
+August's second recording ends after 209 commands. Its first 202 match the saved result. September's 178 commands and all 242 playback positions end at the same host state by command replay and by patch reconstruction. All 2,288 recorded commands across the twelve files verified. The original backup remains private. The input and observation logs have different counts. The reports and rotations establish the specific checks below, without an observation claim for every input.
+
+| Witness | Decision |
+| --- | --- |
+| Morgan 3354, 3369 | Make all three agents in a crowded destination legible next to zero surveillance. Explain the risk of a further placement. Let the player compare the temporary identities before choosing. |
+| Kit 2668, Jo 3268, Morgan 3275 | Turn the blue 47 itself. The lid and false bottom worked. Revisit the empty Gatehouse slip with the actual room and discovered surroundings in mind. |
+| Jo 3146, 3338 and Kit 2788, 2803–04 | Check the repeated filing instructions and the Tracking Device canvas names. Leave the words “front cover” intact. Prioritize the next page while there is another page to read. The August memo also exposed that risk. |
+| Kit 2620, 2649 and Morgan 3178 | Check tear distance with three objectives, Preview another after choosing a city, and the first ledger row against the coffee ring. |
+| Morgan's turn 153 and assembly prompt | Inspect which cards stay near map center and whether they obscure locations. Show the discounted count directly. |

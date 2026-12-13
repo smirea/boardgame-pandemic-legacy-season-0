@@ -23,6 +23,7 @@ import {
   pushDecision,
   pushEffect,
   queueCoverLoss,
+  scratchOneCoverNow,
   revealAdjacentSecurityTokens,
 } from "./helpers";
 import type {
@@ -108,13 +109,15 @@ export function addAgentsToCity(world: World, city: CityId, count: number): City
   return incidentCities;
 }
 
+type IncidentOrder = "cover-first" | "legacy" | "through-card";
+
 /**
  * Resolves an Incident wave (rulebook p. 14):
  * Places an Incident token in each city in `cities`, scratches cover of players there without a safehouse,
  * draws ONE bottom Threat card to Game End Area and resolves its Incident effect, looping if that triggers
  * further 4th-agent incidents.
  */
-export function resolveIncidentWave(world: World, initialCities: CityId[], placed = 0, lateCover = false): void {
+export function resolveIncidentWave(world: World, initialCities: CityId[], placed = 0, order: IncidentOrder = "cover-first"): void {
   const game = world.game!;
   let wave = [...new Set(initialCities)];
 
@@ -152,7 +155,7 @@ export function resolveIncidentWave(world: World, initialCities: CityId[], place
           queueCoverLoss(world, seat, 1, `Recognized liability (Incident in ${pack.regionNames[incRegion]})`);
         }
       }
-      if (coverDue && !lateCover) {
+      if (coverDue && order === "cover-first") {
         log(game, { t: "incident-cover", city });
         pushEffect(world, { t: "incident-wave", cities: wave, placed: i + 1 });
         return;
@@ -277,7 +280,7 @@ export function resolveIncidentWave(world: World, initialCities: CityId[], place
             if (hasRule(world.campaign, "K") && isTeamActive(team) && game.locations.washington.pursuit) {
               game.locations.washington.pursuit = false;
               game.supplies.pursuitTokens += 1;
-              checkAndCompletePursuitObjective(world, game.active);
+              if (order !== "through-card") checkAndCompletePursuitObjective(world, game.active);
             }
           }
         }
@@ -294,22 +297,36 @@ export function resolveIncidentWave(world: World, initialCities: CityId[], place
   }
 }
 
-// A disclosed copy must stop at the placement, before resolving the new cover frames.
-export function revealIncidentPlacement(world: World, city: CityId): void {
+export type IncidentDisclosure =
+  | { kind: "placement"; city: CityId }
+  | { kind: "bottom"; card: string }
+  | { kind: "temporary"; seat: SeatId; source: string };
+
+// Replay only the physical part of the wave, leaving the next scratch or Pursuit reading with the conductor.
+export function revealIncident(world: World, step: IncidentDisclosure): void {
+  if (step.kind === "temporary") {
+    scratchOneCoverNow(world, step.seat, step.source);
+    return;
+  }
   while (peekFrame(world.stack)?.t === "scratch-cover") popFrame(world.stack);
   const frame = peekFrame(world.stack);
+  const order = step.kind === "placement" ? "cover-first" : "through-card";
   withFrameScope(world.stack, () => {
-    if (frame?.t === "wait-draw-threat") drawOneThreatCard(world);
+    if (frame?.t === "wait-draw-threat") drawOneThreatCard(world, order);
     else if (frame?.t === "decide" && frame.decision.t === "escalation" && frame.decision.step === "add-agents") {
       popFrame(world.stack);
-      advanceEscalationStep(world, frame.decision);
+      advanceEscalationStep(world, frame.decision, order);
     } else if (frame?.t === "incident-wave") {
       popFrame(world.stack);
-      resolveIncidentWave(world, frame.cities, frame.placed);
+      resolveIncidentWave(world, frame.cities, frame.placed, order);
     } else throw new Error("No Incident to disclose");
   });
   const entry = world.game!.log.at(-1);
-  if (entry?.t !== "incident-cover" || entry.city !== city) throw new Error("Incident placement does not match its cover loss");
+  if (step.kind === "placement") {
+    if (entry?.t !== "incident-cover" || entry.city !== step.city) throw new Error("Incident placement does not match its cover loss");
+  } else if (entry?.t !== "incident" || entry.bottomCard !== step.card) {
+    throw new Error("Incident does not match its bottom card");
+  }
 }
 
 /** Places 1 Disease cube in `city`, or resolves Outbreak + Chain Reaction Outbreaks (Rules Y, Z, AA). */
@@ -1120,7 +1137,7 @@ export function drawTwoPlayerCards(world: World, earlyDiscard = false): void {
 export function advanceEscalationStep(
   world: World,
   dec: Extract<Decision, { t: "escalation" }>,
-  lateIncidentCover = false,
+  order: IncidentOrder = "cover-first",
 ): void {
   const game = world.game!;
 
@@ -1187,7 +1204,7 @@ export function advanceEscalationStep(
         detail: `Bottom Threat card ${cityDef(bottom.city).name}: +${added} agent(s)${incidentTriggered ? " + INCIDENT" : ""}`,
       });
       if (incidentTriggered) {
-        resolveIncidentWave(world, [bottom.city], 0, lateIncidentCover);
+        resolveIncidentWave(world, [bottom.city], 0, order);
       }
       if (!game.outcome) {
         pushDecision(world, {
@@ -1346,7 +1363,7 @@ export function startThreatStep(world: World): void {
 }
 
 /** Flips 1 Threat/Infection card during Step 5 (Draw Threat Cards). */
-export function drawOneThreatCard(world: World, lateIncidentCover = false): void {
+export function drawOneThreatCard(world: World, order: IncidentOrder = "cover-first"): void {
   const game = world.game!;
   if (game.threatsLeft <= 0 || game.outcome) return;
   game.threatsLeft -= 1;
@@ -1399,7 +1416,7 @@ export function drawOneThreatCard(world: World, lateIncidentCover = false): void
             : "+1 agent",
   });
   if (inc.length > 0) {
-    resolveIncidentWave(world, inc, 0, lateIncidentCover);
+    resolveIncidentWave(world, inc, 0, order);
   }
 }
 

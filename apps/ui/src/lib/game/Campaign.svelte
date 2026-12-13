@@ -46,7 +46,7 @@
   const covers = provideCovers();
   const view = $derived(session.view!);
   const palette = $derived(assets.palette);
-  const placingIncident = $derived(view.game?.recentLog.at(-1)?.t === "incident-cover" && !!desk?.resolving());
+  const placingIncident = $derived(!!desk?.placingIncident());
   const revealing = $derived(placingIncident || !!desk?.revealing());
   const awaitingReveal = $derived(revealing && (!!session.moment || placingIncident));
   const moment = $derived(revealing ? undefined : session.moment);

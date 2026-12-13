@@ -1134,7 +1134,7 @@ export function applyDecide(world: World, answer: Answer, immediatePassportRetur
 
     case "escalation":
       popFrame(world.stack);
-      advanceEscalationStep(world, top, lateIncidentCover);
+      advanceEscalationStep(world, top, lateIncidentCover ? "legacy" : "cover-first");
       break;
 
     case "remove-safehouse": {

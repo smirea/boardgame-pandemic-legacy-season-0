@@ -23,6 +23,7 @@ export type CardMove = {
   city?: CityId;
   objective?: { id: string; hidden: boolean };
   bottom?: boolean;
+  placements?: CityId[];
   deal?: boolean;
   infections?: number;
   cue?: AnimationCue;
@@ -64,6 +65,35 @@ function locations(view: PlayerView) {
     }
   }
   return cards;
+}
+
+// A temporary alias can pay automatically between two draws. Keep that card in its slot
+// until the Incident which took it, even if both draws arrived in one transition.
+function incidentOrder(moves: CardMove[], prev: Game, game: Game) {
+  const count = game.totalLogCount - prev.totalLogCount;
+  if (count <= 0) return moves;
+  const changes = game.recentLog.slice(-count);
+  if (!changes.some(e => e.t === "incident" || e.t === "incident-cover" || (e.t === "cover" && e.result === "temp-discard"))) return moves;
+  const ordered = new Set<CardMove>();
+  let placements: CityId[] = [];
+  function take(move: CardMove | undefined) {
+    if (!move) return;
+    move.placements = placements;
+    placements = [];
+    ordered.add(move);
+  }
+  for (const entry of changes) {
+    if (entry.t === "incident-cover") placements.push(entry.city);
+    if (entry.t === "incident") {
+      placements.push(...(entry.cities ?? [entry.city]).slice(entry.alreadyPlaced ?? 0));
+      take(moves.find(move => move.id === entry.bottomCard && move.to === "end"));
+    }
+    if (entry.t === "cover" && entry.result === "temp-discard") {
+      const payment = game.playerDiscard.findLast(card => prev.players[entry.seat].hand.some(held => held.id === card.id));
+      take(moves.find(move => move.id === payment?.id && move.to === "playerDiscard"));
+    }
+  }
+  return [...moves.filter(move => !ordered.has(move)), ...ordered];
 }
 
 export function cardMoves(before: PlayerView, after: PlayerView, cues: readonly AnimationCue[]): CardMove[] {
@@ -134,5 +164,5 @@ export function cardMoves(before: PlayerView, after: PlayerView, cues: readonly 
     const top = prev.threatDiscard.at(-1)!;
     moves.unshift({ id: top.id, print: threatCard(top), from: "threatDiscard", to: "threat" });
   }
-  return moves;
+  return incidentOrder(moves, prev, game);
 }

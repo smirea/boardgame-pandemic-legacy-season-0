@@ -71,6 +71,10 @@
     return board?.revealing();
   }
 
+  export function placingIncident() {
+    return !!board?.beforeIncident();
+  }
+
   export function resolving() {
     return board?.resolving();
   }
@@ -80,7 +84,19 @@
   const piles = $derived(board?.visibleStock());
   let blueprint = $state<ReturnType<typeof Blueprint>>();
   const crossing = $derived.by(() => blueprint && site && !aiming ? blueprint.beforeDiscovery() : undefined);
+  const placing = $derived(placingIncident());
   const reported = $derived(crossing ?? board?.beforeIncident() ?? view);
+  $effect.pre(() => {
+    if (!placing) return;
+    const origin = document.activeElement;
+    if (!origin?.closest("[data-orders]")) return;
+    const restore = untrack(() => panel?.orderReturn(origin));
+    return () => {
+      void tick().then(() => {
+        if (!covered && !obscured && !detail && document.activeElement === document.body) restore?.();
+      });
+    };
+  });
   let sidebar = $state<HTMLElement>();
   $effect.pre(() => {
     if (!crossing) return;
@@ -574,7 +590,7 @@
     </div>
     <div bind:this={sidebar} class="right" inert={!!detail}>
       <FieldNotes view={reported} {recalled} {palette} {choosing} {pinned} onpreview={id => preview = id} oninspect={inspectObjective} />
-      <Orders bind:this={panel} view={crossing ?? view} {history} localPlayers={session.localPlayers} presenting={!!session.moment} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} passive={passive || !!crossing} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} onforecast={() => detail = { kind: "known" }} onchoose={begin} oncommand={commit} onlog={() => { inspectedEntry = undefined; page = 0; detail = { kind: "log" }; }} />
+      <Orders bind:this={panel} view={reported} {history} localPlayers={session.localPlayers} presenting={!!session.moment} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} passive={passive || !!crossing} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} onforecast={() => detail = { kind: "known" }} onchoose={begin} oncommand={commit} onlog={() => { inspectedEntry = undefined; page = 0; detail = { kind: "log" }; }} />
     </div>
     <div class="bottom" inert={!!detail}>
       <PlayerHand view={crossing ?? view} cards={game.players[viewer].hand} motion={board?.handMotion(viewer)} {requests} seat={viewer} stock={assets} offers={swap?.seat === viewer ? swap.cards : undefined} {selected} onportrait={person} oncard={card} />

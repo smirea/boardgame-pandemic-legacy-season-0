@@ -1,4 +1,4 @@
-import { getsLateAttempt, type AnimationCue, type CityId, type PassportColor, type PlayerView } from "@repo/game";
+import { getsLateAttempt, pack, type AnimationCue, type CityId, type PassportColor, type PlayerView } from "@repo/game";
 import { CueSequencer, type CueRunContext } from "@stefan.inc/boardgame-engine/svelte";
 import { soundscape } from "#lib/audio/soundscape.svelte.ts";
 import { playerCard } from "#lib/cards/catalog.ts";
@@ -26,7 +26,7 @@ export function cardAnchor(node: HTMLElement) {
 type Flight = CardMove & { source?: ReturnType<typeof cardAnchor>; arrival?: Flight };
 type Kept = { id: string; hand: Hand; print: ReturnType<typeof playerCard>; source?: ReturnType<typeof cardAnchor> };
 type Modes = NonNullable<Parameters<Table["syncFromView"]>[0]["modes"]>;
-type Batch = { hold: "shown" | "flight" | null; reversing: boolean; before: PlayerView; view: PlayerView; deferred: AnimationCue[]; flights: Flight[]; shown: Map<AnimationCue, Kept[]>; spectator: boolean; modes: Modes };
+type Batch = { hold: "shown" | "flight" | "incident" | null; reversing: boolean; before: PlayerView; view: PlayerView; deferred: AnimationCue[]; flights: Flight[]; shown: Map<AnimationCue, Kept[]>; spectator: boolean; modes: Modes };
 
 // A peer can receive the latest projection with only its final transition's cues.
 function missedTransition(prev: Game, game: Game, cues: readonly AnimationCue[]) {
@@ -59,7 +59,7 @@ export class BoardMotion {
   reserved = $state.raw<Flight[]>([]);
   showing = $state.raw<Kept[]>([]);
   waiting = $state.raw<Flight[]>([]);
-  pendingReports = $state.raw<{ before: PlayerView; until: Flight }[]>([]);
+  pendingReports = $state.raw<Batch[]>([]);
   #last?: PlayerView;
   #queue = new CueSequencer<AnimationCue, Batch>({ reduceMotion: () => this.table.reduced });
   #scheduled = new Set<Batch>();
@@ -126,7 +126,7 @@ export class BoardMotion {
       this.#backlog--;
       this.waiting = this.waiting.filter(move => !batch.flights.includes(move));
       this.reserved = this.reserved.filter(move => !batch.flights.includes(move));
-      this.pendingReports = this.pendingReports.filter(report => !batch.flights.includes(report.until));
+      this.pendingReports = this.pendingReports.filter(report => report !== batch);
     }
     this.#pace();
     this.#last = view;
@@ -232,17 +232,18 @@ export class BoardMotion {
       if (returning) stack.push(returning.id);
       flights.sort((a, b) => stack.lastIndexOf(b.id) - stack.lastIndexOf(a.id));
     }
-    const incident = flights.findLast(move => move.cue?.cue === "incident");
-    if (incident) this.pendingReports = [...this.pendingReports, { before, until: incident }];
+    const incident = flights.some(move => move.cue?.cue === "incident") ||
+      pack.cities.some(({ id }) => game.cities[id].incidents > prev.cities[id].incidents);
     this.waiting = [...this.waiting, ...flights.filter(move => typeof move.from === "object" && (move.source || move.arrival))];
     this.reserved = [...this.reserved, ...flights.filter((move) => typeof move.to === "object")];
     this.#backlog++;
     this.#pace();
-    const hold = flights.some(move => move.objective) ? "flight" : shown.size ? "shown" : null;
+    const hold = incident ? "incident" : flights.some(move => move.objective) ? "flight" : shown.size ? "shown" : null;
     if (hold) this.#pendingShows++;
     const deferred = this.revealing ? overlay : [];
     if (!this.revealing && overlay.length) this.effects.ingest(overlay, view, this.table, spectator, before);
     const next: Batch = { hold, reversing, before, view, deferred, flights, shown, spectator, modes };
+    if (incident) this.pendingReports = [...this.pendingReports, next];
     this.#scheduled.add(next);
     this.#queue.enqueue(sequenced, next, async (items, batch, context) => {
       if (!this.#scheduled.delete(batch)) return;
@@ -359,7 +360,7 @@ export class BoardMotion {
       const overlay = batch.deferred.filter(item => item.cue !== "reading-modal" || view === this.#last);
       if (overlay.length) this.effects.ingest(overlay, view, table, spectator, batch.before);
     };
-    if (batch.hold !== "flight") release();
+    if (!batch.hold || batch.hold === "shown") release();
     if (table.previousBoard) {
       this.#sync(view, !reduced, batch.modes);
       if (!reduced) {
@@ -378,8 +379,8 @@ export class BoardMotion {
     }
     for (const flight of flights) {
       const { from, to, cue, print } = flight;
-      if (cue?.cue === "incident") {
-        const cities = (cue.cities ?? [cue.city]).slice(cue.alreadyPlaced ?? 0);
+      if (flight.placements?.length) {
+        const cities = flight.placements;
         for (const delta of pending) {
           if (delta.cue !== "agents-changed" || !cities.includes(delta.city) || delta.to <= delta.from) continue;
           deliver(delta);
@@ -391,10 +392,10 @@ export class BoardMotion {
           });
           if (!context.alive()) return;
         }
-        deliver(cue);
         await change(cities.reduce((current, city) => withToken(current, city, "incidents"), this.board));
         if (!context.alive()) return;
       }
+      if (cue?.cue === "incident") deliver(cue);
       if (cue?.cue === "card-drawn") {
         pending.delete(cue);
         this.effects.ingest([{ ...cue, cards: [flight.id] }], view, table, spectator);
@@ -453,7 +454,6 @@ export class BoardMotion {
         this.stock = { ...this.stock, [to]: pile };
       }
       this.flight = undefined;
-      if (cue?.cue === "incident") this.pendingReports = this.pendingReports.filter(item => item.until !== flight);
       this.reserved = this.reserved.filter((move) => move !== flight);
     }
     this.stock = stockOf(view.game);
@@ -479,6 +479,10 @@ export class BoardMotion {
     }
     for (const cue of pending) deliver(cue);
     if (reduced) table.stage.tick(100_000);
+    if (batch.hold === "incident") {
+      this.pendingReports = this.pendingReports.filter(report => report !== batch);
+      release();
+    }
   }
 
   dispose() {
