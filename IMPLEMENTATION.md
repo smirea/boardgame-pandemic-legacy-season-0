@@ -8,12 +8,12 @@
 
 | Chapter | Established outcomes | Current work |
 | --- | --- | --- |
-| M00 · Prologue | [Timeout, judgment, replay and repeat](docs/playtests/opening-outcomes.md#training) | [Fast setup](docs/playtests/opening-priority.md#opening-threats-and-the-person-who-must-act) and the tour work. [Voiced briefing](docs/playtests/opening-priority.md#first-briefing-and-signed-answers) verified on both starts. Check a continuous room through March. |
+| M00 · Prologue | [Timeout, judgment, replay and repeat](docs/playtests/opening-outcomes.md#training) | [Fast setup](docs/playtests/opening-priority.md#opening-threats-and-the-person-who-must-act) and the tour work. [Voiced briefing](docs/playtests/opening-priority.md#first-briefing-and-signed-answers) verified on both starts. [Riviera won training and entered January](docs/playtests/riviera.md#prologue). Check the Event confirmation and handoff votes. |
 | M01 · January | [Failed attempt and successful retry](docs/playtests/opening-outcomes.md#january) | Signatures, Q1–3 and agreement verified in a room. Check the first budget, older saves and the handoff into February. |
 | M02 · February | [African trials](docs/playtests/exposure-check.md) and [retry](docs/playtests/spring-retry-check.md) | [Checked trials, exposure and retry](docs/playtests/february-opening.md) and corrected keyboard return from the Quarantine note. Check the continuing room. |
 | M03 · March | [Evaluation, cover loss and retry](docs/playtests/spring-outcomes.md) | [Checked both attempts and the April handoff](docs/playtests/march-opening.md). [Verified both replay tools at the retry lobby](docs/playtests/replay-files.md#the-two-tools-on-the-recorded-cover). |
 
-**Shared opening work.** After `e63ba7d4`, verified [Coop’s notes and the archived briefing](docs/playtests/opening-priority.md#when-the-notes-are-filed), including a resumed room, and [17 older recordings](docs/playtests/registry-reconciliation.md#boundaries-and-reproduction). Recheck the Field guide when seeking or changing seats and the tally for a face-up Escalation. Six checks passed with 235 tests.
+**Shared opening work.** After `2871c4db`, verified [public deck counts and city inspection through an Incident](docs/playtests/riviera.md#the-moving-tally) and [face-up Escalations](docs/playtests/opening-tally.md). The same room won training and reached the January lobby. Check the Field guide on seeks and seat changes. Six checks passed with 237 tests.
 
 **Tutorials and digital readings · December 12.** The [teaching guide](docs/playtests/tutorial-check.md) and [digital edit](docs/design/digital-readings-progress.md) have been exercised at both sizes. T01–07 passed the integrated checks and independent Neon XHigh review through `84a0f95`. The shared campaign and G04 listening work remain separate.
 
@@ -731,6 +731,7 @@ Use this format for results and keep the current checkpoint above short enough t
 | 2026-12-13 · after `8e69e5fa` | M02 M03 T07 B02 V04 | Repeated the [February and March note dismissals](docs/playtests/february-opening.md#return-to-the-selected-quarantine-term) on both laptops. A preview no longer displaces a selected term as focus enters the note. |
 | 2026-12-13 · after `3d5b0aad` | M00–03 E02 F02 F07 B02 B04 D06 T05 V04 | Integrated [ordered signing](docs/playtests/signing-ownership.md), [topmost keyboard controls](docs/playtests/early-hotkeys.md) and [replay inspections](docs/playtests/replay-files.md). The guide returns to the relevant tip. Updated the [453 input bindings](docs/design/motion.md). |
 | 2026-12-13 · after `e63ba7d4` | B02 B04 D05–06 E01–02 M00–03 T03–05 | [Skip training and the filed warning](docs/playtests/opening-priority.md#when-the-notes-are-filed), return from printed notes, [line inventory](docs/playtests/tutorial-briefings.md#current-briefing-inventory), [per-command recording compatibility](docs/playtests/recording-text-compatibility.md). |
+| 2026-12-13 · after `2871c4db` | M00 B04 C09 E10 E11 T02 | [Riviera](docs/playtests/riviera.md) ended training on turn 15. Verified both laptop sizes, the deck prompts through nine rapid Threats, [the opening odds](docs/playtests/opening-tally.md), observer limits, first-turn tour and eye symbols. The tally, risk and city facts now advance at the same boundary. |
 
 ### Milestone follow-through
 

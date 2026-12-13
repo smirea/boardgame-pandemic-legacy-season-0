@@ -63,11 +63,12 @@
       if (!element || !frame) return;
       const box = element.getBoundingClientRect();
       const parent = frame.getBoundingClientRect();
+      const pad = place.landmark === "actions" ? -4 : 4;
       const rect = {
         x: box.left - parent.left - 5,
-        y: box.top - parent.top - 4,
+        y: box.top - parent.top - pad,
         width: box.width + 10,
-        height: box.height + 8,
+        height: box.height + 2 * pad,
       };
       const dockLeft = rect.x + rect.width / 2 < surface.width * 0.5;
       return {

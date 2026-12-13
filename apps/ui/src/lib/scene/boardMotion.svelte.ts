@@ -63,6 +63,9 @@ export class BoardMotion {
   get revealing() {
     return this.#holds.length > 0;
   }
+  get lastSettled() {
+    return this.busy ? (this.#running ?? this.#scheduled.values().next().value)?.before : undefined;
+  }
   get pendingDraw() {
     const draw = this.#draws[0]?.before.game;
     const report = this.pendingReport?.before.game;

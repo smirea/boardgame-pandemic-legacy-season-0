@@ -119,11 +119,8 @@
     return piles;
   }
   // Draw odds and known cards belong to the team, even as the active seat changes mid-flight.
-  let settled = $state.raw<typeof current>();
-  $effect.pre(() => {
-    if (!resolving()) settled = current;
-  });
-  const knowledge = $derived(resolving() && settled?.game &&
+  const settled = $derived(board?.lastSettled());
+  const knowledge = $derived(settled?.game &&
     !!settled.viewerSeat === !!current.viewerSeat &&
     settled.campaign.month === current.campaign.month && settled.campaign.attempt === current.campaign.attempt
     ? settled : current);
@@ -784,7 +781,7 @@
           }}>{sites.length > 1 ? "Blueprints" : "Blueprint"}</button>
         {/if}
         <div class="split">
-          <button bind:this={decksButton} type="button" onclick={() => detail = { kind: "decks" }}>Decks · {piles.player}/{piles.threat}</button>
+          <button bind:this={decksButton} type="button" onclick={() => detail = { kind: "decks" }}>Decks · {supplies!.playerDeckCount}/{supplies!.threatDeckCount}</button>
           {#if onbox}<button type="button" onclick={onbox}>Open box</button>{/if}
         </div>
         <div class="split">
@@ -889,7 +886,7 @@
                 {#each cityFacts(state, game.satellites.includes(pack.cityById[detail.id].region)) as fact (fact.icon)}
                   <p><RuleTerm symbol={fact.icon} text={fact.text} topic={fact.icon === "safehouse" && state.permanentSafehouse ? "permanent" : symbolNotes[fact.icon]} /></p>
                 {/each}
-                {#each cityCardFacts(supplies!, piles, detail.id, seat => nameOf(view, seat)) as fact (fact.label + fact.text)}
+                {#each cityCardFacts(supplies!, detail.id, seat => nameOf(view, seat)) as fact (fact.label + fact.text)}
                   <p class="filed"><strong>{fact.label}</strong> · {fact.text}</p>
                 {/each}
               {:else if detail.kind === "objective"}
@@ -947,7 +944,7 @@
               {:else if detail.kind === "decks"}
                 <h2>Field supplies</h2>
                 <RuleLinks topics={["threats", "incident", "escalation", "outbreak"]} />
-                <DeckTally game={supplies!} stock={piles} live={game} firstDraw={(prior ?? game).firstDraw?.id} {onfiles} onknown={() => detail = { kind: "known" }} />
+                <DeckTally game={supplies!} stock={piles} live={game} {onfiles} onknown={() => detail = { kind: "known" }} />
               {:else if detail.kind === "log"}
                 <h2>Action log</h2>
                 <div class="pair">

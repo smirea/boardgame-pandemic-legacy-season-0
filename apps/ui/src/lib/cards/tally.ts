@@ -7,20 +7,8 @@ import {
   type SeatId,
   type ThreatCard,
 } from "@repo/game";
-import type { Card } from "./catalog.ts";
 
 type Game = NonNullable<PlayerView["game"]>;
-type FaceUp = { id: string; print: Card };
-
-/** The piles as the table currently shows them, which can trail the engine while a card is in flight. */
-export type VisibleStock = {
-  player: number;
-  threat: number;
-  first: readonly FaceUp[];
-  playerDiscard: readonly FaceUp[];
-  threatDiscard: readonly FaceUp[];
-  end: readonly FaceUp[];
-};
 
 export type ThreatEntry = { key: string; city: CityId; name: string; infection: boolean };
 
@@ -64,11 +52,6 @@ function threatEntry(id: string, city: CityId, infection: boolean): ThreatEntry 
   return { key: id, city, name: pack.cityById[city].name, infection };
 }
 
-function faceUpThreats(cards: readonly FaceUp[]) {
-  return cards.flatMap(({ id, print: { face } }) =>
-    face.kind === "threat" || face.kind === "infection" ? [threatEntry(id, face.city, face.kind === "infection")] : []);
-}
-
 const entryOf = (card: ThreatCard) => threatEntry(card.id, card.city, card.kind === "infection");
 
 function threatLayers(game: Game): ThreatLayer[] {
@@ -99,7 +82,7 @@ function threatLayers(game: Game): ThreatLayer[] {
   return layers;
 }
 
-export function deckTally(game: Game, stock: VisibleStock): DeckTally {
+export function deckTally(game: Game): DeckTally {
   const { playerDeck, threat } = game.insights;
   const unseen = pack.cities.filter(city => playerDeck.cityCardLocations[city.id] === "deck");
   const kinds = playerDeck.byKind;
@@ -107,7 +90,7 @@ export function deckTally(game: Game, stock: VisibleStock): DeckTally {
   const setAside = Object.values(kinds).reduce((total, n) => total + n, 0) - playerDeck.count;
   return {
     player: {
-      count: stock.player,
+      count: game.playerDeckCount,
       turnsLeft: playerDeck.turnsLeft,
       setAside,
       escalation: {
@@ -127,17 +110,17 @@ export function deckTally(game: Game, stock: VisibleStock): DeckTally {
         { label: kinds.satellite === 1 ? "Satellite" : "Satellites", count: kinds.satellite },
         { label: "Relapse", count: kinds.relapse },
       ].filter(kind => kind.count),
-      discard: stock.playerDiscard.length,
+      discard: game.playerDiscard.length,
     },
     threat: {
-      count: stock.threat,
+      count: game.threatDeckCount,
       track: pack.threatTrack.map((level, index) => ({
         level, current: index === game.threatLevelIndex, passed: index < game.threatLevelIndex,
       })),
       draws: threat.drawsRemaining,
       layers: threatLayers(game),
-      discard: faceUpThreats(stock.threatDiscard).sort(byName),
-      end: stock.end.length,
+      discard: game.threatDiscard.map(entryOf).sort(byName),
+      end: game.gameEndArea.length,
     },
   };
 }
@@ -151,12 +134,13 @@ function ordinal(n: number) {
   return `${n}${(!teens && ["th", "st", "nd", "rd"][n % 10]) || "th"}`;
 }
 
-/** Where each of one city's cards lies, as far as this table can know. A card in flight has no line until it lands. */
-export function cityCardFacts(game: Game, stock: VisibleStock, city: CityId, nameOf: (seat: SeatId) => string) {
+/** Public card locations from the same settled draw as the odds. */
+export function cityCardFacts(game: Game, city: CityId, nameOf: (seat: SeatId) => string) {
   const facts: { label: string; text: string }[] = [];
   const place = game.insights.playerDeck.cityCardLocations[city];
   const holder = game.seats.find(seat => game.players[seat].hand.some(({ card }) => card.kind === "city" && card.city === city));
-  const faceUp = stock.first.some(({ print: { face } }) => face.kind === "city" && face.city === city);
+  const first = game.firstDraw?.card;
+  const faceUp = first?.kind === "city" && first.city === city;
   const possibleTarget = game.objectives.some(objective => objective.remainingCandidates?.includes(city));
   const card = faceUp ? "Drawn, face up"
     : place === "hand" ? holder && `${nameOf(holder)}’s hand`
@@ -165,7 +149,8 @@ export function cityCardFacts(game: Game, stock: VisibleStock, city: CityId, nam
           : place === "objective" ? "Set aside for an objective" : undefined;
   if (card) facts.push({ label: "City card", text: card });
 
-  const { draws, layers } = deckTally(game, stock).threat;
+  const draws = game.insights.threat.drawsRemaining;
+  const layers = threatLayers(game);
   for (const infection of [false, true]) {
     const label = infection ? "Infection card" : "Threat card";
     const mine = (entry: ThreatEntry) => entry.city === city && entry.infection === infection;
@@ -179,9 +164,10 @@ export function cityCardFacts(game: Game, stock: VisibleStock, city: CityId, nam
           : draws && layer.odds > 0 ? `Threat deck · ${among}` : "Threat deck",
       });
     }
-    if (faceUpThreats(stock.threatDiscard).some(mine))
+    const filed = (card: ThreatCard) => card.city === city && (card.kind === "infection") === infection;
+    if (game.threatDiscard.some(filed))
       facts.push({ label, text: "Threat discard · Returns to the top at the next Escalation" });
-    if (faceUpThreats(stock.end).some(mine)) facts.push({ label, text: "Game end area" });
+    if (game.gameEndArea.some(filed)) facts.push({ label, text: "Game end area" });
   }
   return facts;
 }

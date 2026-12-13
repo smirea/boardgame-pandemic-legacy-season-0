@@ -25,6 +25,7 @@ function print(text: string) {
     .replace(/^\|.+\|(?:\n\|.+\|)+/gm, printTable)
     .replace(/^The book prints this inventory\..*|^Listen to the briefing read aloud on the Z-Man Games website:.*$/gm, "")
     .replace("Campaign materials, which the book says not to open or examine until instructed:", "Keep these campaign materials sealed until instructed.")
+    .replace("the crosshair icons on the board", "the eye symbols on the map")
     .replace("The calendar sheet itself:", "Evaluation and funding")
     .replace("The setup pages print the board. Across the top of that diagram:", "At the top of the board you’ll find")
     .replace(/ The city, connection, and allegiance list [^.]+`board\.md`\./, " The map shows each city’s connections and affiliation.")

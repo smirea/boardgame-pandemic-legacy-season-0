@@ -3,26 +3,27 @@
   import { pack, type PlayerView } from "@repo/game";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { SYMBOL_BY_ID } from "#lib/symbols/symbols.ts";
-  import { deckTally, drawWindow, percent, type ThreatEntry, type VisibleStock } from "./tally.ts";
+  import { playerCard } from "./catalog.ts";
+  import { deckTally, drawWindow, percent, type ThreatEntry } from "./tally.ts";
 
   type Game = NonNullable<PlayerView["game"]>;
   type Pile = "player" | "threat" | "end";
 
-  let { game, stock, live, firstDraw, onfiles, onknown }: {
+  type Piles = Record<"playerDiscard" | "threatDiscard" | "end", readonly { id: string }[]>;
+  let { game, stock, live, onfiles, onknown }: {
     /** The last settled view, so no count runs ahead of a card still in flight. */
     game: Game;
-    stock: VisibleStock;
+    stock: Piles;
     /** A pile's folder stays shut while its filed cards differ from the ones shown here. */
     live: Game;
-    firstDraw?: string;
     onfiles: (pile: Pile) => void;
     onknown: () => void;
   } = $props();
 
-  const tally = $derived(deckTally(game, stock));
+  const tally = $derived(deckTally(game));
   const risks = $derived(game.insights.threat.atRisk);
   const known = $derived(game.peekedThreatCards);
-  const faceup = $derived(stock.first.at(-1));
+  const escalations = $derived(game.escalationsInPlay?.length ?? 0);
 
   function same(visible: readonly { id: string }[], filed: readonly { id: string }[]) {
     return visible.length === filed.length && visible.every((card, i) => card.id === filed[i]!.id);
@@ -59,17 +60,13 @@
   <div class="decks">
     <section aria-label="Player deck">
       <h3><span>Player deck</span><b>{tally.player.count}</b></h3>
-      {#if faceup}
-        <p class="faceup">
-          {#if faceup.id === firstDraw || faceup.print.face.kind !== "escalation"}
-            First draw · {faceup.print.title}
-          {:else}
-            {stock.first.length === 2 ? "Two Escalations" : "Escalation"} faceup
-          {/if}
-        </p>
+      {#if game.firstDraw}
+        <p class="faceup">First draw · {playerCard(game.firstDraw.card).title}</p>
+      {:else if escalations}
+        <p class="faceup">{escalations === 2 ? "Two Escalations" : "Escalation"} faceup</p>
       {/if}
       <dl>
-        <dt>Turns of supplies</dt>
+        <dt>Turns of Player cards</dt>
         <dd>{tally.player.turnsLeft}</dd>
         <dt>Escalation next draw</dt>
         <dd>{percent(tally.player.escalation.next)}</dd>
@@ -107,7 +104,7 @@
         </p>
       {/if}
       <div class="piles" data-preview>
-        <button type="button" disabled={!same(stock.playerDiscard, live.playerDiscard)} onclick={() => onfiles("player")}>Player discard · {tally.player.discard}</button>
+        <button type="button" disabled={!same(stock.playerDiscard, game.playerDiscard)} onclick={() => onfiles("player")}>Player discard · {tally.player.discard}</button>
       </div>
     </section>
     <section aria-label="Threat deck">
@@ -139,8 +136,8 @@
       <h4><span>Discard pile</span>{#if tally.threat.discard.length}<em>An Escalation returns these to the top</em>{/if}<b>{tally.threat.discard.length}</b></h4>
       {#if tally.threat.discard.length}{@render names(tally.threat.discard)}{/if}
       <div class="piles" data-preview>
-        <button type="button" disabled={!same(stock.threatDiscard, live.threatDiscard)} onclick={() => onfiles("threat")}>Threat discard · {tally.threat.discard.length}</button>
-        <button type="button" disabled={!same(stock.end, live.gameEndArea)} onclick={() => onfiles("end")}>Game end area · {tally.threat.end}</button>
+        <button type="button" disabled={!same(stock.threatDiscard, game.threatDiscard)} onclick={() => onfiles("threat")}>Threat discard · {tally.threat.discard.length}</button>
+        <button type="button" disabled={!same(stock.end, game.gameEndArea)} onclick={() => onfiles("end")}>Game end area · {tally.threat.end}</button>
         {#if known.length}
           <button type="button" class="known" disabled={!same(known, live.peekedThreatCards)} onclick={onknown}>Inspect {known.length} known threat{known.length === 1 ? "" : "s"} →</button>
         {/if}

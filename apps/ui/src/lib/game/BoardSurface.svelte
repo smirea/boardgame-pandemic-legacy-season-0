@@ -138,6 +138,10 @@
     return motion.revealing;
   }
 
+  export function lastSettled() {
+    return motion.lastSettled;
+  }
+
   export function resolving() {
     return motion.busy;
   }
