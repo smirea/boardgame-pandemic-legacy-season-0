@@ -47,6 +47,7 @@ export class BoardMotion {
   stock = $state.raw(stockOf(null));
   flight = $state.raw<Flight>();
   placement = $state.raw<Placement>();
+  impact = $state.raw<Placement & { from: number; outbreaks: boolean }>();
   introduction = $state.raw<{ view: PlayerView; done: () => void }>();
   increase = $state.raw<{ from: number; to: number }>();
   spread = $state.raw<string[]>([]);
@@ -129,6 +130,7 @@ export class BoardMotion {
     this.reserved = [];
     this.waiting = [];
     this.placement = undefined;
+    this.impact = undefined;
     this.#holds = [];
     this.#draws = [];
     this.captions.reset();
@@ -351,6 +353,11 @@ export class BoardMotion {
     };
     const board = boardOf(view.game);
     const change = async (target: Board, duration = 480) => {
+      const from = this.board.supplies?.incidentOutbreakTokens;
+      const left = target.supplies?.incidentOutbreakTokens;
+      if (!catchingUp && this.placement && from !== undefined && left !== undefined && left < from) {
+        this.impact = { ...this.placement, from, outbreaks: view.campaign.rules.includes("Y") };
+      }
       if (!reduced && !samePieces(this.board, target)) {
         table.previousBoard = this.board;
         this.board = target;
@@ -359,6 +366,10 @@ export class BoardMotion {
         table.previousBoard = undefined;
       }
       this.board = target;
+      if (this.impact) {
+        await this.#progress("beat", "Mark the spent tokens", reduced ? 750 : left! <= 2 ? 1650 : 1100);
+        if (context.alive()) this.impact = undefined;
+      }
     };
 
     if (this.showing.length) {
@@ -565,7 +576,6 @@ export class BoardMotion {
         this.placement = { kind: "outbreak", cities: [cue.city] };
         deliver(cue);
         await change(withToken(this.board, cue.city, "outbreaks"));
-        if (context.alive() && reduced && !catchingUp) await this.#progress("beat", "Read the Outbreak", 325);
         if (!context.alive()) return;
       }
     }
@@ -604,10 +614,6 @@ export class BoardMotion {
     if (reduced) {
       table.stage.tick(100_000);
       announce();
-      if (remainingIncidents.length && !catchingUp) {
-        await this.#progress("beat", "Read the Incident", 325);
-        if (!context.alive()) return;
-      }
     }
     if (this.spread.length && view.phase !== "playing.threat" && view.game?.pendingTop?.t !== "escalation") {
       await gather();

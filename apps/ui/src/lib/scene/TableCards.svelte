@@ -9,6 +9,7 @@
   import { pxToRem, remToPx } from "#lib/design/tokens.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
+  import IncidentTrack from "./IncidentTrack.svelte";
   import EscalationSequence from "./EscalationSequence.svelte";
   import { cardAnchor, handSlot, type BoardMotion } from "./boardMotion.svelte.ts";
   import { PILES, type DeckPrompt, type Destination, type Pile } from "./cardMoves.ts";
@@ -278,7 +279,7 @@
       {#snippet trigger()}
         <button class="reserve" type="button" data-ping="hud:supplies" aria-label="Inspect supplies" onclick={oninspect}>
           {#key supplies.agents}<span data-ink class:warn={supplies.agents < 4}><InlineSymbol id="agent" />{supplies.agents}</span>{/key}
-          {#key supplies.incidentOutbreakTokens}<span data-ink class:warn={supplies.incidentOutbreakTokens <= 2}><InlineSymbol id="incident" />{supplies.incidentOutbreakTokens}</span>{/key}
+          <IncidentTrack {motion} left={supplies.incidentOutbreakTokens} />
           {#if supplies.diseaseCubes || motion.board.pieces.some((p) => p.cubes)}
             {#key supplies.diseaseCubes}<span data-ink class:warn={supplies.diseaseCubes < 4}><InlineSymbol id="medusa" />{supplies.diseaseCubes}</span>{/key}
           {/if}

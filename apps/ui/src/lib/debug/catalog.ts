@@ -69,7 +69,7 @@ export const DEBUG_ENDPOINTS = [
   },
   {
     slug: "table", kind: "subsystem", status: "in-progress", title: "Table & Turns",
-    principles: ["Keep your hand and the current orders in view.", "Read the active portrait and follow each action.", "Click to travel. Review costs and passengers first.", "Follow Escalation from the marker to the reshuffle."],
+    principles: ["Keep your hand and the current orders in view.", "Read the active portrait and follow each action.", "Click to travel. Review costs and passengers first.", "Follow Escalation through the shuffle. Mark each Incident on landing."],
   },
   {
     slug: "campaign", kind: "subsystem", status: "in-progress", title: "Campaign",

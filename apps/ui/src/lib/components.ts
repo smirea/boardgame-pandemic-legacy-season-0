@@ -33,6 +33,7 @@ export { default as Resolution } from "./resolution/Resolution.svelte";
 export { default as Campaign } from "./game/Campaign.svelte";
 export { default as TableTalk } from "./communication/TableTalk.svelte";
 export { default as OperativeProfile } from "./game/OperativeProfile.svelte";
+export { default as IncidentTrack } from "./scene/IncidentTrack.svelte";
 export { default as EscalationSequence } from "./scene/EscalationSequence.svelte";
 export { default as GameTable } from "./game/GameTable.svelte";
 export { default as MissionCalendar } from "./game/MissionCalendar.svelte";
