@@ -1,5 +1,6 @@
 import type { AnimationCue, CityId, PlayerView, SeatId } from "@repo/game";
 import { playerCard, threatCard, type Card } from "#lib/cards/catalog.ts";
+import { entryText } from "#lib/game/history.ts";
 import { RESERVE, type Game } from "./board.ts";
 
 export const PILES = {
@@ -24,6 +25,10 @@ export type CardMove = {
   city?: CityId;
   objective?: { id: string; hidden: boolean };
   bottom?: boolean;
+  spread?: boolean;
+  drawNumber?: string;
+  bottomResult?: string;
+  shuffleCount?: number;
   placements?: CityId[];
   deal?: boolean;
   packet?: FaceUp[];
@@ -171,7 +176,14 @@ export function cardMoves(before: PlayerView, after: PlayerView, cues: readonly 
     if (game.threatDeckCount >= prev.threatDeckCount) continue;
     const cue = cues.find((c) => c.cue === "threat-drawn" && c.card === card.id);
     const bottom = !cue && cues.some((c) => c.cue === "escalation" && c.step === "add-agents");
-    moves.push({ id: card.id, print: threatCard(card), from: "threat", to: "threatDiscard", city: card.city, bottom, cue });
+    const report = bottom && game.recentLog.findLast(entry => entry.t === "escalation" && entry.step === "add-agents");
+    const drawNumber = before.phase === "playing.threat" && cue
+      ? `${prev.threatsDrawnThisTurn + 1} of ${prev.threatsDrawnThisTurn + prev.threatsLeft}` : undefined;
+    moves.push({
+      id: card.id, print: threatCard(card), from: "threat", to: "threatDiscard", city: card.city, bottom,
+      spread: before.phase !== "setup.threat", drawNumber, cue,
+      bottomResult: report ? entryText(after, report) : undefined,
+    });
   }
   if (opening) {
     const infections = game.threatDiscard.filter(card => card.kind === "infection" && !discarded.has(card.id));
@@ -188,7 +200,7 @@ export function cardMoves(before: PlayerView, after: PlayerView, cues: readonly 
   }
   if (prev.threatDiscard.length && !game.threatDiscard.length && cues.some((c) => c.cue === "escalation" && c.step === "intensify")) {
     const top = prev.threatDiscard.at(-1)!;
-    moves.unshift({ id: top.id, print: threatCard(top), from: "threatDiscard", to: "threat" });
+    moves.unshift({ id: top.id, print: threatCard(top), from: "threatDiscard", to: "threat", shuffleCount: prev.threatDiscard.length });
   }
   return incidentOrder(moves, prev, game);
 }

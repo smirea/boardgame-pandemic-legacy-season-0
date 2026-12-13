@@ -71,21 +71,39 @@
       flip: a.flip + (b.flip - a.flip) * t,
     };
   }
+  const progress = $derived(motion.table.stage.poses.flight!.p!);
+  const beat = $derived(motion.table.stage.poses.beat!.p!);
+  const spread = $derived(stock.threatDiscard.filter(card => motion.spread.includes(card.id)));
+  function discardSlot(index: number) {
+    const home = pile("threatDiscard");
+    const width = home.width * 1.85;
+    const open = { ...home, width, turn: 0, x: home.x + width * (0.25 + index * 0.32) };
+    return motion.gathering ? between(open, home, beat, 0) : open;
+  }
+
   const moving = $derived.by(() => {
     if (!flight) return;
     const { from, to, city, id, source, bottom } = flight;
     const start = endpoint(from, id, source);
     const onward = motion.waiting.find(move => move.arrival === flight);
-    const end = endpoint(to, id, onward?.throughHand ? undefined : onward?.source);
-    const p = Math.max(0, Math.min(1, motion.table.stage.poses.flight!.p!));
-    if (to === "threat") end.flip = 180;
+    const end = flight.spread ? discardSlot(spread.length) : endpoint(to, id, onward?.throughHand ? undefined : onward?.source);
+    const p = Math.max(0, Math.min(1, progress));
+    if (to === "threat") {
+      end.flip = 180;
+      const shuffle = { x: surface.width * 0.34, y: surface.height * 0.45, width: surface.height * 0.235, turn: 0, flip: 180 };
+      if (p < 0.42) return between(start, shuffle, p / 0.42);
+      if (p < 0.72) return shuffle;
+      return between(shuffle, end, (p - 0.72) / 0.28);
+    }
     if (from === "player" || from === "threat" || flight.objective?.hidden) start.flip = -180;
     else if (from !== "reserve" && !flight.packet) return between(start, end, p);
     if (flight.deal) return between(start, end, p);
     const target = city ? surface.toScreen(CITY_POS[city]) : null;
+    const feature = flight.spread || flight.bottom || flight.print.face.kind === "escalation";
     const read = {
-      x: surface.width * (target && target.x > surface.width * 0.41 ? 0.31 : 0.51),
-      y: surface.height * 0.45, turn: 0, width: Math.min(surface.width * 0.18, surface.height * 0.235), flip: 0,
+      x: surface.width * (target ? target.x > surface.width * 0.41 ? 0.255 : 0.56 : 0.43),
+      y: surface.height * 0.46, turn: 0, flip: 0,
+      width: feature ? Math.min(surface.width * 0.235, surface.height * 0.35) : Math.min(surface.width * 0.18, surface.height * 0.235),
     };
     if (p < 0.5) {
       const pull = { ...start, x: start.x + start.width * 0.4, y: start.y - start.width * 1.1, turn: -10 };
@@ -180,6 +198,26 @@
   }
 </script>
 
+{#if motion.increase}
+  {@const step = motion.increase}
+  {@const slot = motion.table.reduced ? step.to : step.from + (step.to - step.from) * Math.max(0, Math.min(1, (beat - 0.2) / 0.25))}
+  <div class="increase" role="status" style:opacity={motion.table.reduced ? 1 : Math.min(1, beat * 7, (1 - beat) * 7)}
+    {@attach feedback("Escalation · Threat level")}>
+    <strong>Escalation</strong>
+    <div class="track" aria-hidden="true">
+      {#each pack.threatTrack as level, i (i)}
+        <b>{level}</b>
+      {/each}
+      <i style:translate={slot * 100 + "% 0"}></i>
+    </div>
+    <span>{step.from === step.to ? "Last space" : "Threat level"} · {pack.threatTrack[step.to]} draws</span>
+  </div>
+{/if}
+{#each spread.slice(0, -1) as card, i (card.id)}
+  <div class="laid" style={position(discardSlot(i))} aria-hidden="true">
+    <PlayingCard stock={assets} card={card.print} thumbnail />
+  </div>
+{/each}
 {#each piles as item (item.key)}
   {@const back = item.key === "player" || item.key === "threat"}
   {@const print = item.print}
@@ -192,7 +230,7 @@
       data-deck-action={activePrompt ? "" : undefined}
       aria-keyshortcuts={activePrompt ? "Space" : undefined}
       aria-label={item.label + " · " + (back ? item.count : print.title + kind) + (activePrompt ? " · " + activePrompt.label : "")}
-      style={position(pile(item.key))} style:--depth={Math.min(9, Math.ceil(item.count / 5)) + "px"}
+      style={position(item.key === "threatDiscard" && spread.length ? discardSlot(spread.length - 1) : pile(item.key))} style:--depth={Math.min(9, Math.ceil(item.count / 5)) + "px"}
       onpointerenter={() => hoveredPile = item.key}
       onpointerleave={() => { if (hoveredPile === item.key) hoveredPile = null; }}
       onclick={(event) => {
@@ -250,7 +288,19 @@
   </div>
 {/each}
 {#if moving && flight}
-  <div class="flight" data-in-flight={flight.id} class:packet={(flight.packet?.length ?? 0) > 1} class:under={flight.bottom && moving.flip < -175} style={position(moving)} aria-hidden="true">
+  {#if flight.shuffleCount && !motion.table.reduced && progress >= 0.42 && progress <= 0.72}
+    {@const riffle = (progress - 0.42) / 0.3}
+    <div class="shuffle" style:left={moving.x + "px"} style:top={moving.y + "px"}>
+      <strong>Intensify · {flight.shuffleCount} {flight.shuffleCount === 1 ? "card" : "cards"}</strong>
+    </div>
+    {#each Array(Math.min(9, flight.shuffleCount) - 1) as _, i (i)}
+      {@const split = (i % 2 ? 1 : -1) * Math.sin(Math.PI * Math.pow(riffle, 0.65 + i * 0.18))}
+      <div class="flight" aria-hidden="true" style={position({ ...moving, x: moving.x + split * moving.width * 0.78, y: moving.y + split * 13, turn: split * 14, flip: 0 })}>
+        <PlayingCard stock={assets} card={flight.print} reverse />
+      </div>
+    {/each}
+  {/if}
+  <div class="flight" data-in-flight={flight.id} class:packet={(flight.shuffleCount ?? flight.packet?.length ?? 0) > 1} class:under={flight.bottom && moving.flip < -175} style={position(moving)} aria-hidden="true">
     <div class="side">
       <PlayingCard stock={assets} card={flight.print} />
       {#if flight.packet}
@@ -277,11 +327,15 @@
       {:else if flight.from === "threat"}
         {#if flight.cue?.cue === "threat-drawn"}
           <div class="draw-result">
-            <strong>Threat draw</strong>
+            <strong>{flight.print.face.kind === "infection" ? "Infection" : "Threat"}{flight.drawNumber ? " · " + flight.drawNumber : ""}</strong>
+            <b>{pack.cityById[flight.cue.city].name}</b>
             {threatResult(flight.cue.effect)}
           </div>
         {:else if flight.bottom}
-          <div class="draw-result"><strong>Escalation</strong> {flight.print.face.kind === "infection" ? "Infection" : "Add agents"}</div>
+          <div class="draw-result">
+            <strong>Bottom card</strong>
+            {flight.bottomResult ?? flight.print.title}
+          </div>
         {/if}
       {/if}
     </div>
@@ -292,7 +346,28 @@
 {/if}
 
 <style>
-  .pile, .flight, .inspection { position: absolute; aspect-ratio: 5 / 7; }
+  .increase, .shuffle {
+    position: absolute; pointer-events: none; z-index: var(--z-draw);
+    text-align: center; color: var(--surface-manila); font-variant-numeric: tabular-nums;
+    font-size: var(--font-size-card-title); line-height: 1.2;
+  }
+  .increase {
+    left: 42%; top: 43%; translate: -50% -50%; padding: var(--space-4) var(--space-6);
+    background: var(--surface-chrome); box-shadow: var(--shadow-lifted); border-block: 0.3rem solid var(--ink-stamp-soviet);
+  }
+  .increase strong, .shuffle strong {
+    font-weight: 800; font-size: var(--font-size-display); line-height: 1.1; font-family: var(--font-display); text-transform: uppercase;
+  }
+  .track { display: flex; position: relative; margin: var(--space-3) auto; }
+  .track b, .track i { width: 4rem; aspect-ratio: 1; border-radius: 50%; }
+  .track b {
+    display: grid; place-items: center; background: var(--ink-stamp-soviet);
+    border: 0.35rem solid var(--surface-chrome); font-size: var(--font-size-overlay-title);
+  }
+  .track i { position: absolute; left: 0; border: 0.3rem solid var(--signal-attention); }
+  .shuffle { translate: -50% -23vh; padding: var(--space-2) var(--space-4); background: var(--ink-stamp-soviet); }
+  .laid { pointer-events: none; box-shadow: var(--shadow-slip); }
+  .pile, .flight, .laid, .inspection { position: absolute; aspect-ratio: 5 / 7; }
   .pile {
     cursor: pointer; border-radius: 4%; background: var(--surface-manila); box-shadow: 0 var(--depth) var(--surface-manila-deep), var(--shadow-lifted);
   }
@@ -348,8 +423,12 @@
     text-align: center; justify-content: center; flex-direction: column; line-height: 1.15;
     font-size: var(--font-size-body); box-shadow: var(--shadow-slip); font-variant-numeric: tabular-nums;
   }
-  .draw-result { bottom: -1%; height: 30%; background: var(--surface-manila); color: var(--ink-paper); }
-  .draw-result strong { text-transform: uppercase; color: var(--ink-stamp-soviet); }
+  .draw-result {
+    bottom: -1%; height: 30%; background: var(--surface-chrome); color: var(--surface-manila);
+    border-top: 0.25rem solid var(--ink-stamp-soviet); text-wrap: balance;
+  }
+  .draw-result b { font-family: var(--font-display); font-size: var(--font-size-overlay-title); }
+  .draw-result strong { text-transform: uppercase; color: var(--signal-attention); }
   .bottom-card { bottom: 100%; text-wrap: balance; background: var(--ink-stamp-soviet); color: var(--surface-manila); }
   @container (min-width: 10rem) {
     .draw-result, .bottom-card { display: flex; opacity: clamp(0, (100cqw - 10rem) / 2rem, 1); }

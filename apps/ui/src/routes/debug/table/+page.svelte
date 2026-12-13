@@ -338,6 +338,11 @@
         </div>
       {/if}
       <div class="events">
+        <span>Turn sequence</span>
+        <button type="button" onclick={() => { seed = 4; full = false; load("prologue-play"); }}>Escalation on first draw pair</button>
+        <span>End actions, draw both cards and follow the Threats to the next operative.</span>
+      </div>
+      <div class="events">
         <span>Stage finish</span>
         <button type="button" onclick={() => stageEnd("none")}>No objectives</button>
         <button type="button" onclick={() => stageEnd("some")}>One objective</button>

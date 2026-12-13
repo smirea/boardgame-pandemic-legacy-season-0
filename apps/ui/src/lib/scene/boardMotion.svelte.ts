@@ -48,6 +48,9 @@ export class BoardMotion {
   flight = $state.raw<Flight>();
   placement = $state.raw<Placement>();
   introduction = $state.raw<{ view: PlayerView; done: () => void }>();
+  increase = $state.raw<{ from: number; to: number }>();
+  spread = $state.raw<string[]>([]);
+  gathering = $state(false);
   reserved = $state.raw<Flight[]>([]);
   showing = $state.raw<Kept[]>([]);
   waiting = $state.raw<Flight[]>([]);
@@ -118,6 +121,9 @@ export class BoardMotion {
     if (!keepTransfer) this.table.previousBoard = undefined;
     this.effects.reset();
     this.introduction = undefined;
+    this.increase = undefined;
+    this.spread = [];
+    this.gathering = false;
     this.flight = undefined;
     this.showing = [];
     this.reserved = [];
@@ -268,7 +274,8 @@ export class BoardMotion {
     const transfer = flights.some(move => move.objective || move.from === "end" ||
       (move.from === "reserve" && move.to === "playerDiscard" && move.print.face.kind === "relapse"));
     const deal = flights.some(move => move.deal);
-    const threat = flights.some(move => move.from === "threat" || move.to === "threat");
+    const threat = flights.some(move => move.from === "threat" || move.to === "threat") ||
+      cues.some(cue => cue.cue === "escalation" && cue.step === "increase");
     const turn = cues.some(cue => cue.cue === "turn-changed");
     const hold = incident ? "incident" : threat ? "threat" : turn ? "turn" : deal ? "deal" : transfer ? "flight" : shown.size ? "shown" : null;
     const defer = hold !== null || this.revealing;
@@ -392,7 +399,10 @@ export class BoardMotion {
       if (!context.alive()) return;
       this.showing = [];
     }
+    let released = false;
     const release = () => {
+      if (released) return;
+      released = true;
       if (batch.hold) this.#holds = this.#holds.filter(item => item !== batch);
       // A peer may already be on a later reading. Physical effects still belong to their own batch.
       const overlay = batch.deferred.filter(item => item.cue !== "reading-modal" || view === this.#last);
@@ -409,8 +419,29 @@ export class BoardMotion {
       this.board = board;
       table.previousBoard = undefined;
     }
+    const gather = async () => {
+      if (!this.spread.length) return;
+      if (!reduced) {
+        this.gathering = true;
+        await this.#progress("beat", "Gather the Threat discard", 320);
+        if (!context.alive()) return;
+        this.gathering = false;
+      }
+      this.spread = [];
+    };
+    if (this.spread.length && flights.some(move => move.from === "threatDiscard")) {
+      await gather();
+      if (!context.alive()) return;
+    }
     for (const item of cues) {
       if (item.cue === "event-played" || item.cue === "escalation") deliver(item);
+    }
+    if (!catchingUp && cues.some(item => item.cue === "escalation" && item.step === "increase")) {
+      this.increase = { from: batch.before.game!.threatLevelIndex, to: view.game!.threatLevelIndex };
+      if (!reduced) table.animateThreatMove(this.increase.to);
+      await this.#progress("beat", "Advance the Threat marker", reduced ? 650 : 1450);
+      if (!context.alive()) return;
+      this.increase = undefined;
     }
     if (batch.hold === "deal") {
       this.stock = { ...this.stock, player: view.game!.playerDeckCount + flights.filter((f) => f.from === "player").length };
@@ -466,7 +497,7 @@ export class BoardMotion {
       const focus = () => {
         if (focused) return;
         focused = true;
-        if (batch.hold === "threat" && from === "threat") release();
+        if (batch.hold === "threat" && from === "threat" && !flight.spread) release();
         if (cue?.cue === "incident" && incidentCities) {
           const effect = print.face.kind === "infection" ? "No Incident effect" : cue.title;
           this.placement = { kind: "incident", cities: incidentCities, bottom: { title: print.title, effect } };
@@ -475,7 +506,10 @@ export class BoardMotion {
         if (cue) deliver(cue);
         else if (!reduced) table.pulseCity(flight.city);
       };
-      const readingTime = cue?.cue === "incident" ? 1100 : 325;
+      const escalation = print.face.kind === "escalation" && from === "player";
+      const readingTime = cue?.cue === "incident" || escalation ? 1550
+        : from !== "threat" || batch.before.phase === "setup.threat" ? 325
+        : flight.bottom || batch.hold === "incident" ? 1350 : 950;
       if (reduced) {
         table.stage.poses.flight!.p = 0.5;
         focus();
@@ -486,6 +520,10 @@ export class BoardMotion {
         if (reveal) steps.push(
           { move: "flight", to: { p: 0.5 }, ms: 385, ease: "glide" },
           { wait: readingTime, why: "Read the face" },
+        );
+        if (to === "threat") steps.push(
+          { move: "flight", to: { p: 0.42 }, ms: 395, ease: "glide" },
+          { move: "flight", to: { p: 0.72 }, ms: 610, ease: "linear" },
         );
         if (flight.city) steps.push({ move: "flight", to: { p: 0.77 }, ms: 285, ease: "glide" });
         steps.push({ move: "flight", to: { p: 1 }, ms: flight.deal ? 190 : flight.city ? 255 : 345, ease: "glide" });
@@ -505,6 +543,9 @@ export class BoardMotion {
         if (at < 0) throw new Error("Missing discard position for " + flight.id);
         pile.splice(at, 0, ...(flight.packet ?? [{ id: flight.id, print }]));
         this.stock = { ...this.stock, [to]: pile };
+      }
+      if (flight.spread) {
+        this.spread = [...this.spread, flight.id];
       }
       this.flight = undefined;
       this.reserved = this.reserved.filter((move) => move !== flight);
@@ -561,6 +602,11 @@ export class BoardMotion {
         if (!context.alive()) return;
       }
     }
+    if (this.spread.length && view.phase !== "playing.threat" && view.game?.pendingTop?.t !== "escalation") {
+      await gather();
+      if (!context.alive()) return;
+    }
+    if (batch.hold === "threat") release();
     if (batch.hold === "turn") {
       if (!catchingUp) {
         await new Promise<void>(done => {
