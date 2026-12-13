@@ -1,13 +1,13 @@
 <script lang="ts">
-  import { actor } from "#lib/motion/layout.svelte.ts";
+  import { actor, liveMotion } from "#lib/motion/layout.svelte.ts";
   import { onMount, untrack } from "svelte";
   import { BRIEFCASE_STICKERS, pack, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import ParcelPrint from "./ParcelPrint.svelte";
   import { PrintFailures } from "#lib/cards/print.ts";
   import ParcelSample from "./ParcelSample.svelte";
-  import { packageStage } from "./motion.svelte.ts";
-  import { labelsFor } from "./pocketPrints.ts";
+  import { packageStage, type EntranceGrip } from "./motion.svelte.ts";
+  import { entranceCover, entranceText, labelsFor } from "./pocketPrints.ts";
   import ReferenceCards from "./ReferenceCards.svelte";
   import type { Palette } from "#lib/scene/palette.ts";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
@@ -15,10 +15,11 @@
   import { BOX_METADATA, DESTINATIONS, type PackagePiece } from "./packageData.ts";
   import { contents, origin, type Opening } from "./openings.ts";
 
-  let { palette, view, restored, item, history, done, inventory, onfinish }: {
+  let { palette, view, restored, grip, item, history, done, inventory, onfinish }: {
     palette: Palette;
     view: PlayerView;
     restored: boolean;
+    grip?: EntranceGrip;
     item: Opening;
     history: boolean;
     done: boolean;
@@ -32,7 +33,15 @@
   const labels = $derived(labelsFor(item));
   const filedOnEntry = untrack(() => done);
   const { stage, play } = packageStage();
-  const landed = $derived(restored || history || done || stage.poses[pieces.length - 1]?.progress === 1);
+  const motion = liveMotion();
+  const entrance = $derived(item.kind === "door" && item.id === "47");
+  const turn = $derived(stage.poses.entrance);
+  const angle = $derived(turn?.angle ?? -180);
+  const facedown = $derived(angle > -90);
+  const landed = $derived(entrance ? !turn || turn.progress === 1 :
+    restored || history || done || stage.poses[pieces.length - 1]?.progress === 1);
+  const turnStyle = $derived(turn && !landed ?
+    `translate(${turn.x}px, ${turn.y}px) scale(${turn.scale}) rotateY(${angle + (facedown ? 0 : 180)}deg)` : undefined);
   const captions = $derived(landed && (!done || labels.every(({ copies }, label) => arrived(copies.length - 1, label))));
   let sheet: HTMLElement;
 
@@ -111,7 +120,33 @@
     onfinish();
   }
 
+  function settleTurn() {
+    if (turn && !landed) stage.tick(100_000);
+  }
+
+  $effect(() => {
+    if (entrance && motion && !motion.moving()) untrack(settleTurn);
+  });
+
   onMount(() => {
+    if (entrance) {
+      if (!grip || history || done || document.hidden || sheet.closest("[data-motion-hidden]") || (motion && !motion.moving())) return;
+      const target = sheet.querySelector<HTMLElement>("[data-entrance]")!.getBoundingClientRect();
+      const { bounds, angle } = grip;
+      stage.add("entrance", {
+        x: bounds.left + bounds.width / 2 - target.left - target.width / 2,
+        y: bounds.top + bounds.height / 2 - target.top - target.height / 2,
+        scale: bounds.height / target.height, angle, progress: 0,
+      });
+      play({ name: "Turn entrance card 47", steps: [
+        { move: "entrance", to: { x: 0, y: 0, scale: 1, angle: -180, progress: 1 }, ms: 640, arc: -48, place: DESTINATIONS.entrance },
+      ] });
+      function hide() {
+        if (document.hidden) settleTurn();
+      }
+      document.addEventListener("visibilitychange", hide);
+      return () => document.removeEventListener("visibilitychange", hide);
+    }
     if (restored || history || done) return;
     const from = sheet.closest("[data-tray]")?.querySelector<HTMLElement>("[data-opening]")?.getBoundingClientRect();
     if (!from) throw new Error("Opening has no physical source");
@@ -178,7 +213,7 @@
   {@attach feedback("PackageContents", () => ({ source: item.id }))}>
   <PaperSheet {palette} stock="security" elevated crease>
     <div class="record">
-      <div class="heading" class:concealed={labels.length > 0 && !landed}>
+      <div class="heading" class:concealed={facedown || (labels.length > 0 && !landed)}>
         {#if failures.size}
           <div class="notice">
             <span role="alert">Unavailable · {[...new Set(failures.values())].join(", ")}</span>
@@ -190,7 +225,20 @@
       </div>
       <ul>
         {#each pieces as piece, i (item.id + "/" + i)}
-          {#if piece.to === "reference"}
+          {#if piece.to === "entrance" && piece.art}
+            <li>
+              <span data-entrance data-motion={done ? actor("slot", "entrance-47") : undefined}
+                style:transform={turnStyle}>
+                {#if facedown}
+                  <ParcelPrint src={entranceCover} {failures} fallback="47" />
+                {/if}
+                <span class:concealed={facedown} class="front">
+                  <ParcelPrint src={piece.art} {failures} fallback={entranceText} />
+                </span>
+              </span>
+              <span class:concealed={facedown} class="address">{piece.label}<strong>{destination(piece)}</strong></span>
+            </li>
+          {:else if piece.to === "reference"}
             {@const label = i - (pieces.length - labels.length)}
             {@const batch = labels[label]!}
             <li class="batch">
@@ -243,7 +291,7 @@
         {/each}
       </ul>
       {#if note}<p>{note}</p>{/if}
-      <button type="button" bind:this={finish} data-finish class:concealed={!onfinish && !done}
+      <button type="button" bind:this={finish} data-briefing-step={entrance && onfinish && !done ? "" : undefined} data-finish class:concealed={!onfinish && !done}
         aria-disabled={!landed || done || !onfinish} onclick={() => { if (submitted) submitted = false; else file(); }}>
         {done ? "Filed" : submitted ? "Reset gesture" : inventory ? "Return to box" : needsPress ? "Press stickers into place" : "Put away"}
       </button>
@@ -267,6 +315,10 @@
     cursor: pointer;
   }
   h3 { font-family: var(--font-display); font-size: var(--font-size-overlay-title); font-weight: 700; text-transform: uppercase; }
+  [data-entrance] { position: relative; flex: none; }
+  :global([data-departing="slot"]) [data-entrance] { visibility: hidden; }
+  .front { position: absolute; inset: 0; font-size: var(--font-size-label); }
+  .address { display: grid; gap: var(--space-1); text-align: right; }
   .illustrated { flex-direction: column; align-items: start; }
   .photo { width: 15rem; height: 13rem; }
   .photo.small { width: 13rem; height: 6rem; }

@@ -16,7 +16,7 @@ function record(id: string) {
 }
 
 export const entranceCover = printedSide(record("door/47"), "front").url;
-export const entranceFace = printedSide(record(pack.pearlDoors[1]!.recordId), "front").url;
+export const { url: entranceFace, text: entranceText } = printedSide(record(pack.pearlDoors[1]!.recordId), "front");
 
 export function inserts(id: DoorId) {
   const labels = record(`door/${id}`).edges

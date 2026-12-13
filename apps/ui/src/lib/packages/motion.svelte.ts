@@ -3,6 +3,8 @@ import { prefersReducedMotion } from "svelte/motion";
 import { attachStageRaf, Stage } from "#lib/motion/stage.svelte.ts";
 import type { Sequence } from "#lib/motion/sequence.ts";
 
+export type EntranceGrip = { bounds: DOMRect; angle: number };
+
 const rate = Symbol("package-motion");
 
 export function setPackageRate(read: () => number) {

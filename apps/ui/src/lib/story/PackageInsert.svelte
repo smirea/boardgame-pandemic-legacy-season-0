@@ -4,12 +4,17 @@
 
 <script lang="ts">
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { hasContext } from "svelte";
+  import { actor } from "#lib/motion/layout.svelte.ts";
+  import { entranceFace } from "#lib/packages/pocketPrints.ts";
   import ArchivePrint from "#lib/ArchivePrint.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import type { Insert } from "./inserts.ts";
   import StoryArt from "./StoryArt.svelte";
 
+  const reading = hasContext("prepareReading");
+  let entranceReady = $state(false);
   let { sheet, source }: { sheet: Insert; source: string } = $props();
 </script>
 
@@ -42,7 +47,17 @@
       <p>{sheet.quote}</p>
     </div>
   {:else if sheet.illustration}
-    <div class="plan">{@render print(sheet.illustration)}</div>
+    {#if sheet.illustration === entranceFace && reading}
+      <!-- Keep the issued print on the stock while StoryArt decodes the reading. -->
+      <div class="plan entrance" data-motion={actor("slot", "entrance-47")}
+        style:background-image={entranceReady ? undefined : `url(${entranceFace})`}>
+        <StoryArt kind="card" load={() => entranceFace} bind:ready={entranceReady}>
+          {#snippet children(src)}<ArchivePrint {src} label="" />{/snippet}
+        </StoryArt>
+      </div>
+    {:else}
+      <div class="plan">{@render print(sheet.illustration)}</div>
+    {/if}
   {/if}
   {#if sheet.steps}
     <h3>Right now</h3>
@@ -113,6 +128,13 @@
   .photo:has(:global(img)) { height: 6rem; mix-blend-mode: multiply; }
   .lead .photo { width: 11rem; height: 9rem; }
   .plan { height: min(14rem, 33cqh); }
+  .entrance {
+    margin-inline: auto;
+    aspect-ratio: 5 / 7;
+    background: var(--surface-blueprint-deep) center / contain no-repeat;
+    box-shadow: var(--shadow-slip);
+    border: 0.3rem solid var(--surface-sticker);
+  }
   .strip { display: flex; gap: var(--space-2); justify-content: center; mix-blend-mode: multiply; }
   .strip div { width: 2.75rem; height: 2.75rem; }
   ol { padding-left: var(--space-6); list-style: decimal; }

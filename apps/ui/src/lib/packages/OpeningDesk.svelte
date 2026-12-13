@@ -6,12 +6,14 @@
   import { actor, liveMotion, watchLayout } from "#lib/motion/layout.svelte.ts";
   import { ownsRetryFocus } from "#lib/surfaces/retryFocus.ts";
   import { paperTextureUrl, valiseFeltTextureUrl } from "#lib/surfaces/materials.ts";
+  import { PrintFailures } from "#lib/cards/print.ts";
+  import ParcelPrint from "./ParcelPrint.svelte";
   import ArchivePrint from "#lib/ArchivePrint.svelte";
   import { DOOR_PRINTED_CUE, DOSSIER_FOLIOS, TRAY_BOX_IDS } from "./packageData.ts";
   import { disclosed, origin, slotState, type Opening } from "./openings.ts";
   import { entranceCover, labelsFor } from "./pocketPrints.ts";
   import { openingPull } from "./openingPull.ts";
-  import { packageRate } from "./motion.svelte.ts";
+  import { packageRate, type EntranceGrip } from "./motion.svelte.ts";
   import DepositBox from "./DepositBox.svelte";
   import Delivery from "./Delivery.svelte";
 
@@ -31,6 +33,9 @@
   const current = $derived(inventory && inspection && disclosed(campaign, inspection) ? inspection : target);
   const past = $derived(current && disclosed(campaign, current));
   const revealed = $derived(current && (past || opened) ? current : undefined);
+  const entrance = $derived(revealed?.kind === "door" && revealed.id === "47");
+  const backFailures = new PrintFailures();
+  let grip = $state.raw<EntranceGrip>();
   const transfer = $derived(revealed && labelsFor(revealed).length > 0);
   const closed = $derived(target?.kind === "box" && !past && layer === "lid");
   const concealed = $derived(target?.kind === "box" && target.id === "0003" && !past && layer !== "bottom");
@@ -86,6 +91,17 @@
   }
 
   $effect.pre(() => {
+    if (!entrance || inventory || !desk) {
+      grip = undefined;
+      return;
+    }
+    const card = desk.querySelector<HTMLElement>('[data-door="47"]');
+    if (!card) return;
+    const angle = parseFloat(getComputedStyle(card).rotate.replace("y ", "")) || 0;
+    grip = { bounds: card.getBoundingClientRect(), angle };
+  });
+
+  $effect.pre(() => {
     if (!revealed || !desk || inventory) return;
     // The departure copy needs the hand's tilt as well as the layout stage's position.
     const lid = desk.querySelector<HTMLElement>(".lid");
@@ -126,6 +142,14 @@
     desk?.querySelector<HTMLButtonElement>("[data-finish]")?.focus({ preventScroll: true });
   }
 
+  function retryCard(button: HTMLButtonElement) {
+    backFailures.retry(() => {
+      if (desk && ownsRetryFocus(button)) {
+        (desk.querySelector<HTMLButtonElement>('[data-door="47"]:enabled') ?? desk).focus({ preventScroll: true });
+      }
+    });
+  }
+
   async function finish() {
     if (inventory) {
       inspection = undefined;
@@ -160,14 +184,15 @@
   {@const item = { kind: "door", id } as const}
   {@const active = current?.kind === "door" && current.id === id}
   {@const empty = campaign.openedDoors.includes(id) || (active && opened)}
-  <button class="pocket" data-pull={inventory ? undefined : "peel"} class:active class:empty type="button"
+  <button class="pocket" data-pull={inventory ? undefined : id === "47" ? "turn" : "peel"} class:active class:empty type="button"
     disabled={!allowed(item)}
     aria-label={`${origin(item)} · ${empty ? "opened" : "sealed"} ${DOOR_PRINTED_CUE[id] ?? ""}`}
     data-opening={active ? "" : undefined}
+    data-briefing-step={id === "47" && !inventory ? "" : undefined}
     data-return={source?.getAttribute("data-door") === id ? "" : undefined} data-door={id}
     onclick={(event) => open(event.currentTarget, item)}>
     {#if id === "47"}
-      <ArchivePrint src={entranceCover} label="47" />
+      <ParcelPrint src={entranceCover} failures={backFailures} fallback="47" />
     {:else}
       <strong>{id}</strong>
     {/if}
@@ -228,13 +253,18 @@
           {/each}
         </div>
       {/if}
-      {#if (current?.kind === "door" && current.id === "47") || (!current && campaign.openedDoors.includes("47"))}
-        <div class="entrance">{@render pocket("47")}</div>
+      {#if (!revealed && current?.kind === "door" && current.id === "47") || (!current && campaign.openedDoors.includes("47"))}
+        <div class="entrance">
+          {@render pocket("47")}
+          {#if backFailures.size}
+            <button class="retry" type="button" onclick={event => retryCard(event.currentTarget)}>Retry card image</button>
+          {/if}
+        </div>
       {/if}
     </div>
 
     {#if revealed}
-      <Delivery {palette} {view} {restored} item={revealed} history={!!past && (inventory || initialStep === "filed")} {done}
+      <Delivery {palette} {view} {restored} {grip} item={revealed} history={!!past && (inventory || initialStep === "filed")} {done}
         onfinish={inventory || oncomplete ? finish : undefined} {inventory} />
     {:else if current}
       <div class="cover" data-motion={presented ? actor("sheet", showTray ? "game-box-lid" : "dossier-folio") : undefined}
@@ -405,10 +435,21 @@
     transform-origin: left;
     animation: peel calc(480ms * var(--time-scale)) var(--ease-mechanical) forwards;
   }
-  .pocket.active:enabled { background: var(--signal-attention); }
-  .entrance .pocket { width: 13rem; aspect-ratio: 5/7; border: 0.4rem solid var(--surface-sticker); background: var(--surface-blueprint-deep); color: var(--ink-blueprint); }
+  .pocket.active:enabled:not([data-door="47"]) { background: var(--signal-attention); }
+  .entrance { position: relative; }
+  .entrance .pocket, .spread :global([data-entrance]) {
+    font-size: var(--font-size-display);
+    width: 13rem;
+    aspect-ratio: 5 / 7;
+    border: 0.4rem solid var(--surface-sticker);
+    box-shadow: var(--shadow-slip);
+    background: var(--surface-blueprint-deep);
+    color: var(--ink-blueprint);
+  }
   .entrance .pocket::after { display: none; }
   .entrance .pocket { place-content: stretch; }
+  .entrance .pocket:enabled:is(:hover,:focus-visible) { transform: none; box-shadow: var(--shadow-lifted); }
+  .entrance .retry { white-space: nowrap; }
   .browse .entrance { position: absolute; right: 2%; top: 3%; transform: rotate(4deg); }
   .browse .entrance .pocket { width: 6.5rem; }
   @keyframes unlatch { from { transform: perspective(30rem) rotateX(-65deg); } }
