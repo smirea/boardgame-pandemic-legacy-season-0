@@ -29,3 +29,37 @@ The menu and folder are separate modal interactions. I opened the folder between
 - **Replacement tab.** After the Atlanta drive I joined from a second tab in Agent 1’s 1728×1117 profile with Known threats open in the first. The old tab focused Try this room again. Its previous spread remained in the inert DOM. The accessibility tree exposed the replacement warning without Known threats or the Paris and Saigon labels. The replacement showed three actions and one Atlanta drive. Retrying and joining from the original reversed the warning and continued the same turn. This was the same identity, not a transfer to an observer.
 
 Sampled document dimensions matched both viewports. All six root checks passed, including 225 tests. No changed bindings, controls or motion. These observations cover the built UI on one machine. They do not establish packet secrecy, every transition frame, spoken output or WAN behavior. See [version recovery](version-15-room.md), [folder transfers](reserve-flight.md) and [seat menu focus](seat-menu-return.md) for adjacent checks.
+
+## Follow-up after review
+
+The two handoffs above changed the active player while each reader still held just one seat. Covering Agent 3 also left Agent 1 in the foreground. To check a change of the reader’s own operative I ran new three-seat rooms. I used 1440×932 with ordinary motion and 1728×1117 with both ordinary and reduced motion across these runs. Table & Turns is solo. In debug Decks → Threat spread, switching Viewer from Agent 1 to Spectator replaced the six Forecast positions and ordering controls with “Only seated players can inspect the deck” and “Agent 1 chooses the order.”
+
+### Two more findings for the lead
+
+- **Focus when Inspect disappears.** With Agent 3 hosting, Agent 2 present and Agent 1 away, an observer requested Agent 1. Agent 2 approved. The observer left Decks open while the host approved. Inspect 6 known threats appeared in place. Neither view had a Threat risks list in this position. Agent 1 rejoined and requested the seat back. After both other guests approved, the covering guest opened Decks again and used Tab to focus Inspect. Final host approval removed the button, left Field supplies open and dropped focus to the body. Escape returned to Decks. Reproduced at both sizes. At 1728×1117 I also repeated the manual search on gaining and losing the only seat. Both resets left focus on the body.
+- **Replaced tab flashes the old table.** At 1440×932 I replaced Agent 1 with Known threats open. In the hidden original tab the alert coexisted with the live table, canvas and six inert labels at about 1.8 and 3.6 seconds after Join. They remained on foregrounding and 120 ms later and were gone by the sample 600 ms after that. At 1728×1117 I replaced Agent 2 with the manual open. The first screenshot after bringing the old tab forward showed the recovery buttons over the legible manual and map. The warning was hard to read. The table was gone at the check 700 ms after capture. This is a visible interruption for the same identity. I did not see another person’s new view in the replaced tab.
+
+### During a draw
+
+The observer covered Agent 2 while Agent 1 remained active. Agent 2 rejoined and requested the seat back. Agent 1 and the covering player approved, leaving the host’s vote outstanding. The covering player opened Known threats. Agent 1 drew and the host approved during the flight. Repeated the claim and return for the second draw.
+
+| Guest | Moving card | First sampled flight with six labels | Same flight with zero labels | Board idle |
+| --- | --- | ---: | ---: | ---: |
+| 1440 ordinary | Leopoldville | 150 ms | 374 ms | 917 ms |
+| 1728 reduced | Shanghai | 161 ms | 413 ms | 511 ms |
+
+Times start at the first sampled frame before each draw. The spread retained focus but lost the six labels while the card was moving. At rest focus returned to Decks. The hand grew from three to five cards and the log showed each draw once. The deck went from 48 to 46. The room was waiting for two Threat draws.
+
+### Switching operatives without losing access
+
+With Agent 3 hosting, Agent 2 requested the absent active Agent 1. After sending the request, the guest reopened the manual and searched before host approval. The foreground hand switched from Medical Conference Coordinator to Research Assistant and End actions appeared. The original input kept focus, “page” and Match 2 of 104 at both sizes. On the return at 1440×932 the same search survived the reverse hand change and End actions disappeared. At 1728×1117 I held Known threats open for the return. All six labels and focus on the dialog survived.
+
+For a turn-driven switch, host as Agent 1 and join as Agent 3. Cover the absent Agent 2 with host approval. During turn 1 the guest still sees their Hospital Administrator in front. Open the folder there and let the host end actions, confirm and draw Leopoldville, Shanghai, Paris and Saigon. At turn 2 the guest’s foreground hand becomes Agent 2, Medical Conference Coordinator. At 1728×1117 I closed the manual and pressed Begin turn. The log showed Turn 2 · Agent 2 once and the guest could use Coordinate.
+
+At both sizes I repeated the handoff with each inspection open separately.
+
+- **Field manual.** The same focused input kept “page” and Match 2 of 104 through the Saigon flight and the hand change. I saw this at 1440 ordinary and 1728 with both motion preferences. Two Escapes returned to Field files.
+- **Known threats.** With ordinary motion at both sizes, the spread stayed focused. Frame samples showed six labels until the board settled after Paris, five while Saigon moved and four at rest. Manila, San Francisco, Bangkok and São Paulo remained. Escape returned to Decks · 46/37.
+- **Rejoin.** Before Begin turn I took the host to the poster and back twice. At 1440 the same focused manual search survived the retry notice and reconnect. At 1728 the focused spread retained the four remaining labels. The guest’s menu still showed Agent 2 · Played by you and Agent 3 · You.
+
+The role changes here used live approvals. Host reconnection and tab replacement preserved identity and were separate interruptions. The searches cover the ordinary manual, leaving other folders, decision forms and nonempty risk lists outside this run. The mid-flight return used Player draws. I did not combine it with a pending Forecast choice. No controls or bindings changed.
