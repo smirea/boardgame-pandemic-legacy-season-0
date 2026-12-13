@@ -45,7 +45,8 @@
   const notice = $derived(!chat && latest
     ? `${unread.length} unread ${unread.length === 1 ? "message" : "messages"}, latest from ${latest.name}. Press / to read`
     : "");
-  const report = $derived(sequence && session.view?.phase === "over" && !session.moment);
+  const report = $derived(sequence && (session.moment?.kind === "tally" ||
+    (session.view?.phase === "over" && !session.moment)));
   let arrival = $state<string>();
   let ping = $state(false);
   let point = $state.raw<Point2D | null>(null);

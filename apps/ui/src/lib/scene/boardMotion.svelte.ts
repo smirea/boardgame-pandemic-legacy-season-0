@@ -238,7 +238,7 @@ export class BoardMotion {
       if (returning) stack.push(returning.id);
       flights.sort((a, b) => stack.lastIndexOf(b.id) - stack.lastIndexOf(a.id));
     }
-    const incident = flights.some(move => move.cue?.cue === "incident") ||
+    const incident = cues.some(cue => cue.cue === "outbreak") || flights.some(move => move.cue?.cue === "incident") ||
       pack.cities.some(({ id }) => game.cities[id].incidents > prev.cities[id].incidents);
     this.waiting = [...this.waiting, ...flights.filter(move => typeof move.from === "object" && (move.source || move.arrival))];
     this.reserved = [...this.reserved, ...flights.filter((move) => typeof move.to === "object")];

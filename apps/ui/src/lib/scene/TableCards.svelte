@@ -181,14 +181,14 @@
           </strong>
           {flight.print.face.kind === "infection" ? "Infection · No effect" : "Bottom Threat card"}
         </div>
-      {:else if flight.print.face.kind === "threat" && flight.from === "threat"}
+      {:else if flight.from === "threat"}
         {#if flight.cue?.cue === "threat-drawn"}
           <div class="draw-result">
             <strong>Threat draw</strong>
             {threatResult(flight.cue.effect)}
           </div>
         {:else if flight.bottom}
-          <div class="draw-result"><strong>Escalation</strong> Add agents</div>
+          <div class="draw-result"><strong>Escalation</strong> {flight.print.face.kind === "infection" ? "Infection" : "Add agents"}</div>
         {/if}
       {/if}
     </div>

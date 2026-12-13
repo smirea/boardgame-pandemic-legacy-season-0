@@ -40,6 +40,13 @@
   const phaseLabel = $derived(view.phase.startsWith("setup.") ? "Setup" : view.phase === "postgame" ? "Debrief"
     : view.phase === "upkeep" ? "Upgrades" : `Turn ${game.turn}`);
   const alert = $derived(supplyWarning(view));
+  const outbreak = $derived.by(() => {
+    if (view.phase !== "playing.threat" && view.phase !== "playing.surveillance" && game.pendingTop?.t !== "escalation") return;
+    const start = game.recentLog.findLastIndex(e => e.t === "outbreak" && !e.chain);
+    if (start <= game.recentLog.findLastIndex(e => e.t === "turn")) return;
+    const [origin, ...chain] = game.recentLog.slice(start).flatMap(e => e.t === "outbreak" ? [pack.cityById[e.city].name] : []);
+    return { origin, chain, seq: game.recentLog[start].seq };
+  });
   const escalation = getCard("player/escalation");
   const counter = $derived.by(() => {
     if (game.pendingTop?.t !== "escalation" || game.pendingTop.step !== "intensify") return;
@@ -107,6 +114,14 @@
     {#if alert}
       {#key alert}
         <p class="alert" data-present role="status">{alert}</p>
+      {/key}
+    {/if}
+    {#if outbreak}
+      {#key outbreak.seq}
+        <div class="outbreak" data-present role="status">
+          <strong><InlineSymbol id="outbreak" /> Outbreak in {outbreak.origin}</strong>
+          {#if outbreak.chain.length}<p>Spread to {outbreak.chain.join(", ")}</p>{/if}
+        </div>
       {/key}
     {/if}
     {#if view.phase === "playing.actions" && !game.pendingTop}
@@ -348,7 +363,9 @@
   .row[aria-disabled="true"] { cursor: help; }
   .blocked .row { color: var(--ink-paper-muted); }
   .row:hover, .row:focus-visible { background: var(--surface-sticker); translate: -0.25rem 0; }
-  .alert { background: var(--ink-stamp-soviet); color: var(--surface-manila); font-weight: 700; line-height: 1.17; padding: var(--space-1-5) var(--space-3); }
+  .outbreak { padding: var(--space-2) var(--space-3); line-height: 1.2; }
+  .outbreak strong { color: var(--ink-stamp-soviet); }
+  .alert { text-wrap: balance; background: var(--ink-stamp-soviet); color: var(--surface-manila); font-weight: 700; line-height: 1.17; padding: var(--space-1-5) var(--space-3); }
   .print { width: 6rem; justify-self: center; box-shadow: var(--shadow-slip); transform: rotate(-2deg); transition: transform var(--duration-fast); }
   .print:hover, .print:focus-visible { transform: rotate(0) scale(1.06); }
   .intercept { text-align: left; color: var(--ink-stamp-soviet); font-weight: 600; }
