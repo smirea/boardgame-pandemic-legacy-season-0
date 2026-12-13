@@ -66,6 +66,9 @@ export class BoardMotion {
     const report = this.pendingReport?.before.game;
     return report && draw && report.totalLogCount <= draw.totalLogCount ? undefined : draw;
   }
+  get pendingPair() {
+    return this.#draws.find(batch => batch.before.game?.firstDraw)?.before.game;
+  }
   get pendingReport() {
     return this.#holds.find(batch => batch.hold === "incident" || batch.hold === "deal");
   }

@@ -7,11 +7,13 @@
   import { cityContext, cityFacts, type PublicCities } from "#lib/board/cityInfo.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { arrowCity, typedCity } from "./cityAim.ts";
+  import type { BoardSatellite } from "./parts/BoardPieces.svelte";
   import type { Table } from "./table.svelte.ts";
 
-  let { table, cities, legalCities, cityOnly, oncity }: {
+  let { table, cities, satellites, legalCities, cityOnly, oncity }: {
     table: Table;
     cities?: PublicCities;
+    satellites?: readonly BoardSatellite[];
     legalCities?: ReadonlySet<CityId>;
     cityOnly: boolean;
     oncity: (city: CityId) => void;
@@ -31,7 +33,7 @@
   const marked = $derived(legalCities?.has(city));
   const unavailable = $derived(cityOnly && !marked);
   const label = $derived([target.name, cityContext(city), marked ? "Marked" : unavailable ? "Unavailable" : ""].filter(Boolean).join(" · "));
-  const facts = $derived(cities ? cityFacts(cities[city]) : []);
+  const facts = $derived(cities ? cityFacts(cities[city], satellites?.some(s => s.region === target.region)) : []);
   const position = $derived(surface?.toScreen(CITY_POS[city]));
   const diameter = $derived.by(() => {
     if (!surface || !position) return 0;

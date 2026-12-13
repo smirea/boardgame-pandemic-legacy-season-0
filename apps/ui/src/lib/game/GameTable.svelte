@@ -87,11 +87,15 @@
   const view = $derived.by(() => {
     const live = report?.view ?? current;
     if (!prior || !live.game) return live;
-    const { cities, satellites, recentLog } = prior;
-    return { ...live, game: { ...live.game, cities, satellites, recentLog } };
+    const { cities, satellites, recentLog, surveillanceLoss } = prior;
+    const supplies = { ...live.game.supplies, satellites: prior.supplies.satellites };
+    return { ...live, game: { ...live.game, cities, satellites, recentLog, surveillanceLoss, supplies } };
   });
   const game = $derived(view.game);
   const piles = $derived(board?.visibleStock() ?? stockOf(game));
+  export function visibleView() {
+    return view;
+  }
   export function visibleStock() {
     return piles;
   }
@@ -116,9 +120,10 @@
     return passage ?? (session.moment || game?.pendingTop || session.readOnly ? board?.payment() : undefined);
   });
   const drawingEscalation = $derived(!!prior && game?.pendingTop?.t === "escalation");
-  const placing = $derived(report?.dealing === false || drawingEscalation);
+  const drawingBeforeTurn = $derived(!!prior && view.phase === "playing.surveillance");
+  const placing = $derived(report?.dealing === false || drawingEscalation || drawingBeforeTurn);
   const reported = $derived(crossing ?? view);
-  const presenting = $derived(!crossing && (drawingEscalation || !!session.moment || (!!board?.revealing() &&
+  const presenting = $derived(!crossing && (drawingEscalation || drawingBeforeTurn || !!session.moment || (!!board?.revealing() &&
     (reported.phase !== "playing.actions" || !!reported.game?.pendingTop))));
   $effect.pre(() => {
     if (!placing) return;
@@ -178,8 +183,13 @@
     const displayed = untrack(() => view);
     return () => campaign?.prepare(view === displayed);
   });
+  const eventView = $derived.by(() => {
+    if (!drawingEscalation) return view;
+    const pair = board?.pendingPair() ?? prior;
+    return { ...view, game: pair! };
+  });
   const eventSelection = $derived(detail?.kind === "card" && detail.card.face.kind === "event"
-    ? new EventSelection(() => view, detail.seat, detail.id) : null);
+    ? new EventSelection(() => eventView, detail.seat, detail.id) : null);
   const eventPlayer = $derived.by(() => {
     if (passive || !eventSelection || !eventSelection.aim.event) return;
     const holder = view.table.seats.find(s => s.seat === eventSelection.seat)?.player;
@@ -687,7 +697,7 @@
     </div>
     <div bind:this={sidebar} class="right" inert={!!detail}>
       <FieldNotes view={reported} {recalled} {palette} {choosing} {pinned} onpreview={id => preview = id} oninspect={inspectObjective} />
-      <Orders bind:this={panel} view={reported} {history} placement={report?.placement} localPlayers={session.localPlayers} {presenting} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} passive={passive || !!crossing} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} onforecast={() => detail = { kind: "known" }} onchoose={begin} oncommand={commit} onlog={() => { inspectedEntry = undefined; page = 0; detail = { kind: "log" }; }} />
+      <Orders bind:this={panel} view={reported} {history} placement={report?.placement} localPlayers={session.localPlayers} {presenting} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} passive={passive || !!crossing || drawingBeforeTurn} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} onforecast={() => detail = { kind: "known" }} onchoose={begin} oncommand={commit} onlog={() => { inspectedEntry = undefined; page = 0; detail = { kind: "log" }; }} />
     </div>
     <div class="bottom" inert={!!detail}>
       <PlayerHand view={reported} cards={current.game!.players[viewer].hand} motion={board?.handMotion(viewer)} {requests} seat={viewer} stock={assets} offers={swap?.seat === viewer ? swap.cards : undefined} {selected} onportrait={person} oncard={card} />
@@ -805,7 +815,7 @@
                 {/if}
                 {#if o.pursuit}
                   {@const warning = pursuitWarning(o.pursuit)}
-                  <p class="spread"><strong>{game.pendingTop?.t === "escalation" ? "This Escalation" : "Next Escalation"}</strong> · {o.pursuit.needed} needed · {game.supplies.pursuitTokens} in supply
+                  <p class="spread"><strong>{(prior ?? game).pendingTop?.t === "escalation" ? "This Escalation" : "Next Escalation"}</strong> · {o.pursuit.needed} needed · {game.supplies.pursuitTokens} in supply
                     {#if warning}<strong> · {warning}</strong>{/if}
                   </p>
                 {/if}

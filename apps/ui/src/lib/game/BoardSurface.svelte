@@ -1,6 +1,8 @@
 <script lang="ts">
-  import { AFFILIATIONS, type CityId, type PlayerView, type SeatId } from "@repo/game";
+  import { AFFILIATIONS, pack, type CityId, type PlayerView, type SeatId } from "@repo/game";
   import { onDestroy, untrack } from "svelte";
+  import { satelliteEffect } from "./history.ts";
+  import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { passportForSeat, seatForPassport } from "#lib/game/seatHelpers.ts";
   import type { SessionView } from "#lib/session/session.svelte.ts";
   import { BoardMotion, handSlot } from "#lib/scene/boardMotion.svelte.ts";
@@ -83,6 +85,10 @@
 
   export function pendingDraw() {
     return motion.pendingDraw;
+  }
+
+  export function pendingPair() {
+    return motion.pendingPair;
   }
 
   export function pendingReport() {
@@ -205,7 +211,28 @@
   {/if}
 </div>
 
+<div role="status">
+  {#if motion.launches.length && table.stage.poses.launch!.opacity}
+    <div class="launch" style:opacity={table.stage.poses.launch!.opacity}>
+      {#each motion.launches as region (region)}
+        <strong><InlineSymbol id="satellite" /> Satellite launched · {pack.regionNames[region]}</strong>
+        {satelliteEffect}
+      {/each}
+    </div>
+  {/if}
+</div>
+
 <style>
+  .launch {
+    position: absolute; z-index: var(--z-draw); left: 42%; top: 43%; translate: -50% -50%;
+    pointer-events: none; width: 22rem; padding: var(--space-3); text-align: center; text-wrap: balance;
+    background: var(--surface-manila); color: var(--ink-paper); box-shadow: var(--shadow-slip);
+    font-size: var(--font-size-body); line-height: 1.3; font-variant-numeric: tabular-nums;
+  }
+  .launch strong {
+    display: flex; justify-content: center; align-items: center; gap: var(--space-1); margin-bottom: var(--space-1);
+    font-size: var(--font-size-card-title); color: var(--ink-stamp-soviet);
+  }
   .board {
     position: absolute;
     inset: 0;
