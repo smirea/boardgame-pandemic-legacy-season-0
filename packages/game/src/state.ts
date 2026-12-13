@@ -38,7 +38,15 @@ export type AttachedLiability = {
   region: RegionId | null;
 };
 
+export type AliasStats = {
+  missions: number;
+  neutralized: number;
+  teamsDriven: number;
+  safehouses: number;
+};
+
 export type AliasPage = {
+  stats?: AliasStats;
   affiliation: Affiliation;
   created: boolean;
   name: string;
@@ -232,6 +240,7 @@ export type PlayerState = {
   passport: PassportColor | null;
   /** Active alias affiliation when using a passport. */
   activeAlias: Affiliation | null;
+  aliasesUsed?: Affiliation[];
   /** Temporary alias occupation in Prologue or after burning an alias. */
   tempAlias: OccupationId | null;
   /** True from the moment an alias burns until the player picks a temp alias at the start of their next turn. */

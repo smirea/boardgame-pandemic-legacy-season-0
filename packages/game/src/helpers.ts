@@ -27,6 +27,7 @@ import { emitFrames, hasFrame, peekFrame, popFrame } from "./stack";
 import type {
   ActiveObjective,
   AliasPage,
+  AliasStats,
   AttachedAsset,
   Campaign,
   Decision,
@@ -323,6 +324,38 @@ export function citiesWithin(from: CityId, maxSteps: number): CityId[] {
     }
   }
   return result;
+}
+
+export function aliasStats(world: World, color: PassportColor, affiliation: Affiliation): AliasStats {
+  const { campaign, game } = world;
+  const alias = campaign.passports[color].aliases[affiliation];
+  if (alias.stats) return alias.stats;
+  const name = alias.name || `${color} ${affiliation}`;
+  const missions = campaign.results.filter(result => result.seats.some(seat =>
+    (seat.passport === color && seat.alias === name) ||
+    (seat.burned?.passport === color && seat.burned.alias === name))).length;
+  const last = campaign.results.at(-1);
+  const filed = game?.outcome && last?.month === campaign.month && last.attempt === campaign.attempt;
+  const active = !filed && game?.seats.some(seat => {
+    const player = game.players[seat];
+    return player.passport === color && (player.activeAlias === affiliation || player.aliasesUsed?.includes(affiliation));
+  });
+  return { missions: missions + (active ? 1 : 0), neutralized: 0, teamsDriven: 0, safehouses: 0 };
+}
+
+export function recordAliasMissions(world: World) {
+  const game = world.game;
+  if (!game || game.outcome) return;
+  for (const seat of game.seats) {
+    const player = game.players[seat];
+    const { passport, activeAlias } = player;
+    if (!passport || !activeAlias) continue;
+    const alias = world.campaign.passports[passport].aliases[activeAlias];
+    const used = player.aliasesUsed ??= [];
+    if (!alias.stats) alias.stats = aliasStats(world, passport, activeAlias);
+    else if (!used.includes(activeAlias)) alias.stats.missions++;
+    if (!used.includes(activeAlias)) used.push(activeAlias);
+  }
 }
 
 export function activeAliasOf(world: World, seat: SeatId): AliasPage | null;

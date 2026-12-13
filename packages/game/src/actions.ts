@@ -1002,6 +1002,7 @@ export function applyAction(world: World, seat: SeatId, action: Action, discardU
   if (!free) game.actionsLeft -= 1;
 
   const cost = free ? 0 : 1;
+  const stats = activeAliasOf(world, seat)?.stats;
 
   switch (action.a) {
     case "spend-action-token":
@@ -1099,6 +1100,7 @@ export function applyAction(world: World, seat: SeatId, action: Action, discardU
       }
       gameLoc.agents -= toRemove;
       game.supplies.agents += toRemove;
+      if (stats) stats.neutralized += toRemove;
       log(game, {
         t: "action",
         seat,
@@ -1141,6 +1143,7 @@ export function applyAction(world: World, seat: SeatId, action: Action, discardU
       if (action.card) discardFromHand(game, seat, action.card);
       if (action.extraCard) discardFromHand(game, seat, action.extraCard);
       const detail = placeSafehouse(game, loc, action.relocateFrom, "action");
+      if (stats) stats.safehouses++;
       log(game, {
         t: "action",
         seat,
@@ -1210,6 +1213,7 @@ export function applyAction(world: World, seat: SeatId, action: Action, discardU
         cost,
       });
       moveTeam(world, action.team, action.to, "drive-team");
+      if (stats) stats.teamsDriven++;
       checkAndCompletePursuitObjective(world, seat);
       break;
 
@@ -1457,6 +1461,7 @@ export function applyAction(world: World, seat: SeatId, action: Action, discardU
           cost,
         });
         moveTeam(world, action.target.team, action.to, "coordinator");
+        if (stats) stats.teamsDriven++;
         checkAndCompletePursuitObjective(world, seat);
       } else {
         log(game, {
@@ -1549,6 +1554,7 @@ export function applyAction(world: World, seat: SeatId, action: Action, discardU
       player.usedThisTurn.push("crime-boss");
       game.locations[action.city].agents -= 1;
       game.supplies.agents += 1;
+      if (stats) stats.neutralized++;
       log(game, {
         t: "action",
         seat,
@@ -1621,6 +1627,7 @@ export function applyAction(world: World, seat: SeatId, action: Action, discardU
       player.usedThisTurn.push("auth-424");
       game.locations[action.city].agents -= 1;
       game.supplies.agents += 1;
+      if (stats) stats.neutralized++;
       log(game, {
         t: "action",
         seat,
@@ -1634,6 +1641,7 @@ export function applyAction(world: World, seat: SeatId, action: Action, discardU
       const removed = game.locations[action.city].agents;
       game.locations[action.city].agents = 0;
       game.supplies.agents += removed;
+      if (stats) stats.neutralized += removed;
       log(game, {
         t: "action",
         seat,
@@ -1655,6 +1663,7 @@ export function applyAction(world: World, seat: SeatId, action: Action, discardU
         cost,
       });
       moveTeam(world, action.team, dest, "auth-405");
+      if (stats) stats.teamsDriven++;
       checkAndCompletePursuitObjective(world, seat);
       break;
     }
@@ -1663,6 +1672,7 @@ export function applyAction(world: World, seat: SeatId, action: Action, discardU
       const target = cityOfCard(game, action.card)!;
       discardFromHand(game, seat, action.card);
       const detail = placeSafehouse(game, target, action.relocateFrom, "black-book");
+      if (stats) stats.safehouses++;
       log(game, {
         t: "action",
         seat,

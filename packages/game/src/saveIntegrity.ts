@@ -39,6 +39,9 @@ function checkCampaign(c: Campaign, prior?: Campaign) {
         if (alias?.affiliation !== aff || ![alias.coverTrack, alias.assets, alias.liabilities].every(Array.isArray)) {
           invalid(`missing alias ${color}/${aff}`);
         }
+        const stats = alias.stats;
+        if (stats !== undefined && (!stats || ![stats.missions, stats.neutralized, stats.teamsDriven, stats.safehouses]
+          .every(count => Number.isSafeInteger(count) && count >= 0))) invalid(`invalid alias stats ${color}/${aff}`);
       }
     }
   }
@@ -192,6 +195,8 @@ function checkGame(g: Game, table: Table, prior?: Game | null) {
     if (!g.seats.includes(seat) || player?.seat !== seat || !isCity(player.location) ||
       (player.passport !== null && !PASSPORT_COLORS.includes(player.passport)) ||
       (player.activeAlias !== null && !pack.affiliations.includes(player.activeAlias)) ||
+      (player.aliasesUsed !== undefined && (!Array.isArray(player.aliasesUsed) ||
+        !player.aliasesUsed.every(aff => pack.affiliations.includes(aff)))) ||
       (player.tempAlias !== null && !Object.hasOwn(pack.occupationById, player.tempAlias)) ||
       (player.infiltration !== null && (!player.infiltration?.room || !player.infiltration.site ||
         pack.roomById[player.infiltration.room]?.site !== player.infiltration.site || !g.infiltrationSites[player.infiltration.site])) ||

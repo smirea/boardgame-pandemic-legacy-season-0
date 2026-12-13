@@ -5,6 +5,7 @@ import { reject, stackSummary } from "./engine";
 import { escalationIncludesPursuit, pursuitSpread, reserveCards, surveillanceAtTurnStart } from "./flow";
 import {
   activeAssets,
+  aliasStats,
   activeTeamsInCity,
   currentOccupation,
   cityOfCard,
@@ -732,6 +733,7 @@ export function viewFor(
                 aff,
                 {
                   ...rest,
+                  stats: aliasStats(world, color, aff),
                   coverTrackLength: coverTrack.length,
                   revealedCoverTrack: coverTrack.slice(0, rest.coverScratched),
                 },

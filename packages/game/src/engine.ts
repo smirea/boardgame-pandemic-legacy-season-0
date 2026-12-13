@@ -44,6 +44,7 @@ import {
 } from "./flow";
 import {
   createdUnburnedAliases,
+  recordAliasMissions,
   availableTempAliases,
   discardableHandCards,
   ensureHandLimitDecisions,
@@ -640,6 +641,7 @@ function refusal(world: World, cmd: Command, undoDepth: number, recorded?: Recor
 }
 
 export interface RecordedRules extends IncidentHistory {
+  omitAliasStats?: boolean;
   keepBriefcaseApprovals?: boolean;
   keepDecemberBonus?: boolean;
   earlyDecemberRetirement?: boolean;
@@ -696,6 +698,7 @@ function runAutoFrame(draft: EngineState, frame: EffectFrame, rules: RecordedRul
       break;
     case "setup-player-deck":
       setupPlayerDeck(world, rules);
+      if (!rules.omitAliasStats) recordAliasMissions(world);
       break;
     case "start-turn":
       pushEffect(
@@ -1026,7 +1029,10 @@ function seasonHandlers(history?: ReadonlyMap<Command, RecordedRules>) {
       if (rules?.codedLegacyText) codedLegacyDrafts.add(draft.world);
       if (rules?.resumeTrials) prepareTrialCities(draft.world);
       if (rules?.silentSymptomShortfall && draft.world.game) silentSymptomDrafts.add(draft.world.game);
+      if (!rules?.omitAliasStats && cmd.type !== "UNDO") recordAliasMissions(draft.world);
       applyCommand(draft, cmd, rules);
+      if (!rules?.omitAliasStats && (cmd.type === "CHOOSE_ALIAS" ||
+        (cmd.type === "ACTION" && cmd.action.a === "change-alias"))) recordAliasMissions(draft.world);
     },
     runAuto(draft: EngineState, frame: EffectFrame) {
       runAutoFrame(draft, frame, active?.get(draft) ?? {});

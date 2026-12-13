@@ -126,7 +126,7 @@
                   {@render picker()}
                 {:else}
                   <div class="held" class:editing={!!edit}>
-                    <Credentials {palette} {alias} {stamps} {used} />
+                    <Credentials {palette} {alias} {used} />
                     {#if edit}<div class="edit">{@render edit()}</div>{/if}
                   </div>
                 {/if}

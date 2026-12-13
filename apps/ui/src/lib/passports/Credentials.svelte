@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { pack, type AliasView, type AssetId, type EntryStamp } from "@repo/game";
+  import { pack, type AliasView, type AssetId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import type { Palette } from "#lib/scene/palette.ts";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
@@ -9,7 +9,6 @@
   import { contactPhoto, fitLine, occupationPrint, watchPrint } from "./prints.ts";
   import { assetDetails, liabilityDetails, occupationDetails } from "./identityDetails.ts";
   import { getAsset, paintContactStrike } from "./passportData.ts";
-  import Impression from "./travel/Impression.svelte";
   import clip from "./art/brass.webp";
 
   type VisaId = Extract<AssetId, `visa-${number}`>;
@@ -45,10 +44,9 @@
   }
 
   const id = $props.id();
-  let { alias, palette, stamps, used }: {
+  let { alias, palette, used }: {
     alias: AliasView;
     palette: Palette;
-    stamps: EntryStamp[];
     used: readonly string[];
   } = $props();
   const { occupation: job, occupationStatus } = $derived(occupationDetails(alias.occupation, used));
@@ -100,7 +98,7 @@
   {#if special}
     <p class="special" data-ping={`specialization:${special.id}`}><strong>{special.name}</strong> <RulesCopy help text={special.text} /></p>
   {/if}
-  {#if alias.assets.length || alias.liabilities.length || stamps.length}
+  {#if alias.assets.length || alias.liabilities.length}
     <div class="records" onfocusout={dismiss}>
       {#each alias.assets as item (item.id)}
         {@const { asset, city, status } = assetDetails(item, used)}
@@ -149,13 +147,6 @@
           <RulesCopy text={liability.text} />
         </InspectSlip>
       {/each}
-      {#if !crowded}
-        {#each stamps.slice(-2) as entry, i (entry.city)}
-          <div class="imprint">
-            <Impression {palette} visit={{ entry, index: stamps.length - Math.min(stamps.length, 2) + i }} />
-          </div>
-        {/each}
-      {/if}
     </div>
   {/if}
 </section>
@@ -234,8 +225,6 @@
   .records:has(> :nth-child(3)):has(:global(.liability)) { grid-template-rows: 3fr 2fr; }
   .records > :global(.inspect-anchor:nth-child(odd)) { rotate: -2deg; }
   .records > :global(.inspect-anchor:nth-child(even)) { rotate: 1.6deg; }
-  .imprint { display: flex; align-items: center; }
-  .imprint :global(canvas) { max-height: 100%; object-fit: contain; }
   button {
     width: 100%;
     height: 100%;

@@ -169,6 +169,10 @@ export function recordingEngine(steps: readonly RecordedStep[]) {
   for (const { command, patch, phaseAfter } of steps) {
     if (!command) continue;
     const rules: RecordedRules = {};
+    // A recording may cross the upgrade when an older save resumes mid-mission.
+    if (!patch.some(({ p }) => (p[2] === "passports" && p[6] === "stats") || p[4] === "aliasesUsed")) {
+      rules.omitAliasStats = true;
+    }
     if (patch.some(recordedLegacyCodes)) rules.codedLegacyText = true;
     // A single recording can cross the upgrade while sitting at funding.
     // In that case the first command carries the restored draw before its own effects.

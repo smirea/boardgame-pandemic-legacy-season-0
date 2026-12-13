@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { appearanceFor, gearById, gearSlots, type AliasView, type PassportColor, type Wardrobe } from "@repo/game";
+  import { appearanceFor, booklet, gearById, gearSlots, type AliasView, type PassportColor, type Wardrobe } from "@repo/game";
   import type { Snippet } from "svelte";
   import type { PassportDeskProps } from "#lib/game/surfaces.ts";
   import type { Palette } from "#lib/scene/palette.ts";
@@ -10,7 +10,6 @@
   import CoverStrip from "./CoverStrip.svelte";
   import { fitLine, papers } from "./prints.ts";
   import crown from "./art/crown.webp";
-  import compass from "./art/compass.webp";
   import seal from "./art/seal.webp";
   import diplomatic from "./art/diplomatic.webp";
 
@@ -62,11 +61,15 @@
         </div>
       </InspectSlip>
     </figure>
-    <div class="details">
-      <header>
-        <img src={crown} alt="" />
-        {papers[affiliation].heading} <br />Passport
-      </header>
+    <div class="details" class:issued={!draft}>
+      {#if alias.burned}
+        <strong class="status" data-ink>Burned<br />Permanently</strong>
+      {:else}
+        <header>
+          <img src={crown} alt="" />
+          {papers[affiliation].heading} <br />Passport
+        </header>
+      {/if}
       {#if nameField}
         {@render nameField()}
       {:else}
@@ -76,8 +79,14 @@
         </div>
       {/if}
       <div class="origin"><InlineSymbol id={affiliation} labeled /></div>
-      {#if alias.burned}<strong class="status" data-ink>Burned<br />Permanently</strong>
-      {:else if !draft}<img class="compass" src={compass} alt="" />{/if}
+      {#if !draft}
+        <dl aria-label="Service record">
+          <dt>Missions</dt><dd>{alias.stats?.missions ?? 0}</dd>
+          <dt>Cities</dt><dd>{booklet(wardrobe, { color, affiliation }).stamps.length}</dd>
+          <dt>Neutralized</dt><dd>{alias.stats?.neutralized ?? 0}</dd>
+          <dt>Teams driven</dt><dd>{alias.stats?.teamsDriven ?? 0}</dd>
+        </dl>
+      {/if}
       {#if infections}<strong class="illness" data-ink>Chronic infection × {infections}</strong>{/if}
     </div>
   </div>
@@ -160,7 +169,20 @@
   .name em { font-size: var(--font-size-overlay-title); }
   .name > *, .signature span { white-space: nowrap; width: max-content; }
   .origin { font-size: var(--font-size-poster); line-height: 1; }
-  .compass { width: 4.2rem; mix-blend-mode: multiply; }
+  .issued .origin { font-size: var(--font-size-display); }
+  .issued .name { padding-block: var(--space-1); }
+  dl {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    width: 94%;
+    margin: 0;
+    font-size: var(--font-size-label);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.35;
+    text-align: left;
+  }
+  dt, dd { border-bottom: 1px solid color-mix(in srgb, currentColor 25%, transparent); }
+  dd { margin: 0; text-align: right; font-weight: 700; }
   .signature {
     align-items: center;
     font-family: var(--font-signature);
@@ -176,7 +198,7 @@
     text-transform: uppercase;
     line-height: 1.1;
   }
-  .illness { width: 80%; text-wrap: balance; }
+  .illness { font-size: var(--font-size-label); text-wrap: balance; }
   .status {
     rotate: -9deg;
     border: 0.22rem double;

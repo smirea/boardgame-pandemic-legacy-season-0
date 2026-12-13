@@ -20,6 +20,7 @@ export function inventory() {
     if (jobs.length !== PASSPORT_COLORS.length) throw new Error("Missing occupation spread");
     page.occupation = jobs[PASSPORT_COLORS.indexOf(color)]!.id;
     page.specialization = pack.specializations.find((s) => s.affiliation === affiliation)!.id;
+    page.stats = { missions: position + 2, neutralized: 3 * position + 5, teamsDriven: position + 1, safehouses: 2 };
     page.coverScratched = 4;
     page.assets = [];
     page.liabilities = liabilities.splice(0, 2).map((item) => ({
@@ -124,6 +125,7 @@ export function example(source: PlayerView, scene: Scene, color: PassportColor, 
   const owner = passports[color];
   const player = Object.values(view.game!.players).find((p) => p.passport === color)!;
   const selected = owner.aliases[affiliation];
+  if (scene === "Burned") owner.chronicInfections = 2;
   const other = AFFILIATIONS.find(a => a !== affiliation)!;
   if (scene === "Inactive" || scene === "Burned") player.activeAlias = other;
   else if (scene !== "First issue" && scene !== "No issue") player.activeAlias = affiliation;
@@ -136,6 +138,7 @@ export function example(source: PlayerView, scene: Scene, color: PassportColor, 
       page.liabilities = [];
       page.specialization = null;
       page.coverScratched = 0;
+      page.stats = { missions: 0, neutralized: 0, teamsDriven: 0, safehouses: 0 };
       booklet(wardrobe, { color, affiliation: id }).stamps = [];
     }
     if (scene === "Temporary" || (id === affiliation && (scene === "Burned" || scene === "Awaiting replacement" || scene === "Replacement"))) {
