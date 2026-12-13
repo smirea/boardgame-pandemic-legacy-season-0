@@ -46,7 +46,7 @@ const VOICE_DUCK = 0.3;
 class SoundscapeEngine {
   playing = $state(false);
   unlocked = $state(false);
-  ducked = $state(false);
+  musicDuck = $state(1);
   auditioningCast = $state<CharacterId | null>(null);
   auditioningBeatId = $state<string | null>(null);
   voicePlaying = $state(false);
@@ -68,8 +68,10 @@ class SoundscapeEngine {
   #voice: HTMLAudioElement | null = null;
   #voiceSource: MediaElementAudioSourceNode | null = null;
   voiceError = $state<string | null>(null);
-  #voiceDuck = $state(1);
-  #stingerDip = $state(1);
+  // Svelte teardown can read pre-exit rune values. Only the displayed gain is reactive.
+  #ducked = false;
+  #voiceDuck = 1;
+  #stingerDip = 1;
   #stingerUntil = 0;
   #breathUntil = 0;
   #meterTimer: ReturnType<typeof setInterval> | null = null;
@@ -97,10 +99,6 @@ class SoundscapeEngine {
 
   get canSpeak() {
     return audioSettings.voiceEnabled && !audioSettings.muted && audioSettings.master > 0 && audioSettings.voice > 0;
-  }
-
-  get musicDuck() {
-    return Math.min(this.ducked ? VOICE_DUCK : 1, this.#voiceDuck, this.#stingerDip);
   }
 
   get muted(): boolean {
@@ -249,12 +247,14 @@ class SoundscapeEngine {
   }
 
   setDucked(next: boolean) {
-    this.ducked = next;
+    this.#ducked = next;
     this.#applyDuck();
   }
 
   #applyDuck() {
-    setMusicDuck(this.musicDuck);
+    const gain = Math.min(this.#ducked ? VOICE_DUCK : 1, this.#voiceDuck, this.#stingerDip);
+    this.musicDuck = gain;
+    setMusicDuck(gain);
   }
 
   // ── Score ─────────────────────────────────────────────────────────────────
@@ -305,7 +305,7 @@ class SoundscapeEngine {
     this.#composer = null;
     this.#stingerUntil = this.#breathUntil = this.#meterUntil = 0;
     this.#stingerDip = 1;
-    this.ducked = false;
+    this.#ducked = false;
     this.stopVoice();
     this.#stopMeter();
     this.stepIndex = 0;

@@ -10,6 +10,8 @@ Use Continue → Import a backup → Continue. Draw the card, open Table menu, c
 
 On `4a18889` at 1440×932, the audio clock stopped at 10.768 seconds through the muted wait. After unmuting, 20 scheduled stinger sources still had future starts routed to output. Music duck gain was 0.496. The fast exit left 16 future starts and gain 0.499 in training.
 
+Neon found a second failure on `b8cfc71` when narration and the stinger were both active. Reproduced with about 220 ms from Draw to Table menu and 90 ms to Save and leave. All old sources disconnected. The replacement mixer received a duck target of 1, then 0.5 about 187 ms later as the story left. At 1728×1117 training held at 0.5. At 1440×932 reopening the drawn card held at 0.5 too. The separate music fader read 0.495 throughout both failures.
+
 ## With session teardown
 
 Ran the following at 1440×932 with normal motion and 1728×1117 with reduced motion. Neither viewport had document overflow.
@@ -17,11 +19,12 @@ Ran the following at 1440×932 with normal motion and 1728×1117 with reduced mo
 | Path | Observed result at both sizes |
 | --- | --- |
 | Muted wait | Draw scheduled 25 stinger sources. With 20 starts pending, leaving disconnected every old source from output even while the clock stood still. The Prologue stayed muted until unmute. Duck gain stayed at 1 and training produced a signal. |
-| Fast exit and repeated starts | The poster was silent and the new score produced a signal before and after the old composer's delayed disconnect. The music fader settled at 0.495 with the default 55% score setting. Repeated transitions shared one context and one recording bank request per page. |
+| Fast exit with narration | Traced targets of 0.5 for the phrase and 0.3 for speech. After leaving, the replacement duck gain received 1 at creation and 1 again during story cleanup 186–203 ms later. Training, Continue on the drawn card and the opening replay frame all held at 1 with no stinger. The restored reading offered Replay line. |
+| Repeated starts | The poster was silent. The new score survived the old composer's delayed disconnect. The music fader settled at 0.495 with the default 55% score setting. Repeated transitions shared one context and one recording bank request per page. |
 | Hidden exit | Brought another tab forward, confirmed the game was hidden and suspended, then invoked the actual Save and leave button by DOM click in the background. No old source remained routed. Returning to the poster gave zero output and starting training restored music. |
 | Replay | End → Step back → Step forward replayed the draw. Switched from 1× through 2× to 4×. Music fell to about 0.163 and duck gain to 0.502. Close replay disconnected the phrase. Training reached 0.495 and 1 respectively. |
 | Late recordings and restore | Held the Riviera MP3 request through the draw and exit. Released it in training. The new score started, with no stinger or 0.5 gain target. Continue reopened the drawn 12-06 with Replay line available, no new stinger and duck gain 1. |
 
-Also muted and unmuted during the same draw at 1440×932 without leaving. The phrase resumed, duck gain reached 0.500 and then recovered to 0.995. Session teardown leaves ordinary pause and resume intact.
+Also muted and unmuted during the same draw at 1440×932 without leaving. The phrase resumed, duck gain reached 0.499 and then recovered to 0.996. In Story at both sizes, Start score → Alias Burned changed the live music readout from 100% to 12%, then 50%, then 100%.
 
 All six root checks passed with `bun run` for `lint:ci`, `lint:design`, `lint:arch`, `typecheck`, `test` (182 passed) and `build`.
