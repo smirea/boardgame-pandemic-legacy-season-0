@@ -39,3 +39,7 @@ In January Forge, seed 42 with three seats, Enter on the second signer used to l
 After checking Campaign debug I exercised the built One screen and Host online paths at both sizes. From Lin, Tab and Enter retained Rue, then May. The next Tab reached Inspect board. Tabbing immediately after Enter on Rue still reached May after settlement. Signing Rue advanced to Lin. With Rue covering Lin, Shift+Tab and Enter kept Lin focused. Signing Lin advanced to Rue. The host run at 1440 used reduced motion. No document scrolled.
 
 For this host rehearsal I also copied the Allied stamp registers into Forge. Rue inspected Chamonix, wore Admiralty on Lin and returned it. Both three-command recordings replayed to the exported world with only Rue’s receipts. In another rehearsal, removing an already worn Admiralty without dwelling left New intact. All six root checks passed, including 187 logic tests.
+
+### Reserve focus after review
+
+At `3f84f5db` the reserve stage stopped tracking the selected seat. In Campaign debug, signing two personal booklets and switching from Reserve 1 to Reserve 2 dropped focus to the body. The next Tab focused Close-up. The handoff now reads the selected signature in every stage. I repeated the switch in debug and in the built One screen campaign at both sizes. Tab and Shift+Tab followed by Enter kept the chosen reserve focused. I also moved to signed Rue and back in the two-seat game and signed May and back in the three-seat game. Each retained the selected button with zero document scroll.

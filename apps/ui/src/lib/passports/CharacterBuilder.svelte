@@ -254,7 +254,8 @@
   $effect.pre(() => {
     if (opened && !inspecting) opened = undefined;
     const active = document.activeElement;
-    if ((review || stage === "reserve" || signed[seat] || active?.matches(".seat")) && builder?.contains(active)) {
+    const signature = signed[seat];
+    if ((signature || review || stage === "reserve" || active?.matches(".seat")) && builder?.contains(active)) {
       void tick().then(() => {
         if (document.activeElement === document.body) focusDesk();
       });
