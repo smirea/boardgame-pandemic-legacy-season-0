@@ -29,3 +29,7 @@ Used `./scripts/recording-coverage.ts` per file. All 24 commands across nine fil
 | One screen resume after an old marked peek, then Quarantine and a fresh peek | 1 | 3 |
 
 Reversing the unknown suffix in each of the four mixed-history positions left both player views, the observer view and the refusal unchanged. Checked zero actions and deck sizes 0, 1, 2, 3, 4 and 6 separately. A three-card group becomes entirely known by elimination after the first two. No earned campaigns, WAN or audible playback checked.
+
+## Integrated look after quarantine
+
+With `36b866a1` and the compact site choices, repeated the seed 7 September rehearsal in Table and One screen at both laptop sizes. The first look showed Algiers and Shanghai. After acquiring Shanghai, reading 233, tearing the Infection card and peeling its sticker, the free look returned. It showed Algiers and Pyongyang with three actions still available. The three-command copy replayed through all five presentation stops. The 12 earned recordings through the September result also passed 2,288 commands and 2,908 frames, including 608 presentation stops. The second look was exercised in the controlled start.

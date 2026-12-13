@@ -37,3 +37,11 @@ Ran the three lints, typecheck, 196 logic tests and build. Served the build with
 - **Guest decisions.** Host on seat two, guest on seat one. At 1440 the guest opened the Office from the room, chose Toronto and Hanoi, confirmed the scratch with Enter twice and continued. Both saw the loss and two pickups, then 9/7. At 1728 the guest swapped Africa and Allied on Manufacturing–Clinical Trial and Control–Medical Ward. The 1440 host could inspect both disabled targets and saw the exchanged faces and log after the crossing.
 
 Binding delta zero. No new motion, controls or anchors. Payments use the existing seat and hand slots to Player discard, recovered cards return from discard to the owner, and the blueprint owns the swap between fixed slots and the closed edge becoming a tunnel. Cancellation stays local. The existing projection reset clears private picks and retains an unaffected action only when its source still matches. No full campaign replay, physical display motion audit or long-duration leak measurement in this rehearsal.
+
+## Integrated room
+
+On the build with `eece8151`, `36b866a1` and tabletop protocol 13, the four-person Office, Panel and Laboratory fixtures passed world validation. Their owner lists fell from 596, 172 and 526 entries to 2, 2 and 7 respectively. The lists encoded to 1,087, 455 and 2,613 bytes. The previous protocol was rejected with “Incompatible tabletop version”.
+
+At 1440×932 and 1728×1117 the Office accepted Khartoum and Bogotá, scratched one mark and returned to List discards with nine cards. The Panel exchanged #6 and Asia on the two Entrance passages. This resolved a pending choice, with no Undo offered in the restored fixture. The Laboratory offered 232 alternatives for the Greenhouse hatch. Istanbul and Rome paid exactly ten, leaving three actions and a traversable tunnel. Undo restored the closed hatch and four actions.
+
+Repeated that last payment in a local three-client room. Only the 1440 guest controlling Martin could choose the cards. After Undo the 1728 host, 1440 guest and 1440 observer all showed four actions, the Laboratory entry at the top of the log and no document overflow. These were controlled starts.

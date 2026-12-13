@@ -22,3 +22,7 @@ The list uses existing summaries. They lack backup filenames, so original copies
 Home adds zero input bindings and three element references. The existing manila folder settles from the right onto the poster. Paging replaces the keyed rows in place and focuses the first choice. Closing or switching folders discards superseded list responses. There is no new tabletop motion.
 
 All six root checks passed with 195 tests. This was a local rehearsal with synthetic data. I did not exercise networking, other browsers or a screen reader.
+
+## Integrated selection
+
+At each laptop size, imported three synthetic September copies with identical recorded time, attempt and people, leaving the table after each. The middle items were Reel 9921 at 1440×932 and Reel 9266 at 1728×1117 in this run. Each number differed from both neighbors. Opened that recording, selected End and closed playback. Focus returned to Replays. Enter reopened the folder on the same numbered item at each width. Neither document overflowed.
