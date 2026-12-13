@@ -83,7 +83,13 @@
   }
   $effect(() => { table.stage.speed = session.playbackRate; });
   const current = $derived(session.view!);
-  const view = $derived(report?.view ?? current);
+  const prior = $derived(board?.pendingDraw());
+  const view = $derived.by(() => {
+    const live = report?.view ?? current;
+    if (!prior || !live.game) return live;
+    const { cities, satellites, recentLog } = prior;
+    return { ...live, game: { ...live.game, cities, satellites, recentLog } };
+  });
   const game = $derived(view.game);
   const piles = $derived(board?.visibleStock() ?? stockOf(game));
   export function visibleStock() {
@@ -109,9 +115,10 @@
     // A short crossing can finish before the card that paid for it returns to the hand.
     return passage ?? (session.moment || game?.pendingTop || session.readOnly ? board?.payment() : undefined);
   });
-  const placing = $derived(report?.dealing === false);
+  const drawingEscalation = $derived(!!prior && game?.pendingTop?.t === "escalation");
+  const placing = $derived(report?.dealing === false || drawingEscalation);
   const reported = $derived(crossing ?? view);
-  const presenting = $derived(!crossing && (!!session.moment || (!!board?.revealing() &&
+  const presenting = $derived(!crossing && (drawingEscalation || !!session.moment || (!!board?.revealing() &&
     (reported.phase !== "playing.actions" || !!reported.game?.pendingTop))));
   $effect.pre(() => {
     if (!placing) return;
@@ -780,7 +787,7 @@
                 {@const state = game.cities[detail.id]}
                 <h2>{pack.cityById[detail.id].name}</h2>
                 <p><InlineSymbol id={pack.cityById[detail.id].affiliation} /> {cityContext(detail.id)}</p>
-                {#each cityFacts(state) as fact (fact.icon)}
+                {#each cityFacts(state, game.satellites.includes(pack.cityById[detail.id].region)) as fact (fact.icon)}
                   <p><InlineSymbol id={fact.icon} /> {fact.text}</p>
                 {/each}
               {:else if detail.kind === "objective"}
@@ -854,7 +861,7 @@
                 <h3>{piles.player} player {piles.player === 1 ? 'card' : 'cards'} · {piles.threat} {piles.threat === 1 ? 'threat' : 'threats'}</h3>
                 {@const faceup = piles.first.at(-1)}
                 {#if faceup}
-                  {#if faceup.id === game.firstDraw?.id || faceup.print.face.kind !== "escalation"}
+                  {#if faceup.id === (prior ?? game).firstDraw?.id || faceup.print.face.kind !== "escalation"}
                     <p>First draw · {faceup.print.title}</p>
                   {:else}
                     <p>{piles.first.length === 2 ? "Two Escalations" : "Escalation"} faceup</p>

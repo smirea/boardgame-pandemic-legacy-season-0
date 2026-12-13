@@ -96,6 +96,8 @@ export function visibleHistory(view: PlayerView) {
   return lines.reverse();
 }
 
+export const satelliteEffect = "Each city in this region has +1 surveillance while the Satellite is active, up to 3.";
+
 export function drawName(id: string) {
   const [kind, value] = id.split(":");
   if (kind === "city") return pack.cityById[value as CityId]?.name ?? "City card";
@@ -296,7 +298,11 @@ export function entryText(view: PlayerView, entry: HistoryLine, detail = false):
     case "incident-cover": return `${pack.cityById[entry.city].name} · Incident token placed · Check cover`;
     case "incident": return incidentText(view, entry, detail);
     case "outbreak": return `${entry.chain ? "Chain outbreak" : "Outbreak"} · ${pack.cityById[entry.city].name}`;
-    case "satellite": return `Satellite ${entry.action} · ${pack.regionNames[entry.region]}`;
+    case "satellite": {
+      const title = `Satellite ${entry.action} · ${pack.regionNames[entry.region]}`;
+      if (entry.action !== "launched") return title;
+      return detail ? `${title} · ${satelliteEffect}` : `${title} · +1 surveillance per city (max 3) while active`;
+    }
     case "draw": return `${who} drew ${entry.cards.map(drawName).join(", ")}`;
     case "action": {
       const action = describe(view, entry.detail

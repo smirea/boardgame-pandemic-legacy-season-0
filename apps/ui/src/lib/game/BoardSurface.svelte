@@ -36,7 +36,7 @@
   const displayedCities = $derived.by(() => {
     const current = view.game?.cities;
     if (!current || !motion.busy) return current;
-    const staged = { ...(motion.pendingReport?.before.game?.cities ?? current) };
+    const staged = { ...(motion.pendingDraw?.cities ?? motion.pendingReport?.before.game?.cities ?? current) };
     for (const piece of motion.board.pieces) {
       const city = staged[piece.city];
       staged[piece.city] = {
@@ -79,6 +79,10 @@
       queued: arrivals.filter(move => move.id !== arriving).map(move => move.id),
       passing: passing.map(move => ({ id: move.id, print: move.print, lifted: move === flight })),
     };
+  }
+
+  export function pendingDraw() {
+    return motion.pendingDraw;
   }
 
   export function pendingReport() {

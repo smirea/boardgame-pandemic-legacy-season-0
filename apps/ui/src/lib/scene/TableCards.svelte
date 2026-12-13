@@ -5,6 +5,7 @@
   import { groups, threatResult, type Card } from "#lib/cards/catalog.ts";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import type { CardStock } from "#lib/cards/print.ts";
+  import { satelliteEffect } from "#lib/game/history.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { cardAnchor, handSlot, type BoardMotion } from "./boardMotion.svelte.ts";
   import { PILES, type Destination, type Pile } from "./cardMoves.ts";
@@ -202,6 +203,14 @@
     {/if}
   </button>
 {/if}
+{#if motion.launches.length && motion.table.stage.poses.launch!.opacity}
+  <div class="launch" role="status" style:opacity={motion.table.stage.poses.launch!.opacity}>
+    {#each motion.launches as region (region)}
+      <strong><InlineSymbol id="satellite" /> Satellite launched · {pack.regionNames[region]}</strong>
+      {satelliteEffect}
+    {/each}
+  </div>
+{/if}
 {#if inspecting}
   <div class="inspection" role="dialog" aria-label={inspecting.trigger.ariaLabel} tabindex="-1" {@attach inspectionFocus}>
     <PlayingCard stock={assets} card={inspecting.card} />
@@ -260,6 +269,16 @@
 {/if}
 
 <style>
+  .launch {
+    position: absolute; z-index: var(--z-draw); left: 42%; top: 43%; translate: -50% -50%;
+    pointer-events: none; width: 22rem; padding: var(--space-3); text-align: center; text-wrap: balance;
+    background: var(--surface-manila); color: var(--ink-paper); box-shadow: var(--shadow-slip);
+    font-size: var(--font-size-body); line-height: 1.3; font-variant-numeric: tabular-nums;
+  }
+  .launch strong {
+    display: flex; justify-content: center; align-items: center; gap: var(--space-1); margin-bottom: var(--space-1);
+    font-size: var(--font-size-card-title); color: var(--ink-stamp-soviet);
+  }
   .pile, .flight, .inspection { position: absolute; aspect-ratio: 5 / 7; }
   .pile {
     cursor: pointer; border-radius: 4%; background: var(--surface-manila); box-shadow: 0 var(--depth) var(--surface-manila-deep), var(--shadow-lifted);

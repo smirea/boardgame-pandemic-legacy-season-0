@@ -1,4 +1,4 @@
-import { pack, retryOnCalendar, type AnimationCue, type CityId, type PassportColor, type PlayerView } from "@repo/game";
+import { pack, retryOnCalendar, type AnimationCue, type CityId, type PassportColor, type PlayerView, type RegionId } from "@repo/game";
 import { CueSequencer, type CueRunContext } from "@stefan.inc/boardgame-engine/svelte";
 import { soundscape } from "#lib/audio/soundscape.svelte.ts";
 import { playerCard } from "#lib/cards/catalog.ts";
@@ -49,6 +49,8 @@ export class BoardMotion {
   reserved = $state.raw<Flight[]>([]);
   showing = $state.raw<Kept[]>([]);
   waiting = $state.raw<Flight[]>([]);
+  launches = $state.raw<RegionId[]>([]);
+  #draws = $state.raw<Batch[]>([]);
   #holds = $state.raw<Batch[]>([]);
   #last?: PlayerView;
   #queue = new CueSequencer<AnimationCue, Batch>({ reduceMotion: () => this.table.reduced });
@@ -58,6 +60,11 @@ export class BoardMotion {
 
   get revealing() {
     return this.#holds.length > 0;
+  }
+  get pendingDraw() {
+    const draw = this.#draws[0]?.before.game;
+    const report = this.pendingReport?.before.game;
+    return report && draw && report.totalLogCount <= draw.totalLogCount ? undefined : draw;
   }
   get pendingReport() {
     return this.#holds.find(batch => batch.hold === "incident" || batch.hold === "deal");
@@ -72,6 +79,7 @@ export class BoardMotion {
   constructor(table: Table) {
     this.table = table;
     table.stage.add("transfer", { p: 1 });
+    table.stage.add("launch", { opacity: 0 });
     table.stage.add("flight", { p: 1 });
     table.stage.add("show", { p: 1 });
     table.stage.add("beat", { p: 1 });
@@ -106,6 +114,8 @@ export class BoardMotion {
     this.waiting = [];
     this.placement = undefined;
     this.#holds = [];
+    this.#draws = [];
+    this.launches = [];
   }
 
   // An Undo can revoke a queued action while an earlier, committed reveal is still on stage.
@@ -119,6 +129,7 @@ export class BoardMotion {
     if (first < 0) return false;
     for (const batch of queued.slice(first)) {
       this.#scheduled.delete(batch);
+      this.#draws = this.#draws.filter(draw => draw !== batch);
       if (batch.hold) this.#holds = this.#holds.filter(item => item !== batch);
       this.#backlog--;
       this.waiting = this.waiting.filter(move => !batch.flights.includes(move));
@@ -246,6 +257,8 @@ export class BoardMotion {
     const deferred = defer ? overlay : [];
     if (!defer && overlay.length) this.effects.ingest(overlay, view, this.table, spectator, before);
     const next: Batch = { hold, reversing, before, view, deferred, flights, shown, spectator, modes };
+    // Mask the same log boundary for every face. A delay only for Satellites would give away the draw.
+    if (cues.some(cue => cue.cue === "card-drawn")) this.#draws = [...this.#draws, next];
     if (hold) this.#holds = [...this.#holds, next];
     this.#scheduled.add(next);
     this.#queue.enqueue(sequenced, next, async (items, batch, context) => {
@@ -307,6 +320,7 @@ export class BoardMotion {
     const table = this.table;
     const catchingUp = this.#backlog >= 12;
     const reduced = context.reduceMotion() || catchingUp;
+    this.launches = [];
     const pending = new Set(cues);
     const deliver = (cue?: AnimationCue) => {
       if (cue && pending.delete(cue)) this.effects.ingest([cue], view, table, spectator);
@@ -477,6 +491,7 @@ export class BoardMotion {
       this.reserved = this.reserved.filter((move) => move !== flight);
     }
     this.stock = stockOf(view.game, view.campaign.reserve.infections);
+    if (this.#draws[0] === batch) this.#draws = this.#draws.slice(1);
     if (batch.hold === "flight" || batch.hold === "deal") release();
     for (const cue of pending) {
       if (cue.cue === "outbreak") {
@@ -494,6 +509,17 @@ export class BoardMotion {
     const travel = this.#sync(view, !reduced, batch.modes);
     const start = table.elapsed;
     const recall = cues.some(item => item.cue === "team-move" && item.by === "teams-compromised");
+    const launches = changes.flatMap(item => item.cue === "satellite" && item.action === "launched" ? [item.region] : []);
+    const announce = () => {
+      if (!launches.length || catchingUp) return;
+      this.launches = launches;
+      table.stage.poses.launch!.opacity = 1;
+      table.stage.play({ name: "Read the Satellite launch", steps: [
+        { wait: 2200, why: "Read the regional surveillance change" },
+        { move: "launch", to: { opacity: 0 }, ms: reduced ? 1 : 160, ease: "linear" },
+      ] }, "passing");
+    };
+    if (!reduced) announce();
     await change(board, recall ? 900 : 480);
     if (!context.alive()) return;
     this.effects.syncAtmosphere(view, table);
@@ -503,7 +529,10 @@ export class BoardMotion {
       if (!context.alive()) return;
     }
     for (const cue of pending) deliver(cue);
-    if (reduced) table.stage.tick(100_000);
+    if (reduced) {
+      table.stage.tick(100_000);
+      announce();
+    }
     if (batch.hold === "incident") {
       this.placement = undefined;
       release();

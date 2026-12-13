@@ -36,13 +36,15 @@ export function atAgentLimit(state: PublicCities[CityId]) {
   return state.agents === 3;
 }
 
-export function cityFacts(state: PublicCities[CityId]) {
+export function cityFacts(state: PublicCities[CityId], satellite = false) {
   const facts: { icon: AnySymbolId; text: string }[] = [];
   function count(icon: AnySymbolId, n: number, what: string) {
     facts.push({ icon, text: `${n} ${what}${n === 1 ? "" : "s"}` });
   }
   facts.push({ icon: "agent", text: atAgentLimit(state) ? `${agentLabel(state)} · ${incidentWarning}` : agentLabel(state) });
   facts.push({ icon: "surveillance", text: surveillanceLabel(state) });
+  if (satellite) facts.push({ icon: "satellite", text: state.effectiveSurveillance > state.surveillance
+    ? "Includes +1 from the active Satellite" : "Satellite active · Already at the limit of 3" });
   if (state.diseaseCubes) facts.push({ icon: "medusa", text: atCubeLimit(state) ? `${cubeLabel(state)} · ${outbreakWarning}` : cubeLabel(state) });
   if (state.incidents) count("incident", state.incidents, "incident");
   if (state.outbreaks) count("outbreak", state.outbreaks, "outbreak");
