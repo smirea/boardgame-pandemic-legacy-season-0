@@ -1,6 +1,7 @@
 <script lang="ts">
   import { assessmentScore, createMilestoneScenario, MILESTONES, pack, viewFor, type MilestoneId, type PlayerView } from "@repo/game";
   import { referenceForSeat, referenceStickers } from "#lib/cards/catalog.ts";
+  import { rememberVote } from "#lib/game/tableFocus.svelte.ts";
   import { passportForSeat } from "#lib/game/seatHelpers.ts";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import { loadCardStock } from "#lib/cards/print.ts";
@@ -75,6 +76,8 @@
   let tally = $state(false);
   const score = $derived(assessmentScore(view.campaign, "legacy/" + step));
   let ballot = $state.raw<FileAnswer>();
+  let workbench = $state<HTMLElement>();
+  rememberVote(() => workbench, () => ballot, false);
   let peerCopy = $state<0 | 1 | null>(1);
   const decision = $derived(pendingFile(view));
   const copies = $derived(decision?.t === "file-report" ? decision.options : undefined);
@@ -186,7 +189,7 @@
   }
 </script>
 
-<main>
+<main bind:this={workbench}>
   <div class="work">
     <header>
       {#each modes as mode (mode)}
@@ -256,7 +259,7 @@
           <button type="button" disabled={peerCopy === null} onclick={() => peerCopy = null}>Peer withdraws</button>
         {/if}
         <button type="button" disabled={readonly || !peer} onclick={() => ballot = peer}>Agree with peer</button>
-        <button type="button" disabled={readonly || !ballot} onclick={() => ballot = undefined}>Withdraw</button>
+        <button type="button" data-withdraw disabled={readonly || !ballot} onclick={() => ballot = undefined}>Withdraw</button>
         <button type="button" disabled={readonly || !ballot} onclick={() => ballot && answer(ballot)}>Group agrees</button>
       {/if}
     </div>

@@ -14,6 +14,23 @@ export function restoreTrigger(origin: Element | null | undefined, options: Rest
   if (document.activeElement === document.body) options.fallback?.();
 }
 
+export function rememberVote(root: () => HTMLElement | undefined, ballot: () => unknown, preventScroll = true) {
+  $effect.pre(() => {
+    ballot();
+    const panel = root();
+    const origin = document.activeElement;
+    if (!panel || !origin || !panel.contains(origin) || !origin.closest(".votes, [data-vote], [data-withdraw]")) return;
+    void tick().then(() => {
+      const focus = document.activeElement;
+      if (!panel.isConnected || (focus !== document.body && !(focus === origin && origin.matches(":disabled")))) return;
+      const next = panel.querySelector<HTMLElement>("[data-withdraw]:enabled:not([inert] *)") ??
+        panel.querySelector<HTMLElement>(":is([data-vote]:checked, button[data-vote]):enabled:not([inert] *)") ??
+        panel.querySelector<HTMLElement>("[data-vote-return]:not([inert] *)");
+      next?.focus({ preventScroll });
+    });
+  });
+}
+
 export function rememberTrigger(open: () => boolean, options?: RestoreOptions) {
   const active = $derived(open());
   const trigger = { current: null as Element | null };

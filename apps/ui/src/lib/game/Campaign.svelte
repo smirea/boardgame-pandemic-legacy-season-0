@@ -2,7 +2,7 @@
   import type { PassportColor } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { provideCovers, Scrim } from "@stefan.inc/boardgame-engine/svelte";
-  import { tick, untrack } from "svelte";
+  import { untrack } from "svelte";
   import { deriveAudioSnapshot, evaluationMusic } from "#lib/audio/contract.ts";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import { campaignMotion } from "#lib/motion/layout.svelte.ts";
@@ -29,7 +29,7 @@
   import { canAdvance, roomAuthor, type SessionView } from "#lib/session/session.svelte.ts";
   import TableTalk from "#lib/communication/TableTalk.svelte";
   import GameTable from "./GameTable.svelte";
-  import { rememberTrigger, tableInspection } from "./tableFocus.svelte.ts";
+  import { rememberTrigger, rememberVote, tableInspection } from "./tableFocus.svelte.ts";
   import VoteStrip from "./VoteStrip.svelte";
   import { passportForSeat } from "./seatHelpers.ts";
 
@@ -189,19 +189,7 @@
     if (clear) untrack(() => { inventory = false; booklets = undefined; });
   });
 
-  $effect.pre(() => {
-    void session.ballots;
-    const origin = root?.querySelector(".votes :focus, [data-vote]:focus");
-    if (!origin) return;
-    void tick().then(() => {
-      const focus = document.activeElement;
-      if (!root || (focus !== document.body && !(focus === origin && origin.matches(":disabled")))) return;
-      const next = root.querySelector<HTMLElement>("[data-withdraw]:not([inert] *)") ??
-        root.querySelector<HTMLElement>(":is([data-vote]:checked, button[data-vote]):enabled:not([inert] *)") ??
-        root.querySelector<HTMLElement>("[data-vote-return]:not([inert] *)");
-      next?.focus({ preventScroll: true });
-    });
-  });
+  rememberVote(() => root, () => session.ballots);
 
   function orderThreats(order: string[]) {
     session.send({ type: "DECIDE", player: view.viewer, answer: { t: "forecast", order } });

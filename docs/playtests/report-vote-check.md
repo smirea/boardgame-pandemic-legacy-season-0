@@ -19,3 +19,9 @@ For a live rehearsal, clone the seed 42 three-player Prologue play milestone and
 ## Motion inventory
 
 No new production inputs, cues or measurement anchors. The existing report buttons stay mounted. Peer portraits use the existing in-place `data-response` at the lower left of the proposed copy, opposite the local stamp. Withdrawal removes the mark. A changed proposal appears on its current copy without moving either sheet. Seat approval and vote text retain their existing response and focus paths. Debug-only controls change the simulated peer.
+
+## Integrated keyboard handoff
+
+Rechecked after `3193b9d` at 1440×932 and 1728×1117. In Field Files with Wait for group, proposing a report left focus on the body. The workbench now shares the campaign handoff. Tried 60/61, 62/63 and 64/65. Submitting led to Withdraw and withdrawing returned to Propose to group with the local draft still selected. Withdrawing the simulated peer's proposal removed the portrait and its accessible description.
+
+In the built three-person room, the second operative covered the first while the third hosted. The second selected 61. Both the host and the covered owner saw that person named on the proposal and portrait. After the host opposed with 60, the observer saw two distinct proposals. The host withdrew, then agreed to 61. Both voters focused on tearing 60 and the observer had no tear control. This used a synthetic 210 decision in a private local room.
