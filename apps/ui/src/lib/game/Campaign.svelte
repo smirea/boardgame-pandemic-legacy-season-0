@@ -137,7 +137,7 @@
   const settling = $derived(awaitingReveal || (view.phase === "setup.events" || view.phase === "over" ||
     view.phase === "finished" || (moment?.kind === "ready" && moment.destination === "upkeep")) && desk?.resolving());
   export function replaySettling() {
-    return settling;
+    return settling || (replayFiles && !!folder);
   }
   const surfaces = {
     trials: "briefing", reading: "briefing", handling: "briefing", ready: "briefing",
@@ -222,6 +222,12 @@
     }
   });
   const inspecting = $derived(!!folder || !!guide?.handbook || !!communication?.inspecting);
+  const replayFiles = $derived(session.readOnly && (stage === "lobby" || stage === "forge"));
+  $effect.pre(() => {
+    if (!replayFiles) return;
+    void session.revision;
+    return () => { folder = undefined; };
+  });
   const inspect = $derived(stage !== null && stage !== "lobby");
   const returnTo = $derived.by(() => {
     if (moment?.kind === "scratch" || moment?.kind === "mark") return "passport";
@@ -346,13 +352,17 @@
 <div class="campaign" data-running={moving() ? "" : undefined} data-choreography bind:this={root}
   onpointerdowncapture={checkPress} onclickcapture={checkClick}
   {@attach feedback("Campaign", () => ({ stage, month: view.campaign.month, phase: view.phase }))}>
-  {#if inspect && stage !== "passports" && (stage !== "forge" || aside)}
-    <div class="peek" class:aside inert={inspecting}>
+  {#if replayFiles || (inspect && stage !== "passports" && (stage !== "forge" || aside))}
+    <div class="peek" class:aside class:signing={stage === "forge" && !aside} inert={inspecting}>
       {#if aside && view.campaign.month && (view.phase === "lobby" || view.phase === "setup.legacy")}
         <span class="funding" data-response>{fundingNote(view.campaign) ?? `Funding ${view.campaign.funding}`}</span>
       {/if}
-      {#if aside && !view.game}<button type="button" onclick={() => onfiles("intelligence")}>Field files</button>{/if}
-      <button bind:this={back} type="button" onclick={() => { if (inventory) inventory = false; else aside = !aside; }}>{inventory ? "Close box" : aside ? `Return to ${returnTo}` : "Inspect board"} · Esc</button>
+      {#if (replayFiles && !aside) || (aside && !view.game)}
+        <button type="button" onclick={(event) => { files.trigger = event.currentTarget; onfiles("intelligence"); }}>Field files</button>
+      {/if}
+      {#if inspect}
+        <button bind:this={back} type="button" onclick={() => { if (inventory) inventory = false; else aside = !aside; }}>{inventory ? "Close box" : aside ? `Return to ${returnTo}` : "Inspect board"} · Esc</button>
+      {/if}
       {#if onmenu && !aside && stage !== "finished"}<button type="button" onclick={openSeats} aria-label="Table menu">☰</button>{/if}
     </div>
   {/if}
@@ -367,7 +377,7 @@
   {#if stage}
     <div class="cover" data-motion-hidden={aside ? "" : undefined} class:aside inert={aside || !!folder || !!guide?.handbook}>
       {#key stage}
-        <div class="surface" inert={replayCover} data-replay-cover={replayCover ? "" : undefined}>
+        <div class="surface" class:replayLobby={replayFiles && stage === "lobby"} class:replayForge={replayFiles && stage === "forge"} inert={replayCover} data-replay-cover={replayCover ? "" : undefined}>
           {#if stage === "tally" || stage === "annual" || stage === "over" || stage === "finished" || stage === "upkeep"}
             <Resolution {session} {palette} {onmenu} />
           {:else if moment}
@@ -407,7 +417,7 @@
     </div>
   {/if}
   {#if folder}
-    <div class="records">
+    <div class="records" onkeydown={(event) => { if (replayFiles && event.key !== "Escape") event.stopPropagation(); }}>
       <Scrim bind:element={files.element} label="Field files" onclose={() => folder = undefined} rise>
         <div class="files">
           <FieldFiles view={desk?.visibleView() ?? view} stock={desk?.visibleStock()} {palette} section={folder} onnavigate={onfiles} onclose={() => folder = undefined} />
@@ -455,6 +465,7 @@
   .cover { z-index: var(--z-cover); background: color-mix(in srgb, var(--surface-desk) 85%, transparent); backdrop-filter: blur(0.4rem); transition: opacity 260ms var(--ease-mechanical); }
   .cover.aside { opacity: 0; pointer-events: none; }
   .surface { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; }
+  .replayLobby :global(header > button), .replayForge :global(button.inspect) { display: none; }
   .records { position: absolute; inset: 0; z-index: var(--z-menu); }
   .forecast { width: min(95vw, 104rem); height: min(72vh, 44rem); }
   .files { width: min(88rem, 96vw); height: min(52rem, 88vh); }
@@ -462,6 +473,7 @@
   .paperwork { position: absolute; inset: 0 0 var(--space-3); }
   .paperwork.group { bottom: 6.25rem; }
   .peek { position: absolute; top: var(--space-3); right: var(--space-4); z-index: var(--z-menu); display: flex; gap: var(--space-1); }
+  .peek.signing { left: var(--space-4); right: auto; }
   .peek.aside { top: 5.75rem; right: 17rem; }
   .funding { display: flex; align-items: center; padding-inline: var(--space-3); background: var(--surface-manila); color: var(--ink-paper); font-variant-numeric: tabular-nums; font-weight: 700; }
   button { padding: var(--space-2) var(--space-3); background: var(--surface-desk); cursor: pointer; }
