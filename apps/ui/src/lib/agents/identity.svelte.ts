@@ -726,8 +726,9 @@ function accessories(p: Paint, layers: Layers) {
   if (layers.mark) {
     const fullBeard = layers.beard?.design === "boxed" || layers.beard?.design === "braid";
     const chops = layers.beard?.design === "chops";
-    const cheek = Math.min(face.eye - 12, face.mouth.left - 17);
-    const size = fullBeard ? .55 : chops ? .65 : layers.beard ? .8 : 1;
+    const clearance = fullBeard ? 17 : layers.beard ? 15 : 13;
+    const cheek = Math.min(face.eye - 12, face.mouth.left - clearance);
+    const size = fullBeard ? .55 : layers.beard ? .65 : face.mouth.left < face.eye ? .8 : 1;
     p.save();
     p.translate(chops ? face.eye - 12 : cheek, fullBeard ? 22 : 27);
     p.scale(size, layers.mark.design === "scar" ? size * .75 : size);
