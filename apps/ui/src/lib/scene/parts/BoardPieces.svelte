@@ -177,6 +177,13 @@
       }
       const at = CITY_POS[item.city];
       const west = at.x < 120;
+      if (item.agents) {
+        const id = ("agent-" + item.agents) as MiniatureId;
+        if (!miniatures[id]) throw new Error("Invalid agent count for " + item.city);
+        const agent = slot(item.city, [west ? 45 : -45, 2], 26, 16, 9, -4, "agent");
+        place(id, item.city, agent, 0, 0, 0, { key: "agents:" + item.city });
+      }
+      if (item.pursuit) place("pursuit", item.city, slot(item.city, [-32, -16], 16, 16, 0, 0, "pursuit"));
       const eyes = item.surveillance ?? 0;
       if (eyes) {
         const row = slot(item.city, [0, -Math.sign(labelOffset(item.city)) * 29], eyes * 10, 10);
@@ -184,12 +191,6 @@
           const dx = i - (eyes - 1) / 2;
           place("surveillance", item.city, { x: row.x + dx * 20, y: row.y }, 0, 0, i);
         }
-      }
-      if (item.agents) {
-        const id = ("agent-" + item.agents) as MiniatureId;
-        if (!miniatures[id]) throw new Error("Invalid agent count for " + item.city);
-        const agent = slot(item.city, [west ? 45 : -45, 2], 26, 16, 9, -4, "agent");
-        place(id, item.city, agent, 0, 0, 0, { key: "agents:" + item.city });
       }
       if (item.cubes) {
         const halfW = cubeRadius + (item.cubes > 1 ? 10 : 0);
@@ -206,7 +207,6 @@
       }
       for (let i = 0; i < (item.incidents ?? 0); i++) place("incident", item.city, slot(item.city, [-34, 10], 13, 13), 0, 0, i);
       for (let i = 0; i < (item.outbreaks ?? 0); i++) place("outbreak", item.city, slot(item.city, [34, 10], 13, 13), 0, 0, i);
-      if (item.pursuit) place("pursuit", item.city, slot(item.city, [-32, -16], 16, 16, 0, 0, "pursuit"));
       if (item.controlCenter) place(item.bugged ? "bugged" : "center", item.city, slot(item.city, [36, -14], 16, 16));
       if (item.target) place("target", item.city, slot(item.city, [0, -28], 10, 10), 0, 0.0055);
       else if (item.trial) place("trial", item.city, slot(item.city, [0, -28], 10, 10), 0, 0.0045);

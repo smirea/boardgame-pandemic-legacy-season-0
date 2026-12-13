@@ -3,6 +3,8 @@ import type { CityId, RegionId } from "@repo/game";
 import type { Palette } from "#lib/scene/palette.ts";
 import {
   CITY_POS,
+  CITY_RADIUS,
+  SIGN_FACE,
   drawLand,
   EDGE_SIGNS,
   cityLabel,
@@ -135,22 +137,22 @@ function regionNames(paint: Paint, palette: Palette) {
 
 function edgeSigns(paint: Paint, palette: Palette) {
   paint.save();
-  paint.font = `700 20px ${palette.font.display}`;
-  spaced(paint, 0.15);
+  paint.font = `700 ${SIGN_FACE.size}px ${palette.font.display}`;
+  spaced(paint, SIGN_FACE.spacing);
   paint.textBaseline = "middle";
   for (const sign of EDGE_SIGNS) {
     paint.save();
     paint.translate(sign.at.x, sign.at.y);
     paint.rotate((sign.angle * Math.PI) / 180);
     paint.textAlign = sign.align;
-    paint.lineWidth = 3.6;
+    paint.lineWidth = SIGN_FACE.stroke;
     paint.lineJoin = "round";
     paint.globalAlpha = 0.88;
     paint.strokeStyle = palette.margin;
-    paint.strokeText(sign.text, 0, 0);
+    paint.strokeText(sign.text, 0, 0, sign.width);
     paint.globalAlpha = 1;
     paint.fillStyle = palette.ink;
-    paint.fillText(sign.text, 0, 0);
+    paint.fillText(sign.text, 0, 0, sign.width);
     paint.restore();
   }
   paint.restore();
@@ -184,13 +186,13 @@ export function paintCityMarker(
   const rim=sticker?.contaminated ? palette.medusa : sticker?.controlCenter || sticker?.target ? palette.stampDeep : palette.ink;
   paint.save();
   paint.beginPath();
-  paint.arc(cx, cy, 18, 0, 2*Math.PI);
+  paint.arc(cx, cy, CITY_RADIUS, 0, 2*Math.PI);
   paint.fillStyle = pattern;
   paint.fill();
   paint.lineWidth=sticker?.contaminated || sticker?.target ? 4 : 2;
   paint.strokeStyle=rim;
   paint.stroke();
-  medallion(paint,affiliation.icon,cx,cy,14,{disc:palette.medallion,glyph:affiliation.color,rim:palette.margin});
+  medallion(paint,affiliation.icon,cx,cy,13,{disc:palette.medallion,glyph:affiliation.color,rim:palette.margin});
   if(sticker?.eliminated){
     paint.beginPath();
     paint.moveTo(cx-14,cy-14);paint.lineTo(cx+14,cy+14);
@@ -208,7 +210,7 @@ export function paintCityMarker(
   if (ly < cy) {
     const length = Math.hypot(lx - cx, ly - cy);
     paint.beginPath();
-    paint.moveTo(cx + (lx - cx) * 20 / length, cy + (ly - cy) * 20 / length);
+    paint.moveTo(cx + (lx - cx) * CITY_RADIUS / length, cy + (ly - cy) * CITY_RADIUS / length);
     paint.lineTo(lx, ly);
     paint.strokeStyle = palette.ink;
     paint.lineWidth = 1.4;

@@ -1,5 +1,5 @@
 import { pack, type CityId } from "@repo/game";
-import { CITY_POS, cityLabel, cityStickers, EDGE_SIGNS, MAP_FRAME, type SheetPoint } from "#lib/board/mapData.ts";
+import { CITY_POS, CITY_RADIUS, ROUTE_LINES, SIGN_FACE, cityLabel, cityStickers, EDGE_SIGNS, MAP_FRAME, type SheetPoint } from "#lib/board/mapData.ts";
 import { CAMPAIGN_MONTHS, MONTH_TRACK, monthTileCenter, standOffset, THREAT_RATES, THREAT_TRACK } from "./layout.ts";
 import type { BoardCityPieces } from "./parts/BoardPieces.svelte";
 
@@ -7,18 +7,30 @@ type Footprint = SheetPoint & { halfW: number; halfH: number; city?: CityId; wei
 type Offset = readonly [x: number, y: number];
 
 const print: Footprint[] = pack.cities.flatMap(({ id, name }) => [
-  { ...CITY_POS[id], city: id, halfW: 19, halfH: 19, weight: 5, printed: true },
+  { ...CITY_POS[id], city: id, halfW: CITY_RADIUS, halfH: CITY_RADIUS, weight: 5, printed: true },
   { ...cityLabel(id), halfW: name.length * 5 + 4, halfH: 12, weight: 5, printed: true },
 ]);
 
-for (const { text, at, align, angle } of EDGE_SIGNS) {
-  const halfW = text.length * 3.25;
+// Project the token rectangle onto the normal of each printed run as well as the sheet axes.
+function crossing(start: SheetPoint, end: SheetPoint, padding: number) {
+  const dx = end.x - start.x, dy = end.y - start.y;
+  const length = Math.hypot(dx, dy);
+  return (x: number, y: number, halfW: number, halfH: number) =>
+    Math.abs(x - (start.x + end.x) / 2) < halfW + Math.abs(dx) / 2 + padding &&
+    Math.abs(y - (start.y + end.y) / 2) < halfH + Math.abs(dy) / 2 + padding &&
+    Math.abs((x - start.x) * dy - (y - start.y) * dx) < halfW * Math.abs(dy) + halfH * Math.abs(dx) + length * padding;
+}
+
+const crossings = EDGE_SIGNS.map(({ width, at, align, angle }) => {
   const radians = angle * Math.PI / 180;
-  const offset = align === "left" ? halfW : align === "right" ? -halfW : 0;
-  print.push({
-    x: at.x + offset * Math.cos(radians), y: at.y + offset * Math.sin(radians),
-    halfW: halfW + 2, halfH: 9 + Math.abs(Math.sin(radians)) * halfW, printed: true, weight: 5,
-  });
+  const start = align === "left" ? 0 : align === "right" ? -width : -width / 2;
+  const along = (offset: number) => ({ x: at.x + offset * Math.cos(radians), y: at.y + offset * Math.sin(radians) });
+  return crossing(along(start), along(start + width), (SIGN_FACE.size + SIGN_FACE.stroke) / 2 + 3);
+});
+for (const { a, edge, points } of ROUTE_LINES) {
+  if (!edge) continue;
+  crossings.push(crossing(CITY_POS[a], points[0]!, 4));
+  for (let i = 1; i < points.length; i++) crossings.push(crossing(points[i - 1]!, points[i]!, 4));
 }
 const months = (CAMPAIGN_MONTHS.length - 1) / 2;
 const threatSpan = (THREAT_RATES.length - 1) * THREAT_TRACK.pitch;
@@ -83,10 +95,13 @@ export function tokenLayout(pieces: readonly BoardCityPieces[]) {
       if ((kind === "agent" || kind === "pursuit") && Math.abs(x - label.x) < halfW + pack.cityById[city].name.length * 5 &&
           (y - label.y) * (label.y - at.y) > 0) score += distanceToCity * 1.5;
       if (score >= best) continue;
+      for (const overlaps of crossings) if (overlaps(x, y, halfW, halfH)) continue candidate;
       const distances = centers.map(row => Math.hypot(dx, dy + row));
       for (const other of taken) {
-        const w = halfW + other.halfW - Math.abs(other.x - x);
-        const h = halfH + other.halfH - Math.abs(other.y - y);
+        // A van can overhang the outer ink while its roof and hit center stay clear.
+        const inset = van && other.city ? 3 : 0;
+        const w = halfW + other.halfW - inset - Math.abs(other.x - x);
+        const h = halfH + other.halfH - inset - Math.abs(other.y - y);
         if (w > 0 && h > 0) {
           if (other.printed && kind) continue candidate;
           score += w * h * (other.weight ?? 1);

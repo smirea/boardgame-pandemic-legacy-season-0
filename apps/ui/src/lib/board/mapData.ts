@@ -137,7 +137,11 @@ if (undrawn.length > 0) {
   throw new Error(`The measured board draws no route for: ${[...new Set(undrawn)].join(", ")}`);
 }
 
+export const CITY_RADIUS = 22;
+export const SIGN_FACE = { size: 20, stroke: 3.6, spacing: 0.15 };
+
 export type EdgeSign = {
+  width: number;
   city: CityId;
   to: CityId;
   text: string;
@@ -156,13 +160,13 @@ export const EDGE_SIGNS: readonly EdgeSign[] = board.edgeRoutes.map((stub) => {
   const city = cityId(stub.city);
   const to = cityId(stub.to);
   const routeKey = `${city}|${to}`;
-  const layout: Record<string, Pick<EdgeSign, "at" | "angle" | "align"> & { paired?: boolean }> = {
-    "san-francisco|tokyo": { at: { x: leftAnchor, y: 86 }, angle: 0, align: "left", paired: true },
-    "san-francisco|saigon": { at: { x: leftAnchor, y: 108 }, angle: 0, align: "left", paired: true },
-    "los-angeles|sydney": { at: { x: leftAnchor + 3, y: 446 }, angle: 0, align: "left" },
-    "tokyo|san-francisco": { at: { x: rightAnchor - 4, y: 158 }, angle: 0, align: "right", paired: true },
-    "saigon|san-francisco": { at: { x: 1513, y: 412 }, angle: stub.label.angle, align: "center" },
-    "sydney|los-angeles": { at: { x: rightAnchor - 36, y: 838 }, angle: 0, align: "right", paired: true },
+  const layout: Record<string, Pick<EdgeSign, "at" | "angle" | "align" | "width"> & { paired?: boolean }> = {
+    "san-francisco|tokyo": { width: 190, at: { x: leftAnchor, y: 86 }, angle: 0, align: "left", paired: true },
+    "san-francisco|saigon": { width: 197, at: { x: leftAnchor, y: 108 }, angle: 0, align: "left", paired: true },
+    "los-angeles|sydney": { width: 72, at: { x: leftAnchor + 3, y: 446 }, angle: 0, align: "left" },
+    "tokyo|san-francisco": { width: 190, at: { x: rightAnchor - 4, y: 78 }, angle: 0, align: "right", paired: true },
+    "saigon|san-francisco": { width: 127, at: { x: 1513, y: 412 }, angle: stub.label.angle, align: "center" },
+    "sydney|los-angeles": { width: 181, at: { x: rightAnchor - 36, y: 838 }, angle: 0, align: "right", paired: true },
   };
   const placed = layout[routeKey];
   if (!placed) throw new Error("Missing Pacific route sign for " + routeKey);
