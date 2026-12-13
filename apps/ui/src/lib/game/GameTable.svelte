@@ -613,9 +613,10 @@
       }
     }
     if (id === here && (piece === "agent" || piece === "cube")) {
-      const kind = piece === "agent" ? "neutralize-agent" : "treat";
-      const options = localOrders.get(kind);
-      if (options) return begin(orders[kind][0], options);
+      const source: OrderSource = next => localOptions(next).filter(({ command }) =>
+        command.type === "ACTION" && pieceActions[piece].includes(command.action.a));
+      const options = mapReady ? source(view) : [];
+      if (options.length) return begin(piece === "agent" ? "Remove agent" : "Treat", options, undefined, source);
     }
     if (id === here && localOrders.size) {
       detail = { kind: "city", id };
@@ -685,10 +686,16 @@
   const mapReady = $derived(!ordersPassive && !presenting && !choice && !aiming && !tracking && !site);
   const trips = $derived(mapReady ? directTrips(view, offers) : undefined);
   const here = $derived(game?.players[game.active].location);
+  const pieceActions: Record<"agent" | "cube", (keyof typeof orders)[]> = {
+    agent: ["neutralize-agent", "crime-boss-remove", "auth-715-clear"],
+    cube: ["treat", "experimental-medicine-treat", "field-medic-treat"],
+  };
   const localOptions: OrderSource = next => {
     const location = next.game?.players[next.game.active].location;
     return next.options.filter(({ command }) => command.type === "ACTION" && (
-      ["neutralize-agent", "treat", "share-intel", "build-safehouse", "assemble-team", "get-treatment", "enter-infiltration"].includes(command.action.a)
+      ["neutralize-agent", "treat", "experimental-medicine-treat", "share-intel", "build-safehouse", "assemble-team",
+        "get-treatment", "enter-infiltration", "change-alias", "disable-satellite", "identify-target-city", "aluminum-take",
+        "politician-give", "shop-owner-swap", "spy-camera-draw", "test-pilot-remove-satellite"].includes(command.action.a)
       || (location && destination(next, command) === location)
     ));
   };
@@ -704,8 +711,8 @@
   }
   function cityHint(id: CityId) {
     if (id !== here || !localOrders.size) return trips?.get(id)?.hint;
-    if (localOrders.has("neutralize-agent")) return "Select an agent to neutralize";
-    if (localOrders.has("treat")) return "Select a cube to treat";
+    if (pieceActions.agent.some(kind => localOrders.has(kind))) return "Select an agent to remove";
+    if (pieceActions.cube.some(kind => localOrders.has(kind))) return "Select a cube to treat";
     return "Local actions";
   }
   const deckPrompt = $derived.by((): DeckPrompt | null => {
