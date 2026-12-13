@@ -163,7 +163,7 @@
   }
 
   function dismissActions(event: KeyboardEvent) {
-    if (!actions || event.key !== "Escape" || event.defaultPrevented) return;
+    if (!actions || event.key !== "Escape" || event.defaultPrevented || handRoot.closest("[inert]")) return;
     const menu = Array.from(handRoot.querySelectorAll<HTMLElement>(".card-actions")).find(node => node.offsetHeight);
     const card = menu?.previousElementSibling;
     if (!(card instanceof HTMLElement)) return;

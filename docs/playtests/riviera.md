@@ -156,3 +156,25 @@ I kept the earned February room on its original build. These were separate three
 On the new build the 1440×932 guest received a stale revision reply between clicks. The 1728×1117 guest received a refusal for End actions in the same revision. Each guest sent exactly one draw. After the separate Undo update I rechecked the last draw. All three clients showed 46 Player cards and 37 Threats, with Saigon in the discard. For the retry control, I substituted Draw Player Cards for a guest's Threat command at the same revision. The host refused the wrong phase and a second click sent a fresh draw. That retry was held in the harness. Reload restored the unspent draw.
 
 Version 17 couples the draw reply to its revision and separates tables using direct transfers from older exchange rules. With a version 17 host and two version 16 guests, both old tabs showed the version message and Reload game. Both rejoined on that button. The active guest still had 38 Threats, one to draw, and the other players remained seated. Private loopback signaling only. No public save, recording, or presentation format changed.
+
+### February attempt one
+
+The earned table stayed on `beaacecf`. Morgan led at 1440×932 with Kit at the same size and Jo hosting at 1728×1117. The team funded A Holdover from the War, Airlift, Counter-Intelligence, Bureaucratic Entanglements, Scramble Teams and Encoded Messages. This build still asked for consent on a transfer. [The later direct transfers](#matching-a-guest-draw-to-its-reply) use a different table version.
+
+The three trial sites were Cairo, Leopoldville and Johannesburg. Kit built in Baghdad and used the Spy Camera. Morgan took the Soviet team to Cairo and the Neutral team to Leopoldville. One Disrupt trial action covered both. Debrief 174 described the experiments near parks. Johannesburg gained the sticker and its Infection card went to Game End. The two unused cards were torn. The investigation still had five candidates when Peking needed an eighth Incident on turn 15. One of two objectives was complete.
+
+Julian had nine cover left, Clara ten and Adrian eight. The three screens reached the result before anyone voted to debrief (Jo 737, Kit 655, Morgan 841). The private copy replayed **198 commands** to the identical world. Fourteen full turns brought the running total to 44. Kit inspected turns 33 and 42, Morgan 36 and Jo 39. The counter advanced again after the January repair.
+
+Jo found the return to Washington easy to miss when Teams Compromised moved a van. The log explained what happened. Rule F described writing the city before placing the sticker, but the first object Jo could handle was a sticker beside a blank card. Morgan's Disrupt trial explanation covered the line it explained. Kit's Holdover sheet closed when Morgan had to scratch. None blocked the table.
+
+### Following a turn through Lima
+
+I used isolated copies at 1440×932 and 1728×1117, leaving the earned room untouched. On January turn three (frame 58 of the recording), I kept the reserve open and drew the last Threat. Seven Incident tokens stayed visible through the flight. The slip and the track both changed to six on impact, about 2.8 seconds after the press. The Threat count stayed at 47 until the draw finished around 6.6 seconds, then read 45. Lima was on the discard pile and Paris was in Game End. I inspected Paris and returned to the pile. The Player deck held 42 cards. The next turn started automatically. This rechecks the [turn and supply work](turn-telemetry.md) with the token track installed.
+
+I opened a separate January copy in Replay, set the transport to frame 28 and pressed Play at normal speed. Frame 29 kept the introduction visible for 1.70 and 1.71 seconds. The first move, frame 30, started about 4.94 seconds after Play in both windows. Stepping back during the introduction returned to 28 without a second portrait.
+
+### Returning to the opening controls
+
+On the build with local save `581d759e`, I pinged Shuffle and deal in a three-person Prologue. All three saw `funding:confirm`. The vote remained empty. Martin then clicked the same control. A host reload restored Agree with Martin. After Martin withdrew, a second host reload showed Shuffle and deal with no stored ballot. This combines [pings over a cover](covered-pings.md) with [position-bound Undo and votes](reload-exact-position.md) on protocol 18.
+
+At both laptop sizes I opened keyboard help from the table. The Prologue and January entries described the agent and van. After the March unlock the same entry added the cube. On January's first turn in One screen, I hovered the Bombay card with the lesson closed, pressed Escape, nudged one pixel over the card, left it and hovered again. The order menu measured 45 and 54 pixels high, fell to zero, stayed at zero and reopened on return. From a Tab stop on Washington, the up arrow showed New York with Drive or ferry for one action. Enter took the trip immediately. Z restored Washington. Neither document scrolled.
