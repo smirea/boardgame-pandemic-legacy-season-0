@@ -54,7 +54,7 @@
 
 <div class="tally" {@attach feedback("DeckTally", () => ({ player: tally.player.count, threat: tally.threat.count, risks: risks.length }))}>
   {#if risks.length}
-    <section class="danger">
+    <section class="danger" data-ping-fallback="deck:threat hud:supplies">
       <h3>At risk</h3>
       <ul class:columns={risks.length > 4} aria-label="Threat risks">
         {#each risks as risk (risk.kind + risk.city)}
@@ -66,13 +66,13 @@
       </ul>
     </section>
   {/if}
-  <section class="reserve" aria-label="Pieces in reserve">
+  <section class="reserve" aria-label="Pieces in reserve" data-ping-fallback="hud:supplies">
     {#each reserve as item (item.key)}
       <span class:hot={item.warn} data-ping={`supply:${item.key}`}><InlineSymbol id={item.icon} /><b>{item.count}</b> {item.label}</span>
     {/each}
   </section>
   <div class="decks">
-    <section aria-label="Player deck">
+    <section aria-label="Player deck" data-ping-fallback="deck:player hud:supplies">
       <h3 data-ping="deck:player"><span>Player deck</span><b>{tally.player.count}</b></h3>
       {#if game.firstDraw}
         <p class="faceup">First draw · {playerCard(game.firstDraw.card).title}</p>
@@ -133,7 +133,7 @@
         <button type="button" data-ping="deck:player-discard" disabled={!same(stock.playerDiscard, game.playerDiscard)} onclick={() => onfiles("player")}>Player discard · {tally.player.discard}</button>
       </div>
     </section>
-    <section aria-label="Threat deck">
+    <section aria-label="Threat deck" data-ping-fallback="deck:threat hud:supplies">
       <h3 data-ping="deck:threat"><span>Threat deck</span><b>{tally.threat.count}</b></h3>
       <dl>
         <dt>Threat level</dt>

@@ -264,7 +264,7 @@
   />
   {#if root && table.surface && view.game}
     <div style="display: contents" inert={cityOnly}>
-      <TableCards {root} {motion} {assets} deckPrompt={covered || cityOnly ? null : deckPrompt} {tally} {reserveItems} {risks} slipDisabled={choosing || covered || cityOnly} {onriskhover} {ondeck} {onthreat} oninspect={inspect} />
+      <TableCards {root} {motion} {assets} deckPrompt={covered || cityOnly ? null : deckPrompt} {tally} {reserveItems} {risks} slipDisabled={choosing || covered || cityOnly} {onriskhover} {ondeck} {onthreat} oninspect={inspect} onmonth={() => onmonth(view.campaign.month)} {onbox} />
     </div>
   {/if}
   {#if guide && !session.readOnly}

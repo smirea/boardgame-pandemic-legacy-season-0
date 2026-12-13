@@ -433,7 +433,7 @@
   $effect.pre(() => {
     if (detail?.kind === "known") {
       if ((pending?.t !== "forecast" || !pending.cards.length) && inspection.trigger?.matches("[data-forecast]")) {
-        inspection.trigger = sidebar?.parentElement?.querySelector<HTMLButtonElement>('[data-ping="deck:threat"]') ?? null;
+        inspection.trigger = sidebar?.parentElement?.querySelector<HTMLButtonElement>('[data-ping="deck:threat"], [data-ping="hud:supplies"]') ?? null;
       }
       if (!resolving() && !supplies?.peekedThreatCards.length) detail = null;
     }
@@ -868,7 +868,7 @@
             onclose={() => detail = null} />
         </div>
       {:else if detail.kind === "known"}
-        <div class="known" data-ping-fallback="deck:threat" data-ping-no-feedback>
+        <div class="known" data-ping-fallback="deck:threat hud:supplies" data-ping-no-feedback>
           <ThreatSpread view={knowledge} stock={assets} onclose={() => detail = null} />
         </div>
       {:else}
@@ -877,9 +877,9 @@
           data-ping-fallback={
             detail.kind === "card" || detail.kind === "person" ? `seat:${detail.seat}`
             : detail.kind === "objective" ? `objective:${detail.objective.id}`
-            : detail.kind === "decks" ? "deck:player"
+            : detail.kind === "decks" ? "hud:supplies"
             : detail.kind === "sites" ? "hud:blueprints"
-            : detail.kind === "calendar" ? "hud:orders"
+            : detail.kind === "calendar" ? "hud:calendar hud:readings"
             : detail.kind === "history" ? "hud:readings"
             : undefined
           }>

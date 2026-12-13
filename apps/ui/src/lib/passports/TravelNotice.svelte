@@ -139,10 +139,6 @@
     bottom: 12.5rem;
     z-index: var(--z-show);
   }
-  :global(nav:has([role="log"])) ~ :is(aside, .recovery) {
-    left: 33rem;
-    bottom: 16.5rem;
-  }
   .recovery {
     width: 12rem;
     display: grid;

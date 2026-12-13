@@ -12,9 +12,10 @@
   import IncidentTrack from "./IncidentTrack.svelte";
   import EscalationSequence from "./EscalationSequence.svelte";
   import { cardAnchor, handSlot, type BoardMotion } from "./boardMotion.svelte.ts";
+  import { deskToSheet, GAME_BOX, MONTH_TRACK, SHEET_SCALE } from "./layout.ts";
   import { PILES, type DeckPrompt, type Destination, type Pile } from "./cardMoves.ts";
 
-  let { motion, assets, root, deckPrompt = null, tally, reserveItems, risks, slipDisabled = false, onriskhover, ondeck, onthreat, oninspect }: {
+  let { motion, assets, root, deckPrompt = null, tally, reserveItems, risks, slipDisabled = false, onriskhover, ondeck, onthreat, oninspect, onmonth, onbox }: {
     motion: BoardMotion;
     assets: CardStock;
     root: HTMLElement;
@@ -27,18 +28,11 @@
     ondeck: () => void;
     onthreat: () => void;
     oninspect?: () => void;
+    onmonth?: () => void;
+    onbox?: () => void;
   } = $props();
 
   const riskCityCount = $derived(risks ? new Set(risks.map(r => r.city)).size : 0);
-
-  const riskEvents = {
-    onpointerenter: () => onriskhover?.(true),
-    onpointerleave: () => onriskhover?.(false),
-    onfocusin: (event: FocusEvent) => {
-      if (event.target instanceof Element && event.target.matches(":focus-visible")) onriskhover?.(true);
-    },
-    onfocusout: () => onriskhover?.(false),
-  };
 
   let hoveredPile = $state<Pile | null>(null);
   $effect(() => {
@@ -52,6 +46,37 @@
   const tokens = $derived((motion.table.previousBoard ?? motion.board).supplies?.incidentOutbreakTokens ?? supplies?.incidentOutbreakTokens);
   const hasCubes = $derived(reserveItems?.some(item => item.key === "cubes") ?? motion.board.pieces.some(piece => piece.cubes));
   const flight = $derived(motion.flight);
+  type FacePile = Exclude<Pile, "player" | "threat" | "reserve">;
+  let inspecting = $state.raw<{ card: Card; id: string; pile: FacePile; trigger: HTMLButtonElement }>();
+  const threatSlipDisabled = $derived(slipDisabled || !!inspecting || !tally || !!flight || deckPrompt?.pile === "threat");
+  $effect(() => {
+    if (threatSlipDisabled) onriskhover?.(false);
+  });
+  const riskEvents = {
+    onpointerenter: () => { if (!threatSlipDisabled) onriskhover?.(true); },
+    onpointerleave: () => onriskhover?.(false),
+    onfocusin: (event: FocusEvent) => {
+      if (!threatSlipDisabled && event.target instanceof Element && event.target.matches(":focus-visible")) onriskhover?.(true);
+    },
+    onfocusout: () => onriskhover?.(false),
+  };
+
+  const monthBounds = $derived.by(() => {
+    const start = surface.toScreen({ x: MONTH_TRACK.originX, y: MONTH_TRACK.originY });
+    const end = surface.toScreen({
+      x: MONTH_TRACK.originX + 12 * (MONTH_TRACK.cellW + MONTH_TRACK.gap) - MONTH_TRACK.gap,
+      y: MONTH_TRACK.originY + MONTH_TRACK.cellH,
+    });
+    return { left: start.x, top: start.y, width: Math.max(0, end.x - start.x), height: Math.max(0, end.y - start.y) };
+  });
+  const boxBounds = $derived.by(() => {
+    const halfW = (0.094 * 0.81) / 2 / SHEET_SCALE;
+    const halfH = (0.062 * 0.81) / 2 / SHEET_SCALE;
+    const center = deskToSheet(GAME_BOX.x, GAME_BOX.z);
+    const start = surface.toScreen({ x: center.x - halfW, y: center.y - halfH });
+    const end = surface.toScreen({ x: center.x + halfW, y: center.y + halfH });
+    return { left: start.x, top: start.y, width: Math.max(0, end.x - start.x), height: Math.max(0, end.y - start.y) };
+  });
   const escalation = $derived(flight?.from === "player" && flight.print.face.kind === "escalation");
   const drawingPlayer = $derived(!motion.pendingPair?.spectator && motion.pendingPair?.before.options.some(o => o.command.type === "DRAW_PLAYER_CARDS"));
   const drawingThreat = $derived(!motion.pendingReport?.spectator && motion.pendingReport?.before.options.some(o =>
@@ -179,8 +204,6 @@
   function position(pose: Pose) {
     return `left:${pose.x}px;top:${pose.y}px;width:${pose.width}px;transform:translate(-50%, -50%) rotate(${pose.turn}deg) rotateY(${pose.flip}deg)`;
   }
-  type FacePile = Exclude<Pile, "player" | "threat" | "reserve">;
-  let inspecting = $state.raw<{ card: Card; id: string; pile: FacePile; trigger: HTMLButtonElement }>();
 
   function inspectionFocus(face: HTMLElement) {
     const { trigger, pile, id } = inspecting!;
@@ -254,19 +277,21 @@
   {@const print = item.print}
   {@const kind = print?.face.kind === "satellite" ? " · Satellite" : print?.face.kind === "infection" ? " · Infection" : print?.face.kind === "threat" ? " · City" : ""}
   {@const activePrompt = back && deckPrompt?.pile === item.key ? deckPrompt : null}
-  {#if print && item.count}
+  {#if print && (back || item.count)}
     {@const countLabel = item.key === "end" && item.count > 1 ? ` · ${item.count}` : ""}
     {@const pose = item.key === "threatDiscard" && spread.length ? discardSlot(spread.length - 1) : pile(item.key)}
+    {@const threatRisk = item.key === "threat" && (risks?.length ?? 0) > 0}
+    {@const playerEmpty = item.key === "player" && tally?.player.turnsLeft === 0}
     {#snippet pileButton()}
       <button
-        type="button" class="pile" class:prompted={!!activePrompt}
+        type="button" class="pile" class:prompted={!!activePrompt} class:empty={back && !item.count} class:risk={threatRisk}
         disabled={!activePrompt && (item.key === "player" ? drawingPlayer : item.key === "threat" && drawingThreat)}
         data-deck-action={activePrompt ? "" : undefined}
         data-ping={item.ping}
         data-ping-group={"topId" in item && item.topId ? `card:${item.topId}` : undefined}
         aria-keyshortcuts={activePrompt ? "Space" : undefined}
         aria-label={item.label + " · " + (back ? count ?? item.count : print.title + kind) + (countLabel ? countLabel + " cards" : "") + (activePrompt ? " · " + activePrompt.label : "")}
-        style={back || item.key === "end" ? undefined : position(pose)} style:--depth={Math.min(9, Math.ceil(item.count / 5)) + "px"}
+        style={back || item.key === "end" ? undefined : position(pose)} style:--depth={(item.count ? Math.min(9, Math.ceil(item.count / 5)) : 0) + "px"}
         onpointerenter={() => hoveredPile = item.key}
         onpointerleave={() => { if (hoveredPile === item.key) hoveredPile = null; }}
         onclick={(event) => {
@@ -276,9 +301,11 @@
         }}
         {@attach feedback("Table pile", () => ({ pile: item.key, count: item.count }))}
       >
-        <span aria-hidden="true"><PlayingCard stock={assets} card={print} reverse={back} thumbnail /></span>
+        {#if item.count}
+          <span aria-hidden="true"><PlayingCard stock={assets} card={print} reverse={back} thumbnail /></span>
+        {/if}
         {#if back}
-          <span class="deck-count" aria-hidden="true">{item.count}</span>
+          <span class="deck-count" class:risk={threatRisk} class:hot={playerEmpty} aria-hidden="true">{count ?? item.count}</span>
         {:else if item.key === "end"}
           <span class="end-label">Game end{countLabel}</span>
         {/if}
@@ -299,10 +326,14 @@
                 {/if}
               {:else}
                 {@const top = tally.threat.layers[0]}
-                <p>Threat level <strong>{tally.threat.track.find(step => step.current)?.level}</strong> · {tally.threat.draws} to draw</p>
-                {#if top?.ordered}
-                  <p>Next · {top.entries.slice(0, tally.threat.draws || 2).map(e => e.name).join(", ")}</p>
-                {:else if top}
+                <p>
+                  Threat level <strong>{tally.threat.track.find(step => step.current)?.level}</strong>{#if tally.threat.draws}{" "}· {tally.threat.draws} to draw{:else}{" "}· Threat draw skipped{/if}
+                </p>
+                {#if top?.ordered && tally.threat.draws}
+                  <p>Next · {top.entries.slice(0, tally.threat.draws).map(e => e.name).join(", ")}</p>
+                {:else if top?.ordered}
+                  <p>Known top · {top.entries.slice(0, 2).map(e => e.name).join(", ")}</p>
+                {:else if tally.threat.layers.length > 1 && top && top.odds > 0 && tally.threat.draws}
                   <p>Top {top.entries.length} · {percent(top.odds)} each</p>
                 {/if}
                 {#if risks?.length}
@@ -350,6 +381,33 @@
   >
     <span>{deckPrompt.label}</span>
   </div>
+{/if}
+
+{#if onmonth}
+  <button
+    type="button"
+    class="board-access"
+    data-ping="hud:calendar"
+    aria-label="Open calendar and statistics"
+    style:left={monthBounds.left + "px"}
+    style:top={monthBounds.top + "px"}
+    style:width={monthBounds.width + "px"}
+    style:height={monthBounds.height + "px"}
+    onclick={onmonth}
+  ></button>
+{/if}
+{#if onbox}
+  <button
+    type="button"
+    class="board-access"
+    data-ping="hud:box"
+    aria-label="Open game box"
+    style:left={boxBounds.left + "px"}
+    style:top={boxBounds.top + "px"}
+    style:width={boxBounds.width + "px"}
+    style:height={boxBounds.height + "px"}
+    onclick={onbox}
+  ></button>
 {/if}
 
 {#if supplies}
@@ -492,6 +550,18 @@
   .pile {
     cursor: pointer; border-radius: 4%; background: var(--surface-manila); box-shadow: 0 var(--depth) var(--surface-manila-deep), var(--shadow-lifted);
   }
+  .pile.empty {
+    background: color-mix(in srgb, var(--surface-desk) 55%, transparent);
+    border: 1px solid var(--border-subtle);
+    box-shadow: none;
+  }
+  .pile.risk {
+    box-shadow: 0 var(--depth) var(--surface-manila-deep), 0 0 0 2px var(--ink-stamp-soviet), var(--shadow-lifted);
+  }
+  .pile.empty.risk {
+    border-color: var(--ink-stamp-soviet);
+    box-shadow: 0 0 0 1px var(--ink-stamp-soviet);
+  }
   .deck-pile, .end-pile { position: absolute; display: grid; }
   .deck-pile .pile, .end-pile .pile { position: relative; width: 100%; }
   .end-label {
@@ -508,6 +578,15 @@
     padding: var(--space-0-5) var(--space-1); background: var(--surface-manila); color: var(--ink-paper);
     box-shadow: var(--shadow-slip); font-size: var(--font-size-label); font-weight: 700;
     font-variant-numeric: tabular-nums; line-height: 1.15;
+  }
+  .deck-count.risk, .deck-count.hot {
+    background: var(--ink-stamp-soviet); color: var(--surface-manila);
+  }
+  .board-access {
+    position: absolute; z-index: 1; background: transparent; pointer-events: none;
+  }
+  .board-access:focus-visible {
+    outline: 2px solid var(--signal-attention); outline-offset: 2px;
   }
   .deck-slip { display: grid; gap: var(--space-0-5); font-size: var(--font-size-label); font-variant-numeric: tabular-nums; }
   .deck-slip .hot { color: var(--ink-stamp-soviet); }
