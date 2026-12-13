@@ -57,7 +57,8 @@
   }
 </script>
 
-<section data-choreography bind:this={spread} aria-label="Threat deck" {@attach feedback("ThreatSpread", () => ({ editable, count: cards.length }))}>
+<section data-choreography bind:this={spread} aria-label="Threat deck"
+  data-ping-fallback={forecast ? "hud:forecast hud:decks" : "deck:known-threats hud:decks"} {@attach feedback("ThreatSpread", () => ({ editable, count: cards.length }))}>
   <header>
     <h2>{forecast ? "Forecast" : "Known threats"}</h2>
     {#if cards.length}
@@ -69,7 +70,8 @@
     <div class="tray">
       <ol style:--columns={Math.ceil(cards.length / rows)} style:--rows={rows}>
         {#each cards as card, i (card.id)}
-          <li data-motion={actor("slot", card.id)} data-ping={`threat:${card.id}`} class:target={destination === i}>
+          <!-- A local reorder keeps the original slot. Observers receive the ping too. -->
+          <li data-motion={actor("slot", card.id)} data-ping={`${forecast ? "forecast" : "known"}-slot:${source.indexOf(card) + 1}`} class:target={destination === i}>
             <strong>{i === 0 ? "1 · Top" : i + 1}</strong>
             {#if editable && cards.length > 1}
               <button

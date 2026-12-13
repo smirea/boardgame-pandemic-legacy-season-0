@@ -13,7 +13,7 @@
 | M02 · February | [African trials](docs/playtests/exposure-check.md) and [retry](docs/playtests/spring-retry-check.md) | [Checked trials, exposure and retry](docs/playtests/february-opening.md) and corrected keyboard return from the Quarantine note. Check the continuing room. |
 | M03 · March | [Evaluation, cover loss and retry](docs/playtests/spring-outcomes.md) | [Checked both attempts and the April handoff](docs/playtests/march-opening.md). [Verified both replay tools at the retry lobby](docs/playtests/replay-files.md#the-two-tools-on-the-recorded-cover). |
 
-**Shared opening work.** After `66ce29ae`, [verified the two-city objective and passport choice](docs/playtests/riviera.md#january-positions-on-the-updated-table), then [checked pings, orders and February funding](docs/playtests/riviera.md#pings-profile-previews-and-the-february-deal) at both sizes. Riviera has 30 full turns Six checks passed with 247 tests.
+**Shared opening work.** After `1cc607d2`, [checked first publication and the January purchase](docs/playtests/riviera.md#first-save-first-purchase) and [verified direct card transfers and Forecast pings](docs/playtests/riviera.md#direct-card-transfers-and-private-pings). The three players resumed February on `beaacecf`. Six checks passed with 245 tests.
 
 **Tutorials and digital readings · December 12.** The [teaching guide](docs/playtests/tutorial-check.md) and [digital edit](docs/design/digital-readings-progress.md) have been exercised at both sizes. T01–07 passed the integrated checks and independent Neon XHigh review through `84a0f95`. The shared campaign and G04 listening work remain separate.
 
@@ -738,6 +738,7 @@ Use this format for results and keep the current checkpoint above short enough t
 | 2026-12-13 · after `b1bab434` | B02, C03–04, C07, D05 | [Aiming past a shared stand](docs/playtests/shared-stand-aim.md) and [shared history](docs/playtests/riviera.md#room-tools-and-turn-history) cover travel, inspection and host recovery. Check duplicate submission of a guest’s Threat draw on a delayed link and inspection by a waiting player. |
 | 2026-12-13 · after `7ad028c7` | M01 · D03–07 · B02 · E05 · E11 · V04 | [Riviera](docs/playtests/riviera.md#january-and-the-first-budget) reached February on 232 January commands. [Menu imports](docs/playtests/riviera.md#a-copy-in-continue) preserve the live campaign. [Late draws](docs/playtests/riviera.md#the-last-action-and-the-next-card) stay single through an outstanding reply. Automatic picture rotation missed January and was repaired separately. |
 | 2026-12-13 · after `66ce29ae` | M01–02 · B02 · C04 · D04 · E02 · E05 · E08 · F02 · V04 | [Reopened January](docs/playtests/riviera.md#january-positions-on-the-updated-table) and verified the signature and both missing Neutral team cases. Six turn pictures came from Replay. [Three shared seats](docs/playtests/riviera.md#pings-profile-previews-and-the-february-deal) saw the intended ping or its fallback. The February vote no longer shifts the deal control. The larger Replay and delayed-response checks remain open. |
+| 2026-12-13 · after `1cc607d2` | M01–03 · E04 · E07 · T05 · B04 · D04–06 · V04 | [The first save](docs/playtests/riviera.md#first-save-first-purchase) gates recovery. The [direct transfers](docs/playtests/riviera.md#direct-card-transfers-and-private-pings) retire exchange ballots. Pings identify a slot through a reorder without naming a hidden city. February started on a pinned earlier build. |
 
 ### Milestone follow-through
 
@@ -752,8 +753,8 @@ Use this format for results and keep the current checkpoint above short enough t
 - [ ] B05–07 C03–10 D06–07 F01–09 G05–07 H01–08 V01 V04. Account for each player action and object transfer in the inventory. Check origins, flight, landing, keyboard feedback, replay and remote interruption. Share the implementation guide with every builder.
 
 - [x] M07, C03–09. Show [July's team recall](docs/playtests/seaside.md#decisions-from-july) and its effect on coverage.
-- [x] B02, B09, D04, E07, M07. Review missed consent, interrupted Events and unsent chat. Verify the draft badge, focus after peer withdrawal and interrupted Events without a picked target.
-- [x] B05, B09, D06. Preserve replay and Renderer motion on an animated step and keep exchange ballots from cutting off an active flight.
+- [x] B02, B09, D04, E07, M07. Review interrupted Events and unsent chat. Verify the draft badge and interrupted Events without a picked target. Card transfers now follow [007](docs/design/directives/007-rebuild.md).
+- [x] B05, B09, D06. Preserve replay and Renderer motion on an animated step and carry direct card transfers through their complete flights.
 - [x] G01, G03, F07, M07. Verify the floor plan and part divider in the printed layout and the route back to a missed reading.
 
 - [x] B05, D05. Replace a running table directly on restore. Do not play card flights from the replaced state.
@@ -782,7 +783,7 @@ Use this format for results and keep the current checkpoint above short enough t
 - [x] M06, E12. File Help from Sabik while usable.
 - [x] G02, M06. Correct the remaining reference to three cities in D190, including spoken delivery.
 - [x] D05. Validate recorded worlds even when no version migration is required.
-- [x] M06, B09. Preserve valid Encoded Messages proposals through Begin turn.
+- [x] M06, B09. The earlier cross-turn proposal check is retired by [direct exchanges](docs/playtests/riviera.md#direct-card-transfers-and-private-pings). The Event holder chooses both cards.
 - [x] M06, C09. Show the actual Incident effect and distinguish City and Infection piles.
 - [x] M06, H03. Clarify keypad refusals.
 - [x] A04–05, A08, V02. Recover missing scans, card faces, pieces and maps in the workbenches. Expose the debrief index.

@@ -361,7 +361,7 @@
             <p>Waiting for {nameOf(view, view.decisionOwner)}{#if pending.t === "reveal-pearl-tokens"}{" · "}{pending.remaining} {pending.remaining === 1 ? "reveal" : "reveals"} left{/if}</p>
           {/if}
           {#if !passive && pending.t === "forecast" && pending.cards.length}
-            <button type="button" class="go" data-forecast onclick={onforecast}>Inspect Forecast</button>
+            <button type="button" class="go" data-forecast data-ping="hud:forecast" onclick={onforecast}>Inspect Forecast</button>
           {/if}
         {:else if pending.t === "hand-limit" || pending.t === "discard-card"}
           {@const hand = game.players[pending.seat].hand}
