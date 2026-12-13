@@ -3,6 +3,7 @@
   import type { Snippet } from "svelte";
   import type { PassportDeskProps } from "#lib/game/surfaces.ts";
   import type { Palette } from "#lib/scene/palette.ts";
+  import { sealOnLeft } from "#lib/agents/builderCatalog.ts";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
@@ -38,13 +39,20 @@
           <button class="portrait" type="button" aria-label="Inspect outfit"
             onclick={() => inspecting = !inspecting} onblur={() => inspecting = false}>
             <span aria-hidden="true"><AgentPortrait {palette} seat={color} {appearance} {affiliation} fill /></span>
-            <img class="seal" src={affiliation === "allied" ? diplomatic : seal} alt="" />
+            <img class="seal" class:left={sealOnLeft(appearance)} src={affiliation === "allied" ? diplomatic : seal} alt="" />
           </button>
         {/snippet}
-        {#each gearSlots.flatMap((slot) => appearance[slot]) as piece}
-          {#if piece !== "none"}<p>{gearById(piece).label}</p>{/if}
-        {/each}
-        {#if appearance.wardrobe === "none"}<p>Day suit</p>{/if}
+        <div class="outfit">
+          <div class="drawing" aria-hidden="true">
+            <AgentPortrait {palette} seat={color} {appearance} {affiliation} poster fill />
+          </div>
+          <div>
+            {#each gearSlots.flatMap((slot) => appearance[slot]) as piece}
+              {#if piece !== "none"}<p>{gearById(piece).label}</p>{/if}
+            {/each}
+            {#if appearance.wardrobe === "none"}<p>Day suit</p>{/if}
+          </div>
+        </div>
       </InspectSlip>
     </figure>
     <div class="details">
@@ -95,7 +103,15 @@
   }
   figure :global(.inspect-anchor), .portrait, .portrait > span { display: block; width: 100%; height: 100%; }
   .portrait { cursor: zoom-in; }
-  figure :global(canvas.agent-portrait) { height: 100%; object-fit: cover; object-position: top; filter: sepia(12%); }
+  .portrait :global(canvas.agent-portrait) { height: 100%; object-fit: cover; object-position: top; filter: sepia(12%); }
+  .outfit {
+    display: grid;
+    grid-template-columns: 12rem 1fr;
+    align-items: center;
+    gap: var(--space-2);
+    text-align: left;
+  }
+  .drawing { aspect-ratio: 430 / 658; }
   .seal {
     position: absolute;
     width: 47%;
@@ -106,6 +122,7 @@
     background: var(--surface-manila);
     opacity: 0.9;
   }
+  .seal.left { left: -9%; right: auto; width: 30%; }
   .details {
     display: flex;
     flex-direction: column;

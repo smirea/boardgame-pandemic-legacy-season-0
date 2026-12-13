@@ -724,8 +724,13 @@ for (const item of wardrobeCatalog) {
 function accessories(p: Paint, layers: Layers) {
   const { face, earrings, glasses, mouth } = layers;
   if (layers.mark) {
+    const fullBeard = layers.beard?.design === "boxed" || layers.beard?.design === "braid";
+    const chops = layers.beard?.design === "chops";
+    const cheek = Math.min(face.eye - 12, face.mouth.left - 17);
+    const size = fullBeard ? .55 : chops ? .65 : layers.beard ? .8 : 1;
     p.save();
-    p.translate(face.eye - 9, 28);
+    p.translate(chops ? face.eye - 12 : cheek, fullBeard ? 22 : 27);
+    p.scale(size, layers.mark.design === "scar" ? size * .75 : size);
     mark(p, layers.mark);
     p.restore();
   }
@@ -738,27 +743,20 @@ function accessories(p: Paint, layers: Layers) {
   }
 }
 
-function brooches(p: Paint, { pins, tailoring }: Layers) {
-  if (!pins.length) return;
+function pinLayout({ pins, tailoring }: Layers) {
   const { cx, cy, lapel, scale } = tailoring;
   const [px, py] = lapel[0]!;
   const size = lapel.length > 1
     ? pins.length === 1 ? 27 : pins.length < 4 ? 21 : 17
     : pins.length > 4 ? 21 : pins.length > 1 ? 26 : 33;
-  p.save();
-  p.translate((px - cx) * scale, (py - cy) * scale);
-  shadow(p, "d4", 1.6, 1.7);
-  for (const [i, pin] of pins.entries()) {
+  return pins.map((pin, i) => {
     const img = stock(pin);
     const ratio = size / Math.max(img.width, img.height);
-    const w = img.width * ratio;
-    const h = img.height * ratio;
     const point = lapel[i];
-    const x = point ? (point[0] - px) * scale : (px < cx ? 1 : -1) * (i % 2) * size * .88;
-    const y = point ? (point[1] - py) * scale : (Math.floor(i / 2) * 1.15 + i % 2 * .64) * size;
-    p.drawImage(img, x - w / 2, y - h / 2, w, h);
-  }
-  p.restore();
+    const x = point ? (point[0] - cx) * scale : (px - cx) * scale + (px < cx ? 1 : -1) * (i % 2) * size * .88;
+    const y = point ? (point[1] - cy) * scale : (py - cy) * scale + (Math.floor(i / 2) * 1.15 + i % 2 * .64) * size;
+    return { img, x, y, w: img.width * ratio, h: img.height * ratio };
+  });
 }
 
 export function paintLayeredAppearance(
@@ -794,14 +792,19 @@ export function paintLayeredAppearance(
   const top = headOnly ? (cap ? 138 : Math.max(88, -(layers.hair?.box[1] ?? 0) + 4)) : 134;
   const hairEnd = layers.hair ? layers.hair.box[1] + layers.hair.box[3] : 0;
   const bottom = Math.max(97, hairEnd + 4, layers.beard?.design === "braid" ? 132 : 0);
-  const collarY = eyeY + top;
+  const pins = headOnly ? [] : pinLayout(layers);
+  const lapelEnd = Math.max(115, ...pins.map(({ y, h }) => y + h / 2 + 5));
+  // Reclaim empty space above uncovered hair before reducing the face to fit a low pin.
+  const lift = cap || options.poster ? 0 : Math.min(24, lapelEnd - 115);
+  const collarY = eyeY + top - lift;
+  const photoHeight = collarY + lapelEnd;
   const scale = options.crop === "cheek" ? width / 57 : headOnly
     ? Math.min(width / (cap ? 252 : 232), height / (top + bottom))
     : options.poster
       ? height / 658
       : options.background === "transparent"
-        ? Math.min(width / 328, height / 366)
-        : Math.min(width / 240, height / (collarY + 115));
+        ? Math.min(width / 328, height / Math.max(366, photoHeight))
+        : Math.min(width / 240, height / photoHeight);
   paint.translate(width * .5 - (headOnly ? eyeX * scale : 0), scale * collarY);
   paint.scale(scale, scale);
   paint.imageSmoothingQuality = "high";
@@ -812,7 +815,10 @@ export function paintLayeredAppearance(
   if (options.crop !== "detail") head(paint, layers);
   accessories(paint, layers);
   paint.restore();
-  if (!headOnly) brooches(paint, layers);
+  if (pins.length) {
+    shadow(paint, "d4", 1.6, 1.7);
+    for (const { img, x, y, w, h } of pins) paint.drawImage(img, x - w / 2, y - h / 2, w, h);
+  }
   paint.restore();
 }
 
