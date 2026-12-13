@@ -2,6 +2,7 @@
   import { pack, type PlayerView } from "@repo/game";
   import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { campaignMarks } from "#lib/cards/tally.ts";
 
   let { view, initialMonth }: { view: PlayerView; initialMonth: number } = $props();
 
@@ -9,6 +10,7 @@
   const campaign = $derived(view.campaign);
   const game = $derived(view.game!);
   const totals = $derived(view.campaignStats);
+  const marks = $derived(campaignMarks(totals));
   const months = $derived([...new Set([...campaign.results.map(r => r.month), campaign.month])]);
   let picked = $state<number>();
   const requested = $derived(picked ?? initialMonth);
@@ -76,6 +78,11 @@
       <h3>Campaign · {totals.totalGames} {totals.totalGames === 1 ? "mission" : "missions"} on file</h3>
       <p>{totals.succeedingCount} succeeding · {totals.adequateCount} adequate · {totals.failingCount} failing</p>
       {@render counts(totals.totalTurns, totals.totalIncidents, totals.totalEscalations, totals.totalOutbreaks)}
+      {#if marks.length}
+        <p class="counts" aria-label="Permanent marks">
+          {#each marks as mark (mark.label)}<span><b>{mark.count}</b> {mark.label}</span>{/each}
+        </p>
+      {/if}
     </footer>
   {/if}
 </section>
@@ -97,6 +104,6 @@
   .funding { float: right; font-size: var(--font-size-card-title); color: var(--ink-paper); }
   .browsing { min-height: 16rem; }
   .records h3 { margin-top: var(--space-4); color: var(--ink-stamp-allied); }
-  .counts { display: flex; gap: var(--space-5); margin-top: var(--space-1); }
+  .counts { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-5); margin-top: var(--space-1); }
   footer { margin-top: var(--space-4); padding-top: var(--space-3); border-top: 2px solid; }
 </style>

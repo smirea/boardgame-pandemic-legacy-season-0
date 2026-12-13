@@ -1,17 +1,17 @@
 # Motion at the table
 
-Contains campaign spoilers. Paths start at [lib](../../apps/ui/src/lib/). The first survey at `139bca0` counted 388 bindings in 64 components. With the tutorial, keyboard shortcuts and the new passport leaves the count is **434 declarative input bindings in 70 of 119 Svelte files**. This is a count of inputs. Several can act on the same object, and shared events can move it without local input.
+Contains campaign spoilers. Paths start at [lib](../../apps/ui/src/lib/). The first survey at `139bca0` counted 388 bindings in 64 components. With the Field guide and Decks inspection the count is **452 declarative input bindings in 72 of 121 Svelte files**. This is a count of inputs. Several can act on the same object, and shared events can move it without local input.
 
-Count the compiled Svelte syntax tree of 116 library files, the two entry routes and their root layout. Walk the template fragments, including snippets. Count the click, key, pointer, capture, focus, form, drag and popover handlers and value or group bindings on elements, window, document and body. Include lost pointer capture. Count Threlte input separately. Do not count a callback passed between two app components again. This gives 407 DOM bindings plus 23 on `T.Group` and 4 on `T.Mesh`. Programmatic listeners and debug-only switches sit outside this number.
+Count the compiled Svelte syntax tree of 118 library files, the two entry routes and their root layout. Walk the template fragments, including snippets. Count the click, key, pointer, capture, focus, form, drag and popover handlers and value or group bindings on elements, window, document and body. Include lost pointer capture. Count Threlte input separately. Do not count a callback passed between two app components again. This gives 425 DOM bindings plus 23 on `T.Group` and 4 on `T.Mesh`. Programmatic listeners and debug-only switches sit outside this number.
 
 | Area | Files with bindings | Bindings |
 | --- | ---: | ---: |
-| Entry routes and campaign | 11 | 83 |
-| Table, board scene and pieces | 22 | 112 |
-| Cards, Events and sites | 6 | 31 |
+| Entry routes and campaign | 11 | 88 |
+| Table, board scene and pieces | 22 | 109 |
+| Cards, Events and sites | 7 | 35 |
 | Files, packages and story | 10 | 77 |
-| Tutorial | 3 | 13 |
-| Passports and travel | 9 | 53 |
+| Tutorial | 4 | 19 |
+| Passports and travel | 9 | 59 |
 | Communication, symbols and audio | 5 | 40 |
 | Resolution | 4 | 25 |
 
@@ -45,6 +45,7 @@ Each row names the owner and the trigger, then the source, path and resting dest
 | communication/TableTalk, MapInk, RoomChat | Cursor, ping, pen, erase, chat compose, send, receive, unread, page, open with /, dismiss | Peer pointer to map mark, draft to transcript or [refusal](../playtests/long-message-check.md), [unread count](../playtests/room-requests.md) to last page. Keep drafts when the result, tally or [completed review](../playtests/chat-finish.md#keeping-the-annual-tally-legible) minimizes chat. Keep the small sheet beside the annual tally and its closing readings, even after Pocket 14. Keep line breaks and [track unseen message parts](../playtests/chat-finish.md#reading-every-part) across pages. Fold it in place before switching between the calendar and the board | Wired · Network |
 | audio/AudioMixer, story/StoryScene | Unlock, level, mute, replay, stop, cancel, retry voice or score | Control to level or reel, failed request to retry in place | Wired · Sound |
 | symbols/InspectSlip, RulesCopy, cards/HeldCard, PlayingCard, DrawPile | Hover, focus, pin, flip, explain, dismiss, Escape | Object to top layer then return focus to object | Keep · Cards |
+| cards/DeckTally | Decks, Player discard, Threat discard, Game end area and known Threats | Field supplies rises over the desk. The lists use the last disclosed cards while a draw is in flight. A folder opens over that sheet and Escape returns to its pile button. Known threats replaces the sheet and returns directly to Decks. Restore from the settled piles. | Wired · Table |
 | game/Campaign, GameTable, FieldNotes, MissionCalendar | Inspect board, return, overlay, notice, decline, log, date, month radios, training report arrows, odds, risks, history, deck/discard and reference tabs | Preserve underlying camera. The calendar rises onto the table and changes reports in place. Closing returns to the date | Wired · Table |
 
 ### Shared reading and discovery
