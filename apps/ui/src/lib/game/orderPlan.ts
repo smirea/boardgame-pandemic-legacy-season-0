@@ -173,6 +173,22 @@ function planFor(view: PlayerView, choices: OptionItem[]): Plan {
   return { kind: "groups", groups: choices.map(item => ({ label: orderLabel(view, item), choices: [item] })) };
 }
 
+export function pieceChoices(order: Order | null) {
+  if (order?.plan.kind !== "groups") return;
+  const byPiece = Map.groupBy(order.choices, ({ command }) => {
+    if (command.type !== "ACTION") return;
+    const action = command.action;
+    switch (action.a) {
+      case "share-intel": return action.target;
+      case "politician-give": return action.to;
+      case "aluminum-take": return action.from;
+      case "coordinator-move": return action.target.kind === "pawn" ? action.target.seat : action.target.team;
+      case "drive-team": return action.team;
+    }
+  });
+  if (byPiece.size > 1 && !byPiece.has(undefined)) return byPiece;
+}
+
 export function cardOrders(view: PlayerView, id: CardId) {
   return viewOptions(view).filter(item => item.command.type !== "PLAY" && involves(item, id));
 }

@@ -24,7 +24,7 @@
   import { nameOf, orders } from "./orders.ts";
   import { passportForSeat } from "./seatHelpers.ts";
 
-  let { view, seat, cards, stock, requests, motion, small = false, spreadUp = false, position = 0, selected = [], offers, onportrait, oncard }: {
+  let { view, seat, cards, stock, requests, motion, small = false, targeted = false, spreadUp = false, position = 0, selected = [], offers, onportrait, oncard }: {
     view: PlayerView;
     cards?: NonNullable<PlayerView["game"]>["players"][SeatId]["hand"];
     seat: SeatId;
@@ -36,6 +36,7 @@
       passing: readonly { id: string; print: Card; lifted: boolean }[];
     };
     small?: boolean;
+    targeted?: boolean;
     spreadUp?: boolean;
     requests?: ReadonlyMap<string, ChatEntry>;
     position?: number;
@@ -214,7 +215,7 @@
   <span hidden id={handId}>{description}</span>
   <InspectSlip palette={stock.palette} headline={name} placement={small && !spreadUp ? "bottom" : "top"} unframed>
     {#snippet trigger()}
-      <button class="person" type="button" data-ping={`seat:${seat}`} {@attach !small ? guide?.mark("passport") : undefined} onclick={() => onportrait(seat)} aria-label={`Inspect ${name}`} aria-describedby={handId}>
+      <button class="person" class:targeted type="button" data-ping={`seat:${seat}`} {@attach !small ? guide?.mark("passport") : undefined} onclick={() => onportrait(seat)} aria-label={`${targeted ? "Choose" : "Inspect"} ${name}`} aria-describedby={handId}>
         <span class="portrait">
           <AgentPortrait label={name} palette={stock.palette} seat={color} transparent fill />
           {#if remaining !== null}
@@ -337,6 +338,8 @@
 <style>
   section { display: flex; align-items: center; min-width: 0; gap: var(--space-4); isolation: isolate; }
   .person { display: flex; align-items: center; flex: none; text-align: left; position: relative; cursor: pointer; }
+  .person.targeted .identity { background: var(--surface-chrome); border-color: var(--signal-attention); }
+  .person.targeted strong::before { content: "→ "; color: var(--signal-attention); }
   .person:hover strong, .person:focus-visible strong { color: var(--signal-attention); }
   .portrait {
     display: block;

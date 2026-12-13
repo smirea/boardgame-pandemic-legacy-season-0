@@ -46,9 +46,9 @@
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
   import { symbolNotes } from "#lib/tutorial/references.ts";
   import { cityCardContext, cityContext, cityFacts } from "#lib/board/cityInfo.ts";
-  import { destination, directTrips, immediate, involves, nameOf, orders, pursuitWarning } from "./orders.ts";
+  import { destination, directTrips, immediate, involves, nameOf, orders, pursuitWarning, teamLabel } from "./orders.ts";
   import { entryText, historyCard, recalledCities, visibleHistory } from "./history.ts";
-  import { cardOrders, orderFor, pickCard, selectedOrder, stillOffered, type Order, type OrderSource } from "./orderPlan.ts";
+  import { cardOrders, orderFor, pickCard, pieceChoices, selectedOrder, stillOffered, type Order, type OrderSource } from "./orderPlan.ts";
   import { passportForSeat } from "./seatHelpers.ts";
 
   type Detail =
@@ -618,10 +618,14 @@
       detail = { kind: "city", id };
       return;
     }
-    if (van && !choice && !passive && game?.teams.some(t => t.id === van && t.city === id)) {
-      const teamOrders: OrderSource = next => next.options.filter(({ command: c }) => c.type === "ACTION" && c.action.a === "drive-team" && c.action.team === van);
-      const drive = teamOrders(view);
-      if (drive.length) return begin(orders["drive-team"][0], drive, undefined, teamOrders);
+    if (van && game?.teams.some(t => t.id === van && t.city === id)) {
+      const matches = targets?.get(van);
+      if (matches) return choose(teamLabel(van), matches);
+      if (!choice && !passive) {
+        const teamOrders: OrderSource = next => next.options.filter(({ command: c }) => c.type === "ACTION" && c.action.a === "drive-team" && c.action.team === van);
+        const drive = teamOrders(view);
+        if (drive.length) return begin(orders["drive-team"][0], drive, undefined, teamOrders);
+      }
     }
     if (id === here && (piece === "agent" || piece === "cube")) {
       const kind = piece === "agent" ? "neutralize-agent" : "treat";
@@ -690,7 +694,10 @@
     return cardOrders(view, id);
   }
 
+  const targets = $derived(pieceChoices(choice));
   function person(seat: SeatId) {
+    const matches = targets?.get(seat);
+    if (matches) return choose(nameOf(view, seat), matches);
     const passport = view.campaign.passports[passportForSeat(view, seat)];
     if (onpassport && Object.values(passport.aliases).some((a) => a.created)) onpassport(seat);
     else detail = { kind: "person", seat };
@@ -832,7 +839,7 @@
       </div>
       <div class="team">
         {#each team as seat, i (seat)}
-          <PlayerHand view={reported} cards={current.game!.players[seat].hand} motion={board?.handMotion(seat)} {requests} {seat} stock={assets} offers={swap?.seat === seat ? swap.cards : undefined} small position={team.length <= 1 ? 1 : i * 2 / (team.length - 1)} onportrait={person} oncard={card} />
+          <PlayerHand view={reported} cards={current.game!.players[seat].hand} motion={board?.handMotion(seat)} {requests} {seat} targeted={targets?.has(seat)} stock={assets} offers={swap?.seat === seat ? swap.cards : undefined} small position={team.length <= 1 ? 1 : i * 2 / (team.length - 1)} onportrait={person} oncard={card} />
         {/each}
       </div>
     </div>
