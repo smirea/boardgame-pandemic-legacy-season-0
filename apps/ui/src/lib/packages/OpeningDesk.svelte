@@ -159,7 +159,7 @@
   {@const item = { kind: "box", id } as const}
   {@const state = slotState(campaign, id)}
   {@const active = current?.kind === "box" && current.id === id}
-  <button type="button" class="safe" data-pull={inventory ? undefined : "unseal"} class:active class:spent={active && opened}
+  <button type="button" class="safe" data-ping={`box:${id}`} data-pull={inventory ? undefined : "unseal"} class:active class:spent={active && opened}
     disabled={!allowed(item) || state === "destroyed"}
     aria-label={`${origin(item)} · ${state === "destroyed" ? "crushed" : active && opened ? "opened" : state}`}
     data-opening={active ? "" : undefined}
@@ -173,7 +173,7 @@
   {@const item = { kind: "door", id } as const}
   {@const active = current?.kind === "door" && current.id === id}
   {@const empty = campaign.openedDoors.includes(id) || (active && opened)}
-  <button class="pocket" data-pull={inventory ? undefined : id === "47" ? "turn" : "peel"} class:active class:empty type="button"
+  <button class="pocket" data-ping={`door:${id}`} data-pull={inventory ? undefined : id === "47" ? "turn" : "peel"} class:active class:empty type="button"
     disabled={!allowed(item)}
     aria-label={`${origin(item)} · ${empty ? "opened" : "sealed"} ${DOOR_PRINTED_CUE[id] ?? ""}`}
     data-opening={active ? "" : undefined}

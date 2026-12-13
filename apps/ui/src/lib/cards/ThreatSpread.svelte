@@ -69,7 +69,7 @@
     <div class="tray">
       <ol style:--columns={Math.ceil(cards.length / rows)} style:--rows={rows}>
         {#each cards as card, i (card.id)}
-          <li data-motion={actor("slot", card.id)} class:target={destination === i}>
+          <li data-motion={actor("slot", card.id)} data-ping={`threat:${card.id}`} class:target={destination === i}>
             <strong>{i === 0 ? "1 · Top" : i + 1}</strong>
             {#if editable && cards.length > 1}
               <button

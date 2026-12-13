@@ -45,7 +45,7 @@
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
   import { symbolNotes } from "#lib/tutorial/references.ts";
   import { cityCardContext, cityContext, cityFacts } from "#lib/board/cityInfo.ts";
-  import { destination, immediate, involves, nameOf, orders, pursuitWarning } from "./orders.ts";
+  import { destination, directTrips, immediate, involves, nameOf, orders, pursuitWarning } from "./orders.ts";
   import { entryText, historyCard, recalledCities, visibleHistory } from "./history.ts";
   import { cardOrders, orderFor, pickCard, selectedOrder, stillOffered, type Order, type OrderSource } from "./orderPlan.ts";
   import { passportForSeat } from "./seatHelpers.ts";
@@ -371,6 +371,8 @@
     pinned = { id: objective.id, city };
   }
 
+  const trips = $derived(!ordersPassive && !presenting && !choice && !aiming && !tracking && !swap && !site
+    ? directTrips(view, offers) : undefined);
   const legal = $derived.by(() => {
     if (aiming) return new Set(aiming.cities);
     if (tracking && !choice) return new Set<CityId>();
@@ -378,7 +380,9 @@
     const options = choice
       ? choice.plan.kind === "groups" ? [] : choice.choices
       : offers.filter(o => o.command.type === "ACTION" && o.command.action.a === "drive");
-    return new Set(options.flatMap(o => destination(view, o.command) ?? []));
+    const cities = new Set(options.flatMap(o => destination(view, o.command) ?? []));
+    trips?.forEach((_, id) => cities.add(id));
+    return cities;
   });
   const selected = $derived.by(() => {
     if (!game) return [];
@@ -620,6 +624,8 @@
       const drive = teamOrders(view);
       if (drive.length) return begin(orders["drive-team"][0], drive, undefined, teamOrders);
     }
+    const trip = trips?.get(id);
+    if (trip) return commit(trip.command);
     const routesTo: OrderSource = next => next.options.filter(o => o.command.type === "ACTION" && destination(next, o.command) === id);
     const routes = choice
       ? choice.plan.kind === "cities" && choice.plan.map ? choice.plan.cities.get(id) : undefined
@@ -741,7 +747,7 @@
     deckPrompt={choosing ? null : deckPrompt}
     resumeOrders={!passive && !choosing && !swap && !site && !pinned ? () => panel?.focusOrder() : undefined}
     targeting={choice?.plan.kind === "cities"} {table} {assets} {session} view={current} legalCities={legal}
-    cityTelemetry={hoverTelemetry} {reserveItems} {risks} {riskSpotlights} onriskhover={active => riskPillHover = active}
+    cityHint={id => trips?.get(id)?.hint} cityTelemetry={hoverTelemetry} {reserveItems} {risks} {riskSpotlights} onriskhover={active => riskPillHover = active}
     oncity={city} onperson={person} ondeck={deck} onmonth={(month) => detail = { kind: "calendar", month }} onthreat={threat} oninspect={() => detail = { kind: "decks" }} {onbox} />
   {@render marks()}
   {#if game && viewer}
@@ -772,7 +778,7 @@
         {#if issued.length}
           <InspectSlip {palette} headline="Operations" compact disabled={choosing}>
             {#snippet trigger()}
-              <button class="operations" onclick={() => onfiles("operations")} type="button" aria-label="Inspect Operations cards">
+              <button class="operations" data-ping="hud:operations" onclick={() => onfiles("operations")} type="button" aria-label="Inspect Operations cards">
                 Ops
                 {#each issued as item (item.number)}
                   <b class:waived={item.ignored}>{item.number}</b>
@@ -801,7 +807,7 @@
       <Orders bind:this={panel} view={reported} risks={supplies!.insights.threat.atRisk} placement={report?.placement} localPlayers={session.localPlayers} {presenting} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} passive={ordersPassive} {deckPrompt} drawingPair={!!pair} resolvingDraw={report?.dealing === false} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} onforecast={() => detail = { kind: "known" }} onchoose={begin} oncommand={commit} />
       <nav aria-label="Table supplies">
         {#if sites.length > 1 || (sites.length && !site)}
-          <button bind:this={blueprintButton} type="button" class:blue={!!site} onclick={() => {
+          <button bind:this={blueprintButton} type="button" class:blue={!!site} data-ping="hud:blueprints" onclick={() => {
             if (sites.length > 1) detail = { kind: "sites" };
             else showSite(sites[0]);
           }}>{sites.length > 1 ? "Blueprints" : "Blueprint"}</button>
@@ -812,6 +818,7 @@
               <button
                 bind:this={decksButton}
                 type="button"
+                data-ping="hud:decks"
                 class:risk={risks.length > 0}
                 onpointerenter={() => decksHover = true}
                 onpointerleave={() => decksHover = false}
@@ -845,15 +852,15 @@
               </div>
             {/if}
           </InspectSlip>
-          {#if onbox}<button type="button" onclick={onbox}>Open box</button>{/if}
+          {#if onbox}<button type="button" data-ping="hud:box" onclick={onbox}>Open box</button>{/if}
         </div>
         <div class="split">
-          <button type="button" onclick={() => detail = { kind: "history" }}>Readings</button>
-          {#if guide}<button type="button" data-field-guide onclick={() => guide.showHandbook(view.campaign.month >= 1 ? "characters" : "concepts")}>Field guide</button>{/if}
+          <button type="button" data-ping="hud:readings" onclick={() => detail = { kind: "history" }}>Readings</button>
+          {#if guide}<button type="button" data-field-guide data-ping="hud:guide" onclick={() => guide.showHandbook(view.campaign.month >= 1 ? "characters" : "concepts")}>Field guide</button>{/if}
         </div>
         <div class="split">
-          <button type="button" onclick={() => onfiles("intelligence")}>Field files</button>
-          <button type="button" onclick={() => { inspectedEntry = undefined; page = 0; detail = { kind: "log" }; }}>Action log</button>
+          <button type="button" data-ping="hud:files" onclick={() => onfiles("intelligence")}>Field files</button>
+          <button type="button" data-ping="hud:log" onclick={() => { inspectedEntry = undefined; page = 0; detail = { kind: "log" }; }}>Action log</button>
         </div>
       </nav>
     </div>
@@ -884,11 +891,21 @@
             onclose={() => detail = null} />
         </div>
       {:else if detail.kind === "known"}
-        <div class="known">
+        <div class="known" data-ping-fallback="hud:decks" data-ping-no-feedback>
           <ThreatSpread view={knowledge} stock={assets} onclose={() => detail = null} />
         </div>
       {:else}
-        <article class:wide={detail.kind === "decks" || (detail.kind === "log" && !!print)}>
+        <article class:wide={detail.kind === "decks" || (detail.kind === "log" && !!print)}
+          data-ping-no-feedback
+          data-ping-fallback={
+            detail.kind === "card" || detail.kind === "person" ? `seat:${detail.seat}`
+            : detail.kind === "objective" ? `objective:${detail.objective.id}`
+            : detail.kind === "decks" ? "hud:decks"
+            : detail.kind === "sites" ? "hud:blueprints"
+            : detail.kind === "log" || detail.kind === "calendar" ? "hud:log"
+            : detail.kind === "history" ? "hud:readings"
+            : undefined
+          }>
           <PaperSheet {palette} elevated stock="manila" tilt={-0.6}>
             <div class="paper-body">
               <button type="button" class="close" aria-label="Close inspection"
@@ -905,7 +922,7 @@
                 {@const item = detail}
                 {@const choices = uses(item.id, item.seat)}
                 <div class="pair">
-                  <div class="print" data-motion={actor("panel", "inspection/" + item.seat + "/" + item.id)} data-origin={actor("slot", item.seat + "/" + item.id)}><PlayingCard stock={assets} card={item.card} /></div>
+                  <div class="print" data-ping={`card:${item.id}`} data-motion={actor("panel", "inspection/" + item.seat + "/" + item.id)} data-origin={actor("slot", item.seat + "/" + item.id)}><PlayingCard stock={assets} card={item.card} /></div>
                   <div>
                     <p>{nameOf(view, item.seat)}</p>
                     <h2>{item.card.title}</h2>
@@ -920,19 +937,19 @@
                 </div>
               {:else if detail.kind === "print"}
                 <h2>{detail.card.title}</h2>
-                <div class="public-print" data-preview><PlayingCard stock={assets} card={detail.card} /></div>
+                <div class="public-print" data-preview data-ping={`card:${detail.card.id}`}><PlayingCard stock={assets} card={detail.card} /></div>
                 <RuleLinks card={detail.card} />
               {:else if detail.kind === "person"}
                 {@const player = game.players[detail.seat]}
                 <div class="pair">
-                  <AgentPortrait label={nameOf(view, detail.seat)} {palette} seat={passportForSeat(view, detail.seat)} size="xl" transparent />
+                  <div data-ping={`seat:${detail.seat}`}><AgentPortrait label={nameOf(view, detail.seat)} {palette} seat={passportForSeat(view, detail.seat)} size="xl" transparent /></div>
                   <div>
                     <h2>{nameOf(view, detail.seat)}</h2>
                     <p>{pack.cityById[player.location].name} · {player.hand.length}/{player.handLimit} cards</p>
                     {#if player.hand.length}
                       <ul class="inventory">
                         {#each player.hand as { id, card } (id)}
-                          <li data-ink>
+                          <li data-ink data-ping={`card:${id}`}>
                             <b>{playerCard(card).title}</b>
                             {#if card.kind === "city"}
                               <span><InlineSymbol id={pack.cityById[card.city].affiliation} /> {cityCardContext(card.city)}</span>
@@ -943,7 +960,7 @@
                     {/if}
                     {#if player.tempAlias}
                       {@const occupation = pack.occupationById[player.tempAlias]}
-                      <h3>{occupation.name}</h3>
+                      <h3 data-ping={`temp-alias:${player.tempAlias}`}>{occupation.name}</h3>
                       <p><RulesCopy help text={occupation.text} /></p>
                     {/if}
                     <RuleLinks topics={player.tempAlias ? ["temporary", "hand"] : ["alias", "cover", "hand"]} />
@@ -951,7 +968,7 @@
                 </div>
               {:else if detail.kind === "city"}
                 {@const state = supplies!.cities[detail.id]}
-                <h2>{pack.cityById[detail.id].name}</h2>
+                <h2 data-ping={`city:${detail.id}`}>{pack.cityById[detail.id].name}</h2>
                 <p><RuleTerm topic="map" symbol={pack.cityById[detail.id].affiliation} text={cityContext(detail.id)} /></p>
                 {#each cityFacts(state, supplies!.satellites.includes(pack.cityById[detail.id].region)) as fact (fact.icon)}
                   <p><RuleTerm symbol={fact.icon} text={fact.text} topic={fact.icon === "safehouse" && state.permanentSafehouse ? "permanent" : symbolNotes[fact.icon]} /></p>
@@ -962,7 +979,7 @@
               {:else if detail.kind === "objective"}
                 {@const selectedObjective = detail.objective}
                 {@const o = reported.game?.objectives.find(item => item.id === selectedObjective.id) ?? selectedObjective}
-                <h2>{o.title}</h2>
+                <h2 data-ping={`objective:${o.id}`}>{o.title}</h2>
                 {#if o.cardCode === "10-04"}<p>Objective 3 · The British exporter from the briefing.</p>{/if}
                 <p><RulesCopy text={o.description} help /></p>
                 {#if o.acquireRule}<p><strong><RulesCopy text={o.acquireRule} help /></strong></p>{/if}
@@ -1009,7 +1026,7 @@
                 <RuleLinks topics={["infiltration", "security", "tunnel"]} />
                 <div class="piles" data-preview>
                   {#each sites as id (id)}
-                    <button type="button" onclick={() => showSite(id)}>{pack.sites[id].name}</button>
+                    <button type="button" data-ping={`site:${id}`} onclick={() => showSite(id)}>{pack.sites[id].name}</button>
                   {/each}
                   <button type="button" onclick={() => showSite()}>World map</button>
                 </div>
@@ -1023,17 +1040,17 @@
                   <div class="entries">
                     {#each sheet as line (line.seq)}
                       {#if line.card}
-                        <button class="entry" data-response type="button" aria-pressed={line === focusLine} onclick={() => inspectedEntry = line.seq}>
+                        <button class="entry" data-response data-ping={`log:${line.seq}`} type="button" aria-pressed={line === focusLine} onclick={() => inspectedEntry = line.seq}>
                           {line.text}<span aria-hidden="true"> ↗</span>
                         </button>
                       {:else}
-                        <p class="entry">{line.text}</p>
+                        <p class="entry" data-ping={`log:${line.seq}`}>{line.text}</p>
                       {/if}
                     {/each}
                   </div>
                   {#if print}
                     {#key print.id}
-                      <div class="print" in:fly={{ x: 12, y: -4, duration: table.reduced ? 0 : 165 }}>
+                      <div class="print" data-ping={`card:${print.id}`} in:fly={{ x: 12, y: -4, duration: table.reduced ? 0 : 165 }}>
                         <PlayingCard stock={assets} card={print} />
                         <RuleLinks card={print} />
                       </div>
@@ -1045,7 +1062,7 @@
                 {@const entry = readings.at(-1 - page)}
                 {#if entry}
                   {#key entry}
-                    <div class="stored" data-preview><ReadingPrint reading={entry.reading} line={entry.line} {palette} /></div>
+                    <div class="stored" data-preview data-ping={`reading:${entry.reading.ref}`}><ReadingPrint reading={entry.reading} line={entry.line} {palette} /></div>
                   {/key}
                 {/if}
                 {@render steps(readings.length)}

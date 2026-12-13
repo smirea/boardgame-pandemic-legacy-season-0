@@ -177,7 +177,7 @@
   {#if conversation}
     {@render cast()}
   {:else}
-    <div class="print">
+    <div class="print" data-ping={`reading:${reading.ref}`}>
       {#key `${documentKey}/${!current && !assessment}`}
         <ReadingPrint bind:this={paper} {reading} {line} {sheet} bind:page {palette} {current} introduce={!current && !assessment} paused={covered} bind:captionInPrint />
       {/key}
@@ -185,7 +185,7 @@
   {/if}
   <div class="stage" class:scoring={assessment && portrait}>
     {#if assessment}
-      <div class="tally" data-motion={actor("sheet", assessment.which)}>
+      <div class="tally" data-ping={`assessment:${assessment.which}`} data-motion={actor("sheet", assessment.which)}>
         {#key assessment.which}<AssessmentSlip score={assessment} {palette} {speed} animate={!soundscape.prefersReduced && (campaign?.moving() ?? true)} />{/key}
       </div>
     {/if}
@@ -194,7 +194,7 @@
       <div class="dialogue">
         <NotePanel {palette} above />
         {#key id}
-        <article data-motion={actor("dialogue", id)} aria-live="polite" aria-atomic="true">
+        <article data-ping={`dialogue:${reading.ref}:${line}`} data-motion={actor("dialogue", id)} aria-live="polite" aria-atomic="true">
           {#if recorded}
             <div class="tape" class:rolling={speaking && !soundscape.voiceLoading && !soundscape.prefersReduced} aria-hidden="true">
               {#each [0, 1] as reel (reel)}

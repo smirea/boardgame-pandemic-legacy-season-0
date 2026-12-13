@@ -81,7 +81,7 @@
     {#if onnavigate}
       <nav aria-label="Field files">
         {#each sections as id (id)}
-          <button type="button" aria-pressed={section === id} onclick={() => onnavigate?.(id)}>{titles[id]}</button>
+          <button type="button" data-ping={`file-tab:${id}`} aria-pressed={section === id} onclick={() => onnavigate?.(id)}>{titles[id]}</button>
         {/each}
       </nav>
     {/if}

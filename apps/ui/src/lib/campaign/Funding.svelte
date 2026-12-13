@@ -52,7 +52,7 @@
       {#each events as event (event)}
         {@const selected = chosen.includes(event)}
         {@const locked = !editable || (!selected && limit === chosen.length)}
-        <button type="button" aria-pressed={selected} aria-disabled={locked} aria-label={pack.eventById[event].name}
+        <button type="button" data-ping={`event:${event}`} aria-pressed={selected} aria-disabled={locked} aria-label={pack.eventById[event].name}
           onclick={() => { if (!locked) update(selected ? chosen.filter((e) => e !== event) : [...chosen, event], boxes); }}>
           <PlayingCard stock={assets} card={getCard(`event/${event}`)} />
           {#if selected}<span data-response aria-hidden="true">✓</span>{/if}
@@ -62,7 +62,7 @@
   </div>
   <footer>
     {#if campaign.discretionaryBudgetBoxesLeft}
-      <div class="discretionary">
+      <div class="discretionary" data-ping="funding:discretionary">
         <button type="button" aria-label="Return budget box" aria-describedby={editable && excess > 0 ? returnHintId : undefined}
           disabled={!editable || !boxes || excess > 0} onclick={() => update(chosen, boxes - 1)}>−</button>
         <span><RuleTerm topic="discretionary" text="Discretionary" /> · {boxes}/{campaign.discretionaryBudgetBoxesLeft}</span>
@@ -72,7 +72,7 @@
         <p id={returnHintId} role="status">Deselect {excess} Event{excess === 1 ? "" : "s"} to return a box.</p>
       {/if}
     {/if}
-    <button type="button" class="primary" data-vote disabled={!editable || !confirm || voted} onclick={() => confirm && session.send(confirm.command)}>
+    <button type="button" class="primary" data-ping="funding:confirm" data-vote disabled={!editable || !confirm || voted} onclick={() => confirm && session.send(confirm.command)}>
       {remaining ? `Choose ${remaining} more Event${remaining === 1 ? "" : "s"}`
         : voted || !editable ? "Waiting for the table"
         : session.ballots.length ? "Agree to deal →" : "Shuffle and deal →"}

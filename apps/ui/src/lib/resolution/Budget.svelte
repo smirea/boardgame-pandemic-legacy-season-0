@@ -295,7 +295,7 @@
         <header><h1>Upgrades</h1><span>Cost</span></header>
         <nav aria-label="Available upgrades">
           {#each stock as item (item.name)}
-            <button type="button" data-motion={actor("slot", "upgrade/" + item.name)}
+            <button type="button" data-ping={`upgrade:${item.id}`} data-motion={actor("slot", "upgrade/" + item.name)}
               aria-pressed={selected?.name === item.name} class:unavailable={!item.count || (view.viewerSeat && !item.orders.length)}
               onclick={event => choose(item, !event.detail)}>
               <span>{item.name}</span>
@@ -310,14 +310,15 @@
   <div class="order">
     {#key selected?.name}
       <PaperSheet {palette} stock="security" crease elevated>
-        <div class="sheet place" class:many={placing && selected && selected.cities.length > 38}>
+        <div class="sheet place" class:many={placing && selected && selected.cities.length > 38}
+          data-ping-fallback={selected ? `upgrade:${selected.id}` : undefined} data-ping-no-feedback>
           {#if !selected}
             <h2>{view.viewerSeat ? "No upgrades available" : "Shared budget"}</h2>
             <p>{view.viewerSeat ? "Finish upgrades to continue." : "Inspect the upgrades while the seated players decide."}</p>
           {:else if placing && !asset && selected.orders.length && selected.cities.length}
             {@render cities(selected)}
           {:else}
-            <div class="product">
+            <div class="product" data-ping={`upgrade-detail:${selected.id}`}>
               {#if asset?.category === "contact"}
                 <img alt="" src={contactPhoto(asset.id)} {@attach watchPrint(failures, () => asset.name)} />
               {:else if !asset}
@@ -345,7 +346,7 @@
                 <h3>Choose a passport</h3>
                 <div class="recipients" data-present>
                   {#each recipientPages.slice(aliasPage * aliasSize, (aliasPage + 1) * aliasSize) as { target, alias, holder, cover, free } (key(target))}
-                    <button type="button" data-motion={actor("slot", target.passport + "-" + target.affiliation)}
+                    <button type="button" data-ping={`upgrade-recipient:${target.passport}:${target.affiliation}`} data-motion={actor("slot", target.passport + "-" + target.affiliation)}
                       onclick={event => {
                       campaign?.prepare(true);
                       recipientOpener = event.currentTarget;
@@ -390,7 +391,7 @@
             {#if Math.floor(item.index / pageSize) !== receiptPage}
               <span hidden data-motion={item.motion}></span>
             {:else}
-              <div class="entry" data-motion={item.motion}
+              <div class="entry" data-ping={`receipt:${item.index}`} data-motion={item.motion}
                 data-origin={actor("slot", "upgrade/" + item.name)} data-preview-origin={actor("slot", "placement/" + item.name)}>
                 {#if item.purchase.t === "asset"}
                   <button class="revisit" type="button" aria-label={"Open passport · " + item.destination + " · " + item.name}
@@ -409,7 +410,7 @@
           {/each}
         </div>
         {@render pages("Receipt", receiptPage, lastPage, page => { campaign?.prepare(true); receiptPage = page; })}
-        <h3 aria-live="polite">Remaining {#key balance}<b data-ink>{balance}</b>{/key}</h3>
+        <h3 aria-live="polite" data-ping="budget:remaining">Remaining {#key balance}<b data-ink>{balance}</b>{/key}</h3>
         <div class="briefcase"><Briefcase {view} {session} oncommand={canAdvance(session) ? oncommand : undefined} /></div>
         {#if !view.viewerSeat}
           <p>Watching · Seated players decide</p>
@@ -436,7 +437,7 @@
               </button>
             </div>
           {:else}
-            <button type="button" data-vote data-briefing-step class="commit finish" disabled={!canFinish} onclick={() => review(true)}>Review upgrades →</button>
+            <button type="button" data-ping="budget:finish" data-vote data-briefing-step class="commit finish" disabled={!canFinish} onclick={() => review(true)}>Review upgrades →</button>
           {/if}
         {/if}
       </div>
@@ -448,7 +449,7 @@
   <div class="update" bind:this={update} class:group={!!approvals} data-vote-return tabindex="-1" role="group"
     aria-label={`${order ? "Preview" : "Receipt"} · ${itemLabel(passport)} · ${destinationLabel(view, order ? { ...order, city } : passport)}`}>
     {#if placing && order && selected}
-      <div class="city-picker">
+      <div class="city-picker" data-ping-fallback={`upgrade:${selected.id}`} data-ping-no-feedback>
         <PaperSheet {palette} stock="security" crease elevated>
           <div class="sheet place">{@render cities(selected)}</div>
         </PaperSheet>

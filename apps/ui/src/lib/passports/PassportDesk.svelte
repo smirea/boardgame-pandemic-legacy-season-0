@@ -91,7 +91,7 @@
       <InspectSlip {palette} headline={job.name} stamp="Temporary alias" compact retainOnActivation
         pinned={temporaryPinned} ondismiss={dismissTemporary}>
         {#snippet trigger()}
-          <button type="button" class="temporary" aria-describedby={temporaryRule} aria-pressed={temporaryPinned}
+          <button type="button" class="temporary" data-ping={`temp-alias:${player.tempAlias}`} aria-describedby={temporaryRule} aria-pressed={temporaryPinned}
             onclick={() => temporaryPinned = !temporaryPinned} onfocusout={dismissTemporary}>
             Temporary alias
             <strong>{job.name}</strong>
@@ -107,7 +107,7 @@
     <div class="stack">
       {#each issued as affiliation, i (affiliation)}
         {@const alias = aliases[affiliation]}
-        <button type="button" class="closed" data-home={actor("book", color + affiliation)} aria-pressed={affiliation === selected}
+        <button type="button" class="closed" data-ping={`passport:${color}:${affiliation}`} data-home={actor("book", color + affiliation)} aria-pressed={affiliation === selected}
           disabled={!!pending || scratch?.revealed}
           style:--delay={i * 125 + "ms"}
           style:background-image={'url("' + leatherTextureUrl(palette, affiliation) + '")'}
@@ -127,7 +127,7 @@
   <div class="place">
     {#if selected}
       {#key color + selected}
-        <div class="open" data-motion={actor("book", color + selected)}>
+        <div class="open" data-ping-fallback={`passport:${color}:${selected}`} data-ping-no-feedback data-motion={actor("book", color + selected)}>
           <PassportBook {palette} {color} wardrobe={view.campaign.wardrobe} alias={aliases[selected]}
             infections={passport.chronicInfections}
             used={showStatus && player?.passport === color && view.game?.active === player.seat ? player.usedThisTurn : []}

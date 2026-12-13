@@ -140,7 +140,7 @@
   }
 </script>
 
-<section bind:this={sheet} tabindex="-1" data-order-sheet class:offer={!!offer} class:spread class:goggles class:flight class:travelPayment class:routes={destinations && plan.kind === "cities" && !aiming}
+<section bind:this={sheet} tabindex="-1" data-order-sheet data-ping-fallback="hud:orders" class:offer={!!offer} class:spread class:goggles class:flight class:travelPayment class:routes={destinations && plan.kind === "cities" && !aiming}
   class:temporary={!!temporary} class:contacts
   class:left={(left && !spread) || placement === "left"} class:center={placement === "center"}
   aria-label={offer ? heading : "Choose an order"} {@attach feedback("OrderSheet", () => ({ title: order.label, count: order.choices.length }))}>
@@ -243,7 +243,7 @@
             {@const contact = item.command.type === "DECIDE" && contactChoice(view, item.command.answer)}
             {@const hint = promptId + item.key}
             {#snippet pick()}
-              <button class="choice" type="button" aria-describedby={contact ? `${promptId} ${hint}` : offer || temporary ? promptId : undefined} onclick={() => offer
+              <button class="choice" type="button" data-ping={`choice:${item.key}`} aria-describedby={contact ? `${promptId} ${hint}` : offer || temporary ? promptId : undefined} onclick={() => offer
                 ? onchange({ ...order, previous: order, sabikReply: group.choices[0]! })
                 : onchoose(group.choices.length === 1 && !group.choices[0]!.payment?.site ? order.label : group.label, group.choices)}>
                 {#if contact}
@@ -354,7 +354,7 @@
       <div class="passengers" data-preview>
         {#each item.passengers as id (id)}
           {@const team = view.game!.teams.find(t => t.id === id)!}
-          <button class="choice" type="button" aria-pressed={order.carry.includes(id)} onclick={() => carry(id)}>
+          <button class="choice" type="button" data-ping={`team:${id}`} aria-pressed={order.carry.includes(id)} onclick={() => carry(id)}>
             <InlineSymbol id={`van-${team.affiliation}`} />{teamLabel(id)}
             {#if order.carry.includes(id)}<span aria-hidden="true">✓</span>{/if}
           </button>
@@ -365,7 +365,7 @@
       <p data-response role="status">{item.passengerPursuit.text}</p>
     {/if}
   {/if}
-  <button type="button" data-response class="commit"
+  <button type="button" data-response class="commit" data-ping="order:confirm"
     aria-describedby={contact ? `${promptId} ${promptId}-owner` : offer || temporary ? promptId : undefined}
     onclick={() => oncommit(selected.command)}>
     {#if offer}Confirm · {orderLabel(view, item)}

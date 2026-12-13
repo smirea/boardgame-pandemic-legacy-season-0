@@ -383,19 +383,19 @@
   {#if replayFiles || (inspect && stage !== "passports" && (stage !== "forge" || aside))}
     <div class="peek" class:aside class:signing={stage === "forge" && !aside} inert={inspecting}>
       {#if aside && view.campaign.month && (view.phase === "lobby" || view.phase === "setup.legacy")}
-        <span class="funding" data-response>{fundingNote(view.campaign) ?? `Funding ${view.campaign.funding}`}</span>
+        <span class="funding" data-response data-ping="hud:funding">{fundingNote(view.campaign) ?? `Funding ${view.campaign.funding}`}</span>
       {/if}
       {#if replayFiles && guide}
-        <button type="button" hidden={aside} onclick={(event) => {
+        <button type="button" hidden={aside} data-ping="hud:guide" onclick={(event) => {
           handbook.trigger = event.currentTarget;
           guide.showHandbook(stage === "setup.aliases" || view.campaign.month ? "characters" : "concepts");
         }}>Field guide</button>
       {/if}
       {#if replayFiles || (aside && !view.game)}
-        <button type="button" hidden={aside && !!view.game} onclick={(event) => { files.trigger = event.currentTarget; onfiles("intelligence"); }}>Field files</button>
+        <button type="button" hidden={aside && !!view.game} data-ping="hud:files" onclick={(event) => { files.trigger = event.currentTarget; onfiles("intelligence"); }}>Field files</button>
       {/if}
       {#if inspect}
-        <button bind:this={back} type="button" onclick={() => { if (inventory) inventory = false; else aside = !aside; }}>{inventory ? "Close box" : aside ? `Return to ${returnTo}` : "Inspect board"} · Esc</button>
+        <button bind:this={back} type="button" data-ping={!aside ? "hud:board" : undefined} onclick={() => { if (inventory) inventory = false; else aside = !aside; }}>{inventory ? "Close box" : aside ? `Return to ${returnTo}` : "Inspect board"} · Esc</button>
       {/if}
       {#if onmenu && !aside && stage !== "finished"}<button type="button" onclick={openSeats} aria-label="Table menu">☰</button>{/if}
     </div>
@@ -403,7 +403,7 @@
   <TableTalk {session} {palette} surface={communication?.surface} hidden={inspecting}
     writing={!covered && !!communication?.writing} sequence={covered}>
     {#snippet children(marks)}
-      <div class="base" inert={covered || !!folder || !!guide?.handbook}>
+      <div class="base" data-ping-fallback="hud:board" data-ping-no-feedback inert={covered || !!folder || !!guide?.handbook}>
         <GameTable bind:this={desk} {marks} {session} assets={tableAssets} {covered} obscured={paused || !!folder || !!guide?.handbook} onmenu={onmenu && openSeats} {onfiles} {seatStatus} onbox={stage && !inventory ? undefined : () => inventory = true} onpassport={stage ? undefined : (seat) => booklets = passportForSeat(view, seat)} passive={settling || stage !== null || session.readOnly} />
       </div>
     {/snippet}
@@ -453,7 +453,7 @@
   {#if folder}
     <div class="records" data-replay-inspection>
       <Scrim bind:element={files.element} label="Field files" onclose={() => folder = undefined} rise>
-        <div class="files">
+        <div class="files" data-ping-fallback="hud:files" data-ping-no-feedback>
           <FieldFiles view={desk?.visibleView() ?? view} stock={desk?.visibleStock()} {palette} section={folder} onnavigate={onfiles} onclose={() => folder = undefined} />
         </div>
       </Scrim>
@@ -462,7 +462,7 @@
   {#if guide?.handbook}
     <div class="records" data-replay-inspection>
       <Scrim bind:element={handbook.element} label="Field guide" onclose={() => guide.closeHandbook()} rise>
-        <div class="handbook" onfocusout={keepGuideFocus}>
+        <div class="handbook" data-ping-fallback="hud:guide" data-ping-no-feedback onfocusout={keepGuideFocus}>
           <FieldGuide {palette} initial={guide.handbook} onclose={() => guide.closeHandbook()} />
         </div>
       </Scrim>

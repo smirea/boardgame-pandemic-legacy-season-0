@@ -36,7 +36,7 @@
     <div class="months" role="radiogroup" aria-label="Mission calendar">
       {#each months as id (id)}
         {@const name = pack.monthNames[id]!}
-        <label>
+        <label data-ping={`calendar-month:${id}`}>
           <input type="radio" name={group} checked={id === month} data-table-focus={id === month ? "" : undefined}
             aria-label={name} aria-current={id === campaign.month ? "date" : undefined} onchange={() => picked = id} />
           <span>{id ? name.slice(0, 3) : name}</span>
@@ -74,7 +74,7 @@
     {/key}
   </div>
   {#if totals.totalGames}
-    <footer>
+    <footer data-ping="calendar:totals">
       <h3>Campaign · {totals.totalGames} {totals.totalGames === 1 ? "mission" : "missions"} on file</h3>
       <p>{totals.succeedingCount} succeeding · {totals.adequateCount} adequate · {totals.failingCount} failing</p>
       {@render counts(totals.totalTurns, totals.totalIncidents, totals.totalEscalations, totals.totalOutbreaks)}

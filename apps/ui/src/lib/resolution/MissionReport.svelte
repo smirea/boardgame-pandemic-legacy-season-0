@@ -38,7 +38,7 @@
       <h2>{report ? "Mission report" : accomplished ? "Mission accomplished" : "Mission ended"}</h2>
       {#if !report}<p class="count">{complete} of {game.objectives.length} objectives complete</p>{/if}
       {#if result}
-        <strong class="stamp" class:poor={result.evaluation === "FAILING"} class:good={result.evaluation === "SUCCEEDING"}
+        <strong class="stamp" data-ping="report:evaluation" class:poor={result.evaluation === "FAILING"} class:good={result.evaluation === "SUCCEEDING"}
           onanimationstart={() => soundscape.playFoley("stamp-thump")}>{result.evaluation}</strong>
       {/if}
       {#if !accomplished || reason !== "All objectives resolved"}<p class="reason">{reason}</p>{/if}
@@ -46,7 +46,7 @@
         {#each game.objectives as o (o.id)}
           {@const completed = o.status === "completed"}
           {@const failed = o.status === "failed" || (!completed && !!result)}
-          <p>
+          <p data-ping={`objective:${o.id}`}>
             <span>{o.title}</span>
             <b class:good={completed} class:poor={failed}>
               {completed ? "✓ Complete" : failed ? "× Failed" : "Unresolved"}{completed && retry ? " · carries over" : ""}
@@ -60,7 +60,7 @@
         {:else}
           {@const { fundingDelta } = evaluateMonth(result.failedObjectives)}
           {@const total = result.fundingBefore + fundingDelta}
-          <div class="ledger">
+          <div class="ledger" data-ping="report:ledger">
             <p>
               <RuleTerm topic="funding" text="Funding" /> <b>{result.fundingBefore} {fundingDelta < 0 ? "−" : "+"} {Math.abs(fundingDelta)} = {total}</b>
               {#if total < result.fundingAfter}
@@ -85,7 +85,7 @@
           </div>
         {/if}
         {#if report.returned || report.retained}
-          <div class="ledger">
+          <div class="ledger" data-ping="report:cards">
             {#if report.returned}<p>{report.returned} {report.returned === 1 ? "card" : "cards"} will move from Game End to the Threat discard.</p>{/if}
             {#if report.retained}<p>Set aside {report.retained} Infection {report.retained === 1 ? "card" : "cards"}.</p>{/if}
           </div>

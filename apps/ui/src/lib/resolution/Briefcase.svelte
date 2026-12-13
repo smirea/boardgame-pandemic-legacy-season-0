@@ -180,7 +180,7 @@
 {#snippet decision()}
   <section data-vote bind:this={sheet} aria-label="New Zealand briefcase"
     {@attach feedback("Briefcase", () => ({ initial, choice: selected?.choice }))}>
-    <div class="print" data-present={initial ? "" : undefined} data-preview={!initial ? "" : undefined}>
+    <div class="print" data-ping="briefcase:photo" data-present={initial ? "" : undefined} data-preview={!initial ? "" : undefined}>
       <div class="frame" {@attach initial ? undefined : enlarge}>
         {#if initial}{@render photograph()}{/if}
         {#if failures.size}
@@ -202,7 +202,7 @@
             <fieldset disabled={!oncommand || !!accepted || !!sending}>
               <legend>{initial ? "What do you do?" : "Still sealed. What do you do?"}</legend>
               {#each choices as option (option.key)}
-                <label>
+                <label data-ping={`briefcase:${option.key}`}>
                   <input type="radio" data-vote name={id} value={option.key} bind:group={mark} />
                   <span>{option.label}</span>
                 </label>
@@ -234,7 +234,7 @@
   </div>
 {:else if !initial && choices.length}
   <div class="reserve">
-    <button type="button" class="return" bind:this={trigger} aria-expanded={open}
+    <button type="button" class="return" data-ping="briefcase:revisit" bind:this={trigger} aria-expanded={open}
       onclick={() => { if (open) close(); else open = true; }}>
       <span class="thumbnail" hidden={!!failures.size || delayed}>{@render photograph()}</span>
       <span>Revisit briefcase
@@ -251,7 +251,7 @@
     {/if}
   </div>
   {#if open}
-    <div class="inspection" popover="manual" {@attach centeredTopLayer()} {@attach inspect}
+    <div class="inspection" data-ping-fallback="briefcase:revisit" data-ping-no-feedback popover="manual" {@attach centeredTopLayer()} {@attach inspect}
       onclick={event => { if (event.target === event.currentTarget) close(); }}>
       {@render decision()}
     </div>

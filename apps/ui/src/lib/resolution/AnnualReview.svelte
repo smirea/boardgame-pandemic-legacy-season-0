@@ -45,7 +45,7 @@
                 <h3>{pack.monthNames[month]}</h3>
                 {#each results as result, i (i)}
                   {#if result.month === month}
-                    <label class:fail={result.evaluation === "FAILING"}>
+                    <label class:fail={result.evaluation === "FAILING"} data-ping={`review-attempt:${result.month}:${result.attempt}`}>
                       <input type="radio" name={calendar} checked={record === result}
                         aria-label={`${pack.monthNames[month]}, attempt ${result.attempt}, ${result.evaluation}`}
                         onchange={() => { selected = i; soundscape.playFoley("paper-slide"); }} />
@@ -99,7 +99,7 @@
     <article class:final>
       <header><h1><RuleTerm topic="annual" text="Annual review" /></h1><strong>1962</strong></header>
       {#each scoreEntries(score) as row, i (row.label)}
-        <p class="row" style:--order={i}>
+        <p class="row" data-ping={`review-score:${i}`} style:--order={i}>
           <span>{row.label}</span>
           <span>{row.quantity} × {row.value}</span>
           <b>{row.points > 0 ? "+" : ""}{row.points}</b>
@@ -111,9 +111,9 @@
           {/if}
         </p>
       {/each}
-      <footer><h2>Final score</h2><strong>{score.total}</strong></footer>
+      <footer data-ping="review:total"><h2>Final score</h2><strong>{score.total}</strong></footer>
       {#if evaluation}
-        <div class="grade">
+        <div class="grade" data-ping="review:grade">
           <h2>{evaluation.tier}</h2>
           <p>CIA evaluation · Debrief {evaluation.number}</p>
         </div>

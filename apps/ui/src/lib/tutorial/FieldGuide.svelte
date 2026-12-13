@@ -64,7 +64,7 @@
   <header>
     <nav aria-label="Field guide sections">
       {#each sections as item (item.id)}
-        <button type="button" aria-pressed={item.id === active.id} onclick={() => section = item.id}>{item.label}</button>
+        <button type="button" data-ping={`guide-tab:${item.id}`} aria-pressed={item.id === active.id} onclick={() => section = item.id}>{item.label}</button>
       {/each}
     </nav>
     <div class="actions">
@@ -80,7 +80,7 @@
   </header>
   <div class="spread">
     {#each active.rows as row, r (active.id + "-" + r)}
-      <div class="row" class:three={row.length === 3}>
+      <div class="row" class:three={row.length === 3} data-ping-fallback={`guide-tab:${active.id}`} data-ping-no-feedback>
         {#each row as topic (topic)}
           <RuleCard {topic} {palette} />
         {/each}

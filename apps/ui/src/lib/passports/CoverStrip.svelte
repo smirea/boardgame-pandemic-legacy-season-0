@@ -2,15 +2,16 @@
   import { onMount, untrack } from "svelte";
   import { liveMotion } from "#lib/motion/layout.svelte.ts";
   import { attachStageRaf, Stage } from "#lib/motion/stage.svelte.ts";
-  import type { AliasView } from "@repo/game";
+  import type { AliasView, PassportColor } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import type { PassportDeskProps } from "#lib/game/surfaces.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import { coverMeanings, paintCoverPipCanvas, type CoverPip } from "./passportData.ts";
   import silver from "./art/silver.webp";
 
-  let { alias, palette, scratch }: {
+  let { alias, color, palette, scratch }: {
     alias: AliasView;
+    color?: PassportColor;
     palette: Palette;
     scratch?: PassportDeskProps["scratch"];
   } = $props();
@@ -173,10 +174,11 @@
     {#each Array(alias.coverTrackLength) as _, i (i)}
       {@const pip = alias.revealedCoverTrack[i]}
       {#if scratch && scratch.index === i && !scratch.onreveal}
-        <span class="waiting" aria-label={i + 1 + " · Waiting to scratch"} role="img"></span>
+        <span class="waiting" data-ping={`cover:${color ?? alias.affiliation}:${alias.affiliation}:${i}`} aria-label={i + 1 + " · Waiting to scratch"} role="img"></span>
       {:else if scratch && scratch.index === i}
         <button data-scratch
           type="button"
+          data-ping={`cover:${color ?? alias.affiliation}:${alias.affiliation}:${i}`}
           aria-label={submitted ? "Revealing cover mark " + (i + 1) : armed ? "Confirm scratch" : "Scratch cover mark " + (i + 1)}
           disabled={submitted}
           class:armed
@@ -195,14 +197,14 @@
           {@render foil(i, wear, 0)}
         </button>
       {:else if pip}
-        <div class="revealed" class:latest={!scratch && finish?.index === i} role="img" aria-label={i + 1 + " · " + coverMeanings[pip]}>
+        <div class="revealed" data-ping={`cover:${color ?? alias.affiliation}:${alias.affiliation}:${i}`} class:latest={!scratch && finish?.index === i} role="img" aria-label={i + 1 + " · " + coverMeanings[pip]}>
           <canvas width="120" height="120" {@attach (c) => paint(c, pip)}></canvas>
           {#if finish?.index === i && stage.poses.foil!.progress! < 1}
             {@render foil(i, finish.wear, stage.poses.foil!.progress!)}
           {/if}
         </div>
       {:else}
-        <span aria-label={i + 1 + " · Foil"} role="img"></span>
+        <span data-ping={`cover:${color ?? alias.affiliation}:${alias.affiliation}:${i}`} aria-label={i + 1 + " · Foil"} role="img"></span>
       {/if}
     {/each}
   </div>

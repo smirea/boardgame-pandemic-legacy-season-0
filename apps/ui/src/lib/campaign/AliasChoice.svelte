@@ -59,7 +59,7 @@
         {@const release = returns.find(r => r.owner.seat === holder)}
         {@const available = take && canAdvance(session)}
         {@const label = holder ? card.title + " · " + nameOf(view, holder) : "Take " + card.title}
-        <article class:taken={!!holder}>
+        <article class:taken={!!holder} data-ping={`temp-alias:${occupation}`}>
           <button type="button" data-briefing-step={available ? "" : undefined} aria-disabled={!available} aria-label={label}
             aria-describedby={`${id}-${occupation}`} onclick={() => available && session.send(take!)}>
             <PlayingCard stock={assets} {card} />
@@ -92,7 +92,7 @@
       {#each choices as command (command.affiliation)}
         {@const alias = view.campaign.passports[color].aliases[command.affiliation]}
         {@const { occupation, specialty, cover, assets, liabilities } = identityDetails(alias)}
-        <button data-present type="button" data-briefing-step disabled={!canAdvance(session)} onclick={() => session.send(command)}>
+        <button data-present type="button" data-ping={`alias:${color}:${command.affiliation}`} data-briefing-step disabled={!canAdvance(session)} onclick={() => session.send(command)}>
           <AgentPortrait label={alias.name} {palette} seat={color} affiliation={command.affiliation} transparent size="xl" />
           <strong><InlineSymbol id={command.affiliation} /> {alias.name}</strong>
           <small>{specialty ? specialty.name + " · " : ""}Cover {cover}</small>

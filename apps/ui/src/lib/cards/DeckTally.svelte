@@ -58,7 +58,7 @@
       <h3>At risk</h3>
       <ul class:columns={risks.length > 4} aria-label="Threat risks">
         {#each risks as risk (risk.kind + risk.city)}
-          <li>
+          <li data-ping={`risk:${risk.kind}:${risk.city}`}>
             <InlineSymbol id={risk.kind} />
             <span><strong>{pack.cityById[risk.city].name}</strong> · {percent(risk.odds)} {risk.kind}{risk.chainCities.length ? ` → ${risk.chainCities.map(id => pack.cityById[id].name).join(", ")}` : ""}</span>
           </li>
@@ -68,12 +68,12 @@
   {/if}
   <section class="reserve" aria-label="Pieces in reserve">
     {#each reserve as item (item.key)}
-      <span class:hot={item.warn}><InlineSymbol id={item.icon} /><b>{item.count}</b> {item.label}</span>
+      <span class:hot={item.warn} data-ping={`supply:${item.key}`}><InlineSymbol id={item.icon} /><b>{item.count}</b> {item.label}</span>
     {/each}
   </section>
   <div class="decks">
     <section aria-label="Player deck">
-      <h3><span>Player deck</span><b>{tally.player.count}</b></h3>
+      <h3 data-ping="deck:player"><span>Player deck</span><b>{tally.player.count}</b></h3>
       {#if game.firstDraw}
         <p class="faceup">First draw · {playerCard(game.firstDraw.card).title}</p>
       {:else if escalations}
@@ -130,15 +130,15 @@
         </p>
       {/if}
       <div class="piles" data-preview>
-        <button type="button" disabled={!same(stock.playerDiscard, game.playerDiscard)} onclick={() => onfiles("player")}>Player discard · {tally.player.discard}</button>
+        <button type="button" data-ping="deck:player-discard" disabled={!same(stock.playerDiscard, game.playerDiscard)} onclick={() => onfiles("player")}>Player discard · {tally.player.discard}</button>
       </div>
     </section>
     <section aria-label="Threat deck">
-      <h3><span>Threat deck</span><b>{tally.threat.count}</b></h3>
+      <h3 data-ping="deck:threat"><span>Threat deck</span><b>{tally.threat.count}</b></h3>
       <dl>
         <dt>Threat level</dt>
         <dd>
-          <span class="track" role="img" aria-label={`Threat level ${game.insights.threat.level}, step ${game.threatLevelIndex + 1} of ${tally.threat.track.length}`}>
+          <span class="track" data-ping="hud:threat-level" role="img" aria-label={`Threat level ${game.insights.threat.level}, step ${game.threatLevelIndex + 1} of ${tally.threat.track.length}`}>
             {#each tally.threat.track as step, i (i)}
               <span class:current={step.current} class:passed={step.passed}>{step.level}</span>
             {/each}
@@ -166,10 +166,10 @@
         {@render names(tally.threat.end)}
       {/if}
       <div class="piles" data-preview>
-        <button type="button" disabled={!same(stock.threatDiscard, game.threatDiscard)} onclick={() => onfiles("threat")}>Threat discard · {tally.threat.discard.length}</button>
-        <button type="button" disabled={!same(stock.end, game.gameEndArea)} onclick={() => onfiles("end")}>Game end area · {tally.threat.end.length}</button>
+        <button type="button" data-ping="deck:threat-discard" disabled={!same(stock.threatDiscard, game.threatDiscard)} onclick={() => onfiles("threat")}>Threat discard · {tally.threat.discard.length}</button>
+        <button type="button" data-ping="deck:game-end" disabled={!same(stock.end, game.gameEndArea)} onclick={() => onfiles("end")}>Game end area · {tally.threat.end.length}</button>
         {#if known.length}
-          <button type="button" class="known" disabled={!same(known, live.peekedThreatCards)} onclick={onknown}>Inspect {known.length} known threat{known.length === 1 ? "" : "s"} →</button>
+          <button type="button" class="known" data-ping="deck:known-threats" disabled={!same(known, live.peekedThreatCards)} onclick={onknown}>Inspect {known.length} known threat{known.length === 1 ? "" : "s"} →</button>
         {/if}
       </div>
     </section>

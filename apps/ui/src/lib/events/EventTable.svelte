@@ -92,6 +92,18 @@
     inspecting = null;
     if (choosingCity || !Object.keys(next).length) void cityList(false);
   }
+
+  function choicePing(item: EventChoice): string {
+    switch (item.kind) {
+      case "card": return `card:${item.card.id}`;
+      case "pawn": return `seat:${item.seat}`;
+      case "team": return `team:${item.team.id}`;
+      case "token": return `event-token:${item.token.city}:${item.token.index}`;
+      case "threat": return `threat:${item.card.id}`;
+      case "restriction": return `restriction:${item.id}`;
+      case "satellite": return `satellite:${item.region}`;
+    }
+  }
 </script>
 
 {#snippet portrait(id: SeatId)}
@@ -117,6 +129,7 @@
   <InspectSlip {palette} headline={name} disabled={!reason} tone="refusal" compact>
     {#snippet trigger()}
       <button type="button" class="pick" class:picture={!!art}
+        data-ping={choicePing(item)}
         aria-label={[item.kind === "card" && nameOf(view, item.seat), item.kind === "team" && item.passenger && "Carry", name, location, destination && "to " + destination, reason].filter(Boolean).join(" · ")}
         aria-pressed={item.selected} aria-disabled={!!reason}
         aria-current={item.kind === "team" && item.editing ? "true" : undefined}
@@ -153,7 +166,7 @@
   </InspectSlip>
 {/snippet}
 
-<section aria-label="Event" {@attach feedback("EventTable", () => ({ seat, cardId, editable: !!onplay }))}
+<section aria-label="Event" data-ping-fallback={`card:${cardId}`} {@attach feedback("EventTable", () => ({ seat, cardId, editable: !!onplay }))}
   onkeydowncapture={event => { if (event.repeat && (event.key === "Enter" || event.key === " ")) event.preventDefault(); }}>
   <svg class="defs" width="0" height="0" aria-hidden="true"><defs><RegionPatternDefs {prefix} /></defs></svg>
   <header>
@@ -176,7 +189,7 @@
   <div class="work">
     {#if card}
       <aside>
-        {#key inspecting ?? card}<div class="face" data-preview><PlayingCard {stock} card={inspecting ?? card} /></div>{/key}
+        {#key inspecting ?? card}<div class="face" data-preview data-ping={`card:${cardId}`}><PlayingCard {stock} card={inspecting ?? card} /></div>{/key}
         {#if inspecting}<strong>{inspecting.title}</strong>{/if}
         {#key inspecting ?? card}<RuleLinks card={inspecting ?? card} />{/key}
       </aside>

@@ -62,7 +62,7 @@
       {#each decision.options as number (number)}
         {@const peers = proposals.filter(p => p.answer.t === "file-report" && p.answer.chosen === number)}
         {@const id = form + "-" + number}
-        <button type="button" class="copy" data-briefing-step disabled={!editable} aria-pressed={number === selected}
+        <button type="button" class="copy" data-ping={`decision-report:${number}`} data-briefing-step disabled={!editable} aria-pressed={number === selected}
           aria-describedby={peers.length ? id : undefined}
           onclick={() => draft = { t: "file-report", chosen: number }}>
           <FieldReport {palette} {number} stamp={selected ? number === selected ? "File" : "Destroy" : editable ? "Select" : undefined} />
@@ -85,14 +85,14 @@
           <h2><RuleTerm topic="assessment" text="Personnel assessment" /></h2>
           <p>Decide as a group. Mark one answer per question.</p>
           {#each decision.questions as q (q.number)}
-            <fieldset disabled={!editable}>
+            <fieldset disabled={!editable} data-ping={`decision-question:${q.number}`}>
               <legend><b>{q.number}.</b> {q.prompt}</legend>
               <div class="row" class:shared={!solo}>
                 {#if q.kind === "scale-1-5"}<span>Strongly disagree</span>{/if}
                 {#each q.kind === "agree-disagree" ? binary : scale as value (value)}
                   {@const peers = proposals.filter(p => p.answer.t === "psych-questions" && p.answer.answers[q.number] === value)}
                   {@const proposalId = form + "-" + q.number + "-" + value}
-                  <label>
+                  <label data-ping={`decision-answer:${q.number}:${value}`}>
                     <input type="radio" data-vote data-briefing-step aria-describedby={peers.length ? proposalId : undefined}
                       name={"question-" + q.number} {value} checked={marks[q.number] === value}
                       onchange={() => draft = { t: "psych-questions", answers: { ...marks, [q.number]: value } }} />
@@ -112,7 +112,7 @@
             {#each options as option (option.label)}
               {@const peers = proposals.filter(p => reportChoice(p.answer) === option.key)}
               {@const id = form + "-" + option.key}
-              <label class="box">
+              <label class="box" data-ping={`decision-option:${option.key}`}>
                 <input type="radio" data-vote data-briefing-step name="report" value={option.label} checked={checked === option.key}
                   aria-describedby={peers.length ? id : undefined} onchange={() => draft = option.value} />
                 {option.label}

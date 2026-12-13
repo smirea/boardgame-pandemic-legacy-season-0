@@ -45,12 +45,12 @@
     threat: groups.find((g) => g.id === "threat")!.cards[0]!,
   };
   const piles = $derived([
-    { key: "player", label: "Player deck", print: backs.player, count: stock.player, click: ondeck },
-    { key: "threat", label: "Threat deck", print: backs.threat, count: stock.threat, click: onthreat },
-    { key: "playerDiscard", label: "Player discard", print: stock.playerDiscard.at(-1)?.print, count: stock.playerDiscard.length },
-    { key: "threatDiscard", label: "Threat discard", print: stock.threatDiscard.at(-1)?.print, count: stock.threatDiscard.length },
-    { key: "end", label: "Game end area", print: stock.end.at(-1)?.print, count: stock.end.length },
-    { key: "first", label: stock.first.length > 1 ? "Two cards faceup" : "Card faceup", print: stock.first.at(-1)?.print, count: stock.first.length },
+    { key: "player", ping: "deck:player", label: "Player deck", print: backs.player, count: stock.player, click: ondeck },
+    { key: "threat", ping: "deck:threat", label: "Threat deck", print: backs.threat, count: stock.threat, click: onthreat },
+    { key: "playerDiscard", ping: "deck:player-discard", topId: stock.playerDiscard.at(-1)?.id, label: "Player discard", print: stock.playerDiscard.at(-1)?.print, count: stock.playerDiscard.length },
+    { key: "threatDiscard", ping: "deck:threat-discard", topId: stock.threatDiscard.at(-1)?.id, label: "Threat discard", print: stock.threatDiscard.at(-1)?.print, count: stock.threatDiscard.length },
+    { key: "end", ping: "deck:game-end", topId: stock.end.at(-1)?.id, label: "Game end area", print: stock.end.at(-1)?.print, count: stock.end.length },
+    { key: "first", ping: "deck:first-draw", topId: stock.first.at(-1)?.id, label: stock.first.length > 1 ? "Two cards faceup" : "Card faceup", print: stock.first.at(-1)?.print, count: stock.first.length },
   ] as const);
 
   type Pose = { x: number; y: number; width: number; turn: number; flip: number };
@@ -238,6 +238,8 @@
       type="button" class="pile" class:stock={back} class:prompted={!!activePrompt}
       disabled={!activePrompt && (item.key === "player" ? drawingPlayer : item.key === "threat" && drawingThreat)}
       data-deck-action={activePrompt ? "" : undefined}
+      data-ping={item.ping}
+      data-ping-group={"topId" in item && item.topId ? `card:${item.topId}` : undefined}
       aria-keyshortcuts={activePrompt ? "Space" : undefined}
       aria-label={item.label + " · " + (back ? item.count : print.title + kind) + (activePrompt ? " · " + activePrompt.label : "")}
       style={position(item.key === "threatDiscard" && spread.length ? discardSlot(spread.length - 1) : pile(item.key))} style:--depth={Math.min(9, Math.ceil(item.count / 5)) + "px"}
@@ -276,7 +278,7 @@
   <div class="status-stack" style:left={reserve.x + "px"} style:top={reserve.y + "px"}>
     <InspectSlip palette={assets.palette} headline="Pieces in reserve" align="right" placement="bottom" disabled={slipDisabled || !reserveItems?.length}>
       {#snippet trigger()}
-        <button class="reserve" type="button" aria-label="Inspect supplies" onclick={oninspect}>
+        <button class="reserve" type="button" data-ping="hud:supplies" aria-label="Inspect supplies" onclick={oninspect}>
           {#key supplies.agents}<span data-ink class:warn={supplies.agents < 4}><InlineSymbol id="agent" />{supplies.agents}</span>{/key}
           {#key supplies.incidentOutbreakTokens}<span data-ink class:warn={supplies.incidentOutbreakTokens <= 2}><InlineSymbol id="incident" />{supplies.incidentOutbreakTokens}</span>{/key}
           {#if supplies.diseaseCubes || motion.board.pieces.some((p) => p.cubes)}

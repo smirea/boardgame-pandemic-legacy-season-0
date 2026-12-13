@@ -81,7 +81,7 @@
 <section class:threeAcross aria-label="Credentials" bind:this={credentials} tabindex="-1" {@attach feedback("PassportCredentials", () => ({ occupation: alias.occupation }))}>
   {#if plate && job}
     {#key job.id}
-    <article data-response>
+    <article data-response data-ping={`occupation:${job.id}`}>
       <h2><span {@attach fitLine}>{job.name}</span></h2>
       <img class="plate" src={plate} alt="" {@attach watchPrint(failures, () => job.name)} />
       <p><RulesCopy help text={job.text} />
@@ -98,7 +98,7 @@
   {/if}
   {@render printNotice(failures, '[aria-label="Credentials"]')}
   {#if special}
-    <p class="special"><strong>{special.name}</strong> <RulesCopy help text={special.text} /></p>
+    <p class="special" data-ping={`specialization:${special.id}`}><strong>{special.name}</strong> <RulesCopy help text={special.text} /></p>
   {/if}
   {#if alias.assets.length || alias.liabilities.length || stamps.length}
     <div class="records" onfocusout={dismiss}>
@@ -108,7 +108,7 @@
         <InspectSlip {palette} headline={city ? asset.name + " · " + city : asset.name} stamp={status || undefined} align="right" placement="top" compact
           retainOnActivation pinned={pinned === item.id} disabled={!!pinned && pinned !== item.id} ondismiss={dismiss}>
           {#snippet trigger()}
-            <button type="button" class:dead={item.dead} aria-describedby={id + item.id} class:photo={asset.category === "contact"}
+            <button type="button" data-ping={`asset:${item.id}`} class:dead={item.dead} aria-describedby={id + item.id} class:photo={asset.category === "contact"}
               aria-pressed={pinned === item.id} onclick={() => toggle(item.id)}>
               {#if asset.category === "contact"}
                 <img src={contactPhoto(item.id)} alt="" {@attach watchPrint(failures, () => asset.name)} />
@@ -140,7 +140,7 @@
         <InspectSlip {palette} headline={region ? liability.name + " · " + region : liability.name} stamp="Liability" tone="refusal" align="right" placement="top" compact
           retainOnActivation pinned={pinned === item.id} disabled={!!pinned && pinned !== item.id} ondismiss={dismiss}>
           {#snippet trigger()}
-            <button type="button" class="liability" class:wide={wideLiability} aria-describedby={id + item.id}
+            <button type="button" data-ping={`liability:${item.id}`} class="liability" class:wide={wideLiability} aria-describedby={id + item.id}
               aria-pressed={pinned === item.id} onclick={() => toggle(item.id)}>
               <strong>{liability.name}{#if region}{wideLiability ? " · " : " "}<em>{region}</em>{/if}</strong>
               <span id={id + item.id} hidden={!wideLiability}><RulesCopy text={liability.text} /></span>

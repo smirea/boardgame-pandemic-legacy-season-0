@@ -108,7 +108,7 @@
           <div class="events">
             {#each moment.events as event (event)}
               {@const card = getCard(`event/${event}`)}
-              <div class="reward">
+              <div class="reward" data-ping={`event:${event}`}>
                 <PlayingCard stock={assets} {card} />
                 <RuleLinks {card} />
               </div>
@@ -124,7 +124,7 @@
             <section class="filed" aria-label="Filed answers">
               <h2>Filed in Personnel</h2>
               {#each answers as q (q.number)}
-                <p><span>Q{q.number} · {q.prompt}</span><strong>{q.answer}</strong></p>
+                <p data-ping={`assessment:q${q.number}`}><span>Q{q.number} · {q.prompt}</span><strong>{q.answer}</strong></p>
               {/each}
             </section>
           {/if}
@@ -140,7 +140,7 @@
                 Field guide
               </button>
             {/if}
-            <button type="button" class="go" data-briefing-step data-vote disabled={!step || voted} onclick={step}>
+            <button type="button" class="go" data-ping="briefing:ready" data-briefing-step data-vote disabled={!step || voted} onclick={step}>
               {voted ? "Ready ✓" : setup ? "Set up the board →" : "Review the budget →"}
             </button>
           </div>

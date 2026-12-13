@@ -43,7 +43,7 @@
     {@const pursuit = travel?.pursuit}
     {@const critical = state && atCubeLimit(state)}
     {@const warnings = [state && full && prefix + "-risk", critical && prefix + "-outbreak"].filter(Boolean).join(" ")}
-    <button type="button" disabled={unavailable?.has(city.id)} aria-describedby={warnings || undefined}
+    <button type="button" data-ping={`city:${city.id}`} disabled={unavailable?.has(city.id)} aria-describedby={warnings || undefined}
       aria-label={travel && [city.name, cityContext(city.id), agentLabel(travel), state && surveillanceLabel(state), cubes && cubeLabel(state), state?.contaminated && "Contaminated", pursuit && "1 Pursuit token", blocked && "No Neutralize", step].filter(Boolean).join(" · ")}
       aria-pressed={typeof selected === "string" ? selected === city.id : !!selected?.includes(city.id)} onclick={() => onpick(city.id)}>
       <svg width="12" height="28" aria-label={pack.regionNames[city.region]}>

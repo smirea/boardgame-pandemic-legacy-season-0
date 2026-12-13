@@ -30,7 +30,7 @@
     </div>
   {/if}
   {#each cities as city, i (city)}
-    <div class="face" class:dealt={deal} data-trial-city={city} data-motion={deal ? actor("sheet", "trial/" + city) : undefined}
+    <div class="face" class:dealt={deal} data-trial-city={city} data-ping={`trial:${city}`} data-motion={deal ? actor("sheet", "trial/" + city) : undefined}
       data-deal-from={deal ? stack : undefined} data-deal-index={deal ? i : undefined}>
       <PlayingCard stock={assets} card={getCard(`player/${city}`)} />
       {#if !deal}<span>{pack.cityById[city].name}</span>{/if}

@@ -36,7 +36,7 @@
 
 <section aria-label="Identity" style:color={'var(--surface-passport-' + affiliation + ')'}>
   <div class="upper">
-    <figure>
+    <figure data-ping={`passport-photo:${color}:${affiliation}`}>
       <InspectSlip {palette} headline="Outfit" pinned={inspecting} ondismiss={() => inspecting = false}>
         {#snippet trigger()}
           <button class="portrait" type="button" aria-label={onfit ? "Change outfit" : "Inspect outfit"}
@@ -85,7 +85,7 @@
     {#if signature}{@render signature()}
     {:else if !draft}<span {@attach fitLine}>{alias.name}</span>{/if}
   </div>
-  <CoverStrip {alias} {palette} {scratch} />
+  <CoverStrip {alias} {color} {palette} {scratch} />
 </section>
 
 <style>

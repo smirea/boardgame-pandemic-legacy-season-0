@@ -193,7 +193,7 @@
         {/if}
         <nav aria-label={title}>
           {#each matches.slice(start, start + pageSize) as entry (entry.position)}
-            <button type="button" aria-current={index === entry.position} onclick={() => select(entry.position)}>
+            <button type="button" data-ping={`file:${section}:${entry.item.source}`} data-ping-fallback={`file-tab:${section}`} aria-current={index === entry.position} onclick={() => select(entry.position)}>
               <span>{entry.item.source}</span>
               {entry.item.title}
             </button>
@@ -213,7 +213,7 @@
   <div class="leaf">
     {#if leaf}
       <PaperSheet {palette} stock={leaf.links ? "security" : "margin"} seed={index % 4 + 2} crease={!!leaf.card}>
-        <article class:reference={!!leaf.references}>
+        <article class:reference={!!leaf.references} data-ping={`file:${section}:${leaf.source}`} data-ping-fallback={`file-tab:${section}`}>
           {#key key}
             <header aria-live="polite">
               {#if leaf.references}

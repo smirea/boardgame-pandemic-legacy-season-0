@@ -119,10 +119,10 @@
   ));
 </script>
 
-<aside bind:this={panel} data-orders class:crowded aria-label="Active orders" {@attach feedback("Orders", () => ({ phase: view.phase, active: game.active }))}>
+<aside bind:this={panel} data-orders data-ping-fallback="hud:orders" class:crowded aria-label="Active orders" {@attach feedback("Orders", () => ({ phase: view.phase, active: game.active }))}>
   {#if showSheet}
   <PaperSheet {palette} stock="manila" seed={28} tilt={0.45} crease>
-    <header>
+    <header data-ping="hud:orders">
       {#key lead}<h2 data-ink class:long={heading.length > 12}>{heading}</h2>{/key}
       <span tabindex="-1" data-vote-return data-mission={`${pack.monthNames[view.campaign.month]} · ${view.campaign.attempt}`}>{phaseLabel}</span>
     </header>
@@ -176,7 +176,7 @@
     {:else if presenting && (passive || game.pendingTop || game.escalationsInPlay?.length)}
       <div class="task" data-present><h2>Turn paused</h2></div>
     {:else if view.phase === "playing.actions" && !game.pendingTop}
-      <div class="tally" data-present {@attach guide?.mark("actions")}>
+      <div class="tally" data-present data-ping="hud:actions" {@attach guide?.mark("actions")}>
         {#key game.actionsLeft}<strong data-ink>{game.actionsLeft} {game.actionsLeft === 1 ? "action" : "actions"}</strong>{/key}
         {#each Array(game.actionsLeft) as _, i (i)}<InlineSymbol id="action" />{/each}
       </div>
@@ -189,7 +189,7 @@
             <InspectSlip {palette} headline={row.name} align="right" placement="left" disabled={choosing} compact tone={row.reason ? "refusal" : "legal"}>
               {#snippet trigger()}
                 <button
-                  type="button" class="row" aria-disabled={!!row.reason || !mine}
+                  type="button" class="row" data-ping={`action:${row.kind}`} aria-disabled={!!row.reason || !mine}
                   onclick={() => {
                     if (!mine) return;
                     if (row.choices.length) onchoose(row.name, row.choices);
@@ -254,15 +254,15 @@
     {:else if game.pendingTop?.t === "escalation"}
       {@const effect = escalationStep(game, game.pendingTop)}
       {@const resolve = decisions.find(o => o.command.type === "DECIDE" && o.command.answer.t === "escalation")}
-      <div class="task" data-present>
+      <div class="task" data-present data-ping="decision:escalation">
         <h2><RuleTerm topic={decisionNotes.escalation} text={decisionTitles.escalation} />{#if game.escalationsInPlay?.length === 2} · {3 - game.pendingTop.escalationsLeft} of 2{/if}</h2>
-        <button class="print" type="button" aria-label="Inspect Escalation" onclick={() => oninspect(escalation)}>
+        <button class="print" type="button" data-ping="card:escalation" aria-label="Inspect Escalation" onclick={() => oninspect(escalation)}>
           <PlayingCard {stock} card={escalation} thumbnail />
         </button>
         <p>{effect.detail}</p>
         {#if counter}
           {@const hold = counter}
-          <button type="button" class="intercept" onclick={() => oncard(hold.card, hold.id, hold.seat)}>
+          <button type="button" class="intercept" data-ping={`card:${hold.id}`} onclick={() => oncard(hold.card, hold.id, hold.seat)}>
             {nameOf(view, hold.seat)} can play {hold.card.title} now ↗
           </button>
         {/if}
@@ -278,7 +278,7 @@
       {@const title = pending.t === "room-choice" ? roomTitle(view.campaign, pending.room)
         : pending.t === "distribute-action-tokens" ? `${decisionTitles[pending.t]} · ${pending.remaining} left`
         : decisionTitles[pending.t]}
-      <div class="task" data-present>
+      <div class="task" data-present data-ping={`decision:${pending.t}`}>
         <h2><RuleTerm topic={decisionNotes[pending.t]} text={title} /></h2>
         {#if pending.t === "choose-liability"}
           <strong>{liabilityTarget(view)}</strong>
@@ -355,15 +355,15 @@
       {/if}
       <footer>
         {#if next && !passive}
-          <button type="button" class="go" aria-keyshortcuts="Space" onclick={() => oncommand(next.command)}>{#key drawLabel}<span data-ink>{drawLabel} →</span>{/key}</button>
-        {:else}<span>{drawLabel}</span>{/if}
+          <button type="button" class="go" data-ping="action:next" aria-keyshortcuts="Space" onclick={() => oncommand(next.command)}>{#key drawLabel}<span data-ink>{drawLabel} →</span>{/key}</button>
+        {:else}<span data-ping="action:next">{drawLabel}</span>{/if}
       </footer>
     {/if}
     {#if undo || (mine && view.phase === "playing.actions" && !game.pendingTop)}
       <footer>
-        <button type="button" aria-keyshortcuts="Z" aria-disabled={!undo} onclick={() => { if (undo) oncommand(undo); }}>↶ Undo</button>
+        <button type="button" data-ping="action:undo" aria-keyshortcuts="Z" aria-disabled={!undo} onclick={() => { if (undo) oncommand(undo); }}>↶ Undo</button>
         {#if end && mine && !game.pendingTop}
-          <button class="go" class:leaving={active.infiltration !== null} type="button" aria-keyshortcuts={game.actionsLeft ? undefined : "Space"} onclick={() => game.actionsLeft ? onchoose("End actions", [end]) : oncommand(end.command)}>
+          <button class="go" data-ping="action:end-actions" class:leaving={active.infiltration !== null} type="button" aria-keyshortcuts={game.actionsLeft ? undefined : "Space"} onclick={() => game.actionsLeft ? onchoose("End actions", [end]) : oncommand(end.command)}>
             End actions →
             {#if active.infiltration}
               {#each mopUpReturn(active.infiltration) as line (line)}<br />{line}{/each}

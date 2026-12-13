@@ -93,7 +93,7 @@
 {#if session.mode !== "solo"}
   <section aria-label="Table votes" aria-live="polite" {@attach feedback("VoteStrip", () => ({ voters: people.length }))}>
     {#if exchange}
-      <div class="exchange" class:answer={!!reply}>
+      <div class="exchange" class:answer={!!reply} data-ping="vote:exchange">
         <div class="terms">
           {#if reply}<b>{offer && "a" in offer ? "Share intel" : "Card swap"} · Your agreement needed</b>{/if}
           <strong>{exchange}</strong>
@@ -125,6 +125,7 @@
         {@const black = person.color === "black"}
         <div
           class="entry"
+          data-ping={`vote:${person.player}`}
           class:voted={!!ballot}
           class:differs
           class:away={away && !ballot}

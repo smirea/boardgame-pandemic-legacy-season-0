@@ -42,7 +42,7 @@
   }
 </script>
 
-<aside aria-label={note.title} {@attach feedback("RuleCard", () => ({ topic }))}>
+<aside aria-label={note.title} data-ping={`guide-topic:${topic}`} {@attach feedback("RuleCard", () => ({ topic }))}>
   <PaperSheet {palette} stock="security" elevated>
     <div class="note">
       <h3><FieldSymbol symbol={note.symbol} {palette} />{note.title}</h3>

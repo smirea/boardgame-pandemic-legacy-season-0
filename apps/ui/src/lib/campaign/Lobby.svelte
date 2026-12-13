@@ -70,9 +70,9 @@
     {#if !session.readOnly}
       <div class="tools">
         {#if guide}
-          <button type="button" onclick={() => guide.showHandbook(view.campaign.month >= 1 ? "characters" : "concepts")}>Field guide</button>
+          <button type="button" data-ping="hud:guide" onclick={() => guide.showHandbook(view.campaign.month >= 1 ? "characters" : "concepts")}>Field guide</button>
         {/if}
-        <button type="button" onclick={onfiles}>Field files</button>
+        <button type="button" data-ping="hud:files" onclick={onfiles}>Field files</button>
       </div>
     {/if}
     {#if session.room}
@@ -92,7 +92,7 @@
         {#if person}
           {@const mine = session.localPlayers.includes(person.player)}
           {@const holder = controller(session.attendance, person.player)}
-          <article data-motion={actor("slot", person.player)} style:--color={palette.seat[color].color}>
+          <article data-motion={actor("slot", person.player)} data-ping={`seat:${seat}`} style:--color={palette.seat[color].color}>
             {#key color}<div data-present class="portrait"><AgentPortrait label={person.name} {palette} seat={color} transparent size="xl" /></div>{/key}
             <div class="plate">
               {#if mine}
@@ -114,7 +114,7 @@
             {#if session.mode !== "join" && seated}
               <div class="colors">
                 {#each PASSPORT_COLORS as choice (choice)}
-                  <button type="button" style:--chip={palette.seat[choice].color} aria-label={`${choice} passport for ${person.name}`}
+                  <button type="button" data-ping={`seat-color:${seat}:${choice}`} style:--chip={palette.seat[choice].color} aria-label={`${choice} passport for ${person.name}`}
                     aria-pressed={color === choice}
                     onclick={() => { if (color !== choice) session.send({ type: "ASSIGN_PASSPORT", player: view.viewer, seat, passport: choice }); }}>
                     {color === choice ? "✓" : ""}
@@ -131,7 +131,7 @@
             {/if}
           </article>
         {:else if !solo || seat === SEAT_IDS.find((s) => !seats.some((person) => person.seat === s))}
-          <div class="empty" data-present>
+          <div class="empty" data-present data-ping={`seat:${seat}`}>
             {#if seated}
               <button type="button" onclick={() => session.seatAction({ kind: "add", seat })}>
                 <span aria-hidden="true">+</span>{solo ? "Add player" : "Add operative"}
@@ -156,13 +156,13 @@
       {:else}
         <Briefcase {view} {session} oncommand={canVote ? cmd => session.send(cmd) : undefined} />
         {#if january}
-          <button type="button" data-vote={played ? "" : undefined} bind:this={training} data-briefing-step={played ? "" : undefined} class:primary={played}
+          <button type="button" data-ping="lobby:skip-training" data-vote={played ? "" : undefined} bind:this={training} data-briefing-step={played ? "" : undefined} class:primary={played}
             disabled={!canVote || vote === "BEGIN_JANUARY"} onclick={() => reviewTraining(true)}>
             {vote === "BEGIN_JANUARY" ? "Voted to leave training ✓" : played ? "Review leaving training" : "Skip training"}
           </button>
         {/if}
         {#if start}
-          <button type="button" data-vote data-briefing-step class:primary={!played || !january}
+          <button type="button" data-ping="lobby:start" data-vote data-briefing-step class:primary={!played || !january}
             disabled={!canVote || vote === "START_GAME"} onclick={() => session.send(start!.command)}>
             {played ? "Replay" : "Start"} {month} {vote === "START_GAME" ? "✓" : "→"}
           </button>

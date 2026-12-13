@@ -204,6 +204,7 @@
 
 <section bind:this={handRoot}
   class:small class:spreadUp class:active class:browsing class:keyboard data-seat={seat}
+  data-ping-fallback={`seat:${seat}`}
   style:--color={stock.palette.seat[color].color}
   style:--count={Math.max(1, fanPlan.count)}
   style:--anchor={`${Math.max(15, position * 50)}%`}
@@ -213,7 +214,7 @@
   <span hidden id={handId}>{description}</span>
   <InspectSlip palette={stock.palette} headline={name} placement={small && !spreadUp ? "bottom" : "top"} unframed>
     {#snippet trigger()}
-      <button class="person" type="button" {@attach !small ? guide?.mark("passport") : undefined} onclick={() => onportrait(seat)} aria-label={`Inspect ${name}`} aria-describedby={handId}>
+      <button class="person" type="button" data-ping={`seat:${seat}`} {@attach !small ? guide?.mark("passport") : undefined} onclick={() => onportrait(seat)} aria-label={`Inspect ${name}`} aria-describedby={handId}>
         <span class="portrait">
           <AgentPortrait label={name} palette={stock.palette} seat={color} transparent fill />
           {#if remaining !== null}
@@ -267,7 +268,8 @@
   </InspectSlip>
   {#if fanPlan.slots.length}
     <div class="cards" inert={!row.length} {@attach small && row.length ? trackStack : undefined} onpointermove={browse} onfocusin={browse} onfocusout={leaveStack}>
-      <div class="fan" class:holding={!!motion} class:separate={fanPlan.separate}>
+      <div class="fan" class:holding={!!motion} class:separate={fanPlan.separate}
+        data-ping-group={small && !browsing && row.length ? row.map((id) => `card:${id}`).join(" ") : undefined}>
         {#each fanPlan.slots as { id, item, passing, share }, i (id)}
           {@const d = i - (fanPlan.count - 1) / 2}
           {@const arriving = motion?.arriving === id}
@@ -285,7 +287,9 @@
           {:else}
             {@const request = requests?.get(item.id)}
             <button
-              type="button" class="card" data-motion={actor("slot", seat + "/" + item.id)} data-hand-card={item.id} class:requested={!!request && !arriving} class:chosen={selected.includes(item.id)}
+              type="button" class="card" data-motion={actor("slot", seat + "/" + item.id)} data-hand-card={item.id}
+              data-ping={!small || browsing ? `card:${item.id}` : undefined}
+              class:requested={!!request && !arriving} class:chosen={selected.includes(item.id)}
               data-hand-shared={share < 1 || fanPlan.separate ? "" : undefined} data-arriving={arriving ? "" : undefined} inert={arriving}
               style:--share={share}
               disabled={offers && !offers.includes(item.id)}

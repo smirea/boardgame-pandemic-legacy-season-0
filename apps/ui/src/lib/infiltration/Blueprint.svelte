@@ -62,6 +62,7 @@
     aria-label={plan.def.name}
     aria-busy={presenting}
     class:compound
+    data-ping-fallback="hud:blueprints"
     style:background-image={`url(${paper})`}
     {@attach feedback("Blueprint", () => ({ site }))}
   >
@@ -123,6 +124,7 @@
           {#snippet trigger()}
             <button
               type="button" class="room"
+              data-ping={area.open ? `room:${area.id}` : `room-door:${pack.roomById[area.id].pearlDoor ?? area.id}`}
               class:sealed={!area.open} class:covered={!!flap} class:current={current && !presenting} class:chosen class:legal={!presenting && (!!target || !!pickTokens)}
               class:occupied={occupants} class:sticker={area.replaced}
               aria-label={flap?.label ?? [area.label, presenting ? "" : occupants, mission, shown.reward, area.open && shown.effect, (choice || pickTokens) && "Choose", ...details].filter(Boolean).join(" · ")}
@@ -226,6 +228,7 @@
           {#snippet trigger()}
             {#if path.edge.hatchway}
               <button type="button" class="hatch" class:legal={!presenting && path.route?.legal}
+                data-ping={`passage:${path.edge.id}`}
                 aria-label={[path.marking, name, detail].filter(Boolean).join(" · ")}
                 aria-disabled={!ready} onclick={() => ready && onedge?.(path.edge.id)}>
                 ×
@@ -245,6 +248,7 @@
                       size={compound ? "blueprint" : "md"} />
                   </span>
                   <button type="button" class="hit"
+                    data-ping={`security-token:${token.id}`}
                     aria-label={[name, marking, `Token ${token.slotIndex + 1}`, detail].filter(Boolean).join(" · ")}
                     aria-pressed={pick ? selectedToken === token.id : undefined}
                     aria-disabled={!pick && !ready}

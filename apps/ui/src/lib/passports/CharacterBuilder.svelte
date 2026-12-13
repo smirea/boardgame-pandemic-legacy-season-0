@@ -423,7 +423,7 @@
               {@const alias = signed[color]?.name ?? drafts[color + "-" + affiliation]?.name}
               {@const label = owner?.name || alias?.trim() || defaults[color].name}
               <button
-                class="seat" data-motion={actor("slot", "seat/" + color)}
+                class="seat" data-ping={`forge-seat:${color}`} data-motion={actor("slot", "seat/" + color)}
                 data-briefing-step={live && seat === color ? "" : undefined}
                 type="button"
                 aria-pressed={seat === color}
@@ -532,7 +532,7 @@
     </span>
   {:else}
     <div class="sign">
-      <button type="button" class="authorize" data-passport-action bind:this={signButton} onclick={sign}
+      <button type="button" class="authorize" data-ping={`forge-sign:${seat}`} data-passport-action bind:this={signButton} onclick={sign}
         disabled={!valid} aria-disabled={!photoReady || undefined} aria-busy={!photoReady}>
         <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6">
           <path d="M3 21l4-13 7-2 4 4-2 7-13 4 7-7m4-8 3-3 4 4-3 3M3 21h19"/>
@@ -564,6 +564,7 @@
       {@const reserved = taken.get(job.id)}
       <button
         type="button"
+        data-ping={`occupation:${job.id}`}
         aria-pressed={job.id === occupation}
         aria-disabled={reserved ? true : undefined}
         tabindex={reserved ? -1 : 0}
