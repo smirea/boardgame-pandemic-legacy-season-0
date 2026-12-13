@@ -57,7 +57,7 @@ import type {
 } from "./ids";
 import { readDebrief } from "./legacy";
 import { normalizeThreatStrataSizes, peekThreatTop } from "./odds";
-import type { Game, PlayerState, World } from "./state";
+import type { ActiveObjective, Game, PlayerState, World } from "./state";
 
 export type Action =
   // Core 10 actions
@@ -189,6 +189,17 @@ export function priceText(cost: ReturnType<typeof actionCost>, match: string): s
 
 function affiliationLabel(team: Affiliation) {
   return team[0]!.toUpperCase() + team.slice(1);
+}
+
+export function scientistsProgress(game: Game, objective: ActiveObjective, cities: CityId[]) {
+  if (objective.kind !== "known-cities" || objective.id !== "jan-1" || objective.status !== "active"
+    || cities.length !== 2 || objectiveTeamCount(objective) !== 1) return;
+  const names = cities.map(id => cityDef(id).name);
+  const missing = cities.filter(id => !activeTeamsInCity(game, id).length);
+  const requirement = `${names.join(" and ")} each need 1 active Neutral team at the same time.`;
+  const progress = missing.length === 2 ? "Both cities still need a team."
+    : missing.length ? `${cityDef(missing[0]!).name} still needs a team.` : "Both cities covered.";
+  return `${requirement} ${progress}`;
 }
 
 export function commercialDestinations(world: World, seat: SeatId): readonly Affiliation[] {
@@ -572,7 +583,7 @@ export function checkAction(world: World, seat: SeatId, action: Action, legacyTr
       if (obj.kind === "known-cities" || obj.kind === "unknown-city" || obj.kind === "bug-existing-control-center") {
         if (!cities.length) return "No target in this region";
         const target = cities.find(short);
-        return target ? needed(target) : null;
+        return target ? scientistsProgress(game, obj, cities) ?? needed(target) : null;
       }
       if (obj.kind === "quarantine-exposed") {
         const target = action.targetCity;

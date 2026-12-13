@@ -1,5 +1,5 @@
 import { infiltrationReachability, type CorridorReachability } from "./ui";
-import { actionCost, actionLimit, cardsByAffiliation, checkpointRequirements, commercialDestinations, identifyRequirements, intelExchanges, intelRestriction, occupationUseRefusal, type Action } from "./actions";
+import { actionCost, actionLimit, cardsByAffiliation, checkpointRequirements, commercialDestinations, identifyRequirements, intelExchanges, intelRestriction, occupationUseRefusal, scientistsProgress, type Action } from "./actions";
 import { debriefErrata, pack } from "./content/pack";
 import { reject, stackSummary } from "./engine";
 import { escalationIncludesPursuit, pursuitSpread, reserveCards, surveillanceAtTurnStart } from "./flow";
@@ -831,6 +831,7 @@ export function viewFor(
           ) as NonNullable<PlayerView["game"]>["players"],
           objectives: g.objectives.map((o) => {
             const cities = objectiveCities(world, o);
+            const scientists = scientistsProgress(g, o, cities);
             const oversight = o.status === "active" && usesAcquireTargets(o) && g.activeRestrictions.includes("oversight-required")
               ? pack.restrictionById["oversight-required"] : undefined;
             const required = o.kind === "infiltration" || o.kind === "pursuit" ? null : objectiveTeamCount(o);
@@ -845,7 +846,9 @@ export function viewFor(
               positions: cities.map(city => ({ city, active: activeTeamsInCity(g, city).length, required })),
               cardCode: o.cardCode,
               title: o.title,
-              description: o.description,
+              description: scientists
+                ? `Use one Acquire Targets action. ${scientists} A Threat card in Game End leaves its city in play.`
+                : o.description,
               kind: o.kind,
               status: o.status,
               targetCities: o.targetCities,
