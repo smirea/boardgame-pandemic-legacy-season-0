@@ -153,7 +153,7 @@
           {@const decoy = disposition === "decoy"}
           {@const beat = !decoy && storyLine(item.ref, 0)?.beat}
           <div data-jump={item.ref}>
-            <button type="button" disabled={decoy} aria-pressed={reading.ref === item.ref} onclick={() => show(item)}>
+            <button type="button" data-debug-fixture disabled={decoy} aria-pressed={reading.ref === item.ref} onclick={() => show(item)}>
               <b>{item.ref}</b>
               {#if beat}
                 {beat.dialogue.map((part) => part.speaker).join(" → ")} · {beat.voiceUrl ? beat.pacing : "written"}
@@ -201,7 +201,7 @@
       {/each}
       <h2 data-jump="recordings">Dialogue · {lines.length} lines</h2>
       {#each lines as item (`${item.reading.ref}/${item.index}`)}
-        <button type="button" onclick={() => show(item.reading, item.index)}>
+        <button type="button" data-debug-fixture onclick={() => show(item.reading, item.index)}>
           <b>{item.reading.ref} · {item.index}</b> {item.actor.id} {item.pose?.id ?? ""}
           <br />{item.line.voiceUrl ?? "Written only"}<br />{item.line.text}
         </button>
@@ -218,8 +218,8 @@
     </div>
   </aside>
 
-  <div class="bench">
-    <header>
+  <div class="bench" data-debug-stage>
+    <header data-debug-tools>
       <strong>{reading.ref} · line {line}{sheets > 1 ? ` · shared page ${page + 1} of ${sheets}` : ""}</strong>
       <label><input type="checkbox" bind:checked={autoplayVoice} /> Autoplay voice</label>
       <label><input type="checkbox" bind:checked={readOnly} /> Read only</label>
@@ -245,7 +245,7 @@
       {/if}
     {/key}
     {#if history.length}
-      <div class="history">
+      <div class="history" data-debug-tools>
         <span>Seed 42 · {position + 1}/{history.length}</span>
         <select aria-label="Campaign history" value={position} onchange={(e) => show(history[Number(e.currentTarget.value)]!, 0, history)}>
           {#each history as entry, index (entry.id)}
@@ -254,7 +254,7 @@
         </select>
       </div>
     {/if}
-    <footer>
+    <footer data-debug-tools>
       <button type="button" disabled={soundscape.recordingsFailed} onclick={() => soundscape.toggleScore()}>{soundscape.playing ? "Stop" : "Start"} score</button>
       <button type="button" onclick={() => soundscape.toggleMute()}>{soundscape.muted ? "Unmute" : "Mute"}</button>
       <button type="button" disabled={!soundscape.voicePlaying} onclick={() => soundscape.stopVoice()}>Silence</button>

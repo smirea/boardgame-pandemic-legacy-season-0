@@ -192,7 +192,7 @@
       <label><input type="checkbox" bind:checked={readonly} onchange={() => epoch++} /> Read only</label>
       <output>{status}</output>
     </header>
-    <div class="desk" style:background-image={`url(${desk})`}>
+    <div class="desk" data-debug-stage style:background-image={`url(${desk})`}>
       {#if tally && score}
         {#key epoch}<AssessmentSlip {score} {palette} />{/key}
       {:else if rejected}
@@ -213,13 +213,13 @@
     <p>Keep the printed order. Search only what the table knows. Open on your own card and keep every issued copy in reach.</p>
     <h2>Evaluation marks</h2>
     <p>Circle each filed answer before announcing the total. Credit only reports the group kept.</p>
-    <div class="controls">
+    <div class="controls" data-debug-fixture>
       {#each timeline.filter(entry => assessmentScore(view.campaign, "legacy/" + entry.step)) as entry (entry.step)}
         <button type="button" onclick={() => { show(entry.step); tally = true; }}>Score {entry.step}</button>
       {/each}
     </div>
     <h2>Action references · staged</h2>
-    <div class="controls">
+    <div class="controls" data-debug-fixture>
       <button type="button" onclick={() => references("spectator")}>Spectator</button>
       <button type="button" onclick={() => { opened = [...sources.keys()]; references(); }}>Open all</button>
       <button type="button" onclick={() => { opened = []; references("p2"); }}>Reset</button>
@@ -231,7 +231,7 @@
           {source.kind} {source.id}</label>
       {/each}
     </div>
-    <div class="copies">
+    <div class="copies" data-debug-fixture>
       {#await stock then ready}
         {#each party.table.seats as seat (seat.seat)}
           {@const card = referenceForSeat(passportForSeat(staged, seat.seat), staged.campaign)}
@@ -253,7 +253,7 @@
     </div>
     <h2>Staged history · seed 42</h2>
     <p>Choose a form, then open a later entry. Unplayed forms use Agree, 3, the first copy, Airborne and We don’t know.</p>
-    <div class="controls">
+    <div class="controls" data-debug-fixture>
       <button type="button" onclick={lateFebruary}>Late February manual</button>
       <button type="button" onclick={discoveredRooms}>Manual with rooms open</button>
       <button type="button" onclick={incoming}>Receive a reading</button>
@@ -280,7 +280,7 @@
     </div>
     {#each timeline as entry (entry.step)}
       <article>
-        <button type="button" onclick={() => show(entry.step, entry.decision)}>{entry.step} · {entry.label}</button>
+        <button type="button" data-debug-fixture onclick={() => show(entry.step, entry.decision)}>{entry.step} · {entry.label}</button>
         <details>
           <summary>Source</summary>
           <p>{entry.source}</p>
@@ -291,7 +291,7 @@
       </article>
     {/each}
     <h2>Milestones · current file</h2>
-    <div class="controls">
+    <div class="controls" data-debug-fixture>
       {#each MILESTONES as item (item.id)}
         <button type="button" onclick={() => at(item.id)}>{item.id}</button>
       {/each}
@@ -310,7 +310,7 @@
     <h2>Substitute objectives</h2>
     {#each substitutions as item (item.number)}
       <article>
-        <button type="button" onclick={() => replacement(item.number)}>Operations {item.number}</button>
+        <button type="button" data-debug-fixture onclick={() => replacement(item.number)}>Operations {item.number}</button>
         <details><summary>Source</summary><p>{item.text}</p></details>
       </article>
     {/each}

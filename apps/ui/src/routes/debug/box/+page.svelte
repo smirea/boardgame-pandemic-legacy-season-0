@@ -202,7 +202,7 @@
         {/if}
       {/if}
     </header>
-    <div class="desk" class:rehearsal={!!scenario} style:background-image={`url(${desk})`}>
+    <div class="desk" data-debug-stage class:rehearsal={!!scenario} style:background-image={`url(${desk})`}>
       {#await fonts then}
         {#key revision}
           {#if scenario}
@@ -241,7 +241,7 @@
       {/await}
     </div>
   </div>
-  <aside aria-label="Package registry">
+  <aside data-debug-fixture aria-label="Package registry">
     <h2>City stickers</h2>
     <p>Press one mark at a time. Keep the earlier marks. A Bug goes on a Control Center.</p>
     <div class="cases">

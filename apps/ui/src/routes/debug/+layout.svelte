@@ -1,56 +1,107 @@
 <script lang="ts">
   import { afterNavigate, goto } from "$app/navigation";
   import { page } from "$app/state";
+  import { flushSync } from "svelte";
   import { sections } from "#lib/debug/catalog.ts";
 
   let { children } = $props();
   const current = $derived(sections.find(({ href }) => href === page.url.pathname));
   let content = $state<HTMLDivElement>();
+  let toggle = $state<HTMLButtonElement>();
+  let handoff: { from: HTMLElement; to: HTMLElement } | undefined;
   let full = $state(false);
   let revision = $state(0);
 
   afterNavigate(({ from, to }) => {
     if (from?.url.pathname === to?.url.pathname) return;
+    handoff = undefined;
     full = false;
     if (!to?.url.hash) content?.scrollTo(0, 0);
   });
 
+  function visible(element: HTMLElement) {
+    return !element.matches(":disabled") && !element.closest('[inert], [aria-hidden="true"]')
+      && element.checkVisibility({ visibilityProperty: true });
+  }
+
+  function available(element: HTMLElement) {
+    return visible(element) && !element.closest('[aria-disabled="true"]') && element.checkVisibility({ opacityProperty: true });
+  }
+
+  function stageControl(root: HTMLElement) {
+    const stage = root.querySelector<HTMLElement>("[data-debug-stage]");
+    if (!stage) return root;
+    const controls = stage.querySelectorAll<HTMLElement>("input, button, select, textarea, a[href], [tabindex]");
+    let first: HTMLElement | undefined;
+    for (const control of controls) {
+      if (control.tabIndex < 0 || control.closest("[data-debug-tools]") || !available(control)) continue;
+      const rect = control.getBoundingClientRect();
+      if (!control.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2))) continue;
+      if (control.matches('input[type="search"]')) return control;
+      first ??= control;
+    }
+    return first ?? root;
+  }
+
+  function toggleView(from = document.activeElement) {
+    if (!content || !toggle) return;
+    const previous = handoff;
+    handoff = undefined;
+    flushSync(() => full = !full);
+
+    const active = document.activeElement;
+    if (document.querySelector("dialog:modal") || (active !== from && active !== document.body)) return;
+    if (!full && previous?.to === from && available(previous.from)) {
+      previous.from.focus();
+      return;
+    }
+    const origin = from instanceof HTMLElement && from !== document.body && from !== content ? from : undefined;
+    const fixture = origin instanceof HTMLButtonElement && origin.closest("[data-debug-fixture]");
+    if (origin && visible(origin) && !(full && fixture)) {
+      if (!full && content.contains(origin)) origin.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+      return;
+    }
+
+    const to = full ? stageControl(content) : toggle;
+    to.focus({ preventScroll: true });
+    if (full && origin) handoff = { from: origin, to };
+  }
+
   function onkey(event: KeyboardEvent) {
-    if (!current || event.key !== "F8" || event.repeat) return;
+    if (event.key !== "F8") handoff = undefined;
+    if (!current || event.key !== "F8" || event.repeat || event.defaultPrevented) return;
     event.preventDefault();
-    full = !full;
+    toggleView();
   }
 </script>
 
 <svelte:window onkeydown={onkey} />
 <svelte:head><title>{current?.title ?? "Debug"} · Project Medusa</title></svelte:head>
 
-<div class="shell" class:full>
-  {#if !full}
-    <header>
-      <nav aria-label="Debug sections">
-        <a href="/" class="home">← Home</a>
-        <a href="/debug" aria-current={!current ? "page" : undefined}>Debug</a>
-        {#if current}
-          <select aria-label="Section" value={current.href} onchange={(event) => goto(event.currentTarget.value)}>
-            {#each sections as section (section.slug)}
-              <option value={section.href}>{section.title}</option>
-            {/each}
-          </select>
-          <button type="button" onclick={() => { revision++; content?.scrollTo(0, 0); }}>Reset</button>
-          <button type="button" aria-keyshortcuts="F8" onclick={() => full = true}>Full view · F8</button>
-        {/if}
-      </nav>
+<div class="shell" class:full onpointerdown={() => handoff = undefined} oninput={() => handoff = undefined}>
+  <header>
+    <nav aria-label="Debug sections">
+      <a href="/" class="home">← Home</a>
+      <a href="/debug" aria-current={!current ? "page" : undefined}>Debug</a>
       {#if current}
-        <ul aria-label="Guiding principles">
-          {#each current.principles as principle (principle)}
-            <li>{principle}</li>
+        <select aria-label="Section" value={current.href} onchange={(event) => goto(event.currentTarget.value)}>
+          {#each sections as section (section.slug)}
+            <option value={section.href}>{section.title}</option>
           {/each}
-        </ul>
+        </select>
+        <button type="button" onclick={() => { revision++; content?.scrollTo(0, 0); }}>Reset</button>
+        <button type="button" bind:this={toggle} aria-keyshortcuts="F8" onclick={() => toggleView(toggle)}>Full view · F8</button>
       {/if}
-    </header>
-  {/if}
-  <div class="content" bind:this={content}>
+    </nav>
+    {#if current}
+      <ul aria-label="Guiding principles">
+        {#each current.principles as principle (principle)}
+          <li>{principle}</li>
+        {/each}
+      </ul>
+    {/if}
+  </header>
+  <div class="content" bind:this={content} tabindex="-1" role="region" aria-label={current?.title ?? "Debug"}>
     {#key revision}{@render children()}{/key}
   </div>
 </div>
@@ -58,6 +109,8 @@
 <style>
   .shell { height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr); }
   .full { grid-template-rows: minmax(0, 1fr); }
+  .full > header { display: none; }
+  .content:focus-visible { outline-offset: -2px; }
   header, nav, ul { display: flex; align-items: center; gap: var(--space-3); }
   header {
     padding: var(--space-1-5) var(--space-4);
