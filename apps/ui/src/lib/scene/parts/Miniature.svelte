@@ -28,26 +28,16 @@
 </script>
 
 {#if piece.kind === "agent"}
-  <T.Group position.x={-0.0016} scale={1.12} rotation.y={-0.24}>
+  <T.Group scale={0.96} rotation.y={-0.2}>
     <T.Mesh position.y={0.0005} castShadow receiveShadow>
-      <T.CylinderGeometry args={[0.0072, 0.0076, 0.001, 24]} />
+      <T.CylinderGeometry args={[0.0068, 0.0072, 0.001, 24]} />
       <T.MeshStandardMaterial color={palette.stampDeep} roughness={0.42} />
     </T.Mesh>
     <T.Mesh position.y={0.0011} rotation.x={Math.PI / 2}>
-      <T.TorusGeometry args={[0.0071, 0.00045, 8, 24]} />
+      <T.TorusGeometry args={[0.0067, 0.00045, 8, 24]} />
       <T.MeshStandardMaterial color={palette.foil} roughness={0.26} metalness={0.78} />
     </T.Mesh>
     <T is={object!} dispose={false} />
-  </T.Group>
-  <T.Group position={[0.0126, 0.0042, 0.0005]}>
-    <T.Mesh castShadow>
-      <T.CylinderGeometry args={[0.0082, 0.0084, 0.0035, 28]} />
-      <T.MeshStandardMaterial color={palette.ink} roughness={0.53} />
-    </T.Mesh>
-    <T.Mesh position.y={0.0018} rotation.x={-Math.PI / 2}>
-      <T.CircleGeometry args={[0.0082, 28]} />
-      <T.MeshBasicMaterial map={kit.agentCounts[piece.number - 1]} toneMapped={false} />
-    </T.Mesh>
   </T.Group>
 {:else if piece.kind === "van"}
   <T.Group scale={1.06}>

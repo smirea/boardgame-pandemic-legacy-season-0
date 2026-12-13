@@ -39,23 +39,6 @@ export function createPieceKit(palette: Palette, models: DeskModels, anisotropy:
     return print(canvas);
   });
 
-  const agentCounts = [1, 2, 3].map((n) => {
-    const { canvas, context } = makeCanvas(96, 96, 2);
-    context.fillStyle = n === 3 ? palette.stampDeep : palette.ink;
-    context.fillRect(0, 0, 96, 96);
-    context.strokeStyle = n === 3 ? palette.margin : palette.foil;
-    context.lineWidth = 6;
-    context.beginPath();
-    context.arc(48, 48, 44, 0, Math.PI * 2);
-    context.stroke();
-    context.fillStyle = palette.margin;
-    context.font = `800 87px ${palette.font.display}`;
-    context.textAlign = "center";
-    context.textBaseline = "middle";
-    context.fillText(String(n), 48, 53);
-    return print(canvas);
-  });
-
   const { vanBadges, eyeFace } = (() => {
     const paintBadge = (aff: Affiliation) => {
       const { canvas, context: paint } = makeCanvas(96, 96, 2);
@@ -225,7 +208,6 @@ export function createPieceKit(palette: Palette, models: DeskModels, anisotropy:
     for (const texture of [
       eyeFace,
       ...cubeFaces,
-      ...agentCounts,
       ...Object.values(vanBadges),
       ...Object.values(discs),
     ])
@@ -233,5 +215,5 @@ export function createPieceKit(palette: Palette, models: DeskModels, anisotropy:
     medusaCubeGeo.dispose();
   });
 
-  return { palette, medusaCubeGeo, cubeFaces, templates, agentCounts, vanBadges, eyeFace, discs };
+  return { palette, medusaCubeGeo, cubeFaces, templates, vanBadges, eyeFace, discs };
 }

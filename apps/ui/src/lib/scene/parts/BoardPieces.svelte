@@ -132,6 +132,19 @@
     "pacific-rim": { x: 1465, y: 628 },
   };
 
+  const AGENT_SLOTS = [
+    [{ dx: 0, dy: 0, rot: 0 }],
+    [
+      { dx: -11, dy: 2, rot: -0.18 },
+      { dx: 11, dy: -2, rot: 0.24 },
+    ],
+    [
+      { dx: -13, dy: -9, rot: -0.26 },
+      { dx: 13, dy: -9, rot: 0.22 },
+      { dx: 0, dy: 12, rot: 0.04 },
+    ],
+  ] as const;
+
   const cubeRadius = Math.ceil(CUBE_BADGE_WIDTH / (2 * SHEET_SCALE));
   const CUBE_SLOTS = [
     { dx: -10, dy: 0, rot: 0 },
@@ -179,10 +192,15 @@
       const at = CITY_POS[item.city];
       const west = at.x < 120;
       if (item.agents) {
-        const id = ("agent-" + item.agents) as MiniatureId;
-        if (!miniatures[id]) throw new Error("Invalid agent count for " + item.city);
-        const agent = slot(item.city, [west ? 45 : -45, 2], 26, 16, 9, -4, "agent");
-        place(id, item.city, agent, 0, 0, 0, { key: "agents:" + item.city });
+        const formation = AGENT_SLOTS[item.agents - 1];
+        if (!formation) throw new Error("Invalid agent count for " + item.city);
+        const halfW = item.agents === 1 ? 13 : 24;
+        const halfH = item.agents === 3 ? 22 : item.agents === 2 ? 15 : 13;
+        const cluster = slot(item.city, [west ? 45 : -45, 2], halfW, halfH, 0, -2, "agent");
+        for (let i = 0; i < formation.length; i++) {
+          const { dx, dy, rot } = formation[i]!;
+          place("agent", item.city, { x: cluster.x + dx, y: cluster.y + dy }, rot, 0, i);
+        }
       }
       const eyes = item.surveillance ?? 0;
       if (eyes) {
@@ -250,13 +268,6 @@
         travel({ ...piece, cubeCount: Math.min(before?.cubeCount ?? 0, piece.cubeCount) }, before?.spot ?? supply, piece.spot);
       } else if (!before) {
         travel(piece, supply, piece.spot);
-      } else if (before.id !== piece.id && piece.key.startsWith("agents:")) {
-        const from = Number(before.id.at(-1));
-        const to = Number(piece.id.at(-1));
-        const remaining = from < to ? before : piece;
-        travel(remaining, before.spot, piece.spot);
-        const delta = { ...piece, key: "moving:" + piece.key, id: ("agent-" + Math.abs(to - from)) as MiniatureId };
-        travel(delta, from < to ? supply : before.spot, from < to ? piece.spot : supply);
       } else {
         travel(piece, before.spot, piece.spot);
       }

@@ -22,22 +22,17 @@ const van = (affiliation: Affiliation) =>
     label: `${affiliation} van`,
     count: supply.teamsPerAffiliation,
   }) as const;
-const agent = (number: number) =>
-  ({
-    kind: "agent",
-    number,
-    span: 0.034,
-    height: 0.014,
-    label: `Agent · ${number}`,
-  }) as const;
-
 export const miniatures = {
   "van-allied": van("allied"),
   "van-neutral": van("neutral"),
   "van-soviet": van("soviet"),
-  "agent-1": agent(1),
-  "agent-2": agent(2),
-  "agent-3": agent(3),
+  agent: {
+    kind: "agent",
+    label: "Agent",
+    span: 0.022,
+    height: 0.014,
+    count: supply.agents,
+  },
   safehouse: { kind: "safehouse", label: "Permanent safehouse", span: 0.036, height: 0.011 },
   temporary: { kind: "temporary", label: "Temporary safehouse", span: 0.036, height: 0.011 },
   satellite: {
