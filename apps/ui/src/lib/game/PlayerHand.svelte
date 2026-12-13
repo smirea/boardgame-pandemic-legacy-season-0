@@ -19,12 +19,12 @@
   import { nameOf } from "./orders.ts";
   import { passportForSeat } from "./seatHelpers.ts";
 
-  let { view, seat, cards, stock, requests, departing = false, small = false, spreadUp = false, position = 0, selected = [], offers, onportrait, oncard }: {
+  let { view, seat, cards, stock, requests, motion, small = false, spreadUp = false, position = 0, selected = [], offers, onportrait, oncard }: {
     view: PlayerView;
     cards?: NonNullable<PlayerView["game"]>["players"][SeatId]["hand"];
     seat: SeatId;
     stock: CardStock;
-    departing?: boolean;
+    motion?: { queued: readonly string[] };
     small?: boolean;
     spreadUp?: boolean;
     requests?: ReadonlyMap<string, ChatEntry>;
@@ -71,23 +71,36 @@
       },
     };
   }));
-  // Queued payments stay at their measured positions. Even a new arrival must not shift the remaining cards underneath them.
-  function reserveSlots(previous: string[], ids: string[]) {
-    const arrivals = ids.filter(id => !previous.includes(id));
-    const slots = previous.map(id => ids.includes(id) ? id : arrivals.shift() ?? id);
-    return slots.concat(arrivals);
-  }
 
   const campaign = liveMotion();
-  let layout = $state.raw<{ seat: SeatId; ids: string[]; departing: boolean }>();
+  let layout = $state.raw<{ seat: SeatId; ids: string[]; held: boolean }>();
   $effect.pre(() => {
-    const ids = hand.map(item => item.id);
     const previous = untrack(() => layout);
-    const hold = departing && previous?.seat === seat;
-    if (previous?.departing && !departing) campaign?.prepare();
-    layout = { seat, ids: hold ? reserveSlots(previous.ids, ids) : ids, departing };
+    const ids = hand.map(item => item.id);
+    if (previous?.held) campaign?.prepare();
+    layout = { seat, ids: motion && previous?.seat === seat ? previous.ids : ids, held: !!motion };
   });
-  const slots = $derived(layout?.ids ?? hand.map(item => item.id));
+
+  // Leave measured departures and queued reveals in place. A simultaneous trade
+  // shares the last occupied run of slots or lands beside a completely outgoing hand.
+  const fanPlan = $derived.by(() => {
+    const ids = layout?.ids ?? hand.map(item => item.id);
+    const extra = hand.map(item => item.id).filter(id => !ids.includes(id));
+    const incoming = extra.filter(id => !motion?.queued.includes(id));
+    const occupied = ids.map(id => hand.some(item => item.id === id));
+    const end = occupied.lastIndexOf(true) + 1;
+    const start = occupied.slice(0, end).lastIndexOf(false) + 1;
+    const separate = !end && incoming.length > 0;
+    const share = end ? (end - start) / (end - start + incoming.length) : 1;
+    const order = separate ? extra : [...ids.slice(0, end), ...extra, ...ids.slice(end)];
+    const count = separate ? incoming.length : ids.length;
+    const slots = order.map((id, i) => ({
+      id, item: hand.find(item => item.id === id),
+      queued: extra.includes(id) && !incoming.includes(id),
+      share: i >= start && i < end + extra.length ? share : 1,
+    }));
+    return { count, slots, separate };
+  });
 
   const groups = $derived(AFFILIATIONS.filter(id => owner.assembly.cards[id].length));
   const tokens = $derived(view.campaign.rules.includes("E")
@@ -158,7 +171,7 @@
 <section bind:this={handRoot}
   class:small class:spreadUp class:active class:browsing class:keyboard data-seat={seat}
   style:--color={stock.palette.seat[color].color}
-  style:--count={Math.max(1, slots.length)}
+  style:--count={Math.max(1, fanPlan.count)}
   style:--anchor={`${Math.max(15, position * 50)}%`}
   aria-label={`${name}'s hand`}
   {@attach feedback("PlayerHand", () => ({ seat, small, color, count: hand.length }))}
@@ -202,16 +215,16 @@
   </button>
   {#if hand.length}
     <div class="cards" {@attach small ? trackStack : undefined} onpointermove={browse} onfocusin={browse} onfocusout={leaveStack}>
-      <div class="fan">
-        {#each slots as id, i (id)}
-          {@const item = hand.find(card => card.id === id)}
+      <div class="fan" class:holding={layout?.held} class:separate={fanPlan.separate}>
+        {#each fanPlan.slots as { id, item, queued, share }, i (id)}
           {#if !item}
             <span class="card vacancy" aria-hidden="true"></span>
           {:else}
             {@const request = requests?.get(item.id)}
-            {@const d = i - (slots.length - 1) / 2}
+            {@const d = i - (fanPlan.count - 1) / 2}
             <button
               type="button" class="card" data-motion={actor("slot", seat + "/" + item.id)} data-hand-card={item.id} class:requested={!!request} class:chosen={selected.includes(item.id)}
+              class:queued style:--share={share}
               disabled={offers && !offers.includes(item.id)}
               aria-label={`${offers?.includes(item.id) ? "Offer " : ""}${item.card.title} · ${name}${item.marks.locked ? " · Cannot discard" : ""}`}
               aria-describedby={item.card.face.kind === "city" || request ? `${handId}-${i}` : undefined}
@@ -306,12 +319,18 @@
     position: absolute; width: 100%; bottom: var(--space-1);
   }
   .card {
-    flex: 1 1 0; min-width: 0; max-width: 7.25rem; cursor: pointer; position: relative; container-type: inline-size;
+    flex: var(--share, 1) 1 0; min-width: 0; cursor: pointer; position: relative; container-type: inline-size;
+    max-width: calc((7.25rem + var(--space-1)) * var(--share, 1) - var(--space-1));
     transform: translateY(var(--rise)) rotate(calc(var(--tilt) * 0.2));
     top: 0; transition-property: flex-grow, max-width, transform, top, opacity;
     transition-duration: var(--duration-standard); transition-timing-function: var(--ease-mechanical);
   }
+  .holding .card { transition: none; }
   .vacancy { visibility: hidden; }
+  .card.queued { position: absolute; width: 7.25rem; visibility: hidden; }
+  .fan.separate { bottom: 100%; }
+  .small .fan.separate { top: 100%; bottom: auto; }
+  .browsing .fan.separate { top: calc(100% + 6.25rem); }
   .loading {
     position: absolute; inset: 0; display: grid; place-items: center; padding: var(--space-1);
     font-size: var(--font-size-label); color: var(--ink-primary); overflow-wrap: anywhere;
@@ -356,8 +375,8 @@
   @keyframes ask { from { opacity: 0; transform: translateY(50%); } }
   .small .request { top: 100%; bottom: auto; max-width: none; }
   .card:disabled { opacity: 0.48; cursor: default; }
-  .card.chosen { top: -0.6rem; }
-  section:not(.small) .card:is(:hover, :focus-visible) { flex-grow: 1.5; max-width: 10.5rem; transform: none; }
+  .fan:not(.holding) .card.chosen { top: -0.6rem; }
+  section:not(.small) .fan:not(.holding) .card:is(:hover, :focus-visible) { flex-grow: 1.5; max-width: 10.5rem; transform: none; }
   .small { gap: var(--space-1); position: relative; }
   .browsing { z-index: var(--z-hover); }
   .small .portrait { width: 4.125rem; }

@@ -63,10 +63,13 @@
     return motion.stock;
   }
 
-  export function departing(seat: SeatId) {
+  export function handMotion(seat: SeatId) {
     const flight = motion.flight;
-    return (flight && typeof flight.from === "object" && flight.from.seat === seat) ||
+    const departing = (flight && typeof flight.from === "object" && flight.from.seat === seat) ||
       motion.waiting.some(move => typeof move.from === "object" && move.from.seat === seat);
+    if (!departing && !motion.revealing) return;
+    const queued = motion.reserved.filter(move => move !== flight && typeof move.to === "object" && move.to.seat === seat);
+    return { queued: queued.map(move => move.id) };
   }
 
   export function beforeIncident() {
