@@ -15,7 +15,7 @@
 
   const reading = hasContext("prepareReading");
   let entranceReady = $state(false);
-  let { sheet, source }: { sheet: Insert; source: string } = $props();
+  let { sheet, source, outerManagedIllustration = false }: { sheet: Insert; source: string; outerManagedIllustration?: boolean } = $props();
 </script>
 
 {#snippet blankBoxes(count: number)}
@@ -25,9 +25,13 @@
 {/snippet}
 
 {#snippet print(url: string)}
-  <StoryArt kind="card" load={() => url}>
-    {#snippet children(src)}<ArchivePrint {src} label="" />{/snippet}
-  </StoryArt>
+  {#if outerManagedIllustration}
+    <ArchivePrint src={url} label="" />
+  {:else}
+    <StoryArt kind="card" load={() => url}>
+      {#snippet children(src)}<ArchivePrint {src} label="" />{/snippet}
+    </StoryArt>
+  {/if}
 {/snippet}
 
 {#snippet copy(text: string)}

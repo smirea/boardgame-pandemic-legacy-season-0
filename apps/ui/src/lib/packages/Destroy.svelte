@@ -62,7 +62,7 @@
     report: "This report will be destroyed permanently.",
     card: "This card will be destroyed permanently.",
   });
-  const scanned = $derived(!!print || !!stack.length || task.item === "blanks" || task.item === "infection");
+  const scanned = $derived(!!print || !!insert?.illustration || !!stack.length || task.item === "blanks" || task.item === "infection");
   let decoded = $state(false);
   const ready = $derived(!scanned || decoded);
   let drag = $state<{ id: number; y: number; distance: number }>();
@@ -175,7 +175,7 @@
             <FieldReport {palette} number={face.report} stamp="Destroy" />
           {:else if insert && face?.insert}
             <span class="insert" style:background-image={`url(${stock})`}>
-              <PackageInsert sheet={insert} source={face.insert.title} />
+              <PackageInsert outerManagedIllustration sheet={insert} source={face.insert.title} />
             </span>
           {:else if print}
             <ArchivePrint src={print} label={task.label} />
@@ -194,7 +194,7 @@
   <p>{warning[face?.report ? "report" : task.item]}</p>
   {#if scanned}
     <div class="scan">
-      <StoryArt kind="card" load={() => label} bind:ready={decoded} focusTarget={oncomplete || done ? handle : heading}>
+      <StoryArt kind="card" load={() => label} bind:ready={decoded} focusTarget={oncomplete && !done ? handle : heading}>
         {@render object()}
       </StoryArt>
     </div>

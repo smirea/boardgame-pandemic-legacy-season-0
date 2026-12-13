@@ -23,3 +23,12 @@ Host the same backups. Join from the other size and approve a request to cover A
 ## Motion handoff
 
 Zero new event bindings. StoryArt supplies one existing local Retry card on failure, outside the gesture. The two handling parents own recovery so the clipped halves and every slip in a stack decode as a unit. The map stays mounted. Retry changes only the print in its reserved space. GameBox keeps the loss actor and Destroy moves the two halves from intact to torn. Exposure still moves the sticker from the blank to the city before writing. A room step or seek supersedes a pending load. A restored result uses the settled pose. No room command, save format or timing changed.
+
+## Neon follow-up
+
+Neon found that completed steps targeted a disabled handle during recovery. It also found two nested retry buttons in Cash and opals that could arm and confirm the enclosing tear. The completed step now returns retry focus to its heading. Destroy owns the illustration in both halves of the award through PackageInsert's opt-in setting. The ordinary insert path and the dedicated Door 47 path retain their own recovery.
+
+- At both sizes in Box & Dossiers, restore destroyed on the budget and Cash and opals, or filed on Johannesburg, with a failed image. Retry through another failure and allow a slow success. Focus returned to the heading with zero completions. In Story & Sound, Door 47 retained its entrance slot and decoded the 412 px original.
+- For Cash and opals, block `nz-opals-cash.webp`. Pointer, Enter and Space retries through repeated 503s and a 680 ms recovery left zero nested buttons and zero completions. Both 960 px halves returned intact. The first new Enter armed and the second destroyed once. Verified both sizes in Box and through Home → Continue from January postgame, two seats, seed 42, funding 9, briefcase opened and both upkeep confirmations recorded. The live backup resumed at the award tear.
+- At both sizes, seek directly to February replay frame 15 and June frame 3. Retry the failed settled print with a 560 ms delay. Focus reached the heading and the filed or destroyed state stayed read-only. With two browsers and a 500 ms host retry, the guest filed Lagos or tore the June stack. Focus reached the host heading during the hold. Play continued to Cairo or the budget. All checked views had zero document overflow.
+- All six root checks passed with 207 logic tests and no typecheck warnings. No event binding delta.

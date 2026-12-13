@@ -213,7 +213,7 @@
       </div>
       {#if task.kind === "expose"}
         <div class="card">
-          <StoryArt kind="card" load={() => task.city} bind:ready={decoded} focusTarget={oncomplete || done ? handle : heading}>
+          <StoryArt kind="card" load={() => task.city} bind:ready={decoded} focusTarget={oncomplete && !done ? handle : heading}>
             <InfectionSlip {task} written={placed} />
           </StoryArt>
         </div>
