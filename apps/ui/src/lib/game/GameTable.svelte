@@ -29,6 +29,7 @@
   import { SYMBOL_BY_ID } from "#lib/symbols/symbols.ts";
   import BoardSurface from "./BoardSurface.svelte";
   import type { SwapHand } from "./VoteStrip.svelte";
+  import MissionCalendar from "./MissionCalendar.svelte";
   import FieldNotes from "./FieldNotes.svelte";
   import CitySpread from "./CitySpread.svelte";
   import Orders from "./Orders.svelte";
@@ -395,6 +396,7 @@
         }
       }
       if (detail?.kind === "city" && game && !hidden) return;
+      if (detail?.kind === "calendar" && sameAttempt && game && !hidden) return;
       if (detail?.kind === "log" && game && !hidden) {
         const selectedPage = inspectedEntry === undefined ? -1 : spreads.findIndex(s => s.some(e => e.seq === inspectedEntry));
         page = selectedPage >= 0 ? selectedPage : Math.max(0, Math.min(page, spreads.length - 1));
@@ -581,17 +583,18 @@
         </div>
       {/key}
     {/if}
+    {@const status = seatStatus ?? (view.campaign.month ? `1962 · ${view.campaign.attempt === 2 ? "Retry" : "First attempt"}` : "Training")}
     <div class="top" inert={!!detail}>
       <div class="period">
-        {#snippet date()}
-          <span>{view.campaign.monthName}</span>
-          <small class:attention={!!seatStatus}>{seatStatus ?? (view.campaign.month ? `1962 · ${view.campaign.attempt === 2 ? "Retry" : "First attempt"}` : "Training")}{onmenu ? "  ☰" : ""}</small>
-        {/snippet}
-        {#if onmenu}
-          <button bind:this={menuButton} class="date" type="button" onclick={onmenu}>{@render date()}</button>
-        {:else}
-          <div class="date">{@render date()}</div>
-        {/if}
+        <div class="date">
+          <button type="button" aria-label={view.campaign.monthName + " · Inspect calendar and statistics"} aria-haspopup="dialog"
+            onclick={e => { e.currentTarget.focus({ preventScroll: true }); detail = { kind: "calendar", month: view.campaign.month }; }}><span>{view.campaign.monthName}</span></button>
+          {#if onmenu}
+            <button bind:this={menuButton} type="button" aria-label={status + " · Table menu"} onclick={onmenu}><small class:attention={!!seatStatus}>{status}  ☰</small></button>
+          {:else}
+            <small>{status}</small>
+          {/if}
+        </div>
         {#if issued.length}
           <InspectSlip {palette} headline="Operations" compact disabled={choosing}>
             {#snippet trigger()}
@@ -647,8 +650,8 @@
       </section>
     {:else if detail}
       <Scrim bind:element={inspection.element}
-        label={eventSelection && detail.kind === "card" ? detail.card.title : detail.kind === "known" ? "Known threats" : "Inspect the table"}
-        onclose={() => { detail = null; page = 0; }} clickaway rise>
+        label={detail.kind === "calendar" ? "Calendar and statistics" : eventSelection && detail.kind === "card" ? detail.card.title : detail.kind === "known" ? "Known threats" : "Inspect the table"}
+        onclose={() => { detail = null; page = 0; }} clickaway rise={detail.kind !== "calendar" || !table.reduced}>
       {#if eventSelection && detail.kind === "card"}
         {@const event = detail}
         {@const holder = eventPlayer}
@@ -669,7 +672,9 @@
         <article class:wide={detail.kind === "log" && !!print}>
           <PaperSheet {palette} elevated stock="manila" tilt={-0.6}>
             <div class="paper-body">
-              <button type="button" class="close" aria-label="Close inspection" onclick={() => { detail = null; page = 0; }}>×</button>
+              <button type="button" class="close" aria-label="Close inspection"
+                data-table-focus={detail.kind === "calendar" && !reported.campaign.results.some(r => r.month !== reported.campaign.month) ? "" : undefined}
+                onclick={() => { detail = null; page = 0; }}>×</button>
               {#if detail.kind === "card"}
                 {@const item = detail}
                 {@const choices = uses(item.id, item.seat)}
@@ -763,17 +768,7 @@
                   <button type="button" class="primary" onclick={() => locate(o)}>Show {o.positions.length > 1 ? "all " : ""}on map →</button>
                 {/if}
               {:else if detail.kind === "calendar"}
-                {@const month = detail.month}
-                <h2>{pack.monthNames[month]} 1962</h2>
-                {#each view.campaign.results.filter((r) => r.month === month) as result (result.attempt)}
-                  <h3>Attempt {result.attempt} · {result.evaluation}</h3>
-                  <p>{result.reason} · {result.turns} turns</p>
-                  <p>Funding {result.fundingBefore} → {result.fundingAfter}</p>
-                {:else}
-                  <p>{month === view.campaign.month ? "In progress" : "No missions recorded"}</p>
-                {/each}
-                <h3>Year to date</h3>
-                <p>{view.campaignStats.succeedingCount} succeeding · {view.campaignStats.adequateCount} adequate · {view.campaignStats.failingCount} failing</p>
+                <MissionCalendar view={reported} initialMonth={detail.month} />
               {:else if detail.kind === "sites"}
                 <h2>Blueprints</h2>
                 <div class="piles" data-preview>
@@ -871,6 +866,8 @@
   .operations b.waived { text-decoration: line-through; color: var(--ink-paper-muted); }
   .operations:hover b, .operations:focus-visible b { background: var(--signal-attention); }
   .date { display: grid; text-align: left; color: var(--surface-manila); padding: var(--space-2) var(--space-3); text-shadow: var(--shadow-slip); }
+  .date button { text-align: left; line-height: 1; }
+  .date button:has(small) { min-height: 1.5rem; }
   .date span, h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.08; text-transform: uppercase; }
   .date span { font-size: var(--font-size-display); }
   .date small { font-size: var(--font-size-label); }
@@ -880,7 +877,7 @@
   nav { display: grid; text-align: left; margin-right: var(--space-2); gap: var(--space-1); }
   nav button { background: var(--surface-chrome); color: var(--ink-primary); padding: var(--space-1-5) var(--space-3); text-align: left; font-size: var(--font-size-label); box-shadow: var(--shadow-slip); }
   nav button.blue { background: var(--surface-blueprint-deep); color: var(--ink-blueprint); }
-  nav button:hover, button.date:hover { color: var(--signal-attention); }
+  nav button:hover, .date button:hover, .date button:focus-visible { color: var(--signal-attention); }
   .piles { display: flex; gap: var(--space-2); padding: var(--space-3) 0; }
   .piles button { background: var(--ink-paper); color: var(--surface-manila); padding: var(--space-2); font-size: var(--font-size-body); }
   article { width: min(48rem, 80vw); }
