@@ -31,3 +31,11 @@ After `5f10f34`. Used isolated copies of August before surveillance on turns 8 a
 - A separate PEARL payment lifted Moscow before the first Holding Cells mark and gave the owner keyboard control at 1 of 3. Five staged sequences with zero, one or two Suitcase protections kept three as the original count, skipping protected positions.
 - For Debrief 192, compared 28 two- and three-page burn cases. An Allied burn followed by a Neutral choice between a scratch and a Suitcase kept the Allied credit in interim and final history. The four recordings round-tripped at 45, 43, 47 and 45 presentation positions. Two historical simultaneous-burn probes credited the active Neutral page. With a single card forced out by a discard mark, the next page showed neither that card nor a second loss of the same hand. Verified on both screens with Enter through Discard, Continue and Escape to inspect the board.
 - Nine command recordings across surveillance, burns and [short Symptom supply](threat-check.md#short-symptom-reserve) replayed all 14 commands. These include synthetic histories. They do not establish how often a particular burn occurs in a campaign.
+
+## Staying on one passport during a restore
+
+At `1ebea8f` the August replay jump from 141 to 144 already replaced the table quietly. Step forward from 141 to 142 animated one scratch. The defect appeared when a passport stayed mounted. In Table & Turns import the first Leningrad scratch and then replace it with the second revealed mark via the menu. A new silver layer was still moving on the restored mark.
+
+After the change I saw zero moving layers on that restore, with the menu open and on return, at 1440×932 and 1728×1117. In the built poster replay the three-stop jump stayed quiet and one adjacent step still wore away one circle. These were copies of the same three marks.
+
+In a separate three-person room I moved one peer away from the page. The holder rubbed mark three. The holder and host saw the moving foil followed by Clear. On joining the room again the third person saw Clear with no moving foil. The next circle was confirmed by keyboard. All three saw a single moving layer and then the second result.

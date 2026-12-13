@@ -1,8 +1,9 @@
 <script lang="ts">
-  import { afterNavigate, goto } from "$app/navigation";
+  import { afterNavigate, goto, onNavigate } from "$app/navigation";
   import { page } from "$app/state";
   import { topModal } from "@stefan.inc/boardgame-engine/browser";
   import { flushSync } from "svelte";
+  import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import { sections } from "#lib/debug/catalog.ts";
 
   let { children } = $props();
@@ -12,6 +13,10 @@
   let handoff: { from: HTMLElement; to: HTMLElement } | undefined;
   let full = $state(false);
   let revision = $state(0);
+
+  onNavigate(({ from, to }) => {
+    if (from?.url.pathname !== to?.url.pathname) soundscape.endSession();
+  });
 
   afterNavigate(({ from, to }) => {
     if (from?.url.pathname === to?.url.pathname) return;

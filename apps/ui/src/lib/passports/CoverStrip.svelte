@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, untrack } from "svelte";
+  import { liveMotion } from "#lib/motion/layout.svelte.ts";
   import { attachStageRaf, Stage } from "#lib/motion/stage.svelte.ts";
   import type { AliasView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
@@ -15,6 +16,7 @@
   } = $props();
 
   const prefix = $props.id();
+  const campaign = liveMotion();
   const stage = new Stage();
   onMount(() => attachStageRaf(stage));
 
@@ -35,7 +37,10 @@
   $effect.pre(() => {
     const length = alias.revealedCoverTrack.length;
     const index = scratch?.index;
-    if (length > known) {
+    if (length < known || (campaign && !campaign.moving())) {
+      stage.reset();
+      finish = undefined;
+    } else if (length > known) {
       const mark = length - 1;
       const rubbed = active === mark ? untrack(() => wear) : clean;
       finish = { index: mark, wear: rubbed };
@@ -44,9 +49,6 @@
       stage.play({ name: "Scratch cover", steps: [
         { move: "foil", to: { progress: 1 }, ms: rubbed.travel ? 280 : 520 },
       ] }, "passing");
-    } else if (length < known) {
-      stage.reset();
-      finish = undefined;
     }
     if (index !== active || length !== known) {
       reset();

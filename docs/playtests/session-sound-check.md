@@ -32,3 +32,9 @@ All six root checks passed with `bun run` for `lint:ci`, `lint:design`, `lint:ar
 ## Lead integration
 
 Repeated on the built application after `b67c61a` at both sizes using a synthetic original-deck December draw and an instrumented private Chrome profile. With voice and the ending cue active, the menu showed 20 future starts and a music duck target of 0.5. On Save and leave, the old output went from two connections to zero and the new mix started at unity. Confirmed both immediate exit and Mute all → exit → wait over five seconds → New campaign → Play on one screen → Unmute. The suspended context retained scheduled nodes, but their output stayed disconnected and the new lobby's duck gain was 1 in all four runs. Verified graph connections and levels, not speaker delivery.
+
+## Leaving a rehearsal
+
+On `1ebea8f` in built Story & Sound, I played Epilogue and used Home. I repeated with Mute between those inputs. The score was still at a 0.5 duck target on the poster and both output connections were intact. Twenty starts had been scheduled ahead. I saw the same connected output after loading an original December ending in Table & Turns, drawing 12-06, leaving full view and choosing Home during the line.
+
+With the shared debug navigation cleanup, both 1440×932 and 1728×1117 disconnected the old output before reaching the poster. The new one had two connections and a duck target of 1. Started a new one-screen campaign, including after more than five seconds muted in Story. Unmute resumed the clock with the old output disconnected. The December draw in Table also cleared its active voice and cue on the way home. This measured Chrome graph connections, clock and level targets. No acoustic test.

@@ -8,7 +8,7 @@
   import { printedSide } from "#lib/archive.ts";
   import debriefIndex from "../../../../../../docs/game/records/debrief/index.json";
   import AudioMixer from "#lib/audio/AudioMixer.svelte";
-  import { DEFAULT_AUDIO_SNAPSHOT, type AudioPeriod } from "#lib/audio/contract.ts";
+  import type { AudioPeriod } from "#lib/audio/contract.ts";
   import { FOLEY_CATALOG, STINGER_CATALOG, soundscape } from "#lib/audio/soundscape.svelte.ts";
   import { PERIOD_SCORES } from "#lib/audio/theory.ts";
   import CastPortrait from "#lib/characters/CastPortrait.svelte";
@@ -110,10 +110,6 @@
   onMount(() => {
     soundscape.setPeriod("prologue");
     return () => {
-      soundscape.stopVoice();
-      soundscape.stopScore();
-      soundscape.updateSnapshot(DEFAULT_AUDIO_SNAPSHOT);
-      soundscape.hushForReplay(1);
       soundscape.prefersReduced = prefersReducedMotion();
     };
   });
