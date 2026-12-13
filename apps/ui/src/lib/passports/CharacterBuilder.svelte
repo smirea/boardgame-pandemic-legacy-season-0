@@ -125,7 +125,7 @@
   const occupation = $derived(draft.occupation);
   const conflict = $derived(ownsDraft && taken.has(occupation));
   const valid = $derived(!!name.trim() && !conflict);
-  const viewer = $derived(session?.localPlayers[0] ?? session?.player ?? "bench");
+  const viewer = $derived(view?.wardrobeViewer ?? "bench");
   let editor = $state<HTMLDialogElement>();
   let jobButton = $state<HTMLButtonElement>();
   let signButton = $state<HTMLButtonElement>();
@@ -340,12 +340,12 @@
         {view}
         {sampleWearer}
         onfit={(f) => {
-          if (live && player) live.session.send({ type: "FIT", player, ...f });
-          else if (!live) applyFitting(wardrobe, f, workbench ? "preview" : "forge");
+          if (live && player) live.session.send({ type: "FIT", player, viewer, ...f });
+          else if (!live) applyFitting(wardrobe, f, workbench ? "preview" : "forge", viewer);
         }}
         onseen={(items) => {
-          if (live) live.session.send({ type: "SEEN_GEAR", items, player: viewer });
-          else markSeen(wardrobe, viewer, items);
+          if (live && player) live.session.send({ type: "SEEN_GEAR", items, player, viewer });
+          else if (!live) markSeen(wardrobe, viewer, items);
         }}
       >
         {#snippet header()}

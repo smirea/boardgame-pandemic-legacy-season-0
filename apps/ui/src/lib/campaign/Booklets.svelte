@@ -17,12 +17,12 @@
   ): Controls | undefined {
     const owner = view.table.seats.find((s) => s.seat === seatForPassport(view, color));
     if (!owner || session.readOnly || !session.localPlayers.includes(owner.player)) return;
-    const viewer = session.localPlayers[0] ?? session.player;
+    const viewer = view.wardrobeViewer;
     return {
       owner: owner.player,
       viewer,
-      onfit: change => session.send({ type: "FIT", player: owner.player, ...change }),
-      onseen: items => session.send({ type: "SEEN_GEAR", items, player: viewer }),
+      onfit: change => session.send({ type: "FIT", player: owner.player, viewer, ...change }),
+      onseen: items => session.send({ type: "SEEN_GEAR", items, player: owner.player, viewer }),
     };
   }
 </script>

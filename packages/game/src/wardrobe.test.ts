@@ -39,6 +39,20 @@ function january(): World {
 const black = { color: "black", affiliation: "allied" } as const;
 const green = { color: "green", affiliation: "allied" } as const;
 
+test("Only the person covering a seat loses New when they inspect or wear gear", () => {
+  const world = january();
+  for (const city of pack.cities) enterCity(world, "seat-2", city.id, { by: "airlift" });
+  const session = createGameSession({ world });
+  const viewer = "cover";
+  const coat = travelAwards.find(a => a.color === "green" && a.affiliation === "allied" && a.region === "world")!.item;
+  const other = unseenGear(world.campaign.wardrobe, viewer).find(id => id !== coat.id)!;
+  expect(session.dispatch({ type: "SEEN_GEAR", player: "p1", viewer, items: [other] }).ok).toBe(true);
+  expect(session.dispatch({ type: "FIT", player: "p1", viewer, ...black, slot: coat.slot, value: coat.id }).ok).toBe(true);
+  const seen = (person: string) => viewFor(session.state.world, "p1", 30, 0, person).campaign.wardrobe.seen;
+  expect(seen("p1")).toEqual([]);
+  expect(new Set(seen(viewer)[0]?.items)).toEqual(new Set([other, coat.id]));
+});
+
 test("Arrivals stamp only the traveler's current booklet once per city, even when moved by someone else", () => {
   const world = january();
   const w = world.campaign.wardrobe;

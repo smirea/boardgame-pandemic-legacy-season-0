@@ -129,7 +129,7 @@
         controls={scene === "Read only" ? undefined : {
           owner: view.viewer,
           viewer: view.viewer,
-          onfit: fit => edit(wardrobe => applyFitting(wardrobe, fit, "wardrobe")),
+          onfit: fit => edit(wardrobe => applyFitting(wardrobe, fit, "wardrobe", view.wardrobeViewer)),
           onseen: items => edit(wardrobe => markSeen(wardrobe, view.viewer, items)),
         }} />
     {/if}

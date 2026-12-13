@@ -195,6 +195,10 @@ export function roomAuthor(session: SessionView, id: string) {
   return { name, seat: seat?.seat };
 }
 
+function wardrobeViewer(world: World, person: PlayerId, attendance: Attendance | null) {
+  return attendance ? person : world.table.seats[0]?.player ?? person;
+}
+
 function operativeFor(
   world: World, person: PlayerId, attendance: Attendance | null,
   selected?: PlayerId, moment?: Moment | null,
@@ -906,6 +910,11 @@ export class GameSession implements SessionView {
     const actor = fromPeer ?? this.player;
     const denied = this.attendance && permission(world.table.seats, this.attendance, actor, cmd);
     if (denied) return this.#refuse(actor, denied);
+    if (cmd.type === "FIT" || cmd.type === "SEEN_GEAR") {
+      const viewer = wardrobeViewer(world, actor, this.attendance);
+      if (cmd.viewer !== undefined && cmd.viewer !== viewer) return this.#refuse(actor, "Invalid wardrobe viewer");
+      cmd = { ...cmd, viewer };
+    }
     if (this.attendance && exchangeOffer(cmd)) {
       const source = exchangeSource(world, cmd);
       const holder = world.table.seats.find(s => s.seat === source);
@@ -970,7 +979,7 @@ export class GameSession implements SessionView {
     const { world, undoDepth, ...progress } = envelope;
     const id = operativeFor(world, viewer, envelope.attendance, viewer === this.player ? this.selectedLocalPlayer : viewer, envelope.moment);
     const seats = heldSeats(world.table.seats, envelope.attendance, viewer);
-    const view = viewFor(world, id, 60, undoDepth, seats[0]?.player ?? id);
+    const view = viewFor(world, id, 60, undoDepth, wardrobeViewer(world, viewer, envelope.attendance));
     if (view.phase === "setup.aliases" && !envelope.moment) {
       for (const { player, seat } of seats) {
         if (player === id || !world.game?.players[seat]?.tempAlias) continue;

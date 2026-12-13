@@ -98,8 +98,9 @@ export type Command =
       name: string;
       occupation: OccupationId;
     }
-  | ({ type: "FIT"; player: PlayerId } & Fitting)
-  | { type: "SEEN_GEAR"; player: PlayerId; items: string[] }
+  // Older recordings used player for inspections and recorded wear receipts separately.
+  | ({ type: "FIT"; player: PlayerId; viewer?: PlayerId } & Fitting)
+  | { type: "SEEN_GEAR"; player: PlayerId; viewer?: PlayerId; items: string[] }
   | { type: "JOIN"; player: PlayerId; name: string; seat?: SeatId }
   | { type: "LEAVE"; player: PlayerId }
   | { type: "SEAT"; player: PlayerId; seat: SeatId }
@@ -355,6 +356,8 @@ function refusal(world: World, cmd: Command, undoDepth: number, recorded?: Recor
   const seat = seatOfPlayer(world, cmd.player);
   const game = world.game;
   const c = world.campaign;
+  if ((cmd.type === "FIT" || cmd.type === "SEEN_GEAR") && cmd.viewer !== undefined &&
+    (typeof cmd.viewer !== "string" || !cmd.viewer.trim())) return "Invalid wardrobe viewer";
 
   switch (cmd.type) {
     case "SIGN_PASSPORT": {
@@ -391,7 +394,7 @@ function refusal(world: World, cmd: Command, undoDepth: number, recorded?: Recor
       if (!seat) return "A seated viewer is required";
       if (!Array.isArray(cmd.items) || !cmd.items.length || new Set(cmd.items).size !== cmd.items.length)
         return "Invalid wardrobe receipt";
-      const fresh = unseenGear(c.wardrobe, cmd.player);
+      const fresh = unseenGear(c.wardrobe, cmd.viewer ?? cmd.player);
       return cmd.items.every((id) => fresh.includes(id)) ? null : "Unknown or already seen piece";
     }
     case "JOIN": {
@@ -778,21 +781,23 @@ function applyCommand(draft: EngineState, cmd: Command, rules?: RecordedRules): 
     }
     case "FIT": {
       const mode = topDecision(world)?.t === "create-aliases" ? "forge" : "wardrobe";
-      applyFitting(world.campaign.wardrobe, cmd, mode);
+      applyFitting(world.campaign.wardrobe, cmd, mode, cmd.viewer);
       // Keep unrelated fittings through movement undo. A reward vanishes with its final stamp.
       for (const prev of draft.undo) {
-        if (!fittingRefusal(prev.campaign.wardrobe, cmd)) applyFitting(prev.campaign.wardrobe, cmd, mode);
+        if (!fittingRefusal(prev.campaign.wardrobe, cmd)) applyFitting(prev.campaign.wardrobe, cmd, mode, cmd.viewer);
       }
       break;
     }
-    case "SEEN_GEAR":
-      markSeen(world.campaign.wardrobe, cmd.player, cmd.items);
+    case "SEEN_GEAR": {
+      const viewer = cmd.viewer ?? cmd.player;
+      markSeen(world.campaign.wardrobe, viewer, cmd.items);
       for (const prev of draft.undo) {
-        const fresh = unseenGear(prev.campaign.wardrobe, cmd.player);
+        const fresh = unseenGear(prev.campaign.wardrobe, viewer);
         const visible = cmd.items.filter((id) => fresh.includes(id));
-        if (visible.length) markSeen(prev.campaign.wardrobe, cmd.player, visible);
+        if (visible.length) markSeen(prev.campaign.wardrobe, viewer, visible);
       }
       break;
+    }
     case "JOIN": {
       const assignedSeat =
         cmd.seat ?? SEAT_IDS.find((s) => !world.table.seats.some((ts) => ts.seat === s))!;

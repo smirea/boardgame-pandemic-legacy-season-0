@@ -126,6 +126,7 @@ export type PlayerView = {
   phase: Phase;
   stack: string[];
   viewer: PlayerId;
+  wardrobeViewer: PlayerId;
   viewerSeat: SeatId | null;
   canUndo: boolean;
   undoDepth: number;
@@ -591,6 +592,7 @@ export function viewFor(
     phase,
     stack: stackSummary(world),
     viewer,
+    wardrobeViewer,
     viewerSeat,
     canUndo: phase === "playing.actions" && undoDepth > 0 && viewerSeat !== null && g?.active === viewerSeat,
     undoDepth,
@@ -631,7 +633,7 @@ export function viewFor(
       pearlOpenedDoors: c.pearlOpenedDoors,
       pearlTunnels: c.pearlTunnels,
       pearlDoor41Placed: c.pearlDoor41Placed,
-      wardrobe: { ...c.wardrobe, seen: c.wardrobe.seen.filter(s => s.viewer === wardrobeViewer) },
+      wardrobe: { ...c.wardrobe, seen: viewerSeat ? c.wardrobe.seen.filter(s => s.viewer === wardrobeViewer) : [] },
       passports: Object.fromEntries(
         PASSPORT_COLORS.map((color) => {
           const p = c.passports[color];

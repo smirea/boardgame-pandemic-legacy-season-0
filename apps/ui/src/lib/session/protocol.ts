@@ -65,7 +65,7 @@ export function parsePresence(raw: unknown): Presence {
   return tool ? { x: obj.x, z: obj.z, tool } : { x: obj.x, z: obj.z };
 }
 
-const tabletopVersion = 11;
+const tabletopVersion = 12;
 
 export function wireSnapshot(snapshot: TableSnapshot) {
   return { version: tabletopVersion, snapshot };
@@ -92,6 +92,7 @@ function parseView(raw: unknown): PlayerView {
   const obj = raw as Record<string, unknown>;
   if (
     typeof obj.phase !== "string" ||
+    typeof obj.wardrobeViewer !== "string" ||
     !obj.campaign ||
     typeof obj.campaign !== "object" ||
     (obj.campaign as PlayerView["campaign"]).wardrobe?.version !== 2 ||

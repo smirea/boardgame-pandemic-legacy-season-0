@@ -300,7 +300,7 @@ export function fittedLook(look: AgentAppearance, change: Change): AgentAppearan
   return next;
 }
 
-export function applyFitting(w: Wardrobe, change: Fitting, mode: "forge" | "wardrobe" | "preview") {
+export function applyFitting(w: Wardrobe, change: Fitting, mode: "forge" | "wardrobe" | "preview", viewer?: PlayerId) {
   const agent = w.operatives[change.color];
   if (change.slot === "baseId" && mode === "forge") {
     const reserve = portraitOwner(w, change.value);
@@ -310,6 +310,8 @@ export function applyFitting(w: Wardrobe, change: Fitting, mode: "forge" | "ward
   }
   fitOperative(agent, change);
   if (change.slot === "baseId" && mode === "wardrobe") agent.fixed = true;
+  if (viewer && mode !== "preview" && !change.remove && awardById.has(change.value) &&
+      unseenGear(w, viewer).includes(change.value)) markSeen(w, viewer, [change.value]);
 }
 
 function fitOperative(agent: Operative, change: Fitting) {

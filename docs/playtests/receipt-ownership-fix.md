@@ -1,0 +1,33 @@
+# Wardrobe receipts when someone covers a seat
+
+December 12, 2026 · F05 D03 D05 D06 B09 · January spoilers
+
+On `9ea453e9`, Dana opened Lin’s wardrobe for the first time and found Chamonix already read. Dana fitted Admiralty and returned it. The host backup credited both reads to Lin. When Rue covered Lin, both flags disappeared in Rue’s open wardrobe.
+
+## Rehearsal
+
+Use the built Bun server, fresh browser contexts and local signaling. Import a copy of `january-play` with seed 42 and three seats. Name p1 Lin, p2 Rue and p3 May. Stamp Allied Black in every city except Atlanta, and Allied Green and Pink in all 48. Call `recordSharedSections` on the campaign. Leave May away. Start Rue as host and connect Lin and Dana separately. First exercise the isolated Campaign debug page in One screen.
+
+At **1440×932 and 1728×1117**, I observed these results in the built app with no document scroll.
+
+| Action | Result |
+| --- | --- |
+| Inspect Lin before approval as Dana | No Wardrobe control. |
+| Open both owners’ wardrobes and focus Chamonix as Lin for over 750 ms | Lin’s New cleared. Rue still saw both flags. |
+| Disconnect Lin, request the seat as Dana and approve as Rue | Both pieces were New to Dana. |
+| Wear Admiralty, return it and reload as Dana | Only Chamonix remained New to Dana. The recording contained the two fits with Dana as viewer, with no separate click receipt. |
+| Reconnect Lin and have Rue and Dana approve the return | Dana lost editing access. Only Admiralty remained New to Lin. |
+| Disconnect Lin again and cover the earlier seat as Rue | Both flags remained in Rue’s open wardrobe. |
+| Drive Rue to Atlanta, inspect Chamonix and fit and return Admiralty on Lin, then Undo | Rue returned to Washington. In Rue’s own wardrobe neither piece was New. Lin and Dana retained their separate receipts. |
+
+On the smaller laptop I also sent invalid requests through Dana’s connection at the private table. The host rejected Lin’s ID as viewer on both commands, a numeric viewer, a non-item and a seat Dana did not control. Both flags remained. No refused command appeared in the recording.
+
+## Saves and playback
+
+One screen keeps the first table player as the viewer across all hands, including on an imported campaign. Inspecting Chamonix and wearing Admiralty on Rue cleared both for Lin and, after reload, May. I opened the pre-fix backup and checked the same three wardrobes. Its two recorded receipts stayed on p1. Older saves have no evidence of who really inspected a piece during a handover, so the fix preserves those entries.
+
+I used Play, End, Step back and Start in Replays. In a fresh Bun process I compared both command replay and the last recorded frame with the exported world. The four pre-fix commands and each new eight-command recording matched exactly. The old engine cannot replay the new ownership distinction. Table protocol 12 keeps mixed clients apart. The save and wardrobe versions are unchanged.
+
+The host retains the complete backup. A seated client’s wardrobe projection contains only that person’s receipts. Spectators receive none. The session still checks the operative’s seat and the engine checks the booklet and fit. The host binds the receipt to the connection. Accepted wear clears New in the same command. Focus and hover keep their independent dwell. The rack, portrait and check mark use the existing motion. The handoff closes a former controller’s fitter and restores the booklet. No new input or animation was added.
+
+These were separate browser contexts on one machine with local signaling. No remote relay, earned campaign or physical devices were involved.

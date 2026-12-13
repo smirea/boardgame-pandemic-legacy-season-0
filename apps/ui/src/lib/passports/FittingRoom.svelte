@@ -105,7 +105,6 @@
       else change.value = "none";
     }
     if (fittingRefusal(wardrobe, change, access)) return;
-    if (fresh.includes(value)) onseen([value]);
     tile = undefined;
     onfit(change);
   }
