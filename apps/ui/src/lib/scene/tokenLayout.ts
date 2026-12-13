@@ -91,6 +91,7 @@ export function tokenLayout(pieces: readonly BoardCityPieces[]) {
     const van = kind === "van" || kind === "pair";
     const centers: Offset[] = kind === "pair" ? [[0, -halfH / 2 - shiftY], [0, halfH / 2 - shiftY]]
       : kind === "eyes" && halfW > 10 ? [[10 - halfW, 0], [halfW - 10, 0]]
+      : kind === "safehouse" ? [[0, 0], [-shiftX, -shiftY]]
       : [[0, van ? -shiftY : 0]];
     const proximityWeight = van ? 120 : kind ? 32 : 16;
     let best = Infinity;
