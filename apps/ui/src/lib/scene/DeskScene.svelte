@@ -30,7 +30,7 @@
     TRACKED_MEDUSA_CITIES,
     TRACKED_SAT_REGIONS,
   } from "./dread.ts";
-  import { ASHTRAY, CAMERA, CAMPAIGN_MONTHS, CUP, DESK, SEATS, sharedStandSpot, standeeCrownOffset, THREAT_RATES, deskToSheet, foldHeight, sheetToDesk } from "./layout.ts";
+  import { ASHTRAY, CAMERA, CAMPAIGN_MONTHS, CUP, DESK, SEATS, sharedStandSpot, standAnchor, standeeCrownOffset, THREAT_RATES, deskToSheet, foldHeight, sheetToDesk } from "./layout.ts";
   import type { DeskModels } from "./models.ts";
   import type { Palette } from "./palette.ts";
   import Ashtray from "./parts/Ashtray.svelte";
@@ -467,6 +467,7 @@
   function handleSeatHover(seat: PassportColor, over: boolean) {
     const city = table.at[seat];
     const inShared = seatsOnSharedStand.has(seat);
+    if (over || table.hovered === city) table.hover(over ? city : null);
     if (over) {
       clearGroupTimer();
       hoveredSeat = seat;
@@ -854,6 +855,7 @@
 {#each sharedCityStands as group (group.city)}
   {@const ex = groupExpand[group.city] ?? 0}
   {@const span = group.seats.length === 4 ? 1.88 : group.seats.length === 3 ? 1.55 : 1.29}
+  {@const { spread, scale } = standAnchor(group.city, group.seats.length)}
   {@const grow = group.seats.length === 4 ? 0.86 : group.seats.length === 3 ? 0.78 : 0.62}
   {@const centerX = fanCenterX(group.pos[0], group.seats.length)}
   {@const standX = group.pos[0] + (centerX - group.pos[0]) * ex}
@@ -866,7 +868,7 @@
       seats={group.seats}
       city={group.city}
       {palette}
-      scale={[span * (1 + ex * grow), 1, 0.62]}
+      scale={[span * (spread + ex * (1 + grow - spread)), 1, 0.55 * scale]}
       selected={group.seats.includes(table.inHand)}
       onhoverchange={(over) => handleSharedStandHover(group.city, over)}
     />

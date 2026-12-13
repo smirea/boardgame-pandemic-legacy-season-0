@@ -1,10 +1,10 @@
 import { pack, type CityId } from "@repo/game";
 import { CITY_POS, CITY_RIM, REGION_LABELS, ROUTE_LINES, SIGN_FACE, cityLabel, cityStickers, EDGE_SIGNS, MAP_FRAME, type SheetPoint } from "#lib/board/mapData.ts";
 import { RESERVE } from "./board.ts";
-import { CAMERA, deskToSheet, foldHeight, CAMPAIGN_MONTHS, MONTH_TRACK, monthTileCenter, standOffset, THREAT_RATES, THREAT_TRACK } from "./layout.ts";
+import { CAMERA, deskToSheet, foldHeight, CAMPAIGN_MONTHS, MONTH_TRACK, monthTileCenter, standAnchor, THREAT_RATES, THREAT_TRACK } from "./layout.ts";
 import type { BoardCityPieces } from "./parts/BoardPieces.svelte";
 
-type Footprint = SheetPoint & { halfW: number; halfH: number; city?: CityId; van?: boolean; weight?: number; printed?: boolean };
+type Footprint = SheetPoint & { halfW: number; halfH: number; city?: CityId; van?: boolean; stand?: boolean; weight?: number; printed?: boolean };
 type Kind = "agent" | "pursuit" | "van" | "eyes" | "safehouse";
 type Offset = readonly [x: number, y: number];
 
@@ -95,7 +95,11 @@ export function tokenLayout(pieces: readonly BoardCityPieces[]) {
     }
     const { x, y } = CITY_POS[city];
     if (pawns) {
-      taken.push({ x, y: y + standOffset(city) - 24, halfW: 26 + (pawns - 1) * 15, halfH: 28, weight: 2 });
+      const stand = standAnchor(city, pawns);
+      taken.push({
+        x: stand.x, y: stand.y - 24 * stand.scale,
+        halfW: 26 * stand.scale + (pawns - 1) * 16 * stand.spread, halfH: 39 * stand.scale, stand: true, weight: 10,
+      });
     }
     if (safehouse === "permanent" || pack.cityById[city].printedSafehouse) {
       taken.push({ x: x + 33, y, halfW: 11, halfH: 14 });
@@ -103,7 +107,7 @@ export function tokenLayout(pieces: readonly BoardCityPieces[]) {
   }
 
   // Work in sheet coordinates so a camera move never changes a token's destination.
-  function reserve(city: CityId, preferred: Offset, halfW: number, halfH: number, shiftX: number, shiftY: number, kind?: Kind | "pair", size = 1, clearVans = true) {
+  function reserve(city: CityId, preferred: Offset, halfW: number, halfH: number, shiftX: number, shiftY: number, kind?: Kind | "pair", size = 1, clearObstacles = true) {
     const at = CITY_POS[city];
     const label = cityLabel(city);
     // Checking both ends keeps the whole row on its own side of every city bisector.
@@ -145,13 +149,13 @@ export function tokenLayout(pieces: readonly BoardCityPieces[]) {
       }
       const distances = centers.map(([u, v]) => Math.hypot(dx + u, dy + v));
       for (const other of taken) {
-        if (kind === "safehouse" && clearVans && other.van &&
+        if (kind === "safehouse" && clearObstacles && other.van &&
           Math.abs(other.x - x + shiftX) < other.halfW + 20 * size &&
           Math.abs(other.y - vanShift - y + shiftY) < other.halfH + 18 * size) continue candidate;
         const w = halfW + other.halfW - Math.abs(other.x - x);
         const h = halfH + other.halfH - Math.abs(other.y - y);
         if (w > 0 && h > 0) {
-          if (other.printed) continue candidate;
+          if (other.printed || (kind === "safehouse" && clearObstacles && other.stand)) continue candidate;
           if (other.city) {
             // A token can use the corners of the rim's bounding box.
             const nearestX = Math.max(0, Math.abs(other.x - x) - halfW);
@@ -210,13 +214,13 @@ export function tokenLayout(pieces: readonly BoardCityPieces[]) {
     });
   }
 
-  function fitHouse(city: CityId, size: number, clearVans = true) {
+  function fitHouse(city: CityId, size: number, clearObstacles = true) {
     const height = houseHeight * size;
     const scale = height / (CAMERA.home.y - height);
     const dx = (CITY_POS[city].x - camera.x) * scale / 2;
     const dy = (CITY_POS[city].y - camera.y) * scale / 2;
     const halfW = 20 * size + Math.abs(dx);
-    const spot = reserve(city, [-CITY_RIM - halfW, 0], halfW, 18 * size + Math.abs(dy), dx, dy, "safehouse", size, clearVans);
+    const spot = reserve(city, [-CITY_RIM - halfW, 0], halfW, 18 * size + Math.abs(dy), dx, dy, "safehouse", size, clearObstacles);
     if (spot) return { ...spot, size };
   }
 
@@ -227,7 +231,7 @@ export function tokenLayout(pieces: readonly BoardCityPieces[]) {
       const spot = fitHouse(city, size);
       if (spot) return spot;
     }
-    // With all nine vans in one city even the smallest house may need the least-overlap slot.
+    // A crowded city can leave even the smallest house needing the least-overlap slot.
     const crowded = fitHouse(city, 0.5, false);
     if (!crowded) throw new Error("No space on the map for a safehouse at " + city);
     return crowded;

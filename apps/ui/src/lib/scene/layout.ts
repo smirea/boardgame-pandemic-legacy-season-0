@@ -1,5 +1,5 @@
 import type { CityId, PassportColor } from "@repo/game";
-import { CITY_POS, labelOffset, SHEET_H, SHEET_W } from "#lib/board/mapData.ts";
+import { CITY_POS, SHEET_H, SHEET_W } from "#lib/board/mapData.ts";
 import type { SheetPoint } from "#lib/board/mapData.ts";
 
 /**
@@ -124,46 +124,104 @@ export function standeeCrownOffset(scale: number, hideBase: boolean, ryDeg = 0, 
 
 /**
  * Fan-out arrangements when 1–4 transparent character cutouts share a city tile.
- * Co-located operatives sit cleanly on top of ONE unified multicolored shared stand positioned above the city nameplate.
  */
 const STANDING_FAN: readonly (readonly { x: number; y: number; ry: number; rz: number; scale: number }[])[] = [
-  [{ x: 0, y: -4, ry: 0, rz: 0, scale: 1 }],
+  [{ x: 0, y: 0, ry: 0, rz: 0, scale: 1 }],
   [
-    { x: -18, y: -4, ry: -7, rz: 7, scale: 0.95 },
-    { x: 18, y: -4, ry: 7, rz: -7, scale: 0.95 },
+    { x: -18, y: 0, ry: -7, rz: 7, scale: 0.95 },
+    { x: 18, y: 0, ry: 7, rz: -7, scale: 0.95 },
   ],
   [
-    { x: -34, y: -3, ry: -9, rz: 9, scale: 0.91 },
-    { x: 0, y: -8, ry: 0, rz: 0, scale: 0.91 },
-    { x: 34, y: -3, ry: 9, rz: -9, scale: 0.91 },
+    { x: -34, y: 1, ry: -9, rz: 9, scale: 0.91 },
+    { x: 0, y: -4, ry: 0, rz: 0, scale: 0.91 },
+    { x: 34, y: 1, ry: 9, rz: -9, scale: 0.91 },
   ],
   [
-    { x: -48, y: -2, ry: -10, rz: 11, scale: 0.87 },
-    { x: -16, y: -7, ry: -4, rz: 3.5, scale: 0.87 },
-    { x: 16, y: -7, ry: 4, rz: -3.5, scale: 0.87 },
-    { x: 48, y: -2, ry: 10, rz: -11, scale: 0.87 },
+    { x: -48, y: 2, ry: -10, rz: 11, scale: 0.87 },
+    { x: -16, y: -3, ry: -4, rz: 3.5, scale: 0.87 },
+    { x: 16, y: -3, ry: 4, rz: -3.5, scale: 0.87 },
+    { x: 48, y: 2, ry: 10, rz: -11, scale: 0.87 },
   ],
 ];
 
-export function standOffset(city: CityId): number {
-  if (labelOffset(city) < 0) return 15;
-  // These stands share their northern clearance with Tokyo, Prague, Toronto and New York.
-  if (city === "osaka" || city === "istanbul") return 10;
-  if (city === "atlanta" || city === "washington") return 4;
-  return -14;
+// The cutouts rise north of their feet. In tight gaps, fan them beside the
+// medallion or away from the next city's nameplate.
+const north = { x: 0, y: -30 };
+const aboveName = { x: 0, y: -63 };
+const standOffsets: Partial<Record<CityId, SheetPoint | "west" | "east">> = {
+  atlanta: "west",
+  havana: "east",
+  "los-angeles": "east",
+  "mexico-city": { x: -22, y: -31 },
+  "new-york": aboveName,
+  "san-francisco": aboveName,
+  washington: "west",
+  bogota: "west",
+  "buenos-aires": { x: -37, y: -31 },
+  lima: { x: 0, y: -29 },
+  "east-berlin": { x: -20, y: -31 },
+  istanbul: { x: 58, y: -20 },
+  kiev: { x: 20, y: -31 },
+  leningrad: "west",
+  madrid: { x: -12, y: -31 },
+  paris: "west",
+  prague: { x: -7, y: -29 },
+  rome: { x: -46, y: 5 },
+  warsaw: { x: 0, y: -28 },
+  algiers: "west",
+  cairo: "west",
+  johannesburg: { x: 30, y: -30 },
+  khartoum: { x: 8, y: -30 },
+  lagos: { x: -10, y: -30 },
+  baghdad: { x: -43, y: 45 },
+  bangkok: { x: 17, y: -30 },
+  bombay: north,
+  calcutta: north,
+  delhi: "west",
+  hanoi: { x: -10, y: -29 },
+  karachi: north,
+  novosibirsk: { x: 8, y: -30 },
+  peking: north,
+  pyongyang: { x: 10, y: 65 },
+  riyadh: "west",
+  saigon: "west",
+  shanghai: { x: -48, y: 3 },
+  jakarta: { x: 39, y: -30 },
+  osaka: "west",
+  sydney: { x: -44, y: -30 },
+  tokyo: aboveName,
+};
+
+// Keep the inside edge of a side stand near its city as more players join.
+const compactFan = [
+  { reach: 36, spread: 1 },
+  { reach: 47, spread: 0.73 },
+  { reach: 51, spread: 0.58 },
+  { reach: 54, spread: 0.48 },
+];
+
+export function standAnchor(city: CityId, count: number) {
+  const at = CITY_POS[city];
+  const placement = standOffsets[city];
+  if (!placement) return { x: at.x, y: at.y - 33, scale: 1, spread: 1 };
+
+  const { reach, spread } = compactFan[count - 1]!;
+  const offset = typeof placement === "string"
+    ? { x: placement === "west" ? -reach : reach, y: 0 }
+    : placement;
+  return { x: at.x + offset.x, y: at.y + offset.y, scale: 0.8, spread };
 }
 
 export function sharedStandSpot(city: CityId, seatCount = 2): Spot {
-  const at = CITY_POS[city];
-  const liftY = (seatCount >= 3 ? -6 : -4) + standOffset(city);
-  return sheetToDesk({ x: at.x, y: at.y + liftY });
+  const { x, y } = standAnchor(city, seatCount);
+  return sheetToDesk({ x, y });
 }
 
 export function standingPose(city: CityId, place: number, sharing: number): StandingPose {
-  const at = CITY_POS[city];
+  const { x, y, scale, spread } = standAnchor(city, sharing);
   const slot = STANDING_FAN[Math.max(0, Math.min(3, sharing - 1))]![Math.max(0, Math.min(3, place))]!;
-  const spot = sheetToDesk({ x: at.x + slot.x, y: at.y + slot.y + standOffset(city) });
-  return { ...spot, ry: slot.ry, rz: slot.rz, scale: slot.scale };
+  const spot = sheetToDesk({ x: x + slot.x * spread, y: y + slot.y });
+  return { ...spot, ry: slot.ry, rz: slot.rz, scale: slot.scale * scale };
 }
 
 export function standingSpot(city: CityId, place: number, sharing: number): Spot {
