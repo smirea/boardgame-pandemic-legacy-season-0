@@ -2,12 +2,14 @@ import { tick } from "svelte";
 
 type RestoreOptions = {
   returnButton?: () => HTMLElement | undefined;
+  prefer?: () => boolean | undefined;
   fallback?: () => void;
 };
 
 export function restoreTrigger(origin: Element | null | undefined, options: RestoreOptions = {}) {
   const focus = document.activeElement;
   if (focus !== document.body && !focus?.closest("[inert]") && focus !== options.returnButton?.()) return;
+  if (options.prefer?.()) return;
   if (origin instanceof HTMLElement && origin.isConnected && !origin.closest("[inert]")) {
     origin.focus({ preventScroll: true });
   }

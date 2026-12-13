@@ -132,9 +132,8 @@
   const briefing = $derived(!session.readOnly && (stage === "briefing" || stage === "tally" ||
     stage === "annual" || stage === "over" || stage === "finished" || stage === "setup.aliases" ||
     stage === "forge" || stage === "decision"));
-  const beforeBriefing = rememberTrigger(() => briefing, { fallback: () => {
+  const beforeBriefing = rememberTrigger(() => briefing, { prefer: () => desk?.focusReveals(), fallback: () => {
     if (covered || paused || inspecting) return;
-    if (desk?.focusReveals()) return;
     const target = root?.querySelector<HTMLElement>("[data-orders] .go:enabled, [data-orders] [data-decision]:enabled") ??
       root?.querySelector<HTMLElement>(".blueprint .room:has(.acting), [data-orders] .row:enabled, [data-orders] [data-vote-return]");
     target?.focus({ preventScroll: true });

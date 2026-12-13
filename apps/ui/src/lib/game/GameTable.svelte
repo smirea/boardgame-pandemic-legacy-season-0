@@ -100,15 +100,20 @@
     };
   });
   let sidebar = $state<HTMLElement>();
+  let revealReturn: Element | null = null;
   $effect.pre(() => {
     if (!crossing) return;
     return () => {
+      const trigger = revealReturn;
+      revealReturn = null;
       const origin = sidebar?.querySelector(":focus");
-      if (!origin) return;
-      const restore = panel?.orderReturn(origin);
+      if (!origin && !trigger) return;
+      const restore = panel?.orderReturn(origin ?? null);
       void tick().then(() => {
-        if (!sidebar?.isConnected || covered || obscured || document.activeElement !== document.body || origin.isConnected) return;
-        if (!focusReveals()) restore?.();
+        if (!sidebar?.isConnected || covered || obscured || detail) return;
+        const active = document.activeElement;
+        if (active !== document.body && active !== trigger) return;
+        if (!focusReveals() && !origin?.isConnected) restore?.();
       });
     };
   });
@@ -182,8 +187,9 @@
   const print = $derived(focusLine?.card);
   const offers = $derived(view.options.filter((item) => item.command.type === "ACTION"));
   const orderTrigger = rememberTrigger(() => !!choice, {
+    prefer: focusReveals,
     fallback: () => {
-      if (!covered && !obscured && !swap && !focusReveals()) panel?.focusOrder();
+      if (!covered && !obscured && !swap) panel?.focusOrder();
     },
   });
   const inspection = tableInspection(() => detail?.kind, () => !!aiming);
@@ -219,10 +225,15 @@
       !(request.command.type === "PLAY" && active === document.body && request.submitter.closest("[inert]"))) return;
     void tick().then(() => {
       if (session.revision !== revision || covered || obscured || detail || swap) return;
+      if (document.activeElement === request.origin) {
+        if (request.command.type === "ACTION" || request.command.type === "PLAY") focusReveals();
+        return;
+      }
       if (document.activeElement !== document.body && !document.activeElement?.closest("[inert]")) return;
       if (picker) picker.focusChoice();
-      else if (controlsTokens && site === "pearl" && blueprint) blueprint.focusBlueprint();
-      else request.restore();
+      else if (controlsTokens && site === "pearl" && blueprint) {
+        if (!focusReveals()) blueprint.focusBlueprint();
+      } else request.restore();
     });
   });
 
@@ -292,8 +303,9 @@
   let firstToken = $state("");
 
   export function focusReveals() {
-    if (!controlsTokens || pending?.t !== "reveal-pearl-tokens" || site !== "pearl" || !blueprint || crossing) return false;
-    blueprint.focusBlueprint();
+    if (covered || obscured || detail || swap || !controlsTokens || pending?.t !== "reveal-pearl-tokens" || site !== "pearl" || !blueprint) return false;
+    if (crossing) revealReturn = document.activeElement;
+    else blueprint.focusBlueprint();
     return true;
   }
 
