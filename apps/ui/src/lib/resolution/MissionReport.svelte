@@ -69,6 +69,9 @@
               {:else if total > result.fundingAfter}
                 · capped at <b>{result.fundingAfter}</b>
               {/if}
+              <span class="adjustment">
+                {result.evaluation[0]}{result.evaluation.slice(1).toLowerCase()} calls for a {Math.abs(fundingDelta)}-point {fundingDelta < 0 ? "cut" : "increase"}.
+              </span>
             </p>
             {#if campaign.month === 12}
               <p>Read the Legacy deck for your next orders.</p>
@@ -128,6 +131,7 @@
   .objectives p { border-bottom: 1px solid var(--border-paper); padding: var(--space-2) 0; }
   b { white-space: nowrap; }
   .sum { font-family: var(--font-ui); }
+  .adjustment { display: block; font-size: var(--font-size-body); }
   .ledger { display: grid; gap: var(--space-2); }
   footer { margin-top: var(--space-3); font-size: var(--font-size-body); }
   button { margin-left: auto; color: var(--ink-primary); background: var(--surface-desk); padding: var(--space-3) var(--space-6); font-size: var(--font-size-card-title); }

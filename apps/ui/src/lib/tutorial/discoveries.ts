@@ -58,8 +58,9 @@ export const discoveries = {
     title: "Event funding", symbol: "action",
     figure: steps(["target", "Evaluation"], ["action", "Funding"], ["player-card", "Player deck", 3]),
     points: [
-      "Choose one Event per funding point. Shuffle those Events into the player deck.",
-      "New Events join the pool of choices. They still cost funding.",
+      "Your evaluation adjusts funding for the next mission. Succeeding −1, Adequate +1, Failing +2. Funding stays between 1 and 10.",
+      "At setup, choose one Event per funding point from the pool. Shuffle those Events into the player deck.",
+      "New Events join the pool. They still cost funding.",
     ],
   },
   budget: {
