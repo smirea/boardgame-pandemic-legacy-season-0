@@ -16,7 +16,11 @@ Use physical metaphors where handling the object conveys meaning. A pencilled an
 
 The Legacy deck is a shared ritual. [Stage each discovery directly](010-digital-readings.md). Give everyone the story, the character and voice when appropriate, the chance to act and the result settling into play. A new rule, tool or person should arrive through the story. The table should look different afterwards. A player can look back at the board and return to the same place.
 
-Anyone playing may advance a story or voice line for the whole table. Treat each sheet of a newly opened booklet as a shared page turn. Let a reader revisit earlier sheets privately and return to the shared page. Press a Control Center and its Bug separately, in that order. A later mission can add just the Bug to a previously placed Center. Keep local mute, inspection and replay private. Require agreement to cross a major boundary such as starting play after Legacy, making a collective decision or committing upgrades. Give each person one retractable vote, including a person playing several operatives. Resolve a step exactly once.
+**Narration Master · December 13, 2026.** Replace open advancement by any player with one random draw among seated people at the start of each month. Show everyone the Narration Master’s name. Only that person advances the common story. For example, when a guest is chosen, the host can replay a voice locally while the guest alone sees **Next line**.
+
+**Working assumptions.** Treat the Prologue as its own month. Keep the draw for a retry, reload or reconnect. Count each person once and let an approved substitute take over with the chosen seat. Keep personal signatures and scratches with their owners. On one screen the local player runs the story.
+
+Treat each sheet of a newly opened booklet as a shared page turn. Let a reader revisit earlier sheets privately and return to the shared page. Press a Control Center and its Bug separately, in that order. A later mission can add just the Bug to a previously placed Center. Keep local mute, inspection and replay private. Require agreement to cross a major boundary such as starting play after Legacy, making a collective decision or committing upgrades. Give each person one retractable vote, including a person playing several operatives. Resolve a step exactly once.
 
 Preserve the meaning, facts and character arcs of the supplied story. Use the digital medium to improve the order and timing of physical handling and revelations. A pause, sound or glimpse can foreshadow what lies ahead without disclosing it. Follow the [campaign direction](../campaign.md) for the limits of each character's knowledge.
 
@@ -55,7 +59,7 @@ The table council considered two questions about shared information and control.
 - When a plan depends on affiliation, give the medallion a name in the inspection and transfer. Show the acting player any required extra discard before the transfer.
 - Use the objective to answer where, how many teams and what it costs to identify a city. Let the players pin candidate cities, with the same marks used in the dossier. Keep hidden cards indistinguishable in the data as well as in the picture.
 - Keep routine action controls steady when the last action is spent. Let keyboard focus follow the next real choice and return to the control that opened it.
-- Preserve the physical identity of a document from a proposed choice through filing and destruction. Take time to read it. Keep one shared advance available to any seated person.
+- Preserve the physical identity of a document from a proposed choice through filing and destruction. Take time to read it. Leave shared advances to the Narration Master.
 
 ## When a debrief scratches several passports
 

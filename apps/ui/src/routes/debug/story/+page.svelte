@@ -34,7 +34,7 @@
   const sheets = $derived(sheetCount(reading));
   let revision = $state(0);
   let restored = $state(true);
-  let readOnly = $state(false);
+  let reader = $state("solo");
   let filed = $state(false);
   let door41 = $state(false);
   const shown = $derived(readingForPlayers(reading, line, door41));
@@ -212,7 +212,12 @@
     <header data-debug-tools>
       <strong>{reading.ref} · line {line}{sheets > 1 ? ` · shared page ${page + 1} of ${sheets}` : ""}</strong>
       <label><input type="checkbox" bind:checked={autoplayVoice} /> Autoplay voice</label>
-      <label><input type="checkbox" bind:checked={readOnly} /> Read only</label>
+      <select aria-label="Narration role" bind:value={reader}>
+        <option value="solo">One screen</option>
+        <option value="master">Narration Master</option>
+        <option value="listener">Listener</option>
+        <option value="replay">Read only</option>
+      </select>
       <label><input type="checkbox" bind:checked={filed} /> Filed copy</label>
       {#if reading.ref === "pearl/door-8"}
         <label><input type="checkbox" bind:checked={door41} /> Door 41 sticker</label>
@@ -231,7 +236,9 @@
       {#if filed}
         <div class="filed"><ReadingPrint reading={shown} {line} {palette} /></div>
       {:else}
-        <StoryScene {restored} reading={shown} {line} sheet={sheets > 1 ? page : undefined} {autoplayVoice} onadvance={readOnly || complete ? undefined : requestAdvance} />
+        <StoryScene {restored} reading={shown} {line} sheet={sheets > 1 ? page : undefined} {autoplayVoice}
+          narrator={reader === "master" ? "Jo (you)" : reader === "listener" ? "Jo" : undefined}
+          onadvance={reader === "replay" || reader === "listener" || complete ? undefined : requestAdvance} />
       {/if}
     {/key}
     {#if history.length}

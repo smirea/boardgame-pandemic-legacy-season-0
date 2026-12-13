@@ -28,6 +28,7 @@ export class ReplaySessionView implements SessionView {
   readonly sketch = new SvelteSketch({ self: "spectator", send: () => {} });
   readonly chat: readonly ChatEntry[] = [];
   readonly attendance = null;
+  readonly narrationMaster = null;
   readonly ballots = [];
   revision = $state("replay");
   moment = $state.raw<Moment | null>(null);

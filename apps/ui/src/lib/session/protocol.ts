@@ -57,6 +57,7 @@ export type TableSnapshot = {
   revision: string;
   previousRevision?: string;
   moment: Moment | null;
+  narrationMaster: PlayerId | null;
   ballots: Ballots;
   attendance: Attendance | null;
   cues: readonly AnimationCue[];
@@ -86,7 +87,7 @@ export function parsePresence(raw: unknown): Presence {
   return tool ? { x: obj.x, z: obj.z, tool } : { x: obj.x, z: obj.z };
 }
 
-const tabletopVersion = 18;
+const tabletopVersion = 19;
 
 export function wireSnapshot(snapshot: TableSnapshot) {
   return { version: tabletopVersion, snapshot };
@@ -104,6 +105,10 @@ export function parseSnapshot(raw: unknown): WireSnapshot {
     throw new Error("Incompatible tabletop state");
   }
   parseView(snapshot.view);
+  if (snapshot.narrationMaster === null ? !!snapshot.moment :
+      !snapshot.view.table.seats.some(s => s.player === snapshot.narrationMaster)) {
+    throw new Error("Invalid Narration Master");
+  }
   // Peer patches address this entire packet, including the snapshot prefix.
   return packet;
 }

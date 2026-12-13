@@ -73,7 +73,7 @@ import {
   type Presentation,
 } from "./presentation.ts";
 import {
-  currentRequest, heldSeats, permission, requestSeatChange, voterSeats,
+  currentRequest, drawNarrationMaster, heldSeats, permission, requestSeatChange, storyLeader, voterSeats,
   type Assignment, type Attendance, type SeatIntent,
 } from "./attendance.ts";
 import { preserveSoloReceipts, wardrobeViewer } from "./wardrobeViewer.ts";
@@ -165,6 +165,7 @@ export interface SessionView {
   readonly ballots: Ballots;
   readonly revision: string;
   readonly moment: Moment | null;
+  readonly narrationMaster: PlayerId | null;
   readonly notice: { text: string; at: number } | null;
   readonly lastCues: readonly AnimationCue[];
   readonly cueEpoch: number;
@@ -195,6 +196,15 @@ function operativeName(seat: SeatId, names: string[]) {
 
 export function canAdvance(session: SessionView) {
   return !!session.view?.viewerSeat && !session.readOnly && (session.mode !== "join" || session.status === "connected");
+}
+
+export function narration(session: SessionView) {
+  const leader = storyLeader(session.moment, session.narrationMaster, session.attendance);
+  if (!leader) return;
+  const mine = leader === session.player;
+  const { name } = roomAuthor(session, leader);
+  const away = !session.attendance?.present.some(person => person.id === leader);
+  return { mine, label: mine ? `${name} (you)` : away ? `${name} (away)` : name };
 }
 
 export function approvalProgress(session: SessionView, type: "ADVANCE" | "FINISH_UPKEEP") {
@@ -263,6 +273,7 @@ export class GameSession implements SessionView {
   #request: Attendance["request"] = null;
   revision = $state("");
   moment = $state.raw<Moment | null>(null);
+  narrationMaster = $state<PlayerId | null>(null);
   #presentation: Presentation | null = null;
   #settling?: ReturnType<typeof setTimeout>;
   #offeredSeat = false;
@@ -604,6 +615,8 @@ export class GameSession implements SessionView {
     if (!this.#engine || !pending || revision !== this.revision) return;
     const seats = heldSeats(pending.before.table.seats, this.attendance, player);
     if (!seats.length) return;
+    const leader = storyLeader(this.moment, this.narrationMaster, this.attendance);
+    if (leader && leader !== player) return;
     if (this.moment?.kind === "scratch") {
       const seat = seatForPassport(this.view, this.moment.color);
       if (seat && !seats.some((s) => s.seat === seat)) return;
@@ -747,6 +760,7 @@ export class GameSession implements SessionView {
   exportSave(): CampaignSave | null {
     if (!this.#engine) return null;
     const save = saveCampaign(this.#engine.state.world, this.#presentation, this.#record ?? this.#completed, this.#assignments);
+    if (this.narrationMaster) save.narrationMaster = this.narrationMaster;
     // A new attempt replaces save.record even if the previous one hasn't reached the replay library yet.
     const earlier = [...this.#pendingReplays.values()].filter(({ record }) => record.id !== save.record?.id);
     if (earlier.length) save.pendingReplays = earlier.map(({ record }) => structuredClone(record));
@@ -809,6 +823,7 @@ export class GameSession implements SessionView {
   #restoreCampaign(save: CampaignSave, fork = false): void {
     this.#pendingReplays.clear();
     this.#assignments = save.assignments ?? [];
+    this.narrationMaster = save.narrationMaster ?? null;
     this.#request = null;
     this.#presentation = resumePresentation(save);
     const restore = (saved: GameRecording) => {
@@ -907,6 +922,7 @@ export class GameSession implements SessionView {
     });
     this.#presentation = null;
     this.#engine.replaceState(staged.state);
+    this.narrationMaster = null;
     this.#record = null;
     this.#completed = null;
     this.#pendingReplays.clear();
@@ -1177,6 +1193,7 @@ export class GameSession implements SessionView {
       recordGameStep(this.#record, before.world, after.world, cmd);
     }
 
+    if (before.world.campaign.month !== after.world.campaign.month) this.narrationMaster = null;
     if (cmd.type === "LEAVE") this.#assignments = this.#assignments.filter((a) => a.player !== cmd.player);
     if (cmd.type === "LEAVE" || cmd.type === "JOIN" || cmd.type === "SEAT") this.#request = null;
     this.#presentation = cmd.type === "UNDO" ? null : presentTransition(before.world, after.world, cues);
@@ -1209,6 +1226,7 @@ export class GameSession implements SessionView {
       (this.mode !== "join" || this.status === "connected");
     this.view = view;
     this.moment = moment;
+    this.narrationMaster = snapshot.narrationMaster;
     this.revision = revision;
     this.ballots = ballots;
     this.attendance = snapshot.attendance;
@@ -1235,6 +1253,11 @@ export class GameSession implements SessionView {
   ): void {
     const changed = update === "decision" || update === "restore";
     const pending = this.#presentation;
+    const attendance = this.#attendance(state.world);
+    const seats = state.world.table.seats;
+    const master = seats.some(s => s.player === this.narrationMaster) ? this.narrationMaster : null;
+    // Draw once on entry, including when opening a save from before the role existed.
+    const narrationMaster = master ?? (state.world.game || pending ? drawNarrationMaster(seats, attendance) : null);
     // A command may have resolved the whole packet. Only disclose the current page to the network.
     const envelope: HostEnvelope = {
       world: pending ? disclosedWorld(pending) : state.world,
@@ -1242,7 +1265,8 @@ export class GameSession implements SessionView {
       moment: pending?.moments[pending.index] ?? null,
       revision: changed ? crypto.randomUUID() : this.revision,
       ...(update === "decision" && { previousRevision: this.revision }),
-      attendance: this.#attendance(state.world),
+      attendance,
+      narrationMaster,
       ballots: changed ? retained : this.ballots,
       cues,
     };

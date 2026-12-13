@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Palette } from "#lib/scene/palette.ts";
-  import { approvalProgress, canAdvance, type SessionView } from "#lib/session/session.svelte.ts";
+  import { approvalProgress, canAdvance, narration, type SessionView } from "#lib/session/session.svelte.ts";
   import AnnualReview from "./AnnualReview.svelte";
   import Budget from "./Budget.svelte";
   import MissionReport from "./MissionReport.svelte";
@@ -11,7 +11,7 @@
   const voted = $derived(session.ballots.some(b => b.player === session.player && b.type === "CONTINUE"));
   const approvals = $derived(view.phase === "upkeep" ? approvalProgress(session, "FINISH_UPKEEP") : undefined);
   const moment = $derived(session.moment);
-  const advance = $derived(canAdvance(session) ? next(session.revision) : undefined);
+  const advance = $derived(canAdvance(session) && narration(session)?.mine !== false ? next(session.revision) : undefined);
   function next(revision: string) {
     return () => session.advance(revision);
   }

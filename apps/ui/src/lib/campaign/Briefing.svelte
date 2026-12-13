@@ -6,7 +6,7 @@
   import GameBox from "#lib/packages/GameBox.svelte";
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
   import type { Moment } from "#lib/session/presentation.ts";
-  import { approvalProgress, canAdvance, type SessionView } from "#lib/session/session.svelte.ts";
+  import { approvalProgress, canAdvance, narration, type SessionView } from "#lib/session/session.svelte.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import { getCard } from "#lib/cards/catalog.ts";
@@ -34,7 +34,8 @@
   const palette = $derived(assets.palette);
   const approval = $derived(moment.kind === "ready" ? approvalProgress(session, "ADVANCE") : undefined);
   const voted = $derived(approval?.mine);
-  const step = $derived(canAdvance(session) ? next(session.revision) : undefined);
+  const reader = $derived(narration(session));
+  const step = $derived(canAdvance(session) && (!reader || reader.mine) ? next(session.revision) : undefined);
 
   let requested = $state.raw<() => void>();
   const revealing = $derived(!!step && step === requested);
@@ -63,7 +64,7 @@
     <GameBox {view} {palette} task={moment.task} step={moment.step} oncomplete={step} />
   {:else if moment.kind === "reading"}
     <StoryScene reading={moment.reading} line={moment.line} sheet={moment.sheet} assessment={moment.assessment} {paused}
-      speed={session.playbackRate} onadvance={step} autoplayVoice={!session.readOnly} />
+      speed={session.playbackRate} narrator={reader?.label} onadvance={step} autoplayVoice={!session.readOnly} />
   {:else if moment.kind === "scratch" || moment.kind === "mark"}
     {@const seat = seatForPassport(view, moment.color)}
     {@const mine = session.mode === "solo" || !seat || view.viewerSeat === seat}

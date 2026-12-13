@@ -29,7 +29,7 @@
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
   import type { Moment } from "#lib/session/presentation.ts";
   import type { Proposal } from "#lib/session/agreement.ts";
-  import { canAdvance, roomAuthor, type SessionView } from "#lib/session/session.svelte.ts";
+  import { canAdvance, narration, roomAuthor, type SessionView } from "#lib/session/session.svelte.ts";
   import TableTalk from "#lib/communication/TableTalk.svelte";
   import FieldGuide from "#lib/tutorial/FieldGuide.svelte";
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
@@ -381,7 +381,11 @@
   onpointerdowncapture={checkPress} onclickcapture={checkClick}
   {@attach feedback("Campaign", () => ({ stage, month: view.campaign.month, phase: view.phase }))}>
   {#if replayFiles || (inspect && stage !== "passports" && (stage !== "forge" || aside))}
+    {@const reader = narration(session)}
     <div class="peek" class:aside class:signing={stage === "forge" && !aside} inert={inspecting}>
+      {#if reader && !aside && moment?.kind !== "reading"}
+        <span class="reader" role="status" data-ping="story:narrator">Narration Master · {reader.label}</span>
+      {/if}
       {#if aside && view.campaign.month && (view.phase === "lobby" || view.phase === "setup.legacy")}
         <span class="funding" data-response data-ping="hud:funding">{fundingNote(view.campaign) ?? `Funding ${view.campaign.funding}`}</span>
       {/if}
@@ -509,6 +513,7 @@
   .peek { position: absolute; top: var(--space-3); right: var(--space-4); z-index: var(--z-menu); display: flex; gap: var(--space-1); }
   .peek.signing { left: var(--space-4); right: auto; }
   .peek.aside { top: 5.75rem; right: 17rem; }
+  .reader { display: flex; align-items: center; padding-inline: var(--space-3); background: var(--surface-desk); color: var(--light-window); }
   .funding { display: flex; align-items: center; padding-inline: var(--space-3); background: var(--surface-manila); color: var(--ink-paper); font-variant-numeric: tabular-nums; font-weight: 700; }
   button { padding: var(--space-2) var(--space-3); background: var(--surface-desk); cursor: pointer; }
   button:hover { color: var(--signal-attention); }

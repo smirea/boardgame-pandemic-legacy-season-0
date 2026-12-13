@@ -19,6 +19,11 @@ export function parseCampaignSave(raw: unknown): CampaignSave {
   prepareTrialCities(save.world);
   const assignments = parseAssignments((raw as CampaignSave).assignments, save.world.table.seats);
   if (assignments.length) save.assignments = assignments;
+  const master = (raw as CampaignSave).narrationMaster;
+  if (master !== undefined) {
+    if (!save.world.table.seats.some(s => s.player === master)) throw new Error("Invalid Narration Master");
+    save.narrationMaster = master;
+  }
   const record = (raw as CampaignSave).record;
   let history: World[] | undefined;
   if (record !== undefined) {

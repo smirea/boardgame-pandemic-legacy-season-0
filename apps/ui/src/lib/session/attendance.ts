@@ -1,4 +1,5 @@
 import { SEAT_IDS, type Command, type PlayerId, type SeatId, type TableSeat } from "@repo/game";
+import type { Moment } from "./presentation.ts";
 import { castVote, createTableState, startVote, tablePlayers, type TableVote, voteOutcome } from "@stefan.inc/boardgame-engine";
 
 // The game and recordings keep the operative's identity. Only the room changes who can act for it.
@@ -48,6 +49,21 @@ export function voterSeats(seats: TableSeat[], attendance: Attendance | null): T
       attendance.present.find((p) => p.id === player)?.name ?? assignment.name;
     return { seat: entry.seat, player, name };
   });
+}
+
+export function drawNarrationMaster(seats: TableSeat[], attendance: Attendance | null): PlayerId {
+  const people = tablePlayers({ seats: voterSeats(seats, attendance) });
+  const person = people[Math.floor(Math.random() * people.length)];
+  if (!person) throw new Error("Cannot assign a Narration Master without players");
+  // Anchor the role to the person's own operative so covering a second seat never gives it away.
+  const held = heldSeats(seats, attendance, person);
+  return (held.find(s => s.player === person) ?? held[0]!).player;
+}
+
+export function storyLeader(moment: Moment | null, master: PlayerId | null, attendance: Attendance | null) {
+  if (!attendance || !moment || moment.kind === "ready" || moment.kind === "scratch") return null;
+  if (!master) throw new Error("Missing Narration Master for shared story");
+  return controller(attendance, master);
 }
 
 export function heldSeats(seats: TableSeat[], attendance: Attendance | null, person: PlayerId): TableSeat[] {

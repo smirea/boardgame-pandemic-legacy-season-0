@@ -29,6 +29,7 @@ export type StorySceneProps = {
   reading: ReadingEntry;
   line: number;
   sheet?: number;
+  narrator?: string;
   onadvance?: () => void;
   autoplayVoice?: boolean;
   paused?: boolean;

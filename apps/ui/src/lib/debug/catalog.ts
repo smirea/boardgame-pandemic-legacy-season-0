@@ -61,7 +61,7 @@ export const DEBUG_ENDPOINTS = [
   },
   {
     slug: "story", kind: "subsystem", status: "ready", title: "Story & Sound",
-    principles: ["Show only the current evidence.", "Match the voice and caption. Follow the line with the action.", "Turn booklet pages together. Revisit earlier pages privately."],
+    principles: ["Show only the current evidence.", "Match the voice and caption. Follow the line with the action.", "Only the Narration Master advances the shared reading. Revisit earlier pages privately."],
   },
   {
     slug: "renderer", kind: "subsystem", status: "ready", title: "Renderer",

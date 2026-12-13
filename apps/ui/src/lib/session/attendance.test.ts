@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { createGameSession, createInitialWorld, markSeen, viewFor, type Command, type TableSeat } from "@repo/game";
 import { peerId } from "@stefan.inc/game-networking";
 import { requiresAgreement, signingOrder, vote } from "./agreement";
-import { heldSeats, permission, requestSeatChange, voterSeats, type Attendance } from "./attendance";
+import { heldSeats, permission, requestSeatChange, storyLeader, voterSeats, type Attendance } from "./attendance";
 import { preserveSoloReceipts, wardrobeViewer } from "./wardrobeViewer";
 
 const seats: TableSeat[] = [
@@ -82,6 +82,17 @@ test("Returning before a handover preserves the seat even if the last approval a
   expect(typeof requestSeatChange(seats, returned, "b", { kind: "approve", id: "cover" }, () => "unused")).toBe("string");
   expect(permission(seats, returned, "c", action)).toBeNull();
   expect(permission(seats, returned, "a", action)).toBeTruthy();
+});
+
+test("Shared readings follow the Narration Master through seat cover without transferring votes or passport scratches", () => {
+  const reading = { id: 1, kind: "legacy", ref: "legacy/00-01", title: "", text: "", month: 0, gameIndex: 0 } as const;
+  const line = { kind: "reading", reading, line: 0 } as const;
+  const covered = { ...room, assignments: [{ player: "c", by: "b", name: "Bruno" }] };
+  expect(storyLeader(line, "c", room)).toBe("c");
+  expect(storyLeader(line, "c", covered)).toBe("b");
+  expect(storyLeader({ ...line, sheet: 1 }, "c", covered)).toBe("b");
+  expect(storyLeader({ kind: "ready", destination: "setup" }, "c", covered)).toBeNull();
+  expect(storyLeader({ kind: "scratch", color: "green", affiliation: "allied", index: 0 }, "c", covered)).toBeNull();
 });
 
 test("A person covering a second operative gets one vote and cannot approve for someone else", () => {

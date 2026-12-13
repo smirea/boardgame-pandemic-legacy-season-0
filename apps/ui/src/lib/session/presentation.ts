@@ -61,6 +61,7 @@ import {
   type GameResult,
   type GameRecording,
   type PassportColor,
+  type PlayerId,
   type ReadingEntry,
   type Save,
   type SeatId,
@@ -113,6 +114,7 @@ export type Presentation = {
 export type ReadingPosition = { index: number; version?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 };
 export type CampaignSave = Save & {
   assignments?: readonly Assignment[];
+  narrationMaster?: PlayerId;
   record?: GameRecording;
   pendingReplays?: GameRecording[];
   presentation?: ReadingPosition & { before: Save };
