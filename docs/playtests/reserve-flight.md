@@ -36,3 +36,9 @@ In both Replays I used Step back during each direction of the Infection flight. 
 Search Field manual for “page” and press Enter for match 2 of 150, Cover, 2 / 152. In Replay press Play and focus the search again before the automatic step. At 1728 ordinary the same focused input and page survived Lagos lifting at 1548 ms, Escalation at 1794 and settlement at 2144. At 1440 reduced the same search, node, page and focus remained at turn 4. Clicking Step forward directly moved focus to the transport and retained the query and page. A 1728 ordinary guest and 1440 reduced observer kept the focused match while the host intensified. In One screen I entered the search after pressing Intensify. At 1728 it held from the Lagos flight through landing. At 1440 reduced the move had already settled before the folder opened. A modal folder blocks the local action underneath, so the pre-opened handoff was exercised through Replay and peers.
 
 All six root checks passed, including 223 tests. These were local synthetic sessions. No earned campaign or remote latency was involved.
+
+## Integrated folder checks
+
+After `90ba35e9` the lead stepped the December CIA recording from 18 to 19 with Field files → Reserve open and Lagos in the search field. In 1440×932 the Cairo Threat appeared at 164 ms and the Lagos Infection at 1,124 ms. The first match appeared at 2,230 ms in the first sampled frame with neither card moving. At 1728×1117 under reduced motion those times were 188, 401 and 781 ms. The same input remained mounted, with no match throughout either flight.
+
+In the August One Quiet Night recording at both sizes I pressed Enter on “page” in Field manual and advanced through Intensify. Match 2 of 150 and the original input element persisted through the return packet, the Escalation and the handoff. Neither viewport scrolled. These were built Replay checks on private copies.
