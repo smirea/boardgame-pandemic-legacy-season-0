@@ -136,9 +136,15 @@ function autoAnnotateText(text: string): RulesSegment[] {
   for (const match of text.matchAll(COMBINED_AUTO_RE)) {
     const start = match.index ?? 0;
     const raw = match[0];
-    // Never prefix CIA proper nouns ("Agent Sabik", "Agent Cooper") with the hostile Soviet agent silhouette.
-    if (/^agent$/i.test(raw) && /^\s+(?:Sabik|Cooper|(?:C\.|Charles)\s+Sabik)/i.test(text.slice(start + raw.length))) {
-      continue;
+    if (/^agents?$/i.test(raw)) {
+      const before = text.slice(0, start);
+      const after = text.slice(start + raw.length);
+      if (/^agent$/i.test(raw) && /^\s+(?:Sabik|Cooper|(?:C\.|Charles)\s+Sabik)/i.test(after)) continue;
+      // A briefing can address the operatives and mention Soviet agents in the same passage.
+      if (/\b(?:field|full|junior|dedicated|loyal|my|(?:every|for) new)\s+$/i.test(before)) continue;
+      if (/\b(?:hello|welcome|greetings|probationary period,|(?:development|further|improvement) as)\s+$/i.test(before)) continue;
+      if (/\bnot every\s+$/i.test(before) && /^\s+is as trustworthy\b/i.test(after)) continue;
+      if (/^(?:: it['’]s time to head out| assigned to the MEDUSA operation| within this organization)\b/i.test(after)) continue;
     }
     if (/^cover$/i.test(raw) && (/\b(?:front|back|passport|book)\s+$/i.test(text.slice(0, start)) ||
       /^\s+of (?:their|your|the|a) passport\b/i.test(text.slice(start + raw.length)))) continue;
