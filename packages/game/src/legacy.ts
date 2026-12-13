@@ -40,6 +40,7 @@ import type {
   EffectFrame,
   Evaluation,
   Game,
+  GameResult,
   Passport,
   Purchase,
   World,
@@ -2883,8 +2884,17 @@ export function evaluateMonth(failedCount: number) {
   return { evaluation, fundingDelta };
 }
 
+function firstFailure(c: Pick<Campaign, "month" | "attempt">, evaluation: Evaluation) {
+  return evaluation === "FAILING" && c.attempt === 1 && c.month > 0;
+}
+
 export function getsLateAttempt(c: Pick<Campaign, "month" | "attempt">, evaluation: Evaluation) {
-  return evaluation === "FAILING" && c.attempt === 1 && c.month > 0 && c.month < 12;
+  return firstFailure(c, evaluation) && c.month < 12;
+}
+
+export function retryOnCalendar(result: GameResult, readings: Campaign["readings"]) {
+  if (!firstFailure(result, result.evaluation)) return false;
+  return result.month !== 12 || !readings.some(r => r.ref === "legacy/12-06" || r.ref === "legacy/sealed-12-06");
 }
 
 export function failureDebrief(objective: ActiveObjective, attempt: number) {
@@ -2979,7 +2989,7 @@ export function resolveGameEndSteps(world: World, recorded?: { originalTrainingT
   adjustFunding(world, fundingDelta, `${evaluation} in ${pack.monthNames[c.month]}`);
 
   // Door 14 can pause play between the tally and the instruction that rules out a retry.
-  if (c.month === 12 && c.attempt === 1 && evaluation === "FAILING" && !recorded?.earlyDecemberRetirement) {
+  if (c.month === 12 && firstFailure(c, evaluation) && !recorded?.earlyDecemberRetirement) {
     game.objectiveRetirement = "legacy";
   }
 

@@ -638,14 +638,21 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     const finished = resumed.state.world;
     const cues = buildAnimationCues(paused, finished);
     const closing = cues.findIndex(cue => cue.cue === "reading-modal" && cue.ref === "legacy/12-06");
+    const tear = cues.findIndex(cue => cue.cue === "card-destroyed" && cue.objectives);
+    const next = cues.findIndex(cue => cue.cue === "reading-modal" && cue.ref === "legacy/12-07");
     expect(closing).toBeGreaterThanOrEqual(0);
-    expect(cues.findIndex(cue => cue.cue === "card-destroyed" && cue.objectives)).toBeGreaterThan(closing);
+    expect(tear).toBeGreaterThan(closing);
+    expect(tear).toBeLessThan(next);
     expect(phaseOf(finished)).toBe("finished");
     expect(finished.campaign.funding).toBe(10);
     expect(finished.campaign.openedDoors).toContain("19");
     expect(finished.campaign.door14State).toBe("opened-19");
     expect(finished.game!.upkeep).toBeNull();
     expect(finished.campaign.door19BonusPending).toBe(false);
+
+    const premature = structuredClone(toSave(before));
+    premature.world.game!.objectiveRetirement = "legacy";
+    expect(() => parseSave(premature)).toThrow();
   });
 
   test("Resolving a reserved briefcase during upkeep requires everyone to confirm again", () => {

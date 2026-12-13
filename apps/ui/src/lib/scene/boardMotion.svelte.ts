@@ -1,4 +1,4 @@
-import { getsLateAttempt, pack, type AnimationCue, type CityId, type PassportColor, type PlayerView } from "@repo/game";
+import { pack, retryOnCalendar, type AnimationCue, type CityId, type PassportColor, type PlayerView } from "@repo/game";
 import { CueSequencer, type CueRunContext } from "@stefan.inc/boardgame-engine/svelte";
 import { soundscape } from "#lib/audio/soundscape.svelte.ts";
 import { playerCard } from "#lib/cards/catalog.ts";
@@ -77,7 +77,7 @@ export class BoardMotion {
       at, activeSeats: game.seats.map((id) => passportForSeat(view, id)),
       inHand: passportForSeat(view, game.active),
       crossedMonths: Array.from({ length: 12 }, (_, i) => i + 1 < view.campaign.month ||
-        view.campaign.results.some(r => r.month === i + 1 && !getsLateAttempt(r, r.evaluation))),
+        view.campaign.results.some(r => r.month === i + 1 && !retryOnCalendar(r, view.campaign.readings))),
       threatSlot: game.threatLevelIndex, animate, modes,
     });
   }

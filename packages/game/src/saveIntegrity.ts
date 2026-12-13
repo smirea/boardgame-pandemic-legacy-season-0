@@ -256,6 +256,14 @@ export function validateSavedWorld(world: World, previous?: World) {
     (result.evaluation !== null && !["SUCCEEDING", "ADEQUATE", "FAILING"].includes(result.evaluation)))) {
     invalid("invalid mission result");
   }
+  if (game.objectiveRetirement !== undefined) {
+    const grade = campaign.results.at(-1);
+    if (game.objectiveRetirement !== "legacy" || campaign.month !== 12 || campaign.attempt !== 1 ||
+      (phase !== "postgame" && phase !== "finished") || result?.evaluation !== "FAILING" ||
+      grade?.month !== 12 || grade.attempt !== 1 || grade.evaluation !== "FAILING") {
+      invalid("unexpected objective retirement");
+    }
+  }
   const waveIndex = stack.findIndex(frame => frame.t === "incident-wave");
   const wave = stack[waveIndex];
   if (wave?.t === "incident-wave") {
