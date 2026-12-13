@@ -174,7 +174,6 @@
   const towardFan = (y: number) => spreadUp ? -y : y;
 
   let person: HTMLButtonElement;
-  let dossier = $state<HTMLElement>();
   let profile = $state<"open" | "closing" | "closed">("closed");
   const expanded = $derived(profile === "open");
   let closing: ReturnType<typeof setTimeout> | undefined;
@@ -209,13 +208,14 @@
     restoring = true;
     onportrait(seat);
     void tick().then(() => {
-      if (document.activeElement === person) restoring = false;
+      if (document.activeElement === person && !person.closest("[inert]")) restoring = false;
     });
   }
 
   $effect(() => {
-    if (profile === "closed" || !dossier) return;
-    claimActiveSlip(dismiss, dossier);
+    if (profile === "closed") return;
+    // Svelte makes the dossier inert during its outro. Only a cover over the seat should dismiss it.
+    claimActiveSlip(dismiss, person);
     const observer = new MutationObserver(() => {
       if (document.querySelector("[data-turn-intro]")) dismiss();
     });
@@ -374,7 +374,7 @@
     </button>
     {#if expanded}
       <div class="dossier" class:right={position === 2} class:up={!small || spreadUp}
-        id={handId + "-profile"} bind:this={dossier}
+        id={handId + "-profile"}
         onoutroend={() => { if (profile === "closing") profile = "closed"; }}
         transition:scale={{ start: small ? 0.42 : 0.62, opacity: 1, duration: prefersReducedMotion.current ? 0 : 175 }}>
         <OperativeProfile {view} {seat} palette={stock.palette} />
