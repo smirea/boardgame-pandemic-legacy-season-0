@@ -366,6 +366,19 @@ export function threatNames(cards: readonly Pick<ThreatCard, "kind" | "city">[])
   return cards.map(c => pack.cityById[c.city].name + (c.kind === "infection" ? " (Infection)" : "")).join(", ");
 }
 
+export function readyOrder(view: PlayerView, objective: ObjectiveView) {
+  if (objective.status !== "active") return;
+  if ((objective.remainingCandidates || objective.kind === "disrupt-trial") &&
+    objective.positions.some(p => p.required && p.active < p.required)) return;
+  for (const { command } of viewOptions(view, "active")) {
+    if (command.type !== "ACTION") continue;
+    const action = command.action;
+    if ((action.a === "acquire-targets" || action.a === "disrupt-trial") && action.objective === objective.id) {
+      return orders[action.a][0];
+    }
+  }
+}
+
 export function pursuitWarning(spread: NonNullable<ObjectiveView["pursuit"]>) {
   const reasons = [];
   if (spread.shortfall) reasons.push(`Short by ${spread.shortfall}`);

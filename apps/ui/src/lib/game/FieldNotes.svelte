@@ -5,7 +5,7 @@
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { SYMBOL_BY_ID } from "#lib/symbols/symbols.ts";
-  import { pursuitWarning } from "./orders.ts";
+  import { pursuitWarning, readyOrder } from "./orders.ts";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
 
@@ -55,13 +55,14 @@
     const covered = o.positions.filter(isCovered);
     if (o.remainingCandidates) return `${count} possible ${count === 1 ? "city" : "cities"}${covered.length ? " · " + covered.length + " covered" : ""}`;
     if (o.kind === "disrupt-trial") return `${covered.length} of ${count} sites covered`;
-    if (o.positions.length) return o.positions.map(p => `${isCovered(p) ? "✓ " : ""}${pack.cityById[p.city].name}`).join(" + ");
+    if (o.positions.length) return o.positions.map(p => pack.cityById[p.city].name).join(" + ");
     return "In progress";
   }
 </script>
 
 <nav aria-label="Objectives" {@attach guide?.mark("objectives")} {@attach feedback("FieldNotes", () => ({ month: view.campaign.month }))}>
   {#each view.game?.objectives ?? [] as o, i (o.id)}
+    {@const ready = readyOrder(view, o)}
     {@const marked = pinned?.id === o.id}
     {@const target = o.status === "active" && marked && pinned?.city ? o.positions.find(p => p.city === pinned?.city) : undefined}
     {@const quarantine = quarantineProgress(o, target)}
@@ -89,7 +90,7 @@
                       <InlineSymbol id={city.affiliation} />
                       {city.name} · {palette.affiliation[city.affiliation].label}
                     </span>
-                    {#key point.active}<em data-ink>{isCovered(point) ? "✓ " : ""}{point.active}/{point.required}</em>{/key}
+                    {#key point.active}<em data-ink><InlineSymbol id={`van-${city.affiliation}`} labeled /> {point.active}/{point.required}</em>{/key}
                     {#if marked && (target ? point === target : j === locations.length - 1)}<b aria-label="Clear map marks">×</b>{/if}
                   </span>
                 {/each}
@@ -97,11 +98,13 @@
                   {#key quarantine.label + quarantine.best}
                     <span class="summary" data-ink>
                       <InlineSymbol id="target" />{quarantine.label}
-                      <em>{quarantine.best}/{quarantine.required}</em>
+                      <em>{quarantine.best}/{quarantine.required} teams</em>
                       {#if marked && !target}<b aria-label="Clear map marks">×</b>{/if}
                     </span>
                   {/key}
                 {/if}
+              {:else if o.status === "completed"}
+                <span class="summary" data-ink>✓ Completed</span>
               {:else}
                 <span class:summary={o.status === "active" && (o.kind === "pursuit" || o.kind === "quarantine-exposed")}>
                   <InlineSymbol id={o.kind === "pursuit" ? "pursuit" : "target"} />{target ? pack.cityById[target.city].name : progress(o)}
@@ -113,6 +116,7 @@
                   {/key}
                 {/if}
               {/if}
+              {#if ready}<span class="summary ready" data-ink>Ready · {ready}</span>{/if}
               {#if lost.length}
                 <span class="danger">{lost.length === 1 ? pack.cityById[lost[0]!.city].name : lost.length + " cities"} uncovered</span>
               {/if}
@@ -120,6 +124,7 @@
           </PaperSheet>
         </button>
       {/snippet}
+      {#if ready}<p><strong>Use {ready} to complete this objective.</strong></p>{/if}
       <p>{o.description}</p>
       {#if o.kind === "pursuit"}<p>{SYMBOL_BY_ID.pursuit.meaning}</p>{/if}
       {#if warning}<p>{warning}</p>{/if}
@@ -143,6 +148,8 @@
   .danger, .summary { text-transform: none; font-variant-numeric: tabular-nums; }
   .danger { font-weight: 700; color: var(--ink-stamp-soviet); }
   em { margin-left: auto; font-weight: 700; font-style: normal; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .ready { color: var(--ink-stamp-allied); font-weight: 700; }
+  .completed span { font-weight: 700; }
   .completed div { border-color: var(--ink-stamp-neutral); color: var(--ink-stamp-neutral); }
   .completed strong, .failed strong { text-decoration: line-through; }
   .failed div { color: var(--ink-stamp-soviet); }

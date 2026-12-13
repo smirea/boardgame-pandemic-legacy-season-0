@@ -45,7 +45,7 @@
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
   import { symbolNotes } from "#lib/tutorial/references.ts";
   import { cityCardContext, cityContext, cityFacts } from "#lib/board/cityInfo.ts";
-  import { destination, directTrips, immediate, involves, nameOf, orders, pursuitWarning, teamLabel } from "./orders.ts";
+  import { destination, directTrips, immediate, involves, nameOf, orders, pursuitWarning, readyOrder, teamLabel } from "./orders.ts";
   import { entryText, historyCard, recalledCities, visibleHistory } from "./history.ts";
   import { cardOrders, orderFor, pickCard, pieceChoices, selectedOrder, stillOffered, type Order, type OrderSource } from "./orderPlan.ts";
   import { passportForSeat } from "./seatHelpers.ts";
@@ -1034,7 +1034,9 @@
               {:else if detail.kind === "objective"}
                 {@const selectedObjective = detail.objective}
                 {@const o = reported.game?.objectives.find(item => item.id === selectedObjective.id) ?? selectedObjective}
+                {@const ready = readyOrder(reported, o)}
                 <h2 data-ping={`objective:${o.id}`}>{o.title}</h2>
+                {#if ready}<p><strong>Use {ready} to complete this objective.</strong></p>{/if}
                 {#if o.cardCode === "10-04"}<p>Objective 3 · The British exporter from the briefing.</p>{/if}
                 <p><RulesCopy text={o.description} help /></p>
                 {#if o.acquireRule}<p><strong><RulesCopy text={o.acquireRule} help /></strong></p>{/if}
@@ -1065,7 +1067,7 @@
                         {#if o.pursuit}
                           <strong>{palette.affiliation[pack.cityById[city].affiliation].label} team</strong>
                         {:else if p.required}
-                          <strong class:ready={p.active >= p.required}>{palette.affiliation[pack.cityById[city].affiliation].label} · {p.active >= p.required ? "✓ " : ""}{p.active}/{p.required}</strong>
+                          <strong class:ready={p.active >= p.required}>{palette.affiliation[pack.cityById[city].affiliation].label} · <InlineSymbol id={`van-${pack.cityById[city].affiliation}`} labeled /> {p.active}/{p.required}</strong>
                         {/if}
                       {/snippet}
                     </CitySpread>

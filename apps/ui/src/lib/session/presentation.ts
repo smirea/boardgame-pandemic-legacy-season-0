@@ -734,11 +734,19 @@ function disclosedAt(pending: Presentation, index: number) {
   const initial = pending.filed ?? pending.before;
   const current = pending.packet.steps[index];
   const cleared = current?.kind === "ready" && current.destination === "upkeep";
-  if (!index && !pending.incidents?.[0] && !cleared && current?.kind !== "tally") return initial;
+  if (!index && !pending.incidents?.[0] && !pending.packet.signals[0]?.some(c => c.cue === "objective-resolved") && !cleared && current?.kind !== "tally") return initial;
   const world = structuredClone(initial);
   const campaign = world.campaign;
   for (let i = 0; i <= index; i++) {
     for (const step of pending.incidents?.[i] ?? []) revealIncident(world, step);
+    for (const cue of pending.packet.signals[i] ?? []) {
+      if (cue.cue !== "objective-resolved") continue;
+      const objective = world.game?.objectives.find(o => o.id === cue.objective);
+      // Hidden targets and trials resolve with their physical card transfers.
+      if (objective && objective.kind !== "unknown-city" && objective.kind !== "disrupt-trial") {
+        objective.status = cue.status;
+      }
+    }
     if (pending.trialDiscard?.index === i) {
       const trial = world.game?.objectives.find(o => o.id === pending.trialDiscard!.id);
       if (!trial || !world.game) throw new Error("Missing trial during debrief");

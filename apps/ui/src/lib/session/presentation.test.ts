@@ -35,6 +35,21 @@ import { disclosedWorld, presentTransition, resumePresentation, saveCampaign } f
 import { loadReplay } from "./replay";
 import { describeReplay } from "./replays";
 
+test("a guest sees Sabik completed during the debrief even after the host reloads", () => {
+  const before = toSave(createMilestoneScenario("prologue-play", { playerCount: 2, seed: 42 })).world;
+  before.game!.teams["soviet-1"].city = "novosibirsk";
+  const session = createGameSession({ world: before });
+  const player = before.table.seats.find(s => s.seat === before.game!.active)!.player;
+  session.dispatch({ type: "ACTION", player, action: { a: "acquire-targets", objective: "pro-2" } });
+  const after = session.state.world;
+  const pending = presentTransition(before, after)!;
+  const resumed = resumePresentation(saveCampaign(after, pending))!;
+  for (const packet of [pending, resumed]) {
+    const guest = viewFor(disclosedWorld(packet), player === "p1" ? "p2" : "p1");
+    expect(guest.game!.objectives.find(o => o.id === "pro-2")!.status).toBe("completed");
+  }
+});
+
 test("saving between quarantine steps preserves the Exposed City sticker until the named Infection card has been destroyed and the sticker removed", () => {
   const before = toSave(createMilestoneScenario("february-play", { playerCount: 3, seed: 42 })).world;
   exposeCity(before, "cairo", 1);
