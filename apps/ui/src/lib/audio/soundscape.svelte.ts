@@ -51,6 +51,7 @@ class SoundscapeEngine {
   voicePlaying = $state(false);
   voiceLoading = $state(false);
   recordingsFailed = $state(false);
+  retryingRecordings = $state(false);
   lastFoley = $state<FoleyCue | null>(null);
   lastFoleyAt = $state(0);
   lastStinger = $state<StingerKind | null>(null);
@@ -266,12 +267,15 @@ class SoundscapeEngine {
     });
   }
 
-  retryRecordings() {
+  async retryRecordings() {
     const rig = liveRig();
-    if (!rig || !this.recordingsFailed) return;
-    this.recordingsFailed = false;
+    if (!rig || !this.recordingsFailed || this.retryingRecordings) return;
+    this.retryingRecordings = true;
     rig.recordings = tableRecordings(rig.ctx);
-    this.#watchRecordings(rig.recordings);
+    const loaded = await rig.recordings;
+    this.retryingRecordings = false;
+    if (!loaded) return;
+    this.recordingsFailed = false;
     if (this.#autoplay) this.startScore();
   }
 
