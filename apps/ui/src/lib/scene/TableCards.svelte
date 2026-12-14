@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onDestroy, type Snippet } from "svelte";
-  import { pack, type AtRiskCity } from "@repo/game";
+  import { pack, type PlayerView, type AtRiskCity } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { CITY_POS } from "#lib/board/mapData.ts";
   import { groups, threatResult, type Card } from "#lib/cards/catalog.ts";
@@ -10,6 +10,9 @@
   import { pxToRem } from "#lib/design/tokens.ts";
   import Beacon from "#lib/symbols/Beacon.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
+  import { AnchoredPopover } from "@stefan.inc/boardgame-engine/svelte";
+  import MissionCalendar from "#lib/game/MissionCalendar.svelte";
+  import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import GameEndPile, { gameEndPose } from "./GameEndPile.svelte";
   import { visibleSupply } from "./supplyShelf.ts";
@@ -19,7 +22,9 @@
   import { deskToSheet, GAME_BOX, MONTH_TRACK, SHEET_SCALE } from "./layout.ts";
   import { PILES, THREAT_READ, THREAT_ROW, type DeckPrompt, type Destination, type InspectablePile, type Pile } from "./cardMoves.ts";
 
-  let { motion, assets, root, deckPrompt = null, tally, onreserve, risks, deckSheet, slipDisabled = false, onriskhover, ondeck, onthreat, oninspect, showBox }: {
+  let { view, onmonth, motion, assets, root, deckPrompt = null, tally, onreserve, risks, deckSheet, slipDisabled = false, onriskhover, ondeck, onthreat, oninspect, showBox }: {
+    view: PlayerView;
+    onmonth: (month: number) => void;
     motion: BoardMotion;
     assets: CardStock;
     root: HTMLElement;
@@ -75,6 +80,39 @@
       unspot = setTimeout(() => spot(false), 140);
     },
   };
+
+  let calendarAnchor = $state<HTMLElement>();
+  let calendarOpen = $state(false);
+  let preview = $state(0);
+  let trackHot = false;
+  let sheetHot = false;
+  let leaveTrack: ReturnType<typeof setTimeout> | undefined;
+  function closeCalendarLater() {
+    clearTimeout(leaveTrack);
+    leaveTrack = setTimeout(() => {
+      if (!trackHot && !sheetHot) calendarOpen = false;
+    }, 140);
+  }
+  export function previewMonth(month: number | null) {
+    clearTimeout(leaveTrack);
+    if (month === null) {
+      trackHot = false;
+      if (!sheetHot) closeCalendarLater();
+    } else if (!slipDisabled && !motion.busy) {
+      trackHot = true;
+      preview = month;
+      calendarOpen = true;
+    }
+  }
+  $effect(() => {
+    if (slipDisabled || motion.busy) {
+      clearTimeout(leaveTrack);
+      trackHot = false;
+      sheetHot = false;
+      calendarOpen = false;
+    }
+  });
+  onDestroy(() => clearTimeout(leaveTrack));
 
   const monthBounds = $derived.by(() => {
     const start = surface.toScreen({ x: MONTH_TRACK.originX, y: MONTH_TRACK.originY });
@@ -391,12 +429,29 @@
 
 <div
   class="ping-anchor"
+  bind:this={calendarAnchor}
   data-ping="hud:calendar"
   style:left={monthBounds.left + "px"}
   style:top={monthBounds.top + "px"}
   style:width={monthBounds.width + "px"}
   style:height={monthBounds.height + "px"}
 ></div>
+<AnchoredPopover anchor={calendarAnchor} bind:open={calendarOpen} interactive role="dialog"
+  aria-label="Campaign calendar" disabled={slipDisabled || motion.busy}
+  onpointerenter={() => { clearTimeout(leaveTrack); sheetHot = true; }}
+  onpointerleave={() => { sheetHot = false; if (!trackHot) closeCalendarLater(); }}>
+  <div role="group">
+    <PaperSheet palette={assets.palette} elevated>
+      <MissionCalendar {view} initialMonth={preview} oninspect={month => {
+        clearTimeout(leaveTrack);
+        trackHot = false;
+        sheetHot = false;
+        calendarOpen = false;
+        onmonth(month);
+      }} />
+    </PaperSheet>
+  </div>
+</AnchoredPopover>
 {#if showBox}
   <div
     class="ping-anchor"

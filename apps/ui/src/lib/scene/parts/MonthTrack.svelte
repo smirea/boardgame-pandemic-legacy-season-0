@@ -1,3 +1,13 @@
+<script module lang="ts">
+  import { getContext, setContext } from "svelte";
+
+  const key = Symbol("MonthTrack");
+  type Preview = (month: number | null) => void;
+  export function provideMonthHover(preview: Preview) {
+    setContext(key, preview);
+  }
+</script>
+
 <script lang="ts">
   import { T } from "@threlte/core";
   import type { Texture } from "three";
@@ -17,6 +27,7 @@
   };
   let { faces, cross, poses, edge, ontoggle, onhot }: Props = $props();
 
+  const preview = getContext<Preview | undefined>(key);
   const w = MONTH_TRACK.cellW * SHEET_SCALE;
   const h = MONTH_TRACK.cellH * SHEET_SCALE;
   const thickness = MONTH_TRACK.thickness;
@@ -54,10 +65,11 @@
       }))}
       onclick={(event) => {
         event.stopPropagation();
+        preview?.(null);
         ontoggle(tile.index);
       }}
-      onpointerenter={() => onhot(true)}
-      onpointerleave={() => onhot(false)}
+      onpointerenter={() => { onhot(true); preview?.(tile.index + 1); }}
+      onpointerleave={() => { onhot(false); preview?.(null); }}
     >
       <T.Mesh position.y={thickness / 2} castShadow receiveShadow>
         <T.BoxGeometry args={[w, thickness, h]} />

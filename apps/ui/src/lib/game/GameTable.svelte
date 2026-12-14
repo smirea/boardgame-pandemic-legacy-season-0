@@ -958,7 +958,6 @@
           <PaperSheet {palette} elevated stock="manila" tilt={-0.6}>
             <div class="paper-body">
               <button type="button" class="close" aria-label="Close inspection"
-                data-table-focus={detail.kind === "calendar" && !reported.campaign.results.some(r => r.month !== reported.campaign.month) ? "" : undefined}
                 onclick={() => { detail = null; page = 0; printFlipped = false; }}>×</button>
               {#if detail.kind === "card"}
                 {@const item = detail}

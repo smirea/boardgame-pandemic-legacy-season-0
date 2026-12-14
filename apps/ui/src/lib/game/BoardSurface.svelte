@@ -15,6 +15,7 @@
   import Desk from "#lib/scene/Desk.svelte";
   import type { BoardRiskSpotlight, CityPick } from "#lib/scene/parts/BoardPieces.svelte";
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
+  import { provideMonthHover } from "#lib/scene/parts/MonthTrack.svelte";
   import TableCards from "#lib/scene/TableCards.svelte";
   import type { DeckPrompt, InspectablePile } from "#lib/scene/cardMoves.ts";
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
@@ -198,6 +199,7 @@
   };
 
   let cards = $state<TableCards>();
+  provideMonthHover(month => cards?.previewMonth(month));
   function inspect() {
     if (cityOnly) return;
     if (oninspect) oninspect();
@@ -278,7 +280,7 @@
   />
   {#if root && table.surface && view.game}
     <div style="display: contents" inert={cityOnly}>
-      <TableCards bind:this={cards} {root} {motion} {assets} deckPrompt={covered || cityOnly ? null : deckPrompt} {tally} onreserve={onreserve ?? oninspect} {risks} {deckSheet} slipDisabled={choosing || covered || cityOnly} {onriskhover} {ondeck} {onthreat} {oninspect} showBox={!!onbox} />
+      <TableCards bind:this={cards} {view} {onmonth} {root} {motion} {assets} deckPrompt={covered || cityOnly ? null : deckPrompt} {tally} onreserve={onreserve ?? oninspect} {risks} {deckSheet} slipDisabled={choosing || covered || cityOnly} {onriskhover} {ondeck} {onthreat} {oninspect} showBox={!!onbox} />
     </div>
   {/if}
   {#if guide && !session.readOnly}
