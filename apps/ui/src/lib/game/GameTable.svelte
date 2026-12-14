@@ -28,14 +28,11 @@
   import ReadingsArchive from "#lib/story/ReadingsArchive.svelte";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
-  import SymbolTrack from "#lib/symbols/SymbolTrack.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
-  import { SYMBOL_BY_ID } from "#lib/symbols/symbols.ts";
   import type { UpkeepMap } from "#lib/resolution/budget.ts";
   import BoardSurface from "./BoardSurface.svelte";
   import MissionCalendar from "./MissionCalendar.svelte";
   import FieldNotes from "./FieldNotes.svelte";
-  import CitySpread from "./CitySpread.svelte";
   import Orders from "./Orders.svelte";
   import OrderSheet from "./OrderSheet.svelte";
   import PlayerHand from "./PlayerHand.svelte";
@@ -44,7 +41,7 @@
   import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
   import { cityCardContext } from "#lib/board/cityInfo.ts";
-  import { decisionTitle, orderLabel, destination, directTrips, immediate, involves, nameOf, orders, pursuitWarning, readyOrder, routeHint, teamLabel } from "./orders.ts";
+  import { decisionTitle, orderLabel, destination, directTrips, immediate, involves, nameOf, orders, routeHint, teamLabel } from "./orders.ts";
   import { recalledCities, visibleHistory } from "./history.ts";
   import { cardOrders, orderFor, pickCard, pieceChoices, selectedOrder, stillOffered, type Order, type OrderSource } from "./orderPlan.ts";
   import { passportForSeat } from "./seatHelpers.ts";
@@ -53,7 +50,6 @@
     | { kind: "card"; card: Card; id: string; seat: SeatId }
     | { kind: "print"; card: Card }
     | { kind: "person"; seat: SeatId }
-    | { kind: "objective"; objective: ObjectiveView }
     | { kind: "calendar"; month: number }
     | { kind: "known"; device?: boolean }
     | { kind: "sites" | "history" };
@@ -135,16 +131,6 @@
   const hoverTelemetry = $derived(
     supplies ? (id: CityId) => cityHoverFacts(supplies, id, seat => nameOf(knowledge, seat)) : undefined,
   );
-  let riskHover = $state(false);
-  $effect(() => {
-    if (choosing || covered || obscured || !!site || !risks.length) {
-      riskHover = false;
-    }
-  });
-  const riskSpotlights = $derived.by<BoardRiskSpotlight[]>(() => {
-    if (!riskHover || choosing || covered || obscured || !!site) return [];
-    return risks.map(r => ({ city: r.city, pct: Math.round(r.odds * 100), kind: r.kind }));
-  });
   let blueprint = $state<ReturnType<typeof Blueprint>>();
   const crossing = $derived.by(() => {
     const passage = blueprint && site && !aiming ? blueprint.beforeDiscovery() : undefined;
@@ -324,27 +310,26 @@
   });
 
   $effect(() => {
-    const mark = !choosing && !covered && !site && tracking;
+    const mark = !covered && !obscured && !site && tracking;
     table.markTargets(mark ? mark.positions.filter(p => preview || !pinned?.city || p.city === pinned.city).map(p => p.city) : []);
   });
 
-  function inspectObjective(objective: ObjectiveView) {
-    if (pinned?.id === objective.id) pinned = undefined;
-    else detail = { kind: "objective", objective };
-  }
-
-  function locate(objective: ObjectiveView, city?: CityId) {
-    if (site) showSite();
-    detail = null;
-    choice = null;
+  function inspectObjective(objective: ObjectiveView, city?: CityId) {
     preview = undefined;
-    pinned = { id: objective.id, city };
+    if (choosing || objective.status !== "active") return;
+    if (objective.infiltrationSite && sites.includes(objective.infiltrationSite)) {
+      showSite(objective.infiltrationSite);
+      return;
+    }
+    if (!objective.positions.length) return;
+    if (site) showSite();
+    pinned = pinned?.id === objective.id && (!city || city === pinned.city)
+      ? undefined : { id: objective.id, city };
   }
 
   const legal = $derived.by(() => {
     if (upkeep) return upkeep.cities;
     if (aiming) return new Set(aiming.cities);
-    if (tracking && !choice) return new Set<CityId>();
     if (choice?.plan.kind === "cities") return new Set(choice.plan.map ? choice.plan.cities.keys() : []);
     const options = choice
       ? choice.plan.kind === "groups" ? [] : choice.choices
@@ -387,6 +372,32 @@
   const focus = $derived(`${game?.turn}:${game?.active}:${follow}:${controlsTokens}`);
   let override = $state.raw<{ focus: string; site?: InfiltrationSiteId }>();
   const site = $derived(override?.focus === focus && (!override.site || sites.includes(override.site)) ? override.site : follow);
+  let riskHover = $state(false);
+  let hoveredCardCity = $state<CityId | null>(null);
+  let hoveredSeat = $state<SeatId | null>(null);
+  const hoverBlocked = $derived(choosing || covered || obscured || !!site);
+  $effect(() => {
+    if (hoverBlocked || !risks.length) riskHover = false;
+    if (hoverBlocked) {
+      hoveredCardCity = null;
+      hoveredSeat = null;
+    }
+  });
+  function oncardhover(city: CityId, active: boolean) {
+    if (active) hoveredCardCity = hoverBlocked ? null : city;
+    else if (hoveredCardCity === city) hoveredCardCity = null;
+  }
+  function onseathover(seat: SeatId, active: boolean) {
+    if (active) hoveredSeat = hoverBlocked ? null : seat;
+    else if (hoveredSeat === seat) hoveredSeat = null;
+  }
+  const riskSpotlights = $derived.by<BoardRiskSpotlight[]>(() => {
+    if (hoverBlocked) return [];
+    const spots: BoardRiskSpotlight[] = riskHover
+      ? risks.map(r => ({ city: r.city, pct: Math.round(r.odds * 100), kind: r.kind })) : [];
+    if (hoveredCardCity) spots.push({ city: hoveredCardCity, pct: 100, kind: "card" });
+    return spots;
+  });
   const selectedRoom = $derived(selectedRoomFor(view, choice?.choices));
   let firstToken = $state("");
 
@@ -492,14 +503,6 @@
           inspection.trigger = inspection.trigger.closest("[data-seat]")?.querySelector(".person") ?? null;
         }
       }
-      if (detail?.kind === "objective" && game && !hidden) {
-        const { id } = detail.objective;
-        const current = game.objectives.find(o => o.id === id);
-        if (current) {
-          detail = { kind: "objective", objective: current };
-          return;
-        }
-      }
       if (detail?.kind === "calendar" && sameAttempt && game && !hidden) return;
       detail = null;
     });
@@ -507,7 +510,6 @@
 
   function choose(label: string, options: OptionItem[], fromCard?: string, source?: OrderSource, aimed = false) {
     if (!options.length || passive) return;
-    pinned = undefined;
     detail = null;
     if (immediate(view, options, aimed || choice?.plan.kind === "cities" || choice?.plan.kind === "groups")) {
       commit(options[0]!.command);
@@ -563,11 +565,6 @@
       if (direct && !selection.map) playDirectly(selection);
       return;
     }
-    if (pinned && !choice) {
-      pinned = undefined;
-      preview = undefined;
-      return;
-    }
     if (van && game?.teams.some(t => t.id === van && t.city === id)) {
       const matches = targets?.get(van);
       if (matches) return choose(teamLabel(van), matches);
@@ -597,7 +594,6 @@
     }
     const routes = routesTo(view);
     if (routes.length && !passive) {
-      pinned = undefined;
       detail = null;
       choice = orderFor(view, pack.cityById[id].name, routes, undefined, undefined, routesTo);
     }
@@ -721,7 +717,7 @@
     choice = null;
   }
 
-  const mapReady = $derived(!ordersPassive && !presenting && !choice && !aiming && !tracking && !site);
+  const mapReady = $derived(!ordersPassive && !presenting && !choice && !aiming && !site);
   const trips = $derived(mapReady ? directTrips(view, offers) : undefined);
   const here = $derived(game?.players[game.active].location);
   const pieceActions: Record<"agent" | "cube", (keyof typeof orders)[]> = {
@@ -795,12 +791,12 @@
     if (covered || obscured) return false;
     if (aiming) leaveAim();
     else if (detail) return false;
+    else if (choice?.previous) choice = choice.previous;
+    else if (choice) dismissOrder();
     else if (pinned) {
       pinned = undefined;
       preview = undefined;
-    } else if (choice?.previous) choice = choice.previous;
-    else if (choice) dismissOrder();
-    else if (firstToken) firstToken = "";
+    } else if (firstToken) firstToken = "";
     else if (site) showSite();
     else return false;
     return true;
@@ -839,10 +835,10 @@
       {/key}
     </div>
   {/if}
-  <BoardSurface bind:this={board} covered={covered || obscured || ((!!site || !!detail) && !aiming && !upkeep)} cityOnly={!!aiming || !!upkeep}
+  <BoardSurface bind:this={board} highlightedSeat={hoverBlocked ? null : hoveredSeat} covered={covered || obscured || ((!!site || !!detail) && !aiming && !upkeep)} cityOnly={!!aiming || !!upkeep}
     {choosing}
     deckPrompt={choosing ? null : deckPrompt}
-    resumeOrders={!passive && !choosing && !site && !pinned ? () => panel?.focusOrder() : undefined}
+    resumeOrders={!passive && !choosing && !site ? () => panel?.focusOrder() : undefined}
     targeting={choice?.plan.kind === "cities"} {table} {assets} {session} view={current} legalCities={legal}
     {cityHint} cityTelemetry={hoverTelemetry} tally={quickTally} onreserve={() => onfiles("reserve")} {risks} {riskSpotlights} deckSheet={supplies ? deckSheet : undefined} onriskhover={active => riskHover = active}
     oncity={city} onperson={person} ondeck={deck} onmonth={(month) => detail = { kind: "calendar", month }} onthreat={threat} {onbox} />
@@ -895,13 +891,13 @@
       </div>
       <div class="team">
         {#each team as seat, i (seat)}
-          <PlayerHand {choosing} {selected} actions={mapReady && !detail && viewer === game.active ? handActions : undefined}
+          <PlayerHand {choosing} {oncardhover} {onseathover} {selected} actions={mapReady && !detail && viewer === game.active ? handActions : undefined}
             view={reported} cards={current.game!.players[seat].hand} motion={board?.handMotion(seat)} {seat} targeted={targets?.has(seat)} stock={assets} small position={team.length <= 1 ? 1 : i * 2 / (team.length - 1)} onportrait={person} oncard={card} />
         {/each}
       </div>
     </div>
     <div bind:this={sidebar} class="right" inert={!!detail}>
-      <FieldNotes view={notes} {recalled} {palette} {choosing} {presenting} {pinned} onpreview={id => preview = id} oninspect={inspectObjective} />
+      <FieldNotes view={notes} escalating={(prior ?? game).pendingTop?.t === "escalation"} {recalled} {palette} {choosing} {presenting} {pinned} onpreview={id => preview = id} oninspect={inspectObjective} />
       <Orders bind:this={panel} view={reported} cleanup={board?.cleanupPacket()} placement={report?.placement} localPlayers={session.localPlayers} {presenting} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} passive={ordersPassive} {deckPrompt} drawingPair={!!pair} resolvingDraw={report?.dealing === false} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} {reopen} onchoose={begin} oncommand={commit} />
       <nav aria-label="Table supplies">
         {#if sites.length > 1 || (sites.length && !site)}
@@ -916,7 +912,7 @@
       </nav>
     </div>
     <div class="bottom" inert={!!detail}>
-      <PlayerHand {choosing} actions={mapReady && !detail && viewer === game.active ? handActions : undefined}
+      <PlayerHand {choosing} {oncardhover} {onseathover} actions={mapReady && !detail && viewer === game.active ? handActions : undefined}
         view={reported} cards={current.game!.players[viewer].hand} motion={board?.handMotion(viewer)} seat={viewer} stock={assets} {selected} onportrait={person} oncard={card} />
     </div>
     {#if aiming && detail?.kind === "card"}
@@ -948,7 +944,6 @@
           data-ping-no-feedback
           data-ping-fallback={
             detail.kind === "card" || detail.kind === "person" ? `seat:${detail.seat}`
-            : detail.kind === "objective" ? `objective:${detail.objective.id}`
             : detail.kind === "sites" ? "hud:blueprints"
             : detail.kind === "calendar" ? "hud:calendar hud:readings"
             : detail.kind === "history" ? "hud:readings"
@@ -1013,49 +1008,6 @@
                     <RuleLinks topics={player.tempAlias ? ["temporary", "hand"] : ["alias", "cover", "hand"]} />
                   </div>
                 </div>
-              {:else if detail.kind === "objective"}
-                {@const selectedObjective = detail.objective}
-                {@const o = notes.game?.objectives.find(item => item.id === selectedObjective.id) ?? selectedObjective}
-                {@const ready = presenting ? undefined : readyOrder(notes, o)}
-                <h2 data-ping={`objective:${o.id}`}>{o.title}</h2>
-                {#if ready}<p><strong>Use {ready} to complete this objective.</strong></p>{/if}
-                {#if o.cardCode === "10-04"}<p>Objective 3 · The British exporter from the briefing.</p>{/if}
-                <p><RulesCopy text={o.description} help /></p>
-                {#if o.acquireRule}<p><strong><RulesCopy text={o.acquireRule} help /></strong></p>{/if}
-                {#if o.identify}<p><RuleTerm topic="identify" symbol="target" text="Identify city" /> · <RulesCopy text={o.identify} help /></p>{/if}
-                {#if o.hint}<p><RulesCopy text={o.hint} help /></p>{/if}
-                {#if o.kind === "pursuit" && o.status === "active"}
-                  <p class="pursuit"><InlineSymbol id="pursuit" /> {SYMBOL_BY_ID.pursuit.meaning}</p>
-                  <p>The objective fails if a token reaches a Soviet city or you need more tokens than remain in supply.</p>
-                {/if}
-                {#if o.pursuit}
-                  {@const warning = pursuitWarning(o.pursuit)}
-                  <p class="spread"><strong>{(prior ?? game).pendingTop?.t === "escalation" ? "This Escalation" : "Next Escalation"}</strong> · {o.pursuit.needed} needed · {game.supplies.pursuitTokens} in supply
-                    {#if warning}<strong> · {warning}</strong>{/if}
-                  </p>
-                {/if}
-                {#if o.status !== "active"}
-                  <h3>{o.status}{o.revealedTargetCity ? " · " + pack.cityById[o.revealedTargetCity].name : ""}</h3>
-                {:else if o.positions.length}
-                  {@const needsTeams = o.positions.some(p => p.required)}
-                  <div class="locations">
-                    <h3>{o.remainingCandidates ? "Possible cities" : o.kind === "disrupt-trial" ? "Trial sites" : o.kind === "pursuit" ? "Pursuit" : "Location"}</h3>
-                    {#if needsTeams}<span>Active teams</span>{/if}
-                  </div>
-                  <div class="targets">
-                    <CitySpread cities={o.positions.map(p => p.city)} onpick={city => locate(o, city)}>
-                      {#snippet marker(city)}
-                        {@const p = o.positions.find(p => p.city === city)!}
-                        {#if o.pursuit}
-                          <strong>{palette.affiliation[pack.cityById[city].affiliation].label} team</strong>
-                        {:else if p.required}
-                          <strong class:ready={p.active >= p.required}>{palette.affiliation[pack.cityById[city].affiliation].label} · <SymbolTrack id={`van-${pack.cityById[city].affiliation}`} filled={p.active} total={p.required} size="lg" /></strong>
-                        {/if}
-                      {/snippet}
-                    </CitySpread>
-                  </div>
-                  <button type="button" class="primary" onclick={() => locate(o)}>Show {o.positions.length > 1 ? "all " : ""}on map →</button>
-                {/if}
               {:else if detail.kind === "calendar"}
                 <div in:fly={{ x: 12, duration: 165 }}>
                   <MissionCalendar view={reported} initialMonth={detail.month} />
@@ -1128,14 +1080,6 @@
   .paper-body { position: relative; padding: var(--space-8); font-size: var(--font-size-card-title); white-space: pre-line; line-height: 1.32; overflow-wrap: anywhere; }
   h2 { font-size: var(--font-size-display); padding-right: var(--space-8); margin-bottom: var(--space-4); }
   h3 { font-size: var(--font-size-sheet-title); margin-top: var(--space-4); }
-  .pursuit { margin-block: var(--space-3); }
-  .spread { margin-top: var(--space-3); font-variant-numeric: tabular-nums; }
-  .spread strong + strong { color: var(--ink-stamp-soviet); }
-  .locations { display: flex; align-items: baseline; justify-content: space-between; }
-  .locations span { font-size: var(--font-size-label); }
-  .targets { --city-width: 16.5rem; margin-block: var(--space-3) var(--space-5); }
-  .targets strong { margin-left: auto; font-size: var(--font-size-label); font-variant-numeric: tabular-nums; }
-  .targets .ready { font-weight: 800; }
   .inventory { list-style: none; padding: 0; margin-top: var(--space-4); font-size: var(--font-size-body); }
   .inventory li { display: flex; gap: var(--space-4); justify-content: space-between; align-items: center; padding-block: var(--space-1); border-top: 1px solid var(--border-paper); }
   .inventory span { white-space: nowrap; }

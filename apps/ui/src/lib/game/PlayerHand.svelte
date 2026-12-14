@@ -4,7 +4,7 @@
 </script>
 
 <script lang="ts">
-  import { AFFILIATIONS, type Affiliation, type PlayerView, type SeatId } from "@repo/game";
+  import { AFFILIATIONS, pack, type CityId, type Affiliation, type PlayerView, type SeatId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { onDestroy, untrack, type Snippet } from "svelte";
   import { actor, liveMotion } from "#lib/motion/layout.svelte.ts";
@@ -27,7 +27,7 @@
   import { nameOf, orderName } from "./orders.ts";
   import { passportForSeat } from "./seatHelpers.ts";
 
-  let { view, seat, cards, stock, motion, small = false, choosing = false, targeted = false, spreadUp = false, position = 0, selected = [], actions, onportrait, oncard }: {
+  let { view, seat, cards, stock, motion, small = false, choosing = false, targeted = false, spreadUp = false, position = 0, selected = [], actions, onportrait, oncard, onseathover, oncardhover }: {
     view: PlayerView;
     cards?: NonNullable<PlayerView["game"]>["players"][SeatId]["hand"];
     seat: SeatId;
@@ -45,6 +45,8 @@
     position?: number;
     selected?: readonly string[];
     actions?: Snippet<[string, SeatId]>;
+    onseathover?: (seat: SeatId, active: boolean) => void;
+    oncardhover?: (city: CityId, active: boolean) => void;
     onportrait: (id: SeatId) => void;
     oncard: (card: Card, id: string, owner: SeatId) => void;
   } = $props();
@@ -55,6 +57,7 @@
 
   const game = $derived(view.game!);
   const owner = $derived(game.players[seat]);
+  const location = $derived(pack.cityById[owner.location]);
   const color = $derived(passportForSeat(view, seat));
   const operative = $derived(agentRoster[color]);
   const active = $derived(game.active === seat);
@@ -145,6 +148,52 @@
 
   const browsing = $derived(small && lastStack === handId && hand.length > 0);
   let dismissed = $state<string>();
+  let litCard = $state<CityId | null>(null);
+  let litSeat = false;
+
+  function enterCard(city: CityId) {
+    if (small && !browsing) return;
+    if (litCard && litCard !== city) oncardhover?.(litCard, false);
+    litCard = city;
+    oncardhover?.(city, true);
+  }
+
+  function leaveCard(city: CityId) {
+    if (litCard !== city) return;
+    litCard = null;
+    oncardhover?.(city, false);
+  }
+
+  function enterSeat() {
+    if (litSeat) return;
+    litSeat = true;
+    onseathover?.(seat, true);
+  }
+
+  function leaveSeat() {
+    if (!litSeat) return;
+    litSeat = false;
+    onseathover?.(seat, false);
+  }
+
+  $effect(() => {
+    const activeCity = litCard;
+    if (!activeCity) return;
+    const stillVisible = (!small || browsing) &&
+      hand.some(item => item.card.face.kind === "city" && item.card.face.city === activeCity);
+    if (!stillVisible) {
+      litCard = null;
+      oncardhover?.(activeCity, false);
+    }
+  });
+
+  onDestroy(() => {
+    if (litCard) {
+      oncardhover?.(litCard, false);
+      litCard = null;
+    }
+    leaveSeat();
+  });
 
   function followHandPointer(event: PointerEvent) {
     if (!actions || (!event.movementX && !event.movementY)) return;
@@ -195,7 +244,12 @@
     if (expanded) closing = setTimeout(dismiss, 220);
   }
 
-  function followProfile() {
+  function followProfile(event: PointerEvent) {
+    if (event.target instanceof Element && event.target.closest(".portrait")) {
+      pointerInside = false;
+      dismiss();
+      return;
+    }
     clearTimeout(closing);
     // Removing a cover can fire pointerenter without pointer movement.
     if (!pointerInside && inspect()) pointerInside = true;
@@ -299,6 +353,8 @@
     onpointerleave={leaveProfile} onpointermove={followProfile}
     onfocusout={leaveProfile} onfocusin={() => clearTimeout(closing)}>
     <button bind:this={person} class="person" class:targeted type="button" {@attach !small ? guide?.mark("passport") : undefined}
+      onpointerenter={enterSeat} onpointerleave={leaveSeat} onpointercancel={leaveSeat}
+      onfocus={event => { if (event.currentTarget.matches(":focus-visible")) enterSeat(); }} onblur={leaveSeat}
       onclick={activate} aria-expanded={expanded} aria-controls={expanded ? handId + "-profile" : undefined}
       aria-label={`${targeted ? "Choose" : "Inspect"} ${name}`} aria-describedby={handId}>
       <span class="portrait">
@@ -317,7 +373,13 @@
       </span>
       <span class="identity">
         <strong class:long={name.length > 10}>{name}</strong>
-        {#if active && last && actionLabel && !status}
+        {#if small}
+          <span class="where"><InlineSymbol id={location.affiliation} labeled /><span class="label">{location.name}</span></span>
+          <span class="role">
+            {#if owner.activeAlias}<InlineSymbol id={owner.activeAlias} labeled />{/if}
+            <span class="label">{#if !owner.activeAlias && temporary}Temp · {/if}{status ?? operative.trade}</span>
+          </span>
+        {:else if active && last && actionLabel && !status}
           {#key last.seq}<span class="role" data-ink>{actionLabel}</span>{/key}
         {:else}
           <span class="role">{status ?? operative.trade}</span>
@@ -401,6 +463,7 @@
           {:else if !item}
             <span class="card vacancy" aria-hidden="true"></span>
           {:else}
+            {@const cardCity = item.card.face.kind === "city" ? item.card.face.city : undefined}
             <div class="held-card" class:dismissed={item.id === dismissed}>
               <button
                 style:anchor-name={actions ? `--${handId}-card-${i}` : undefined}
@@ -410,8 +473,13 @@
                 data-hand-shared={share < 1 || fanPlan.separate ? "" : undefined} data-arriving={arriving ? "" : undefined} inert={arriving}
                 style:--share={share}
                 aria-label={`${item.card.title} · ${name}${item.marks.locked ? " · Cannot discard" : ""}`}
-                aria-describedby={item.card.face.kind === "city" ? `${handId}-${i}` : undefined}
+                aria-describedby={cardCity ? `${handId}-${i}` : undefined}
                 style:--tilt={tilt} style:--rise={rise}
+                onpointerenter={cardCity ? () => enterCard(cardCity) : undefined}
+                onpointerleave={cardCity ? () => leaveCard(cardCity) : undefined}
+                onpointercancel={cardCity ? () => leaveCard(cardCity) : undefined}
+                onfocus={cardCity ? event => { if (event.currentTarget.matches(":focus-visible")) enterCard(cardCity); } : undefined}
+                onblur={cardCity ? () => leaveCard(cardCity) : undefined}
                 onclick={() => oncard(item.card, item.id, seat)}
               >
                 <PlayingCard {stock} card={item.card} marks={item.marks} />
@@ -540,8 +608,14 @@
   .browsing { z-index: var(--z-hover); }
   .small .portrait { width: 3.75rem; }
   .identity:has(.long) { gap: var(--space-0-5); }
-  .small .identity { gap: 0; width: 9.25rem; font-size: var(--font-size-label); padding: 0 var(--space-1); line-height: 1; }
+  .small .identity { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 var(--space-1); width: clamp(10rem, 11vw, 11.5rem); font-size: var(--font-size-label); padding: 0 var(--space-1); line-height: 1.05; overflow-wrap: normal; }
+  .small .count { grid-area: 1 / 2; }
+  .small .where, .small .role { display: flex; align-items: center; gap: var(--space-1); grid-column: 1 / -1; min-width: 0; }
+  .small .where { white-space: nowrap; }
+  .small .groups { grid-area: 3 / 2; justify-self: end; }
+  .small .role:has(~ .groups) { grid-column: 1; }
   .small .role { font-family: var(--font-display); font-weight: 600; }
+  .small strong, .small .label { min-width: 0; }
   .small strong { font-size: var(--font-size-body); }
   strong.long { font-size: var(--font-size-label); }
   .small .cards { width: 5.25rem; height: 4.5rem; }

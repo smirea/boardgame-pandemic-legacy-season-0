@@ -6,24 +6,41 @@
   import SymbolTrack from "#lib/symbols/SymbolTrack.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { SYMBOL_BY_ID } from "#lib/symbols/symbols.ts";
-  import { pursuitWarning, readyOrder } from "./orders.ts";
+  import CitySpread from "./CitySpread.svelte";
+  import RulesCopy from "#lib/symbols/RulesCopy.svelte";
+  import { actionDescription, pursuitWarning, readyOrder } from "./orders.ts";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
 
   const guide = getGuide();
 
-  let { view, recalled, palette, choosing, presenting = false, pinned, onpreview, oninspect }: {
+  let { view, escalating, recalled, palette, choosing, presenting = false, pinned, onpreview, oninspect }: {
     view: PlayerView;
+    escalating: boolean;
     recalled: ReadonlyMap<CityId, number>;
     palette: Palette;
     choosing: boolean;
     presenting?: boolean;
     pinned?: { id: string; city?: CityId };
     onpreview: (id?: string) => void;
-    oninspect: (objective: ObjectiveView) => void;
+    oninspect: (objective: ObjectiveView, city?: CityId) => void;
   } = $props();
 
   type Position = ObjectiveView["positions"][number];
+
+  let previewing: string | undefined;
+  function preview(id: string) {
+    return () => {
+      previewing = id;
+      onpreview(id);
+      return () => {
+        if (previewing === id) {
+          previewing = undefined;
+          onpreview();
+        }
+      };
+    };
+  }
 
   function isCovered(point: Position) {
     return point.required !== null && point.active >= point.required;
@@ -72,11 +89,26 @@
     {@const needsTeams = o.status === "active" && (locations.length === 1 || o.kind === "known-cities") && locations.some(p => p.required)}
     {@const lost = o.status === "active" ? o.positions.filter(p => p.required && p.active < p.required && p.active + (recalled.get(p.city) ?? 0) >= p.required) : []}
     {@const warning = o.pursuit && pursuitWarning(o.pursuit)}
-    <InspectSlip {palette} headline={o.title} align="right" placement="left" compact disabled={choosing || marked || o.status !== "active"}>
+    {@const active = o.status === "active"}
+    {@const blueprint = active && o.infiltrationSite && view.game?.infiltrationSites[o.infiltrationSite]}
+    {@const canPin = active && !blueprint && !!o.positions.length}
+    {#snippet teams(point: Position)}
+      {@const affiliation = pack.cityById[point.city].affiliation}
+      {#if point.required}
+        <em class:ready={isCovered(point)}>
+          <SymbolTrack id={`van-${affiliation}`} filled={point.active} total={point.required} size="lg" />
+          {point.active}/{point.required}
+        </em>
+      {:else if o.kind === "pursuit"}
+        <em>{palette.affiliation[affiliation].label} team</em>
+      {/if}
+    {/snippet}
+    <InspectSlip {palette} headline={o.title} stamp={o.status} align="right" placement="left" wide interactive delay={0}
+      tone={o.status === "failed" ? "refusal" : ready || o.status === "completed" ? "legal" : "normal"} disabled={choosing}>
       {#snippet trigger()}
         <button type="button" data-objective={o.id} data-ping={`objective:${o.id}`} class:marked class:completed={o.status === "completed"} class:failed={o.status === "failed"}
-          onpointerenter={() => onpreview(o.id)} onpointerleave={() => onpreview()}
-          onclick={() => { onpreview(); oninspect(o); }}>
+          aria-pressed={canPin ? marked : undefined}
+          onclick={() => oninspect(o)}>
           <PaperSheet {palette} stock="manila" tilt={i === 1 ? 1.5 : -1} seed={i + 3}>
             <div>
               {#key o.status}<strong data-ink>{o.title}</strong>{/key}
@@ -127,15 +159,42 @@
           </PaperSheet>
         </button>
       {/snippet}
-      {#if ready}<p><strong>Use {ready} to complete this objective.</strong></p>{/if}
-      {#if lost.length}
-        <p>Teams Compromised · {lost.map(p => pack.cityById[p.city].name).join(", ")} → Washington</p>
-      {/if}
-      <p>{o.description}</p>
-      {#if o.kind === "pursuit"}<p>{SYMBOL_BY_ID.pursuit.meaning}</p>{/if}
-      {#if warning}<p>{warning}</p>{/if}
-      {#if o.acquireRule}<p>{o.acquireRule}</p>{/if}
-      {#if o.identify}<p>Identify · {o.identify}</p>{/if}
+      <section class="briefing" data-ping={`objective:${o.id}`} {@attach active ? preview(o.id) : undefined}>
+        {#if ready}<strong class="ready">Use {ready} to complete this objective.</strong>{/if}
+        {#if lost.length}
+          <p class="danger">Teams Compromised · {lost.map(p => pack.cityById[p.city].name).join(", ")} → Washington</p>
+        {/if}
+        {#if o.cardCode === "10-04"}<p>Objective 3 · The British exporter from the briefing.</p>{/if}
+        <p><RulesCopy text={o.description} /></p>
+        {#if o.acquireRule}<p><RulesCopy text={o.acquireRule} /></p>{/if}
+        {#if o.identify}<p>Identify city · <RulesCopy text={o.identify} /></p>{/if}
+        {#if o.hint}<p><RulesCopy text={o.hint} /></p>{/if}
+        {#if o.infiltrationSite}
+          <p>{pack.sites[o.infiltrationSite].name} · {actionDescription(view, "enter-infiltration")} {actionDescription(view, "infiltrate")}</p>
+        {/if}
+        {#if o.kind === "pursuit"}
+          <p><InlineSymbol id="pursuit" /> {SYMBOL_BY_ID.pursuit.meaning}</p>
+          <p>The objective fails if a token reaches a Soviet city or you need more tokens than remain in supply.</p>
+          {#if o.pursuit}
+            <p>{escalating ? "This Escalation" : "Next Escalation"} · {o.pursuit.needed} needed · {view.game!.supplies.pursuitTokens} in supply</p>
+          {/if}
+          {#if warning}<p class="danger">{warning}</p>{/if}
+        {/if}
+        {#if o.remainingCandidates}<strong>{o.remainingCandidates.length} possible {o.remainingCandidates.length === 1 ? "city" : "cities"} remaining</strong>{/if}
+        {#if o.positions.some(p => p.required)}<p>Active teams / required</p>{/if}
+        {#if canPin}
+          <CitySpread cities={o.positions.map(p => p.city)} selected={target?.city} onpick={city => oninspect(o, city)}>
+            {#snippet marker(city)}{@render teams(o.positions.find(p => p.city === city)!)}{/snippet}
+          </CitySpread>
+          <p>{marked ? "Click the objective to clear map marks." : "Click the objective to pin all locations, or a city to pin just that one."}</p>
+        {:else}
+          {#each o.positions as point (point.city)}
+            {@const city = pack.cityById[point.city]}
+            <span><InlineSymbol id={city.affiliation} labeled />{city.name} {@render teams(point)}</span>
+          {/each}
+          {#if blueprint}<p>Click the objective to open the blueprint.</p>{/if}
+        {/if}
+      </section>
     </InspectSlip>
   {/each}
 </nav>
@@ -143,8 +202,14 @@
 <style>
   nav { display: grid; gap: var(--space-2); width: 14.5rem; }
   nav :global(.inspect-anchor) { width: 100%; }
-  button { cursor: pointer; text-align: left; width: 100%; transition: translate var(--duration-standard) var(--ease-mechanical); }
-  button:hover { translate: -0.625rem 0; }
+  button { cursor: pointer; text-align: left; width: 100%; }
+  .briefing {
+    display: grid; gap: var(--space-2); --city-width: 100%;
+    max-height: 75vh; overflow-y: auto; /* lint-design:allow-scroll */
+    font-variant-numeric: tabular-nums;
+  }
+  .briefing em { display: flex; align-items: center; gap: var(--space-2); }
+  button:hover { color: var(--ink-stamp-allied); }
   div { padding: var(--space-2) var(--space-3); display: grid; gap: var(--space-1); line-height: 1.1; border-left: 0.25rem solid var(--ink-stamp-soviet); }
   strong { font-family: var(--font-display); font-weight: 700; font-size: var(--font-size-card-title); }
   span { display: flex; gap: var(--space-1-5); align-items: center; font-size: var(--font-size-label); text-transform: capitalize; }
