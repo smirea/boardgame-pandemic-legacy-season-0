@@ -11,11 +11,13 @@
     stickers?: CityStickerState;
   } = $props();
 
+  const print = $derived(cityStickers(city, stickers));
   const bounds = $derived.by(() => {
-    const { tags } = cityStickers(city, stickers);
+    const { tags, label, center, exposed, house, counter } = print;
+    const boxes = [label, ...tags, center, exposed, house, counter].filter(box => box !== undefined);
     const { x, y } = CITY_POS[city];
-    const spanX = Math.max(124, ...tags.map(tag => Math.abs(tag.x - x) + tag.halfW + 10));
-    const spanY = Math.max(stickers ? 72 : 65.5, ...tags.map(tag => Math.abs(tag.y - y) + tag.halfH + 8));
+    const spanX = Math.max(124, ...boxes.map(box => Math.abs(box.x - x) + box.halfW + 10));
+    const spanY = Math.max(stickers ? 72 : 65.5, ...boxes.map(box => Math.abs(box.y - y) + box.halfH + 8));
     return { width: Math.ceil(4 * spanX), height: Math.ceil(4 * spanY) };
   });
 
@@ -28,7 +30,7 @@
     ctx.scale(2, 2);
     ctx.translate(canvas.width / 4 - x, canvas.height / 4 - y);
     const pattern = regionPattern(ctx, region.pattern, region.color, region.tint);
-    paintCityMarker(ctx, palette, city, pattern, stickers);
+    paintCityMarker(ctx, palette, city, pattern, stickers, print);
   }
 </script>
 

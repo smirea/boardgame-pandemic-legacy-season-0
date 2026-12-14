@@ -12,6 +12,7 @@ import {
   type CityStickerState,
   type MapStickerState,
   cityStickers,
+  mapPrints,
   REGION_BORDERS,
   REGION_LABELS,
   ROUTE_LINES,
@@ -174,11 +175,12 @@ export function paintCityMarker(
   id: CityId,
   pattern: CanvasPattern,
   sticker?: CityStickerState,
+  print = cityStickers(id, sticker),
 ) {
   const def = pack.cityById[id];
   const {x:cx,y:cy} = CITY_POS[id];
   const affiliation = palette.affiliation[def.affiliation];
-  const { exposed, center, tags, label } = cityStickers(id, sticker);
+  const { exposed, center, tags, label, house, counter } = print;
   const tone = tags[0]?.tone;
   const redRim = sticker?.controlCenter || tone === "red";
   const rim = sticker?.contaminated ? palette.medusa : redRim ? palette.stampDeep : palette.ink;
@@ -195,12 +197,12 @@ export function paintCityMarker(
     paint.strokeStyle = palette.attention;
     paint.stroke();
   }
-  medallion(paint,affiliation.icon,cx,cy,12,{disc:palette.medallion,glyph:affiliation.color,rim:palette.margin});
+  medallion(paint,affiliation.icon,cx,cy,17,{disc:palette.medallion,glyph:affiliation.color,rim:palette.margin});
   if(sticker?.eliminated){
     paint.beginPath();
-    paint.moveTo(cx-14,cy-14);paint.lineTo(cx+14,cy+14);
-    paint.moveTo(cx-14,cy+14);paint.lineTo(cx+14,cy-14);
-    paint.lineWidth=4;
+    paint.moveTo(cx-19,cy-19);paint.lineTo(cx+19,cy+19);
+    paint.moveTo(cx-19,cy+19);paint.lineTo(cx+19,cy-19);
+    paint.lineWidth=CITY_HEAVY_STROKE;
     paint.strokeStyle=palette.stampDeep;
     paint.stroke();
   }
@@ -230,8 +232,8 @@ export function paintCityMarker(
   else paint.fillText(name, lx, ly);
   paint.restore();
 
-  if (def.printedSafehouse || sticker?.permanentSafehouse) {
-    safehouse(paint, palette, cx + 23, cy - 12);
+  if (house) {
+    safehouse(paint, palette, house.x - 10, house.y - 13);
   }
 
   if (exposed) {
@@ -256,9 +258,9 @@ export function paintCityMarker(
     paint.restore();
   }
 
-  if (sticker?.counterSurveillance) {
-    const sx = cx - 44;
-    const sy = cy - 7;
+  if (counter) {
+    const sx = counter.x - 10;
+    const sy = counter.y - 7;
     paint.save();
     roundedRect(paint, sx, sy, 20, 14, 3);
     paint.fillStyle = palette.sticker;
@@ -438,7 +440,8 @@ export function paintMap(
   ) as Record<RegionId, CanvasPattern>;
   // Far cities first, so a name plate is never painted over by the tile of the city in front of it.
   const order = [...pack.cities].sort((a, b) => CITY_POS[a.id].y - CITY_POS[b.id].y);
-  for (const entry of order) paintCityMarker(paint, palette, entry.id, patterns[entry.region], stickers?.[entry.id]);
+  const prints = mapPrints(stickers);
+  for (const entry of order) paintCityMarker(paint, palette, entry.id, patterns[entry.region], stickers?.[entry.id], prints[entry.id]);
   edgeSigns(paint, palette);
 
   coffeeStains(paint, palette);

@@ -11,7 +11,7 @@
   import { pack } from "@repo/game";
   import type { CityId, PassportColor, RegionId } from "@repo/game";
   import { agentRoster } from "#lib/agents/identity.svelte.ts";
-  import { cityAt, cityStickers, CITY_POS, CITY_RIM, SHEET_H, SHEET_W, type SheetPoint } from "#lib/board/mapData.ts";
+  import { cityAt, mapPrints, CITY_POS, CITY_RIM, SHEET_H, SHEET_W, type SheetPoint } from "#lib/board/mapData.ts";
   import {
     mapStickerKey,
     paintMap,
@@ -141,6 +141,7 @@
           seatsByCity.set(cityId, list);
         }
         const cityTargets: ProjectedTarget[] = [];
+        const prints = mapPrints(mapStickers);
         for (const city of pack.cities) {
           const entry = piecesByCity.get(city.id);
           const sticker = mapStickers?.[city.id];
@@ -166,14 +167,13 @@
           // Labels can sit beyond another piece. A single enclosing box claims the intervening map.
           const at = CITY_POS[city.id];
           printTarget("City", at, CITY_RIM, CITY_RIM);
-          const { label, exposed, center, tags } = cityStickers(city.id, sticker);
+          const { label, exposed, center, tags, house, counter } = prints[city.id];
           printTarget("City label", label, label.halfW, label.halfH);
           if (exposed) printTarget("Exposed", exposed, exposed.halfW, exposed.halfH);
           if (center) printTarget("Control center", center, center.halfW, center.halfH);
           for (const tag of tags) printTarget(tag.label, tag, tag.halfW, tag.halfH);
-          if (city.printedSafehouse || sticker?.permanentSafehouse) {
-            printTarget("Printed safehouse", { x: at.x + 33, y: at.y }, 11, 14);
-          }
+          if (house) printTarget("Printed safehouse", house, house.halfW, house.halfH);
+          if (counter) printTarget("Counter-surveillance", counter, counter.halfW, counter.halfH);
         }
         const mapNode = targets.find((node) => node.name === "FoldedMap");
         if (mapNode) {

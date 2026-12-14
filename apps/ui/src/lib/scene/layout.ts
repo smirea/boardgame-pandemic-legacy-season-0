@@ -1,5 +1,5 @@
 import type { CityId, PassportColor } from "@repo/game";
-import { CITY_POS, SHEET_H, SHEET_W } from "#lib/board/mapData.ts";
+import { CITY_POS, CITY_RIM, MAP_FRAME, cityLabel, SHEET_H, SHEET_W } from "#lib/board/mapData.ts";
 import type { SheetPoint } from "#lib/board/mapData.ts";
 
 /**
@@ -198,16 +198,45 @@ const compactFan = [
   { reach: 49, spread: 0.4 },
 ];
 
-export function standAnchor(city: CityId, count: number) {
-  const at = CITY_POS[city];
-  const placement = standOffsets[city];
-  if (!placement) return { x: at.x, y: at.y - 33, scale: 1, spread: 1 };
+const anchors = new Map<string, SheetPoint & { scale: number; spread: number }>();
 
+export function standAnchor(city: CityId, count: number) {
+  const key = city + ":" + count;
+  const cached = anchors.get(key);
+  if (cached) return cached;
+  const at = CITY_POS[city];
+  const placement = standOffsets[city] ?? north;
   const { reach, spread } = compactFan[Math.max(0, Math.min(compactFan.length - 1, count - 1))]!;
-  const offset = typeof placement === "string"
+  const preferred = typeof placement === "string"
     ? { x: placement === "west" ? -reach : reach, y: 0 }
     : placement;
-  return { x: at.x + offset.x, y: at.y + offset.y, scale: 0.8, spread };
+  const nearby = (Object.keys(CITY_POS) as CityId[]).filter(id =>
+    Math.hypot(CITY_POS[id].x - at.x, CITY_POS[id].y - at.y) < 220,
+  ).map(id => ({ center: CITY_POS[id], label: cityLabel(id) }));
+  let best = Infinity;
+  let anchor;
+  for (const scale of [0.8, 0.7, 0.6, 0.55, 0.5]) {
+    const fan = spread * scale / 0.8;
+    const halfW = 24 * scale + (count - 1) * 16 * fan;
+    const halfH = 37 * scale;
+    for (let dx = -90; dx <= 90; dx += 3) {
+      for (let dy = -90; dy <= 105; dy += 3) {
+        const x = at.x + dx, y = at.y + dy - 24 * scale;
+        const score = Math.hypot(dx, dy) + Math.hypot(dx - preferred.x, dy - preferred.y) / 2 + (0.8 - scale) * 160;
+        if (score >= best || x - halfW < MAP_FRAME.x || x + halfW > MAP_FRAME.x + MAP_FRAME.width ||
+          y - halfH < MAP_FRAME.y || y + halfH > MAP_FRAME.y + MAP_FRAME.height) continue;
+        if (nearby.some(({ center, label }) =>
+          (Math.abs(x - label.x) < halfW + label.halfW + 2 && Math.abs(y - label.y) < halfH + label.halfH + 2) ||
+          Math.hypot(Math.max(0, Math.abs(x - center.x) - halfW), Math.max(0, Math.abs(y - center.y) - halfH)) < CITY_RIM + 1,
+        )) continue;
+        best = score;
+        anchor = { x, y: at.y + dy, scale, spread: fan };
+      }
+    }
+  }
+  if (!anchor) throw new Error("No space for a stand at " + city);
+  anchors.set(key, anchor);
+  return anchor;
 }
 
 export function sharedStandSpot(city: CityId, seatCount = 2): Spot {

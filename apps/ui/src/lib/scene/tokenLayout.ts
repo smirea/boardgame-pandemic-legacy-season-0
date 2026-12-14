@@ -1,5 +1,5 @@
 import { pack, type CityId } from "@repo/game";
-import { CITY_POS, CITY_RIM, REGION_LABELS, ROUTE_LINES, SIGN_FACE, cityLabel, cityStickers, EDGE_SIGNS, MAP_FRAME, type SheetPoint } from "#lib/board/mapData.ts";
+import { CITY_POS, CITY_RIM, REGION_LABELS, ROUTE_LINES, SIGN_FACE, cityLabel, mapPrints, EDGE_SIGNS, MAP_FRAME, type SheetPoint } from "#lib/board/mapData.ts";
 import type { MapStickerState } from "#lib/board/mapTexture.ts";
 import type { SupplyGroup } from "./supplyShelf.ts";
 import { RESERVE, type BoardCityPieces } from "./board.ts";
@@ -86,11 +86,11 @@ const houseSlots: Offset[] = [...parking, [-42, -19], [36, -12], [36, 6], [32, 6
 
 export function tokenLayout(pieces: readonly BoardCityPieces[], stickers?: MapStickerState, shelf: readonly SupplyGroup[] = []) {
   const taken: Footprint[] = [...print, ...shelf.map(group => ({ ...group, printed: true }))];
+  const prints = mapPrints(stickers);
   for (const { id } of pack.cities) {
-    const state = stickers?.[id];
-    const { label, exposed, center, tags } = cityStickers(id, state);
+    const { label, exposed, center, tags, house, counter } = prints[id];
     taken.push({ ...label, halfW: Math.max(label.halfW + 2, pack.cityById[id].name.length * 5 + 11), halfH: 12, printed: true });
-    for (const mark of [exposed, center]) {
+    for (const mark of [exposed, center, house, counter]) {
       if (mark) taken.push({ ...mark, weight: 40 });
     }
     for (const tag of tags) {
@@ -99,17 +99,13 @@ export function tokenLayout(pieces: readonly BoardCityPieces[], stickers?: MapSt
   }
   const reservedHouses = new Map<CityId, SheetPoint & { size: number }>();
   for (const item of pieces) {
-    const { city, pawns, safehouse } = item;
-    const { x, y } = CITY_POS[city];
+    const { city, pawns } = item;
     if (pawns) {
       const stand = standAnchor(city, pawns);
       taken.push({
         x: stand.x, y: stand.y - 24 * stand.scale,
         halfW: 26 * stand.scale + (pawns - 1) * 16 * stand.spread, halfH: 39 * stand.scale, stand: true, weight: 10,
       });
-    }
-    if (safehouse === "permanent" || pack.cityById[city].printedSafehouse) {
-      taken.push({ x: x + 33, y, halfW: 11, halfH: 14 });
     }
   }
 
@@ -126,7 +122,7 @@ export function tokenLayout(pieces: readonly BoardCityPieces[], stickers?: MapSt
     const proximityWeight = van ? 120 : kind ? 32 : 16;
     let best = Infinity;
     let choice: Footprint | undefined;
-    const candidates = kind === "safehouse" ? houseSlots : van || kind === "eyes" || !kind ? parking : slots;
+    const candidates = kind === "safehouse" ? houseSlots : parking;
     const margin = van ? 4 : kind === "safehouse" ? 2 : 0;
     candidate: for (const [dx, dy] of [preferred, ...candidates]) {
       const x = at.x + dx, y = at.y + dy;
@@ -211,7 +207,13 @@ export function tokenLayout(pieces: readonly BoardCityPieces[], stickers?: MapSt
   function parkVans(city: CityId, count: number) {
     const halfHeight = 15;
     const pair = count > 1 && reserve(city, [-49, -15], 25, halfHeight * 2, 0, vanShift, "pair");
-    const park = () => slot(city, [48, -8], 25, halfHeight, 0, vanShift, "van");
+    function park() {
+      for (const size of [1, 0.9, 0.8, 0.7, 0.6]) {
+        const spot = reserve(city, [54, -8], 25 * size, halfHeight * size, 0, vanShift * size, "van");
+        if (spot) return { ...spot, size };
+      }
+      return { ...slot(city, [54, -8], 15, 9, 0, vanShift * 0.6, "van"), size: 0.6 };
+    }
     const hasHouse = pieces.some(item => item.city === city && item.safehouse);
     return Array.from({ length: count }, (_, i) => {
       if (pair && i < 2) return { x: pair.x, y: pair.y + (i === 0 ? -halfHeight : halfHeight) };
@@ -262,25 +264,25 @@ export function tokenLayout(pieces: readonly BoardCityPieces[], stickers?: MapSt
     type Pattern = { offsets: readonly { r: number; da: number; rot: number }[]; penalty: number };
     const patterns: Pattern[] = count === 1
       ? [
-          { offsets: [{ r: 25.5, da: 0, rot: 0 }], penalty: 0 },
-          { offsets: [{ r: 30, da: 0, rot: 0 }], penalty: 220 },
-          { offsets: [{ r: 35, da: 0, rot: 0 }], penalty: 500 },
+          { offsets: [{ r: 13.5, da: 0, rot: 0 }], penalty: 0 },
+          { offsets: [{ r: 18, da: 0, rot: 0 }], penalty: 220 },
+          { offsets: [{ r: 23, da: 0, rot: 0 }], penalty: 500 },
         ]
       : count === 2
         ? [
-            { offsets: [{ r: 26.5, da: -0.34, rot: -0.18 }, { r: 26.5, da: 0.34, rot: 0.2 }], penalty: 0 },
-            { offsets: [{ r: 30.5, da: -0.3, rot: -0.18 }, { r: 30.5, da: 0.3, rot: 0.2 }], penalty: 220 },
-            { offsets: [{ r: 35.5, da: -0.27, rot: -0.18 }, { r: 35.5, da: 0.27, rot: 0.2 }], penalty: 500 },
+            { offsets: [{ r: 14.5, da: -0.34, rot: -0.18 }, { r: 14.5, da: 0.34, rot: 0.2 }], penalty: 0 },
+            { offsets: [{ r: 18.5, da: -0.3, rot: -0.18 }, { r: 18.5, da: 0.3, rot: 0.2 }], penalty: 220 },
+            { offsets: [{ r: 23.5, da: -0.27, rot: -0.18 }, { r: 23.5, da: 0.27, rot: 0.2 }], penalty: 500 },
           ]
         : [
             // Primary: smooth rim-hugging arc directly around the city circle.
-            { offsets: [{ r: 27.5, da: -0.62, rot: -0.24 }, { r: 27.5, da: 0, rot: 0.04 }, { r: 27.5, da: 0.62, rot: 0.22 }], penalty: 0 },
+            { offsets: [{ r: 15.5, da: -0.62, rot: -0.24 }, { r: 15.5, da: 0, rot: 0.04 }, { r: 15.5, da: 0.62, rot: 0.22 }], penalty: 0 },
             // Compact rim wedge: two inner pawns hug the rim, third nestles behind them for narrow side gaps.
-            { offsets: [{ r: 26, da: -0.36, rot: -0.2 }, { r: 26, da: 0.36, rot: 0.2 }, { r: 36, da: 0, rot: 0.04 }], penalty: 18 },
-            { offsets: [{ r: 31.5, da: -0.56, rot: -0.24 }, { r: 31.5, da: 0, rot: 0.04 }, { r: 31.5, da: 0.56, rot: 0.22 }], penalty: 240 },
+            { offsets: [{ r: 14, da: -0.36, rot: -0.2 }, { r: 14, da: 0.36, rot: 0.2 }, { r: 24, da: 0, rot: 0.04 }], penalty: 18 },
+            { offsets: [{ r: 19.5, da: -0.56, rot: -0.24 }, { r: 19.5, da: 0, rot: 0.04 }, { r: 19.5, da: 0.56, rot: 0.22 }], penalty: 240 },
             // Outer rim wedge for tight coastal gaps where an edge route clips the inner rim.
-            { offsets: [{ r: 30.5, da: -0.3, rot: -0.2 }, { r: 30.5, da: 0.3, rot: 0.2 }, { r: 41, da: 0, rot: 0.04 }], penalty: 260 },
-            { offsets: [{ r: 36.5, da: -0.5, rot: -0.24 }, { r: 36.5, da: 0, rot: 0.04 }, { r: 36.5, da: 0.5, rot: 0.22 }], penalty: 520 },
+            { offsets: [{ r: 18.5, da: -0.3, rot: -0.2 }, { r: 18.5, da: 0.3, rot: 0.2 }, { r: 29, da: 0, rot: 0.04 }], penalty: 260 },
+            { offsets: [{ r: 24.5, da: -0.5, rot: -0.24 }, { r: 24.5, da: 0, rot: 0.04 }, { r: 24.5, da: 0.5, rot: 0.22 }], penalty: 520 },
           ];
 
     let bestScore = Infinity;
@@ -295,10 +297,15 @@ export function tokenLayout(pieces: readonly BoardCityPieces[], stickers?: MapSt
         let blocked = false;
 
         for (const item of pattern.offsets) {
-          const a = theta + item.da;
-          const px = at.x + Math.cos(a) * item.r;
-          const py = at.y + Math.sin(a) * item.r;
+          const a = theta + item.da * 0.7;
+          const radius = CITY_RIM + item.r;
+          const px = at.x + Math.cos(a) * radius;
+          const py = at.y + Math.sin(a) * radius;
           const fy = py + shiftY;
+          if (Math.hypot(Math.max(0, Math.abs(px - at.x) - halfW), Math.max(0, Math.abs(fy - at.y) - halfH)) < CITY_RIM) {
+            blocked = true;
+            break;
+          }
           if (px - halfW < MAP_FRAME.x || px + halfW > MAP_FRAME.x + MAP_FRAME.width ||
               fy - halfH < MAP_FRAME.y || fy + halfH > MAP_FRAME.y + MAP_FRAME.height) {
             blocked = true;
@@ -332,7 +339,7 @@ export function tokenLayout(pieces: readonly BoardCityPieces[], stickers?: MapSt
             }
             if (other.city) {
               const d = Math.hypot(other.x - px, other.y - py);
-              if (d < item.r + 14) {
+              if (d < radius + 14) {
                 blocked = true;
                 break;
               }
@@ -360,10 +367,8 @@ export function tokenLayout(pieces: readonly BoardCityPieces[], stickers?: MapSt
     }
 
     if (!bestPawns) {
-      const fallback = slot(city, [-38, 2], count === 1 ? 10 : 20, count === 3 ? 18 : 12, 0, -2, "agent");
       return Array.from({ length: count }, (_, i) => ({
-        x: fallback.x + (i - (count - 1) / 2) * 12,
-        y: fallback.y + (count === 3 && i === 1 ? 8 : 0),
+        ...slot(city, [-CITY_RIM - halfW, (i - 1) * 18], halfW, halfH, 0, shiftY, "agent"),
         rot: (i - (count - 1) / 2) * 0.2,
       }));
     }

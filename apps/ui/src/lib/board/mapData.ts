@@ -127,43 +127,31 @@ export function cityObjectiveMarks(state?: CityStickerState) {
   return objectiveMarks.filter(mark => state?.[mark.key]);
 }
 
-const stackedTagCities = new Set<CityId>(["london", "havana", "delhi", "calcutta"]);
+const tagShifts: Partial<Record<CityId, number>> = {
+  atlanta: 7, warsaw: -48, havana: 11, "east-berlin": 27, london: -22, riyadh: -12,
+};
+const stackedTagCities = new Set<CityId>(["london", "delhi", "calcutta", "madrid", "santiago", "atlanta", "hanoi"]);
 
-export function cityStickers(id: CityId, state?: CityStickerState) {
-  const tile = CITY_TILES[id].box;
+function cityPlate(id: CityId, state?: CityStickerState) {
   const marks = cityObjectiveMarks(state);
   const label = labelBox(id, marks.length > 0);
-  const above = labelOffset(id) < 0;
-  const y = above ? CITY_POS[id].y + 31.5 : tile.y - 0.5;
-  const intensity = state?.exposedIntensity;
-  const halfW = intensity ? 16 : 10.5;
-  const baseX = CITY_POS[id].x + (labelShifts[id] ?? 0);
-  const exposed = intensity == null ? undefined
-    : { x: above ? baseX : tile.x + tile.width - 11 + halfW, y, halfW, halfH: 10.5 };
-  const center = state?.controlCenter ? {
-    x: above
-      ? id === "tokyo"
-        ? (exposed ? exposed.x - exposed.halfW - 13 : baseX - 12)
-        : (exposed ? exposed.x + exposed.halfW + 13 : baseX)
-      : (exposed ? exposed.x + exposed.halfW + 13 : CITY_POS[id].x + 30),
-    y, halfW: 10, halfH: 10,
-  } : undefined;
   const gap = 2;
+  const tagY = id === "toronto" || id === "prague" ? CITY_POS[id].y - CITY_RIM - 9 : label.y + label.halfH + 7.5;
   const tags = marks.length > 1 && stackedTagCities.has(id)
     ? marks.map((mark, i) => ({
-        ...mark, x: label.x, y: label.y + label.halfH + 7.5 + i * (13 + gap), halfW: mark.width / 2, halfH: 6.5,
+        ...mark, x: label.x + (tagShifts[id] ?? 0), y: tagY + i * (13 + gap), halfW: mark.width / 2, halfH: 6.5,
       }))
     : (() => {
         const width = marks.reduce((sum, mark) => sum + mark.width + gap, -gap);
-        const shift = id === "prague" && marks.length > 1 ? 6 : 0;
+        const shift = tagShifts[id] ?? 0;
         let left = label.x - width / 2 + shift;
         return marks.map(mark => {
           const x = left + mark.width / 2;
           left += mark.width + gap;
-          return { ...mark, x, y: label.y + label.halfH + 7.5, halfW: mark.width / 2, halfH: 6.5 };
+          return { ...mark, x, y: tagY, halfW: mark.width / 2, halfH: 6.5 };
         });
       })();
-  return { label, exposed, center, tags };
+  return { label, tags };
 }
 
 export type RouteLine = { a: CityId; b: CityId; edge?: boolean; points: readonly SheetPoint[] };
@@ -188,8 +176,8 @@ if (undrawn.length > 0) {
   throw new Error(`The measured board draws no route for: ${[...new Set(undrawn)].join(", ")}`);
 }
 
-export const CITY_RADIUS = 19;
-export const CITY_HEAVY_STROKE = 4;
+export const CITY_RADIUS = 26;
+export const CITY_HEAVY_STROKE = 5;
 export const CITY_RIM = CITY_RADIUS + CITY_HEAVY_STROKE / 2;
 export const SIGN_FACE = { size: 15, leading: 15, stroke: 3.4, spacing: 0.2 };
 
@@ -212,10 +200,10 @@ export const EDGE_SIGNS: readonly EdgeSign[] = board.edgeRoutes.map((stub) => {
   const to = cityId(stub.to);
   const routeKey = `${city}|${to}`;
   const layout: Record<string, Pick<EdgeSign, "at" | "angle" | "align" | "width" | "lines">> = {
-    "san-francisco|tokyo": { width: 46, at: { x: leftAnchor, y: 267 }, angle: 0, align: "left", lines: ["← TOKYO"] },
-    "san-francisco|saigon": { width: 60, at: { x: leftAnchor, y: 316 }, angle: 0, align: "left", lines: ["← SAIGON"] },
+    "san-francisco|tokyo": { width: 38, at: { x: leftAnchor, y: 275 }, angle: 0, align: "left", lines: ["← TOKYO"] },
+    "san-francisco|saigon": { width: 60, at: { x: leftAnchor, y: 306 }, angle: 0, align: "left", lines: ["← SAIGON"] },
     "los-angeles|sydney": { width: 62, at: { x: leftAnchor, y: 443 }, angle: 0, align: "left", lines: ["← SYDNEY"] },
-    "tokyo|san-francisco": { width: 56, at: { x: rightAnchor - 1, y: 296 }, angle: 0, align: "right", lines: ["SAN", "FRANCISCO →"] },
+    "tokyo|san-francisco": { width: 42, at: { x: rightAnchor - 1, y: 314 }, angle: 0, align: "right", lines: ["SAN", "FRANCISCO →"] },
     "saigon|san-francisco": { width: 100, at: { x: 1516, y: 424 }, angle: stub.label.angle, align: "center", lines: ["SAN FRANCISCO →"] },
     "sydney|los-angeles": { width: 60, at: { x: rightAnchor - 2, y: 724 }, angle: 0, align: "right", lines: ["LOS", "ANGELES →"] },
   };
@@ -287,6 +275,88 @@ function labelBox(id: CityId, marked: boolean) {
   return { x: x + shiftX, y: y + offset - (marked ? lift : 0), halfW, halfH: 11 };
 }
 
+type PrintBox = SheetPoint & { halfW: number; halfH: number };
+type CityPrint = ReturnType<typeof cityPlate> & {
+  house?: PrintBox; counter?: PrintBox; exposed?: PrintBox; center?: PrintBox;
+};
+
+const signs = EDGE_SIGNS.map(({ at, width, align, lines }) => ({
+  x: at.x + (align === "left" ? width / 2 : align === "right" ? -width / 2 : 0),
+  y: at.y, halfW: width / 2, halfH: (SIGN_FACE.size + SIGN_FACE.leading * (lines.length - 1) + SIGN_FACE.stroke) / 2,
+}));
+
+const badgeOffsets: { dx: number; dy: number; distance: number }[] = [];
+for (let dx = -112; dx <= 112; dx += 4) {
+  for (let dy = -112; dy <= 112; dy += 4) {
+    const distance = Math.hypot(dx, dy);
+    if (distance >= CITY_RIM + 8) badgeOffsets.push({ dx, dy, distance });
+  }
+}
+badgeOffsets.sort((a, b) => a.distance - b.distance);
+
+// Every painter and the 3D pieces share the same clearances, including adjoining cities' objectives.
+export function mapPrints(stickers?: MapStickerState) {
+  const blocked: PrintBox[] = [...signs];
+  const prints = {} as Record<CityId, CityPrint>;
+  for (const { id } of pack.cities) {
+    const plate = cityPlate(id, stickers?.[id]);
+    prints[id] = plate;
+    blocked.push(plate.label, ...plate.tags);
+  }
+  for (const { id, printedSafehouse } of pack.cities) {
+    const state = stickers?.[id];
+    if (!printedSafehouse && !state) continue;
+    const at = CITY_POS[id];
+    const print = prints[id];
+    function badge(halfW: number, halfH: number, preferredX: number, preferredY: number) {
+      const nearby = blocked.filter(b => Math.abs(b.x - at.x) < 120 + b.halfW && Math.abs(b.y - at.y) < 120 + b.halfH);
+      const cities = Object.values(CITY_POS).filter(c => Math.hypot(c.x - at.x, c.y - at.y) < 210);
+      let best = Infinity;
+      let spot: PrintBox | undefined;
+      for (const { dx, dy, distance } of badgeOffsets) {
+        if (distance >= best) break;
+        const x = at.x + dx, y = at.y + dy;
+        let score = distance + Math.hypot(dx - preferredX, dy - preferredY) / 2;
+        if (score >= best || x - halfW < MAP_FRAME.x || x + halfW > MAP_FRAME.x + MAP_FRAME.width ||
+          y - halfH < MAP_FRAME.y || y + halfH > MAP_FRAME.y + MAP_FRAME.height) continue;
+        // Leave the right flank of north-facing cities available for a safehouse.
+        if (preferredY && labelOffset(id) < 0 && dx > 0 && dx < 60 && Math.abs(dy) < 26) continue;
+        if (nearby.some(b => Math.abs(b.x - x) < b.halfW + halfW + 2 && Math.abs(b.y - y) < b.halfH + halfH + 2)) continue;
+        for (const city of cities) {
+          const u = Math.abs(city.x - x), v = Math.abs(city.y - y);
+          if (Math.hypot(Math.max(0, u - halfW), Math.max(0, v - halfH)) < CITY_RIM + 1) {
+            score = Infinity;
+            break;
+          }
+          if (city !== at) score += Math.max(0, distance + 5 - Math.hypot(u, v)) * 4;
+        }
+        if (score < best) {
+          best = score;
+          spot = { x, y, halfW, halfH };
+        }
+      }
+      if (!spot) throw new Error("No space for a city sticker at " + id);
+      blocked.push(spot);
+      return spot;
+    }
+    if (printedSafehouse || state?.permanentSafehouse) print.house = badge(11, 14, 44, 0);
+    if (state?.counterSurveillance) print.counter = badge(11, 8, -44, 0);
+    const side = -Math.sign(labelOffset(id));
+    if (state?.exposedIntensity != null) {
+      // The shared Washington stand occupies the gap west of the two East Coast cities.
+      const halfW = state.exposedIntensity ? 16 : 10.5;
+      print.exposed = id === "new-york" ? badge(halfW, 10.5, 60, -24)
+        : badge(halfW, 10.5, id === "washington" ? 40 : 0, side * 40);
+    }
+    if (state?.controlCenter) print.center = badge(10.5, 10.5, 32, side * 32);
+  }
+  return prints;
+}
+
+export function cityStickers(id: CityId, state?: CityStickerState) {
+  return mapPrints({ [id]: state })[id];
+}
+
 /** The city whose tile is under a point on the sheet, with a little slack round the tile so its edge is not a miss. */
 export function cityAt(at: SheetPoint, slack: number, stickers?: MapStickerState): CityId | null {
   let best: CityId | null = null;
@@ -296,8 +366,11 @@ export function cityAt(at: SheetPoint, slack: number, stickers?: MapStickerState
     const dx = Math.max(tile.x - at.x, 0, at.x - (tile.x + tile.width));
     const dy = Math.max(tile.y - at.y, 0, at.y - (tile.y + tile.height));
     const state = stickers?.[city.id];
-    const { label, tags } = cityStickers(city.id, state);
-    let distance = Math.hypot(dx, dy);
+    const { label, tags } = cityPlate(city.id, state);
+    const center = CITY_POS[city.id];
+    const rim = Math.hypot(at.x - center.x, at.y - center.y) - CITY_RIM;
+    if (rim <= 0) return city.id;
+    let distance = Math.min(rim, Math.hypot(dx, dy));
     for (const box of [label, ...tags]) {
       const d = Math.hypot(Math.max(0, Math.abs(at.x - box.x) - box.halfW), Math.max(0, Math.abs(at.y - box.y) - box.halfH));
       if (d === 0) return city.id;

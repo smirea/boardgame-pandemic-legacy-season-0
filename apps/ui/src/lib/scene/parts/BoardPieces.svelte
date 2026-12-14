@@ -363,7 +363,7 @@
         <T.MeshBasicMaterial color={palette.ink} opacity={sp.pct} transparent depthWrite={false} toneMapped={false} />
       </T.Mesh>
       {#each [-1, 1] as side (side)}
-        <T.Mesh position.x={side * 0.0175}>
+        <T.Mesh position.x={side * (ringRadius + 0.004)}>
           <T.PlaneGeometry args={[0.008, 0.0025]} />
           <T.MeshBasicMaterial color={palette.ink} opacity={sp.pct} transparent depthWrite={false} toneMapped={false} />
         </T.Mesh>
