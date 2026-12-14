@@ -7,23 +7,24 @@
   import { TRACED_ICONS } from "./tracedIcons.generated.ts";
 
   type Mark =
-    | { city: CityId; region?: never; affiliation?: never; infection?: boolean }
-    | { city?: never; region: RegionId; affiliation?: Affiliation; infection?: never };
+    | { city: CityId; region?: never; affiliation?: never; infection?: boolean; outline?: never }
+    | { city?: never; region: RegionId; affiliation: Affiliation; infection?: never; outline?: never }
+    | { city?: never; region: RegionId; affiliation?: never; infection?: never; outline?: boolean };
 
-  let { size = "inline", labeled, outline, ...source }: Mark & {
+  let { size = "inline", labeled, ...source }: Mark & {
     size?: InlineSymbolSize;
     labeled?: boolean;
-    outline?: boolean;
   } = $props();
 
   const id = $derived(source.city !== undefined ? pack.cityById[source.city].region : source.region);
   const mark = $derived(source.infection ? "medusa" : source.city !== undefined ? pack.cityById[source.city].affiliation : source.affiliation);
+  const outline = $derived(Boolean(source.outline));
   const shape = $derived(badgeShapes[id]);
   const token = $derived(REGION_TOKENS[id]);
   const width = $derived(size === "inline" ? "1.22em" : size === "fill" ? "100%" : ICON_SIZE_VARS[size]);
 </script>
 
-<svg viewBox="-28 -28 56 56" {width} height={width} class:empty={outline}
+<svg viewBox="-28 -28 56 56" style:width style:height={width} class:empty={outline}
   role={labeled ? "img" : undefined} aria-hidden={labeled ? undefined : "true"}
   aria-label={labeled ? token.label + (mark ? " · " + SYMBOL_BY_ID[mark].label : "") : undefined}>
   <path d={shape.path} fill={outline ? "none" : `var(${token.colorToken})`}

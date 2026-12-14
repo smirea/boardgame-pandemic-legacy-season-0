@@ -85,7 +85,7 @@
       paint.fillRect(0, 0, dim, dim);
       paint.save();
       paint.translate(cx, cy);
-      paint.scale(r / 34, r / 34);
+      paint.scale(r / 38, r / 38);
       const shape = new Path2D(badgeShapes[face.region].path);
       paint.fillStyle = palette.region[face.region].color;
       paint.fill(shape);

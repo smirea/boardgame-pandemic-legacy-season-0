@@ -8,6 +8,7 @@
   import type { BlueprintProps } from "#lib/game/surfaces.ts";
   import SecurityToken from "#lib/pieces/SecurityToken.svelte";
   import { paperTextureUrl } from "#lib/surfaces/materials.ts";
+  import CityBadge from "#lib/symbols/CityBadge.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
@@ -69,7 +70,7 @@
   >
     <header>
       <h2>{plan.def.name}</h2>
-      <span><InlineSymbol id={plan.def.requiredAffiliation} /> {pack.cityById[plan.def.city].name}</span>
+      <span><CityBadge city={plan.def.city} /> {pack.cityById[plan.def.city].name}</span>
       {#if onclose}<button type="button" onclick={onclose}>Return to map ↗</button>{/if}
     </header>
     <svg class="drawing" aria-hidden="true" viewBox={`0 0 ${viewW} ${viewH}`} preserveAspectRatio="none" fill="none" stroke="currentColor">
