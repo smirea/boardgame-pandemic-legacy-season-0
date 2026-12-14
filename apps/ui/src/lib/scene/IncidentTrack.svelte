@@ -17,6 +17,7 @@
 
 <span class="gauge" data-spent={spent} class:danger={spent >= 5} class:alarm={spent >= 6} data-ambient-animation>
   <span class="dial"><InlineSymbol id="incident" size="fill" /></span>
+  <span class="count">{left} left</span>
   <span class="anchor" style:--slots={total} aria-hidden="true">
     <span class="strip" class:active={!!hit} style:--lift={lift}
       style:transform={`translate(-50%, -50%) translate(${-17 * lift}vw, ${20 * lift}vh) scale(${0.25 + 0.75 * lift})`}>
@@ -61,6 +62,10 @@
   .dial {
     display: grid; place-items: center; width: 1.125rem; height: 1.125rem; border-radius: 50%;
     background: var(--surface-map-margin); box-shadow: 0 0 0 1px var(--surface-valise-well), 0 0 0 2px var(--brass);
+  }
+  .count {
+    font-family: var(--font-display); font-size: var(--font-size-label); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums;
+    text-transform: uppercase; white-space: nowrap; color: var(--surface-manila);
   }
   .gauge[data-spent="4"] {
     --rim: var(--signal-warning);

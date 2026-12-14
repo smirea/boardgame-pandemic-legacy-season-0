@@ -340,7 +340,12 @@
                   }}
                 >
                   <InlineSymbol id={row.kind === "assemble-team" ? `van-${here.affiliation}` : row.symbol} />
-                  <span class="order-name">{row.name}</span>
+                  <span class="order-name">
+                    {row.name}
+                    {#if direct && row.kind === "share-intel" && row.status}
+                      <small>{row.status}</small>
+                    {/if}
+                  </span>
                   {#if row.restrictions.length}
                     <small class="restriction" aria-label="Operations {row.restrictions.map(r => r.opsNumber).join(', ')}">{row.restrictions.map(r => r.opsNumber).join("·")}</small>
                   {/if}
@@ -503,6 +508,7 @@
   .dense .order { flex-basis: 1.625rem; }
   .dense .row { font-size: var(--font-size-label); }
   .order-name { flex: 1; }
+  .order-name small { display: block; padding-block: var(--space-0-5); color: var(--ink-paper-muted); overflow-wrap: anywhere; }
   .status { margin-top: var(--space-1); color: var(--ink-paper-muted); font-size: var(--font-size-label); }
   .status.refusal { color: var(--signal-espionage-deep); }
   .row .restriction { background: var(--ink-stamp-soviet); color: var(--surface-manila); font-weight: 700; line-height: 1.15; padding-inline: var(--space-1); }
