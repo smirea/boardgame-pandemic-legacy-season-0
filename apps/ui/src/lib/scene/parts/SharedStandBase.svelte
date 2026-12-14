@@ -11,11 +11,12 @@
     seats: readonly PassportColor[];
     city?: string;
     palette: Palette;
-    scale?: number | [number, number, number];
+    halfWidth?: number;
+    scaleY?: number;
     selected?: boolean;
     onhoverchange?: (hovered: boolean) => void;
   };
-  let { position, seats, city, palette, scale = 1, selected = false, onhoverchange }: Props = $props();
+  let { position, seats, city, palette, halfWidth, scaleY = 1, selected = false, onhoverchange }: Props = $props();
 
   const radius = $derived(seats.length >= 4 ? 0.0172 : seats.length === 3 ? 0.0156 : 0.0132);
   const plinthHeight = 0.0034;
@@ -73,7 +74,7 @@
 
 <T.Group
   {position}
-  {scale}
+  scale={halfWidth ? [halfWidth / radius, scaleY, 0.007 / radius] : 1}
   userData={tag3D("SharedStand", "src/lib/scene/parts/SharedStandBase.svelte", () => ({
     city: city ?? null,
     seats,

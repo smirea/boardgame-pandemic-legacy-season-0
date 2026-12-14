@@ -3,7 +3,7 @@
   import { pack } from "@repo/game";
   import CityBeacon from "./CityBeacon.svelte";
   import { satChannel } from "./dread.ts";
-  import { SHEET_SCALE } from "./layout.ts";
+  import { SEATS, SHEET_SCALE } from "./layout.ts";
   import type { MapView } from "./mapView.svelte.ts";
   import type { Clearances } from "./framing.ts";
   import type { SupplyGroup } from "./supplyShelf.ts";
@@ -20,7 +20,7 @@
   import type { MapStickerState } from "#lib/board/mapTexture.ts";
   import { pxToRem, remToPx } from "#lib/design/tokens.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
-  import { CITY_POS } from "#lib/board/mapData.ts";
+  import { CITY_POS, CITY_RIM } from "#lib/board/mapData.ts";
   import Beacon from "#lib/symbols/Beacon.svelte";
   import CityAim from "./CityAim.svelte";
   import DeskScene from "./DeskScene.svelte";
@@ -251,6 +251,7 @@
   {/if}
   {#if table.surface}
     {@const surface = table.surface}
+    {@const fan = table.standBounds}
     {#each coverage as area (area.region)}
       {@const center = surface.toScreen(area)}
       {@const radius = surface.toScreen({ x: area.x + 0.118 / SHEET_SCALE, y: area.y }).x - center.x}
@@ -260,7 +261,12 @@
       </span>
     {/each}
     {#each marks as [city, mark] (city)}
-      <CityBeacon {city} {...mark} {surface} piece={table.hoveredPiece} reduced={table.reduced} />
+      {@const base = CITY_POS[city]}
+      {@const covered = Boolean(mark.signal !== "hover" && fan && fan.city !== city &&
+        base.x + CITY_RIM > fan.west && base.x - CITY_RIM < fan.east &&
+        base.y + CITY_RIM > fan.north && base.y - CITY_RIM < fan.south)}
+      {@const occupied = Boolean(fan?.city !== city && (visibleSeats ?? SEATS).some(seat => !table.pawnTraveling(seat) && table.at[seat] === city))}
+      <CityBeacon {city} {...mark} {surface} piece={table.hoveredPiece} reduced={table.reduced} {covered} {occupied} />
     {/each}
   {/if}
   <CityAim {table} {mapStickers} {ringLeft} {cities} {cityHint} {cityTelemetry} satellites={inspectionSatellites ?? satellites} {cityOnly} {legalCities} desk={deskEl} />

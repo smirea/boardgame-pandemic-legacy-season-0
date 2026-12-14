@@ -61,7 +61,7 @@
   const anisotropy = renderer.capabilities.getMaxAnisotropy();
 
   let localHover = $state(false);
-  const isHovered = $derived(hovered || localHover);
+  const isHovered = $derived(hovered || (!onhoverchange && localHover));
 
   // Pilot/driver/skipper portrait medallion sockets inside each normalized 3D vehicle (metres, +X forward, +Y up).
   const PILOT_SOCKET: Record<VehicleKey, { pos: [number, number, number]; radius: number; tilt: number }> = {
@@ -141,15 +141,15 @@
   const planeMorph = $derived(Math.max(0, Math.min(1, pose.plane ?? 0)));
   const morph = $derived(Math.max(carMorph, ferryMorph, planeMorph));
   const fanScale = $derived(pose.scale ?? 1);
-  const activeHoverScale = $derived(morph < 0.08 ? hoverScale : 1);
-  const uprightBlend = $derived(morph < 0.08 ? upright : 0);
+  const activeHoverScale = $derived(1 + (hoverScale - 1) * (1 - morph));
+  const uprightBlend = $derived(upright * (1 - morph));
   const standeeRy = $derived((pose.ry ?? 0) * (1 - uprightBlend));
   const standeeRz = $derived((pose.rz ?? 0) * (1 - uprightBlend));
   const standeeScale = $derived(Math.max(0.001, 1 - morph) * fanScale * activeHoverScale);
   const groupPos = $derived<[number, number, number]>([
-    (pose.x ?? 0) + (morph < 0.08 ? hoverOffset[0] : 0),
-    (pose.y ?? 0) + (morph < 0.08 ? hoverOffset[1] : 0),
-    (pose.z ?? 0) + (morph < 0.08 ? hoverOffset[2] : 0),
+    (pose.x ?? 0) + hoverOffset[0] * (1 - morph),
+    (pose.y ?? 0) + hoverOffset[1] * (1 - morph),
+    (pose.z ?? 0) + hoverOffset[2] * (1 - morph),
   ]);
 
   const activeVehicle = $derived.by(
@@ -228,7 +228,7 @@
       >
         {#if standeeTex}
           <T.Mesh
-            userData={{ standeeCity: city, sharedStand: hideBase, feedbackMask: coversPortrait }}
+            userData={{ standeeCity: city, feedbackMask: coversPortrait }}
             position.y={hideBase ? STANDEE.cutoutH / 2 : STANDEE.cutoutH / 2 - 0.0012}
             renderOrder={isHovered ? 8 : 5}
             castShadow

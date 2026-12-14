@@ -145,18 +145,25 @@ export function paintCityMarker(
   sticker?: CityStickerState,
   print = cityStickers(id, sticker),
 ) {
+  paint.save();
+  paint.translate(CITY_POS[id].x, CITY_POS[id].y);
+  paintFace(paint, palette, id, pattern, sticker, print);
+  paint.restore();
+  paintSurround(paint, palette, id, sticker, print);
+}
+
+function paintFace(
+  paint: Paint, palette: Palette, id: CityId, pattern: CanvasPattern,
+  sticker: CityStickerState | undefined, print: ReturnType<typeof cityStickers>, puck = false,
+) {
   const def = pack.cityById[id];
-  const {x:cx,y:cy} = CITY_POS[id];
-  const { exposed, center, tags, label, house, counter } = print;
-  const tone = tags[0]?.tone;
+  const tone = print.tags[0]?.tone;
   const redRim = sticker?.controlCenter || tone === "red";
   const rim = sticker?.contaminated ? palette.medusa : redRim ? palette.stampDeep : palette.ink;
   paint.save();
-  paint.save();
-  paint.translate(cx, cy);
   const outline = new Path2D(badgeShapes[def.region].path);
   paint.lineJoin = "round";
-  paint.shadowColor = "rgba(24, 14, 8, 0.65)";
+  paint.shadowColor = puck ? "transparent" : "rgba(24, 14, 8, 0.65)";
   paint.shadowBlur = 4;
   paint.shadowOffsetY = 4;
   paint.fillStyle = palette.ink;
@@ -173,20 +180,38 @@ export function paintCityMarker(
     }
   }
   paintCityBadge(paint, palette, def.region, def.affiliation, 0, 0, 56);
+  // A raised face is clipped by the die, so its status ink must sit inside the bevel.
+  if (puck && (sticker?.contaminated || redRim || tone)) {
+    paint.lineWidth = 9;
+    paint.strokeStyle = tone === "yellow" && !redRim && !sticker?.contaminated ? palette.attention : rim;
+    paint.stroke(outline);
+  }
   paint.clip(outline);
   paint.globalAlpha = 0.14;
   paint.lineWidth = 4;
   paint.strokeStyle = pattern;
   paint.stroke(outline);
   paint.restore();
-  if(sticker?.eliminated){
+  if (sticker?.eliminated) {
     paint.beginPath();
-    paint.moveTo(cx-19,cy-19);paint.lineTo(cx+19,cy+19);
-    paint.moveTo(cx-19,cy+19);paint.lineTo(cx+19,cy-19);
-    paint.lineWidth=CITY_HEAVY_STROKE;
-    paint.strokeStyle=palette.stampDeep;
+    paint.moveTo(-19, -19);
+    paint.lineTo(19, 19);
+    paint.moveTo(-19, 19);
+    paint.lineTo(19, -19);
+    paint.lineWidth = CITY_HEAVY_STROKE;
+    paint.strokeStyle = palette.stampDeep;
     paint.stroke();
   }
+}
+
+function paintSurround(
+  paint: Paint, palette: Palette, id: CityId, sticker: CityStickerState | undefined,
+  print: ReturnType<typeof cityStickers>,
+) {
+  const def = pack.cityById[id];
+  const { exposed, center, tags, label, house, counter } = print;
+  const tone = tags[0]?.tone;
+  paint.save();
   const name=def.name.toUpperCase();
   paint.textAlign="center";
   paint.textBaseline="middle";
@@ -357,14 +382,25 @@ function creases(paint: Paint, palette: Palette) {
   fold(0, SHEET_H / 2, SHEET_W, SHEET_H / 2);
 }
 
+const cell = 64;
+const columns = 8;
+export const puckAtlas = {
+  width: columns * cell,
+  height: Math.ceil(pack.cities.length / columns) * cell,
+  center(index: number) {
+    return { x: (index % columns + 0.5) * cell, y: (Math.floor(index / columns) + 0.5) * cell };
+  },
+};
+
 /** The whole digital map sheet: Gemini-illustrated 1962 cartographic base + crisp token-driven gameplay layers. */
 export function paintMap(
   palette: Palette,
   mapBase: HTMLImageElement,
   resolution: number,
   stickers?: MapStickerState,
-): HTMLCanvasElement {
+) {
   const { canvas, context: paint } = makeCanvas(SHEET_W, SHEET_H, resolution);
+  const { canvas: pucks, context: ink } = makeCanvas(puckAtlas.width, puckAtlas.height, resolution);
   paintTerrain(paint, mapBase);
   paint.save();
   paint.globalCompositeOperation = "overlay";
@@ -396,12 +432,23 @@ export function paintMap(
       return [id, regionPattern(paint, region.pattern, region.color, region.tint)];
     }),
   ) as Record<RegionId, CanvasPattern>;
-  // Far cities first, so a name plate is never painted over by the tile of the city in front of it.
-  const order = [...pack.cities].sort((a, b) => CITY_POS[a.id].y - CITY_POS[b.id].y);
   const prints = mapPrints(stickers);
-  for (const entry of order) paintCityMarker(paint, palette, entry.id, patterns[entry.region], stickers?.[entry.id], prints[entry.id]);
+  pack.cities.forEach(({ id, region }, index) => {
+    const at = CITY_POS[id];
+    paint.save();
+    paint.translate(at.x, at.y);
+    paint.fillStyle = palette.ink;
+    paint.globalAlpha = 0.28;
+    paint.fill(new Path2D(badgeShapes[region].path));
+    paint.restore();
+    const center = puckAtlas.center(index);
+    ink.save();
+    ink.translate(center.x, center.y);
+    paintFace(ink, palette, id, patterns[region], stickers?.[id], prints[id], true);
+    ink.restore();
+  });
+  for (const { id } of pack.cities) paintSurround(paint, palette, id, stickers?.[id], prints[id]);
   edgeSigns(paint, palette);
-
   creases(paint, palette);
-  return canvas;
+  return { sheet: canvas, pucks };
 }

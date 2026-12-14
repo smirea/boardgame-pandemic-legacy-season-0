@@ -110,8 +110,9 @@ export function tokenLayout(pieces: readonly BoardCityPieces[], stickers?: MapSt
     if (pawns) {
       const stand = standAnchor(city, pawns);
       taken.push({
-        x: stand.x, y: stand.y - 24 * stand.scale,
-        halfW: 26 * stand.scale + (pawns - 1) * 16 * stand.spread, halfH: 39 * stand.scale, stand: true, weight: 10,
+        x: stand.x, y: stand.y - 30 * stand.scale,
+        halfW: 26 * stand.scale + (pawns - 1) * stand.step / 2,
+        halfH: 34 * stand.scale, stand: true, weight: 10,
       });
     }
   }

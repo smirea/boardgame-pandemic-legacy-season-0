@@ -7,7 +7,7 @@
   import { citySignals, type CitySignal } from "./citySignals.ts";
   import type { Table } from "./table.svelte.ts";
 
-  let { city, signal, opacity, progress, surface, piece, reduced }: {
+  let { city, signal, opacity, progress, surface, piece, reduced, drop = 0, covered = false, occupied = false }: {
     city: CityId;
     signal: CitySignal;
     opacity: number;
@@ -15,9 +15,13 @@
     surface: NonNullable<Table["surface"]>;
     piece: Table["hoveredPiece"];
     reduced: boolean;
+    drop?: number;
+    covered?: boolean;
+    occupied?: boolean;
   } = $props();
 
-  const point = $derived(CITY_POS[city]);
+  const base = $derived(CITY_POS[city]);
+  const point = $derived(drop ? { x: base.x, y: base.y + drop } : base);
   const center = $derived(surface.toScreen(point));
   const scale = $derived((surface.toScreen({ ...point, x: point.x + 28 }).x - center.x) / 28);
   const shape = $derived(cityOutline(pack.cityById[city].region));
@@ -27,7 +31,8 @@
   const targets = $derived(eye && badge && token ? [{ element: badge, shape }, token] : undefined);
 </script>
 
-<span bind:this={badge} data-city-cue={city} data-signal={signal} style:opacity
+<span bind:this={badge} class:occupied data-city-cue={city} data-signal={signal} style:opacity
+  style:visibility={covered ? "hidden" : undefined}
   style:left={pxToRem(center.x)} style:top={pxToRem(center.y)} style:width={pxToRem(56 * scale)}>
   <Beacon {shape} {targets} {...citySignals[signal]} motion={reduced || signal === "hover" ? "still" : undefined} {progress} />
 </span>
@@ -37,5 +42,6 @@
 
 <style>
   span { position: absolute; aspect-ratio: 1; translate: -50% -50%; pointer-events: none; }
+  .occupied { clip-path: inset(50% -1rem -1rem); }
   .eye { border-radius: 50%; }
 </style>

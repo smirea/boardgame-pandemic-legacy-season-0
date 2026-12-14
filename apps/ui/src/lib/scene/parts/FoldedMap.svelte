@@ -7,18 +7,20 @@
   import { cityAt, SHEET_H, SHEET_W } from "#lib/board/mapData.ts";
   import type { MapStickerState } from "#lib/board/mapTexture.ts";
   import { tag3D } from "../feedback3d.ts";
-  import { foldHeight, MAP_YAW, SHEET_SCALE } from "../layout.ts";
+  import { foldHeight, MAP_YAW, PUCK_DROP, SHEET_SCALE } from "../layout.ts";
   import { cityPucks } from "./cityPucks.ts";
   import { rad } from "../three.ts";
 
   type Props = {
     sheet: Texture;
+    puckSheet: Texture;
+    puckShift: Partial<Record<CityId, number>>;
     stickers?: MapStickerState;
     onhover: (city: CityId | null) => void;
     oncity: (city: CityId) => void;
   };
 
-  let { sheet, stickers, onhover, oncity }: Props = $props();
+  let { sheet, puckSheet, puckShift, stickers, onhover, oncity }: Props = $props();
 
   // Multiples of four and two, so a row of vertices lies exactly along every fold.
   const COLUMNS = 96;
@@ -51,11 +53,11 @@
   const face = new MeshBasicMaterial({ toneMapped: false });
   const edge = new MeshStandardMaterial({ vertexColors: true, roughness: 0.5 });
   $effect(() => {
-    face.map = edge.map = sheet;
+    face.map = edge.map = puckSheet;
   });
   onDestroy(() => {
     geometry.dispose();
-    pucks.dispose();
+    for (const puck of pucks) puck.geometry.dispose();
     face.dispose();
     edge.dispose();
   });
@@ -64,24 +66,34 @@
     uv ? cityAt({ x: uv.x * SHEET_W, y: (1 - uv.y) * SHEET_H }, SLACK, stickers) : null;
 </script>
 
-<T.Mesh
-  name="FoldedMap"
+<T.Group
   rotation.y={rad(MAP_YAW)}
-  userData={tag3D("FoldedMap", "src/lib/scene/parts/FoldedMap.svelte", undefined, { occludes: false })}
-  castShadow
-  receiveShadow
-  onpointermove={(event) => onhover(cityUnder(event.uv))}
+  onpointermove={(event) => onhover(event.object.userData.puckCity ?? cityUnder(event.uv))}
   onpointerleave={() => onhover(null)}
   onclick={(event) => {
-    const city = cityUnder(event.uv);
+    const city = event.object.userData.puckCity ?? cityUnder(event.uv);
     if (city) oncity(city);
   }}
 >
-  <T is={geometry} dispose={false} />
-  <!-- Flat shading keeps each panel between two folds a plane, so the folds read as creases and not as a soft wave. -->
-  <T.MeshStandardMaterial map={sheet} roughness={0.94} flatShading />
-</T.Mesh>
-
-<T.Mesh rotation.y={rad(MAP_YAW)} material={[face, edge]} castShadow receiveShadow>
-  <T is={pucks} dispose={false} />
-</T.Mesh>
+  <T.Mesh
+    name="FoldedMap"
+    userData={tag3D("FoldedMap", "src/lib/scene/parts/FoldedMap.svelte", undefined, { occludes: false })}
+    castShadow
+    receiveShadow
+  >
+    <T is={geometry} dispose={false} />
+    <T.MeshStandardMaterial map={sheet} roughness={0.94} flatShading />
+  </T.Mesh>
+  {#each pucks as { id, geometry: puck, spot } (id)}
+    {@const shift = puckShift[id] ?? 0}
+    <T.Mesh
+      userData={{ puckCity: id }}
+      position={[spot.x, spot.y + shift * 0.001, spot.z + shift * PUCK_DROP]}
+      material={[face, edge]}
+      castShadow
+      receiveShadow
+    >
+      <T is={puck} dispose={false} />
+    </T.Mesh>
+  {/each}
+</T.Group>

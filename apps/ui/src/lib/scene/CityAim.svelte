@@ -58,9 +58,12 @@
     const boxH = height || remToPx(5);
     const rim = city ? toScreen({ ...CITY_POS[city], x: CITY_POS[city].x + CITY_RIM }).x - anchor.x : 0;
     const clearance = remToPx(1.5);
-    const west = Math.min(anchor.x - rim, label ? toScreen({ ...label, x: label.x - label.halfW }).x : anchor.x, point ? point.x - clearance : Infinity);
-    const east = Math.max(anchor.x + rim, label ? toScreen({ ...label, x: label.x + label.halfW }).x : anchor.x, point ? point.x + clearance : -Infinity);
-    const north = Math.min(anchor.y - rim, label ? toScreen({ ...label, y: label.y - label.halfH }).y : anchor.y, point ? point.y - clearance : Infinity);
+    const fan = city && table.standBounds?.city === city ? table.standBounds : undefined;
+    const start = fan && toScreen({ x: fan.west, y: fan.north });
+    const end = fan && toScreen({ x: fan.east, y: fan.south });
+    const west = Math.min(start?.x ?? Infinity, anchor.x - rim, label ? toScreen({ ...label, x: label.x - label.halfW }).x : anchor.x, point ? point.x - clearance : Infinity);
+    const east = Math.max(end?.x ?? -Infinity, anchor.x + rim, label ? toScreen({ ...label, x: label.x + label.halfW }).x : anchor.x, point ? point.x + clearance : -Infinity);
+    const north = Math.min(start?.y ?? Infinity, anchor.y - rim, label ? toScreen({ ...label, y: label.y - label.halfH }).y : anchor.y, point ? point.y - clearance : Infinity);
     const south = Math.max(anchor.y + rim, label ? toScreen({ ...label, y: label.y + label.halfH }).y : anchor.y, point ? point.y + clearance : -Infinity);
     const side = chooseAnchorSide({ x: anchor.x - left, y: anchor.y - top }, { width: right - left, height: bottom - top }, {
       marginX: boxW + gap + Math.max(east - anchor.x, anchor.x - west),

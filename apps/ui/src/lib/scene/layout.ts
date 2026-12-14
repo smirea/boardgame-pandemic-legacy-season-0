@@ -1,5 +1,5 @@
 import type { CityId, PassportColor } from "@repo/game";
-import { CITY_POS, CITY_RIM, EDGE_SIGNS, MAP_FRAME, SIGN_FACE, cityLabel, cityStickers, SHEET_H, SHEET_W } from "#lib/board/mapData.ts";
+import { CITY_POS, cityLabel, SHEET_H, SHEET_W } from "#lib/board/mapData.ts";
 import type { SheetPoint } from "#lib/board/mapData.ts";
 
 /**
@@ -7,6 +7,11 @@ import type { SheetPoint } from "#lib/board/mapData.ts";
  */
 export const MAP_W = 0.99;
 export const SHEET_SCALE = MAP_W / SHEET_W;
+export const PUCK_DEPTH = 7;
+export const PUCK_BEVEL = 2;
+// Extrusion runs down into the fold. Its front bevel extends above the translated cap.
+export const PUCK_HEIGHT = (PUCK_DEPTH + PUCK_BEVEL) * SHEET_SCALE;
+export const PUCK_DROP = 8 * SHEET_SCALE;
 export const MAP_D = SHEET_H * SHEET_SCALE;
 
 /** Square to the viewport so the atlas fills as much of the laptop screen as possible without wasted corner margins. */
@@ -120,178 +125,34 @@ export function standeeCrownOffset(scale: number, hideBase: boolean, ryDeg = 0, 
   return { x: x2 * scale, y: y2 * scale, z: z1 * scale };
 }
 
-/**
- * Fan-out arrangements when 1–4 transparent character cutouts share a city tile.
- */
-const STANDING_FAN: readonly (readonly { x: number; y: number; ry: number; rz: number; scale: number }[])[] = [
-  [{ x: 0, y: 0, ry: 0, rz: 0, scale: 1 }],
-  [
-    { x: -18, y: 0, ry: -7, rz: 7, scale: 0.95 },
-    { x: 18, y: 0, ry: 7, rz: -7, scale: 0.95 },
-  ],
-  [
-    { x: -34, y: 1, ry: -9, rz: 9, scale: 0.91 },
-    { x: 0, y: -4, ry: 0, rz: 0, scale: 0.91 },
-    { x: 34, y: 1, ry: 9, rz: -9, scale: 0.91 },
-  ],
-  [
-    { x: -48, y: 2, ry: -10, rz: 11, scale: 0.87 },
-    { x: -16, y: -3, ry: -4, rz: 3.5, scale: 0.87 },
-    { x: 16, y: -3, ry: 4, rz: -3.5, scale: 0.87 },
-    { x: 48, y: 2, ry: 10, rz: -11, scale: 0.87 },
-  ],
-];
-
-// The cutouts rise north of their feet. In tight gaps, fan them beside the
-// medallion or away from the next city's nameplate.
-const north = { x: 0, y: -30 };
-const aboveName = { x: 0, y: -74 };
-const standOffsets: Partial<Record<CityId, SheetPoint | "west" | "east">> = {
-  atlanta: "west",
-  havana: "east",
-  "los-angeles": "east",
-  "mexico-city": { x: -22, y: -31 },
-  "new-york": { x: 50, y: 12 },
-  "san-francisco": aboveName,
-  washington: "west",
-  bogota: "west",
-  "buenos-aires": { x: -37, y: -31 },
-  lima: { x: 0, y: -29 },
-  "east-berlin": { x: -38, y: -20 },
-  istanbul: { x: 52, y: -14 },
-  kiev: { x: 20, y: -31 },
-  leningrad: "west",
-  madrid: { x: -12, y: -31 },
-  paris: "west",
-  prague: { x: -7, y: -29 },
-  rome: { x: -42, y: 10 },
-  warsaw: { x: 0, y: -28 },
-  algiers: "west",
-  cairo: "west",
-  johannesburg: { x: 30, y: -30 },
-  khartoum: { x: 8, y: -30 },
-  lagos: { x: -10, y: -30 },
-  baghdad: { x: 42, y: 28 },
-  bangkok: { x: 17, y: -30 },
-  bombay: north,
-  calcutta: north,
-  delhi: "west",
-  hanoi: { x: 24, y: -36 },
-  karachi: north,
-  novosibirsk: { x: 8, y: -30 },
-  peking: north,
-  pyongyang: { x: 10, y: 65 },
-  riyadh: "west",
-  saigon: "west",
-  shanghai: { x: 24, y: 46 },
-  jakarta: { x: 39, y: -30 },
-  osaka: { x: 44, y: 24 },
-  sydney: { x: -44, y: -30 },
-  tokyo: aboveName,
-};
-
-// Keep the inside edge of a side stand near its city as more players join.
-const compactFan = [
-  { reach: 36, spread: 1 },
-  { reach: 44, spread: 0.66 },
-  { reach: 47, spread: 0.5 },
-  { reach: 49, spread: 0.4 },
-];
-
-type ObstacleBox = { x: number; y: number; halfW: number; halfH: number };
-
-const standObstacles: readonly ObstacleBox[] = [
-  ...EDGE_SIGNS.map(({ width, lines, at, align }) => {
-    const halfW = width / 2;
-    const halfH = (SIGN_FACE.size + SIGN_FACE.leading * (lines.length - 1) + SIGN_FACE.stroke) / 2;
-    const x = align === "left" ? at.x + halfW : align === "right" ? at.x - halfW : at.x;
-    return { x, y: at.y, halfW: halfW + 2, halfH: halfH + 2 };
-  }),
-  // Keep North American stands clear of MonthTrack + full late-game SupplyShelf banks.
-  { x: 320.5, y: 72, halfW: 286.5, halfH: 36 },
-  { x: 184, y: 123, halfW: 150, halfH: 15 },
-  { x: 532.5, y: 123, halfW: 72.5, halfH: 15 },
-];
-
-const anchors = new Map<string, SheetPoint & { scale: number; spread: number }>();
-
-export function standAnchor(city: CityId, count: number) {
-  const key = city + ":" + count;
-  const cached = anchors.get(key);
-  if (cached) return cached;
-  const at = CITY_POS[city];
-  const placement = standOffsets[city] ?? north;
-  const { reach, spread } = compactFan[Math.max(0, Math.min(compactFan.length - 1, count - 1))]!;
-  const preferred = typeof placement === "string"
-    ? { x: placement === "west" ? -reach : reach, y: 0 }
-    : placement;
-  const solo = count > 1 ? standAnchor(city, 1) : undefined;
-  const nearby = (Object.keys(CITY_POS) as CityId[]).filter(id =>
-    Math.hypot(CITY_POS[id].x - at.x, CITY_POS[id].y - at.y) < 220,
-  ).map(id => {
-    const marked = cityStickers(id, { target: true });
-    return { id, center: CITY_POS[id], label: cityLabel(id), marked: [marked.label, ...marked.tags] };
-  });
-  const neighbors = nearby.filter(n => n.id !== city).map(n => n.center);
-  let best = Infinity;
-  let anchor;
-  for (const scale of [0.8, 0.72, 0.65, 0.58, 0.52, 0.46, 0.42]) {
-    const fan = spread * scale / 0.8;
-    const halfW = 24 * scale + (count - 1) * 16 * fan;
-    const halfH = 37 * scale;
-    for (let dx = -84; dx <= 84; dx += 3) {
-      for (let dy = -84; dy <= 96; dy += 3) {
-        const x = at.x + dx;
-        const baseY = at.y + dy;
-        const y = baseY - 24 * scale;
-        const distSelf = Math.hypot(dx, dy);
-        const boxSelf = Math.hypot(x - at.x, y - at.y);
-        let bisectorPenalty = 0;
-        let pastNeighbor = false;
-        for (const c of neighbors) {
-          const distOther = Math.hypot(x - c.x, y - c.y);
-          if (distOther < boxSelf - 6) {
-            pastNeighbor = true;
-            break;
-          }
-          if (distOther < boxSelf + 16) bisectorPenalty += (boxSelf + 16 - distOther) * 6;
-        }
-        if (pastNeighbor) continue;
-        const soloPull = solo ? Math.hypot(x - solo.x, baseY - solo.y) * 0.45 : 0;
-        let score = distSelf + Math.hypot(dx - preferred.x, dy - preferred.y) * 0.5 + soloPull + bisectorPenalty + (0.8 - scale) * 115;
-        if (score >= best || x - halfW < MAP_FRAME.x || x + halfW > MAP_FRAME.x + MAP_FRAME.width ||
-          y - halfH < MAP_FRAME.y || y + halfH > MAP_FRAME.y + MAP_FRAME.height) continue;
-        if (standObstacles.some(b => Math.abs(x - b.x) < halfW + b.halfW && Math.abs(y - b.y) < halfH + b.halfH)) continue;
-        if (nearby.some(({ center, label }) =>
-          (Math.abs(x - label.x) < halfW + label.halfW + 2 && Math.abs(y - label.y) < halfH + label.halfH + 2) ||
-          Math.hypot(Math.max(0, Math.abs(x - center.x) - halfW), Math.max(0, Math.abs(y - center.y) - halfH)) < CITY_RIM + 1,
-        )) continue;
-        for (const { marked } of nearby) {
-          for (const box of marked) {
-            if (Math.abs(x - box.x) < halfW + box.halfW + 1 && Math.abs(y - box.y) < halfH + box.halfH + 1) score += 90;
-          }
-        }
-        if (score >= best) continue;
-        best = score;
-        anchor = { x, y: baseY, scale, spread: fan };
-      }
-    }
-  }
-  if (!anchor) throw new Error("No space for a stand at " + city);
-  anchors.set(key, anchor);
-  return anchor;
+// Keep the feet centered even where a nameplate (including a neighbor's) sits above the heads.
+const headroom = new Map<CityId, number>();
+const labels = (Object.keys(CITY_POS) as CityId[]).map(id => cityLabel(id));
+for (const id of Object.keys(CITY_POS) as CityId[]) {
+  const at = CITY_POS[id];
+  const above = labels.filter(label => label.y < at.y && Math.abs(label.x - at.x) < label.halfW + 23);
+  headroom.set(id, Math.min(...above.map(label => at.y - label.y - label.halfH)));
 }
 
-export function sharedStandSpot(city: CityId, seatCount = 2): Spot {
-  const { x, y } = standAnchor(city, seatCount);
-  return sheetToDesk({ x, y });
+export function standAnchor(city: CityId, count: number) {
+  const at = CITY_POS[city];
+  const scale = [0.82, 0.69, 0.62, 0.58][count - 1]!;
+  const step = [0, 22, 17, 14][count - 1]!;
+  const fit = Math.max(0.51, headroom.get(city)! * SHEET_SCALE / STANDEE.cutoutH);
+  return { ...at, step, scale: Math.min(fit, scale) };
+}
+
+export function sharedStandSpot(city: CityId): Spot {
+  const spot = sheetToDesk(CITY_POS[city]);
+  return { ...spot, y: spot.y + PUCK_HEIGHT };
 }
 
 export function standingPose(city: CityId, place: number, sharing: number): StandingPose {
-  const { x, y, scale, spread } = standAnchor(city, sharing);
-  const slot = STANDING_FAN[Math.max(0, Math.min(3, sharing - 1))]![Math.max(0, Math.min(3, place))]!;
-  const spot = sheetToDesk({ x: x + slot.x * spread, y: y + slot.y });
-  return { ...spot, ry: slot.ry, rz: slot.rz, scale: slot.scale * scale };
+  const { step, scale } = standAnchor(city, sharing);
+  const spot = sharedStandSpot(city);
+  const slot = place - (sharing - 1) / 2;
+  const angle = slot * 11;
+  return { ...spot, x: spot.x + slot * step * SHEET_SCALE, ry: -angle, rz: -angle, scale };
 }
 
 export function standingSpot(city: CityId, place: number, sharing: number): Spot {

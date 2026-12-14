@@ -15,7 +15,7 @@
   import { cityArt } from "#lib/cards/cityArt.ts";
   import { getEditions, getKeypads } from "#lib/cards/editions.ts";
   import { agentRoster, loadImageAsset } from "#lib/agents/identity.svelte.ts";
-  import { cityAt, mapPrints, CITY_POS, CITY_RIM, SHEET_H, SHEET_W, type SheetPoint } from "#lib/board/mapData.ts";
+  import { labelOffset, cityAt, mapPrints, CITY_POS, CITY_RIM, SHEET_H, SHEET_W, type SheetPoint } from "#lib/board/mapData.ts";
   import {
     mapStickerKey,
     paintMap,
@@ -27,7 +27,7 @@
   import { frameBoard } from "./framing.ts";
   import { paintBlinds, paintWood } from "./art.ts";
   import { IGNORE_3D_BOUNDS, projectSheetRect, registerSceneFeedback, type Feedback3DTag, type ProjectedTarget } from "./feedback3d.ts";
-  import { ASHTRAY, CAMERA, CAMPAIGN_MONTHS, CUP, DESK, SEATS, sharedStandSpot, standAnchor, standeeCrownOffset, THREAT_RATES, deskToSheet, foldHeight, sheetToDesk } from "./layout.ts";
+  import { ASHTRAY, CAMERA, CAMPAIGN_MONTHS, CUP, DESK, MAP_W, PUCK_DROP, SEATS, SHEET_SCALE, sharedStandSpot, standAnchor, standeeCrownOffset, THREAT_RATES, deskToSheet, foldHeight, sheetToDesk } from "./layout.ts";
   import type { DeskModels } from "./models.ts";
   import type { Palette } from "./palette.ts";
   import Ashtray from "./parts/Ashtray.svelte";
@@ -190,18 +190,25 @@
 
   interactivity({
     filter(hits) {
+      const puck = hits.find(({ object }) => object.userData.puckCity);
       const uv = hits.find(({ object }) => object.name === "FoldedMap")?.uv;
       const point = uv && { x: uv.x * SHEET_W, y: (1 - uv.y) * SHEET_H };
-      const city = point && cityAt(point, 0, mapStickers);
-      const onDisk = point && city &&
-        Math.hypot(point.x - CITY_POS[city].x, point.y - CITY_POS[city].y) <= CITY_RIM;
-      const target = city || hits.some(({ object }) => hasTarget(object, "boardTarget"));
-      return hits.filter(({ object, uv }) => {
+      const target = puck || (point && cityAt(point, 0, mapStickers)) || hits.some(({ object }) => hasTarget(object, "boardTarget"));
+      const visible = hits.filter(({ object, uv }) => {
+        if (puck && object.name === "FoldedMap") return false;
         if (target && hasTarget(object, "traveling")) return false;
-        const { standeeCity, sharedStand, feedbackMask } = object.userData;
+        const { standeeCity, feedbackMask } = object.userData;
         if (!standeeCity) return true;
-        return (!city || city === standeeCity || (sharedStand && !onDisk)) && feedbackMask(uv);
+        return feedbackMask(uv);
       });
+      // Observe the bridge before a foreground hit can stop propagation. Never give it a click.
+      const priority = (object: Object3D) => {
+        if (object.userData.bridge) return 3;
+        const city = object.userData.standeeCity;
+        if (!city) return 0;
+        return city === activeStand?.city ? 2 : 1;
+      };
+      return visible.sort((a, b) => priority(b.object) - priority(a.object));
     },
   });
 
@@ -283,17 +290,20 @@
   });
 
   const stickerKey = $derived(mapStickerKey(mapStickers));
-  let sheet = $state.raw<CanvasTexture>(
-    untrack(() => print(paintMap(palette, mapBase, MAP_RESOLUTION))),
-  );
-  let paintedStickerKey = "";
+  function printMap() {
+    const { sheet, pucks } = paintMap(palette, mapBase, MAP_RESOLUTION, mapStickers);
+    return { sheet: print(sheet), puckSheet: print(pucks) };
+  }
+  let map = $state.raw(untrack(printMap));
+  let paintedStickerKey = untrack(() => stickerKey);
   $effect(() => {
     const key = stickerKey;
     if (key === paintedStickerKey) return;
     paintedStickerKey = key;
-    const prev = sheet;
-    sheet = print(paintMap(palette, mapBase, MAP_RESOLUTION, mapStickers));
-    prev.dispose();
+    const prev = map;
+    map = printMap();
+    prev.sheet.dispose();
+    prev.puckSheet.dispose();
     invalidate();
   });
 
@@ -317,35 +327,39 @@
     return [...byCity.values()];
   });
 
-  // Co-located standing operatives share ONE unified multicolor stand base.
-  const sharedCityStands = $derived.by(() => {
-    const candidates = new Map<string, PassportColor[]>();
+  const stands = $derived.by(() => {
+    const cities = new Map<CityId, PassportColor[]>();
     for (const seat of activeSeats) {
-      const pose = poses[`pawn-${seat}`];
-      const morph = Math.max(pose?.car ?? 0, pose?.ferry ?? 0, pose?.plane ?? 0);
-      if (morph > 0.25) continue;
+      if (table.pawnTraveling(seat)) continue;
       const city = table.at[seat];
-      const list = candidates.get(city) ?? [];
-      list.push(seat);
-      candidates.set(city, list);
+      const seats = cities.get(city) ?? [];
+      seats.push(seat);
+      cities.set(city, seats);
     }
-    const groups: { city: (typeof pack.cities)[number]["id"]; seats: PassportColor[]; pos: [number, number, number] }[] = [];
-    for (const [city, seats] of candidates) {
-      if (seats.length < 2) continue;
-      const cid = city as (typeof pack.cities)[number]["id"];
-      const spot = sharedStandSpot(cid, seats.length);
-      const standing = seats.filter((seat) => {
-        const pose = poses[`pawn-${seat}`];
-        return !pose || Math.hypot(pose.x! - spot.x, pose.z! - spot.z) <= 0.032;
-      });
-      if (standing.length < 2) continue;
-      const finalSpot = standing.length === seats.length ? spot : sharedStandSpot(cid, standing.length);
-      groups.push({ city: cid, seats: standing, pos: [finalSpot.x, finalSpot.y, finalSpot.z] });
-    }
-    return groups;
+    return [...cities].map(([city, seats]) => {
+      const spot = sharedStandSpot(city);
+      const count = seats.length;
+      const step = 0.037;
+      const halfSpan = (count - 1) * step / 2;
+      const limit = MAP_W / 2 - halfSpan - 0.026;
+      const center = Math.max(-limit, Math.min(limit, spot.x));
+      const room = CITY_POS[city].y * SHEET_SCALE;
+      const lift = Math.min((labelOffset(city) < 0 ? 66 : 37) * SHEET_SCALE, room - 0.039);
+      const zoom = Math.min(1.16, (room - lift) / 0.046);
+      const north = lift + 0.059 * zoom;
+      const width = halfSpan + 0.027;
+      const bounds = {
+        city,
+        west: deskToSheet(center - width, spot.z).x,
+        east: deskToSheet(center + width, spot.z).x,
+        north: deskToSheet(center, spot.z - north).y,
+        south: deskToSheet(center, spot.z - lift + 0.012).y,
+      };
+      return { city, seats, spot, center, step, halfSpan, lift, zoom, north, bounds };
+    });
   });
 
-  const seatsOnSharedStand = $derived(new Set(sharedCityStands.flatMap((g) => g.seats)));
+  const seatsOnSharedStand = $derived(new Set(stands.filter(g => g.seats.length > 1).flatMap(g => g.seats)));
   function cardFeedbackTag(index: number): Feedback3DTag | undefined {
     const source = "src/lib/scene/parts/CardMesh.svelte";
     const cityId = CITY_DECK[index]!;
@@ -394,7 +408,8 @@
   onDestroy(() => {
     scene.environment = null;
     room.dispose();
-    sheet.dispose();
+    map.sheet.dispose();
+    map.puckSheet.dispose();
     for (const texture of [wood, blinds, ...monthFaces, monthCross, ...threatDiscs]) {
       texture.dispose();
     }
@@ -407,10 +422,11 @@
     oncityhover?.(city, city && table.surface ? table.surface.toScreen(CITY_POS[city]) : null);
   });
   let hoveredSeat = $state<PassportColor | null>(null);
-  let hoveredGroup = $state.raw<(typeof sharedCityStands)[number]>();
-  const hoveredGroupCity = $derived(hoveredGroup?.city);
+  let openStand = $state.raw<(typeof stands)[number]>();
   let bridgeCity: CityId | null = null;
-  let groupLeaveTimer: ReturnType<typeof setTimeout> | null = null;
+  type HoverSource = "map" | "stand" | PassportColor;
+  let owner: HoverSource | null = null;
+  let leaveTimer: ReturnType<typeof setTimeout> | undefined;
   const projectVec = new Vector3();
 
   $effect(() => {
@@ -430,172 +446,112 @@
     pink: { zoom: 1, dx: 0, dy: 0, dz: 0, upright: 0 },
     white: { zoom: 1, dx: 0, dy: 0, dz: 0, upright: 0 },
   });
-  let groupExpand = $state<Record<string, number>>({});
+  let puckShift = $state<Partial<Record<CityId, number>>>({});
 
-  function fanStep(count: number) {
-    return count <= 2 ? 0.044 : count === 3 ? 0.042 : 0.04;
+  function cancelLeave() {
+    clearTimeout(leaveTimer);
+    leaveTimer = undefined;
   }
 
-  function fanCenterX(x: number, count: number) {
-    const half = ((count - 1) * fanStep(count)) / 2 + 0.024;
-    const limit = 0.495 - half;
-    return Math.max(-limit, Math.min(limit, x));
+  function closeStand() {
+    cancelLeave();
+    bridgeCity = null;
+    openStand = undefined;
+    invalidate();
   }
 
-  function clearGroupTimer() {
-    if (groupLeaveTimer) {
-      clearTimeout(groupLeaveTimer);
-      groupLeaveTimer = null;
-    }
+  function checkLeave() {
+    if (leaveTimer || !openStand || bridgeCity === openStand.city || (owner && table.hovered === openStand.city)) return;
+    leaveTimer = setTimeout(closeStand, 200);
   }
 
-  function scheduleGroupLeave(city: CityId) {
-    clearGroupTimer();
-    groupLeaveTimer = setTimeout(() => {
-      if ((hoveredSeat === null || table.at[hoveredSeat] !== city) && bridgeCity !== city) {
-        if (hoveredGroupCity === city) hoveredGroup = undefined;
-        invalidate();
+  function hover(source: HoverSource, city: CityId | null) {
+    if (city) {
+      owner = source;
+      table.hover(city);
+      const stand = stands.find(group => group.city === city);
+      if (stand) {
+        cancelLeave();
+        if (openStand?.city !== city) {
+          bridgeCity = null;
+          openStand = stand;
+          invalidate();
+        }
       }
-    }, 240);
+    } else if (owner === source) {
+      owner = null;
+      if (!table.hoveredPiece) table.hover(bridgeCity);
+    }
+    checkLeave();
   }
-
-  let hoveredSeatCity: CityId | null = null;
 
   function handleSeatHover(seat: PassportColor, over: boolean) {
-    const city = over ? table.at[seat] : (hoveredSeat === seat ? hoveredSeatCity : null) ?? table.at[seat];
-    const inShared = seatsOnSharedStand.has(seat);
-    if (over) {
-      hoveredSeatCity = city;
-      table.hover(city);
-      clearGroupTimer();
-      hoveredSeat = seat;
-      hoveredGroup = sharedCityStands.find(group => group.seats.includes(seat));
-      invalidate();
-      return;
-    }
-    if (table.hovered === city) table.hover(null);
-    if (hoveredSeat === seat) {
-      hoveredSeat = null;
-      hoveredSeatCity = null;
-    }
-    if (inShared && hoveredGroupCity === city) scheduleGroupLeave(city);
-    invalidate();
-  }
-
-  function handleSharedStandHover(city: CityId, over: boolean) {
-    if (over || table.hovered === city) table.hover(over ? city : null);
-    if (over) {
-      clearGroupTimer();
-      hoveredGroup = sharedCityStands.find(group => group.city === city);
-      onhot(true);
-      invalidate();
-      return;
-    }
-    if (!hoveredSeat) onhot(false);
-    if (hoveredGroupCity === city) scheduleGroupLeave(city);
-    invalidate();
-  }
-
-  function closeFan() {
-    clearGroupTimer();
-    bridgeCity = null;
-    hoveredGroup = undefined;
-    invalidate();
+    if (over && table.pawnTraveling(seat)) return;
+    if (over) hoveredSeat = seat;
+    else if (hoveredSeat === seat) hoveredSeat = null;
+    hover(seat, over ? table.at[seat] : null);
   }
 
   const oncityclick: CityPick = (city, ...piece) => {
-    if (hoveredGroup && city !== hoveredGroup.city) closeFan();
+    if (openStand && city !== openStand.city) closeStand();
     pickCity(city, ...piece);
   };
 
   $effect(() => {
-    if (bridgeCity !== hoveredGroupCity) bridgeCity = null;
-    if (!hoveredGroup) return;
-    // A stationary pointer gets no leave event when the stand shrinks beneath it.
-    const current = sharedCityStands.find(group => group.city === hoveredGroupCity);
-    if (current?.seats.join() !== hoveredGroup.seats.join()) closeFan();
+    if (hoveredSeat && (!activeSeats.includes(hoveredSeat) || table.pawnTraveling(hoveredSeat))) hoveredSeat = null;
+    if (!openStand) return;
+    const current = stands.find(group => group.city === openStand?.city);
+    if (current?.seats.join() !== openStand.seats.join()) {
+      if (table.hovered === openStand.city && !table.hoveredPiece) table.hover(null);
+      owner = null;
+      closeStand();
+    }
   });
+  onDestroy(() => clearTimeout(leaveTimer));
 
-  onDestroy(clearGroupTimer);
-
-  const activeHoveredSeat = $derived(hoveredSeat ?? highlightedSeat ?? null);
-  const activeGroupCity = $derived(
-    hoveredGroupCity ??
-      (highlightedSeat ? sharedCityStands.find((group) => group.seats.includes(highlightedSeat))?.city : undefined),
+  const activeHoveredSeat = $derived(hoveredSeat ?? highlightedSeat);
+  const activeStand = $derived(
+    highlightedSeat ? stands.find(g => g.seats.includes(highlightedSeat)) : openStand,
   );
   $effect(() => {
-    void highlightedSeat;
-    invalidate();
+    table.standBounds = activeStand?.bounds;
+    moved();
+    return () => { table.standBounds = undefined; };
   });
 
   useTask(
     (delta) => {
-      const step = table.reduced ? 1 : Math.min(1, delta * 17);
+      const step = table.reduced ? 1 : 1 - Math.exp(-20 * Math.min(delta, 0.05));
+      const approach = (from: number, to: number, epsilon = 0.001) =>
+        Math.abs(to - from) < epsilon || step === 1 ? to : from + (to - from) * step;
       let dirty = false;
-      const nextSeats: Record<PassportColor, HoverAnim> = { ...seatHoverAnim };
-      const groupByCity = new Map(sharedCityStands.map((g) => [g.city, g]));
-
+      const group = activeStand;
+      if (group && !puckShift[group.city]) puckShift[group.city] = 0;
+      for (const city of Object.keys(puckShift) as CityId[]) {
+        const current = puckShift[city]!;
+        const next = approach(current, group?.city === city ? 1 : 0);
+        if (next === current) continue;
+        if (next === 0) delete puckShift[city];
+        else puckShift[city] = next;
+        dirty = true;
+      }
       for (const seat of SEATS) {
         const cur = seatHoverAnim[seat];
-        const pose = poses[`pawn-${seat}`];
-        const morph = Math.max(pose?.car ?? 0, pose?.ferry ?? 0, pose?.plane ?? 0);
-        const city = table.at[seat];
-        const group = groupByCity.get(city);
-        const inActiveGroup = Boolean(group && activeGroupCity === city && morph < 0.08);
-        const isSelf = activeHoveredSeat === seat && morph < 0.08;
-
-        let tZoom = 1;
-        let tDx = 0;
-        let tDy = 0;
-        let tDz = 0;
-        let tUpright = 0;
-
-        if (inActiveGroup && group && pose) {
-          const count = group.seats.length;
-          const idx = Math.max(0, group.seats.indexOf(seat));
-          const spanStep = fanStep(count);
-          const centerOffset = (idx - (count - 1) / 2) * spanStep;
-          const targetWorldX = fanCenterX(group.pos[0], count) + centerOffset;
-          const targetWorldZ = group.pos[2] - 0.0085 + (isSelf ? 0.003 : 0);
-          tDx = targetWorldX - (pose.x ?? group.pos[0]);
-          tDz = targetWorldZ - (pose.z ?? group.pos[2]);
-          tZoom = isSelf ? 1.44 : 1.24;
-          tDy = isSelf ? 0.0065 : 0.0028;
-          tUpright = 1;
-        } else if (isSelf) {
-          tZoom = 1.38;
-          tDy = 0.0044;
-          tDz = -0.0042;
-          tUpright = 1;
-        }
-
-        const lerp = (c: number, t: number) => (Math.abs(t - c) < 0.0008 ? t : c + (t - c) * step);
-        const nz = lerp(cur.zoom, tZoom);
-        const ndx = lerp(cur.dx, tDx);
-        const ndy = lerp(cur.dy, tDy);
-        const ndz = lerp(cur.dz, tDz);
-        const nu = lerp(cur.upright, tUpright);
-        if (nz !== cur.zoom || ndx !== cur.dx || ndy !== cur.dy || ndz !== cur.dz || nu !== cur.upright) {
-          nextSeats[seat] = { zoom: nz, dx: ndx, dy: ndy, dz: ndz, upright: nu };
-          dirty = true;
-        }
+        const pose = poses[`pawn-${seat}`]!;
+        const index = group?.seats.indexOf(seat) ?? -1;
+        const lifted = group && index >= 0;
+        if (!lifted && cur.upright === 0 && !cur.dx && !cur.dy && !cur.dz && cur.zoom === 1) continue;
+        const center = lifted ? group.center + index * group.step - group.halfSpan : 0;
+        const dx = approach(cur.dx, lifted ? center - pose.x! : 0, 0.00005);
+        const dy = approach(cur.dy, lifted ? 0.003 : 0, 0.00005);
+        const dz = approach(cur.dz, lifted ? -group.lift : 0, 0.00005);
+        const zoom = approach(cur.zoom, lifted ? group.zoom / (pose.scale ?? 1) : 1);
+        const upright = approach(cur.upright, lifted ? 1 : 0);
+        if (dx === cur.dx && dy === cur.dy && dz === cur.dz && zoom === cur.zoom && upright === cur.upright) continue;
+        seatHoverAnim[seat] = { dx, dy, dz, zoom, upright };
+        dirty = true;
       }
-
-      const nextExpand: Record<string, number> = {};
-      for (const g of sharedCityStands) {
-        const cur = groupExpand[g.city] ?? 0;
-        const target = activeGroupCity === g.city ? 1 : 0;
-        const val = Math.abs(target - cur) < 0.004 ? target : cur + (target - cur) * step;
-        if (val !== cur) dirty = true;
-        if (val > 0.001 || activeGroupCity === g.city) nextExpand[g.city] = val;
-      }
-      if (Object.keys(nextExpand).length !== Object.keys(groupExpand).length) dirty = true;
-
-      if (dirty) {
-        seatHoverAnim = nextSeats;
-        groupExpand = nextExpand;
-        invalidate();
-      }
+      if (dirty) moved();
     },
     { autoInvalidate: false },
   );
@@ -684,7 +640,7 @@
       return;
     }
     const morph = Math.max(p.car ?? 0, p.ferry ?? 0, p.plane ?? 0);
-    if (morph >= 0.25) {
+    if (morph >= 0.08) {
       onhovercallout(null);
       return;
     }
@@ -809,8 +765,9 @@
 
 <FoldedMap
   stickers={mapStickers}
-  {sheet}
-  onhover={(city) => table.hover(city)}
+  {...map}
+  {puckShift}
+  onhover={(city) => hover("map", city)}
   oncity={oncityclick}
 />
 {#if effectiveBoardPieces.length > 0 || satellites.length > 0 || checkpoints.length > 0 || (legalCities && legalCities.size > 0)}
@@ -851,43 +808,45 @@
   <Ashtray position={[ASHTRAY.x, ASHTRAY.y, ASHTRAY.z]} turn={ASHTRAY.turn} model={models.ashtray} {palette} {ambient} {clockSec} />
 {/if}
 
-{#each sharedCityStands as group (group.city)}
-  {@const ex = groupExpand[group.city] ?? 0}
-  {@const span = group.seats.length === 4 ? 1.88 : group.seats.length === 3 ? 1.55 : 1.29}
-  {@const { spread, scale } = standAnchor(group.city, group.seats.length)}
-  {@const grow = group.seats.length === 4 ? 0.86 : group.seats.length === 3 ? 0.78 : 0.62}
-  {@const centerX = fanCenterX(group.pos[0], group.seats.length)}
-  {@const standX = group.pos[0] + (centerX - group.pos[0]) * ex}
-  <T.Group userData={{ boardTarget: true }} onclick={(event) => {
-    event.stopPropagation();
-    oncityclick(group.city);
-  }}>
-    <SharedStandBase
-      position={[standX, group.pos[1], group.pos[2] - ex * 0.0085]}
-      seats={group.seats}
-      city={group.city}
-      {palette}
-      scale={[span * (spread + ex * (1 + grow - spread)), 1, 0.55 * scale]}
-      selected={group.seats.includes(table.inHand)}
-      onhoverchange={(over) => handleSharedStandHover(group.city, over)}
-    />
-  </T.Group>
-  {#if hoveredGroupCity === group.city}
-    <!-- Keep the fan open between heads without claiming the map or pieces below. -->
+{#each stands as group (group.city)}
+  {@const { city, seats, spot, center, lift, halfSpan } = group}
+  {@const ex = puckShift[city] ?? 0}
+  {#if seats.length > 1}
+    <T.Group userData={{ boardTarget: true }} onclick={(event) => {
+      event.stopPropagation();
+      oncityclick(city);
+    }}>
+      <SharedStandBase
+        position={[spot.x + (center - spot.x) * ex, spot.y + ex * 0.003, spot.z - ex * lift]}
+        {seats}
+        {city}
+        {palette}
+        halfWidth={0.0135 + ex * halfSpan}
+        scaleY={standAnchor(city, seats.length).scale * (1 - ex) + group.zoom * ex}
+        selected={seats.includes(table.inHand)}
+        onhoverchange={(over) => hover("stand", over ? city : null)}
+      />
+    </T.Group>
+  {/if}
+  {#if openStand?.city === city}
+    {@const north = group.north}
+    {@const south = CITY_RIM * SHEET_SCALE + PUCK_DROP}
     <T.Mesh
-      position={[standX, group.pos[1] + 0.0005, group.pos[2] - 0.024]}
+      position={[center, spot.y, spot.z + (south - north) / 2]}
       rotation.x={-Math.PI / 2}
-      userData={IGNORE_3D_BOUNDS}
+      userData={{ ...IGNORE_3D_BOUNDS, bridge: true }}
       onpointerenter={() => {
-        clearGroupTimer();
-        bridgeCity = group.city;
+        cancelLeave();
+        bridgeCity = city;
       }}
       onpointerleave={() => {
-        if (bridgeCity === group.city) bridgeCity = null;
-        if (hoveredGroupCity === group.city) scheduleGroupLeave(group.city);
+        if (bridgeCity !== city) return;
+        bridgeCity = null;
+        if (!owner && !table.hoveredPiece) table.hover(null);
+        checkLeave();
       }}
     >
-      <T.PlaneGeometry args={[(group.seats.length - 1) * fanStep(group.seats.length) + 0.064, 0.074]} />
+      <T.PlaneGeometry args={[2 * (halfSpan + 0.032), north + south]} />
       <T.MeshBasicMaterial transparent opacity={0} depthWrite={false} depthTest={false} />
     </T.Mesh>
   {/if}
