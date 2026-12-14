@@ -248,6 +248,8 @@ export function deckTally(game: Game): DeckTally {
   };
 }
 
+export const WARN_AGENTS = 8;
+
 /** Unlocked physical pieces remaining in reserve, without naming anything from sealed boxes. */
 export function supplyReserve(campaign: Campaign, game: Game): SupplyItem[] {
   const { supplies } = game;
@@ -256,7 +258,7 @@ export function supplyReserve(campaign: Campaign, game: Game): SupplyItem[] {
   const permanent = pack.cities.filter(c => game.cities[c.id].permanentSafehouse && game.cities[c.id].safehouse).length;
   const items: SupplyItem[] = [
     {
-      key: "agents", icon: "agent", label: "Agents", count: supplies.agents, warn: supplies.agents <= 8,
+      key: "agents", icon: "agent", label: "Agents", count: supplies.agents, warn: supplies.agents <= WARN_AGENTS,
       display: "count", miniature: "agent", total: pack.supplies.agents,
     },
     {

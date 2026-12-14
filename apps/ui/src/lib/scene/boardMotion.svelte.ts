@@ -2,6 +2,7 @@ import { pack, retryOnCalendar, type AnimationCue, type CityId, type PassportCol
 import { CueSequencer, type CueRunContext } from "@stefan.inc/boardgame-engine/svelte";
 import { soundscape } from "#lib/audio/soundscape.svelte.ts";
 import { playerCard } from "#lib/cards/catalog.ts";
+import { WARN_AGENTS } from "#lib/cards/tally.ts";
 import { recallRoute } from "#lib/game/history.ts";
 import { passportForSeat } from "#lib/game/seatHelpers.ts";
 import type { Step } from "#lib/motion/sequence.ts";
@@ -9,6 +10,7 @@ import { Stage } from "#lib/motion/stage.svelte.ts";
 import { LiveCueSequencer, partitionCues } from "#lib/session/cueSequencer.svelte.ts";
 import { boardOf, samePieces, travelMode, type Board } from "./board.ts";
 import { cardMoves, stockOf, type CardMove, type Hand } from "./cardMoves.ts";
+import { agentSlots } from "./supplyShelf.ts";
 import type { Table } from "./table.svelte.ts";
 
 export function handSlot(root: HTMLElement, hand: Hand, id: string) {
@@ -496,12 +498,12 @@ export class BoardMotion {
           if (delta.cue !== "agents-changed" || !cities.includes(delta.city) || delta.to <= delta.from) continue;
           deliver(delta);
           const supplies = this.board.supplies!;
-          const agents = supplies.agents - (delta.to - delta.from);
+          const agents = Math.max(0, supplies.agents - (delta.to - delta.from));
           await change({
             ...this.board,
             supplies: { ...supplies, agents },
             shelf: this.board.shelf.map((group) => group.item.key === "agents"
-              ? { ...group, item: { ...group.item, count: agents, warn: agents < 4 } }
+              ? { ...group, slots: agentSlots(agents), item: { ...group.item, count: agents, warn: agents <= WARN_AGENTS } }
               : group),
             pieces: this.board.pieces.map((p) => p.city === delta.city ? { ...p, agents: delta.to } : p),
           });

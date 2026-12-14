@@ -28,7 +28,7 @@ const agentRadius = 0.0072 * 0.85;
 const agentRows = (count: number) => count <= 22 ? 2 : 3;
 const agentLift = (size: number) => agentRadius * size + 0.0005;
 
-function agentSlots(count: number): SupplySlot[] {
+export function agentSlots(count: number): SupplySlot[] {
   const capacity = Math.max(16, count);
   const rows = agentRows(capacity);
   const columns = Math.ceil(capacity / rows);

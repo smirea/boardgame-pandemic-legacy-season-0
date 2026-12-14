@@ -578,7 +578,7 @@
   {/if}
   {@const reserve = pile("reserve")}
   {@const left = tokens ?? supplies.incidentOutbreakTokens}
-  <div class="status-stack" style:left={reserve.x + "px"} style:top={reserve.y + "px"}>
+  <div class="status-stack" class:impact={!!motion.impact} style:left={reserve.x + "px"} style:top={reserve.y + "px"}>
     <InspectSlip palette={assets.palette} headline="Incident tracker" subtle pinned={pinned === "reserve"} ondismiss={() => pinned = undefined} align="right" disabled={slipDisabled}>
       {#snippet trigger()}
         <button class="reserve" type="button" data-ping="supply:incidents" data-ping-fallback="hud:supplies" aria-label="Inspect incident tracker · {left} in reserve" onclick={onreserve ?? (() => toggle("reserve"))}>
@@ -838,6 +838,7 @@
     display: flex; flex-direction: column; align-items: center; gap: var(--space-1);
     z-index: var(--z-hud);
   }
+  .status-stack.impact { z-index: var(--z-hover); }
   .reserve {
     display: flex; padding: 0; border: 0; border-radius: var(--space-1-5); background: transparent;
     cursor: pointer; font-variant-numeric: tabular-nums;
