@@ -1,6 +1,5 @@
 <script lang="ts">
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { CardSpread } from "@stefan.inc/boardgame-engine/svelte";
   import { pack, type CityId, type PlayerView } from "@repo/game";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { SYMBOL_BY_ID } from "#lib/symbols/symbols.ts";
@@ -37,15 +36,19 @@
   let focus = $state<number>();
   let active = $state<string>();
   const discards = $derived(playerDiscardGroups(tally.player.discardEntries));
+  function discardGroupLabel(group: (typeof discards)[number]) {
+    return "label" in group ? group.label : SYMBOL_BY_ID[group.kind].label + " cities";
+  }
   function threatPreview(entries: readonly ThreatEntry[], ordered = false) {
     return threatPrints(entries, ordered).map(({ entry, count }) => ({ face: threatCard(entry.card), count }));
   }
 
   const preview = $derived.by(() => {
     if (pile === "playerDiscard") {
-      const entries = discards.find(group => active === group.kind)?.entries ?? tally.player.discardEntries;
+      const group = discards.find(item => active === item.kind);
+      const entries = group?.entries ?? tally.player.discardEntries;
       const cards = entries.map(entry => ({ face: playerCard(entry.card), count: entry.count }));
-      return { label: "Player discard", cards };
+      return { label: group ? discardGroupLabel(group) : "Player discard", cards };
     }
     if (pile === "threatDiscard") return { label: "Threat discard", cards: threatPreview(tally.threat.discard) };
     if (!active) return;
@@ -70,12 +73,15 @@
   const faces = $derived(preview?.cards.length ?? 0);
   const copies = $derived(preview?.cards.reduce((sum, card) => sum + card.count, 0) ?? 0);
   const cols = $derived.by(() => {
-    let best = 1;
+    if (faces <= 3) return Math.max(1, faces);
+    const maxWidth = Math.min(faces, 9);
+    const minWidth = Math.min(maxWidth, Math.max(2, Math.ceil(Math.sqrt(faces))));
+    let best = minWidth;
     let score = Infinity;
-    for (let width = Math.max(1, Math.ceil(Math.sqrt(faces))); width <= faces; width++) {
+    for (let width = minWidth; width <= maxWidth; width++) {
       const height = Math.ceil(faces / width);
       const holes = width * height - faces;
-      const cost = holes + Math.abs(width / height - 1.5);
+      const cost = (holes / width) * 2.2 + Math.abs(width / height - 1.5);
       if (cost < score) {
         best = width;
         score = cost;
@@ -251,7 +257,7 @@
     </section>
   {:else if pile === "playerDiscard"}
     {#each discards as group (group.kind)}
-      {@const label = "label" in group ? group.label : SYMBOL_BY_ID[group.kind].label + " cities"}
+      {@const label = discardGroupLabel(group)}
       {@render playerGroup(group.kind, group.icon, label, group.count, group.kind === "escalation" || group.kind === "relapse" ? undefined : group.entries)}
     {/each}
   {:else}
@@ -260,20 +266,22 @@
   {/if}
   {#if preview?.cards.length}
     <div class="preview" style:--rows={rows} style:--cols={cols} data-preview {@attach anchoredTopLayer(() => sheet?.closest<HTMLElement>("[data-top-layer]"), { placement: "beside", gap: 0 })}>
-      <h4>{preview.label} <b>{copies}</b></h4>
-      <CardSpread class="prints" label={preview.label} items={preview.cards} keyOf={(_, index) => index} {cols} from={0}>
-        {#snippet card({ face, count }, index)}
-          <div class="face" class:focused={focus === index}
-            style:--shift={index >= (rows - 1) * cols ? (rows * cols - faces) / 2 : 0}>
-            {#if face}
-              <PlayingCard stock={assets} card={face} marks={face.face.kind === "city" ? marks(face.face.city) : NO_MARKS} thumbnail />
-            {:else}
-              <PlayingCard stock={assets} card={null} reverse thumbnail />
-            {/if}
-            {#if count > 1}<b class="copies" aria-label={`${count} copies`}>×{count}</b>{/if}
-          </div>
-        {/snippet}
-      </CardSpread>
+      <div class="tray">
+        <h4>{preview.label} <b>{copies}</b></h4>
+        <div class="prints" role="group" aria-label={preview.label}>
+          {#each preview.cards as { face, count }, index (index)}
+            <div class="face" class:focused={focus === index}
+              style:--shift={index >= (rows - 1) * cols ? (rows * cols - faces) / 2 : 0}>
+              {#if face}
+                <PlayingCard stock={assets} card={face} marks={face.face.kind === "city" ? marks(face.face.city) : NO_MARKS} thumbnail />
+              {:else}
+                <PlayingCard stock={assets} card={null} reverse thumbnail />
+              {/if}
+              {#if count > 1}<b class="copies" aria-label={`${count} copies`}>×{count}</b>{/if}
+            </div>
+          {/each}
+        </div>
+      </div>
     </div>
   {/if}
 </div>
@@ -281,24 +289,28 @@
 <style>
   .tally { white-space: normal; font-size: var(--font-size-label); font-variant-numeric: tabular-nums; }
   .preview {
-    position: fixed; inset: auto; margin: 0; padding: var(--space-4);
+    position: fixed; inset: auto; margin: 0; padding: var(--space-2);
+    background: transparent; border: none; overflow: visible;
+  }
+  .tray {
+    padding: var(--space-4);
     background: var(--surface-chrome); color: var(--surface-manila);
     border: 1px solid var(--ink-passport-foil); border-radius: var(--space-2);
-    box-shadow: var(--shadow-lifted); overflow: visible;
+    box-shadow: var(--shadow-lifted);
   }
-  .preview h4 {
+  .tray h4 {
     margin-bottom: var(--space-3); padding-bottom: var(--space-2);
     border-bottom: 1px solid var(--ink-passport-foil); font-size: var(--font-size-card-title);
   }
-  .preview h4 b { color: var(--ink-passport-foil); }
-  .preview :global(.prints) {
-    position: relative; gap: var(--space-3); padding: 0; background: transparent; box-shadow: none;
+  .tray h4 b { color: var(--ink-passport-foil); }
+  .prints {
+    display: grid; grid-template-columns: repeat(var(--cols), max-content); gap: var(--space-3);
   }
   .face {
     position: relative; left: calc(var(--shift) * (100% + var(--space-3)));
     width: min(13rem,
-      calc((var(--anchor-room) - 2.25rem + var(--space-3)) / var(--cols) - var(--space-3)),
-      calc(((var(--anchor-bottom) - 6rem + var(--space-3)) / var(--rows) - var(--space-3)) / 1.4));
+      calc((var(--anchor-room) - 3.25rem + var(--space-3)) / var(--cols) - var(--space-3)),
+      calc(((var(--anchor-bottom) - 7rem + var(--space-3)) / var(--rows) - var(--space-3)) / 1.4));
     border-radius: 3.5% / 2.5%; box-shadow: var(--shadow-slip);
   }
   .face.focused, .face:hover { outline: 2px solid var(--signal-attention); outline-offset: 0.125rem; }
