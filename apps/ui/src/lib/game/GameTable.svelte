@@ -13,7 +13,7 @@
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import DeckTally from "#lib/cards/DeckTally.svelte";
   import ThreatSpread from "#lib/cards/ThreatSpread.svelte";
-  import { cityHoverFacts, deckTally } from "#lib/cards/tally.ts";
+  import { cityHoverFacts, deckTally, drawRisks } from "#lib/cards/tally.ts";
   import type { MiniatureId } from "#lib/pieces/inventory.ts";
   import type { BoardRiskSpotlight } from "#lib/scene/parts/BoardPieces.svelte";
   import HeldCard from "#lib/cards/HeldCard.svelte";
@@ -377,7 +377,7 @@
   let hoveredSeat = $state<SeatId | null>(null);
   const hoverBlocked = $derived(choosing || covered || obscured || !!site);
   $effect(() => {
-    if (hoverBlocked || !risks.length) riskHover = false;
+    if (hoverBlocked || !supplies) riskHover = false;
     if (hoverBlocked) {
       hoveredCardCity = null;
       hoveredSeat = null;
@@ -393,8 +393,7 @@
   }
   const riskSpotlights = $derived.by<BoardRiskSpotlight[]>(() => {
     if (hoverBlocked) return [];
-    const spots: BoardRiskSpotlight[] = riskHover
-      ? risks.map(r => ({ city: r.city, pct: Math.round(r.odds * 100), kind: r.kind })) : [];
+    const spots: BoardRiskSpotlight[] = riskHover && supplies ? drawRisks(supplies.insights.threat) : [];
     if (hoveredCardCity) spots.push({ city: hoveredCardCity, pct: 100, kind: "card" });
     return spots;
   });

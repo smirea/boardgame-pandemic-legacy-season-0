@@ -40,6 +40,7 @@
     mapStickers?: MapStickerState;
     cities?: PublicCities;
     cityHint?: (city: CityId) => string | undefined;
+    ringLeft?: boolean;
     cityTelemetry?: (city: CityId) => readonly HoverCardFact[];
     cityOnly?: boolean;
     legalCities?: ReadonlySet<CityId>;
@@ -77,6 +78,7 @@
     cities,
     cityHint,
     cityTelemetry,
+    ringLeft,
     cityOnly = false,
     legalCities,
     riskSpotlights,
@@ -220,7 +222,7 @@
       />
     </div>
   </Canvas>
-  <CityAim {table} {cities} {cityHint} {cityTelemetry} satellites={inspectionSatellites ?? satellites} {cityOnly} {legalCities} desk={deskEl} />
+  <CityAim {table} {mapStickers} {ringLeft} {cities} {cityHint} {cityTelemetry} satellites={inspectionSatellites ?? satellites} {cityOnly} {legalCities} desk={deskEl} />
 
   <div
     bind:this={calloutEl}

@@ -1,7 +1,8 @@
 <script lang="ts">
   import type { CityId, RegionId, TeamId } from "@repo/game";
   import { T, useTask, useThrelte } from "@threlte/core";
-  import { DoubleSide } from "three";
+  import { onDestroy } from "svelte";
+  import { DoubleSide, Vector3 } from "three";
   import { CITY_POS, CITY_RIM, labelOffset, type SheetPoint } from "#lib/board/mapData.ts";
   import type { MapStickerState } from "#lib/board/mapTexture.ts";
   import { miniatures, type MiniatureId } from "#lib/pieces/inventory.ts";
@@ -53,22 +54,65 @@
   }: Props = $props();
 
   let hoveredKey = $state<string | null>(null);
+  let hoveredSpot: { x: number; y: number; z: number } | null = null;
   let hoverZoom = $state<Record<string, number>>({});
+
+  function clearHovered(key: string) {
+    if (hoveredKey === key) {
+      hoveredKey = null;
+      hoveredSpot = null;
+      onhot?.(false);
+      invalidate();
+    }
+    if (table.hoveredPiece?.key === key) table.hover(null);
+  }
 
   function setHovered(piece: Placement, over: boolean) {
     const { key, city } = piece;
-    if (city && piece.scale === undefined && (over || table.hovered === city)) table.hover(over ? city : null);
+    if (over && piece.scale === undefined && (city || piece.region)) {
+      table.hover(city ?? null);
+      table.hoveredPiece = {
+        key, id: piece.id, city, region: piece.region,
+        position: () => {
+          const { width, height } = table.surface!;
+          const { x, y, z } = piece.spot;
+          const point = new Vector3(x, y, z).project(camera.current);
+          return { x: (1 + point.x) * width / 2, y: (1 - point.y) * height / 2 };
+        },
+      };
+    } else if (!over && table.hoveredPiece?.key === key) table.hover(null);
     if (over) {
       hoveredKey = key;
+      hoveredSpot = { x: piece.spot.x, y: piece.spot.y, z: piece.spot.z };
       if (hoverZoom[key] === undefined) hoverZoom = { ...hoverZoom, [key]: 1 };
       onhot?.(true);
       invalidate();
     } else {
-      if (hoveredKey === key) hoveredKey = null;
+      if (hoveredKey === key) {
+        hoveredKey = null;
+        hoveredSpot = null;
+      }
       onhot?.(false);
       invalidate();
     }
   }
+
+  $effect(() => {
+    const key = hoveredKey ?? table.hoveredPiece?.key;
+    if (!key) return;
+    const match = visible.find(p => p.key === key && p.scale === undefined);
+    const active = table.hoveredPiece?.key === key ? table.hoveredPiece : null;
+    const movedSpot = !match || (hoveredSpot && (
+      match.spot.x !== hoveredSpot.x || match.spot.y !== hoveredSpot.y || match.spot.z !== hoveredSpot.z
+    ));
+    const movedTarget = !match || (active && (match.city !== active.city || match.region !== active.region));
+    if (movedSpot || movedTarget) clearHovered(key);
+  });
+
+  onDestroy(() => {
+    const key = hoveredKey ?? table.hoveredPiece?.key;
+    if (key) clearHovered(key);
+  });
 
   function tokenZoom(key: string): number {
     return hoverZoom[key] ?? 1;
@@ -100,7 +144,7 @@
     { autoInvalidate: false },
   );
 
-  const { invalidate } = useThrelte();
+  const { camera, invalidate } = useThrelte();
 
   // At this altitude the camera projects each satellite north of its footprint on the folded sheet.
   const satellitePositions: Record<RegionId, SheetPoint> = {
@@ -131,11 +175,12 @@
     location: string;
     city?: CityId;
     team?: TeamId;
+    region?: RegionId;
   };
 
   function placements(pieces: Props["pieces"], stickers: Props["stickers"], satellites: NonNullable<Props["satellites"]>, checkpoints: NonNullable<Props["checkpoints"]>, groups: readonly SupplyGroup[]) {
     const result: Placement[] = [];
-    function place(id: MiniatureId, location: string, at: SheetPoint & { size?: number }, rotation = 0, lift = 0, index = 0, identity?: { key?: string; team?: TeamId; cubeCount?: number }) {
+    function place(id: MiniatureId, location: string, at: SheetPoint & { size?: number }, rotation = 0, lift = 0, index = 0, identity?: { region?: RegionId; key?: string; team?: TeamId; cubeCount?: number }) {
       const key = identity?.key ?? [location, id, index].join(":");
       const spot = sheetToDesk(at);
       const city = Object.hasOwn(CITY_POS, location) ? location as CityId : undefined;
@@ -188,7 +233,7 @@
     }
 
     for (const satellite of satellites) {
-      place("satellite", satellite.region, satellitePositions[satellite.region], Math.PI / 2, 0.115);
+      place("satellite", satellite.region, satellitePositions[satellite.region], Math.PI / 2, 0.115, 0, { region: satellite.region });
     }
 
     checkpoints.forEach(([a, b]) => {
@@ -310,6 +355,8 @@
     return list;
   });
 
+  const dualRisks = $derived(new Set(riskSpotlights.filter(r => r.kind === "outbreak" &&
+    riskSpotlights.some(other => other.city === r.city && other.kind === "incident")).map(r => r.city)));
   const renderedSpotlights = $derived.by(() =>
     riskSpotlights.map((sp) => {
       const s = sheetToDesk(CITY_POS[sp.city]);
@@ -344,6 +391,7 @@
       event.stopPropagation();
       oncityclick(piece.city, piece.team, id);
     }}
+    onpointermove={(event) => event.stopPropagation()}
     onpointerenter={(event) => {
       event.stopPropagation();
       setHovered(piece, true);
@@ -387,6 +435,11 @@
 
 {#each renderedSpotlights as sp (sp.city + sp.kind)}
   {@const start = Math.PI * (labelOffset(sp.city) < 0 ? 0.75 : -0.25)}
+  {@const flashpoint = sp.kind === "outbreak" || sp.kind === "incident"}
+  {@const split = flashpoint && dualRisks.has(sp.city)}
+  {@const arcStart = split && sp.kind === "outbreak" ? Math.PI : 0}
+  {@const arcLength = split ? Math.PI : 2 * Math.PI}
+  {@const stroke = flashpoint ? 0.005 : sp.kind === "chance-high" ? 0.004 : sp.kind === "chance-mid" ? 0.003 : 0.002}
   <T.Mesh position={sp.pos} rotation.x={-Math.PI / 2}>
     {#if sp.kind === "target"}
       <T.Mesh position.z={-0.0001}>
@@ -401,18 +454,26 @@
       {/each}
       <T.RingGeometry args={[ringRadius + 0.0008, ringRadius + 0.0032, 48, 1, start, 1.5 * Math.PI]} />
     {:else}
-      <T.RingGeometry args={[ringRadius + 0.0008, ringRadius + 0.0028, 48]} />
+      {#if flashpoint}
+        <T.Mesh position.z={-0.0001}>
+          <T.RingGeometry args={[ringRadius, ringRadius + stroke + 0.002, 48, 1, arcStart, arcLength]} />
+          <T.MeshBasicMaterial color={palette.ink} toneMapped={false} />
+        </T.Mesh>
+      {/if}
+      <T.RingGeometry args={[ringRadius + 0.0008, ringRadius + 0.0008 + stroke, 48, 1, arcStart, arcLength]} />
     {/if}
     <T.MeshBasicMaterial
       color={sp.kind === "outbreak"
         ? palette.medusa
         : sp.kind === "target" || sp.kind === "card"
           ? palette.attention
-          : sp.kind === "chance-mid"
-            ? palette.warning
-            : sp.kind === "chance-low"
-              ? palette.inkMuted
-              : palette.stamp}
+          : sp.kind === "chance-high"
+            ? palette.stampDeep
+            : sp.kind === "chance-mid"
+              ? palette.warning
+              : sp.kind === "chance-low"
+                ? palette.inkMuted
+                : palette.stamp}
       transparent
       opacity={sp.kind === "target" ? sp.pct : sp.kind === "chance-low" ? 0.7 : 0.92}
       side={DoubleSide}

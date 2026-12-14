@@ -319,6 +319,32 @@ export function supplyReserve(campaign: Campaign, game: Game): SupplyItem[] {
   return items;
 }
 
+type DrawRisk = {
+  city: CityId;
+  kind: "incident" | "outbreak" | "chance-high" | "chance-mid" | "chance-low";
+  pct: number;
+};
+
+export function drawRisks(threat: Game["insights"]["threat"]): DrawRisk[] {
+  const { cityOdds, infectionOdds, strata, drawsRemaining, atRisk } = threat;
+  const spots: DrawRisk[] = atRisk.map(({ city, kind, odds }) => ({ city, kind, pct: odds * 100 }));
+  const primed = new Set(atRisk.map(risk => risk.city));
+  for (const { id: city } of pack.cities) {
+    if (primed.has(city)) continue;
+    const cityChance = cityOdds[city] ?? 0;
+    const infection = infectionOdds[city] ?? 0;
+    // City and Infection draws from the same layer are not independent.
+    const odds = cityChance && infection
+      ? stratifiedDrawOdds(strata, drawsRemaining, card => card.city === city)
+      : cityChance || infection;
+    if (!odds) continue;
+    const pct = odds * 100;
+    const rounded = Math.round(pct);
+    spots.push({ city, pct, kind: rounded >= 50 ? "chance-high" : rounded >= 20 ? "chance-mid" : "chance-low" });
+  }
+  return spots;
+}
+
 export const percent = (odds: number) => odds > 0 && odds < 0.01 ? "<1%" : `${Math.round(odds * 100)}%`;
 
 export function riskDetail(risk: Game["insights"]["threat"]["atRisk"][number]) {

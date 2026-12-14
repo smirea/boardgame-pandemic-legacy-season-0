@@ -1,7 +1,11 @@
 <script lang="ts">
   import { pack, type CityId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { CITY_POS, SHEET_H, SHEET_W } from "#lib/board/mapData.ts";
+  import { chooseAnchorSide } from "@stefan.inc/boardgame-engine";
+  import type { MapStickerState } from "#lib/board/mapTexture.ts";
+  import { miniatures, type MiniatureId } from "#lib/pieces/inventory.ts";
+  import { mechanicIndex, type MechanicId } from "#lib/tutorial/mechanics.ts";
+  import { CITY_POS, CITY_RIM, cityLabel, labelOffset } from "#lib/board/mapData.ts";
   import { pxToRem, remToPx } from "#lib/design/tokens.ts";
   import { cityContext, cityFacts, type PublicCities } from "#lib/board/cityInfo.ts";
   import type { HoverCardFact } from "#lib/cards/tally.ts";
@@ -9,7 +13,7 @@
   import type { BoardSatellite } from "./board.ts";
   import type { Table } from "./table.svelte.ts";
 
-  let { table, cities, satellites, legalCities, cityOnly, cityHint, cityTelemetry, desk }: {
+  let { table, cities, satellites, legalCities, cityOnly, cityHint, cityTelemetry, mapStickers, ringLeft, desk }: {
     table: Table;
     cities?: PublicCities;
     satellites?: readonly BoardSatellite[];
@@ -17,74 +21,80 @@
     cityOnly: boolean;
     cityHint?: (city: CityId) => string | undefined;
     cityTelemetry?: (city: CityId) => readonly HoverCardFact[];
+    ringLeft?: boolean;
+    mapStickers?: MapStickerState;
     desk: HTMLElement | null;
   } = $props();
 
-  let placeEl = $state<HTMLDivElement>();
-  let placeSize = $state({ width: 0, height: 0 });
-  const surface = $derived(table.surface);
-  const city = $derived(table.hovered ?? table.at[table.inHand]);
-  const target = $derived(pack.cityById[city]);
-  const marked = $derived(legalCities?.has(city));
-  const unavailable = $derived(cityOnly && !marked);
-  const label = $derived([target.name, cityContext(city), cityHint?.(city) ?? (marked ? "Marked" : unavailable ? "Unavailable" : "")].filter(Boolean).join(" · "));
-  const facts = $derived(cities ? cityFacts(cities[city], satellites?.some(s => s.region === target.region)) : []);
-  const cardFacts = $derived(cityTelemetry ? cityTelemetry(city) : []);
-  const position = $derived(surface?.toScreen(CITY_POS[city]));
-  const diameter = $derived.by(() => {
-    if (!surface || !position) return 0;
-    const { x, y } = CITY_POS[city];
-    return (surface.toScreen({ x: x + 26, y }).x - position.x) * 2;
-  });
+  const mechanics: Partial<Record<MiniatureId, MechanicId>> = {
+    agent: "agents", surveillance: "surveillance", safehouse: "safehouse", temporary: "safehouse",
+    cube: "disease", satellite: "satellite", incident: "incident", outbreak: "disease",
+    "van-allied": "teams", "van-neutral": "teams", "van-soviet": "teams",
+  };
+  let width = $state(0);
+  let height = $state(0);
+  const piece = $derived(table.hoveredPiece);
+  const city = $derived(piece?.city ?? table.hovered);
+  const explanation = $derived(piece?.id === "pursuit"
+    ? "Spreads one connection on Escalation. An active team clears it."
+    : piece && mechanicIndex.find(entry => entry.id === mechanics[piece.id])?.summary);
   const place = $derived.by(() => {
-    if (!table.hovered) return null;
-    const base = surface?.toScreen({ x: SHEET_W / 2, y: SHEET_H - 65 });
-    if (!base || !surface) return null;
-    const bottom = desk?.closest(".table")?.querySelector<HTMLElement>(".bottom");
-    const deskRect = desk?.getBoundingClientRect();
-    const bottomRect = bottom?.getBoundingClientRect();
-    // Keep the city readout strictly above the player hand on wide viewports where the southern ocean tucks under it.
-    const maxBottom = deskRect && bottomRect ? bottomRect.top - deskRect.top - remToPx(0.375) : Infinity;
-    const y = Math.min(base.y + remToPx(1.25), maxBottom);
-    let x = base.x;
-    if (position) {
-      const boxW = placeSize.width || remToPx(20);
-      const boxH = placeSize.height || remToPx(3.5);
-      const cityBottom = position.y + diameter / 2 + remToPx(1.75);
-      const overlapsCity = Math.abs(position.x - x) < boxW / 2 + diameter / 2 + remToPx(0.5) && cityBottom > y - boxH;
-      if (overlapsCity) {
-        const ocean = surface.toScreen({ x: 455, y: SHEET_H - 65 });
-        x = ocean.x;
-      }
-    }
-    if (deskRect) {
-      const halfW = (placeSize.width || remToPx(20)) / 2;
-      const rightRail = desk?.closest(".table")?.querySelector<HTMLElement>(".right")?.getBoundingClientRect();
-      const maxX = (rightRail ? rightRail.left - deskRect.left : deskRect.width) - halfW - remToPx(0.5);
-      x = Math.max(halfW + remToPx(0.5), Math.min(maxX, x));
-    }
-    return { x, y };
-  });
-
-  $effect(() => {
-    const el = placeEl;
-    if (!el) return;
-    const update = () => {
-      const rect = el.getBoundingClientRect();
-      placeSize = { width: rect.width, height: rect.height };
+    const surface = table.surface;
+    if (!surface || !desk || (!city && !piece)) return;
+    const { toScreen } = surface;
+    const point = piece?.position();
+    const anchor = city ? toScreen(CITY_POS[city]) : point!;
+    const label = city && cityLabel(city, mapStickers?.[city]);
+    const gap = remToPx(0.5);
+    const bounds = desk.getBoundingClientRect();
+    const frame = desk.closest(".table");
+    const rail = (name: string) => frame?.querySelector(":scope > ." + name)?.getBoundingClientRect();
+    const docked = desk.closest(".campaign")?.querySelector<HTMLElement>(":scope > .cover.docked")?.getBoundingClientRect();
+    const left = gap;
+    const right = Math.min(bounds.right, rail("right")?.left ?? bounds.right, docked?.left ?? bounds.right) - bounds.left - gap;
+    const top = Math.max(bounds.top, rail("top")?.bottom ?? bounds.top) - bounds.top + gap;
+    const bottom = Math.min(bounds.bottom, rail("bottom")?.top ?? bounds.bottom) - bounds.top - gap;
+    const boxW = width || remToPx(20);
+    const boxH = height || remToPx(5);
+    const rim = city ? toScreen({ ...CITY_POS[city], x: CITY_POS[city].x + CITY_RIM }).x - anchor.x : 0;
+    const clearance = remToPx(1.5);
+    const west = Math.min(anchor.x - rim, label ? toScreen({ ...label, x: label.x - label.halfW }).x : anchor.x, point ? point.x - clearance : Infinity);
+    const east = Math.max(anchor.x + rim, label ? toScreen({ ...label, x: label.x + label.halfW }).x : anchor.x, point ? point.x + clearance : -Infinity);
+    const north = Math.min(anchor.y - rim, label ? toScreen({ ...label, y: label.y - label.halfH }).y : anchor.y, point ? point.y - clearance : Infinity);
+    const south = Math.max(anchor.y + rim, label ? toScreen({ ...label, y: label.y + label.halfH }).y : anchor.y, point ? point.y + clearance : -Infinity);
+    const side = chooseAnchorSide({ x: anchor.x - left, y: anchor.y - top }, { width: right - left, height: bottom - top }, {
+      marginX: boxW + gap + Math.max(east - anchor.x, anchor.x - west),
+      marginY: boxH + gap + Math.max(south - anchor.y, anchor.y - north),
+      avoid: { y: city ? labelOffset(city) : 0 },
+      oppositeOfLeft: ringLeft,
+    });
+    const x = side.left ? west - gap - boxW : east + gap;
+    // A companion ring can force the slip toward an edge. Clear the whole plate vertically in that case.
+    const beside = x >= left && x + boxW <= right;
+    const y = side.up
+      ? (beside ? anchor.y + gap : north - gap) - boxH
+      : (beside ? anchor.y - gap : south + gap);
+    return {
+      x: Math.max(left, Math.min(right - boxW, x)),
+      y: Math.max(top, Math.min(bottom - boxH, y)),
     };
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(el);
-    return () => observer.disconnect();
   });
 </script>
 
 {#if place}
-  <div bind:this={placeEl} class="place" {@attach feedback("CityAim", () => ({ city, marked }))} style:left={pxToRem(place.x)} style:top={pxToRem(place.y)}>
-    <InlineSymbol id={target.affiliation} size="lg" />
-    <div>
-      {label}
+  <div bind:offsetWidth={width} bind:offsetHeight={height} class="place" class:unmeasured={!width || !height} {@attach feedback("CityAim", () => ({ city, piece: piece?.id }))} style:left={pxToRem(place.x)} style:top={pxToRem(place.y)}>
+    {#if piece}
+      <div class="piece"><strong>{miniatures[piece.id].label}{piece.region ? " · " + pack.regionNames[piece.region] : ""}</strong>{explanation ? " · " + explanation : ""}</div>
+    {/if}
+    {#if city}
+      {@const target = pack.cityById[city]}
+      {@const marked = legalCities?.has(city)}
+      {@const hint = cityHint?.(city) ?? (marked ? "Marked" : cityOnly ? "Unavailable" : "")}
+      {@const facts = cities ? cityFacts(cities[city], satellites?.some(s => s.region === target.region)) : []}
+      {@const cardFacts = cityTelemetry?.(city) ?? []}
+      <div class="title"><InlineSymbol id={target.affiliation} size="lg" />
+        {[target.name, cityContext(city), hint].filter(Boolean).join(" · ")}
+      </div>
       {#if facts.length}
         <div class="facts">
           {#each facts as fact (fact.icon)}
@@ -99,7 +109,7 @@
           {/each}
         </div>
       {/if}
-    </div>
+    {/if}
   </div>
 {/if}
 
@@ -108,10 +118,8 @@
     position: absolute;
     pointer-events: none;
     z-index: var(--z-bar);
-    transform: translate(-50%, -100%);
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
+    width: max-content;
+    max-width: 23rem;
     padding: var(--space-1) var(--space-2);
     border-radius: 4px;
     color: var(--surface-map-margin);
@@ -121,8 +129,12 @@
     font-weight: 600;
     line-height: 1.2;
   }
-  .facts { display: flex; gap: var(--space-1) var(--space-3); flex-wrap: wrap; max-width: 38rem; font-size: var(--font-size-label); font-variant-numeric: tabular-nums; margin-block: var(--space-1); }
-  .facts span { display: flex; gap: var(--space-1); align-items: center; white-space: nowrap; }
+  .place.unmeasured { visibility: hidden; }
+  .piece { font-size: var(--font-size-label); font-weight: 500; margin-block: var(--space-1); }
+  .piece strong { color: var(--signal-attention); text-transform: capitalize; }
+  .title { display: flex; align-items: center; gap: var(--space-1); }
+  .facts { display: flex; gap: var(--space-1) var(--space-3); flex-wrap: wrap; font-size: var(--font-size-label); font-variant-numeric: tabular-nums; margin-block: var(--space-1); }
+  .facts span { display: flex; gap: var(--space-1); align-items: center; min-width: 0; }
   .cards { margin-top: 0; padding-top: var(--space-0-5); border-top: 1px solid color-mix(in srgb, var(--surface-map-margin) 25%, transparent); font-weight: 500; }
   .cards .warn { color: var(--signal-attention); font-weight: 700; }
 </style>

@@ -36,6 +36,7 @@
     legalCities,
     cityHint,
     cityTelemetry,
+    ringLeft,
     tally,
     onreserve,
     risks,
@@ -63,6 +64,7 @@
     view: PlayerView;
     legalCities: ReadonlySet<CityId>;
     cityHint?: (city: CityId) => string | undefined;
+    ringLeft?: boolean;
     cityTelemetry?: (city: CityId) => readonly HoverCardFact[];
     tally?: DeckTally | null;
     onreserve?: () => void;
@@ -268,7 +270,7 @@
     showGameBox={!!view.game} openedBoxesCount={view.campaign.openedBoxes.length}
     visibleSeats={seats} highlightedSeat={highlightedSeat ? passportForSeat(view, highlightedSeat) : null} satellites={motion.board.satellites} checkpoints={motion.board.checkpoints}
     explosions={motion.effects.explosions} cameraShake={motion.effects.cameraShake}
-    {cityOnly} cities={inspected?.cities} inspectionSatellites={inspected?.satellites.map(region => ({ region }))} {cityHint} {cityTelemetry} {legalCities} riskSpotlights={activeSpotlights} onmonth={cityOnly ? ignore : onmonth} onthreat={inspect}
+    {cityOnly} cities={inspected?.cities} inspectionSatellites={inspected?.satellites.map(region => ({ region }))} {cityHint} {cityTelemetry} {ringLeft} {legalCities} riskSpotlights={activeSpotlights} onmonth={cityOnly ? ignore : onmonth} onthreat={inspect}
     oncityclick={selectCity} ondeckclick={cityOnly ? ignore : ondeck} ongameboxclick={cityOnly ? undefined : onbox}
     onpawnclick={(color) => {
       const seat = seatForPassport(view, color);
@@ -280,7 +282,7 @@
   />
   {#if root && table.surface && view.game}
     <div style="display: contents" inert={cityOnly}>
-      <TableCards bind:this={cards} {view} {onmonth} {root} {motion} {assets} deckPrompt={covered || cityOnly ? null : deckPrompt} {tally} onreserve={onreserve ?? oninspect} {risks} {deckSheet} slipDisabled={choosing || covered || cityOnly} {onriskhover} {ondeck} {onthreat} {oninspect} showBox={!!onbox} />
+      <TableCards bind:this={cards} {view} {onmonth} {root} {motion} {assets} deckPrompt={covered || cityOnly ? null : deckPrompt} {tally} onreserve={onreserve ?? oninspect} {risks} {riskSpotlights} {deckSheet} slipDisabled={choosing || covered || cityOnly} {onriskhover} {ondeck} {onthreat} {oninspect} showBox={!!onbox} />
     </div>
   {/if}
   {#if guide && !session.readOnly}

@@ -1,6 +1,7 @@
 import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
 import { pack } from "@repo/game";
-import type { CityId, PassportColor } from "@repo/game";
+import type { MiniatureId } from "#lib/pieces/inventory.ts";
+import type { CityId, PassportColor, RegionId } from "@repo/game";
 import { CITY_POS, classifyTravelMode, computeSeaRoute, type SheetPoint, type TravelMode } from "#lib/board/mapData.ts";
 import type { Channels, Sequence } from "#lib/motion/sequence.ts";
 import { Stage } from "#lib/motion/stage.svelte.ts";
@@ -114,6 +115,7 @@ export class Table {
     Object.assign(this.stage.poses.dread!, dreadChannels(this.dread));
     this.crossedMonths.forEach((crossed, i) => this.stage.poses[`month-${i}`]!.crossed = Number(crossed));
     this.hovered = null;
+    this.hoveredPiece = null;
     this.activeSeats = [];
   }
   surface = $state.raw<{
@@ -124,6 +126,13 @@ export class Table {
   }>();
   at = $state<Record<PassportColor, CityId>>({ black: "moscow", green: "washington", pink: "paris", white: "cairo" });
   inHand = $state<PassportColor>("green");
+  hoveredPiece = $state.raw<{
+    key: string;
+    id: MiniatureId;
+    city?: CityId;
+    region?: RegionId;
+    position: () => SheetPoint;
+  } | null>(null);
   hovered = $state<CityId | null>(null);
   deck = $state<number[]>(CITY_DECK.map((_, index) => index));
   pile = $state<number[]>([]);
@@ -448,6 +457,7 @@ export class Table {
   }
 
   hover(city: CityId | null) {
+    this.hoveredPiece = null;
     if (city === this.hovered) return;
     this.hovered = city;
     if (this.reduced) return;

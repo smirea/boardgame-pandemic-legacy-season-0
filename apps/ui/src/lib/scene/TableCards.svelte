@@ -6,7 +6,8 @@
   import { groups, threatResult, type Card } from "#lib/cards/catalog.ts";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import type { CardStock } from "#lib/cards/print.ts";
-  import { percent, riskDetail, type DeckTally } from "#lib/cards/tally.ts";
+  import type { BoardRiskSpotlight } from "./parts/BoardPieces.svelte";
+  import { drawWindow, percent, riskDetail, type DeckTally } from "#lib/cards/tally.ts";
   import { pxToRem } from "#lib/design/tokens.ts";
   import Beacon from "#lib/symbols/Beacon.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
@@ -22,7 +23,7 @@
   import { deskToSheet, GAME_BOX, MONTH_TRACK, SHEET_SCALE } from "./layout.ts";
   import { PILES, THREAT_READ, THREAT_ROW, type DeckPrompt, type Destination, type InspectablePile, type Pile } from "./cardMoves.ts";
 
-  let { view, onmonth, motion, assets, root, deckPrompt = null, tally, onreserve, risks, deckSheet, slipDisabled = false, onriskhover, ondeck, onthreat, oninspect, showBox }: {
+  let { view, onmonth, motion, assets, root, deckPrompt = null, tally, onreserve, risks, riskSpotlights = [], deckSheet, slipDisabled = false, onriskhover, ondeck, onthreat, oninspect, showBox }: {
     view: PlayerView;
     onmonth: (month: number) => void;
     motion: BoardMotion;
@@ -31,6 +32,7 @@
     deckPrompt?: DeckPrompt | null;
     tally?: DeckTally | null;
     onreserve?: () => void;
+    riskSpotlights?: readonly BoardRiskSpotlight[];
     risks?: readonly AtRiskCity[];
     deckSheet?: Snippet<[InspectablePile]>;
     slipDisabled?: boolean;
@@ -41,6 +43,7 @@
     showBox: boolean;
   } = $props();
 
+  const heatmap = $derived(Map.groupBy(riskSpotlights.filter(r => r.kind !== "card" && r.kind !== "target"), r => r.city));
   const riskCityCount = $derived(risks ? new Set(risks.map(r => r.city)).size : 0);
 
   let hoveredPile = $state<Pile | null>(null);
@@ -73,6 +76,7 @@
   });
   onDestroy(() => clearTimeout(unspot));
   const riskEvents = {
+    onpointerenter: () => { if (!pileSlipDisabled) spot(true); },
     // A flight can end under a resting pointer, so the next movement counts as entering.
     onpointermove: () => { if (!pileSlipDisabled) spot(true); },
     // The pointer has the same 140 ms as the sheet to cross the gap into it.
@@ -348,6 +352,7 @@
             data-ping={item.ping} data-ping-group={`card:${top.id}`} style:--depth={Math.min(9, Math.ceil(count / 5)) + "px"}
             {@attach feedback("Table pile", () => ({ pile: item.key, count }))}>
             <PlayingCard stock={assets} card={top.print} thumbnail />
+            {#if item.key !== "threatDiscard" || !spread.length}<span class="count">{count}</span>{/if}
           </span>
         {/snippet}
         {@render deckSheet?.(item.key)}
@@ -371,19 +376,21 @@
   </button>
 {/if}
 {#each piles as item (item.key)}
-  {@const count = item.key === "player" ? settled?.playerDeckCount : settled?.threatDeckCount}
+  {@const dealing = item.key === "player" && (settled?.playerDeckCount ?? 0) === 0 && item.count > 0}
+  {@const turnsLeft = item.key === "player" ? (dealing ? Math.floor(item.count / 2) : (tally?.player.turnsLeft ?? Math.floor(item.count / 2))) : Infinity}
   {@const activePrompt = deckPrompt?.pile === item.key ? deckPrompt : null}
-  {@const risk = item.key === "threat" ? (risks?.length ?? 0) > 0 : tally?.player.turnsLeft === 0}
+  {@const risk = item.key === "threat" ? (risks?.length ?? 0) > 0 : !dealing && turnsLeft === 0}
+  {@const previewRisk = item.key === "threat" && pinned !== "threat" && !!heatmap.size}
   <div class="deck-pile" style={position(pile(item.key))} {...item.key === "threat" && riskEvents}>
-    <InspectSlip palette={assets.palette} headline={`${item.label} · ${count ?? item.count}`} placement="top" interactive wide delay={activePrompt ? 300 : undefined}
-      align={item.key === "player" ? "right" : "left"} pinned={pinned === item.key} ondismiss={() => pinned = undefined}
+    <InspectSlip palette={assets.palette} headline={`${item.label} · ${item.count}`} placement={previewRisk ? "bottom" : "top"} interactive wide={!previewRisk} compact={previewRisk} delay={activePrompt ? 300 : undefined}
+      align={item.key === "player" ? "right" : "left"} pinned={pinned === item.key} ondismiss={() => { if (item.key === "threat") spot(false); pinned = undefined; }}
       disabled={pileSlipDisabled || !deckSheet}>
       {#snippet trigger()}
         <button type="button" class="pile" class:prompted={!!activePrompt} class:empty={!item.count} class:risk
           disabled={!activePrompt && (item.key === "player" ? drawingPlayer : drawingThreat)}
           data-deck-action={activePrompt ? "" : undefined} data-ping={item.ping}
           aria-keyshortcuts={activePrompt ? "Space" : undefined}
-          aria-label={item.label + " · " + (count ?? item.count) + (activePrompt ? " · " + activePrompt.label : "")}
+          aria-label={item.label + " · " + item.count + (activePrompt ? " · " + activePrompt.label : "")}
           style:--depth={Math.min(9, Math.ceil(item.count / 5)) + "px"}
           onpointerenter={() => hoveredPile = item.key}
           onpointerleave={() => { if (hoveredPile === item.key) hoveredPile = null; }}
@@ -398,21 +405,38 @@
           {#if item.count}
             <span aria-hidden="true"><PlayingCard stock={assets} card={item.print} reverse thumbnail /></span>
           {/if}
+          <span class="count" aria-hidden="true" class:low={item.key === "player" && !dealing && turnsLeft <= 2} class:critical={risk}>{item.count}</span>
           {#if activePrompt && !flight && item.count > 0}
             <Beacon turns={5} />
           {/if}
         </button>
       {/snippet}
-      {@render deckSheet?.(item.key)}
+      {#if previewRisk && tally}
+        <div class="legend">
+          <strong>Could come up {drawWindow(tally.threat.draws)}</strong>
+          <div><span class="band chance-low">&lt;20%</span> <span class="band chance-mid">20–49%</span> <span class="band chance-high">50%+</span></div>
+          {#if riskCityCount}
+            <div>{riskCityCount} primed
+              {#if risks?.some(r => r.kind === "incident")}<span class="band incident">Incident</span>{/if}
+              {#if risks?.some(r => r.kind === "outbreak")}<span class="band outbreak">Outbreak</span>{/if}
+            </div>
+          {/if}
+          <button type="button" onclick={() => { spot(false); pinned = "threat"; }}>Inspect Threat deck →</button>
+        </div>
+      {:else}
+        {@render deckSheet?.(item.key)}
+      {/if}
     </InspectSlip>
   </div>
 {/each}
-{#if spotting && risks && !slipDisabled}
-  {#each risks as risk, i (risk.kind + risk.city)}
-    {@const at = surface.toScreen(CITY_POS[risk.city])}
-    {@const second = risks.findIndex(other => other.city === risk.city) !== i}
-    <span class="risk-odds" class:outbreak={risk.kind === "outbreak"} class:second aria-hidden="true"
-      style:left={at.x + "px"} style:top={at.y + "px"}>{percent(risk.odds)}</span>
+{#if spotting && !slipDisabled}
+  {#each heatmap as [city, odds] (city)}
+    {@const at = surface.toScreen(CITY_POS[city])}
+    <span class="risk-odds" aria-hidden="true" style:left={pxToRem(at.x)} style:top={pxToRem(at.y)}>
+      {#each odds as risk (risk.kind)}
+        <span class="band {risk.kind}">{percent(risk.pct / 100)}</span>
+      {/each}
+    </span>
   {/each}
 {/if}
 
@@ -632,13 +656,23 @@
   .deck-pile, .discard-pile { position: absolute; display: grid; }
   .deck-pile .pile, .discard-pile .pile { position: relative; width: 100%; }
   .discard-pile { aspect-ratio: 5 / 7; }
-  .risk-odds {
-    position: absolute; z-index: var(--z-hud); pointer-events: none; translate: 0.5rem -1.75rem;
-    padding: 0 var(--space-1); background: var(--ink-stamp-soviet); color: var(--surface-manila); box-shadow: var(--shadow-slip);
+  .count, .band {
+    padding: 0 var(--space-1); background: var(--ink-paper); color: var(--surface-manila);
     font-size: var(--font-size-label); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.3;
+    border-radius: 3px; box-shadow: var(--shadow-slip);
   }
-  .risk-odds.outbreak { background: var(--surface-chrome); }
-  .risk-odds.second { translate: 0.5rem -0.5rem; }
+  .count { position: absolute; bottom: var(--space-1); right: var(--space-1); pointer-events: none; border: 1px solid currentColor; }
+  .discard-pile .count { border: none; background: var(--surface-manila); color: var(--ink-paper); }
+  .risk-odds { display: grid; text-align: center; position: absolute; z-index: var(--z-hud); pointer-events: none; translate: -50% -50%; }
+
+  .chance-low { background: var(--surface-manila); color: var(--ink-paper); }
+  .chance-mid, .count.low { background: var(--surface-saffron); color: var(--ink-paper); }
+  .chance-high { background: var(--ink-paper); color: var(--surface-saffron); }
+  .incident, .count.critical { background: var(--ink-stamp-soviet); color: var(--surface-map-margin); }
+  .outbreak { background: var(--ink-paper); color: var(--signal-medusa); }
+  .incident, .outbreak { box-shadow: inset 0 0 0 1px currentColor, var(--shadow-slip); }
+  .legend { display: grid; gap: var(--space-1); font-size: var(--font-size-label); }
+  .legend button { text-align: left; text-decoration: underline; cursor: pointer; }
   .end-stack { position: absolute; aspect-ratio: 5 / 7; z-index: var(--z-hud); }
   .discard-pile .pile { display: block; cursor: default; }
   .pile { transition: box-shadow var(--duration-fast), translate var(--duration-fast); }
