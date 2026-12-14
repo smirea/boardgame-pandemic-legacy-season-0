@@ -72,7 +72,7 @@ The table council considered two questions about shared information and control.
 
 - Keep the room reachable while handling a shared object or inspecting the map. Distinguish the player who can act from the ones who are waiting. Say what caused a cover loss before the owner scratches it. Keep the mark itself hidden until then.
 - When a plan depends on affiliation, give the medallion a name in the inspection and transfer. Show the acting player any required extra discard before the transfer.
-- Use the objective to answer where, how many teams and what it costs to identify a city. Let the players pin candidate cities, with the same marks used in the dossier. Keep hidden cards indistinguishable in the data as well as in the picture.
+- Use the objective to answer where, how many teams and what it costs to identify a city. Hovering an active objective marks its cities on the map until the preview closes. Only an active infiltration objective opens a blueprint on click. Keep hidden cards indistinguishable in the data as well as in the picture.
 - Keep routine action controls steady when the last action is spent. Use the visible control under the pointer. Keep Space for the next step and Z for Undo.
 - Preserve the physical identity of a document from a proposed choice through filing and destruction. Take time to read it. Leave shared document handling to the Narration Master.
 

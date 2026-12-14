@@ -1,6 +1,6 @@
 <script lang="ts">
   import { operations, pendingFile } from "#lib/files/documents.ts";
-  import { pack, passageRoom, playerDrawLabel, playReveals, type CityId, type Command, type InfiltrationSiteId, type RoomId, type ObjectiveView, type OptionItem, type SeatId, type TeamId } from "@repo/game";
+  import { pack, passageRoom, playerDrawLabel, playReveals, type CityId, type Command, type InfiltrationSiteId, type RoomId, type OptionItem, type SeatId, type TeamId } from "@repo/game";
   import { actor, liveMotion } from "#lib/motion/layout.svelte.ts";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { measurePanels, modalFocus, rememberTrigger, restoreTrigger, Scrim } from "@stefan.inc/boardgame-engine/svelte";
@@ -255,8 +255,7 @@
   }
 
   let preview = $state<string>();
-  let pinned = $state.raw<{ id: string; city?: CityId }>();
-  const tracking = $derived(notes.game?.objectives.find(o => o.status === "active" && o.id === (preview ?? pinned?.id)));
+  const tracking = $derived(notes.game?.objectives.find(o => o.status === "active" && o.id === preview));
   let printFlipped = $state(false);
   $effect.pre(() => {
     void detail;
@@ -346,20 +345,14 @@
 
   $effect(() => {
     const mark = !covered && !obscured && !site && tracking;
-    table.markTargets(mark ? mark.positions.filter(p => preview || !pinned?.city || p.city === pinned.city).map(p => p.city) : []);
+    table.markTargets(mark ? mark.positions.map(p => p.city) : []);
   });
 
-  function inspectObjective(objective: ObjectiveView, city?: CityId) {
-    preview = undefined;
-    if (choosing || objective.status !== "active") return;
-    if (objective.infiltrationSite && sites.includes(objective.infiltrationSite)) {
-      showSite(objective.infiltrationSite);
-      return;
+  function openBlueprint(id: InfiltrationSiteId) {
+    if (!choosing && sites.includes(id)) {
+      preview = undefined;
+      showSite(id);
     }
-    if (!objective.positions.length) return;
-    if (site) showSite();
-    pinned = pinned?.id === objective.id && (!city || city === pinned.city)
-      ? undefined : { id: objective.id, city };
   }
 
   const legal = $derived.by(() => {
@@ -529,12 +522,6 @@
       lastEpoch = epoch;
       if (!keepOrder) choice = null;
       firstToken = "";
-      if (pinned) {
-        const pin = pinned;
-        const objective = game?.objectives.find(o => o.id === pin.id && o.status === "active");
-        if (!objective || hidden) pinned = undefined;
-        else if (pin.city && !objective.positions.some(p => p.city === pin.city)) pinned = { id: pin.id };
-      }
       if (hidden) preview = undefined;
       const attempt = [view.campaign.month, view.campaign.attempt].join("/");
       const sameAttempt = lastAttempt === attempt;
@@ -756,7 +743,6 @@
     if (dismissed && (voted || dismissed !== decisionStep)) dismissed = undefined;
     if (!decisionStep || reopen || voted || !pending || !decisionOptions.length || ordersPassive || presenting ||
       covered || obscured || detail || aiming || choice) return;
-    pinned = undefined;
     choice = orderFor(view, decisionTitle(view, pending), decisionOptions);
   });
 
@@ -862,7 +848,7 @@
   function cancelOrder(event: MouseEvent) {
     if (event.defaultPrevented || event.shiftKey || covered || obscured ||
         (event.target instanceof Element && event.target.closest("a, input, textarea, [contenteditable]"))) return;
-    if ((ringChoice || choice || eventSelection || pinned) && dismissTop()) event.preventDefault();
+    if ((ringChoice || choice || eventSelection) && dismissTop()) event.preventDefault();
   }
 
   export function dismissTop() {
@@ -872,10 +858,7 @@
     else if (detail) return false;
     else if (choice?.previous) choice = choice.previous;
     else if (choice) dismissOrder();
-    else if (pinned) {
-      pinned = undefined;
-      preview = undefined;
-    } else if (firstToken) firstToken = "";
+    else if (firstToken) firstToken = "";
     else if (site) showSite();
     else return false;
     return true;
@@ -993,7 +976,7 @@
       </div>
     </div>
     <div bind:this={sidebar} class="right" inert={!!detail}>
-      <FieldNotes view={notes} escalating={(prior ?? game).pendingTop?.t === "escalation"} {recalled} {palette} {choosing} passive={ordersPassive} {presenting} {pinned} onpreview={id => preview = id} oninspect={inspectObjective} />
+      <FieldNotes view={notes} escalating={(prior ?? game).pendingTop?.t === "escalation"} {recalled} {palette} {choosing} passive={ordersPassive} {presenting} onpreview={id => preview = id} onblueprint={openBlueprint} />
       <Orders bind:this={panel} view={reported} cleanup={board?.cleanupPacket()} placement={report?.placement} localPlayers={session.localPlayers} {presenting} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} passive={ordersPassive} {deckPrompt} drawingPair={!!pair} resolvingDraw={report?.dealing === false} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} {reopen} onchoose={begin} oncommand={commit} />
       <nav aria-label="Table supplies">
         {#if sites.length > 1 || (sites.length && !site)}
