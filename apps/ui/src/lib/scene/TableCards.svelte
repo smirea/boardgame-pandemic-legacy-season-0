@@ -46,31 +46,7 @@
   const heatmap = $derived(Map.groupBy(riskSpotlights.filter(r => r.kind !== "card" && r.kind !== "target"), r => r.city));
   const riskCityCount = $derived(risks ? new Set(risks.map(r => r.city)).size : 0);
 
-  // Orders owns manual advances, including the delayed fallback when auto-begin stalls.
-  const nextStep = '[data-orders] button[data-ping="action:next"][aria-keyshortcuts="Space"]:enabled:not([inert] *)';
-  let manual = $state("");
-  $effect(() => {
-    manual = "";
-    if (slipDisabled || deckPrompt || motion.busy || !(view.game?.pendingTop?.t === "escalation" ||
-      view.phase === "playing.surveillance" || view.phase === "playing.draw" || view.phase === "playing.threat")) return;
-    const orders = root.querySelector("[data-orders]");
-    if (!orders) return;
-    const sync = () => { manual = root.querySelector(nextStep)?.textContent?.trim() ?? ""; };
-    sync();
-    const observer = new MutationObserver(sync);
-    observer.observe(orders, { childList: true, subtree: true, characterData: true, attributeFilter: ["aria-keyshortcuts", "disabled", "inert"] });
-    for (let parent = orders.parentElement; parent; parent = parent.parentElement) {
-      observer.observe(parent, { attributeFilter: ["inert"] });
-    }
-    return () => observer.disconnect();
-  });
-  function advance() {
-    spot(false);
-    pinned = undefined;
-    if (deckPrompt?.pile === "player") ondeck();
-    else if (deckPrompt?.pile === "threat") onthreat();
-    else if (manual) root.querySelector<HTMLButtonElement>(nextStep)?.click();
-  }
+  let hoveredPile = $state<Pile | null>(null);
 
   const surface = $derived(motion.table.surface!);
   const stock = $derived(motion.stock);
@@ -445,6 +421,8 @@
           aria-keyshortcuts={activePrompt ? "Space" : undefined}
           aria-label={item.label + " · " + item.count + (activePrompt ? " · " + activePrompt.label : "")}
           style:--depth={Math.min(9, Math.ceil(item.count / 5)) + "px"}
+          onpointerenter={() => hoveredPile = item.key}
+          onpointerleave={() => { if (hoveredPile === item.key) hoveredPile = null; }}
           onclick={() => {
             if (activePrompt || !deckSheet) {
               spot(false);
@@ -456,6 +434,7 @@
           {#if item.count}
             <span aria-hidden="true"><PlayingCard stock={assets} card={item.print} reverse thumbnail /></span>
           {/if}
+          {#if activePrompt && !flight}<Beacon tone="attention" turns={5} />{/if}
           <span class="count" aria-hidden="true" class:low={item.key === "player" && !dealing && turnsLeft <= 2} class:critical={risk}>{item.count}</span>
         </button>
       {/snippet}
@@ -488,21 +467,16 @@
   {/each}
 {/if}
 
-{#if !slipDisabled && (deckPrompt || manual)}
-  <button type="button" class="deck-prompt" data-ping="action:advance"
-    data-ping-fallback={deckPrompt ? `deck:${deckPrompt.pile} action:next hud:orders` : "action:next hud:orders"}
-    onclick={advance}
-    {@attach feedback("Advance turn", () => ({ phase: view.phase }))}>
-    {#if !flight}{#key deckPrompt?.label ?? manual}<Beacon tone="attention" turns={5} />{/key}{/if}
-    {#if deckPrompt}
-      {#if deckPrompt.pile === "player"}Player · {deckPrompt.label}
-      {:else if view.phase === "playing.threat" && view.game}
-        Threat · {view.game.threatsDrawnThisTurn + 1} of {view.game.threatsDrawnThisTurn + view.game.threatsLeft}
-      {:else}{deckPrompt.label}{/if} →
-    {:else}
-      {manual}
-    {/if}
-  </button>
+{#if deckPrompt && !flight && stock[deckPrompt.pile] > 0 && hoveredPile !== deckPrompt.pile}
+  {@const pose = pile(deckPrompt.pile)}
+  <div
+    class="deck-prompt"
+    aria-hidden="true"
+    style:left={pxToRem(pose.x)}
+    style:top={pxToRem(pose.y - pose.width * 0.7)}
+  >
+    {deckPrompt.label}
+  </div>
 {/if}
 
 <div
@@ -759,15 +733,8 @@
   .deck-prompt {
     position: absolute;
     z-index: var(--z-hud);
-    right: 16rem;
-    bottom: 11rem;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 12.5rem;
-    width: max-content;
-    height: 2.75rem;
-    cursor: pointer;
+    pointer-events: none;
+    transform: translate(-50%, calc(-100% - var(--space-3)));
     white-space: nowrap;
     padding: var(--space-1) var(--space-2-5);
     background: var(--surface-saffron);
@@ -775,14 +742,23 @@
     border: 2px solid var(--ink-paper);
     box-shadow: var(--shadow-lifted);
     font-family: var(--font-display);
-    font-size: var(--font-size-body);
+    font-size: var(--font-size-card-title);
     font-weight: 700;
-    letter-spacing: 0.02em;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
     line-height: 1.1;
     font-variant-numeric: tabular-nums;
   }
-  .deck-prompt:hover { background: var(--surface-manila); }
+  .deck-prompt::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 100%;
+    translate: -50% 0;
+    border-width: 0.375rem 0.375rem 0 0.375rem;
+    border-style: solid;
+    border-color: var(--ink-paper) transparent transparent transparent;
+  }
   .flight, .inspection { z-index: var(--z-draw); pointer-events: none; }
   .flight { transform-style: preserve-3d; }
   .flight.packet { box-shadow: 1px 2px var(--surface-manila), 2px 3px var(--ink-paper), 3px 5px var(--surface-manila), var(--shadow-slip); }
