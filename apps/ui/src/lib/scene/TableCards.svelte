@@ -382,11 +382,10 @@
       <InspectSlip palette={assets.palette} headline={`${item.label} · ${listed ?? count}`} placement="top" interactive wide
         align={item.key === "playerDiscard" ? "right" : "left"} disabled={pileSlipDisabled || !deckSheet || (stacked && motion.busy)}>
         {#snippet trigger()}
-          <span class="pile" role="group" aria-label={item.label + " · " + top.print.title}
+          <span class="pile" role="group" aria-label={`${item.label} · ${listed ?? count} · ${top.print.title}`}
             data-ping={item.ping} data-ping-group={stacked ? undefined : `card:${top.id}`} style:--depth={Math.min(9, Math.ceil(count / 5)) + "px"}
             {@attach feedback("Table pile", () => ({ pile: item.key, count }))}>
             {#if !stacked}<PlayingCard stock={assets} card={top.print} thumbnail />{/if}
-            <span class="count">{count}</span>
           </span>
         {/snippet}
         {@render deckSheet?.(item.key)}
@@ -453,7 +452,6 @@
             <span aria-hidden="true"><PlayingCard stock={assets} card={item.print} reverse thumbnail /></span>
           {/if}
           {#if activePrompt && !flight}<Beacon tone="attention" turns={5} />{/if}
-          <span class="count" aria-hidden="true" class:low={item.key === "player" && !dealing && turnsLeft <= 2} class:critical={risk}>{item.count}</span>
         </button>
       {/snippet}
       {#if previewRisk && tally}
@@ -721,22 +719,19 @@
   .deck-pile, .discard-pile { position: absolute; display: grid; }
   .deck-pile .pile, .discard-pile .pile { position: relative; width: 100%; }
   .discard-pile { aspect-ratio: 5 / 7; }
-  .discard-pile.stacked { translate: 35% 0; align-items: end; justify-items: end; pointer-events: none; z-index: var(--z-hud); }
-  .discard-pile.stacked .pile { pointer-events: auto; aspect-ratio: auto; }
-  .discard-pile.stacked .count { position: static; display: block; }
-  .count, .band {
+  .discard-pile.stacked { align-items: end; justify-items: end; pointer-events: none; z-index: var(--z-hud); }
+  .discard-pile.stacked .pile { pointer-events: auto; width: 1.5rem; aspect-ratio: 1; background: transparent; box-shadow: none; }
+  .band {
     padding: 0 var(--space-1); background: var(--ink-paper); color: var(--surface-manila);
     font-size: var(--font-size-label); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.3;
     border-radius: 3px; box-shadow: var(--shadow-slip);
   }
-  .count { position: absolute; bottom: var(--space-1); right: var(--space-1); pointer-events: none; border: 1px solid currentColor; }
-  .discard-pile .count { border: none; background: var(--surface-manila); color: var(--ink-paper); }
   .risk-odds { display: grid; text-align: center; position: absolute; z-index: var(--z-hud); pointer-events: none; translate: -50% -50%; }
 
   .chance-low { background: var(--surface-manila); color: var(--ink-paper); }
-  .chance-mid, .count.low { background: var(--surface-saffron); color: var(--ink-paper); }
+  .chance-mid { background: var(--surface-saffron); color: var(--ink-paper); }
   .chance-high { background: var(--ink-paper); color: var(--surface-saffron); }
-  .incident, .count.critical { background: var(--ink-stamp-soviet); color: var(--surface-map-margin); }
+  .incident { background: var(--ink-stamp-soviet); color: var(--surface-map-margin); }
   .outbreak { background: var(--ink-paper); color: var(--signal-medusa); }
   .incident, .outbreak { box-shadow: inset 0 0 0 1px currentColor, var(--shadow-slip); }
   .legend { display: grid; gap: var(--space-1); font-size: var(--font-size-label); }
