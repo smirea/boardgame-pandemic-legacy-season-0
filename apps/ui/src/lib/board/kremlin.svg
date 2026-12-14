@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1080" height="936" viewBox="-90 -105 180 156">
+  <defs>
+    <filter id="bloom" x="-10%" y="-10%" width="120%" height="120%">
+      <feGaussianBlur stdDeviation="3.5"/>
+    </filter>
+    <path id="merlon" d="M0 0v-4l1.7 1.7L3.4-4v4H6v3H0Z"/>
+    <g id="battlements">
+      <use xlink:href="#merlon"/><use xlink:href="#merlon" x="6"/>
+      <use xlink:href="#merlon" x="12"/><use xlink:href="#merlon" x="18"/>
+    </g>
+    <path id="arch" d="M-2 0v-3q0-2 2-3.4Q2-5 2-3v3Z"/>
+    <g id="watch">
+      <path d="M-7 0v-9l-1-2h2v-4l1-1 5-12 5 12 1 1v4h2L7-9v9Z"/>
+      <path fill="#123c42" d="M0-26l4 11H0ZM-6-10H6v1H-6Z"/>
+      <g fill="#123c42">
+        <use xlink:href="#arch" x="-3" y="-1"/><use xlink:href="#arch" x="3" y="-1"/>
+        <path d="M-4-14h1.6v3H-4Zm3 0h2v3h-2Zm3.4 0H4v3H2.4Z"/>
+      </g>
+      <path stroke-width="1" d="M-5-16H5M0-26v-5l5 1-5 1"/>
+    </g>
+    <g id="wing">
+      <path fill-opacity=".33" d="M13-37v-8l14-5 10 9v4Z"/>
+      <use xlink:href="#watch" transform="translate(27 -38) scale(.86 .87)"/>
+      <use xlink:href="#battlements" x="12" y="-38"/>
+      <use xlink:href="#battlements" x="36" y="-38"/>
+      <use xlink:href="#merlon" x="60" y="-38"/>
+      <use xlink:href="#merlon" x="66" y="-38"/>
+      <path fill-opacity=".2" d="M74-32h6v68h-6z"/>
+      <path fill="none" stroke-width="1.7" d="M12-33.5h68v73H31"/>
+      <path fill="none" stroke-width=".9" d="M74-32v67H25m52-63v58" stroke-dasharray="4 2"/>
+      <path d="M72-34h9v6h-9zM71 32h10v9H71zM30 37h42v2H30zM23 37l4-2 3 3-3 3Z"/>
+      <path fill="#123c42" d="M73 34h6v5h-6zM74-33h5v3h-5z"/>
+      <path d="M74 35h4v3h-4z"/>
+      <use xlink:href="#watch" transform="translate(76 -33) scale(.75 .23)"/>
+    </g>
+    <g id="clock">
+      <circle r="10.2" fill="#123c42"/>
+      <circle r="8.7" fill="none" stroke-width=".8"/>
+      <circle r="7.2" fill="none" stroke-width="1.6" stroke-dasharray="1 2.77"/>
+      <path fill="none" stroke-width="1.65" d="M-4-2.5L0 0l5-4"/>
+      <circle r="1.6" stroke="none"/>
+    </g>
+    <g id="fort" fill="currentColor" stroke="currentColor" stroke-width=".45" stroke-linejoin="round">
+      <use xlink:href="#wing"/><use xlink:href="#wing" transform="scale(-1 1)"/>
+      <path d="M-13-33v-21l-2-3h4v-9l3-3v-3l2-1 6-18 6 18 2 1v3l3 3v9h4l-2 3v21Z"/>
+      <path fill="#123c42" d="M0-88l5 16H0Zm-7 17H7v2H-7Zm-3 5h20v8h-20zm-3 10h26v1h-26Z"/>
+      <g stroke="none">
+        <use xlink:href="#arch" x="-5.7" y="-58"/><use xlink:href="#arch" y="-58"/><use xlink:href="#arch" x="5.7" y="-58"/>
+        <path fill="#123c42" d="M-6.5-58v-4h1.6v4Zm5.6 0v-4H1v4Zm5.7 0v-4h1.7v4Z"/>
+      </g>
+      <path stroke-width="1.1" d="M-10-67H10M-12-58l1-6 1 6M10-58l1-6 1 6M0-88v-5"/>
+      <path fill="#123c42" stroke="none" d="M-12.5-54h1v19h-1zm24 0h1v19h-1z"/>
+      <use xlink:href="#clock" y="-44"/>
+      <path fill="#ec3924" stroke-width=".85" d="M0-100l1.65 4.2 4.55.26-3.54 2.89 1.17 4.43L0-90.7l-3.83 2.48 1.17-4.43-3.54-2.89 4.55-.26Z"/>
+    </g>
+  </defs>
+  <use xlink:href="#fort" color="white" filter="url(#bloom)" opacity=".62"/>
+  <use xlink:href="#fort" color="#113138" transform="translate(0 1.1)" opacity=".83"/>
+  <use xlink:href="#fort" color="white"/>
+</svg>

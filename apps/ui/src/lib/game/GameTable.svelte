@@ -1135,7 +1135,7 @@
   .top, .bottom { left: var(--space-3); right: 15.25rem; align-items: center; gap: var(--space-2); }
   .top { top: 0; height: 4.5rem; align-items: flex-start; padding-top: var(--space-1); z-index: var(--z-dock); }
   .bottom { bottom: 0; height: 10.25rem; justify-content: space-between; z-index: var(--z-hud); }
-  .right { right: var(--space-1); top: var(--space-1); width: 14.5rem; bottom: var(--space-1); gap: var(--space-2); flex-direction: column; }
+  .right { z-index: var(--z-hud); right: var(--space-1); top: var(--space-1); width: 14.5rem; bottom: var(--space-1); gap: var(--space-2); flex-direction: column; }
   .team { display: flex; flex: 1; justify-content: space-evenly; align-items: center; min-width: 0; }
   .team > :global(*), .bottom > :global(*), .right > :global(nav), .period button { pointer-events: auto; }
   .bottom > :global(section) { flex: 1; }

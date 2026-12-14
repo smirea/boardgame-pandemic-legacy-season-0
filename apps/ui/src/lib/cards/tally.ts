@@ -256,7 +256,7 @@ export function supplyReserve(campaign: Campaign, game: Game): SupplyItem[] {
   const permanent = pack.cities.filter(c => game.cities[c.id].permanentSafehouse && game.cities[c.id].safehouse).length;
   const items: SupplyItem[] = [
     {
-      key: "agents", icon: "agent", label: "Agents", count: supplies.agents, warn: supplies.agents < 4,
+      key: "agents", icon: "agent", label: "Agents", count: supplies.agents, warn: supplies.agents <= 8,
       display: "count", miniature: "agent", total: pack.supplies.agents,
     },
     {
@@ -264,7 +264,7 @@ export function supplyReserve(campaign: Campaign, game: Game): SupplyItem[] {
       icon: "incident",
       label: outbreak ? "Incident / Outbreak" : "Incident tokens",
       count: supplies.incidentOutbreakTokens,
-      warn: supplies.incidentOutbreakTokens <= 2,
+      warn: supplies.incidentOutbreakTokens <= 3,
     },
   ];
   if (cubesUnlocked) {

@@ -905,7 +905,7 @@
   <ExplosionBurst {spec} {palette} />
 {/each}
 
-<SupplyShelf {kit} groups={shelf} previous={table.previousBoard?.shelf} />
+<SupplyShelf {kit} groups={shelf} previous={table.previousBoard?.shelf} progress={table.previousBoard ? table.stage.poses.transfer!.p! : 1} />
 <MonthTrack faces={monthFaces} cross={monthCross} {poses} edge={palette.manilaDeep} ontoggle={(index) => onmonth ? onmonth(index + 1) : table.toggleMonth(index)} {onhot} />
 <ThreatTrack discs={threatDiscs} marker={poses["threat-marker"]!} {palette} onselect={(index) => onthreat ? onthreat() : table.selectThreat(index)} {onhot} />
 

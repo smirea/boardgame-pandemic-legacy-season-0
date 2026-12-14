@@ -16,7 +16,7 @@
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import GameEndPile, { gameEndPose } from "./GameEndPile.svelte";
-  import { visibleSupply } from "./supplyShelf.ts";
+  import { CRITICAL_AGENTS, visibleSupply } from "./supplyShelf.ts";
   import IncidentTrack from "./IncidentTrack.svelte";
   import EscalationSequence from "./EscalationSequence.svelte";
   import { cardAnchor, handSlot, type BoardMotion } from "./boardMotion.svelte.ts";
@@ -554,18 +554,24 @@
         {@const finish = surface.toScreen({ x: x + halfW, y: y + halfH })}
         {@const fact = item.display === "slots" ? `${item.count} of ${item.total} in reserve` : `${item.count} in reserve`}
         <div class="group" style:left={start.x - shelfOrigin.x + "px"} style:top={start.y - shelfOrigin.y + "px"}>
-          <InspectSlip palette={assets.palette} headline={item.label} subtle disabled={slipDisabled}>
-            {#snippet trigger()}
-              <button type="button" class="supply" class:kremlin={item.miniature === "agent"} data-ping={`supply:${item.key}`} data-ping-group="supplies" data-ping-fallback="hud:supplies"
-                aria-label={`${item.label} · ${fact}`} onclick={onreserve}
-                style:width={finish.x - start.x + "px"} style:height={finish.y - start.y + "px"}>
-                {#if item.display === "count"}
-                  {#key item.count}<span data-ink class:warn={item.warn}>{item.count}{item.miniature === "agent" ? " left" : ""}</span>{/key}
-                {/if}
-              </button>
-            {/snippet}
-            {fact}
-          </InspectSlip>
+          {#snippet trigger()}
+            <button type="button" class="supply" class:kremlin={item.miniature === "agent"} data-ping={`supply:${item.key}`} data-ping-group="supplies" data-ping-fallback="hud:supplies"
+              aria-label={`${item.label} · ${fact}`} onclick={onreserve}
+              style:width={finish.x - start.x + "px"} style:height={finish.y - start.y + "px"}>
+              {#if item.miniature === "agent"}
+                <span class:warn={item.warn} class:critical={item.count <= CRITICAL_AGENTS} data-ambient-animation>{item.count} left</span>
+              {:else if item.display === "count"}
+                {#key item.count}<span data-ink class:warn={item.warn}>{item.count}</span>{/key}
+              {/if}
+            </button>
+          {/snippet}
+          {#if item.miniature === "agent"}
+            {@render trigger()}
+          {:else}
+            <InspectSlip palette={assets.palette} headline={item.label} subtle disabled={slipDisabled} {trigger}>
+              {fact}
+            </InspectSlip>
+          {/if}
         </div>
       {/each}
     </div>
@@ -803,27 +809,38 @@
     display: flex; align-items: center; justify-content: flex-end; background: transparent;
     padding: 0; border: 0; cursor: pointer; border-radius: var(--space-1);
   }
-  .supply:hover { box-shadow: inset 0 0 0 1px var(--ink-paper); }
-  .supply span {
+  .supply:not(.kremlin):hover { box-shadow: inset 0 0 0 1px var(--ink-paper); }
+  .supply:not(.kremlin) span {
     background: var(--surface-manila); color: var(--ink-paper); box-shadow: var(--shadow-slip);
     font-size: var(--font-size-label); font-weight: 800; font-variant-numeric: tabular-nums;
     line-height: 1.2; min-width: 1.5rem; border-radius: var(--space-1);
   }
-  .supply.kremlin { align-items: flex-end; justify-content: center; }
-  .kremlin span { padding: 0 var(--space-2); white-space: nowrap; }
-  .supply .warn { background: var(--ink-stamp-soviet); color: var(--surface-manila); }
+  .supply:not(.kremlin) .warn { background: var(--ink-stamp-soviet); color: var(--surface-manila); }
+  .kremlin { position: relative; align-items: flex-end; justify-content: center; box-shadow: none; }
+  .kremlin::before { content: ""; position: absolute; bottom: 100%; width: 42%; height: 50%; }
+  .kremlin span {
+    color: var(--surface-map-margin); font-family: var(--font-display); font-size: var(--font-size-sheet-title);
+    font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: 0.05em;
+    text-transform: uppercase; white-space: nowrap; -webkit-text-stroke: 0.15rem var(--ink-paper); paint-order: stroke fill;
+  }
+  .kremlin .warn { color: var(--signal-espionage); }
+  .kremlin .critical {
+    filter: drop-shadow(0 0 0.16rem var(--signal-danger)) drop-shadow(0 0 0.4rem var(--signal-danger-deep));
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .kremlin .critical { animation: distress 1.6s ease-in-out infinite alternate; }
+  }
+  @keyframes distress {
+    to { filter: drop-shadow(0 0 0.22rem var(--signal-danger)) drop-shadow(0 0 0.58rem var(--signal-danger)) brightness(1.26); }
+  }
   .status-stack {
     position: absolute; transform: translate(-50%, -0.875rem);
     display: flex; flex-direction: column; align-items: center; gap: var(--space-1);
     z-index: var(--z-hud);
   }
   .reserve {
-    border-radius: 1rem;
-    display: flex; gap: var(--space-2);
-    background: var(--surface-manila); box-shadow: var(--shadow-slip); padding: var(--space-1) var(--space-2-5);
-    border: 1px solid var(--border-paper);
-    color: var(--ink-paper); font-size: var(--font-size-body); font-weight: 600; font-variant-numeric: tabular-nums;
-    cursor: pointer; white-space: nowrap;
+    display: flex; padding: 0; border: 0; border-radius: var(--space-1-5); background: transparent;
+    cursor: pointer; font-variant-numeric: tabular-nums;
   }
   .reserve:hover, .risk-pill:hover { outline: 2px solid var(--signal-attention); outline-offset: 2px; }
   .risk-pill {

@@ -313,8 +313,8 @@
       if (!distance && !fade) return piece;
       const delay = Math.min(0.24, stagger++ * 0.06);
       const u = Math.min(1, Math.max(0, (p - delay) / (1 - delay)));
+      const away = returning ? 1 - u : u;
       if (slot && miniatures[piece.id].kind === "van") {
-        const away = returning ? 1 - u : u;
         const tipped = 1 - smooth(away / 0.19);
         const drive = smooth((away - 0.28) / 0.72);
         const t = returning ? 1 - drive : drive;
@@ -333,7 +333,7 @@
       const height = fade ? t * 0.02 : Math.sin(t * Math.PI) * Math.min(0.092, 0.012 + distance * 0.15);
       const scale = fade ? Math.max(0, 1 - t) : to === tracker ? Math.min(1, (1 - t) * 5) : from === tracker ? Math.min(1, t * 5) : 1;
       const size = from.size ?? 1;
-      const tipped = returning ? t : 1 - t;
+      const tipped = 1 - smooth(slot && piece.id === "agent" ? away / 0.38 : away);
       const rotation = turn(piece.rotation, slot?.ry ?? piece.rotation, tipped);
       return { ...piece, scale, rotation, rx: (slot?.rx ?? 0) * tipped, rz: (slot?.rz ?? 0) * tipped, spot: {
         size: size + ((to.size ?? 1) - size) * t,
