@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Beacon from "#lib/symbols/Beacon.svelte";
   import "@fontsource/eb-garamond/latin-600.css";
   import "@fontsource/eb-garamond/latin-600-italic.css";
   import {
@@ -207,6 +208,7 @@
                   }}
                   onclick={() => fit(choice)}
                 >
+                  <Beacon shape="box" preset={active ? "selected" : "inspect"} onHover={!active} />
                   <span class="print"><GearSwatch {palette} face={choice.face} {slot} {value} /></span>
                   {#if taken}
                     <span class="taken" data-ink aria-hidden="true">Taken</span>
@@ -369,8 +371,6 @@
   .print { display: block; min-height: 0; min-width: 0; filter: drop-shadow(0.08rem 0.1rem 0.08rem var(--border-paper)); }
   .piece[aria-pressed="true"] {
     background-color: var(--surface-saffron);
-    outline: 2px solid var(--surface-saffron);
-    outline-offset: 1px;
   }
   .piece:enabled { cursor: pointer; }
   .passport:disabled { opacity: 0.55; cursor: default; }
@@ -388,8 +388,6 @@
   }
   .piece:hover:enabled {
     background-color: var(--surface-sticker);
-    outline: 2px solid var(--signal-attention);
-    outline-offset: 1px;
     transform: translateY(-2px);
   }
   .corner {

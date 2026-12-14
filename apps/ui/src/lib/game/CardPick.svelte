@@ -47,7 +47,8 @@
                 <PlayingCard {stock} card={option.card} thumbnail />
                 <span>{option.label}</span>
                 {#if option.selected}<b data-response>✓</b>
-                {:else if !option.reason && !passive}<Beacon shape="box" intent="action" tone="attention" />{/if}
+                {:else if option.selected}<Beacon shape="box" preset="selected" />
+                {:else if !option.reason && !passive}<Beacon shape="box" preset="nextAction" />{/if}
               </button>
             {/snippet}
             {option.reason}
@@ -74,5 +75,4 @@
   button:hover, button[aria-pressed="true"] { transform: translateY(-0.4rem); }
   button[aria-disabled="true"] { opacity: 0.55; cursor: default; }
   button b { position: absolute; right: 0; top: 0; padding: var(--space-1) var(--space-2); background: var(--signal-attention); color: var(--ink-paper); }
-  button[aria-pressed="true"] { box-shadow: 0 0 0 0.15rem var(--signal-attention); }
 </style>

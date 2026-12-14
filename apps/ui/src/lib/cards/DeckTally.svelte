@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Beacon from "#lib/symbols/Beacon.svelte";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { pack, type CityId, type PlayerView } from "@repo/game";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
@@ -271,9 +272,10 @@
         <h4>{preview.label} <b>{copies}</b></h4>
         <div class="prints" role="group" aria-label={preview.label}>
           {#each preview.cards as { face, count }, index (index)}
-            <div class="face" class:focused={focus === index}
+            <div class="face"
               onpointerenter={() => focus = index} onpointerleave={() => focus = undefined}
               style:--shift={index >= (rows - 1) * cols ? (rows * cols - faces) / 2 : 0}>
+              {#if focus === index}<Beacon shape="box" preset="inspect" />{/if}
               {#if face}
                 <PlayingCard stock={assets} card={face} marks={face.face.kind === "city" ? marks(face.face.city) : NO_MARKS} thumbnail />
               {:else}
@@ -324,7 +326,6 @@
       calc(((var(--anchor-bottom) - 7rem + var(--space-3)) / var(--rows) - var(--space-3)) / 1.4));
     border-radius: 3.5% / 2.5%; box-shadow: var(--shadow-slip);
   }
-  .face.focused, .face:hover { outline: 2px solid var(--signal-attention); outline-offset: 0.125rem; }
   .copies {
     position: absolute; bottom: var(--space-1); right: var(--space-1);
     padding: var(--space-0-5) var(--space-1-5); border: 1px solid var(--surface-manila); border-radius: var(--space-1);

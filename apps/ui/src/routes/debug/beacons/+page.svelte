@@ -5,7 +5,7 @@
   import { loadMapBase } from "#lib/board/mapBase.ts";
   import { paintMap, puckAtlas } from "#lib/board/mapTexture.ts";
   import { readPalette } from "#lib/scene/palette.ts";
-  import { citySignals, type CitySignal } from "#lib/scene/citySignals.ts";
+  import { citySignals, beaconDefaults, beaconTreatment, type CitySignal, type BeaconPreset } from "#lib/symbols/beacon.ts";
   import Beacon from "#lib/symbols/Beacon.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { beaconIntents, beaconMotions, beaconPolygon, beaconTones, beaconPath, type BeaconShape, type BeaconIntent, type BeaconTone, type BeaconMotion } from "#lib/symbols/beacon.ts";
@@ -19,12 +19,17 @@
     incident: "Incident", outbreak: "Outbreak", both: "Both risks",
   };
   const examples = {
-    ...labels, resolved: "Action resolved", tutorial: "Lesson", satellite: "Satellite",
-    active: "Active stand", pawn: "Select player", van: "Select team", eye: "Surveillance",
-    track: "Threat rate", payment: "Payment card", deck: "Draw pile", button: "Action button",
-    ping: "Table ping", ui: "Interface ping", burst: "Shockwave", group: "City cluster",
-  };
+    ...labels, resolved: "Action resolved", lesson: "Lesson", satellite: "Satellite",
+    activeStand: "Active stand", pawn: "Select player", van: "Select team", eye: "Surveillance",
+    threatRate: "Threat rate", payment: "Payment card", deck: "Draw pile", nextAction: "Action button",
+    tablePing: "Table ping", interfacePing: "Interface ping", shockwave: "Shockwave", group: "City cluster",
+    availableAction: "Optional action", urgentAction: "Urgent action", radialAction: "Radial action",
+    lowSupply: "Low supply", incidentAlarm: "Incident alarm", selected: "Selected", inspect: "Inspect", pieceFocus: "Piece focus",
+  } satisfies Record<BeaconPreset | "resolved" | "pawn" | "van" | "eye" | "payment" | "deck" | "group", string>;
   type Example = keyof typeof examples;
+  const extraPresets = {
+    resolved: "hover", pawn: "nextAction", van: "nextAction", eye: "hover", payment: "nextAction", deck: "nextAction", group: "legal",
+  } satisfies Record<Exclude<Example, BeaconPreset>, BeaconPreset>;
   const shapes = ["city", "circle", "ellipse", "box", "polygon", "path", "group"] as const;
   type Shape = typeof shapes[number];
   const intents = Object.keys(beaconIntents) as BeaconIntent[];
@@ -35,12 +40,14 @@
   let intent = $state<BeaconIntent>("highlight");
   let tone = $state<BeaconTone>("attention");
   let motion = $state<BeaconMotion>("sweep");
+  let continuous = $state(true);
+  let intensity = $state(beaconDefaults.intensity);
   let turns = $state(2);
   let speed = $state(1);
-  let gap = $state(1.5);
-  let width = $state(2.5);
-  let glow = $state(3);
-  let radius = $state(6);
+  let gap = $state(beaconDefaults.gap);
+  let width = $state(beaconDefaults.width);
+  let glow = $state(beaconDefaults.glow);
+  let radius = $state(beaconDefaults.radius);
   let size = $state(88);
   let custom = $state(false);
   let color = $state(palette.classified);
@@ -104,9 +111,10 @@
     } catch { return; }
   });
   const shape: BeaconShape = $derived(kind === "city" ? cityOutline(region) : kind === "polygon" ? polygon : kind === "path" ? customShape ?? "box" : kind === "group" ? "box" : kind);
-  const settings = $derived({ intent, tone, color: custom ? color : undefined, secondary: split ? secondary : undefined,
-    motion: still ? "still" as const : motion, turns, speed, gap, width, glow, dashed, radius });
-  const preview = $derived(inspecting && kind === "city" ? { ...citySignals.hover, motion: still ? "still" as const : "draw" as const } : settings);
+  const white = getComputedStyle(document.documentElement).getPropertyValue("--surface-sticker").trim();
+  const settings = $derived({ intent, tone, color: custom ? color === white ? "var(--surface-sticker)" : color : undefined, secondary: split ? secondary : undefined,
+    motion: still ? "still" as const : motion, intensity, turns: continuous ? undefined : turns, speed, gap, width, glow, dashed, radius });
+  const preview = $derived(inspecting && kind === "city" ? { ...citySignals.hover, motion: still ? "still" as const : undefined } : settings);
   function paint(canvas: HTMLCanvasElement, id: RegionId) {
     const ctx = canvas.getContext("2d")!;
     ctx.reset();
@@ -114,7 +122,9 @@
   }
   function useIntent(next: BeaconIntent) {
     intent = next;
-    ({ motion, tone, turns } = beaconIntents[next]);
+    continuous = true;
+    intensity = beaconDefaults.intensity;
+    ({ motion, tone } = beaconIntents[next]);
     custom = split = dashed = false;
     speed = 1;
     revision++;
@@ -124,22 +134,17 @@
     visible = true;
     selected = key;
     kind = "city";
-    width = 3; gap = 3; glow = 4; size = 108; radius = 6;
-    if (key in citySignals) {
-      size = 88;
-      const item = citySignals[key as CitySignal];
-      useIntent(item.intent);
-      if ("tone" in item) tone = item.tone;
-      if ("color" in item) {
-        custom = true;
-        color = getComputedStyle(document.documentElement).getPropertyValue(item.color.slice(4, -1)).trim();
-      }
-      split = "secondary" in item;
-      secondary = "secondary" in item && item.secondary === "var(--signal-espionage)" ? palette.stamp : palette.medusa;
-      dashed = "dashed" in item;
-      ({ gap, width, glow } = item);
-      return;
+    const item = beaconTreatment(key in extraPresets ? extraPresets[key as keyof typeof extraPresets] : key as BeaconPreset);
+    useIntent(item.intent);
+    ({ motion, tone, gap, width, radius, glow, intensity } = item);
+    size = key in citySignals ? 88 : 108;
+    function ink(variable: string) {
+      return getComputedStyle(document.documentElement).getPropertyValue(variable.slice(4, -1)).trim();
     }
+    if (item.color) { custom = true; color = ink(item.color); }
+    if (item.secondary) { split = true; secondary = ink(item.secondary); }
+    dashed = !!item.dashed;
+    if (key in citySignals) return;
     if (key === "group" || key === "eye") {
       kind = "group";
       includeLabel = key === "group";
@@ -147,15 +152,9 @@
       offset = key === "eye" ? -36 : 0;
       across = key === "eye" ? 32 : 103;
     }
-    else if (key === "satellite") kind = "ellipse";
-    else if (["payment", "button", "deck", "ui"].includes(key)) kind = "box";
+    else if (["satellite", "activeStand", "threatRate", "pieceFocus"].includes(key)) kind = "ellipse";
+    else if (["payment", "nextAction", "deck", "interfacePing", "selected", "inspect", "availableAction", "urgentAction", "radialAction", "lowSupply", "incidentAlarm"].includes(key)) kind = "box";
     else if (key !== "resolved") kind = "circle";
-    useIntent(["ping", "ui", "burst"].includes(key) ? "ping" : key === "resolved" || key === "eye" ? "focus" : key === "group" || key === "tutorial" ? "highlight" : "action");
-    if (["active", "track", "satellite"].includes(key)) motion = "still";
-    if (key === "satellite") tone = "info";
-    if (key === "eye" || key === "resolved") { custom = true; color = getComputedStyle(document.documentElement).getPropertyValue("--surface-sticker").trim(); }
-    if (key === "tutorial") { custom = true; color = getComputedStyle(document.documentElement).getPropertyValue("--surface-saffron").trim(); }
-    if (key === "burst") tone = "danger";
   }
 </script>
 
@@ -192,8 +191,8 @@
             <span class="sample" style:border-radius={kind === "box" ? radius + "px" : "50%"}>
               {#if selected === "eye"}<InlineSymbol id="surveillance" size="xl" />
               {:else if selected === "van"}<InlineSymbol id="van-allied" size="xl" />
-              {:else if selected === "track"}2
-              {:else if selected === "button" || selected === "ui"}Done
+              {:else if selected === "threatRate"}2
+              {:else if selected === "nextAction" || selected === "interfacePing"}Done
               {:else if selected === "payment" || selected === "deck"}Paris
               {:else}<InlineSymbol id="action" size="xl" />{/if}
             </span>
@@ -235,9 +234,11 @@
     <h3>Intent</h3>
     <div class="cases">{#each intents as value}<button aria-pressed={intent === value} onclick={() => useIntent(value)}>{value}</button>{/each}</div>
     <h3>Motion</h3>
-    <div class="cases">{#each beaconMotions as value}<button aria-pressed={motion === value} onclick={() => { motion = value; if (!turns) turns = 2; }}>{value}</button>{/each}</div>
+    <div class="cases">{#each beaconMotions as value}<button aria-pressed={motion === value} onclick={() => { motion = value; }}>{value}</button>{/each}</div>
     <label>Speed<input type="range" min="0.25" max="4" step="0.25" bind:value={speed} />{speed}×</label>
-    <label>Cycles<input type="range" min="0" max="10" bind:value={turns} />{turns}</label>
+    <label>Intensity<input type="range" min="0" max="1" step="0.01" bind:value={intensity} />{Math.round(intensity * 100)}%</label>
+    <label><input type="checkbox" bind:checked={continuous} />Continuous</label>
+    {#if !continuous}<label>Cycles<input type="range" min="1" max="10" bind:value={turns} />{turns}</label>{/if}
     <h3>Ink</h3>
     <div class="cases">{#each beaconTones as value}<button aria-pressed={!custom && tone === value} onclick={() => { tone = value; custom = false; }}>{value}</button>{/each}</div>
     <div class="cases">

@@ -204,7 +204,7 @@
     </div>
   {/if}
   {#if canVote && !myVote}
-    <Beacon shape="box" intent="action" tone="attention" />
+    <Beacon shape="box" preset="nextAction" />
   {/if}
 </div>
 

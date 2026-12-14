@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Beacon from "#lib/symbols/Beacon.svelte";
   import { assetLabel, contacts } from "#lib/audio/contacts.ts";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import { teams } from "#lib/audio/teams.ts";
@@ -261,7 +262,11 @@
 </div>
 <div class="signals" data-ping-layer onbeforetoggle={event => raised = event.newState === "open"}>
 {#if uiPings.length}
-  <UiPings pings={uiPings} domOptions={PING_VIEW_OPTIONS} />
+  <UiPings pings={uiPings} domOptions={PING_VIEW_OPTIONS}>
+    {#snippet border(color, radius)}
+      <Beacon preset="interfacePing" {color} shape="box" radius={radius.endsWith("%") ? 999 : parseFloat(radius)} />
+    {/snippet}
+  </UiPings>
 {/if}
 {#if canPing}
   <nav class:sequence class:inspection={!visible} bind:this={rail} aria-label="Table talk" onmousedown={keepFocus} {@attach guide?.mark("tools")} {@attach feedback("TableTalk", () => ({ tool: tools.tool }))}>

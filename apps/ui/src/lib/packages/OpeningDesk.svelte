@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Beacon from "#lib/symbols/Beacon.svelte";
   import { tick, untrack } from "svelte";
   import type { BoxId, DoorId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
@@ -17,7 +18,8 @@
   import Delivery from "./Delivery.svelte";
 
   let { view, task, palette, step, oncomplete }: Required<Pick<GameBoxProps, "step">> & GameBoxProps = $props();
-  const pull = openingPull();
+  let releaseTarget = $state<HTMLElement>();
+  const pull = openingPull(object => releaseTarget = object);
   const initialStep = untrack(() => step);
   const restored = initialStep === "delivery" || initialStep === "filed";
   const campaign = $derived(view.campaign);
@@ -203,6 +205,7 @@
     data-opening={active ? "" : undefined}
     data-return={source?.kind === "box" && source.id === id ? "" : undefined} data-box={id}
     {...look(item)} onclick={() => open(item)}>
+    {#if active && allowed(item) && state !== "destroyed" && !releaseTarget}<Beacon shape="box" preset="nextAction" />{/if}
     <DepositBox {palette} {id} state={active && opened ? "opened" : state} />
   </button>
 {/snippet}
@@ -218,6 +221,7 @@
     data-briefing-step={id === "47" && !inventory ? "" : undefined}
     data-return={source?.kind === "door" && source.id === id ? "" : undefined} data-door={id}
     {...look(item)} onclick={() => open(item)}>
+    {#if active && allowed(item) && !releaseTarget}<Beacon shape="box" preset="nextAction" />{/if}
     <strong>{id}</strong>
     {#if DOOR_PRINTED_CUE[id] && !empty}<span>{DOOR_PRINTED_CUE[id]}</span>{/if}
   </button>
@@ -231,6 +235,7 @@
   onpointerdown={pull.start} onpointermove={pull.move} onpointerup={pull.release}
   onpointercancel={pull.interrupt} onlostpointercapture={pull.interrupt} onfocusout={pull.cancel}
   onclickcapture={pull.click}>
+  {#if releaseTarget}<Beacon targets={[releaseTarget]} preset="selected" />{/if}
   <header data-motion={target ? actor("panel", "opening") : undefined}>
     <h2 aria-live="polite">{heading}</h2>
     {#if !current}
@@ -256,7 +261,7 @@
           {:else}
             {#each tray as id (id)}{@render compartment(id)}{/each}
             {#if concealed}
-              <button class="handle" data-pull="lift" type="button" disabled={!oncomplete} onclick={oncomplete}>Lift tray ↑</button>
+              <button class="handle" data-pull="lift" type="button" disabled={!oncomplete} onclick={oncomplete}>{#if oncomplete && !releaseTarget}<Beacon shape="box" preset="nextAction" />{/if}Lift tray ↑</button>
             {/if}
           {/if}
         </div>
@@ -434,13 +439,12 @@
     cursor: grabbing;
     filter: brightness(calc(1 + 0.12 * var(--pull)));
   }
-  section :global([data-pulling="ready"]:is(button:enabled, .tray)) { outline: 0.35rem double var(--signal-attention); outline-offset: 0.25rem; }
   :global(.still) button[data-pull]:enabled, :global(.still) [data-lift] { translate: none; rotate: none; }
   button:enabled:hover { transform: rotate(-2deg) translateY(-0.25rem); }
   .lid:enabled:hover { transform: rotate(-2deg) translateY(-0.8%); }
   :global(.still) .lid:enabled:hover { transform: rotate(-2deg); }
-  button:enabled.active, .handle:enabled { outline: 0.2rem solid var(--signal-attention); outline-offset: 0.125rem; }
   .safe.spent { animation: unlatch calc(500ms * var(--time-scale)) var(--ease-mechanical); }
+  .safe, .handle { position: relative; }
   .handle { height: 2.5rem; border-radius: 2rem; background: var(--surface-valise-well); box-shadow: inset 0 0.25rem 0.5rem var(--ink-paper); }
   .handle { grid-column: 2 / -1; }
   .tray:not(:has(.handle)) .safe:nth-child(7):last-child { grid-column: 2; }

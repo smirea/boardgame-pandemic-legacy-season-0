@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Beacon from "#lib/symbols/Beacon.svelte";
   import type { CityId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
@@ -41,6 +42,7 @@
             }}>
             {#if samples && examples}
               <span class="example" class:map={deck === "threat"}>
+                {#if selected}<Beacon shape="box" preset="selected" />{/if}
                 <PlayingCard stock={samples.stock} card={examples[deck]} sample={edition} mechanics={false} />
               </span>
             {/if}
@@ -68,12 +70,11 @@
     font-weight: 800; font-size: var(--font-size-card-title); font-family: var(--font-display); color: var(--ink-stamp-soviet);
   }
   .proofs button { display: grid; justify-items: center; gap: var(--space-2); background: none; padding: 0; }
-  .example { display: block; width: min(16vh, 10.5rem); rotate: -3deg; box-shadow: var(--shadow-lifted); border-radius: 4%; }
+  .example { position: relative; display: block; width: min(16vh, 10.5rem); rotate: -3deg; box-shadow: var(--shadow-lifted); border-radius: 4%; }
   .example.map { width: min(22vh, 15rem); }
   .proofs button:last-child .example { rotate: 2deg; }
   .proofs button:hover .example { rotate: 0deg; translate: 0 -0.25rem; }
   .proofs strong { padding: var(--space-1) var(--space-3); font-family: var(--font-display); font-weight: 700; font-size: var(--font-size-button); }
   .proofs button[aria-pressed="true"] strong { background: var(--surface-desk); color: var(--surface-manila); }
   .proofs button[aria-pressed="true"] strong::before { content: "✓ "; color: var(--surface-saffron); }
-  .proofs button[aria-pressed="true"] .example { outline: 3px solid var(--surface-desk); outline-offset: 3px; }
 </style>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Beacon from "#lib/symbols/Beacon.svelte";
   import { AFFILIATIONS, type Affiliation } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { temporaryCard } from "#lib/cards/catalog.ts";
@@ -93,6 +94,7 @@
         {#snippet trigger()}
           <button type="button" class="temporary" data-ping={`temp-alias:${player.tempAlias}`} aria-describedby={temporaryRule} aria-pressed={temporaryPinned}
             onclick={() => temporaryPinned = !temporaryPinned} onfocusout={dismissTemporary}>
+            <Beacon shape="box" preset="inspect" onHover />
             Temporary alias
             <strong>{job.name}</strong>
             <span hidden id={temporaryRule}>{job.label} · {job.ability} {job.cover}</span>
@@ -112,6 +114,7 @@
           style:--delay={i * 125 + "ms"}
           style:background-image={'url("' + leatherTextureUrl(palette, affiliation) + '")'}
           onclick={() => choose(affiliation)}>
+          <Beacon shape="box" preset={affiliation === selected ? "selected" : "inspect"} onHover={affiliation !== selected} />
           <span class="heading"><InlineSymbol id={affiliation} /> {affiliation}</span>
           <span class="surname"><strong {@attach fitLine}>{alias.name}</strong></span>
           <span class="type">{papers[affiliation].heading} <br />Passport</span>
@@ -171,6 +174,7 @@
   .stack { width: 100%; }
   button { cursor: pointer; }
   .closed {
+    position: relative;
     display: grid;
     justify-items: center;
     align-content: start;
@@ -192,8 +196,8 @@
   .closed::before { content: ""; position: absolute; left: 0.72rem; top: 0; width: 0.94rem; height: 9%; background: var(--seat); }
   .closed:nth-child(even) { rotate: 4deg; }
   .closed + .closed { margin-top: calc(-1 * var(--space-20)); }
-  .closed[aria-pressed="true"] { translate: 7% 0; outline-width: 0.16rem; }
-  .closed:enabled:hover { translate: 10% -2%; outline: 0.2rem solid var(--surface-manila); }
+  .closed[aria-pressed="true"] { translate: 7% 0; }
+  .closed:enabled:hover { translate: 10% -2%; }
   .closed:disabled { cursor: default; }
   .heading {
     display: flex;
@@ -231,8 +235,7 @@
   }
   .temporary { rotate: -3deg; width: 84%; font-size: var(--font-size-card-title); line-height: 1.12; }
   aside :global(.inspect-anchor) { width: 100%; justify-content: center; }
-  button.temporary { cursor: help; }
-  button.temporary:hover { outline: 0.15rem solid var(--ink-passport-foil); }
+  button.temporary { position: relative; cursor: help; }
   p { margin-top: var(--space-2); }
   .temporary strong { display: block; width: auto; white-space: normal; }
   .place { display: grid; place-items: center; height: 100%; }

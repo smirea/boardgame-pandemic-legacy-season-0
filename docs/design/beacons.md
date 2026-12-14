@@ -2,24 +2,26 @@
 
 Open [Beacons](http://127.0.0.1:14240/debug/beacons) to compare the actual map print, paper and dark surfaces. Pick a situation, switch regions, change the stroke or motion, then use **Hide** and **Replay all**. **City cluster** joins a badge, label and token. Move the token on either axis and toggle parts of the cluster. Reset restores the page without opening a campaign.
 
-Keep the [renderer](../../apps/ui/src/lib/symbols/Beacon.svelte) and [geometry](../../apps/ui/src/lib/symbols/beacon.ts) local during iteration. The [city presets](../../apps/ui/src/lib/scene/citySignals.ts) and [badge paths](../../apps/ui/src/lib/board/cityBadge.ts) belong to Season 0.
+Keep the [renderer](../../apps/ui/src/lib/symbols/Beacon.svelte) and [geometry](../../apps/ui/src/lib/symbols/beacon.ts) local during iteration. The [semantic presets](../../apps/ui/src/lib/symbols/beacon.ts) and [badge paths](../../apps/ui/src/lib/board/cityBadge.ts) belong to Season 0.
 
 ## Using Beacon
 
-Place it inside a positioned element that allows overflow. The default is a circle inscribed in that element. A box follows its dimensions. Stroke, corner radius, glow and gap are in CSS pixels. Speed is a multiplier. Set turns to zero for a settled line. The system reduced-motion preference suppresses animation.
+Place it inside a positioned element that allows overflow. The default is a circle inscribed in that element. A box follows its dimensions. Stroke, corner radius, glow and gap are in CSS pixels. The default gap is 4 and the base stroke is 3. Intensity ranges from 0 to 1. At 0.5 the base stroke, glow and speed apply unchanged. Higher values increase all three. Animation loops until its owner removes the mark, pauses on blur or when hidden, and resumes in place. Reduced motion keeps a steady outline. Set `turns` only for an explicit finite effect.
 
 ```svelte
 <Beacon />
-<Beacon shape="box" intent="action" tone="attention" />
+<Beacon shape="box" preset="nextAction" />
+<Beacon shape="box" preset="inspect" onHover />
 <Beacon shape={cityOutline(region)} intent="focus" />
-<Beacon intent="ping" color={seatColor} speed={1.5} turns={3} />
+<Beacon preset="interfacePing" color={seatColor} speed={1.5} />
+<Beacon shape={cityOutline(region)} preset="chance-high" intensity={odds} />
 <Beacon shape={beaconPolygon([[50, 0], [100, 100], [0, 100]])} />
 <Beacon shape={beaconPath("M0 0H60V20H30V60H0Z", "0 0 60 60")} />
 <Beacon targets={[{ element: badge, shape: cityOutline(region) }, label, token]} />
 ```
 
-Choose `highlight` for an ordinary sweep, `focus` for a quick trace, `action` for a longer prompt, `warning` for a persistent state or `ping` for a pulse. Override `motion` with `sweep`, `draw`, `pulse` or `still`. Use `secondary` for split colors and `dashed` for objectives. For stage-driven drawing, set `motion="still"` and supply `progress` from 0 to 1.
+Use `beaconPresets` for live cues. Choose `nextAction` for a prompt, `availableAction` for optional moves, `selected` for chosen items and `inspect` for hover. Add new treatments to the registry and workbench together. The underlying intents are `highlight`, `focus`, `action`, `warning` and `ping`. Override `motion` with `sweep`, `draw`, `pulse` or `still`. Use `secondary` for split colors and `dashed` for objectives. For stage-driven drawing, supply `progress` from 0 to 1.
 
-Group targets share a coordinate space with the overlay. A plain HTML element contributes its bounds and corner radius. For a canvas or illustration, supply its shape explicitly. SVG geometry contributes its transformed outline. Use one closed silhouette per target. The perimeter joins nearby shapes, keeps concave corners and bridges separated parts at their nearest edges. It updates on target attribute changes, resizing and scrolling. For changes driven solely by a parent transform, pass fresh targets when the layout changes.
+Group targets share a coordinate space with the overlay. A plain HTML element contributes its bounds and corner radius. For a canvas or illustration, supply its shape explicitly. SVG geometry contributes its transformed outline. Use one closed silhouette per target. A single target retains its contour. Multiple targets use a padded convex hull with no holes or inner borders. It updates on target attribute changes, resizing and scrolling. For changes driven solely by a parent transform, pass fresh targets when the layout changes.
 
-The table uses one border per city. Legal moves preserve primed colors. Objective and deck previews take priority while inspected. Direct focus wins until the pointer leaves. Physical Threat markers, incident effects and the engine’s multiplayer ping lifecycle remain separate. The workbench includes border treatments for trying those situations before engine extraction.
+The table uses one border per city. Legal moves preserve primed colors. Objective and deck previews take priority while inspected. Direct focus wins until the pointer leaves. Draw probability sets intensity continuously within each color band. Primed incident and outbreak risks keep a stronger minimum. The physical Threat collar, moving pieces and sparks retain their models. Beacon draws the attention borders. The local Bun patch adds an optional border snippet to the engine’s UiPings while the engine still owns placement, attribution, clipping and expiry.

@@ -156,7 +156,7 @@
   {@const rect = "rect" in target && target.rect}
   <div class="pointer" style:left={pxToRem(rect ? rect.x : target.x - radius)} style:top={pxToRem(rect ? rect.y : target.y - radius)}
     style:width={pxToRem(rect ? rect.width : radius * 2)} style:height={pxToRem(rect ? rect.height : radius * 2)}>
-    {#key step}<Beacon shape={rect ? "box" : "circle"} color="var(--surface-saffron)" gap={0} width={3} />{/key}
+    {#key step}<Beacon shape={rect ? "box" : "circle"} preset="lesson" />{/key}
   </div>
   <svg class="pointer" width={surface.width} height={surface.height} aria-hidden="true">
     <line x1={target.x + radius * Math.cos(angle)} y1={target.y + radius * Math.sin(angle)} x2={endX} y2={endY} />

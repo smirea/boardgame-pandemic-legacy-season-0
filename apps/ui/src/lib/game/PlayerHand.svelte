@@ -374,7 +374,7 @@
       onfocus={event => { if (event.currentTarget.matches(":focus-visible")) enterSeat(); }} onblur={leaveSeat}
       onclick={activate} aria-expanded={expanded} aria-controls={expanded ? handId + "-profile" : undefined}
       aria-label={`${targeted ? "Choose" : "Inspect"} ${alias ? `${title} (${name})` : name}`} aria-describedby={handId}>
-      {#if targeted && !passive}<Beacon shape="box" intent="action" tone="attention" />{/if}
+      {#if targeted && !passive}<Beacon shape="box" preset="nextAction" />{/if}
       <span class="portrait">
         <AgentPortrait label={name} palette={stock.palette} seat={color} transparent fill />
         {#if tokens}
@@ -498,8 +498,10 @@
                 onclick={() => { if (!handPick || eligible) oncard(item.card, item.id, seat); }}
               >
                 <PlayingCard {stock} card={item.card} thumbnail={small && !browsing} marks={item.marks} />
-                {#if eligible || discarding && !passive && !choosing && seat === view.viewerSeat && view.decisionOwner === seat && cardOrders(view, item.id).some(o => o.command.type === "DECIDE")}
-                  <Beacon shape="box" intent="action" tone="attention" />
+                {#if handPick && selected.includes(item.id)}
+                  <Beacon shape="box" preset="selected" />
+                {:else if eligible || discarding && !passive && !choosing && seat === view.viewerSeat && view.decisionOwner === seat && cardOrders(view, item.id).some(o => o.command.type === "DECIDE")}
+                  <Beacon shape="box" preset="nextAction" />
                 {/if}
                 {#if !small || browsing}
                   <span class="loading" aria-hidden="true">{item.card.title}</span>
@@ -592,7 +594,6 @@
     transition-duration: var(--duration-standard); transition-timing-function: var(--ease-mechanical);
   }
   .card[aria-disabled="true"]:not(.chosen) { opacity: 0.42; cursor: default; }
-  .card[aria-pressed="true"] { box-shadow: 0 0 0 0.2rem var(--signal-attention); }
   .holding .card { transition: none; }
   .vacancy { visibility: hidden; }
   /* The layout stage must measure a landing before the next arrival changes the fan. */

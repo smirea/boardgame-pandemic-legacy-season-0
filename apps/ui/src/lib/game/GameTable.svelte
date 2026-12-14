@@ -912,7 +912,7 @@
     oncity={city} onperson={person} ondeck={deck} onmonth={(month) => detail = { kind: "calendar", month }} onthreat={threat} {onbox} />
   {#each piecePrompts as point (point.id)}
     <span class="piece-cue" class:pawn={!!point.seat} style:left={pxToRem(point.x)} style:top={pxToRem(point.y)}>
-      <Beacon intent="action" tone="attention" />
+      <Beacon preset="nextAction" />
     </span>
   {/each}
   {#if ring && clearances}
@@ -948,7 +948,7 @@
           {#if onmenu}
             <button bind:this={menuButton} class="menu" class:attention={!!seatStatus} type="button"
               aria-label={seatStatus ? seatStatus + " · Table menu" : "Table menu"} onclick={onmenu}>
-              {#if seatStatus}<span>{seatStatus}</span>{/if}☰
+              {#if seatStatus}<Beacon preset="nextAction" shape="box" /><span>{seatStatus}</span>{/if}☰
             </button>
           {/if}
           {#if !session.readOnly}

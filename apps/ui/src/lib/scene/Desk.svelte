@@ -257,7 +257,7 @@
       {@const radius = surface.toScreen({ x: area.x + 0.118 / SHEET_SCALE, y: area.y }).x - center.x}
       <span class="city-cue" style:aspect-ratio="118 / 98" style:left={pxToRem(center.x)} style:top={pxToRem(center.y)}
         style:width={pxToRem(2 * radius)} style:opacity={area.opacity * 0.65}>
-        <Beacon shape="ellipse" motion="still" tone="info" gap={0} width={2} glow={0} />
+        <Beacon shape="ellipse" preset="satellite" />
       </span>
     {/each}
     {#each marks as [city, mark] (city)}

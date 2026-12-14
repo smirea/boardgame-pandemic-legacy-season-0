@@ -400,7 +400,7 @@
   <button type="button" data-response class="commit" data-ping="order:confirm"
     aria-describedby={contact ? `${promptId} ${promptId}-owner` : offer || temporary ? promptId : undefined}
     onclick={() => oncommit(selected.command)}>
-    {#if !passive}<Beacon shape="box" intent="action" tone="accent" />{/if}
+    {#if !passive}<Beacon shape="box" preset="availableAction" />{/if}
     {#if payment}Confirm
     {:else if offer}Confirm · {orderLabel(view, item)}
     {:else if contact}{mode === "solo" ? "Cross out" : "Vote to cross out"} {contact.title}

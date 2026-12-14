@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PieceBeacon from "./PieceBeacon.svelte";
   import ThreatMarker from "./ThreatMarker.svelte";
   import { T } from "@threlte/core";
   import type { Texture } from "three";
@@ -99,6 +100,7 @@
     <T.Group rotation.y={rad(MAP_YAW)}>
       <T.Group rotation.x={marker.rx!} rotation.z={marker.rz!}>
         <ThreatMarker {palette} />
+        <PieceBeacon {radius} preset="threatRate" />
       </T.Group>
     </T.Group>
   </T.Group>

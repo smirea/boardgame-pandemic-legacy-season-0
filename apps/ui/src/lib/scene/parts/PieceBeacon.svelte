@@ -4,7 +4,10 @@
   import { pxToRem } from "#lib/design/tokens.ts";
   import Beacon from "#lib/symbols/Beacon.svelte";
 
-  let { radius, base = false }: { radius: number; base?: boolean } = $props();
+  let { radius, base = false, shape = "ellipse", preset = base ? "activeStand" : "pieceFocus", color, opacity = 1 }: {
+    radius: number; base?: boolean; shape?: "box" | "ellipse";
+    preset?: "activeStand" | "pieceFocus" | "threatRate" | "shockwave"; color?: string; opacity?: number;
+  } = $props();
   let width = $state(0);
   let height = $state(0);
   const center = new Vector3();
@@ -21,8 +24,8 @@
 </script>
 
 <HTML center calculatePosition={project} zIndexRange={[0, 0]} wrapperClass="piece-beacon">
-  <div class:base style:width={pxToRem(width)} style:height={pxToRem(height)}>
-    <Beacon shape="ellipse" intent={base ? "highlight" : "focus"} motion={base ? "still" : "draw"} gap={1} width={2} glow={2} />
+  <div class:base style:opacity style:width={pxToRem(width)} style:height={pxToRem(height)}>
+    <Beacon {shape} {preset} {color} />
   </div>
 </HTML>
 

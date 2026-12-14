@@ -133,7 +133,9 @@
               aria-disabled={!available && !pickTokens}
               onclick={() => pickTokens ? focusBlueprint() : available && target && onroom?.(target)}
             >
-              {#if available || pickTokens}<Beacon shape="box" intent="action" tone={choice || pickTokens ? "attention" : "accent"} />{/if}
+              {#if chosen}<Beacon shape="box" preset="selected" />
+              {:else if !presenting && (target || pickTokens)}<Beacon shape="box" preset={available && !choice && !pickTokens ? "availableAction" : "nextAction"} />
+              {:else}<Beacon shape="box" preset="inspect" onHover />{/if}
               {#if area.open}
                 {#if area.replaced}
                   <span class="patch" style:--left={1 - overlay}>
@@ -173,6 +175,7 @@
                       <span class="place" data-slot={seat}>
                         <span class="pawn" class:black={color === "black"} class:white={color === "white"} class:acting={seat === active} style:--seat={palette.seat[color].color}
                           style:transform={motion.transform(seat)} class:traveling={!!motion.transform(seat)}>
+                          {#if seat === active}<Beacon preset="activeStand" />{/if}
                           <AgentPortrait label={nameOf(view, seat)} {palette} seat={color} {affiliation} transparent fill
                             appearance={appearanceFor(view.campaign.wardrobe, { color, affiliation })}
                           />
@@ -229,11 +232,11 @@
         <InspectSlip {palette} headline={name} compact align="center" tone={presenting ? "normal" : path.route?.legal ? "legal" : path.route ? "refusal" : "normal"}>
           {#snippet trigger()}
             {#if path.edge.hatchway}
-              <button type="button" class="hatch" class:legal={!presenting && path.route?.legal}
+              <button type="button" class="hatch"
                 data-ping={`passage:${path.edge.id}`}
                 aria-label={[path.marking, name, detail].filter(Boolean).join(" · ")}
                 aria-disabled={!ready} onclick={() => ready && onedge?.(path.edge.id)}>
-                {#if ready}<Beacon intent="action" tone="accent" />{/if}
+                <Beacon preset={ready ? "availableAction" : "inspect"} onHover={presenting || !path.route?.legal} />
                 ×
                 {#if path.tunnel}
                   <span class="tunnel" style:--left={1 - placed}><InlineSymbol id="tunnel" size="fill" /></span>
@@ -247,7 +250,7 @@
                   <span inert style:transform={motion.transform(token.id)}>
                     <!-- The shared painter only reads the symbol on its front. Keep null on the back, including in feedback. -->
                     <SecurityToken {palette} box={front && token.symbol?.kind === "keypad" ? "0006" : group}
-                      flipped={front} symbol={front ? token.symbol : null} matched={!presenting && (pick || !!path.route?.legal)}
+                      flipped={front} symbol={front ? token.symbol : null}
                       size={compound ? "blueprint" : "md"} />
                   </span>
                   <button type="button" class="hit"
@@ -256,7 +259,7 @@
                     aria-pressed={pick ? selectedToken === token.id : undefined}
                     aria-disabled={!pick && !ready}
                     onclick={() => pick ? ontoken?.(token.id) : ready && onedge?.(path.edge.id)}>
-                    {#if pick || ready}<Beacon intent="action" tone={pick ? "attention" : "accent"} />{/if}
+                    <Beacon preset={pick ? selectedToken === token.id ? "selected" : "nextAction" : ready ? "availableAction" : "inspect"} onHover={!pick && (presenting || !path.route?.legal)} />
                   </button>
                 </span>
               {/each}
@@ -358,10 +361,9 @@
     transform: rotate(-3deg);
   }
   .room.current { background: var(--surface-chrome); }
-  .room.legal, .hatch.legal { outline: 0.2rem solid var(--signal-attention); }
   .room.legal::before { z-index: 1; border: 0; content: "➜"; font-size: var(--font-size-card-title); color: var(--signal-attention); }
-  .room.chosen { background: var(--ink-stamp-neutral); outline: 0.25rem solid var(--signal-positive); }
-  .room:hover { background: var(--ink-stamp-allied); outline: 0.2rem solid var(--ink-blueprint); }
+  .room.chosen { background: var(--ink-stamp-neutral); }
+  .room:hover { background: var(--ink-stamp-allied); }
   .label { font-weight: 800; font-size: var(--font-size-overlay-title); text-transform: uppercase; text-wrap: balance; }
   .compound .label { font-size: var(--font-size-card-title); }
   .compound .occupied .label { font-size: var(--font-size-body); }
@@ -425,7 +427,7 @@
   }
   .pawn.black::after { outline-color: var(--seat-black-rim); }
   .people > span + span { margin-left: calc(-1 * var(--space-2)); }
-  .people .acting { outline: 2px solid var(--signal-attention); z-index: 1; }
+  .people .acting { z-index: 1; }
   .compound .people > span { width: min(2.75cqw, 5.35cqh); }
   .compound .occupied:has(.hazard, .objective, .decision, .reward) .people > span { width: min(2.125cqw, 4cqh); }
   .compound .occupied { gap: var(--space-0-5); }
@@ -438,8 +440,6 @@
   .disc > span { display: block; }
   .disc { position: relative; display: block; }
   .hit { transition: box-shadow var(--duration-fast); position: absolute; inset: 0; border-radius: 50%; cursor: help; }
-  .hit[aria-pressed="true"] { box-shadow: 0 0 0 0.25rem var(--signal-attention), var(--shadow-document); }
-  .hit:hover, .hatch:hover { outline: 0.2rem solid var(--ink-blueprint); }
   .hatch {
     transition: background-color var(--duration-fast), box-shadow var(--duration-fast);
     display: grid;

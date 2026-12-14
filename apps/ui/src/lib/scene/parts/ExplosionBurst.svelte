@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PieceBeacon from "./PieceBeacon.svelte";
   import type { CityId } from "@repo/game";
   import { T, useTask, useThrelte } from "@threlte/core";
   import { onDestroy } from "svelte";
@@ -185,35 +186,11 @@
       </T.Mesh>
     {/if}
 
-    <!-- Expanding primary shockwave ring hugging the map -->
     {#if ring1Opacity > 0.01}
-      <T.Mesh position={[0, 0.0032, 0]} rotation.x={-Math.PI / 2}>
-        <T.RingGeometry args={[Math.max(0.001, ring1Radius - 0.0075), ring1Radius, 48]} />
-        <T.MeshBasicMaterial
-          color={primaryColor}
-          transparent
-          opacity={ring1Opacity}
-          blending={AdditiveBlending}
-          side={DoubleSide}
-          depthWrite={false}
-          toneMapped={false}
-        />
-      </T.Mesh>
+      <PieceBeacon preset="shockwave" radius={ring1Radius} opacity={ring1Opacity} color={primaryColor} />
     {/if}
-
-    <!-- Secondary outer concussive rim wave -->
     {#if ring2Opacity > 0.01}
-      <T.Mesh position={[0, 0.0026, 0]} rotation.x={-Math.PI / 2}>
-        <T.RingGeometry args={[Math.max(0.001, ring2Radius - 0.0045), ring2Radius, 48]} />
-        <T.MeshBasicMaterial
-          color={rimColor}
-          transparent
-          opacity={ring2Opacity}
-          side={DoubleSide}
-          depthWrite={false}
-          toneMapped={false}
-        />
-      </T.Mesh>
+      <PieceBeacon preset="shockwave" radius={ring2Radius} opacity={ring2Opacity} color={rimColor} />
     {/if}
 
     <!-- Ballistic glowing 3D embers/sparks -->

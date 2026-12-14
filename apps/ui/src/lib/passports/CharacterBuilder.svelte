@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Beacon from "#lib/symbols/Beacon.svelte";
   import {
     type AliasView,
     type Wardrobe,
@@ -615,6 +616,7 @@
         aria-disabled={reserved || !canEdit ? true : undefined}
         onclick={() => selectOccupation(job.id)}
       >
+        {#if job.id === occupation || (!reserved && canEdit)}<Beacon shape="box" preset={job.id === occupation ? "selected" : "inspect"} onHover={job.id !== occupation} />{/if}
         <img src={occupationPrint(job.id)} alt="" {@attach watchPrint(illustrations, () => job.name)} />
         <strong>{job.name}{#if reserved}<em>Taken by {reserved}</em>{/if}</strong>
         <span><RulesCopy text={job.text} /></span>
@@ -803,6 +805,7 @@
   .reason, em { display: block; font-weight: 500; font-size: var(--font-size-body); font-family: var(--font-ui); overflow-wrap: anywhere; color: var(--ink-stamp-soviet); }
   .occupations { height: 100%; display: grid; grid-auto-rows: minmax(0, 1fr); gap: var(--space-3); }
   .occupations button {
+    position: relative;
     display: grid;
     align-content: center;
     grid-template-columns: 27% minmax(0, 1fr);
@@ -825,9 +828,8 @@
   .occupations img { grid-row: 1 / -1; align-self: center; width: 100%; aspect-ratio: 5 / 4; object-fit: cover; }
   .occupations strong { align-self: end; font-size: var(--font-size-sheet-title); line-height: 1.1; color: var(--surface-passport-allied); font-style: italic; }
   .occupations span { align-self: start; font-weight: 500; font-size: var(--font-size-body); line-height: 1.25; font-family: var(--font-ui); }
-  .occupations button[aria-pressed="true"] { outline: 0.16rem solid var(--surface-passport-allied); }
   .occupations button[aria-pressed="true"] strong::after { content: " ✓"; font-style: normal; color: var(--ink-stamp-soviet); }
-  .occupations button:hover:not([aria-disabled]) { translate: 0 -0.15rem; outline: 0.16rem solid var(--ink-stamp-soviet); }
+  .occupations button:hover:not([aria-disabled]) { translate: 0 -0.15rem; }
   .occupations button[aria-disabled] { cursor: not-allowed; }
   .occupations button[aria-disabled]:not([aria-pressed="true"]) { opacity: 0.67; }
 </style>

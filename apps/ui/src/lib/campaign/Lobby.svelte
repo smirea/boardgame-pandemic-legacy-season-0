@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Beacon from "#lib/symbols/Beacon.svelte";
   import TableVote from "#lib/game/TableVote.svelte";
   import { PASSPORT_COLORS, SEAT_IDS, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
@@ -102,6 +103,7 @@
                   <button type="button" data-ping={`seat-color:${seat}:${choice}`} style:--chip={palette.seat[choice].color} aria-label={`${choice} passport for ${person.name}`}
                     aria-pressed={color === choice}
                     onclick={() => { if (color !== choice) session.send({ type: "ASSIGN_PASSPORT", player: view.viewer, seat, passport: choice }); }}>
+                    <Beacon preset={color === choice ? "selected" : "inspect"} onHover={color !== choice} />
                     {color === choice ? "✓" : ""}
                   </button>
                 {/each}
@@ -170,8 +172,7 @@
   .remove { padding: 0 var(--space-2); margin-right: var(--space-1); background: none; font-size: var(--font-size-overlay-title); color: var(--ink-paper-muted); }
   .remove:hover { color: var(--ink-stamp-soviet); }
   .colors { display: flex; gap: var(--space-2); margin: var(--space-3) 0 var(--space-1); justify-content: center; }
-  .colors button { width: 1.65rem; height: 1.65rem; padding: 0; border-radius: 50%; background: var(--chip); color: var(--surface-sticker); text-shadow: 1px 1px 2px var(--ink-paper); font-weight: 800; }
-  .colors button:hover, .colors [aria-pressed="true"] { box-shadow: 0 0 0 2px var(--surface-desk), 0 0 0 3px var(--surface-manila); }
+  .colors button { position: relative; width: 1.65rem; height: 1.65rem; padding: 0; border-radius: 50%; background: var(--chip); color: var(--surface-sticker); text-shadow: 1px 1px 2px var(--ink-paper); font-weight: 800; }
   .empty { align-self: center; transform: translateY(5.75rem); display: grid; place-content: center; height: 6.5rem; font-size: var(--font-size-card-title); border: 1px solid var(--border-strong); }
   .empty button { display: flex; align-items: center; justify-content: center; gap: var(--space-2); }
   .empty button:hover { color: var(--signal-attention); }

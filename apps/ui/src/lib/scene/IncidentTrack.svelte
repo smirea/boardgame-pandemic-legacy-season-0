@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Beacon from "#lib/symbols/Beacon.svelte";
   import { pack } from "@repo/game";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import type { BoardMotion } from "./boardMotion.svelte.ts";
@@ -15,7 +16,8 @@
   const shock = $derived(hit && !moving && !motion.table.reduced ? Math.max(0, 1 - 3 * p) : 0);
 </script>
 
-<span class="gauge" data-spent={spent} class:danger={spent >= 5} class:alarm={spent >= 6} data-ambient-animation>
+<span class="gauge" data-spent={spent} class:danger={spent >= 5} class:alarm={spent >= 6}>
+  {#if spent >= 4}<Beacon shape="box" preset="incidentAlarm" intensity={Math.min(1, (spent - 3) / 4)} />{:else}<Beacon shape="box" preset="inspect" onHover />{/if}
   <span class="dial"><InlineSymbol id="incident" size="fill" /></span>
   <span class="count">{left} left</span>
   <span class="anchor" style:--slots={total} aria-hidden="true">
@@ -52,12 +54,11 @@
   .gauge {
     --brass: color-mix(in srgb, var(--ink-passport-foil) 55%, var(--surface-manila-deep));
     --rim: var(--brass);
-    --glow: 0 0 transparent;
     position: relative; display: inline-flex; align-items: center; gap: var(--space-1);
     padding: var(--space-1) var(--space-1-5) var(--space-1) var(--space-1);
     background: var(--surface-reference-card); border: 0.125rem solid var(--rim); border-radius: var(--space-1-5);
     box-shadow: inset 0 0 0 1px var(--surface-valise-well), inset 0 2px 1px var(--surface-cover-foil),
-      0 0 0 1px var(--ink-paper), 0 0.15rem 0 var(--surface-liability), var(--shadow-slip), var(--glow);
+      0 0 0 1px var(--ink-paper), 0 0.15rem 0 var(--surface-liability), var(--shadow-slip);
   }
   .dial {
     display: grid; place-items: center; width: 1.125rem; height: 1.125rem; border-radius: 50%;
@@ -69,35 +70,16 @@
   }
   .gauge[data-spent="4"] {
     --rim: var(--signal-warning);
-    --glow: 0 0 0.38rem 0.13rem var(--signal-warning), 0 0 0.9rem 0.16rem var(--signal-danger);
   }
   .danger {
     --rim: var(--signal-danger);
-    --glow: 0 0 0.45rem 0.18rem var(--signal-danger), 0 0 1.1rem 0.28rem var(--ink-stamp-soviet);
   }
   .alarm {
-    --glow: 0 0 0.3rem 0.15rem var(--signal-warning), 0 0 0.8rem 0.3rem var(--signal-danger),
-      0 0 1.4rem 0.4rem var(--signal-danger-deep);
     background: var(--surface-passport-soviet);
   }
   .alarm[data-spent="7"] {
     --rim: var(--signal-attention);
-    --glow: 0 0 0.45rem 0.2rem var(--signal-danger), 0 0 1rem 0.5rem var(--signal-danger),
-      0 0 1.8rem 0.65rem var(--signal-danger-deep);
     background: var(--ink-stamp-soviet);
-  }
-  .alarm::after {
-    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-    box-shadow: 0 0 0.7rem 0.4rem var(--signal-danger), inset 0 0 0.3rem var(--signal-warning);
-    opacity: 0.4;
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .alarm::after { animation: siren 1.15s ease-in-out infinite alternate; }
-    .alarm[data-spent="7"]::after { animation-duration: 0.65s; }
-  }
-  @keyframes siren {
-    from { opacity: 0; }
-    to { opacity: 1; }
   }
   .anchor { position: relative; width: calc(var(--slots) * 0.97rem); height: 1rem; }
   .strip {
@@ -125,7 +107,6 @@
       inset 0 0.5rem 0.25rem var(--surface-desk);
   }
   i:last-child {
-    outline: 0.26rem solid var(--signal-danger); outline-offset: 0.12rem;
     border-color: var(--signal-danger); background: var(--surface-passport-soviet);
   }
   i.spent {
@@ -134,6 +115,5 @@
   }
   .stamp { display: grid; width: 2.25rem; height: 2.25rem; filter: brightness(0) invert(1); }
   .danger i:not(.spent) { border-color: var(--signal-warning); background: var(--surface-passport-soviet); }
-  .alarm i:last-child { outline-color: var(--signal-attention); box-shadow: 0 0 1.1rem var(--signal-warning); }
   i.fresh { background: var(--surface-manila); border-color: var(--signal-attention); z-index: 1; }
 </style>

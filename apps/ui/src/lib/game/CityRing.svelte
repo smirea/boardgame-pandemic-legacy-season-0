@@ -82,7 +82,7 @@
       : kind === "unrecorded-flight" ? "Discard card" : totalCards ? `${totalCards} ${totalCards === 1 ? "card" : "cards"}` : now ? "Now" : "Choose"}
     <button type="button" data-ping={`action:${kind}`} style:left={pxToRem(layout[index]!.x)} style:top={pxToRem(layout[index]!.y)}
       onclick={() => onpick(kind, items)}>
-      <Beacon shape="box" intent="action" tone="info" turns={2} gap={0} width={1.5} />
+      <Beacon shape="box" preset="radialAction" />
       <InlineSymbol id={kind === "assemble-team" ? `van-${pack.cityById[city].affiliation}` : orders[kind][1]} size="lg" />
       <span>{orders[kind][0]}<small>{free ? "Free" : "1 action"} · {cost}{now ? "" : " ›"}</small></span>
     </button>

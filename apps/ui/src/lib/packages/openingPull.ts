@@ -8,7 +8,7 @@ type Grip = {
   tap: boolean;
 };
 
-export function openingPull() {
+export function openingPull(onready: (object?: HTMLElement) => void) {
   let grip: Grip | undefined;
   let tap: HTMLButtonElement | undefined;
 
@@ -37,7 +37,8 @@ export function openingPull() {
     const kind = grip.button.dataset.pull;
     const progress = kind === "lift" ? up / 56 : kind === "tab" ? (dx + up) / 64 : distance / 40;
     grip.object.style.setProperty("--pull", String(Math.min(1, Math.max(0, progress))));
-    grip.object.dataset.pulling = progress >= 1 ? "ready" : "";
+    grip.object.dataset.pulling = "";
+    onready(progress >= 1 ? grip.object : undefined);
     return progress >= 1;
   }
 
@@ -48,6 +49,7 @@ export function openingPull() {
     grip = undefined;
     object.style.removeProperty("--pull");
     delete object.dataset.pulling;
+    onready();
     if (button.hasPointerCapture(pointer)) button.releasePointerCapture(pointer);
   }
 

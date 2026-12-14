@@ -25,7 +25,7 @@ Owner direction, December 13, 2026. This builds on [007](007-rebuild.md) and ref
 ## Spacious, pannable, idle-silent tabletop
 
 - **Let the player frame the map.** Support bounded pan and zoom (`OrbitControls` drag and wheel, `WASD`/Arrows pan, `R` reset/fit) paired with `measurePanels` (`@stefan.inc/boardgame-engine/svelte`) so the resting camera dynamically clears open rails and docked drawers.
-- **Keep idle work at zero.** Avoid `backdrop-filter` over the WebGL canvas, give attention beacons finite turns, and let `restWhenStill` keep the GPU completely silent when nothing is moving.
+- **Keep idle WebGL work at zero.** Avoid `backdrop-filter` over the canvas and use `restWhenStill`. Beacon animates in the overlay while the window is focused. Pause it on blur or hide.
 
 ## Shared multiplayer undo and living audio
 

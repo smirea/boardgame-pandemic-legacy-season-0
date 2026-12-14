@@ -19,6 +19,7 @@
 </script>
 
 <script lang="ts">
+  import Beacon from "#lib/symbols/Beacon.svelte";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { makeCanvas, medallion, paperGrain, regionPattern, roundedRect } from "#lib/board/paint.ts";
   import { TOKEN_SIZE_VARS, type TokenSizeName } from "#lib/design/tokens.ts";
@@ -148,7 +149,6 @@
 <button
   type="button"
   class="token-disc"
-  class:matched
   style:width={resolvedSize}
   style:height={resolvedSize}
   aria-pressed={flipped}
@@ -156,11 +156,13 @@
   {onclick}
   {@attach feedback("SecurityToken", () => ({ box, flipped, matched, symbol: face }))}
 >
+  {#if matched}<Beacon preset="selected" />{/if}
   <canvas bind:this={canvasEl}></canvas>
 </button>
 
 <style>
   .token-disc {
+    position: relative;
     display: block;
     padding: 0;
     border: 0;
@@ -175,13 +177,6 @@
 
   .token-disc:hover {
     transform: translateY(-1px) scale(1.06);
-  }
-
-  .token-disc.matched {
-    box-shadow:
-      0 0 0 2.5px var(--signal-attention),
-      0 0 10px var(--signal-attention-halo),
-      var(--shadow-slip);
   }
 
   canvas {

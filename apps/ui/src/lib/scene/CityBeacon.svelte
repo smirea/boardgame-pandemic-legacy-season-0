@@ -4,12 +4,13 @@
   import { CITY_POS } from "#lib/board/mapData.ts";
   import { pxToRem } from "#lib/design/tokens.ts";
   import Beacon from "#lib/symbols/Beacon.svelte";
-  import { citySignals, type CitySignal } from "./citySignals.ts";
+  import type { CitySignal } from "#lib/symbols/beacon.ts";
   import type { Table } from "./table.svelte.ts";
 
-  let { city, signal, opacity, progress, surface, piece, reduced, drop = 0, covered = false, occupied = false }: {
+  let { city, signal, intensity, opacity, progress, surface, piece, reduced, drop = 0, covered = false, occupied = false }: {
     city: CityId;
     signal: CitySignal;
+    intensity?: number;
     opacity: number;
     progress: number;
     surface: NonNullable<Table["surface"]>;
@@ -34,7 +35,7 @@
 <span bind:this={badge} class:occupied data-city-cue={city} data-signal={signal} style:opacity
   style:visibility={covered ? "hidden" : undefined}
   style:left={pxToRem(center.x)} style:top={pxToRem(center.y)} style:width={pxToRem(56 * scale)}>
-  <Beacon {shape} {targets} {...citySignals[signal]} motion={reduced || signal === "hover" ? "still" : undefined} {progress} />
+  <Beacon {shape} {targets} preset={signal} {intensity} motion={reduced ? "still" : undefined} {progress} />
 </span>
 {#if eye}
   <span bind:this={token} class="eye" style:left={pxToRem(eye.x)} style:top={pxToRem(eye.y)} style:width={pxToRem(24 * scale)}></span>

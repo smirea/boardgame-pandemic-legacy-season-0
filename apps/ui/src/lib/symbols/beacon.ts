@@ -1,17 +1,83 @@
-import { EndType, FillRule, JoinType, inflatePathsD, isPositiveD, unionD, type PathD } from "clipper2-ts";
+import { EndType, JoinType, inflatePathsD, isPositiveD, type PathD } from "clipper2-ts";
 
 export const beaconTones = ["attention", "accent", "info", "warn", "danger", "muted"] as const;
 export type BeaconTone = typeof beaconTones[number];
 export const beaconMotions = ["sweep", "pulse", "draw", "still"] as const;
 export type BeaconMotion = typeof beaconMotions[number];
+export const beaconDefaults = { gap: 4, width: 3, glow: 4, intensity: 0.5, radius: 5 };
 export const beaconIntents = {
-  highlight: { tone: "attention", motion: "sweep", duration: 1800, turns: 2 },
-  focus: { tone: "info", motion: "draw", duration: 220, turns: 1 },
-  action: { tone: "attention", motion: "sweep", duration: 1350, turns: 5 },
-  warning: { tone: "danger", motion: "still", duration: 1400, turns: 0 },
-  ping: { tone: "accent", motion: "pulse", duration: 720, turns: 3 },
+  highlight: { tone: "attention", motion: "sweep", duration: 1800 },
+  focus: { tone: "info", motion: "sweep", duration: 1550 },
+  action: { tone: "attention", motion: "sweep", duration: 1350 },
+  warning: { tone: "danger", motion: "sweep", duration: 1400 },
+  ping: { tone: "accent", motion: "pulse", duration: 900 },
 } as const;
 export type BeaconIntent = keyof typeof beaconIntents;
+type Treatment = {
+  intent: BeaconIntent;
+  tone?: BeaconTone;
+  color?: string;
+  secondary?: string;
+  dashed?: boolean;
+  intensity?: number;
+  glow?: number;
+  motion?: BeaconMotion;
+};
+const red = "var(--signal-espionage)";
+const green = "var(--signal-medusa)";
+const limit = { intent: "warning", intensity: 0.35 } as const;
+const risk = { intent: "warning", intensity: 0.85 } as const;
+export const citySignals = {
+  legal: { intent: "highlight" },
+  legalAgents: { intent: "highlight", secondary: red },
+  legalCubes: { intent: "highlight", secondary: green },
+  legalBoth: { intent: "highlight", color: red, secondary: green, dashed: true },
+  hover: { intent: "focus", color: "var(--surface-sticker)" },
+  card: { intent: "highlight", tone: "info" },
+  target: { intent: "highlight", dashed: true },
+  "chance-low": { intent: "warning", tone: "muted", intensity: 0.1 },
+  "chance-mid": { intent: "warning", tone: "warn", intensity: 0.35 },
+  "chance-high": { intent: "warning", color: "var(--signal-espionage-deep)", intensity: 0.7 },
+  agents: { ...limit, color: red },
+  cubes: { ...limit, color: green },
+  primed: { ...limit, color: red, secondary: green },
+  incident: { ...risk, color: red },
+  outbreak: { ...risk, color: green },
+  both: { ...risk, color: red, secondary: green },
+} as const satisfies Record<string, Treatment>;
+
+export const beaconPresets = {
+  ...citySignals,
+  selected: { intent: "highlight", tone: "accent", intensity: 0.65 },
+  inspect: { intent: "focus", tone: "attention", intensity: 0.35 },
+  nextAction: { intent: "action" },
+  availableAction: { intent: "action", tone: "accent" },
+  urgentAction: { intent: "action", tone: "danger", intensity: 0.85 },
+  radialAction: { intent: "action", tone: "info", intensity: 0.25 },
+  lesson: { intent: "highlight", color: "var(--surface-saffron)" },
+  satellite: { intent: "focus", intensity: 0.25 },
+  activeStand: { intent: "highlight", intensity: 0.35 },
+  pieceFocus: { intent: "focus" },
+  threatRate: { intent: "highlight", intensity: 0.25 },
+  tablePing: { intent: "ping" },
+  interfacePing: { intent: "ping" },
+  shockwave: { intent: "ping", tone: "danger", intensity: 0.9 },
+  lowSupply: { intent: "warning", motion: "pulse", intensity: 0.7 },
+  incidentAlarm: { intent: "warning", motion: "pulse", intensity: 1 },
+} as const satisfies Record<string, Treatment>;
+export type BeaconPreset = keyof typeof beaconPresets;
+export type CitySignal = keyof typeof citySignals;
+
+export function beaconTreatment(key: BeaconPreset) {
+  const style: Treatment = beaconPresets[key];
+  return { ...beaconDefaults, ...beaconIntents[style.intent], ...style };
+}
+
+export function riskIntensity(pct: number, primed: boolean) {
+  const chance = Math.min(1, Math.max(0, pct / 100));
+  return primed ? 0.6 + 0.4 * chance : chance;
+}
+
 export type BeaconPath = { d: string; viewBox: string };
 export type BeaconShape = "circle" | "ellipse" | "box" | BeaconPath;
 export type BeaconTarget = Element | { element: Element; shape: BeaconShape };
@@ -82,29 +148,31 @@ function sample(path: SVGGeometryElement, map: (point: DOMPoint) => PathD[number
   return isPositiveD(points) ? points : points.reverse();
 }
 
-// Join only nearest neighbours so a concave cluster keeps its empty corners.
+// A taut outline around the group avoids inner seams and narrow bridges between distant targets.
+function hull(points: PathD) {
+  points.sort((a, b) => a.x - b.x || a.y - b.y);
+  function half(ordered: PathD) {
+    const chain: PathD = [];
+    for (const point of ordered) {
+      while (chain.length >= 2) {
+        const a = chain.at(-2)!;
+        const b = chain.at(-1)!;
+        if ((b.x - a.x) * (point.y - a.y) > (b.y - a.y) * (point.x - a.x)) break;
+        chain.pop();
+      }
+      chain.push(point);
+    }
+    chain.pop();
+    return chain;
+  }
+  return [...half(points), ...half(points.reverse())];
+}
+
 export function beaconPerimeter(paths: PathD[], gap: number) {
   if (!paths.length) return "";
-  const shapes = inflatePathsD(unionD(paths, FillRule.NonZero), gap, JoinType.Round, EndType.Polygon);
-  const remaining = shapes.filter(isPositiveD).map(path => ({ path, distance: Infinity, bridge: [] as PathD }));
-  let next = remaining.pop();
-  while (next && remaining.length) {
-    for (const candidate of remaining) {
-      for (const a of next.path) for (const b of candidate.path) {
-        const d = (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
-        if (d < candidate.distance) {
-          candidate.distance = d;
-          candidate.bridge = [a, b];
-        }
-      }
-    }
-    next = remaining.reduce((best, item) => item.distance < best.distance ? item : best);
-    remaining.splice(remaining.indexOf(next), 1);
-    shapes.push(...inflatePathsD([next.bridge], Math.max(3, gap), JoinType.Round, EndType.Round));
-  }
-  return unionD(shapes, FillRule.NonZero).filter(isPositiveD).map(path =>
-    "M" + path.map(p => p.x + " " + p.y).join("L") + "Z",
-  ).join("");
+  const outline = paths.length === 1 ? paths[0]! : hull(paths.flat());
+  const outer = inflatePathsD([outline], gap, JoinType.Round, EndType.Polygon).find(isPositiveD);
+  return outer ? "M" + outer.map(p => p.x + " " + p.y).join("L") + "Z" : "";
 }
 
 export function traceElements(targets: readonly BeaconTarget[], origin: DOMRect, gap: number) {

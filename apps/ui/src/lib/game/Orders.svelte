@@ -242,7 +242,7 @@
         {#if end && mine}
           <button bind:this={doneButton} class="go" data-ping="action:end-actions" aria-expanded={game.actionsLeft ? confirming : undefined} type="button" aria-keyshortcuts={game.actionsLeft ? undefined : "Space"}
             onclick={() => { if (game.actionsLeft) confirming = !confirming; else oncommand(end.command); }}>
-            {#if !game.actionsLeft && !choosing}<Beacon shape="box" intent="action" tone="attention" />{/if}
+            {#if !game.actionsLeft && !choosing}<Beacon shape="box" preset="nextAction" />{/if}
             Done
           </button>
           {#if confirming}
@@ -332,13 +332,14 @@
             <InspectSlip {palette} headline={row.name} align="right" placement="left" disabled={choosing} compact tone={row.reason ? "refusal" : "legal"}>
               {#snippet trigger()}
                 <button
-                  type="button" class="row" class:highlight={focus?.action === row.kind} data-ping={`action:${row.kind}`} aria-disabled={!!row.reason || !mine}
+                  type="button" class="row" data-ping={`action:${row.kind}`} aria-disabled={!!row.reason || !mine}
                   onclick={() => {
                     if (!mine) return;
                     if (row.choices.length) onchoose(row.name, row.choices);
                     else if (row.reason) soundscape.playFoley("ui-reject", { intensity: 0.55 });
                   }}
                 >
+                  {#if focus?.action === row.kind}<Beacon shape="box" preset="inspect" />{/if}
                   <InlineSymbol id={row.kind === "assemble-team" ? `van-${here.affiliation}` : row.symbol} />
                   <span class="order-name">
                     {row.name}
@@ -383,7 +384,7 @@
           </button>
         {/if}
         {#if resolve && !passive}
-          <button class="go" type="button" data-ping="action:next" aria-keyshortcuts={choosing ? undefined : "Space"} onclick={() => oncommand(resolve.command)}>{#if !choosing}{#key effect.action}<Beacon shape="box" intent="action" tone="danger" />{/key}{/if}{effect.action} →</button>
+          <button class="go" type="button" data-ping="action:next" aria-keyshortcuts={choosing ? undefined : "Space"} onclick={() => oncommand(resolve.command)}>{#if !choosing}{#key effect.action}<Beacon shape="box" preset="urgentAction" />{/key}{/if}{effect.action} →</button>
         {:else}
           <strong>{effect.action}</strong>
           {#if view.decisionOwner}<p>Waiting for {nameOf(view, view.decisionOwner)}</p>{/if}
@@ -421,7 +422,7 @@
         {:else if pending.t === "reveal-pearl-tokens"}
           {@const reveal = securityReveals(pending.remaining, decisions)}
           <p><strong>Your choice</strong> · {reveal.instruction}</p>
-          {#if !viewingTokens}<button class="go" type="button" data-ping="action:security" onclick={onsecurity}>{#if !choosing}<Beacon shape="box" intent="action" tone="attention" />{/if}Open blueprint →</button>{/if}
+          {#if !viewingTokens}<button class="go" type="button" data-ping="action:security" onclick={onsecurity}>{#if !choosing}<Beacon shape="box" preset="nextAction" />{/if}Open blueprint →</button>{/if}
           {#if reveal.stop}
             {@const stop = reveal.stop}
             <button type="button" data-decision onclick={() => oncommand(stop.command)}>{stop.label}</button>
@@ -429,7 +430,7 @@
         {:else if pending.t === "room-choice" && pending.room === "pearl-access-panel"}
           {@const skip = decisions.find(o => o.command.type === "DECIDE" && o.command.answer.t === "room-choice" && "skip" in o.command.answer.choice && o.command.answer.choice.skip)}
           <p>{firstToken ? "Pick a second token or tap the first to put it back." : "Choose two face-up tokens to swap."}</p>
-          {#if !viewingTokens}<button class="go" type="button" data-ping="action:security" onclick={onsecurity}>{#if !choosing}<Beacon shape="box" intent="action" tone="attention" />{/if}Open blueprint →</button>{/if}
+          {#if !viewingTokens}<button class="go" type="button" data-ping="action:security" onclick={onsecurity}>{#if !choosing}<Beacon shape="box" preset="nextAction" />{/if}Open blueprint →</button>{/if}
           {#if skip}<button type="button" data-decision onclick={() => oncommand(skip.command)}>Leave them in place</button>{/if}
         {:else}
           {#if pending.t === "remove-agents-board" && pending.remaining > 1}
@@ -438,7 +439,7 @@
             <p>{pending.remaining} {pending.remaining === 1 ? "sticker" : "stickers"} left · Cover a surveillance mark.</p>
           {/if}
           {#if reopen && !choosing && decisions.length}
-            <button class="go" type="button" data-ping="action:resume" onclick={() => onchoose(title, decisions)}><Beacon shape="box" intent="action" tone="attention" />Resume choice →</button>
+            <button class="go" type="button" data-ping="action:resume" onclick={() => onchoose(title, decisions)}><Beacon shape="box" preset="nextAction" />Resume choice →</button>
           {/if}
         {/if}
       </div>
@@ -467,7 +468,7 @@
       <footer>
         {#if undo}{@render undoButton()}{/if}
         {#if showDraw && next && !passive}
-          <button type="button" class="go" data-ping="action:next" aria-keyshortcuts="Space" onclick={() => oncommand(next.command)}>{#key drawLabel}{#if !choosing}<Beacon shape="box" intent="action" tone="attention" />{/if}<span data-ink>{drawLabel} →</span>{/key}</button>
+          <button type="button" class="go" data-ping="action:next" aria-keyshortcuts="Space" onclick={() => oncommand(next.command)}>{#key drawLabel}{#if !choosing}<Beacon shape="box" preset="nextAction" />{/if}<span data-ink>{drawLabel} →</span>{/key}</button>
         {:else if showDraw}
           <span data-ping="action:next">{drawLabel}</span>
         {/if}
@@ -517,7 +518,7 @@
   .blocked .row { color: var(--ink-paper-muted); font-style: italic; }
   .blocked .row > :global(:not(.restriction)) { opacity: 0.7; }
   .blocked .restriction { font-style: normal; }
-  .row.highlight { background: var(--surface-saffron); }
+  .row { position: relative; }
   .row:hover { background: var(--surface-sticker); translate: -0.25rem 0; }
   .loss { padding: var(--space-2) var(--space-3); line-height: 1.2; }
   .effect { display: block; font-size: var(--font-size-label); margin-top: var(--space-1); }

@@ -1,6 +1,8 @@
 <script lang="ts">
-  import { beaconIntents, beaconOutline, targetElement, traceElements, type BeaconIntent, type BeaconMotion, type BeaconShape, type BeaconTarget, type BeaconTone } from "./beacon.ts";
+  import { beaconPresets, type BeaconPreset, beaconDefaults, beaconIntents, beaconOutline, targetElement, traceElements, type BeaconIntent, type BeaconMotion, type BeaconShape, type BeaconTarget, type BeaconTone } from "./beacon.ts";
   type Props = {
+    preset?: BeaconPreset;
+    onHover?: boolean;
     shape?: BeaconShape;
     targets?: readonly BeaconTarget[];
     intent?: BeaconIntent;
@@ -13,20 +15,28 @@
     gap?: number;
     width?: number;
     radius?: number;
+    intensity?: number;
     glow?: number;
     progress?: number;
     dashed?: boolean;
   };
-  let { shape = "circle", targets, intent = "highlight", tone, color, secondary, motion, turns, speed = 1,
-    gap = 3, width = 2.5, radius = 5, glow = 4, progress = 1, dashed = false }: Props = $props();
-  const preset = $derived(beaconIntents[intent]);
-  const mode = $derived(motion ?? preset.motion);
-  const cycles = $derived(turns ?? (mode !== "still" && !preset.turns ? 1 : preset.turns));
+  let { preset, onHover = false, intensity: overrideIntensity, ...overrides }: Props = $props();
+  const treatment: Props = $derived(preset ? beaconPresets[preset] : {});
+  const intensity = $derived(overrideIntensity ?? treatment.intensity ?? beaconDefaults.intensity);
+  const { shape = "circle", targets, intent = "highlight", tone, color, secondary, motion, turns, speed = 1,
+    gap = beaconDefaults.gap, width = beaconDefaults.width, radius = beaconDefaults.radius,
+    glow = beaconDefaults.glow, progress = 1, dashed = false }: Props = $derived({ ...treatment, ...overrides });
+  const base = $derived(beaconIntents[intent]);
+  const mode = $derived(motion ?? base.motion);
+  const cycles = $derived(turns ?? "infinite");
+  const strength = $derived(0.5 + intensity);
+  const stroke = $derived(width * strength);
   const duration = $derived.by(() => {
-    if (!(speed > 0 && Number.isFinite(speed)) || !Number.isInteger(cycles) || cycles < 0 || ![gap, width, radius, glow].every(n => Number.isFinite(n) && n >= 0)) {
-      throw new Error("Invalid beacon speed, turns or dimensions");
+    if (!(speed > 0 && Number.isFinite(speed)) || (turns !== undefined && (!Number.isInteger(turns) || turns < 0)) ||
+        !(intensity >= 0 && intensity <= 1) || ![gap, width, radius, glow].every(n => Number.isFinite(n) && n >= 0)) {
+      throw new Error("Invalid beacon speed, turns, intensity or dimensions");
     }
-    return (motion && motion !== preset.motion ? { sweep: 1800, draw: 220, pulse: 720, still: 0 }[motion] : preset.duration) / speed;
+    return (motion && motion !== base.motion ? { sweep: 1800, draw: 1500, pulse: 720, still: 0 }[motion] : base.duration) / (speed * strength);
   });
   let host = $state<HTMLSpanElement>();
   let w = $state(0);
@@ -38,7 +48,7 @@
     const root = host;
     const group = targets;
     if (!root || !group) return;
-    const padding = gap + width / 2;
+    const padding = gap + stroke / 2;
     const update = () => { perimeter = traceElements(group, root.getBoundingClientRect(), padding); };
     const resize = new ResizeObserver(update);
     const changes = new MutationObserver(update);
@@ -60,9 +70,9 @@
   });
 </script>
 
-<span bind:this={host} bind:clientWidth={w} bind:clientHeight={h} data-beacon data-ambient-animation aria-hidden="true"
-  class={tone ?? preset.tone} style:--bleed={targets ? "0px" : gap + width / 2 + "px"}
-  style:--paint={color} style:--stroke={width + "px"} style:--blur={glow + "px"}
+<span bind:this={host} bind:clientWidth={w} bind:clientHeight={h} class:onHover data-beacon={preset ?? intent} data-intensity={intensity} data-ambient-animation aria-hidden="true"
+  class={tone ?? base.tone} style:--bleed={targets ? "0px" : gap + stroke / 2 + "px"}
+  style:--glint={color === "var(--surface-sticker)" ? "var(--ink-paper)" : undefined} style:--paint={color} style:--stroke={stroke + "px"} style:--blur={glow * strength + "px"}
   style:--duration={duration + "ms"} style:--cycles={cycles}>
   {#if w && h && outline.d}
     <svg viewBox={outline.viewBox} preserveAspectRatio="none">
@@ -75,7 +85,7 @@
         <g class:pulse={mode === "pulse"} class:draw={mode === "draw"} stroke-dasharray={progress < 1 ? `${100 * progress} 100` : undefined}>
           <path class="edge" d={outline.d} pathLength="100" />
           <path class="line" d={outline.d} pathLength="100" stroke={secondary ? `url(#${id})` : "currentColor"} stroke-dasharray={dashed ? "6 4" : undefined} />
-          {#if mode === "sweep" && cycles > 0}
+          {#if mode === "sweep" && cycles !== 0 && progress >= 1}
             <path class="light" d={outline.d} pathLength="100" />
           {/if}
         </g>
@@ -86,6 +96,7 @@
 
 <style>
   span { position: absolute; inset: calc(-1 * var(--bleed)); z-index: 1; pointer-events: none; color: var(--paint, var(--tone)); }
+  :global(*:not(:hover)) > .onHover { display: none; }
   .attention { --tone: var(--signal-attention); }
   .info { --tone: var(--signal-blueprint); }
   .accent { --tone: var(--signal-accent); }
@@ -96,7 +107,7 @@
   path { vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; stroke-width: var(--stroke); }
   .edge { stroke: var(--ink-paper); stroke-width: calc(var(--stroke) + 2px); }
   .line { filter: drop-shadow(0 0 var(--blur) currentColor); }
-  .light { stroke: var(--surface-sticker); stroke-dasharray: 10 40; opacity: 0; }
+  .light { stroke: var(--glint, var(--surface-sticker)); stroke-dasharray: 10 40; opacity: 0; }
   @media (prefers-reduced-motion: no-preference) {
     .light { animation: sweep var(--duration) linear var(--cycles); }
     .pulse { transform-box: fill-box; transform-origin: center; animation: ping var(--duration) ease-out var(--cycles); }

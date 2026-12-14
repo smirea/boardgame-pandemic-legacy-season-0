@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Beacon from "#lib/symbols/Beacon.svelte";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
   import type { FieldFilesProps, FileAnswer } from "#lib/game/surfaces.ts";
@@ -64,6 +65,7 @@
         <button type="button" class="copy" data-ping={`decision-report:${number}`} data-briefing-step disabled={!editable} aria-pressed={number === selected}
           aria-describedby={peers.length ? id : undefined}
           onclick={() => draft = { t: "file-report", chosen: number }}>
+          {#if number === selected || editable}<Beacon shape="box" preset={number === selected ? "selected" : "inspect"} onHover={number !== selected} />{/if}
           <FieldReport {palette} {number} stamp={selected ? number === selected ? "File" : "Destroy" : editable ? "Select" : undefined} />
           {#if peers.length}
             <span class="endorsement">
@@ -177,7 +179,6 @@
     align-items: center; gap: var(--space-2); color: var(--ink-paper);
   }
   .copy + .copy { transform: rotate(1.25deg); }
-  .copy:not(:disabled):hover, .copy[aria-pressed=true] { outline: 0.2rem solid var(--signal-attention); }
   footer { background: var(--surface-desk); padding: var(--space-2) var(--space-3); box-shadow: var(--shadow-slip); }
   button:not(:disabled) { cursor: pointer; }
   @keyframes mark { from { scale: 1.3; opacity: 0; } }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Beacon from "#lib/symbols/Beacon.svelte";
   import { actor, watchLayout } from "#lib/motion/layout.svelte.ts";
   import { matchesForecast } from "#lib/session/liveStage.ts";
   import type { LiveStage } from "#lib/session/protocol.ts";
@@ -80,7 +81,7 @@
         {#each cards as card, i (card.id)}
           <!-- A local reorder keeps the original slot. Observers receive the ping too. -->
           <li onpointerenter={() => inspected = card} onpointerleave={() => inspected = undefined}
-            data-motion={actor("slot", card.id)} data-ping={`${forecast ? "forecast" : "known"}-slot:${source.indexOf(card) + 1}`} class:target={destination === i}>
+            data-motion={actor("slot", card.id)} data-ping={`${forecast ? "forecast" : "known"}-slot:${source.indexOf(card) + 1}`}>
             <strong>{i === 0 ? "1 · Top" : i + 1}</strong>
             {#if editable && cards.length > 1}
               <button
@@ -107,10 +108,11 @@
                   if (dragging) move(dragging, i);
                 }}
               >
+                {#if draft?.picked === card.id || destination === i}<Beacon shape="box" preset={destination === i ? "nextAction" : "selected"} />{/if}
                 <PlayingCard {stock} card={threatCard(card)} />
               </button>
             {:else}
-              <div class="piece" class:picked={draft?.picked === card.id}><PlayingCard {stock} card={threatCard(card)} /></div>
+              <div class="piece" class:picked={draft?.picked === card.id}>{#if draft?.picked === card.id}<Beacon shape="box" preset="selected" />{/if}<PlayingCard {stock} card={threatCard(card)} /></div>
             {/if}
           </li>
         {/each}
@@ -162,9 +164,8 @@
   header button, footer button { padding: var(--space-2) var(--space-4); font-weight: 600; }
   button:disabled { opacity: 0.5; cursor: default; }
   header button:hover, footer button:enabled:hover { background: var(--signal-attention); color: var(--ink-paper); }
-  .piece { transition: translate var(--duration-fast) var(--ease-mechanical); display: block; cursor: grab; border-radius: 3.5% / 2.5%; }
+  .piece { position: relative; transition: translate var(--duration-fast) var(--ease-mechanical); display: block; cursor: grab; border-radius: 3.5% / 2.5%; }
   .piece :global(*) { pointer-events: none; }
   div.piece { cursor: default; }
   button.piece:hover, .picked, .piece[aria-pressed="true"] { translate: 0 calc(-1 * var(--space-1)); }
-  .target .piece, .picked, .piece[aria-pressed="true"] { outline: 0.2rem solid var(--signal-attention); outline-offset: var(--space-1); }
 </style>

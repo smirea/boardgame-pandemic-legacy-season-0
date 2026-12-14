@@ -100,7 +100,7 @@
       {/if}
     {/snippet}
     {#snippet note()}
-      {#if ready && !passive && !choosing && view.viewerSeat === view.game?.active}<Beacon shape="box" intent="action" tone="accent" turns={2} />{/if}
+      {#if ready && !passive && !choosing && view.viewerSeat === view.game?.active}<Beacon shape="box" preset="availableAction" />{/if}
       <PaperSheet {palette} stock="manila" tilt={i === 1 ? 1.5 : -1} seed={i + 3}>
         <div class="copy">
           {#key o.status}<strong data-ink>{o.title}</strong>{/key}

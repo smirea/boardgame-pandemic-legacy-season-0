@@ -3,6 +3,7 @@
   import { T } from "@threlte/core";
   import { miniatures, type MiniatureId } from "#lib/pieces/inventory.ts";
   import SurveillanceEyeToken from "./SurveillanceEyeToken.svelte";
+  import PieceBeacon from "./PieceBeacon.svelte";
   import ThreatMarker from "./ThreatMarker.svelte";
   import { CUBE_BADGE_WIDTH, CUBE_FACE_WIDTH, type PieceKit } from "./pieceKit.ts";
 
@@ -68,10 +69,11 @@
   <SurveillanceEyeToken position={[0, 0, 0]} face={kit.eyeFace} {palette} scale={0.9} {highlighted} {onhoverchange} />
 {:else if piece.kind === "cube"}
   {@const face = cubeCount ? CUBE_BADGE_WIDTH : CUBE_FACE_WIDTH}
+  {#if highlighted && !onhoverchange}<PieceBeacon radius={face / 2} shape="box" />{/if}
   <T.Mesh position.y={piece.height} castShadow receiveShadow>
     <T is={kit.medusaCubeGeo} dispose={false} />
     <T.MeshStandardMaterial
-      color={palette.medusa} emissive={palette.medusa} emissiveIntensity={highlighted ? 0.65 : 0.12}
+      color={palette.medusa} emissive={palette.medusa} emissiveIntensity={0.12}
       roughness={0.22} metalness={0.08}
     />
   </T.Mesh>

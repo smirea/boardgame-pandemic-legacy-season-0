@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Beacon from "#lib/symbols/Beacon.svelte";
   import TableVote from "#lib/game/TableVote.svelte";
   import { maxPickableEvents, pack, type EventId, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
@@ -62,7 +63,7 @@
         <button type="button" data-ping={`event:${event}`} aria-pressed={selected} aria-disabled={locked} aria-label={pack.eventById[event].name}
           onclick={() => { if (!locked) update(selected ? chosen.filter((e) => e !== event) : [...chosen, event], boxes); }}>
           <PlayingCard stock={assets} card={getCard(`event/${event}`)} />
-          {#if selected}<span data-response aria-hidden="true">✓</span>{/if}
+          {#if selected}<Beacon shape="box" preset="selected" /><span data-response aria-hidden="true">✓</span>{/if}
         </button>
       {/each}
     </div>
@@ -125,7 +126,7 @@
   .briefed .pool.medium button { width: 9rem; }
   .briefed .pool.large button { width: 8rem; }
   .pool button:hover { transform: translateY(-0.6rem) rotate(-2deg); z-index: 1; }
-  button[aria-pressed="true"] { outline: 0.25rem solid var(--surface-saffron); border-radius: 0.4rem; }
+  button[aria-pressed="true"] { position: relative; border-radius: 0.4rem; }
   button[aria-disabled="true"] { cursor: default; opacity: 0.68; }
   .pool span {
     position: absolute;

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Beacon from "#lib/symbols/Beacon.svelte";
   import { inkOn, type Point2D } from "@stefan.inc/boardgame-engine";
   import { SketchOverlay2D } from "@stefan.inc/boardgame-engine/svelte";
   import { passportForSeat } from "#lib/game/seatHelpers.ts";
@@ -50,8 +51,12 @@
 </script>
 
 <SketchOverlay2D viewBox={`0 0 ${surface.width} ${surface.height}`} {drawings} {cursors}
-  pings={pings.map((p) => ({ ...p, name: null }))}
   strokeWidth={4} outlineWidth={6} eraserPreview={eraser} />
+{#each pings as ping (ping.id)}
+  <i aria-hidden="true" style:left={ping.x / surface.width * 100 + "%"} style:top={ping.y / surface.height * 100 + "%"} style:background={ping.color}>
+    <Beacon preset="tablePing" color={ping.color} />
+  </i>
+{/each}
 {#each labels as { x, y, above, people }}
   <div aria-hidden="true" class:left={x > 0.4} class:above style:left={`${x * 100}%`} style:top={`${y * 100}%`}>
     {#each people as [id, person] (id)}
@@ -63,6 +68,7 @@
   /* Intrinsic labels fit the table's type scale and the actual width of each name. */
   :global(.map-ink .cursor-label) { display: none; }
   :global(.map-ink .remote-cursor) { transition: none; }
+  i { position: absolute; z-index: var(--z-draw); width: 0.65rem; aspect-ratio: 1; border-radius: 50%; translate: -50% -50%; pointer-events: none; }
   div {
     position: absolute; z-index: var(--z-draw); width: max-content; max-width: 35%;
     display: grid; justify-items: start;

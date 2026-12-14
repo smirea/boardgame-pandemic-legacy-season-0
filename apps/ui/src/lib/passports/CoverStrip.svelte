@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Beacon from "#lib/symbols/Beacon.svelte";
   import { onMount, untrack } from "svelte";
   import { liveMotion } from "#lib/motion/layout.svelte.ts";
   import { attachStageRaf, Stage } from "#lib/motion/stage.svelte.ts";
@@ -174,14 +175,13 @@
     {#each Array(alias.coverTrackLength) as _, i (i)}
       {@const pip = alias.revealedCoverTrack[i]}
       {#if scratch && scratch.index === i && !scratch.onreveal}
-        <span class="waiting" data-ping={`cover:${color ?? alias.affiliation}:${alias.affiliation}:${i}`} aria-label={i + 1 + " · Waiting to scratch"} role="img"></span>
+        <span class="waiting" data-ping={`cover:${color ?? alias.affiliation}:${alias.affiliation}:${i}`} aria-label={i + 1 + " · Waiting to scratch"} role="img"><Beacon preset="urgentAction" /></span>
       {:else if scratch && scratch.index === i}
         <button data-scratch
           type="button"
           data-ping={`cover:${color ?? alias.affiliation}:${alias.affiliation}:${i}`}
           aria-label={submitted ? "Revealing cover mark " + (i + 1) : armed ? "Confirm scratch" : "Scratch cover mark " + (i + 1)}
           disabled={submitted}
-          class:armed
           onpointerdown={rub}
           onpointermove={move}
           onpointerup={release}
@@ -194,10 +194,12 @@
           }}
           onclick={select}
         >
+          <Beacon preset={armed ? "nextAction" : "urgentAction"} />
           {@render foil(i, wear, 0)}
         </button>
       {:else if pip}
-        <div class="revealed" data-ping={`cover:${color ?? alias.affiliation}:${alias.affiliation}:${i}`} class:latest={!scratch && finish?.index === i} role="img" aria-label={i + 1 + " · " + coverMeanings[pip]}>
+        <div class="revealed" data-ping={`cover:${color ?? alias.affiliation}:${alias.affiliation}:${i}`} role="img" aria-label={i + 1 + " · " + coverMeanings[pip]}>
+          {#if !scratch && finish?.index === i}<Beacon preset="selected" />{/if}
           <canvas width="120" height="120" {@attach (c) => paint(c, pip)}></canvas>
           {#if finish?.index === i && stage.poses.foil!.progress! < 1}
             {@render foil(i, finish.wear, stage.poses.foil!.progress!)}
@@ -235,13 +237,9 @@
     border-radius: 50%;
     touch-action: none;
     cursor: grab;
-    box-shadow: 0 0 0 0.16rem var(--ink-stamp-soviet);
   }
-  .waiting { box-shadow: 0 0 0 0.18rem var(--ink-stamp-soviet); }
-  button.armed { outline: 0.2rem solid var(--ink-paper); outline-offset: 0.22rem; }
   button:active { cursor: grabbing; }
-  button, .revealed { position: relative; }
-  .latest { border-radius: 50%; outline: 0.1rem solid var(--ink-stamp-soviet); }
+  button, .waiting, .revealed { position: relative; }
   canvas, svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   svg { filter: drop-shadow(0 0.08rem 0.05rem var(--surface-coffee)); }
 </style>

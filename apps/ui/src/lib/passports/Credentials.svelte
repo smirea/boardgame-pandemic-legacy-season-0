@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Beacon from "#lib/symbols/Beacon.svelte";
   import { contacts, isContact } from "#lib/audio/contacts.ts";
   import { pack, type AliasView, type AssetId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
@@ -109,6 +110,7 @@
           {#snippet trigger()}
             <button type="button" data-ping={`asset:${item.id}`} class:dead={item.dead} aria-describedby={id + item.id} class:photo={asset.category === "contact"}
               aria-pressed={pinned === item.id} onclick={() => toggle(item.id)}>
+              <Beacon shape="box" preset={pinned === item.id ? "selected" : "inspect"} onHover={pinned !== item.id} />
               {#if asset.category === "contact"}
                 <img src={contactPhoto(item.id)} alt="" {@attach watchPrint(failures, () => asset.name)} />
               {/if}
@@ -144,6 +146,7 @@
           {#snippet trigger()}
             <button type="button" data-ping={`liability:${item.id}`} class="liability" class:wide={wideLiability} aria-describedby={id + item.id}
               aria-pressed={pinned === item.id} onclick={() => toggle(item.id)}>
+              <Beacon shape="box" preset={pinned === item.id ? "selected" : "inspect"} onHover={pinned !== item.id} />
               <strong>{liability.name}{#if region}{wideLiability ? " · " : " "}<em>{region}</em>{/if}</strong>
               <span id={id + item.id} hidden={!wideLiability}><RulesCopy text={liability.text} /></span>
             </button>
@@ -247,7 +250,7 @@
     font-size: var(--font-size-body);
     line-height: 1.02;
   }
-  button:hover, button[aria-pressed="true"] { outline: 0.13rem solid var(--ink-stamp-allied); translate: 0 -0.15rem; }
+  button:hover, button[aria-pressed="true"] { translate: 0 -0.15rem; }
   .hint {
     display: block;
     font-size: var(--font-size-label);

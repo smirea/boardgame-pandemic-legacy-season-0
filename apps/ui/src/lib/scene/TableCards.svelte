@@ -394,6 +394,7 @@
           <span class="pile" role="group" aria-label={`${item.label} · ${listed ?? count} · ${top.print.title}`}
             data-ping={item.ping} data-ping-group={stacked ? undefined : `card:${top.id}`} style:--depth={Math.min(9, Math.ceil(depthCount / 5)) + "px"}
             {@attach feedback("Table pile", () => ({ pile: item.key, count }))}>
+            <Beacon shape="box" preset="inspect" onHover />
             <PlayingCard stock={assets} card={top.print} thumbnail />
           </span>
         {/snippet}
@@ -416,6 +417,7 @@
       } else inspecting = { card: card.print, id: card.id, trigger: event.currentTarget };
     }}
     {@attach feedback("Table pile", () => ({ pile: "first", count: stock.first.length }))}>
+    <Beacon shape="box" preset="inspect" onHover />
     <PlayingCard stock={assets} card={card.print} thumbnail />
   </button>
 {/if}
@@ -445,7 +447,7 @@
       align={item.key === "player" ? "right" : "left"} pinned={pinned === item.key} ondismiss={() => { if (item.key === "threat") spot(false); pinned = undefined; }}
       disabled={pileSlipDisabled || !deckSheet}>
       {#snippet trigger()}
-        <button type="button" class="pile" class:prompted={!!activePrompt} class:empty={!item.count} class:risk
+        <button type="button" class="pile" class:empty={!item.count}
           disabled={!activePrompt && (item.key === "player" ? drawingPlayer : drawingThreat)}
           data-deck-action={activePrompt ? "" : undefined} data-ping={item.ping}
           aria-keyshortcuts={activePrompt ? "Space" : undefined}
@@ -462,7 +464,7 @@
           {#if item.count}
             <span aria-hidden="true"><PlayingCard stock={assets} card={item.print} reverse thumbnail /></span>
           {/if}
-          {#if activePrompt && !flight}<Beacon shape="box" intent="action" tone="attention" turns={5} />{/if}
+          {#if !flight}<Beacon shape="box" preset={activePrompt ? risk ? "urgentAction" : "nextAction" : risk ? "lowSupply" : "inspect"} onHover={!activePrompt && !risk} />{/if}
         </button>
       {/snippet}
       {#if previewRisk && tally}
@@ -562,9 +564,9 @@
               aria-label={`${item.label} · ${fact}`} onclick={onreserve}
               style:width={finish.x - start.x + "px"} style:height={finish.y - start.y + "px"}>
               {#if item.miniature === "agent"}
-                <span class:warn={item.warn} class:critical={item.count <= CRITICAL_AGENTS} data-ambient-animation>{item.count}</span>
+                <span class:warn={item.warn}>{item.count}{#if item.count <= CRITICAL_AGENTS}<Beacon shape="box" preset="lowSupply" />{/if}</span>
               {:else if item.display === "count"}
-                {#key item.count}<span data-ink class:warn={item.warn}>{item.count}</span>{/key}
+                {#key item.count}<span data-ink class:warn={item.warn}>{item.count}{#if item.warn}<Beacon shape="box" preset="lowSupply" />{/if}</span>{/key}
               {/if}
             </button>
           {/snippet}
@@ -600,6 +602,7 @@
             {...riskEvents}
             onclick={oninspect ?? (() => toggle("risk"))}
           >
+            <Beacon shape="box" preset="inspect" onHover />
             <InlineSymbol id={risks.some(r => r.kind === "outbreak") ? "outbreak" : "incident"} />
             {riskCityCount} at risk
           </button>
@@ -722,13 +725,6 @@
     border: 1px solid var(--border-subtle);
     box-shadow: none;
   }
-  .pile.risk {
-    box-shadow: 0 var(--depth) var(--surface-manila-deep), 0 0 0 2px var(--ink-stamp-soviet), var(--shadow-lifted);
-  }
-  .pile.empty.risk {
-    border-color: var(--ink-stamp-soviet);
-    box-shadow: 0 0 0 1px var(--ink-stamp-soviet);
-  }
   .deck-pile, .discard-pile { position: absolute; display: grid; }
   .deck-pile .pile, .discard-pile .pile { position: relative; width: 100%; }
   .discard-pile { aspect-ratio: 5 / 7; }
@@ -755,8 +751,6 @@
   .pile { transition: box-shadow var(--duration-fast), translate var(--duration-fast); }
   .deck-pile { z-index: 1; }
   .ping-anchor { position: absolute; pointer-events: none; }
-  .pile.prompted { outline: 2px solid var(--signal-attention); outline-offset: 3px; }
-  .pile:hover { outline: 2px solid var(--signal-attention); outline-offset: 3px; }
   .deck-prompt {
     position: absolute;
     z-index: var(--z-hud);
@@ -829,6 +823,7 @@
   }
   .supply:not(.kremlin):hover { box-shadow: inset 0 0 0 1px var(--ink-paper); }
   .supply:not(.kremlin) span {
+    position: relative;
     background: var(--surface-manila); color: var(--ink-paper); box-shadow: var(--shadow-slip);
     font-size: var(--font-size-label); font-weight: 800; font-variant-numeric: tabular-nums;
     line-height: 1.2; min-width: 1.5rem; border-radius: var(--space-1);
@@ -843,15 +838,6 @@
     font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums;
   }
   .kremlin .warn { color: var(--signal-espionage); opacity: 1; }
-  .kremlin .critical {
-    filter: drop-shadow(0 0 0.16rem var(--signal-danger)) drop-shadow(0 0 0.4rem var(--signal-danger-deep));
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .kremlin .critical { animation: distress 1.6s ease-in-out infinite alternate; }
-  }
-  @keyframes distress {
-    to { filter: drop-shadow(0 0 0.22rem var(--signal-danger)) drop-shadow(0 0 0.58rem var(--signal-danger)) brightness(1.26); }
-  }
   .status-stack {
     position: absolute; transform: translate(-50%, -0.875rem);
     display: flex; flex-direction: column; align-items: center; gap: var(--space-1);
@@ -862,8 +848,8 @@
     display: flex; padding: 0; border: 0; border-radius: var(--space-1-5); background: transparent;
     cursor: pointer; font-variant-numeric: tabular-nums;
   }
-  .reserve:hover, .risk-pill:hover { outline: 2px solid var(--signal-attention); outline-offset: 2px; }
   .risk-pill {
+    position: relative;
     display: inline-flex; align-items: center; gap: var(--space-1);
     background: var(--ink-stamp-soviet); color: var(--surface-manila);
     box-shadow: var(--shadow-slip); padding: var(--space-0-5) var(--space-2);
