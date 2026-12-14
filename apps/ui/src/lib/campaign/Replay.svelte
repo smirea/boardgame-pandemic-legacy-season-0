@@ -6,6 +6,8 @@
   import { onDestroy, tick, untrack } from "svelte";
   import { tableRoot } from "./tableRoot.ts";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
+  import { provideDeckSettings } from "#lib/cards/editionContext.svelte.ts";
+  import { watchPackageTransfers } from "#lib/packages/motion.svelte.ts";
   import { registerReplayFeedback } from "#lib/feedback.ts";
   import Campaign from "#lib/game/Campaign.svelte";
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
@@ -25,6 +27,8 @@
   } = $props();
 
   const session = new ReplaySessionView();
+  provideDeckSettings(() => session.view, untrack(() => !persist));
+  const transferring = watchPackageTransfers();
   if (untrack(() => persist)) {
     const savedSpeed = LS.get("replay", { speed: 1, panel: true, bubbles: true }).speed;
     if (REPLAY_SPEEDS.includes(savedSpeed as (typeof REPLAY_SPEEDS)[number])) {
@@ -116,7 +120,7 @@
   $effect(() => {
     const rate = speed;
     untrack(() => soundscape.hushForReplay(rate));
-    if (!playing || campaign?.replaySettling()) return;
+    if (!playing || transferring() || campaign?.replaySettling()) return;
     const moment = current.moment;
     const ms = moment?.kind === "reading" ? Math.max(3200, Math.min(12000, moment.reading.text.length * 45))
       : moment?.kind === "tally" || moment?.kind === "annual" || (!moment && session.view?.phase === "over") ? 5200

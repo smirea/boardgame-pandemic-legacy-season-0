@@ -6,6 +6,21 @@ import type { Sequence } from "#lib/motion/sequence.ts";
 export type EntranceGrip = { bounds: DOMRect; angle: number };
 
 const rate = Symbol("package-motion");
+const transfers = Symbol("package-transfers");
+
+export function watchPackageTransfers() {
+  let pending = $state(0);
+  setContext(transfers, () => {
+    pending++;
+    return () => { pending--; };
+  });
+  return () => pending > 0;
+}
+
+export function holdPackageTransfer() {
+  const hold = getContext<(() => () => void) | undefined>(transfers);
+  if (hold) onMount(hold);
+}
 
 export function setPackageRate(read: () => number) {
   setContext(rate, read);

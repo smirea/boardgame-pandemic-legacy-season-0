@@ -1,6 +1,8 @@
 <script lang="ts" module>
+  import { pack } from "@repo/game";
+  import type { Card } from "./catalog.ts";
   import type { PrintFailures } from "./print.ts";
-  export { printNotice };
+  export { printNotice, incidentNote };
 
   function returnFocus(button: HTMLButtonElement, selector: string) {
     const scope = button.closest("dialog, main");
@@ -36,7 +38,7 @@
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
   import { cardMechanics } from "#lib/tutorial/mechanics.ts";
   import MechanicSlip from "#lib/tutorial/MechanicSlip.svelte";
-  import { backingFor, type Card } from "./catalog.ts";
+  import { backingFor } from "./catalog.ts";
   import { getEditions, getKeypads, type Edition } from "./editions.ts";
   import { NO_MARKS, type CardMarks } from "./cityCard.ts";
   import { MissingArtwork, printCard, type CardStock } from "./print.ts";
@@ -66,6 +68,7 @@
     const { title, face } = card!;
     if (reverse) return `${title} · reverse`;
     if (face.kind === "infection") return `${title} · Infection · Starting intensity ${face.intensity}`;
+    if (face.kind === "threat") return `${title} · Threat · If drawn from the bottom · ${card!.text}`;
     if (face.kind === "reference") return [title, ...face.stickers.map(s => s.title)].join(" · ");
     if (face.kind !== "city") return `${title} · ${face.kind}`;
     const { here, shown, counted, ruledOut, target, report, locked } = marks;
@@ -110,6 +113,15 @@
     return () => { current = false; };
   }
 </script>
+
+{#snippet incidentNote(card: Card)}
+  {#if card.face.kind === "threat"}
+    {@const city = pack.cityById[card.face.city]}
+    <span class="incident-note"><b>Bottom card · {city.incidentTitle}</b> {city.incidentText}</span>
+  {:else if card.face.kind === "infection"}
+    <span class="incident-note">Bottom card · No Incident effect</span>
+  {/if}
+{/snippet}
 
 {#snippet printNotice(failures: PrintFailures, focusTarget?: string, compact = false)}
   {#if failures.size}
@@ -157,6 +169,8 @@
 </span>
 
 <style>
+  .incident-note { display: block; text-align: center; font-size: var(--font-size-label); line-height: 1.25; text-wrap: balance; }
+  .incident-note b { display: block; font-weight: 800; }
   .notice {
     display: flex;
     align-items: center;

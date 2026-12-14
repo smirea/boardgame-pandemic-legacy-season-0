@@ -6,7 +6,7 @@
   import RegionSwatch from "#lib/design/RegionSwatch.svelte";
   import type { InspectablePile } from "#lib/scene/cardMoves.ts";
   import { anchoredTopLayer } from "@stefan.inc/boardgame-engine/browser";
-  import PlayingCard from "./PlayingCard.svelte";
+  import PlayingCard, { incidentNote } from "./PlayingCard.svelte";
   import type { CardStock } from "./print.ts";
   import { NO_MARKS } from "./cityCard.ts";
   import { getCard, playerCard, threatCard, type Card } from "./catalog.ts";
@@ -71,6 +71,7 @@
     return { label, cards: [{ face, count }] };
   });
   const faces = $derived(preview?.cards.length ?? 0);
+  const inspected = $derived(focus === undefined ? undefined : preview?.cards[focus]?.face);
   const copies = $derived(preview?.cards.reduce((sum, card) => sum + card.count, 0) ?? 0);
   const cols = $derived.by(() => {
     if (faces <= 3) return Math.max(1, faces);
@@ -271,6 +272,7 @@
         <div class="prints" role="group" aria-label={preview.label}>
           {#each preview.cards as { face, count }, index (index)}
             <div class="face" class:focused={focus === index}
+              onpointerenter={() => focus = index} onpointerleave={() => focus = undefined}
               style:--shift={index >= (rows - 1) * cols ? (rows * cols - faces) / 2 : 0}>
               {#if face}
                 <PlayingCard stock={assets} card={face} marks={face.face.kind === "city" ? marks(face.face.city) : NO_MARKS} thumbnail />
@@ -281,6 +283,11 @@
             </div>
           {/each}
         </div>
+        {#if pile === "threat" || pile === "threatDiscard"}
+          <div class="consequence">
+            {#if inspected}{@render incidentNote(inspected)}{:else}Hover a city to see its bottom-card effect.{/if}
+          </div>
+        {/if}
       </div>
     </div>
   {/if}
@@ -297,6 +304,10 @@
     background: var(--surface-chrome); color: var(--surface-manila);
     border: 1px solid var(--ink-passport-foil); border-radius: var(--space-2);
     box-shadow: var(--shadow-lifted);
+  }
+  .consequence {
+    display: grid; align-items: center; text-align: center; contain: inline-size; min-height: 4.75rem;
+    margin-top: var(--space-3); border-top: 1px solid var(--ink-passport-foil); padding-top: var(--space-2);
   }
   .tray h4 {
     margin-bottom: var(--space-3); padding-bottom: var(--space-2);

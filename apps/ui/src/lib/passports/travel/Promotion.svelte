@@ -43,9 +43,8 @@
   }
 
   function key(event: KeyboardEvent) {
-    event.stopPropagation();
-    if (event.code !== "Space") return;
-    if (event.target instanceof HTMLButtonElement && frame.dealt! >= 2.6) return;
+    if (paused || !dialog.open || event.defaultPrevented || event.isComposing || event.code !== "Space") return;
+    if (event.target !== document.body && !(event.target instanceof Node && dialog.contains(event.target))) return;
     event.preventDefault();
     if (event.repeat) return;
     if (frame.dealt! < 2.6) stage.tick(10000);
@@ -92,7 +91,9 @@
   });
 </script>
 
-<dialog bind:this={dialog} aria-labelledby="promotion-title" onkeydown={key}
+<svelte:document onkeydown={key} />
+<dialog bind:this={dialog} aria-labelledby="promotion-title"
+  onkeydown={event => { if (event.key === "Escape") event.stopPropagation(); }}
   oncancel={event => { event.preventDefault(); finish(); }} {@attach feedback("Promotion")}>
   <div class="dispatch" style:opacity={frame.enter! * (1 - frame.leave!)}
     style:transform={`translateY(${frame.leave! * 9}%)`}>

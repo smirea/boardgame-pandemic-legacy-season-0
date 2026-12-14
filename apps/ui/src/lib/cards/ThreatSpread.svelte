@@ -6,7 +6,7 @@
   import { pack, TRACKING_DEVICE_LIMIT, type PlayerView, type ThreatCard } from "@repo/game";
   import { threatCard } from "./catalog.ts";
   import type { CardStock } from "./print.ts";
-  import PlayingCard from "./PlayingCard.svelte";
+  import PlayingCard, { incidentNote } from "./PlayingCard.svelte";
   import RuleLinks from "#lib/tutorial/RuleLinks.svelte";
 
   type Forecast = Extract<LiveStage, { kind: "forecast" }>;
@@ -45,6 +45,7 @@
   let spread = $state<HTMLElement>();
   watchLayout(() => spread, () => cards);
   const unchanged = $derived(cards.every((card, i) => card.id === source[i]?.id));
+  let inspected = $state.raw<ThreatCard>();
   let dragging = $state<string>();
   let destination = $state<number>();
   const rows = $derived(Math.ceil(cards.length / 6));
@@ -78,7 +79,8 @@
       <ol style:--columns={Math.ceil(cards.length / rows)} style:--rows={rows}>
         {#each cards as card, i (card.id)}
           <!-- A local reorder keeps the original slot. Observers receive the ping too. -->
-          <li data-motion={actor("slot", card.id)} data-ping={`${forecast ? "forecast" : "known"}-slot:${source.indexOf(card) + 1}`} class:target={destination === i}>
+          <li onpointerenter={() => inspected = card} onpointerleave={() => inspected = undefined}
+            data-motion={actor("slot", card.id)} data-ping={`${forecast ? "forecast" : "known"}-slot:${source.indexOf(card) + 1}`} class:target={destination === i}>
             <strong>{i === 0 ? "1 · Top" : i + 1}</strong>
             {#if editable && cards.length > 1}
               <button
@@ -117,6 +119,7 @@
   {:else}
     <p>{view.viewerSeat ? "No known cards on top." : "Only seated players can inspect the deck."}</p>
   {/if}
+  <div class="consequence">{#if inspected && !dragging}{@render incidentNote(threatCard(inspected))}{/if}</div>
   <footer>
     {#if editable}
       {#if cards.length > 1}
@@ -132,11 +135,12 @@
 
 <style>
   section {
-    width: 100%; height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+    width: 100%; height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) 3rem auto;
     padding: var(--space-5); gap: var(--space-4); color: var(--ink-primary);
     background: var(--surface-panel); box-shadow: var(--shadow-document);
     font-variant-numeric: tabular-nums;
   }
+  .consequence { display: grid; place-items: center; }
   header, footer { display: flex; align-items: center; gap: var(--space-4); }
   header { justify-content: space-between; }
   footer { justify-content: center; }

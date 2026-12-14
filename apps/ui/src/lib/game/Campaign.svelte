@@ -545,7 +545,7 @@
   .surface { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; }
   .replayForge :global(button.inspect) { display: none; }
   .records { position: absolute; inset: 0; z-index: var(--z-menu); }
-  .forecast { width: min(95vw, 104rem); height: min(72vh, 44rem); }
+  .forecast { width: min(95%, 104rem); height: min(72vh, 44rem); }
   .files { width: min(88rem, 96vw); height: min(52rem, 88vh); }
   .handbook { width: min(86rem, 96vw); }
   .paperwork { position: absolute; inset: 0 0 var(--space-3); }

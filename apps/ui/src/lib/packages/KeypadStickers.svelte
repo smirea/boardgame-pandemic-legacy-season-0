@@ -12,7 +12,7 @@
   import { PrintFailures } from "#lib/cards/print.ts";
   import type { Step } from "#lib/motion/sequence.ts";
   import type { Palette } from "#lib/scene/palette.ts";
-  import { packageStage } from "./motion.svelte.ts";
+  import { holdPackageTransfer, packageStage } from "./motion.svelte.ts";
 
   let { palette, ready, onsettle }: {
     palette: Palette;
@@ -21,6 +21,7 @@
   } = $props();
 
   provideKeypads(() => false);
+  holdPackageTransfer();
   const failures = new PrintFailures();
   const stock = $derived({ palette, failures });
   const { stage, play } = packageStage();

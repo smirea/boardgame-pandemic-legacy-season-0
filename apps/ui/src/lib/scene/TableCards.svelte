@@ -4,7 +4,7 @@
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { CITY_POS } from "#lib/board/mapData.ts";
   import { groups, threatResult, type Card } from "#lib/cards/catalog.ts";
-  import PlayingCard from "#lib/cards/PlayingCard.svelte";
+  import PlayingCard, { incidentNote } from "#lib/cards/PlayingCard.svelte";
   import type { CardStock } from "#lib/cards/print.ts";
   import type { BoardRiskSpotlight } from "./parts/BoardPieces.svelte";
   import { drawWindow, percent, riskDetail, type DeckTally } from "#lib/cards/tally.ts";
@@ -363,6 +363,7 @@
     aria-label={`Threat ${i + 1} · ${card.print.title}`} class:reduced={motion.table.reduced}
     {@attach feedback("Flipped Threat", () => ({ card: card.id }))}>
     <span class="face"><PlayingCard stock={assets} card={card.print} /></span>
+    <span class="consequence">{@render incidentNote(card.print)}</span>
   </button>
 {/each}
 {#if stock.end.length}
@@ -654,7 +655,8 @@
           {#if flight.print.face.kind === "infection"}
             Infection · No effect
           {:else}
-            Effect from the bottom card
+            <b>{flight.cue.title}</b>
+            {#if flight.print.face.kind === "threat"}{pack.cityById[flight.print.face.city].incidentText}{/if}
           {/if}
         </div>
       {:else if flight.from === "threat"}
@@ -691,6 +693,11 @@
   .laid:enabled:not(.overlapped) { pointer-events: auto; }
   .laid.overlapped:enabled::before { content: ""; position: absolute; inset: 0 79% 0 0; pointer-events: auto; }
   .face { display: block; pointer-events: none; box-shadow: var(--shadow-lifted); transform-origin: bottom; }
+  .consequence {
+    display: none; position: absolute; bottom: 192%; inset-inline: -40%; pointer-events: none;
+    background: var(--surface-chrome); color: var(--surface-manila); padding: var(--space-2); box-shadow: var(--shadow-slip);
+  }
+  .laid:enabled:is(:hover, :focus-visible) .consequence { display: block; }
   .laid:enabled:is(:hover, :focus-visible) { z-index: var(--z-hover); }
   .laid:enabled:is(:hover, :focus-visible) .face { transform: translateY(-12%) rotate(var(--straighten)) scale(1.8); }
   @media (prefers-reduced-motion: no-preference) {

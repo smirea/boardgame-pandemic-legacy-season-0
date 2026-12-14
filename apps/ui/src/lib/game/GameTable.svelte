@@ -17,7 +17,7 @@
   import type { MiniatureId } from "#lib/pieces/inventory.ts";
   import type { BoardRiskSpotlight } from "#lib/scene/parts/BoardPieces.svelte";
   import HeldCard from "#lib/cards/HeldCard.svelte";
-  import PlayingCard from "#lib/cards/PlayingCard.svelte";
+  import PlayingCard, { incidentNote } from "#lib/cards/PlayingCard.svelte";
   import type { Card } from "#lib/cards/catalog.ts";
   import type { Folder } from "./surfaces.ts";
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
@@ -1055,6 +1055,7 @@
                 <div class="public-print" data-preview data-ping={`card:${detail.card.id}`}>
                   <HeldCard stock={assets} card={detail.card} flipped={printFlipped} onturn={detail.card.back ? () => printFlipped = !printFlipped : undefined} />
                 </div>
+                {#if !printFlipped}{@render incidentNote(detail.card)}{/if}
                 <RuleLinks card={detail.card} />
               {:else if detail.kind === "calendar"}
                 <div in:fly={{ x: 12, duration: 165 }}>
@@ -1084,7 +1085,7 @@
 <style>
   .piece-cue { position: absolute; width: 2rem; aspect-ratio: 1; translate: -50% -50%; pointer-events: none; }
   .piece-cue.pawn { translate: -50% -85%; }
-  .table { display: block; width: 100%; height: 100%; position: relative; isolation: isolate; overflow: hidden; font-variant-numeric: tabular-nums; }
+  .table { container-type: inline-size; display: block; width: 100%; height: 100%; position: relative; isolation: isolate; overflow: hidden; font-variant-numeric: tabular-nums; }
   .blueprint { --z-departure: 1; position: absolute; z-index: 1; inset: 5rem 15.5rem 11rem var(--space-3); }
   .top, .bottom, .right { position: absolute; display: flex; pointer-events: none; }
   .top, .bottom { left: var(--space-3); right: 15.25rem; align-items: center; gap: var(--space-2); }
@@ -1135,7 +1136,7 @@
     width: min(62rem, 100% - 18rem); max-height: calc(100% - 16rem);
     overflow: auto; /* lint-design:allow-scroll */
   }
-  .known { width: min(95vw, 104rem); height: min(72vh, 44rem); }
+  .known { width: min(95cqw, 104rem); height: min(72vh, 44rem); }
   .public-print { margin: 0 auto; width: 37vh; }
   :global(.bge-scrim[inert]) .print { visibility: hidden; }
   .print { width: 19rem; flex: none; }
