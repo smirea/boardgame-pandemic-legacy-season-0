@@ -71,6 +71,9 @@
   $effect(() => {
     if (pileSlipDisabled) spot(false);
   });
+  $effect(() => {
+    if (!deckPrompt || slipDisabled) hoveredPile = null;
+  });
   onDestroy(() => clearTimeout(unspot));
   const riskEvents = {
     onpointerenter: () => { if (!pileSlipDisabled) spot(true); },
@@ -202,16 +205,18 @@
     const { x, y } = surface.toScreen(spot);
     return { x, y, width: surface.toScreen({ ...spot, x: spot.x + spot.width }).x - x, turn: 0, flip: 0 };
   }
-  // Keep every landing fixed as the stack grows. The second opening column clears the dock.
+  // Keep every landing fixed as the stack grows, clear of the Threat prompt and Orders rail.
   const columnSize = 5;
   const slots = $derived.by(() => {
     const rem = rootFontSizePx();
     const width = 3.75 * rem;
-    const left = Math.min(surface.width - 33.5 * rem, Math.max(7 * rem, pile("threatDiscard").x + rem));
+    const columns = Math.max(1, Math.ceil(motion.rowSize / columnSize));
+    const maxLeft = surface.width - (15.5 + (columns - 1) * 7.625 + 3.625) * rem;
+    const left = Math.min(maxLeft, Math.max(7 * rem, pile("threatDiscard").x + rem, pile("threat").x + 11.5 * rem));
+    const bottom = surface.height - 11.25 * rem;
     return Array.from({ length: motion.rowSize }, (_, index) => {
       const column = Math.floor(index / columnSize);
       const rows = Math.min(columnSize, motion.rowSize - column * columnSize);
-      const bottom = surface.height - (column ? 14.75 : 11.25) * rem;
       return {
         x: left + column * 7.625 * rem,
         y: bottom - width * 0.7 - (rows - 1 - index % columnSize) * 1.4375 * rem,
@@ -335,7 +340,7 @@
   }
 </script>
 
-<svelte:window onblur={() => spot(false)} />
+<svelte:window onblur={() => { spot(false); hoveredPile = null; }} />
 
 {#if motion.increase}
   <EscalationSequence scene={{ kind: "increase", progress: beat, ...motion.increase }} reduced={motion.table.reduced} />
@@ -410,7 +415,22 @@
   {@const activePrompt = deckPrompt?.pile === item.key ? deckPrompt : null}
   {@const risk = item.key === "threat" ? (risks?.length ?? 0) > 0 : !dealing && turnsLeft === 0}
   {@const previewRisk = item.key === "threat" && pinned !== "threat" && !!heatmap.size}
-  <div class="deck-pile" style={position(pile(item.key))} {...item.key === "threat" && riskEvents}>
+  <div
+    class="deck-pile"
+    style={position(pile(item.key))}
+    onpointerenter={() => {
+      hoveredPile = item.key;
+      if (item.key === "threat") riskEvents.onpointerenter();
+    }}
+    onpointermove={item.key === "threat" ? riskEvents.onpointermove : undefined}
+    onpointerleave={() => {
+      if (hoveredPile === item.key) hoveredPile = null;
+      if (item.key === "threat") riskEvents.onpointerleave();
+    }}
+    onpointercancel={() => {
+      if (hoveredPile === item.key) hoveredPile = null;
+    }}
+  >
     <InspectSlip palette={assets.palette} headline={`${item.label} · ${item.count}`} placement={previewRisk ? "bottom" : "top"} interactive wide={!previewRisk} compact={previewRisk} delay={activePrompt ? 300 : undefined}
       align={item.key === "player" ? "right" : "left"} pinned={pinned === item.key} ondismiss={() => { if (item.key === "threat") spot(false); pinned = undefined; }}
       disabled={pileSlipDisabled || !deckSheet}>
@@ -421,8 +441,6 @@
           aria-keyshortcuts={activePrompt ? "Space" : undefined}
           aria-label={item.label + " · " + item.count + (activePrompt ? " · " + activePrompt.label : "")}
           style:--depth={Math.min(9, Math.ceil(item.count / 5)) + "px"}
-          onpointerenter={() => hoveredPile = item.key}
-          onpointerleave={() => { if (hoveredPile === item.key) hoveredPile = null; }}
           onclick={() => {
             if (activePrompt || !deckSheet) {
               spot(false);
