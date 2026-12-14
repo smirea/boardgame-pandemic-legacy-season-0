@@ -151,7 +151,7 @@
       tone={o.status === "failed" ? "refusal" : ready || o.status === "completed" ? "legal" : "normal"} disabled={choosing}>
       {#snippet trigger()}
         {#if blueprint}
-          <button type="button" class="note blueprint" data-objective={o.id} data-ping={`objective:${o.id}`} onclick={() => onblueprint(blueprint.site)}>
+          <button type="button" class="note blueprint" data-objective={o.id} data-ping={`objective:${o.id}`} disabled={choosing} onclick={() => onblueprint(blueprint.site)}>
             {@render note()}
           </button>
         {:else}
@@ -207,8 +207,8 @@
     font-variant-numeric: tabular-nums;
   }
   .briefing em { display: flex; align-items: center; gap: var(--space-2); }
-  .blueprint { cursor: pointer; }
-  .blueprint:hover { color: var(--ink-stamp-allied); }
+  .blueprint:enabled { cursor: pointer; }
+  .blueprint:enabled:hover .copy { color: var(--ink-stamp-allied); }
   .copy { padding: var(--space-2) var(--space-3); display: grid; gap: var(--space-1); line-height: 1.1; border-left: 0.25rem solid var(--ink-stamp-soviet); }
   strong { font-family: var(--font-display); font-weight: 700; font-size: var(--font-size-card-title); }
   span { display: flex; gap: var(--space-1-5); align-items: center; font-size: var(--font-size-label); text-transform: capitalize; }
