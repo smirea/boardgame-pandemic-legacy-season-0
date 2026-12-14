@@ -3,7 +3,7 @@
   import { pack, passageRoom, playerDrawLabel, playReveals, type CityId, type Command, type InfiltrationSiteId, type RoomId, type ObjectiveView, type OptionItem, type SeatId, type TeamId } from "@repo/game";
   import { actor, liveMotion } from "#lib/motion/layout.svelte.ts";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { modalFocus, rememberTrigger, restoreTrigger, Scrim } from "@stefan.inc/boardgame-engine/svelte";
+  import { measurePanels, modalFocus, rememberTrigger, restoreTrigger, Scrim } from "@stefan.inc/boardgame-engine/svelte";
   import { tick, untrack, type Snippet } from "svelte";
   import { fly } from "svelte/transition";
   import { EventSelection } from "#lib/events/selection.svelte.ts";
@@ -70,6 +70,37 @@
   } = $props();
 
   const table = new Table();
+  let stage = $state<HTMLElement>();
+  let top = $state<HTMLElement>();
+  let bottom = $state<HTMLElement>();
+  const panels = measurePanels({
+    get stage() { return stage; },
+    get extraPanels() {
+      return upkeep
+        ? [
+            stage?.closest(".campaign")?.querySelector<HTMLElement>(".cover.docked"),
+            stage?.closest(".campaign")?.querySelector<HTMLElement>('nav[aria-label="Table talk"]'),
+          ]
+        : [top, bottom, sidebar];
+    },
+  });
+  const clearances = $derived.by(() => {
+    const [first, second, third] = panels.covered;
+    if (upkeep && first && stage) {
+      const talkBottom = second ? second.y + second.height : 0;
+      return { top: talkBottom, bottom: stage.clientHeight, right: first.x };
+    }
+    if (!first || !second || !third) return;
+    return { top: first.y + first.height, bottom: second.y, right: third.x };
+  });
+
+  export function pan(key: string) {
+    return !site && board?.pan(key);
+  }
+
+  export function fitMap() {
+    if (!site) board?.fitMap();
+  }
   const guide = getGuide();
   let board = $state<ReturnType<typeof BoardSurface>>();
   const campaign = liveMotion();
@@ -824,7 +855,7 @@
   <DeckTally {assets} game={supplies!} live={game!} tally={quickTally!} {pile} onknown={() => detail = { kind: "known" }} />
 {/snippet}
 
-<div class="table" oncontextmenu={cancelOrder} {@attach feedback("GameTable", () => ({ phase: view.phase, turn: game?.turn }))}>
+<div bind:this={stage} class="table" oncontextmenu={cancelOrder} {@attach feedback("GameTable", () => ({ phase: view.phase, turn: game?.turn }))}>
   {#if game && viewer && choice && !aiming}
     <div style="display: contents" inert={!!detail}>
       {#key choice.choices}
@@ -834,7 +865,7 @@
       {/key}
     </div>
   {/if}
-  <BoardSurface bind:this={board} highlightedSeat={hoverBlocked ? null : hoveredSeat} covered={covered || obscured || ((!!site || !!detail) && !aiming && !upkeep)} cityOnly={!!aiming || !!upkeep}
+  <BoardSurface bind:this={board} panels={clearances} highlightedSeat={hoverBlocked ? null : hoveredSeat} covered={covered || obscured || ((!!site || !!detail) && !aiming && !upkeep)} cityOnly={!!aiming || !!upkeep}
     {choosing}
     deckPrompt={choosing ? null : deckPrompt}
     resumeOrders={!passive && !choosing && !site ? () => panel?.focusOrder() : undefined}
@@ -856,7 +887,7 @@
         </div>
       {/key}
     {/if}
-    <div class="top" inert={!!detail}>
+    <div bind:this={top} class="top" inert={!!detail}>
       <div class="period">
         <div class="corner">
           {#if onmenu}
@@ -910,7 +941,7 @@
         <button type="button" data-ping="hud:files" onclick={() => onfiles("intelligence")}>Field files</button>
       </nav>
     </div>
-    <div class="bottom" inert={!!detail}>
+    <div bind:this={bottom} class="bottom" inert={!!detail}>
       <PlayerHand {choosing} {oncardhover} {onseathover} actions={mapReady && !detail && viewer === game.active ? handActions : undefined}
         view={reported} cards={current.game!.players[viewer].hand} motion={board?.handMotion(viewer)} seat={viewer} stock={assets} {selected} onportrait={person} oncard={card} />
     </div>
@@ -1038,8 +1069,8 @@
   .top, .bottom, .right { position: absolute; display: flex; pointer-events: none; }
   .top, .bottom { left: var(--space-3); right: 15.25rem; align-items: center; gap: var(--space-2); }
   .top { top: 0; height: 4.5rem; align-items: flex-start; padding-top: var(--space-1); z-index: var(--z-dock); }
-  .bottom { bottom: 0; height: 10.75rem; justify-content: space-between; z-index: var(--z-hud); }
-  .right { right: var(--space-2); top: var(--space-2); width: 14.5rem; bottom: var(--space-2); gap: var(--space-2); flex-direction: column; }
+  .bottom { bottom: 0; height: 10.25rem; justify-content: space-between; z-index: var(--z-hud); }
+  .right { right: var(--space-1); top: var(--space-1); width: 14.5rem; bottom: var(--space-1); gap: var(--space-2); flex-direction: column; }
   .team { display: flex; flex: 1; justify-content: space-evenly; align-items: center; min-width: 0; }
   .team > :global(*), .bottom > :global(*), .right > :global(nav), .period button { pointer-events: auto; }
   .bottom > :global(section) { flex: 1; }

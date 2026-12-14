@@ -1,0 +1,163 @@
+import { MathUtils, OrthographicCamera } from "three";
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { attachStageRaf, Stage } from "#lib/motion/stage.svelte.ts";
+import type { frameBoard } from "./framing.ts";
+
+const home = { x: 0, y: 0, zoom: 1 };
+const directions: Record<string, [number, number]> = {
+  a: [1, 0], arrowleft: [1, 0], d: [-1, 0], arrowright: [-1, 0],
+  w: [0, 1], arrowup: [0, 1], s: [0, -1], arrowdown: [0, -1],
+};
+
+// Orbit the crop in screen space so the perspective lens keeps its authored tilt, folds and stage motion.
+export class MapView {
+  frame?: ReturnType<typeof frameBoard>;
+  #stage = new Stage();
+  #camera = new OrthographicCamera();
+  #controls: OrbitControls<OrthographicCamera>;
+  #held = new Set<string>();
+  #raf = 0;
+  #last = 0;
+  #drag?: { id: number; x: number; y: number };
+  #board?: HTMLElement;
+  dragging = $state(false);
+  #suppress = false;
+
+  constructor(private enabled: () => boolean, private reduced: () => boolean) {
+    this.#stage.add("map", home);
+    this.#camera.position.z = 1;
+    this.#controls = new OrbitControls(this.#camera);
+    this.#controls.minZoom = 1;
+    this.#controls.maxZoom = 2.4;
+  }
+
+  get pose() { return this.#stage.poses.map!; }
+  get away() { return this.pose.zoom! > 1; }
+
+  reset = () => {
+    this.stop();
+    if (!this.away) return;
+    this.#stage.play({ name: "Fit map", steps: [
+      { move: "map", to: home, ms: this.reduced() ? 0 : 280, ease: "glide" },
+    ] }, "passing");
+  };
+
+  #move(dx: number, dy: number, scale = 1) {
+    const frame = this.frame;
+    if (!frame || !this.enabled()) return;
+    const camera = this.#camera;
+    const controls = this.#controls;
+    const pose = this.pose;
+    if (pose.zoom === 1 && scale >= 1) return;
+    this.#stage.reset();
+    camera.right = frame.width / frame.spanX / 2;
+    camera.left = -camera.right;
+    camera.top = frame.height / frame.spanY / 2;
+    camera.bottom = -camera.top;
+    camera.zoom = pose.zoom!;
+    controls.target.set(pose.x!, pose.y!, 0);
+    camera.position.set(pose.x!, pose.y!, 1);
+    if (scale !== 1) controls.dollyIn(scale);
+    else controls.pan(dx, dy);
+    const limit = (1 - 1 / camera.zoom) / 2;
+    pose.x = MathUtils.clamp(controls.target.x, -limit, limit);
+    pose.y = MathUtils.clamp(controls.target.y, -limit, limit);
+    pose.zoom = camera.zoom;
+  }
+
+  pan(key: string) {
+    if (!directions[key] || !this.away || !this.enabled()) return false;
+    this.#held.add(key);
+    if (!this.#raf) {
+      this.#last = performance.now() - 16;
+      this.#step(performance.now());
+    }
+    return true;
+  }
+
+  #step = (now: number) => {
+    this.#raf = 0;
+    if (!this.#held.size) return;
+    if (!this.enabled()) return this.stop();
+    const step = Math.min(50, now - this.#last) * 0.65;
+    this.#last = now;
+    let dx = 0, dy = 0;
+    for (const key of this.#held) {
+      const [x, y] = directions[key]!;
+      dx += x;
+      dy += y;
+    }
+    this.#move(dx * step, dy * step);
+    this.#raf = requestAnimationFrame(this.#step);
+  };
+
+  stop = () => {
+    cancelAnimationFrame(this.#raf);
+    this.#raf = 0;
+    this.#held.clear();
+    if (this.#drag && this.#board?.hasPointerCapture(this.#drag.id)) {
+      this.#board.releasePointerCapture(this.#drag.id);
+    }
+    this.#drag = undefined;
+    this.dragging = false;
+    this.#suppress = false;
+  };
+
+  attach = (board: HTMLElement) => {
+    this.#board = board;
+    const detach = attachStageRaf(this.#stage);
+    // Route gestures ourselves. Native OrbitControls captures clicks immediately and consumes contextmenu.
+    this.#controls.domElement = board;
+    const abort = new AbortController();
+    const options = { signal: abort.signal, capture: true };
+    const overUi = (target: EventTarget | null) =>
+      target instanceof Element && !!target.closest("[popover], [data-top-layer], [data-map-reset], aside");
+    window.addEventListener("blur", this.stop, { signal: abort.signal });
+    window.addEventListener("keyup", event => this.#held.delete(event.key.toLowerCase()), options);
+    board.addEventListener("wheel", event => {
+      if (!this.enabled() || !event.deltaY || overUi(event.target)) return;
+      event.preventDefault();
+      const pixels = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? board.clientHeight : 1);
+      this.#move(0, 0, Math.exp(pixels * (event.ctrlKey ? 0.01 : 0.0015)));
+    }, { ...options, passive: false });
+    board.addEventListener("pointerdown", event => {
+      if (!event.isPrimary || event.button !== 0) return;
+      this.#suppress = false;
+      if (!this.enabled() || !this.away || overUi(event.target)) return;
+      this.#drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    }, options);
+    window.addEventListener("pointermove", event => {
+      const drag = this.#drag;
+      if (!drag || event.pointerId !== drag.id) return;
+      if (!this.enabled() || !this.away || !(event.buttons & 1)) return this.stop();
+      const dx = event.clientX - drag.x;
+      const dy = event.clientY - drag.y;
+      if (!this.dragging && Math.hypot(dx, dy) < 5) return;
+      if (!this.dragging) board.setPointerCapture(drag.id);
+      this.#suppress = this.dragging = true;
+      drag.x = event.clientX;
+      drag.y = event.clientY;
+      this.#move(dx, dy);
+    }, options);
+    const end = (event: PointerEvent) => {
+      if (event.pointerId !== this.#drag?.id) return;
+      this.#drag = undefined;
+      this.dragging = false;
+    };
+    window.addEventListener("pointerup", end, options);
+    window.addEventListener("pointercancel", end, options);
+    board.addEventListener("click", event => {
+      if (!this.#suppress || !event.detail) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      this.#suppress = false;
+    }, options);
+    return () => {
+      abort.abort();
+      this.stop();
+      this.#board = undefined;
+      this.#controls.domElement = null;
+      detach();
+    };
+  };
+}

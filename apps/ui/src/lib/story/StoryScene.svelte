@@ -290,7 +290,7 @@
     border: 0.1rem solid var(--ink-paper); box-shadow: var(--shadow-slip); }
   .reel::before { content: ""; position: absolute; inset: 42%; border-radius: 50%; background: var(--surface-reference-card); }
   i { position: absolute; inset: 8% 37% 65%; background: var(--surface-coffee); border-radius: 50%; transform-origin: 50% 155%; }
-  .rolling .reel { animation: roll 4s linear infinite; }
+  .rolling .reel { animation: roll 4s linear 3; }
   @keyframes roll { to { transform: rotate(360deg); } }
   .reduced :global(*) { animation: none; transition: none; }
   article, footer { background: var(--surface-desk); padding: var(--space-4) var(--space-6); position: relative; }

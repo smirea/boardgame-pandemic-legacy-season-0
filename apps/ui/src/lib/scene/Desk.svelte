@@ -1,4 +1,6 @@
 <script lang="ts">
+  import type { MapView } from "./mapView.svelte.ts";
+  import type { Clearances } from "./framing.ts";
   import type { SupplyGroup } from "./supplyShelf.ts";
   import type { BoardCityPieces, BoardSatellite } from "./board.ts";
   import type { CityId, PassportColor } from "@repo/game";
@@ -26,6 +28,8 @@
 
   type Props = {
     table: Table;
+    navigation?: MapView;
+    panels?: Clearances;
     palette: Palette;
     models: DeskModels;
     mapBase: HTMLImageElement;
@@ -64,6 +68,8 @@
   };
   let {
     table,
+    navigation,
+    panels,
     palette,
     models,
     mapBase,
@@ -193,6 +199,8 @@
     <div hidden>
       <DeskScene
         {table}
+        {navigation}
+        {panels}
         {palette}
         {models}
         {mapBase}
@@ -222,6 +230,10 @@
       />
     </div>
   </Canvas>
+  {#if navigation?.away}
+    <button type="button" data-map-reset aria-keyshortcuts="R" data-ping="hud:fit" onclick={navigation.reset}
+      style:top={pxToRem((panels?.top ?? 0) + remToPx(0.5))}>Reset view · R</button>
+  {/if}
   <CityAim {table} {mapStickers} {ringLeft} {cities} {cityHint} {cityTelemetry} satellites={inspectionSatellites ?? satellites} {cityOnly} {legalCities} desk={deskEl} />
 
   <div
@@ -255,6 +267,18 @@
     height: 100%;
     background: var(--surface-desk-wood-grain);
   }
+
+  [data-map-reset] {
+    position: absolute;
+    left: var(--space-3);
+    z-index: var(--z-hud);
+    background: var(--surface-chrome);
+    color: var(--surface-manila);
+    font-size: var(--font-size-label);
+    padding: var(--space-1) var(--space-2);
+    box-shadow: var(--shadow-slip);
+  }
+  [data-map-reset]:hover { color: var(--signal-attention); }
 
   .desk.hot {
     cursor: pointer;

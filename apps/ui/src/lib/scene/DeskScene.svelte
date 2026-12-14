@@ -1,4 +1,6 @@
 <script lang="ts">
+  import type { MapView } from "./mapView.svelte.ts";
+  import type { Clearances } from "./framing.ts";
   import type { SupplyGroup } from "./supplyShelf.ts";
   import type { BoardCityPieces, BoardSatellite } from "./board.ts";
   import { restWhenStill } from "@stefan.inc/boardgame-engine/threlte";
@@ -59,6 +61,8 @@
 
   type Props = {
     table: Table;
+    navigation?: MapView;
+    panels?: Clearances;
     palette: Palette;
     models: DeskModels;
     mapBase: HTMLImageElement;
@@ -91,6 +95,8 @@
   };
   let {
     table,
+    navigation,
+    panels,
     palette,
     models,
     mapBase,
@@ -614,16 +620,21 @@
   );
 
   const focus = rehearsal();
+  let frame = $state.raw<ReturnType<typeof frameBoard>>();
   let viewport = $state.raw(untrack(() => $size));
   $effect(() => {
     const bounds = $size;
     const camera = lens;
     const fit = !!ondeckclick;
+    const clearances = panels;
+    const controls = navigation;
     const city = focus?.city;
     if (!camera) return;
     const measure = () => {
       const { width, height } = bounds;
-      if (fit && width && height) frameBoard(camera, width, height, rootFontSizePx(), city);
+      const next = fit && width && height ? frameBoard(camera, width, height, rootFontSizePx(), city, clearances) : undefined;
+      frame = next;
+      if (controls) controls.frame = next;
       viewport = { ...bounds };
     };
     // Reduced motion's 1ms root transition can leave rem-based targets at the old scale.
@@ -643,6 +654,18 @@
     lens.position.set(pose.x! + sx, pose.y! + sy, pose.z! + sz);
     lens.lookAt(pose.tx! + sx * 0.45, pose.ty! + sy * 0.45, pose.tz! + sz * 0.45);
     const { width, height } = viewport;
+    if (frame) {
+      const crop = navigation?.pose;
+      const zoom = crop?.zoom ?? 1;
+      lens.zoom = frame.zoom * zoom;
+      lens.setViewOffset(
+        width, height,
+        width / 2 - frame.midX + (frame.midX - frame.cx + (crop?.x ?? 0) * frame.spanX) * zoom,
+        height / 2 - frame.midY + (frame.midY - frame.cy - (crop?.y ?? 0) * frame.spanY) * zoom,
+        width, height,
+      );
+    }
+    lens.updateProjectionMatrix();
     lens.updateMatrixWorld();
     const camera = lens;
     table.surface = width && height ? {

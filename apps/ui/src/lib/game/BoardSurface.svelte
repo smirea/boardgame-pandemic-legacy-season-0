@@ -12,6 +12,8 @@
   import { TurnInterlude } from "@stefan.inc/boardgame-engine/svelte";
   import OperativeProfile from "./OperativeProfile.svelte";
   import { nameOf } from "./orders.ts";
+  import type { Clearances } from "#lib/scene/framing.ts";
+  import { MapView } from "#lib/scene/mapView.svelte.ts";
   import Desk from "#lib/scene/Desk.svelte";
   import type { BoardRiskSpotlight, CityPick } from "#lib/scene/parts/BoardPieces.svelte";
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
@@ -24,6 +26,7 @@
 
   let {
     table,
+    panels,
     covered = false,
     cityOnly = false,
     targeting = false,
@@ -53,6 +56,7 @@
     oninspect,
   }: {
     table: Table;
+    panels?: Clearances;
     covered?: boolean;
     cityOnly?: boolean;
     targeting?: boolean;
@@ -93,6 +97,12 @@
   const seats = $derived(view.game?.seats.map((id) => passportForSeat(view, id)) ?? []);
   let anchor = $state<HTMLDivElement>();
   const root = $derived(anchor?.parentElement);
+  const navigation = new MapView(() => !covered && !root?.querySelector("[data-inking]"), () => table.reduced);
+  export function pan(key: string) { return navigation.pan(key); }
+  export function fitMap() { if (!covered) navigation.reset(); }
+  $effect(() => {
+    if (covered || choosing) navigation.stop();
+  });
   let revision: string | undefined;
   let applied: PlayerView | undefined;
   let disconnected: PlayerView | undefined;
@@ -263,10 +273,10 @@
 </script>
 
 <svelte:document onvisibilitychange={() => { if (document.hidden) motion.restore(view); }} />
-<div bind:this={anchor} class="board" aria-busy={motion.busy} inert={covered}
+<div bind:this={anchor} class="board" {@attach navigation.attach} class:dragging={navigation.dragging} aria-busy={motion.busy} inert={covered}
   {@attach feedback("BoardSurface", () => ({ covered, cityOnly, targeting, busy: motion.busy }))}>
   <Desk
-    {table} {...assets} ambient="off" boardPieces={motion.board.pieces} shelf={motion.board.shelf} mapStickers={motion.board.stickers}
+    {table} {navigation} {panels} {...assets} ambient="off" boardPieces={motion.board.pieces} shelf={motion.board.shelf} mapStickers={motion.board.stickers}
     showGameBox={!!view.game} openedBoxesCount={view.campaign.openedBoxes.length}
     visibleSeats={seats} highlightedSeat={highlightedSeat ? passportForSeat(view, highlightedSeat) : null} satellites={motion.board.satellites} checkpoints={motion.board.checkpoints}
     explosions={motion.effects.explosions} cameraShake={motion.effects.cameraShake}
@@ -329,6 +339,7 @@
     display: flex; justify-content: center; align-items: center; gap: var(--space-1); margin-bottom: var(--space-1);
     font-size: var(--font-size-card-title); color: var(--ink-stamp-soviet);
   }
+  .board.dragging { cursor: grabbing; }
   .board {
     position: absolute;
     inset: 0;

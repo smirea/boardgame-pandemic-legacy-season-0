@@ -27,7 +27,7 @@
   const guide = getGuide();
   const buttons = [
     { tool: "ping", label: "Ping", key: "Tab", path: "M12 2v5m0 10v5M2 12h5m10 0h5M12 4a8 8 0 1 0 .01 0M12 11v2" },
-    { tool: "pen", label: "Draw", key: "D", path: "M3 21l1-5L17 3a3 3 0 0 1 4 4L8 20zM14 6l4 4M4 16l4 4" },
+    { tool: "pen", label: "Draw", key: "F", path: "M3 21l1-5L17 3a3 3 0 0 1 4 4L8 20zM14 6l4 4M4 16l4 4" },
     { tool: "eraser", label: "Erase mine", key: "E", path: "M7 20l-5-5L14 3l7 7-10 10H7zm0-10 7 7m-3 3h10" },
   ] as const;
   type Tool = typeof buttons[number]["tool"];
@@ -274,7 +274,7 @@
     } else if (isTyping(event)) return;
     else {
       if (event.repeat || event.shiftKey || before) return;
-      if (event.target !== document.body && !scope.parentElement?.contains(event.target as Node)) return;
+      if (event.target instanceof Node && !event.target.contains(scope) && !scope.parentElement?.contains(event.target)) return;
       if (event.key === buttons[0].key) {
         if (pointer) pingAtPoint(pointer.x, pointer.y);
         ping = false;
@@ -344,7 +344,7 @@
 <svelte:document onkeydown={key} onvisibilitychange={() => { if (document.hidden) suspend(); }} />
 
 {#snippet marks()}
-  <div class="map-ink" bind:this={layer} class:working={enabled && (tools.tool === "pen" || tools.tool === "eraser")} class:erase={eraser}
+  <div class="map-ink" data-inking={enabled && tools.tool ? "" : undefined} bind:this={layer} class:working={enabled && (tools.tool === "pen" || tools.tool === "eraser")} class:erase={eraser}
     aria-hidden="true"
     onpointerdown={down} onpointerup={end} onpointercancel={end} onlostpointercapture={end}>
     {#if enabled && surface}

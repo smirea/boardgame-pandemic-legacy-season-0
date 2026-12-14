@@ -40,7 +40,9 @@ const bottomEdgeLimits = [
   sheetToDesk({ x: CITY_POS.sydney.x, y: cityLabel("sydney").y + 26 }),
 ];
 
-export function frameBoard(lens: PerspectiveCamera, width: number, height: number, rem: number, city?: CityId) {
+export type Clearances = { top: number; bottom: number; right: number };
+
+export function frameBoard(lens: PerspectiveCamera, width: number, height: number, rem: number, city?: CityId, panels?: Clearances) {
   // Fit the resting shot even when a resize catches the live camera mid-move.
   const { x, y, z, tx, ty, tz } = CAMERA.home;
   const rest = new PerspectiveCamera(lens.fov, width / height);
@@ -66,11 +68,12 @@ export function frameBoard(lens: PerspectiveCamera, width: number, height: numbe
 
   // Keep every important map feature clear of the persistent controls while letting empty regions fill the frame.
   const x0 = 0.25 * rem;
-  const x1 = width - 15.375 * rem;
-  const yTopTeam = 4.625 * rem;
-  const yTopTools = 3.25 * rem;
-  const yBottomCards = height - 10.25 * rem;
-  const yBottomEdge = height - 8.5 * rem;
+  const x1 = (panels?.right ?? width - 15.125 * rem) - x0;
+  const yTopTeam = (panels?.top ?? 4.5 * rem) + 0.125 * rem;
+  const yTopTools = Math.min(yTopTeam, 3.25 * rem);
+  const yBottomCards = (panels?.bottom ?? height - 10.125 * rem) - 0.125 * rem;
+  const yBottomEdge = Math.min(height - x0, yBottomCards + 1.75 * rem);
+  const bounds = { width, height, spanX: x1 - x0, spanY: yBottomCards - yTopTeam, midX: (x0 + x1) / 2, midY: (yTopTeam + yBottomCards) / 2 };
 
   if (city) {
     const center = CITY_POS[city];
@@ -79,10 +82,7 @@ export function frameBoard(lens: PerspectiveCamera, width: number, height: numbe
     const east = project(sheetToDesk({ ...center, x: center.x + 280 }));
     const south = project(sheetToDesk({ ...center, y: center.y + 195 }));
     const zoom = Math.min((x1 - x0) / (east.x - origin.x), (yBottomCards - yTopTeam) / (south.y - origin.y)) / 2;
-    lens.zoom = zoom;
-    lens.setViewOffset(width, height, (width - x0 - x1) / 2 + origin.x * zoom,
-      (height - yTopTeam - yBottomCards) / 2 + origin.y * zoom, width, height);
-    return;
+    return { ...bounds, zoom, cx: (x0 + x1) / 2 - origin.x * zoom, cy: (yTopTeam + yBottomCards) / 2 - origin.y * zoom };
   }
 
   const zoom = Math.max(
@@ -97,6 +97,5 @@ export function frameBoard(lens: PerspectiveCamera, width: number, height: numbe
   const cyMin = Math.max(yTopTeam - topTeam * zoom, yTopTools - topEdge * zoom);
   const cyMax = Math.min(yBottomCards - bottomCards * zoom, yBottomEdge - bottomEdge * zoom);
   const cy = (cyMin + cyMax) / 2;
-  lens.zoom = zoom;
-  lens.setViewOffset(width, height, width / 2 - cx, height / 2 - cy, width, height);
+  return { ...bounds, zoom, cx, cy };
 }

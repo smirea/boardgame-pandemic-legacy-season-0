@@ -373,6 +373,8 @@
   }
 
   const hotkey = gameKeys(() => paused ? undefined : root, {
+    pan: key => desk?.pan(key),
+    fitMap: () => desk?.fitMap(),
     help: untrack(() => onshortcuts),
     notify: hint => session.notify(hint),
   });
