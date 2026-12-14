@@ -19,18 +19,18 @@
     incident: "Incident", outbreak: "Outbreak", both: "Both risks",
   };
   const examples = {
-    ...labels, lesson: "Lesson", satellite: "Satellite",
-    activeStand: "Active stand", pawn: "Select player", van: "Select team", eye: "Surveillance",
-    threatRate: "Threat rate", payment: "Payment card", deck: "Draw pile", nextAction: "Action button",
+    ...labels, lesson: "Lesson",
+    activePlayer: "Active player", pawn: "Select player", van: "Select team", eye: "Surveillance",
+    payment: "Payment card", deck: "Draw pile", nextAction: "Action button",
     tablePing: "Table ping", interfacePing: "Interface ping", shockwave: "Shockwave", group: "City cluster",
     availableAction: "Optional action", urgentAction: "Urgent action", radialAction: "Radial action",
-    lowSupply: "Low supply", incidentAlarm: "Incident alarm", selected: "Selected", rehearsal: "Rehearsal", pieceFocus: "Piece focus",
+    selected: "Selected", rehearsal: "Rehearsal", pieceFocus: "Piece focus",
   } satisfies Record<BeaconPreset | "pawn" | "van" | "eye" | "payment" | "deck" | "group", string>;
   type Example = keyof typeof examples;
   const extraPresets = {
     pawn: "nextAction", van: "nextAction", eye: "resolved", payment: "nextAction", deck: "nextAction", group: "legal",
   } satisfies Record<Exclude<Example, BeaconPreset>, BeaconPreset>;
-  const shapes = ["city", "circle", "ellipse", "box", "polygon", "path", "group"] as const;
+  const shapes = ["city", "circle", "ellipse", "box", "bar", "polygon", "path", "group"] as const;
   type Shape = typeof shapes[number];
   const intents = Object.keys(beaconIntents) as BeaconIntent[];
   const polygon = beaconPolygon([[5, 9], [95, 9], [95, 90], [50, 66], [5, 90]]);
@@ -109,7 +109,7 @@
       return beaconPath(path);
     } catch { return; }
   });
-  const shape: BeaconShape = $derived(kind === "city" ? cityOutline(region) : kind === "polygon" ? polygon : kind === "path" ? customShape ?? "box" : kind === "group" ? "box" : kind);
+  const shape: BeaconShape | "bar" = $derived(kind === "city" ? cityOutline(region) : kind === "polygon" ? polygon : kind === "path" ? customShape ?? "box" : kind === "group" ? "box" : kind);
   const white = getComputedStyle(document.documentElement).getPropertyValue("--surface-sticker").trim();
   const settings = $derived({ intent, tone, color: custom ? color === white ? "var(--surface-sticker)" : color : undefined, secondary: split ? secondary : undefined,
     motion: still ? "still" as const : motion, intensity, turns: continuous ? undefined : turns, speed, gap, width, glow, dashed, radius });
@@ -150,8 +150,9 @@
       offset = key === "eye" ? -36 : 0;
       across = key === "eye" ? 32 : 103;
     }
-    else if (["satellite", "activeStand", "threatRate", "pieceFocus"].includes(key)) kind = "ellipse";
-    else if (["payment", "nextAction", "deck", "interfacePing", "selected", "rehearsal", "availableAction", "urgentAction", "radialAction", "lowSupply", "incidentAlarm"].includes(key)) kind = "box";
+    else if (key === "activePlayer") kind = "bar";
+    else if (key === "pieceFocus") kind = "ellipse";
+    else if (["payment", "nextAction", "deck", "interfacePing", "selected", "rehearsal", "availableAction", "urgentAction", "radialAction"].includes(key)) kind = "box";
     else kind = "circle";
   }
 </script>
@@ -182,14 +183,15 @@
       {:else if kind === "path" && !customShape}
         <strong>Enter a closed SVG path in a 100 × 100 square.</strong>
       {:else}
-        <div class="subject" class:wide={kind === "ellipse" || (kind === "box" && !["payment","deck"].includes(selected))} class:tall={kind === "box" && ["payment","deck"].includes(selected)}>
+        <div class="subject" class:bar={kind === "bar"} class:wide={kind === "ellipse" || (kind === "box" && !["payment","deck"].includes(selected))} class:tall={kind === "box" && ["payment","deck"].includes(selected)}>
           {#if kind === "city" && !onMap}
             <canvas width="224" height="224" {@attach node => paint(node, region)}></canvas>
+          {:else if kind === "bar"}
+            <span class="sample">Active player · Hand</span>
           {:else if kind === "box" || kind === "circle" || kind === "ellipse"}
             <span class="sample" style:border-radius={kind === "box" ? radius + "px" : "50%"}>
               {#if selected === "eye"}<InlineSymbol id="surveillance" size="xl" />
               {:else if selected === "van"}<InlineSymbol id="van-allied" size="xl" />
-              {:else if selected === "threatRate"}2
               {:else if selected === "nextAction" || selected === "interfacePing"}Done
               {:else if selected === "payment" || selected === "deck"}Paris
               {:else}<InlineSymbol id="action" size="xl" />{/if}
@@ -209,6 +211,7 @@
       {/each}
     </div>
     <p aria-live="polite">{#if kind === "city"}Choose a region below to compare the outline against its map badge.
+      {:else if kind === "bar"}The active hand stays marked until the turn changes.
       {:else if kind === "group"}Move the token or toggle parts to redraw the perimeter.
       {:else if kind === "path"}Use a closed SVG path in a 100 × 100 square.
       {:else}Choose an intent, then adjust its motion and ink. Replay restarts the animation.{/if}</p>
@@ -271,6 +274,7 @@
   .stage { position: relative; margin: var(--space-3) 0; display: grid; place-items: center; height: 18rem; background: var(--surface-map-ocean); }
   .stage.paper { background: var(--surface-manila); color: var(--ink-paper); }
   .cluster, .subject, .badge { display: block; position: relative; width: var(--size); aspect-ratio: 1; }
+  .bar { width: min(90%, calc(3 * var(--size))); aspect-ratio: 5; }
   .wide { aspect-ratio: 2.5; }
   .tall { aspect-ratio: .72; }
   .token, .name, .sample { background: var(--surface-desk); color: var(--surface-manila); display: grid; place-items: center; }

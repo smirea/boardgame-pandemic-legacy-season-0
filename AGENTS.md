@@ -48,7 +48,7 @@ Check this table before adding any UI component, helper, or asset. `bun run lint
 
 | Job | Canonical owner | Rule |
 | --- | --- | --- |
-| Next-action & highlight cues | `Beacon` (`#lib/symbols/Beacon.svelte` and `#lib/symbols/beacon.ts`) | Match the outline to the object. Choose a named preset from `beacon.ts` such as `preset="nextAction"`. Use `targets` for groups. Keep motion inside Beacon, looping until the cue clears and pausing when unfocused. |
+| Next-action & highlight cues | `Beacon` (`#lib/symbols/Beacon.svelte` and `#lib/symbols/beacon.ts`) | Match the outline to the object. Choose a named preset from `beacon.ts` such as `preset="nextAction"`. Use `targets` for groups. At rest use only the `activePlayer` bar under the hand. Keep motion inside Beacon, looping until the cue clears and pausing when unfocused. |
 | Game symbols & icons | `InlineSymbol` (`#lib/symbols/InlineSymbol.svelte`), `TracedIcon` (`#lib/symbols/TracedIcon.svelte`) | Never inline raw `<svg>` for game symbols, field marks, or UI icons. |
 | Symbol progress | `SymbolTrack` (`#lib/symbols/SymbolTrack.svelte`) | Use `InlineSymbol` with `outline` for empty slots. Keep variable totals such as deck sizes numeric. |
 | Cities & regions | `CityBadge` (`#lib/symbols/CityBadge.svelte`), `badgeShapes` (`#lib/board/cityBadge.ts`) | Use one shaped badge per city, a solid shape for a region and `paintCityBadge` on canvas. |

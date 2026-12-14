@@ -365,6 +365,7 @@
 <section bind:this={handRoot}
   class:small class:spreadUp class:active class:browsing data-seat={seat}
   data-ping-fallback={`seat:${seat}`}
+  style:anchor-name={`--${handId}-hand`}
   style:--color={stock.palette.seat[color].color}
   style:--count={Math.max(1, fanPlan.count)}
   style:--overlap={fanPlan.overlap}
@@ -486,7 +487,7 @@
             {@const eligible = !passive && handPick?.has(item.id)}
             <div class="held-card" class:dismissed={item.id === dismissed}>
               <button
-                style:anchor-name={actions ? `--${handId}-card-${i}` : undefined}
+                style:anchor-name={actions || active ? `--${handId}-card-${i}` : undefined}
                 type="button" class="card" data-motion={actor("slot", seat + "/" + item.id)} data-hand-card={item.id}
                 data-ping={!small || browsing ? `card:${item.id}` : undefined}
                 class:chosen={selected.includes(item.id)}
@@ -529,10 +530,24 @@
       </div>
     </div>
   {/if}
+  {#if active}
+    <div class="turn" style:position-anchor={`--${handId}-hand`}
+      style:right={!small && fanPlan.slots.length ? `anchor(--${handId}-card-${fanPlan.slots.length - 1} right, anchor(right))` : undefined}>
+      <Beacon preset="activePlayer" />
+    </div>
+  {/if}
 </section>
 
 <style>
   section { display: flex; align-items: center; min-width: 0; gap: var(--space-4); isolation: isolate; }
+  section.active:not(:has(.cards)) { flex: none; }
+  .turn { position: absolute; inset: auto 0 0; pointer-events: none; z-index: 1; }
+  @supports (position-anchor: --hand) {
+    .turn { left: anchor(left); right: anchor(right); bottom: anchor(bottom); }
+  }
+  @supports not (position-anchor: --hand) {
+    section { position: relative; }
+  }
   .person { display: flex; align-items: center; flex: none; text-align: left; position: relative; cursor: pointer; border-bottom: 0.3rem solid var(--color); }
   .person.targeted { background: var(--surface-chrome); border-color: var(--signal-attention); }
   .person.targeted strong::before { content: "→ "; color: var(--signal-attention); }
@@ -582,7 +597,7 @@
   .count { display: flex; gap: var(--space-1-5); align-items: center; font-variant-numeric: tabular-nums; font-size: var(--font-size-label); }
   b { font-weight: 500; }
   .active b, b.next { font-weight: 700; }
-  .active b { color: var(--signal-attention); }
+  .active .person:not(.targeted) { border-color: transparent; }
   .count span { display: inline-flex; align-items: center; gap: var(--space-0-5); }
   .count svg { width: 1em; height: 1em; }
   .over { color: var(--signal-attention); font-weight: 700; }

@@ -858,7 +858,6 @@
         {palette}
         halfWidth={0.0135 + ex * halfSpan}
         scaleY={standAnchor(city, seats.length).scale * (1 - ex) + group.zoom * ex}
-        selected={seats.includes(table.inHand)}
         onhoverchange={(over) => hover("stand", over ? city : null)}
       />
     </T.Group>
@@ -900,7 +899,6 @@
     {models}
     label={agentRoster[seat].surname}
     city={table.at[seat]}
-    selected={table.inHand === seat}
     hovered={activeHoveredSeat === seat}
     hideBase={seatsOnSharedStand.has(seat)}
     hoverScale={h.zoom}

@@ -601,14 +601,10 @@ export class LiveCueSequencer {
       return;
     }
 
-    const primedAgents: CityId[] = [];
-    const primedMedusa: CityId[] = [];
     let totalCubes = 0;
     for (const city of pack.cities) {
       const st = g.cities[city.id];
       if (!st) continue;
-      if (st.agents >= 3) primedAgents.push(city.id);
-      if (st.diseaseCubes >= 3) primedMedusa.push(city.id);
       totalCubes += st.diseaseCubes;
     }
 
@@ -617,10 +613,7 @@ export class LiveCueSequencer {
 
     const nextDread: DreadState = {
       threatRate: g.threatLevel >= 4 ? 4 : g.threatLevel >= 3 ? 3 : 2,
-      primedAgents,
-      primedMedusa,
       medusaIntensity,
-      satelliteRegion: g.satellites[0] ?? null,
       december: c.month >= 12,
     };
 

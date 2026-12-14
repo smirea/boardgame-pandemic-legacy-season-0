@@ -943,7 +943,7 @@
           {#if onmenu}
             <button bind:this={menuButton} class="menu" class:attention={!!seatStatus} type="button"
               aria-label={seatStatus ? seatStatus + " · Table menu" : "Table menu"} onclick={onmenu}>
-              {#if seatStatus}<Beacon preset="nextAction" shape="box" /><span>{seatStatus}</span>{/if}☰
+              {#if seatStatus}<span>{seatStatus}</span>{/if}☰
             </button>
           {/if}
           {#if !session.readOnly}
@@ -979,7 +979,7 @@
       </div>
     </div>
     <div bind:this={sidebar} class="right" inert={!!detail}>
-      <FieldNotes view={notes} escalating={(prior ?? game).pendingTop?.t === "escalation"} {recalled} {palette} {choosing} passive={ordersPassive} {presenting} onpreview={id => preview = id} onblueprint={openBlueprint} />
+      <FieldNotes view={notes} escalating={(prior ?? game).pendingTop?.t === "escalation"} {recalled} {palette} {choosing} {presenting} onpreview={id => preview = id} onblueprint={openBlueprint} />
       <Orders bind:this={panel} view={reported} cleanup={board?.cleanupPacket()} placement={report?.placement} localPlayers={session.localPlayers} {presenting} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} passive={ordersPassive} {deckPrompt} drawingPair={!!pair} resolvingDraw={report?.dealing === false} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} {reopen} onchoose={begin} oncommand={commit} />
       <nav aria-label="Table supplies">
         {#if sites.length > 1 || (sites.length && !site)}

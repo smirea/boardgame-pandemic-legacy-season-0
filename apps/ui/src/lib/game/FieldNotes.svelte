@@ -1,5 +1,4 @@
 <script lang="ts">
-  import Beacon from "#lib/symbols/Beacon.svelte";
   import { pack, type CityId, type InfiltrationSiteId, type PlayerView, type ObjectiveView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import type { Palette } from "#lib/scene/palette.ts";
@@ -15,13 +14,12 @@
 
   const guide = getGuide();
 
-  let { view, escalating, recalled, palette, choosing, passive = false, presenting = false, onpreview, onblueprint }: {
+  let { view, escalating, recalled, palette, choosing, presenting = false, onpreview, onblueprint }: {
     view: PlayerView;
     escalating: boolean;
     recalled: ReadonlyMap<CityId, number>;
     palette: Palette;
     choosing: boolean;
-    passive?: boolean;
     presenting?: boolean;
     onpreview: (id?: string) => void;
     onblueprint: (site: InfiltrationSiteId) => void;
@@ -100,7 +98,6 @@
       {/if}
     {/snippet}
     {#snippet note()}
-      {#if ready && !passive && !choosing && view.viewerSeat === view.game?.active}<Beacon shape="box" preset="availableAction" />{/if}
       <PaperSheet {palette} stock="manila" tilt={i === 1 ? 1.5 : -1} seed={i + 3}>
         <div class="copy">
           {#key o.status}<strong data-ink>{o.title}</strong>{/key}

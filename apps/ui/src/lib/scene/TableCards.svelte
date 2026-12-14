@@ -16,7 +16,7 @@
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import GameEndPile, { gameEndPose } from "./GameEndPile.svelte";
-  import { CRITICAL_AGENTS, visibleSupply } from "./supplyShelf.ts";
+  import { visibleSupply } from "./supplyShelf.ts";
   import IncidentTrack from "./IncidentTrack.svelte";
   import EscalationSequence from "./EscalationSequence.svelte";
   import { cardAnchor, handSlot, type BoardMotion } from "./boardMotion.svelte.ts";
@@ -462,8 +462,7 @@
           {#if item.count}
             <span aria-hidden="true"><PlayingCard stock={assets} card={item.print} reverse thumbnail /></span>
           {/if}
-          {#if !flight && activePrompt}<Beacon shape="box" preset={risk ? "urgentAction" : "nextAction"} />
-          {:else if !flight && risk}<Beacon shape="box" preset="lowSupply" />{/if}
+          {#if !flight && activePrompt}<Beacon shape="box" preset={risk ? "urgentAction" : "nextAction"} />{/if}
         </button>
       {/snippet}
       {#if previewRisk && tally}
@@ -563,9 +562,9 @@
               aria-label={`${item.label} · ${fact}`} onclick={onreserve}
               style:width={finish.x - start.x + "px"} style:height={finish.y - start.y + "px"}>
               {#if item.miniature === "agent"}
-                <span class:warn={item.warn}>{item.count}{#if item.count <= CRITICAL_AGENTS}<Beacon shape="box" preset="lowSupply" />{/if}</span>
+                <span class:warn={item.warn}>{item.count}</span>
               {:else if item.display === "count"}
-                {#key item.count}<span data-ink class:warn={item.warn}>{item.count}{#if item.warn}<Beacon shape="box" preset="lowSupply" />{/if}</span>{/key}
+                {#key item.count}<span data-ink class:warn={item.warn}>{item.count}</span>{/key}
               {/if}
             </button>
           {/snippet}

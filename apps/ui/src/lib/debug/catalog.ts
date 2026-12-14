@@ -9,7 +9,7 @@ type Section = {
 export const DEBUG_ENDPOINTS = [
   {
     slug: "beacons", kind: "subsystem", status: "ready", title: "Beacons",
-    principles: ["Trace the target’s actual edge.", "Give each target one clear signal.", "Loop while focused. Pause on blur. Scale intensity with risk."],
+    principles: ["Trace the target’s actual edge.", "At rest, mark only the active hand.", "Loop while focused. Pause on blur. Scale intensity with risk."],
   },
   {
     slug: "actions", kind: "subsystem", status: "ready", title: "Actions",

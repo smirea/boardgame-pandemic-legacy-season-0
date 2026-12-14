@@ -175,7 +175,6 @@
                       <span class="place" data-slot={seat}>
                         <span class="pawn" class:black={color === "black"} class:white={color === "white"} class:acting={seat === active} style:--seat={palette.seat[color].color}
                           style:transform={motion.transform(seat)} class:traveling={!!motion.transform(seat)}>
-                          {#if seat === active}<Beacon preset="activeStand" />{/if}
                           <AgentPortrait label={nameOf(view, seat)} {palette} seat={color} {affiliation} transparent fill
                             appearance={appearanceFor(view.campaign.wardrobe, { color, affiliation })}
                           />

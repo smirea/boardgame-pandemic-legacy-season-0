@@ -15,6 +15,8 @@ export const beaconIntents = {
 export type BeaconIntent = keyof typeof beaconIntents;
 type Treatment = {
   intent: BeaconIntent;
+  shape?: "bar";
+  width?: number;
   tone?: BeaconTone;
   color?: string;
   secondary?: string;
@@ -55,15 +57,11 @@ export const beaconPresets = {
   urgentAction: { intent: "action", tone: "danger", intensity: 0.85 },
   radialAction: { intent: "action", tone: "info", intensity: 0.25 },
   lesson: { intent: "highlight", color: "var(--surface-saffron)" },
-  satellite: { intent: "focus", intensity: 0.25 },
-  activeStand: { intent: "highlight", intensity: 0.35 },
+  activePlayer: { intent: "highlight", shape: "bar", width: 5 },
   pieceFocus: { intent: "focus" },
-  threatRate: { intent: "highlight", intensity: 0.25 },
   tablePing: { intent: "ping" },
   interfacePing: { intent: "ping" },
   shockwave: { intent: "ping", tone: "danger", intensity: 0.9 },
-  lowSupply: { intent: "warning", motion: "pulse", intensity: 0.7 },
-  incidentAlarm: { intent: "warning", motion: "pulse", intensity: 1 },
 } as const satisfies Record<string, Treatment>;
 export type BeaconPreset = keyof typeof beaconPresets;
 export type CitySignal = keyof typeof citySignals;

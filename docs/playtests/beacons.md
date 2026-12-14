@@ -20,3 +20,9 @@ Repeated the built Chrome pass at 1440×932 and 1728×1117 with no document scro
 In the built Prologue at 1440×932 and 1728×1117, Drive or ferry showed destinations and Escape removed them. Before selection, only the three primed cities carried city marks. Clicking unmarked Atlanta still opened the action ring and the drive completed. The new location showed no travel marks.
 
 The earlier Havana hover outline is retired. Hovering the surveillance eye showed its explanation without a border or zoom. Safehouses, teams and decks gained no hover borders. The Threat deck still showed 39 map probabilities, and the Los Angeles hand card identified its city. Both sizes fit without document scroll.
+
+## Active hand only
+
+Loaded the supplied Operation Medusa backup in the built Table & Turns page. At 1440×932 and 1728×1117 the only idle Beacon spanned the active portrait through the last card. Its light reversed at each end. Reduced motion kept the gold track still. Johannesburg, Khartoum, Pyongyang, the standee base and the Threat collar had no idle borders. Threat inspection restored the odds and primed cities. Drive or ferry showed four destinations and Escape cleared them.
+
+With the first seat fixed as viewer, replayed step 20 and pressed Space to draw the last Threat. The bar moved from the first player's large hand to the second player's compact hand. Both viewport sizes fit without document scroll.

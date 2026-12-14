@@ -1,7 +1,6 @@
 import { pack, type CityId } from "@repo/game";
 import type { BoardCityPieces } from "./board.ts";
 import type { Channels } from "#lib/motion/sequence.ts";
-import { agentChannel, medusaChannel } from "./dread.ts";
 import { riskIntensity, type CitySignal } from "#lib/symbols/beacon.ts";
 
 export type BoardRiskSpotlight = {
@@ -12,23 +11,23 @@ export type BoardRiskSpotlight = {
 
 export function cityMarks(
   pieces: readonly BoardCityPieces[], legal: ReadonlySet<CityId> | undefined,
-  spots: readonly BoardRiskSpotlight[], dread: Channels, ring: Channels,
+  spots: readonly BoardRiskSpotlight[], ring: Channels,
 ) {
   const marks = new Map<CityId, { signal: CitySignal; opacity: number; progress: number; intensity?: number }>();
   function mark(city: CityId, signal: CitySignal, opacity = 1, progress = 1, intensity?: number) {
     marks.set(city, { signal, opacity, progress, intensity });
   }
-  const limits = new Map(pieces.map(p => [p.city, p]));
-  for (const { id } of pack.cities) {
-    const piece = limits.get(id);
-    const agents = (piece?.agents ?? 0) >= 3 ? 1 : dread[agentChannel(id)] ?? 0;
-    const cubes = (piece?.cubes ?? 0) >= 3 ? 1 : dread[medusaChannel(id)] ?? 0;
-    if (agents || cubes) mark(id, agents && cubes ? "primed" : agents ? "agents" : "cubes", Math.max(agents, cubes));
+  const inspectingRisks = spots.some(({ kind }) => kind !== "card" && kind !== "target");
+  for (const piece of pieces) {
+    const agents = (piece.agents ?? 0) >= 3;
+    const cubes = (piece.cubes ?? 0) >= 3;
+    if (legal?.has(piece.city)) {
+      mark(piece.city, agents && cubes ? "legalBoth" : agents ? "legalAgents" : cubes ? "legalCubes" : "legal");
+    } else if (inspectingRisks && (agents || cubes)) {
+      mark(piece.city, agents && cubes ? "primed" : agents ? "agents" : "cubes");
+    }
   }
-  for (const city of legal ?? []) {
-    const limit = marks.get(city)?.signal;
-    mark(city, limit === "primed" ? "legalBoth" : limit === "agents" ? "legalAgents" : limit === "cubes" ? "legalCubes" : "legal");
-  }
+  for (const city of legal ?? []) if (!marks.has(city)) mark(city, "legal");
   for (const { city, kind, pct } of spots) {
     if (kind === "target" || kind === "card") {
       mark(city, kind, kind === "target" ? pct : 1);

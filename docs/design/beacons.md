@@ -6,10 +6,13 @@ Keep the [renderer](../../apps/ui/src/lib/symbols/Beacon.svelte) and [geometry](
 
 ## Using Beacon
 
+At rest, only the active hand has a Beacon. The `activePlayer` preset puts a gold bar under the portrait and cards. Its bright segment reverses at each end. The track stays visible under reduced motion. Keep contextual prompts for actions, tutorials and pings.
+
 Place it inside a positioned element that allows overflow. The default is a circle inscribed in that element. A box follows its dimensions. Stroke, corner radius, glow and gap are in CSS pixels. The default gap is 4 and the base stroke is 3. Intensity ranges from 0 to 1. At 0.5 the base stroke, glow and speed apply unchanged. Higher values increase all three. Animation loops until its owner removes the mark, pauses on blur or when hidden, and resumes in place. Reduced motion keeps a steady outline. Set `turns` only for an explicit finite effect.
 
 ```svelte
 <Beacon />
+<Beacon preset="activePlayer" />
 <Beacon shape="box" preset="nextAction" />
 <Beacon shape="box" preset="selected" />
 <Beacon shape={cityOutline(region)} intent="focus" />
@@ -24,4 +27,4 @@ Use `beaconPresets` for live cues. Choose `nextAction` for a prompt, `availableA
 
 Group targets share a coordinate space with the overlay. A plain HTML element contributes its bounds and corner radius. For a canvas or illustration, supply its shape explicitly. SVG geometry contributes its transformed outline. Use one closed silhouette per target. A single target retains its contour. Multiple targets use a padded convex hull with no holes or inner borders. It updates on target attribute changes, resizing and scrolling. For changes driven solely by a parent transform, pass fresh targets when the layout changes.
 
-The table uses one border per city. Mark destinations only after an action is selected. Keep primed colors visible. Hover shows details without marking the object under the pointer. A card, objective or deck may identify related cities elsewhere on the map. Resolved actions briefly mark the affected city. Draw probability sets intensity continuously within each color band. Primed incident and outbreak risks keep a stronger minimum. The physical Threat collar, moving pieces and sparks retain their models. Beacon draws the attention borders. The local Bun patch adds an optional border snippet to the engine’s UiPings while the engine still owns placement, attribution, clipping and expiry.
+The table uses one border per city. Mark destinations only after an action is selected. Show primed colors during risk inspection and on legal destinations. Hover shows details without marking the object under the pointer. A card, objective or deck may identify related cities elsewhere on the map. Resolved actions briefly mark the affected city. Draw probability sets intensity continuously within each color band. Primed incident and outbreak risks keep a stronger minimum. The physical Threat collar, moving pieces and sparks retain their models. Beacon draws the attention borders. The local Bun patch adds an optional border snippet to the engine’s UiPings while the engine still owns placement, attribution, clipping and expiry.

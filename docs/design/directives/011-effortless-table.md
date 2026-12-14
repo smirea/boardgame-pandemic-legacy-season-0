@@ -20,7 +20,7 @@ Owner direction, December 13, 2026. This builds on [007](007-rebuild.md) and ref
 
 ## One visual cue for next actions
 
-- **Standardize on `Beacon`.** Show travel destinations only after an action is chosen. Keep the hovered object unmarked. Use hover to identify related objects elsewhere when the connection needs explaining. Every "click me next" cue uses `#lib/symbols/Beacon.svelte` and the [local workbench](../beacons.md) with semantic tones (`attention`, `danger`, `warn`, `muted`, `accent`, `info`) across cities, standees, vans, hand cards, decks, and action buttons.
+- **Standardize on `Beacon`.** At rest, mark only the active player with a bouncing bar beneath the portrait and cards. Show travel destinations only after an action is chosen. Keep the hovered object unmarked. Use hover to identify related objects elsewhere when the connection needs explaining. Every "click me next" cue uses `#lib/symbols/Beacon.svelte` and the [local workbench](../beacons.md) with semantic tones (`attention`, `danger`, `warn`, `muted`, `accent`, `info`) across cities, standees, vans, hand cards, decks, and action buttons.
 
 ## Spacious, pannable, idle-silent tabletop
 

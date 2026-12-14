@@ -2,7 +2,7 @@
   import { beaconPresets, type BeaconPreset, beaconDefaults, beaconIntents, beaconOutline, targetElement, traceElements, type BeaconIntent, type BeaconMotion, type BeaconShape, type BeaconTarget, type BeaconTone } from "./beacon.ts";
   type Props = {
     preset?: BeaconPreset;
-    shape?: BeaconShape;
+    shape?: BeaconShape | "bar";
     targets?: readonly BeaconTarget[];
     intent?: BeaconIntent;
     tone?: BeaconTone;
@@ -41,7 +41,7 @@
   let w = $state(0);
   let h = $state(0);
   let perimeter = $state("");
-  const outline = $derived(targets ? { d: perimeter, viewBox: `0 0 ${w} ${h}` } : beaconOutline(shape, w, h, radius));
+  const outline = $derived(shape === "bar" ? null : targets ? { d: perimeter, viewBox: `0 0 ${w} ${h}` } : beaconOutline(shape, w, h, radius));
   const id = $props.id();
   $effect(() => {
     const root = host;
@@ -70,10 +70,12 @@
 </script>
 
 <span bind:this={host} bind:clientWidth={w} bind:clientHeight={h} data-beacon={preset ?? intent} data-intensity={intensity} data-ambient-animation aria-hidden="true"
-  class={tone ?? base.tone} style:--bleed={targets ? "0px" : gap + stroke / 2 + "px"}
+  class:bar={shape === "bar"} class={tone ?? base.tone} style:--bleed={targets ? "0px" : gap + stroke / 2 + "px"}
   style:--glint={color === "var(--surface-sticker)" ? "var(--ink-paper)" : undefined} style:--paint={color} style:--stroke={stroke + "px"} style:--blur={glow * strength + "px"}
   style:--duration={duration + "ms"} style:--cycles={cycles}>
-  {#if w && h && outline.d}
+  {#if shape === "bar"}
+    <i class:running={mode !== "still" && cycles !== 0}></i>
+  {:else if w && h && outline?.d}
     <svg viewBox={outline.viewBox} preserveAspectRatio="none">
       {#if secondary}
         <defs><linearGradient id={id} x2="0" y2="1">
@@ -95,6 +97,11 @@
 
 <style>
   span { position: absolute; inset: calc(-1 * var(--bleed)); z-index: 1; pointer-events: none; color: var(--paint, var(--tone)); }
+  .bar {
+    inset: auto 0 0; height: var(--stroke); border-radius: var(--stroke);
+    background: currentColor; box-shadow: 0 0 0 1px var(--ink-paper), 0 0 var(--blur) currentColor;
+  }
+  i { display: block; height: 100%; width: 25%; border-radius: inherit; }
   .attention { --tone: var(--signal-attention); }
   .info { --tone: var(--signal-blueprint); }
   .accent { --tone: var(--signal-accent); }
@@ -107,11 +114,13 @@
   .line { filter: drop-shadow(0 0 var(--blur) currentColor); }
   .light { stroke: var(--glint, var(--surface-sticker)); stroke-dasharray: 10 40; opacity: 0; }
   @media (prefers-reduced-motion: no-preference) {
+    i.running { background: var(--surface-sticker); animation: bounce var(--duration) ease-in-out var(--cycles) alternate; }
     .light { animation: sweep var(--duration) linear var(--cycles); }
     .pulse { transform-box: fill-box; transform-origin: center; animation: ping var(--duration) ease-out var(--cycles); }
     .draw { animation: trace var(--duration) ease-out var(--cycles); }
-    :global(html[data-window-inactive]) :is(.light, .pulse, .draw) { animation-play-state: paused; }
+    :global(html[data-window-inactive]) :is(.light, .pulse, .draw, i.running) { animation-play-state: paused; }
   }
+  @keyframes bounce { to { transform: translateX(300%); } }
   @keyframes sweep { from { stroke-dashoffset: 0; opacity: 1; } to { stroke-dashoffset: -100; opacity: 1; } }
   @keyframes ping { 0%, 100% { opacity: 1; } 65% { transform: scale(1.12); opacity: 0.34; } }
   @keyframes trace { from { stroke-dasharray: 0 100; } to { stroke-dasharray: 100 100; } }

@@ -1,9 +1,7 @@
 <script lang="ts">
   import { cityMarks, type BoardRiskSpotlight } from "./citySignals.ts";
-  import { pack } from "@repo/game";
   import CityBeacon from "./CityBeacon.svelte";
-  import { satChannel } from "./dread.ts";
-  import { SEATS, SHEET_SCALE } from "./layout.ts";
+  import { SEATS } from "./layout.ts";
   import type { MapView } from "./mapView.svelte.ts";
   import type { Clearances } from "./framing.ts";
   import type { SupplyGroup } from "./supplyShelf.ts";
@@ -21,7 +19,6 @@
   import { pxToRem, remToPx } from "#lib/design/tokens.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { CITY_POS, CITY_RIM } from "#lib/board/mapData.ts";
-  import Beacon from "#lib/symbols/Beacon.svelte";
   import CityAim from "./CityAim.svelte";
   import DeskScene from "./DeskScene.svelte";
   import type { DeskModels } from "./models.ts";
@@ -112,16 +109,7 @@
     onready,
   }: Props = $props();
 
-  const marks = $derived(cityMarks(boardPieces ?? [], legalCities, riskSpotlights ?? [], table.stage.poses.dread!, table.stage.poses.ring!));
-  const coverage = $derived.by(() => pack.regions.flatMap(region => {
-    const opacity = satellites?.some(s => s.region === region) ? 1 : table.stage.poses.dread![satChannel(region)] ?? 0;
-    if (!opacity) return [];
-    const cities = pack.cities.filter(c => c.region === region);
-    const x = cities.reduce((sum, c) => sum + CITY_POS[c.id].x, 0) / cities.length;
-    const y = cities.reduce((sum, c) => sum + CITY_POS[c.id].y, 0) / cities.length;
-    return [{ region, opacity, x, y }];
-  }));
-
+  const marks = $derived(cityMarks(boardPieces ?? [], legalCities, riskSpotlights ?? [], table.stage.poses.ring!));
   const selectCity: CityPick = (city, ...piece) => {
     if (oncityclick) oncityclick(city, ...piece);
     else table.clickCity(city);
@@ -252,14 +240,6 @@
   {#if table.surface}
     {@const surface = table.surface}
     {@const fan = table.standBounds}
-    {#each coverage as area (area.region)}
-      {@const center = surface.toScreen(area)}
-      {@const radius = surface.toScreen({ x: area.x + 0.118 / SHEET_SCALE, y: area.y }).x - center.x}
-      <span class="city-cue" style:aspect-ratio="118 / 98" style:left={pxToRem(center.x)} style:top={pxToRem(center.y)}
-        style:width={pxToRem(2 * radius)} style:opacity={area.opacity * 0.65}>
-        <Beacon shape="ellipse" preset="satellite" />
-      </span>
-    {/each}
     {#each marks as [city, mark] (city)}
       {@const base = CITY_POS[city]}
       {@const covered = Boolean(mark.signal !== "resolved" && fan && fan.city !== city &&
@@ -297,7 +277,6 @@
 </div>
 
 <style>
-  .city-cue { position: absolute; aspect-ratio: 1; translate: -50% -50%; pointer-events: none; }
   .desk {
     position: relative;
     width: 100%;

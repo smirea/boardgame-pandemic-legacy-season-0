@@ -4,9 +4,9 @@
   import { pxToRem } from "#lib/design/tokens.ts";
   import Beacon from "#lib/symbols/Beacon.svelte";
 
-  let { radius, base = false, shape = "ellipse", preset = base ? "activeStand" : "pieceFocus", color, opacity = 1 }: {
+  let { radius, base = false, shape = "ellipse", preset = "pieceFocus", color, opacity = 1 }: {
     radius: number; base?: boolean; shape?: "box" | "ellipse";
-    preset?: "activeStand" | "pieceFocus" | "threatRate" | "shockwave"; color?: string; opacity?: number;
+    preset?: "pieceFocus" | "shockwave"; color?: string; opacity?: number;
   } = $props();
   let width = $state(0);
   let height = $state(0);

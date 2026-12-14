@@ -1,5 +1,4 @@
 <script lang="ts">
-  import Beacon from "#lib/symbols/Beacon.svelte";
   import { pack } from "@repo/game";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import type { BoardMotion } from "./boardMotion.svelte.ts";
@@ -17,7 +16,6 @@
 </script>
 
 <span class="gauge" data-spent={spent} class:danger={spent >= 5} class:alarm={spent >= 6}>
-  {#if spent >= 4}<Beacon shape="box" preset="incidentAlarm" intensity={Math.min(1, (spent - 3) / 4)} />{/if}
   <span class="dial"><InlineSymbol id="incident" size="fill" /></span>
   <span class="count">{left} left</span>
   <span class="anchor" style:--slots={total} aria-hidden="true">
