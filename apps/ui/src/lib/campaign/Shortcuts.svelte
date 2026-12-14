@@ -32,7 +32,7 @@
         { keys: ["Hover"], label: "See City card orders or inspect a portrait" },
         { keys: ["Tab"], label: "Ping the map or element at your pointer" },
         { keys: ["D"], label: "Draw on the map" },
-        { keys: ["E"], label: "Erase your own marks" },
+        { keys: ["E"], label: "Toggle eraser. Click the active eraser to clear your marks and pings." },
       ],
     },
     {

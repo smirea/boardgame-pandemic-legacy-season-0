@@ -77,7 +77,7 @@ export const DEBUG_ENDPOINTS = [
   },
   {
     slug: "campaign", kind: "subsystem", status: "in-progress", title: "Campaign",
-    principles: ["Use isolated saves and rooms.", "Press Tab to ping at the pointer. Use Space to advance a sequence.", "Resume at the last shared step."],
+    principles: ["Use isolated saves and rooms.", "Press Tab to ping at the pointer. Use Space to advance a sequence.", "Click the active eraser to clear only your marks and pings.", "Resume at the last shared step."],
   },
 ] as const satisfies readonly Section[];
 

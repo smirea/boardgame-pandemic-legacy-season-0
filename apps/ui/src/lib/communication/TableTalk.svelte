@@ -48,6 +48,8 @@
   let suppressedClick = false;
   let suppressTimer: ReturnType<typeof setTimeout> | undefined;
   const own = $derived(session.sketch.drawings[session.player]);
+  const ownPings = $derived(session.sketch.pings.some(p => p.player === session.player)
+    || session.sketch.uiPings.some(p => p.player === session.player));
   let before: readonly Stroke[] | undefined;
   let undo = $state.raw<{ before: readonly Stroke[]; after: readonly Stroke[] | undefined }>();
   const canUndo = $derived(undo && undo.after === own);
@@ -78,6 +80,7 @@
     pointerToBoard: () => point,
     sink: () => ({
       selfId: session.player,
+      hasOwnPings: ownPings,
       // Replacing another author's layer would lose their concurrent strokes.
       drawings: own ? { [session.player]: own } : {},
       pointer: (p) => {
@@ -85,7 +88,7 @@
       },
       stroke: (id, p) => session.sketch.stroke(id, p),
       redraw: (owner, strokes) => session.sketch.redraw(owner, strokes),
-      clearMyDrawings: () => session.sketch.clearMine(),
+      clearMyDrawings: () => session.sketch.clearMine({ pings: true }),
       ping: (p) => session.sketch.ping(p),
       pingUi: (targets) => session.sketch.pingUi(targets),
     }),
@@ -184,8 +187,16 @@
     undo = undefined;
   }
 
+  function clickTool(tool: Tool) {
+    if (tool !== "eraser" || active !== "eraser") return select(tool);
+    release();
+    const strokes = own;
+    tools.clear();
+    if (strokes) undo = { before: strokes, after: own };
+  }
+
   function select(tool: Tool) {
-    if (tool !== "ping" && (!enabled || (tool === "eraser" && !own))) return;
+    if (tool !== "ping" && (!enabled || (tool === "eraser" && !tools.canErase))) return;
     const togglingOff = active === tool;
     release();
     if (togglingOff) return;
@@ -355,12 +366,14 @@
 {#if canPing}
   <nav class:sequence class:inspection={!visible} bind:this={rail} aria-label="Table talk" onmousedown={keepFocus} {@attach guide?.mark("tools")} {@attach feedback("TableTalk", () => ({ tool: active }))}>
     {#each enabled ? buttons : [buttons[0]] as item (item.tool)}
-      <button type="button" data-tool={item.tool} aria-label={item.label} aria-keyshortcuts={item.key}
-        aria-pressed={active === item.tool} disabled={item.tool === "eraser" && !own}
-        onclick={() => select(item.tool)}>
+      {@const clearing = item.tool === "eraser" && active === "eraser"}
+      {@const label = clearing ? "Clear my marks and pings" : item.label}
+      <button type="button" data-tool={item.tool} aria-label={label} aria-keyshortcuts={clearing ? undefined : item.key}
+        aria-pressed={active === item.tool} disabled={item.tool === "eraser" && !tools.canErase}
+        onclick={() => clickTool(item.tool)}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d={item.path} /></svg>
       </button>
-      <span aria-hidden="true">{item.label} <kbd>{item.key}</kbd></span>
+      <span aria-hidden="true">{label}{#if !clearing} <kbd>{item.key}</kbd>{/if}</span>
     {/each}
     {#if enabled}
       <button type="button" aria-label="Undo last mark" disabled={!canUndo} onclick={undoMark}>
