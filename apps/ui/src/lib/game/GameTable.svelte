@@ -102,6 +102,10 @@
     return (!site || boardAim) && board?.pan(key);
   }
 
+  export function mapMoved() {
+    return (!site || boardAim) && !!board?.mapMoved();
+  }
+
   export function fitMap() {
     if (!site || boardAim) board?.fitMap();
   }
@@ -899,7 +903,7 @@
       {/key}
     </div>
   {/if}
-  <BoardSurface bind:this={board} panels={clearances} highlightedSeat={hoverBlocked ? null : hoveredSeat} covered={covered || obscured || ((showBlueprint || inspecting) && !upkeep)} cityOnly={!!upkeep || !!eventSelection} pieceTargets={eventPieces}
+  <BoardSurface bind:this={board} showReset={!!session.readOnly} panels={clearances} highlightedSeat={hoverBlocked ? null : hoveredSeat} covered={covered || obscured || ((showBlueprint || inspecting) && !upkeep)} cityOnly={!!upkeep || !!eventSelection} pieceTargets={eventPieces}
     {choosing} ringLeft={ring?.left}
     deckPrompt={choosing ? null : deckPrompt}
     resumeOrders={!passive && !choosing && !site ? () => panel?.focusOrder() : undefined}
@@ -1111,7 +1115,7 @@
   .period:has(.attention) .operations { margin-left: var(--space-32); }
   .menu:hover { color: var(--signal-attention); }
   .menu.attention:hover { color: var(--ink-paper); background: var(--surface-manila); }
-  .tools-gap { width: 10.25rem; height: 2.5rem; pointer-events: none; }
+  .tools-gap { width: 13rem; height: 2.5rem; pointer-events: none; }
   .operations { display: flex; align-items: center; gap: var(--space-1); font-size: var(--font-size-label); font-weight: 700; text-transform: uppercase; }
   .operations b { background: var(--surface-manila); box-shadow: var(--shadow-slip); color: var(--ink-stamp-soviet); padding-inline: var(--space-1); font-family: var(--font-typewriter); }
   .operations b.waived { text-decoration: line-through; color: var(--ink-paper-muted); }

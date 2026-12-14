@@ -27,6 +27,7 @@
   let {
     table,
     panels,
+    showReset,
     covered = false,
     cityOnly = false,
     pieceTargets,
@@ -58,6 +59,7 @@
   }: {
     table: Table;
     panels?: Clearances;
+    showReset?: boolean;
     covered?: boolean;
     cityOnly?: boolean;
     pieceTargets?: ReadonlyMap<string, unknown>;
@@ -101,6 +103,7 @@
   const root = $derived(anchor?.parentElement);
   const navigation = new MapView(() => !covered && !root?.querySelector("[data-inking]"), () => table.reduced);
   export function pan(key: string) { return navigation.pan(key); }
+  export function mapMoved() { return navigation.away; }
   export function fitMap() { if (!covered) navigation.reset(); }
   $effect(() => {
     if (covered || choosing) navigation.stop();
@@ -278,7 +281,7 @@
 <div bind:this={anchor} class="board" {@attach navigation.attach} class:dragging={navigation.dragging} aria-busy={motion.busy} inert={covered}
   {@attach feedback("BoardSurface", () => ({ covered, cityOnly, targeting, busy: motion.busy }))}>
   <Desk
-    {table} {navigation} {panels} {...assets} ambient="off" boardPieces={motion.board.pieces} shelf={motion.board.shelf} mapStickers={motion.board.stickers}
+    {table} {navigation} {panels} {showReset} {...assets} ambient="off" boardPieces={motion.board.pieces} shelf={motion.board.shelf} mapStickers={motion.board.stickers}
     showGameBox={!!view.game} openedBoxesCount={view.campaign.openedBoxes.length}
     visibleSeats={seats} highlightedSeat={highlightedSeat ? passportForSeat(view, highlightedSeat) : null} satellites={motion.board.satellites} checkpoints={motion.board.checkpoints}
     explosions={motion.effects.explosions} cameraShake={motion.effects.cameraShake}

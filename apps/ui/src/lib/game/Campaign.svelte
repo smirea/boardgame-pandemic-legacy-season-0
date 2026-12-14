@@ -426,6 +426,7 @@
     </div>
   {/if}
   <TableTalk {session} {palette} surface={communication?.surface} hidden={inspecting}
+    onreset={!covered && !inspecting && desk?.mapMoved() ? () => desk?.fitMap() : undefined}
     writing={!covered && !!communication?.writing} sequence={covered}>
     {#snippet children(marks)}
       <div class="base" class:docked={!!upkeep} data-ping-fallback="hud:board" data-ping-no-feedback inert={!!undoVote || covered || !!folder || !!guide?.handbook}>

@@ -19,7 +19,7 @@
         { keys: ["Space"], label: "Advance the sequence, begin a turn, draw or end spent actions" },
         { keys: ["Z"], label: "Undo the last reversible play on your turn" },
         { keys: ["Esc"], label: "Close the top sheet or step aside to the board" },
-        { keys: ["Right-click"], label: "Back up one step in an order or clear a pin" },
+        { keys: ["Right-click"], label: "Back up one step in an order" },
       ],
     },
     {
@@ -35,7 +35,7 @@
         { keys: ["Drag", "WASD", "Arrows"], label: "Pan the zoomed map" },
         { keys: ["R"], label: "Fit the map to the table" },
         { keys: ["F"], label: "Draw on the map" },
-        { keys: ["E"], label: "Toggle eraser. Click the active eraser to clear your marks and pings." },
+        { keys: ["E"], label: "Toggle the eraser when you have drawings. Click the active eraser to clear yours." },
       ],
     },
     {

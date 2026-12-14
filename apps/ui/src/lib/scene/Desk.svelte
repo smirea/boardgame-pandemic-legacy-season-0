@@ -31,6 +31,7 @@
   type Props = {
     table: Table;
     navigation?: MapView;
+    showReset?: boolean;
     panels?: Clearances;
     palette: Palette;
     models: DeskModels;
@@ -71,6 +72,7 @@
   let {
     table,
     navigation,
+    showReset = true,
     panels,
     palette,
     models,
@@ -232,7 +234,7 @@
       />
     </div>
   </Canvas>
-  {#if navigation?.away}
+  {#if showReset && navigation?.away}
     <button type="button" data-map-reset aria-keyshortcuts="R" data-ping="hud:fit" onclick={navigation.reset}
       style:top={pxToRem((panels?.top ?? 0) + remToPx(0.5))}>Reset view · R</button>
   {/if}

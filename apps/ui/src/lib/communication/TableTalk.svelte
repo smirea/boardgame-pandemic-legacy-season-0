@@ -4,7 +4,7 @@
   import { teams } from "#lib/audio/teams.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { contactPhoto } from "#lib/passports/prints.ts";
-  import type { Point2D, Stroke } from "@stefan.inc/boardgame-engine";
+  import type { Point2D } from "@stefan.inc/boardgame-engine";
   import { isModalOpen, isTyping, targetsAt } from "@stefan.inc/boardgame-engine/browser";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { MapTools, UiPings } from "@stefan.inc/boardgame-engine/svelte";
@@ -19,23 +19,18 @@
   import MapInk from "./MapInk.svelte";
   import { PING_DOM_OPTIONS, PING_VIEW_OPTIONS } from "./ping.ts";
 
-  let { session, palette, surface, hidden, children, writing = true, sequence = false }: {
+  let { session, palette, surface, hidden, onreset, children, writing = true, sequence = false }: {
     children?: Snippet<[Snippet]>;
     session: SessionView;
     palette: Palette;
     surface: Table["surface"];
     hidden: boolean;
+    onreset?: () => void;
     writing?: boolean;
     sequence?: boolean;
   } = $props();
 
   const guide = getGuide();
-  const buttons = [
-    { tool: "ping", label: "Ping", key: "Tab", path: "M12 2v5m0 10v5M2 12h5m10 0h5M12 4a8 8 0 1 0 .01 0M12 11v2" },
-    { tool: "pen", label: "Draw", key: "F", path: "M3 21l1-5L17 3a3 3 0 0 1 4 4L8 20zM14 6l4 4M4 16l4 4" },
-    { tool: "eraser", label: "Erase mine", key: "E", path: "M7 20l-5-5L14 3l7 7-10 10H7zm0-10 7 7m-3 3h10" },
-  ] as const;
-  type Tool = typeof buttons[number]["tool"];
   const online = $derived(session.mode !== "solo");
   let covered = $state(false);
   const canPing = $derived(!covered && !session.readOnly && (!online || tableConnected(session)));
@@ -45,20 +40,10 @@
   let layer: HTMLDivElement;
   let scope: HTMLDivElement;
   let rail = $state<HTMLElement>();
-  let ping = $state(false);
   let point = $state.raw<Point2D | null>(null);
   let pointer: { x: number; y: number } | null = null;
   let capture: number | null = null;
-  let suppressedPointer: number | null = null;
-  let suppressedClick = false;
-  let suppressTimer: ReturnType<typeof setTimeout> | undefined;
   const own = $derived(session.sketch.drawings[session.player]);
-  const ownPings = $derived(session.sketch.pings.some(p => p.player === session.player)
-    || session.sketch.uiPings.some(p => p.player === session.player));
-  let before: readonly Stroke[] | undefined;
-  let undo = $state.raw<{ before: readonly Stroke[]; after: readonly Stroke[] | undefined }>();
-  const canUndo = $derived(undo && undo.after === own);
-
   function pingAuthor(id: string) {
     const { name, seat } = roomAuthor(session, id);
     const passport = seat ? passportForSeat(session.view, seat) : null;
@@ -85,7 +70,6 @@
     pointerToBoard: () => point,
     sink: () => ({
       selfId: session.player,
-      hasOwnPings: ownPings,
       // Replacing another author's layer would lose their concurrent strokes.
       drawings: own ? { [session.player]: own } : {},
       pointer: (p) => {
@@ -93,12 +77,12 @@
       },
       stroke: (id, p) => session.sketch.stroke(id, p),
       redraw: (owner, strokes) => session.sketch.redraw(owner, strokes),
-      clearMyDrawings: () => session.sketch.clearMine({ pings: true }),
+      clearMyDrawings: () => session.sketch.clearMine(),
       ping: (p) => session.sketch.ping(p),
       pingUi: (targets) => session.sketch.pingUi(targets),
     }),
   });
-  const active = $derived(ping ? "ping" : tools.tool);
+  const canErase = $derived(enabled && tools.hasOwnDrawings);
   const radius = 16;
   const eraser = $derived(point && surface && tools.tool === "eraser" ? { ...surface.toScreen(point), radius } : null);
 
@@ -128,15 +112,6 @@
     }
   }
 
-  function clearSuppression() {
-    suppressedPointer = null;
-    suppressedClick = false;
-    if (suppressTimer) {
-      clearTimeout(suppressTimer);
-      suppressTimer = undefined;
-    }
-  }
-
   function indicate(next: Point2D | null) {
     if (!next && !point) return;
     point = next;
@@ -144,7 +119,6 @@
   }
 
   function mark(p: Point2D, start: boolean) {
-    if (start) before = own ?? [];
     if (tools.tool === "pen") {
       if (start) tools.drawStart(p);
       else tools.drawMove(p);
@@ -158,21 +132,18 @@
   }
 
   function finish() {
-    if (capture !== null && layer.hasPointerCapture(capture)) layer.releasePointerCapture(capture);
+    if (capture === null) return;
+    if (layer.hasPointerCapture(capture)) layer.releasePointerCapture(capture);
     capture = null;
-    if (!before) return;
     tools.drawEnd();
     tools.eraseEnd();
     session.sketch.flush();
-    if (before !== own) undo = { before, after: own };
-    before = undefined;
   }
 
   function release() {
     finish();
     tools.letGo();
     tools.dropEraser();
-    ping = false;
   }
 
   function cancel() {
@@ -185,28 +156,11 @@
     if (!(event.target instanceof Element && event.target.closest("[popover]"))) event.preventDefault();
   }
 
-  function undoMark() {
-    if (!enabled || !undo || !canUndo || before) return;
-    session.sketch.redraw(session.player, [...undo.before]);
-    session.sketch.flush();
-    undo = undefined;
-  }
-
-  function clickTool(tool: Tool) {
-    if (tool !== "eraser" || active !== "eraser") return select(tool);
-    release();
-    const strokes = own;
-    tools.clear();
-    if (strokes) undo = { before: strokes, after: own };
-  }
-
-  function select(tool: Tool) {
-    if (tool !== "ping" && (!enabled || (tool === "eraser" && !tools.canErase))) return;
-    const togglingOff = active === tool;
+  function select(tool: "pen" | "eraser") {
+    const togglingOff = tools.tool === tool;
     release();
     if (togglingOff) return;
-    if (tool === "ping") ping = true;
-    else if (tool === "pen") tools.holdPen();
+    if (tool === "pen") tools.holdPen();
     else tools.toggleEraser();
   }
 
@@ -215,40 +169,10 @@
     const p = locate(event);
     if (!p) return;
     event.preventDefault();
-    finish();
     indicate(p);
     capture = event.pointerId;
     layer.setPointerCapture(capture);
     mark(p, true);
-  }
-
-  function interceptPingDown(event: PointerEvent) {
-    if (!event.isPrimary || event.button !== 0) return;
-    clearSuppression();
-    if (!ping || !canPing) return;
-    if (event.target instanceof Node && rail?.contains(event.target)) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    suppressedPointer = event.pointerId;
-    suppressedClick = true;
-    pointer = { x: event.clientX, y: event.clientY };
-    pingAtPoint(event.clientX, event.clientY);
-    release();
-  }
-
-  function interceptPingEnd(event: PointerEvent) {
-    if (suppressedPointer === null || event.pointerId !== suppressedPointer) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    suppressedPointer = null;
-    suppressTimer = setTimeout(clearSuppression, 400);
-  }
-
-  function interceptPingClick(event: MouseEvent) {
-    if (!suppressedClick || event.detail === 0) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    clearSuppression();
   }
 
   function move(event: PointerEvent) {
@@ -274,71 +198,42 @@
 
   function key(event: KeyboardEvent) {
     if (!canPing || event.defaultPrevented || event.isComposing || event.metaKey || event.ctrlKey || event.altKey) return;
-    if (event.key === "Escape" && (active || before)) {
+    if (event.key === "Escape" && (tools.tool || capture !== null)) {
       release();
     } else if (isTyping(event)) return;
     else {
-      if (event.repeat || event.shiftKey || before) return;
+      if (event.repeat || event.shiftKey || capture !== null) return;
       if (event.target instanceof Node && !event.target.contains(scope) && !scope.parentElement?.contains(event.target)) return;
-      if (event.key === buttons[0].key) {
+      if (event.key === "Tab") {
         if (pointer) pingAtPoint(pointer.x, pointer.y);
-        ping = false;
-      } else if (visible && !isModalOpen()) {
-        const choice = buttons.find((b) => b.tool !== "ping" && b.key === event.key.toUpperCase());
-        if (choice && enabled) select(choice.tool);
+      } else if (enabled && !isModalOpen()) {
+        const key = event.key.toUpperCase();
+        if (key === "F") select("pen");
+        else if (key === "E" && canErase) select("eraser");
         else return;
       } else return;
     }
     event.preventDefault();
   }
 
-  function cancelPing(event: KeyboardEvent) {
-    if (ping && event.key === "Escape" && !event.isComposing) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      release();
-    }
-  }
-
   function suspend() {
     cancel();
-    clearSuppression();
     pointer = null;
   }
 
   $effect(() => {
-    if (!canPing) {
-      untrack(cancel);
-      clearSuppression();
-    } else {
-      void sequence;
-      void enabled;
-      untrack(cancel);
-    }
-  });
-  $effect(() => {
-    const host = scope?.parentElement;
-    if (!host) return;
-    host.toggleAttribute("data-ping-armed", ping);
-    return () => host.removeAttribute("data-ping-armed");
+    void canPing;
+    void sequence;
+    void enabled;
+    untrack(cancel);
   });
   onMount(() => {
     const check = () => covered = !!scope.closest("[inert]");
     const observer = new MutationObserver(check);
     for (let el = scope.parentElement; el; el = el.parentElement) observer.observe(el, { attributeFilter: ["inert"] });
     check();
-    window.addEventListener("keydown", cancelPing, true);
-    window.addEventListener("pointerdown", interceptPingDown, true);
-    window.addEventListener("pointerup", interceptPingEnd, true);
-    window.addEventListener("pointercancel", interceptPingEnd, true);
-    window.addEventListener("click", interceptPingClick, true);
     return () => {
       observer.disconnect();
-      window.removeEventListener("keydown", cancelPing, true);
-      window.removeEventListener("pointerdown", interceptPingDown, true);
-      window.removeEventListener("pointerup", interceptPingEnd, true);
-      window.removeEventListener("pointercancel", interceptPingEnd, true);
-      window.removeEventListener("click", interceptPingClick, true);
       suspend();
     };
   });
@@ -369,24 +264,16 @@
   <UiPings pings={uiPings} domOptions={PING_VIEW_OPTIONS} />
 {/if}
 {#if canPing}
-  <nav class:sequence class:inspection={!visible} bind:this={rail} aria-label="Table talk" onmousedown={keepFocus} {@attach guide?.mark("tools")} {@attach feedback("TableTalk", () => ({ tool: active }))}>
-    {#each enabled ? buttons : [buttons[0]] as item (item.tool)}
-      {@const clearing = item.tool === "eraser" && active === "eraser"}
-      {@const label = clearing ? "Clear my marks and pings" : item.label}
-      <button type="button" data-tool={item.tool} aria-label={label} aria-keyshortcuts={clearing ? undefined : item.key}
-        aria-pressed={active === item.tool} disabled={item.tool === "eraser" && !tools.canErase}
-        onclick={() => clickTool(item.tool)}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d={item.path} /></svg>
-      </button>
-      <span aria-hidden="true">{label}{#if !clearing} <kbd>{item.key}</kbd>{/if}</span>
-    {/each}
-    {#if enabled}
-      <button type="button" aria-label="Undo last mark" disabled={!canUndo} onclick={undoMark}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 10l6 6M3 10h11a6 6 0 0 1 6 6v3" /></svg>
-      </button>
-      <span aria-hidden="true">Undo mark</span>
+  <nav class:sequence class:inspection={!visible} bind:this={rail} aria-label="Table talk" onmousedown={keepFocus} {@attach guide?.mark("tools")} {@attach feedback("TableTalk", () => ({ tool: tools.tool }))}>
+    {#if canErase}
+      {@const clearing = tools.tool === "eraser"}
+      <button type="button" data-tool="eraser" aria-label={clearing ? "Clear my drawings" : "Erase mine"} aria-keyshortcuts={clearing ? undefined : "E"}
+        aria-pressed={clearing} onclick={() => clearing ? tools.clear() : select("eraser")}>{clearing ? "Clear" : "Erase"}</button>
     {/if}
     <SoundControl rail onopen={cancel} />
+    {#if onreset}
+      <button type="button" data-map-reset aria-keyshortcuts="R" data-ping="hud:fit" onclick={onreset}>Reset view · R</button>
+    {/if}
     {#if soundscape.speakingContact}
       {@const take = soundscape.speakingContact}
       <div class="speaker" role="status">
@@ -423,8 +310,6 @@
   :global(.campaign:has(> .cover :is([data-lobby-menu], .paperwork)):has(> .attendance)) nav.sequence:not(.inspection) { top: 7rem; }
   .scope:has(:global(section.aim)) + .signals nav.inspection { display: none; }
   nav:not(.sequence) { --tool-width: 2rem; }
-  :global([data-ping-armed]), :global([data-ping-armed] *) { cursor: crosshair; }
-  :global([data-ping-armed] nav[aria-label="Table talk"] button:enabled) { cursor: pointer; }
   .map-ink { position: absolute; inset: 0; pointer-events: none; isolation: isolate; }
   .working { pointer-events: auto; touch-action: none; cursor: crosshair; }
   .erase { cursor: none; }
@@ -437,14 +322,11 @@
   @media (prefers-reduced-motion: no-preference) {
     nav { transition: top var(--duration-standard) var(--ease-mechanical), left var(--duration-standard) var(--ease-mechanical); }
   }
-  button { display: grid; place-items: center; width: var(--tool-width); height: 2.5rem; position: relative; cursor: pointer; }
-  button ~ button { border-left: 1px solid var(--border-strong); }
-  button:disabled { opacity: 0.5; cursor: default; }
+  button {
+    height: 2.5rem; width: auto; padding-inline: var(--space-2-5); white-space: nowrap;
+    font-size: var(--font-size-label); cursor: pointer;
+  }
+  [data-map-reset] { border-left: 1px solid var(--border-strong); }
   button:enabled:not([aria-pressed="true"]):hover { color: var(--signal-attention); }
   button[aria-pressed="true"] { background: var(--surface-saffron); color: var(--ink-paper); }
-  button[aria-pressed="true"] svg { stroke-width: 2.5; }
-  svg { width: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-  span { display: none; position: absolute; top: 100%; left: 0; white-space: nowrap; padding: var(--space-1) var(--space-2); font-size: var(--font-size-label); background: var(--ink-paper); color: var(--surface-manila); pointer-events: none; }
-  button:hover + span { display: block; }
-  kbd { color: var(--signal-attention); margin-left: var(--space-1); }
 </style>
