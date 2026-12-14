@@ -6,6 +6,8 @@ December 12, 2026 · T07, G01–03, G09, F02. [Editorial direction](directives/0
 
 **January 01-01** now goes from Coop’s greeting straight to **Create aliases**. Each player dresses their operative, names their alias, chooses an available occupation and signs. The last signature opens 01-02 on everyone’s screen. The [printed example](reference/january-printed-instructions.png) is available for comparison.
 
+**Operations 50–59** show the evaluation name, its rule and the Restriction stamp separately. The [evaluation paper](../playtests/assessment-print.md) uses the rule from the game pack once and keeps the numbered back.
+
 ## How to read this file
 
 The rows retain the IDs and recommendations from the Neon Medium review of the original material. **Rev** means the source was examined individually. **Impl** means the decision has a route in the shipped content, presentation or existing rule. See the verification section for which routes were played, simulated or checked against data. A checked row does not certify a human listening pass.

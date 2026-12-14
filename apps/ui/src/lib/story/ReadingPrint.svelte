@@ -43,7 +43,7 @@
   import { lineKey, passagesFor, ruleTerms } from "#lib/tutorial/terms.ts";
 
   import type { storyLine } from "./reading.ts";
-  import { briefingCopy, readingTitle, replacementObjectives } from "./digital.ts";
+  import { briefingCopy, readingRestriction, readingTitle, replacementObjectives } from "./digital.ts";
 
   let { reading, line, palette, current, sheet, page = $bindable(0), introduce = false, paused = false, captionInPrint = $bindable(false) }: {
     introduce?: boolean;
@@ -68,6 +68,7 @@
   const print = $derived(!copy || replacementObjectives.has(ref) ? printedCard(reading) : null);
   const inserts = $derived(packagePrint(reading, current === undefined));
   const legacy = $derived(pack.legacyArchive[ref]);
+  const evaluation = $derived(reading.kind === "operations" ? readingRestriction(ref) : undefined);
   const sides = $derived(reading.kind === "operations" && print
     ? [intelligencePrint(ref, reading.text), inspectionCopy(print, true)]
     : reading.text.split("\n\n[BACK]\n"));
@@ -100,7 +101,7 @@
   const divider = $derived(!!legacy && ref.includes("end-of-"));
   const heading = $derived(copy ? copy.title : divider ? text.split("\n", 1)[0] : legacy && text.match(/^([A-Z][A-Z ’'0-9-]+)\n/)?.[1]);
   const body = $derived(heading && !copy ? text.slice(heading.length).trimStart() : text);
-  const passages = $derived(copy ? [] : passagesFor(body, ref, reverse));
+  const passages = $derived(copy ? [] : passagesFor(evaluation && !reverse ? evaluation.text : body, ref, reverse));
   const related = $derived.by(() => {
     if (!coaching) return [];
     const terms = copy?.detail ? ruleTerms(copy.detail) :
@@ -200,6 +201,12 @@
   }
 </script>
 
+{#snippet printedPassages()}
+  {#each passages as passage, index (index)}
+    <RulesCopy text={passage.text} help quoted={passage.quoted} annotations={passage.annotations} />
+  {/each}
+{/snippet}
+
 <div class="evidence" class:coaching class:archived class:plain={!canTurn && !topics.length && pages === 1}
   {@attach feedback("ReadingPrint", () => ({ ref, line }))}>
   {#key inserts ? page : `${moment}/${reverse}`}
@@ -222,6 +229,22 @@
     {:else if inserts}
       <PaperSheet {palette} elevated crease>
         <PackageInsert sheet={inserts[page]!} source={reading.title} {mentions} entrance={entrance && !!prepare} />
+      </PaperSheet>
+    {:else if evaluation}
+      <PaperSheet {palette} elevated crease>
+        <article class="evaluation" class:reverse>
+          {#if reverse}
+            <h2>Operations <strong>{evaluation.opsNumber}</strong></h2>
+          {:else}
+            <header>
+              <small>Evaluation</small>
+              <small>Operations {evaluation.opsNumber}</small>
+            </header>
+            <h2>{evaluation.name.replace(/^Evaluation: /, "")}</h2>
+            <p>{@render printedPassages()}</p>
+            <strong class="stamp">Restriction</strong>
+          {/if}
+        </article>
       </PaperSheet>
     {:else}
       <PaperSheet {palette} elevated crease stock={reading.kind === "debrief" ? "security" : "manila"}>
@@ -248,9 +271,7 @@
                     {#if copy.quote}<RulesCopy text={copy.quote} {mentions} help quoted />{/if}
                     {#if copy.detail}<p class:result={!!copy.quote}><RulesCopy text={copy.detail} help /></p>{/if}
                   {:else}
-                    {#each passages as passage, index (index)}
-                      <RulesCopy text={passage.text} help quoted={passage.quoted} annotations={passage.annotations} />
-                    {/each}
+                    {@render printedPassages()}
                   {/if}
                 </div>
               {/key}
@@ -294,6 +315,17 @@
   h2 { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); font-family: var(--font-display); text-transform: uppercase; font-size: var(--font-size-overlay-title); white-space: pre-line; line-height: 1.15;
     border-bottom: double var(--ink-stamp-soviet); padding-bottom: var(--space-2); margin-bottom: var(--space-4); }
   small { font-size: var(--font-size-label); font-family: var(--font-typewriter); white-space: nowrap; }
+  .evaluation { width: min(94cqw, 34rem); min-height: min(95cqh, 18rem); grid-template-rows: auto auto 1fr auto; }
+  .evaluation header { display: flex; justify-content: space-between; text-transform: uppercase; letter-spacing: .08em; }
+  .evaluation h2 { font-size: var(--font-size-display); margin-top: var(--space-2); }
+  .evaluation p { font-size: var(--font-size-sheet-title); line-height: 1.4; text-wrap: pretty; }
+  .stamp { justify-self: end; margin-top: var(--space-4); padding: var(--space-1) var(--space-3); transform: rotate(-4deg);
+    font-weight: 700; font-size: var(--font-size-body); font-family: var(--font-typewriter); text-transform: uppercase; letter-spacing: .1em;
+    border: 2px solid; color: var(--ink-stamp-soviet); }
+  .reverse { grid-template-rows: 1fr; }
+  .reverse h2 { display: grid; place-content: center; justify-items: center; margin: 0; padding: 0;
+    border: 3px double var(--ink-paper-muted); letter-spacing: .12em; font-size: var(--font-size-sheet-title); }
+  .reverse strong { font-size: var(--font-size-poster); font-variant-numeric: tabular-nums; }
   .dossier { width: min(92cqw, 31rem); }
   .archived .dossier { width: min(94cqw, 54rem); grid-template-columns: 18rem minmax(0, 1fr); column-gap: var(--space-6); }
   .archived .dossier h2 { grid-column: 1 / -1; }

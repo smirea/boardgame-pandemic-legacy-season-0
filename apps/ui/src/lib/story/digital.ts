@@ -51,12 +51,17 @@ export const replacementObjectives = new Map(Object.values(pack.operationsArchiv
   .filter(card => /OBJECTIVE \dA/.test(card.text))
   .map(card => [`operations/${card.number}`, { card, objective: opsObjectiveTemplate(card.number) }]));
 
+export function readingRestriction(ref: string) {
+  const id = pack.restrictionByOps[Number(ref.slice("operations/".length))];
+  return id ? pack.restrictionById[id] : undefined;
+}
+
 export function needsReading(entry: Pick<ReadingEntry, "kind" | "ref">, assessment = false) {
   const disposition = getReadingDisposition(entry.ref);
   if (disposition === "decoy" || entry.ref === "prologue-end") return false;
   if (disposition === "story") return true;
   if (entry.kind === "legacy") return assessment || entry.ref === "legacy/09-11";
-  if (entry.kind === "operations") return replacementObjectives.has(entry.ref) || !!pack.restrictionByOps[Number(entry.ref.slice("operations/".length))];
+  if (entry.kind === "operations") return replacementObjectives.has(entry.ref) || !!readingRestriction(entry.ref);
   return true;
 }
 
