@@ -35,3 +35,7 @@ export function paintCityBadge(
   affiliationGlyph(paint, palette.affiliation[faction].icon, 0, shape.offset, radius, glyphInk[faction]);
   paint.restore();
 }
+
+export function cityOutline(region: RegionId) {
+  return { d: badgeShapes[region].path, viewBox: "-28 -28 56 56" };
+}

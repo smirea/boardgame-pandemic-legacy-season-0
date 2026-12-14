@@ -49,6 +49,9 @@ export { default as SupplyShelf } from "./scene/parts/SupplyShelf.svelte";
 export { default as Miniature } from "./scene/parts/Miniature.svelte";
 export { default as PaperSheet } from "./surfaces/PaperSheet.svelte";
 export { default as Beacon } from "./symbols/Beacon.svelte";
+export { beaconIntents, beaconMotions, beaconTones, beaconPath, beaconPolygon, beaconPerimeter, traceElements,
+  type BeaconIntent, type BeaconMotion, type BeaconShape, type BeaconTarget, type BeaconTone } from "./symbols/beacon.ts";
+export { cityOutline } from "./board/cityBadge.ts";
 export { default as SymbolTrack } from "./symbols/SymbolTrack.svelte";
 export { default as InlineSymbol } from "./symbols/InlineSymbol.svelte";
 export { default as InspectSlip } from "./symbols/InspectSlip.svelte";

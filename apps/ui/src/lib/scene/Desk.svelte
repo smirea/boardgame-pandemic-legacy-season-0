@@ -1,4 +1,9 @@
 <script lang="ts">
+  import { cityMarks, type BoardRiskSpotlight } from "./citySignals.ts";
+  import { pack } from "@repo/game";
+  import CityBeacon from "./CityBeacon.svelte";
+  import { satChannel } from "./dread.ts";
+  import { SHEET_SCALE } from "./layout.ts";
   import type { MapView } from "./mapView.svelte.ts";
   import type { Clearances } from "./framing.ts";
   import type { SupplyGroup } from "./supplyShelf.ts";
@@ -15,16 +20,13 @@
   import type { MapStickerState } from "#lib/board/mapTexture.ts";
   import { pxToRem, remToPx } from "#lib/design/tokens.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
-  import { CITY_POS, CITY_RIM } from "#lib/board/mapData.ts";
+  import { CITY_POS } from "#lib/board/mapData.ts";
   import Beacon from "#lib/symbols/Beacon.svelte";
   import CityAim from "./CityAim.svelte";
   import DeskScene from "./DeskScene.svelte";
   import type { DeskModels } from "./models.ts";
   import type { Palette } from "./palette.ts";
-  import type {
-    CityPick,
-    BoardRiskSpotlight,
-  } from "./parts/BoardPieces.svelte";
+  import type { CityPick } from "./parts/BoardPieces.svelte";
   import type { ExplosionSpec } from "./parts/ExplosionBurst.svelte";
   import type { Table } from "./table.svelte.ts";
 
@@ -109,6 +111,16 @@
     preserveDrawingBuffer = false,
     onready,
   }: Props = $props();
+
+  const marks = $derived(cityMarks(boardPieces ?? [], legalCities, riskSpotlights ?? [], table.stage.poses.dread!, table.stage.poses.ring!));
+  const coverage = $derived.by(() => pack.regions.flatMap(region => {
+    const opacity = satellites?.some(s => s.region === region) ? 1 : table.stage.poses.dread![satChannel(region)] ?? 0;
+    if (!opacity) return [];
+    const cities = pack.cities.filter(c => c.region === region);
+    const x = cities.reduce((sum, c) => sum + CITY_POS[c.id].x, 0) / cities.length;
+    const y = cities.reduce((sum, c) => sum + CITY_POS[c.id].y, 0) / cities.length;
+    return [{ region, opacity, x, y }];
+  }));
 
   const selectCity: CityPick = (city, ...piece) => {
     if (oncityclick) oncityclick(city, ...piece);
@@ -217,7 +229,6 @@
         {checkpoints}
         {mapStickers}
         {legalCities}
-        {riskSpotlights}
         {explosions}
         {visibleSeats}
         {highlightedSeat}
@@ -238,14 +249,18 @@
     <button type="button" data-map-reset aria-keyshortcuts="R" data-ping="hud:fit" onclick={navigation.reset}
       style:top={pxToRem((panels?.top ?? 0) + remToPx(0.5))}>Reset view · R</button>
   {/if}
-  {#if table.surface && legalCities}
-    {#each legalCities as city (city)}
-      {@const point = CITY_POS[city]}
-      {@const center = table.surface.toScreen(point)}
-      {@const radius = table.surface.toScreen({ ...point, x: point.x + CITY_RIM }).x - center.x}
-      <span class="city-cue" style:left={pxToRem(center.x)} style:top={pxToRem(center.y)} style:width={pxToRem(2 * radius)}>
-        <Beacon round tone="attention" turns={2} gap="0.1rem" width="0.125rem" glow="0.25rem" />
+  {#if table.surface}
+    {@const surface = table.surface}
+    {#each coverage as area (area.region)}
+      {@const center = surface.toScreen(area)}
+      {@const radius = surface.toScreen({ x: area.x + 0.118 / SHEET_SCALE, y: area.y }).x - center.x}
+      <span class="city-cue" style:aspect-ratio="118 / 98" style:left={pxToRem(center.x)} style:top={pxToRem(center.y)}
+        style:width={pxToRem(2 * radius)} style:opacity={area.opacity * 0.65}>
+        <Beacon shape="ellipse" motion="still" tone="info" gap={0} width={2} glow={0} />
       </span>
+    {/each}
+    {#each marks as [city, mark] (city)}
+      <CityBeacon {city} {...mark} {surface} piece={table.hoveredPiece} reduced={table.reduced} />
     {/each}
   {/if}
   <CityAim {table} {mapStickers} {ringLeft} {cities} {cityHint} {cityTelemetry} satellites={inspectionSatellites ?? satellites} {cityOnly} {legalCities} desk={deskEl} />

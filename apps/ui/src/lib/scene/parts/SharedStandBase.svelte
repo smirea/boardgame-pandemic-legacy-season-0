@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PieceBeacon from "./PieceBeacon.svelte";
   import type { PassportColor } from "@repo/game";
   import { T } from "@threlte/core";
   import { ExtrudeGeometry, Shape } from "three";
@@ -110,10 +111,5 @@
     <T.MeshStandardMaterial color={palette.foil} roughness={0.28} metalness={0.74} />
   </T.Mesh>
 
-  {#if selected}
-    <T.Mesh position.y={0.0008} rotation.x={-Math.PI / 2} renderOrder={-1}>
-      <T.RingGeometry args={[radius + 0.002, radius + 0.0038, 40]} />
-      <T.MeshBasicMaterial color={palette.attention} transparent opacity={0.92} depthWrite={false} toneMapped={false} />
-    </T.Mesh>
-  {/if}
+  {#if selected}<PieceBeacon radius={radius + 0.0016} base />{/if}
 </T.Group>

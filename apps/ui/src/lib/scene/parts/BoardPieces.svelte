@@ -18,12 +18,6 @@
 
   export type CityPick = (city: CityId, team?: TeamId, piece?: MiniatureId) => void;
 
-  export type BoardRiskSpotlight = {
-    city: CityId;
-    pct: number;
-    kind: "incident" | "outbreak" | "target" | "chance-high" | "chance-mid" | "chance-low" | "card";
-  };
-
   type Props = {
     table: Table;
     pieces: readonly BoardCityPieces[];
@@ -31,7 +25,6 @@
     satellites?: readonly BoardSatellite[];
     checkpoints?: readonly [CityId, CityId][];
     legalCities?: ReadonlySet<CityId>;
-    riskSpotlights?: readonly BoardRiskSpotlight[];
     kit: PieceKit;
     shelf: readonly SupplyGroup[];
     palette: Palette;
@@ -45,7 +38,6 @@
     satellites = [],
     checkpoints = [],
     legalCities,
-    riskSpotlights = [],
     kit,
     shelf,
     palette,
@@ -363,22 +355,9 @@
     return list;
   });
 
-  const dualRisks = $derived(new Set(riskSpotlights.filter(r => r.kind === "outbreak" &&
-    riskSpotlights.some(other => other.city === r.city && other.kind === "incident")).map(r => r.city)));
-  const renderedSpotlights = $derived.by(() =>
-    riskSpotlights.map((sp) => {
-      const s = sheetToDesk(CITY_POS[sp.city]);
-      return {
-        ...sp,
-        pos: [s.x, s.y + 0.0032, s.z] as [number, number, number],
-      };
-    }),
-  );
-
   $effect(() => {
     void placed;
     void renderedLegalRings;
-    void renderedSpotlights;
     invalidate();
   });
 </script>
@@ -427,55 +406,5 @@
   >
     <T.RingGeometry args={[ringRadius, ringRadius + 0.004, 42]} />
     <T.MeshBasicMaterial transparent opacity={0} side={DoubleSide} depthWrite={false} />
-  </T.Mesh>
-{/each}
-
-{#each renderedSpotlights as sp (sp.city + sp.kind)}
-  {@const start = Math.PI * (labelOffset(sp.city) < 0 ? 0.75 : -0.25)}
-  {@const flashpoint = sp.kind === "outbreak" || sp.kind === "incident"}
-  {@const split = flashpoint && dualRisks.has(sp.city)}
-  {@const arcStart = split && sp.kind === "outbreak" ? Math.PI : 0}
-  {@const arcLength = split ? Math.PI : 2 * Math.PI}
-  {@const stroke = flashpoint ? 0.005 : sp.kind === "chance-high" ? 0.004 : sp.kind === "chance-mid" ? 0.003 : 0.002}
-  <T.Mesh position={sp.pos} rotation.x={-Math.PI / 2}>
-    {#if sp.kind === "target"}
-      <T.Mesh position.z={-0.0001}>
-        <T.RingGeometry args={[ringRadius, ringRadius + 0.004, 48, 1, start, 1.5 * Math.PI]} />
-        <T.MeshBasicMaterial color={palette.ink} opacity={sp.pct} transparent depthWrite={false} toneMapped={false} />
-      </T.Mesh>
-      {#each [-1, 1] as side (side)}
-        <T.Mesh position.x={side * (ringRadius + 0.004)}>
-          <T.PlaneGeometry args={[0.008, 0.0025]} />
-          <T.MeshBasicMaterial color={palette.ink} opacity={sp.pct} transparent depthWrite={false} toneMapped={false} />
-        </T.Mesh>
-      {/each}
-      <T.RingGeometry args={[ringRadius + 0.0008, ringRadius + 0.0032, 48, 1, start, 1.5 * Math.PI]} />
-    {:else}
-      {#if flashpoint}
-        <T.Mesh position.z={-0.0001}>
-          <T.RingGeometry args={[ringRadius, ringRadius + stroke + 0.002, 48, 1, arcStart, arcLength]} />
-          <T.MeshBasicMaterial color={palette.ink} toneMapped={false} />
-        </T.Mesh>
-      {/if}
-      <T.RingGeometry args={[ringRadius + 0.0008, ringRadius + 0.0008 + stroke, 48, 1, arcStart, arcLength]} />
-    {/if}
-    <T.MeshBasicMaterial
-      color={sp.kind === "outbreak"
-        ? palette.medusa
-        : sp.kind === "target" || sp.kind === "card"
-          ? palette.attention
-          : sp.kind === "chance-high"
-            ? palette.stampDeep
-            : sp.kind === "chance-mid"
-              ? palette.warning
-              : sp.kind === "chance-low"
-                ? palette.inkMuted
-                : palette.stamp}
-      transparent
-      opacity={sp.kind === "target" ? sp.pct : sp.kind === "chance-low" ? 0.7 : 0.92}
-      side={DoubleSide}
-      depthWrite={false}
-      toneMapped={false}
-    />
   </T.Mesh>
 {/each}

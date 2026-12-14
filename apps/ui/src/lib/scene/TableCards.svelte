@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { BoardRiskSpotlight } from "#lib/scene/citySignals.ts";
   import { onDestroy, type Snippet } from "svelte";
   import { pack, type PlayerView, type AtRiskCity } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
@@ -6,7 +7,6 @@
   import { groups, threatResult, type Card } from "#lib/cards/catalog.ts";
   import PlayingCard, { incidentNote } from "#lib/cards/PlayingCard.svelte";
   import type { CardStock } from "#lib/cards/print.ts";
-  import type { BoardRiskSpotlight } from "./parts/BoardPieces.svelte";
   import { drawWindow, percent, riskDetail, type DeckTally } from "#lib/cards/tally.ts";
   import { pxToRem, rootFontSizePx } from "#lib/design/tokens.ts";
   import Beacon from "#lib/symbols/Beacon.svelte";
@@ -462,7 +462,7 @@
           {#if item.count}
             <span aria-hidden="true"><PlayingCard stock={assets} card={item.print} reverse thumbnail /></span>
           {/if}
-          {#if activePrompt && !flight}<Beacon tone="attention" turns={5} />{/if}
+          {#if activePrompt && !flight}<Beacon shape="box" intent="action" tone="attention" turns={5} />{/if}
         </button>
       {/snippet}
       {#if previewRisk && tally}

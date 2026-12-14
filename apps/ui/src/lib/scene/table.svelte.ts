@@ -148,7 +148,7 @@ export class Table {
 
   constructor() {
     this.stage.add("camera", { ...CAMERA.home });
-    this.stage.add("ring", { x: 0, y: 0, z: 0, drawn: 0 });
+    this.stage.add("ring", { index: -1, drawn: 0 });
     this.stage.add("targets", this.#targetPose());
     for (const seat of SEATS) {
       const stand = this.#standing(seat, this.at);
@@ -389,9 +389,7 @@ export class Table {
 
   /** Live-play cue choreography: draws the attention ring around a city where board pieces changed. */
   pulseCity(city: CityId, label?: string) {
-    const at = CITY_POS[city];
-    if (!at) return;
-    const pulse = ringTo(sheetToDesk({ x: at.x, y: at.y + 3 }), label ?? cityName(city));
+    const pulse = ringTo(CITY_DECK.indexOf(city), label ?? cityName(city));
     pulse.steps.push({ wait: 360 }, { move: "ring", to: { drawn: 0 }, ms: 210 });
     this.stage.play(pulse, "passing");
   }
@@ -462,9 +460,11 @@ export class Table {
     this.hoveredPiece = null;
     if (city === this.hovered) return;
     this.hovered = city;
-    if (this.reduced) return;
-    const at = city && CITY_POS[city];
-    this.stage.play(ringTo(at ? sheetToDesk({ x: at.x, y: at.y + 3 }) : null, city && cityName(city)), "passing");
+    if (this.reduced) {
+      Object.assign(this.stage.poses.ring!, { index: city ? CITY_DECK.indexOf(city) : -1, drawn: city ? 1 : 0 });
+      return;
+    }
+    this.stage.play(ringTo(city ? CITY_DECK.indexOf(city) : null, city && cityName(city)), "passing");
   }
 
   clickCity(city: CityId) {

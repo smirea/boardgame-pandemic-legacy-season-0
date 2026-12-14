@@ -11,7 +11,7 @@
   import type { CanvasTexture, Object3D, PerspectiveCamera, SpotLight } from "three";
   import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
   import { pack } from "@repo/game";
-  import type { CityId, PassportColor, RegionId } from "@repo/game";
+  import type { CityId, PassportColor } from "@repo/game";
   import { cityArt } from "#lib/cards/cityArt.ts";
   import { getEditions, getKeypads } from "#lib/cards/editions.ts";
   import { agentRoster, loadImageAsset } from "#lib/agents/identity.svelte.ts";
@@ -27,34 +27,23 @@
   import { frameBoard } from "./framing.ts";
   import { paintBlinds, paintWood } from "./art.ts";
   import { IGNORE_3D_BOUNDS, projectSheetRect, registerSceneFeedback, type Feedback3DTag, type ProjectedTarget } from "./feedback3d.ts";
-  import {
-    agentChannel,
-    medusaChannel,
-    satChannel,
-    TRACKED_AGENT_CITIES,
-    TRACKED_MEDUSA_CITIES,
-    TRACKED_SAT_REGIONS,
-  } from "./dread.ts";
   import { ASHTRAY, CAMERA, CAMPAIGN_MONTHS, CUP, DESK, SEATS, sharedStandSpot, standAnchor, standeeCrownOffset, THREAT_RATES, deskToSheet, foldHeight, sheetToDesk } from "./layout.ts";
   import type { DeskModels } from "./models.ts";
   import type { Palette } from "./palette.ts";
   import Ashtray from "./parts/Ashtray.svelte";
   import BoardPieces, {
     type CityPick,
-    type BoardRiskSpotlight,
   } from "./parts/BoardPieces.svelte";
   import CardMesh from "./parts/CardMesh.svelte";
   import CoffeeCup from "./parts/CoffeeCup.svelte";
   import ExplosionBurst, { type ExplosionSpec } from "./parts/ExplosionBurst.svelte";
   import FoldedMap from "./parts/FoldedMap.svelte";
   import GameBox3D from "./parts/GameBox3D.svelte";
-  import HoverRing from "./parts/HoverRing.svelte";
   import SupplyShelf from "./parts/SupplyShelf.svelte";
   import { createPieceKit } from "./parts/pieceKit.ts";
   import MonthTrack from "./parts/MonthTrack.svelte";
   import Pawn from "./parts/Pawn.svelte";
   import SharedStandBase from "./parts/SharedStandBase.svelte";
-  import TensionRing from "./parts/TensionRing.svelte";
   import ThreatTrack from "./parts/ThreatTrack.svelte";
   import { CITY_DECK } from "./table.svelte.ts";
   import type { Table } from "./table.svelte.ts";
@@ -78,7 +67,6 @@
     checkpoints?: readonly [CityId, CityId][];
     mapStickers?: MapStickerState;
     legalCities?: ReadonlySet<CityId>;
-    riskSpotlights?: readonly BoardRiskSpotlight[];
     explosions?: readonly ExplosionSpec[];
     visibleSeats?: readonly PassportColor[];
     highlightedSeat?: PassportColor | null;
@@ -111,7 +99,6 @@
     checkpoints = [],
     mapStickers,
     legalCities,
-    riskSpotlights = [],
     explosions = [],
     visibleSeats,
     highlightedSeat = null,
@@ -308,43 +295,6 @@
     sheet = print(paintMap(palette, mapBase, MAP_RESOLUTION, mapStickers));
     prev.dispose();
     invalidate();
-  });
-
-  // Dynamic TensionRing cities & satellite regions from live boardPieces (union with dreadPose demo rings).
-  const dynamicAgentRings = $derived.by(() => {
-    const out = new Map<CityId, number>();
-    for (const c of TRACKED_AGENT_CITIES) {
-      const v = dreadPose[agentChannel(c)] ?? 0;
-      if (v > 0.001) out.set(c, v);
-    }
-    for (const p of effectiveBoardPieces) {
-      if ((p.agents ?? 0) >= 3) out.set(p.city, Math.max(out.get(p.city) ?? 0, 1));
-    }
-    return [...out.entries()];
-  });
-
-  const dynamicMedusaRings = $derived.by(() => {
-    const out = new Map<CityId, number>();
-    for (const c of TRACKED_MEDUSA_CITIES) {
-      const v = dreadPose[medusaChannel(c)] ?? 0;
-      if (v > 0.001) out.set(c, v);
-    }
-    for (const p of effectiveBoardPieces) {
-      if ((p.cubes ?? 0) >= 3) out.set(p.city, Math.max(out.get(p.city) ?? 0, 1));
-    }
-    return [...out.entries()];
-  });
-
-  const dynamicSatRings = $derived.by(() => {
-    const out = new Map<RegionId, number>();
-    for (const r of TRACKED_SAT_REGIONS) {
-      const v = dreadPose[satChannel(r)] ?? 0;
-      if (v > 0.001) out.set(r, v);
-    }
-    for (const s of satellites) {
-      out.set(s.region, Math.max(out.get(s.region) ?? 0, 1));
-    }
-    return [...out.entries()];
   });
 
   const activeSeats = $derived(visibleSeats ?? SEATS);
@@ -792,26 +742,6 @@
     return `#${base.getHexString()}`;
   });
 
-  function regionCenter(region: RegionId): SheetPoint {
-    const regionCities = pack.cities.filter((c) => c.region === region);
-    let sx = 0;
-    let sy = 0;
-    for (const c of regionCities) {
-      sx += CITY_POS[c.id].x;
-      sy += CITY_POS[c.id].y;
-    }
-    return { x: sx / regionCities.length, y: sy / regionCities.length };
-  }
-
-  const SAT_CENTERS: Record<RegionId, SheetPoint> = {
-    "north-america": regionCenter("north-america"),
-    "south-america": regionCenter("south-america"),
-    europe: regionCenter("europe"),
-    africa: regionCenter("africa"),
-    asia: regionCenter("asia"),
-    "pacific-rim": regionCenter("pacific-rim"),
-  };
-
   onMount(() => {
     let frames = renderer.info.render.frame;
     let at = performance.now();
@@ -883,21 +813,7 @@
   onhover={(city) => table.hover(city)}
   oncity={oncityclick}
 />
-<HoverRing pose={poses.ring!} color={palette.attention} />
-
-{#each dynamicAgentRings as [city, drawn], index (city)}
-  <TensionRing center={CITY_POS[city]} color={palette.stamp} kind="city" {drawn} {ambient} phase={index * 1.1} {clockSec} />
-{/each}
-
-{#each dynamicMedusaRings as [city, drawn], index (city)}
-  <TensionRing center={CITY_POS[city]} color={palette.medusa} kind="city" {drawn} {ambient} phase={index * 1.4 + 0.5} {clockSec} />
-{/each}
-
-{#each dynamicSatRings as [region, drawn], index (region)}
-  <TensionRing center={SAT_CENTERS[region]} color={palette.blueprint} kind="satellite" {drawn} {ambient} phase={0.3 + index} {clockSec} />
-{/each}
-
-{#if effectiveBoardPieces.length > 0 || satellites.length > 0 || checkpoints.length > 0 || (legalCities && legalCities.size > 0) || riskSpotlights.length > 0}
+{#if effectiveBoardPieces.length > 0 || satellites.length > 0 || checkpoints.length > 0 || (legalCities && legalCities.size > 0)}
   <BoardPieces
     {table}
     pieces={effectiveBoardPieces}
@@ -905,7 +821,6 @@
     {satellites}
     {checkpoints}
     {legalCities}
-    {riskSpotlights}
     {kit}
     {shelf}
     {palette}

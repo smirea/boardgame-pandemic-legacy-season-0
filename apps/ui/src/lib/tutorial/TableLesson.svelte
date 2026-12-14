@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Beacon from "#lib/symbols/Beacon.svelte";
+  import { pxToRem } from "#lib/design/tokens.ts";
   import type { PlayerView } from "@repo/game";
   import { tick, untrack } from "svelte";
   import { CITY_POS } from "#lib/board/mapData.ts";
@@ -151,15 +153,13 @@
   {@const endY = dockLeft ? y + height / 2 : y}
   {@const radius = target.radius * surface.width / 1440}
   {@const angle = Math.atan2(endY - target.y, endX - target.x)}
+  {@const rect = "rect" in target && target.rect}
+  <div class="pointer" style:left={pxToRem(rect ? rect.x : target.x - radius)} style:top={pxToRem(rect ? rect.y : target.y - radius)}
+    style:width={pxToRem(rect ? rect.width : radius * 2)} style:height={pxToRem(rect ? rect.height : radius * 2)}>
+    {#key step}<Beacon shape={rect ? "box" : "circle"} color="var(--surface-saffron)" gap={0} width={3} />{/key}
+  </div>
   <svg class="pointer" width={surface.width} height={surface.height} aria-hidden="true">
-    <g>
-      {#if "rect" in target && target.rect}
-        <rect x={target.rect.x} y={target.rect.y} width={target.rect.width} height={target.rect.height} rx="4" />
-      {:else}
-        <circle cx={target.x} cy={target.y} r={radius} />
-      {/if}
-      <line x1={target.x + radius * Math.cos(angle)} y1={target.y + radius * Math.sin(angle)} x2={endX} y2={endY} />
-    </g>
+    <line x1={target.x + radius * Math.cos(angle)} y1={target.y + radius * Math.sin(angle)} x2={endX} y2={endY} />
   </svg>
   <div class="instruction" bind:this={lesson} bind:clientWidth={width} bind:clientHeight={height} style:transform={`translate(${x}px, ${y}px) translateY(-50%)`}
     aria-live="polite">

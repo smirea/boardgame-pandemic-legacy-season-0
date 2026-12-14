@@ -466,7 +466,7 @@
                 <button type="button" data-vote onclick={() => review(false)}>Cancel</button>
               {/if}
               <span class="finish-wrap">
-                {#if canFinish && !approvals?.mine && !available}<Beacon tone="attention" />{/if}
+                {#if canFinish && !approvals?.mine && !available}<Beacon shape="box" intent="action" tone="attention" />{/if}
                 <TableVote {session} type="FINISH_UPKEEP" ping="budget:finish" variant="finish" step={!confirm}
                   label={approvals ? "Vote to finish →" : "Finish upgrades →"} voted="Voted to finish"
                   disabled={!canFinish} onclick={submitFinish} />
@@ -546,7 +546,7 @@
 {#snippet place(item: Article)}
   <button class="commit" type="button" data-passport-action disabled={!candidate}
     onclick={event => candidate && event.detail < 2 && buy(candidate)}>
-    {#if candidate}<Beacon tone="accent" />{/if}
+    {#if candidate}<Beacon shape="box" intent="action" tone="accent" />{/if}
     Place · {item.cost}
   </button>
 {/snippet}

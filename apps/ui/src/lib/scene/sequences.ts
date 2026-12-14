@@ -192,11 +192,11 @@ export function pawnPicked(actor: string, who: string, at: StandingPose): Sequen
   };
 }
 
-export function ringTo(spot: Spot | null, city: string | null): Sequence {
+export function ringTo(index: number | null, city: string | null): Sequence {
   const steps: Step[] = [{ move: "ring", to: { drawn: 0 }, ms: 90, ease: "linear", as: "is rubbed out" }];
-  if (spot && city) {
+  if (index !== null && city) {
     steps.push(
-      { move: "ring", to: { x: spot.x, y: spot.y, z: spot.z }, ms: 0, as: `is put down, undrawn, at ${city}` },
+      { move: "ring", to: { index }, ms: 0, as: `is put down, undrawn, at ${city}` },
       { move: "ring", to: { drawn: 1 }, ms: 210, ease: "glide", as: `draws itself once round ${city}` },
     );
   }

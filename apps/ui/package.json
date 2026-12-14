@@ -32,6 +32,7 @@
     "@tanstack/svelte-query": "^6.4.7",
     "@threlte/core": "^8.7.0",
     "@threlte/extras": "^9.23.1",
+    "clipper2-ts": "^3.0.0",
     "d3-geo": "^3.1.2",
     "es-toolkit": "^1.53.2",
     "svelte": "^5.59.1",

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PieceBeacon from "./PieceBeacon.svelte";
   import type { Affiliation, PassportColor } from "@repo/game";
   import { T, useThrelte } from "@threlte/core";
   import { onDestroy, onMount } from "svelte";
@@ -211,13 +212,7 @@
           <T.MeshStandardMaterial color={palette.foil} roughness={0.28} metalness={0.74} />
         </T.Mesh>
 
-        <!-- Subtle active-seat ring around the base -->
-        {#if selected}
-          <T.Mesh position.y={0.0008} rotation.x={-Math.PI / 2}>
-            <T.RingGeometry args={[STANDEE.feltRadius + 0.0014, STANDEE.feltRadius + 0.0032, 32]} />
-            <T.MeshBasicMaterial color={palette.attention} transparent opacity={0.9} depthWrite={false} toneMapped={false} />
-          </T.Mesh>
-        {/if}
+        {#if selected}<PieceBeacon radius={STANDEE.feltRadius} base />{/if}
 
         <!-- Compact slot clip anchoring a solo cutout silhouette into its individual plinth -->
         <T.Mesh position.y={STANDEE.feltHeight + STANDEE.baseHeight + 0.0008} castShadow>

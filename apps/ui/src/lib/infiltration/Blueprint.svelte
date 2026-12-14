@@ -133,7 +133,7 @@
               aria-disabled={!available && !pickTokens}
               onclick={() => pickTokens ? focusBlueprint() : available && target && onroom?.(target)}
             >
-              {#if available || pickTokens}<Beacon tone={choice || pickTokens ? "attention" : "accent"} />{/if}
+              {#if available || pickTokens}<Beacon shape="box" intent="action" tone={choice || pickTokens ? "attention" : "accent"} />{/if}
               {#if area.open}
                 {#if area.replaced}
                   <span class="patch" style:--left={1 - overlay}>
@@ -233,7 +233,7 @@
                 data-ping={`passage:${path.edge.id}`}
                 aria-label={[path.marking, name, detail].filter(Boolean).join(" · ")}
                 aria-disabled={!ready} onclick={() => ready && onedge?.(path.edge.id)}>
-                {#if ready}<Beacon round tone="accent" />{/if}
+                {#if ready}<Beacon intent="action" tone="accent" />{/if}
                 ×
                 {#if path.tunnel}
                   <span class="tunnel" style:--left={1 - placed}><InlineSymbol id="tunnel" size="fill" /></span>
@@ -256,7 +256,7 @@
                     aria-pressed={pick ? selectedToken === token.id : undefined}
                     aria-disabled={!pick && !ready}
                     onclick={() => pick ? ontoken?.(token.id) : ready && onedge?.(path.edge.id)}>
-                    {#if pick || ready}<Beacon round tone={pick ? "attention" : "accent"} />{/if}
+                    {#if pick || ready}<Beacon intent="action" tone={pick ? "attention" : "accent"} />{/if}
                   </button>
                 </span>
               {/each}

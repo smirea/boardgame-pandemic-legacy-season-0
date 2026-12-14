@@ -182,7 +182,7 @@
     {#if onplay && card}
       {#if selection.picked || selection.changed}<button type="button" data-ping="event:clear" onclick={() => selection.choose({})}>Clear</button>{/if}
       <button class="play" type="button" data-ping="event:play" disabled={!ready} onclick={() => aim.play && onplay?.(aim.play)}>
-        {#if ready}<Beacon tone="accent" />{/if}
+        {#if ready}<Beacon shape="box" intent="action" tone="accent" />{/if}
         Play Event →
       </button>
     {/if}

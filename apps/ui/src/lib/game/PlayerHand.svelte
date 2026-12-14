@@ -374,7 +374,7 @@
       onfocus={event => { if (event.currentTarget.matches(":focus-visible")) enterSeat(); }} onblur={leaveSeat}
       onclick={activate} aria-expanded={expanded} aria-controls={expanded ? handId + "-profile" : undefined}
       aria-label={`${targeted ? "Choose" : "Inspect"} ${alias ? `${title} (${name})` : name}`} aria-describedby={handId}>
-      {#if targeted && !passive}<Beacon tone="attention" />{/if}
+      {#if targeted && !passive}<Beacon shape="box" intent="action" tone="attention" />{/if}
       <span class="portrait">
         <AgentPortrait label={name} palette={stock.palette} seat={color} transparent fill />
         {#if tokens}
@@ -499,7 +499,7 @@
               >
                 <PlayingCard {stock} card={item.card} thumbnail={small && !browsing} marks={item.marks} />
                 {#if eligible || discarding && !passive && !choosing && seat === view.viewerSeat && view.decisionOwner === seat && cardOrders(view, item.id).some(o => o.command.type === "DECIDE")}
-                  <Beacon tone="attention" />
+                  <Beacon shape="box" intent="action" tone="attention" />
                 {/if}
                 {#if !small || browsing}
                   <span class="loading" aria-hidden="true">{item.card.title}</span>

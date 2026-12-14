@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { BoardRiskSpotlight } from "#lib/scene/citySignals.ts";
   import { getKeypads } from "#lib/cards/editions.ts";
   import { operations, pendingFile } from "#lib/files/documents.ts";
   import { pack, passageRoom, playerDrawLabel, playReveals, type CityId, type Command, type InfiltrationSiteId, type RoomId, type OptionItem, type SeatId, type TeamId } from "@repo/game";
@@ -15,7 +16,6 @@
   import ThreatSpread from "#lib/cards/ThreatSpread.svelte";
   import { cityHoverFacts, deckTally, drawRisks } from "#lib/cards/tally.ts";
   import type { MiniatureId } from "#lib/pieces/inventory.ts";
-  import type { BoardRiskSpotlight } from "#lib/scene/parts/BoardPieces.svelte";
   import HeldCard from "#lib/cards/HeldCard.svelte";
   import PlayingCard, { incidentNote } from "#lib/cards/PlayingCard.svelte";
   import type { Card } from "#lib/cards/catalog.ts";
@@ -912,7 +912,7 @@
     oncity={city} onperson={person} ondeck={deck} onmonth={(month) => detail = { kind: "calendar", month }} onthreat={threat} {onbox} />
   {#each piecePrompts as point (point.id)}
     <span class="piece-cue" class:pawn={!!point.seat} style:left={pxToRem(point.x)} style:top={pxToRem(point.y)}>
-      <Beacon round tone="attention" />
+      <Beacon intent="action" tone="attention" />
     </span>
   {/each}
   {#if ring && clearances}

@@ -8,6 +8,10 @@ type Section = {
 
 export const DEBUG_ENDPOINTS = [
   {
+    slug: "beacons", kind: "subsystem", status: "ready", title: "Beacons",
+    principles: ["Trace the target’s actual edge.", "Give each target one clear signal.", "Let motion settle without losing the mark."],
+  },
+  {
     slug: "actions", kind: "subsystem", status: "ready", title: "Actions",
     principles: ["Aim on the map, pay in hand and take from the floating discard.", "Check costs and blocked moves on hover.", "Reset repeats this case without touching a campaign."],
   },

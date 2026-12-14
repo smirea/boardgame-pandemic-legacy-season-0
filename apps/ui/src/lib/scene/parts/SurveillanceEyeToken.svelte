@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PieceBeacon from "./PieceBeacon.svelte";
   import { T } from "@threlte/core";
   import type { CanvasTexture } from "three";
   import { tag3D, type Feedback3DTag } from "../feedback3d.ts";
@@ -69,10 +70,5 @@
     <T.MeshStandardMaterial color={palette.ink} roughness={0.08} metalness={0.18} />
   </T.Mesh>
 
-  {#if highlighted}
-    <T.Mesh position.y={0.0005} rotation.x={-Math.PI / 2}>
-      <T.RingGeometry args={[0.0078, 0.0096, 32]} />
-      <T.MeshBasicMaterial color={palette.attention} transparent opacity={0.94} depthWrite={false} />
-    </T.Mesh>
-  {/if}
+  {#if highlighted && !onhoverchange}<PieceBeacon radius={0.007} />{/if}
 </T.Group>

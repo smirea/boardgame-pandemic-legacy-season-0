@@ -47,7 +47,7 @@
                 <PlayingCard {stock} card={option.card} thumbnail />
                 <span>{option.label}</span>
                 {#if option.selected}<b data-response>✓</b>
-                {:else if !option.reason && !passive}<Beacon tone="attention" />{/if}
+                {:else if !option.reason && !passive}<Beacon shape="box" intent="action" tone="attention" />{/if}
               </button>
             {/snippet}
             {option.reason}

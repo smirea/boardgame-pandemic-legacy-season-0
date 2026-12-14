@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { BoardRiskSpotlight } from "#lib/scene/citySignals.ts";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { AFFILIATIONS, pack, type AtRiskCity, type CityId, type PlayerView, type SeatId } from "@repo/game";
   import { onDestroy, onMount, untrack, type Snippet } from "svelte";
@@ -15,7 +16,7 @@
   import type { Clearances } from "#lib/scene/framing.ts";
   import { MapView } from "#lib/scene/mapView.svelte.ts";
   import Desk from "#lib/scene/Desk.svelte";
-  import type { BoardRiskSpotlight, CityPick } from "#lib/scene/parts/BoardPieces.svelte";
+  import type { CityPick } from "#lib/scene/parts/BoardPieces.svelte";
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
   import { provideMonthHover } from "#lib/scene/parts/MonthTrack.svelte";
   import TableCards from "#lib/scene/TableCards.svelte";

@@ -20,7 +20,7 @@ Owner direction, December 13, 2026. This builds on [007](007-rebuild.md) and ref
 
 ## One visual cue for next actions
 
-- **Standardize on `Beacon`.** Every "click me next" cue uses `#lib/symbols/Beacon.svelte` (wrapping `@stefan.inc/boardgame-engine/svelte`'s `Beacon`) with semantic tones (`attention`, `danger`, `warn`, `muted`, `accent`, `info`) across cities, standees, vans, hand cards, decks, and action buttons.
+- **Standardize on `Beacon`.** Every "click me next" cue uses `#lib/symbols/Beacon.svelte` and the [local workbench](../beacons.md) with semantic tones (`attention`, `danger`, `warn`, `muted`, `accent`, `info`) across cities, standees, vans, hand cards, decks, and action buttons.
 
 ## Spacious, pannable, idle-silent tabletop
 
