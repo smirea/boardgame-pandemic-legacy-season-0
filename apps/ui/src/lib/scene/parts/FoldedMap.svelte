@@ -2,12 +2,13 @@
   import type { CityId } from "@repo/game";
   import { T } from "@threlte/core";
   import { onDestroy } from "svelte";
-  import { BufferGeometry, Float32BufferAttribute } from "three";
+  import { BufferGeometry, Float32BufferAttribute, MeshBasicMaterial, MeshStandardMaterial } from "three";
   import type { Texture } from "three";
   import { cityAt, SHEET_H, SHEET_W } from "#lib/board/mapData.ts";
   import type { MapStickerState } from "#lib/board/mapTexture.ts";
   import { tag3D } from "../feedback3d.ts";
   import { foldHeight, MAP_YAW, SHEET_SCALE } from "../layout.ts";
+  import { cityPucks } from "./cityPucks.ts";
   import { rad } from "../three.ts";
 
   type Props = {
@@ -46,7 +47,18 @@
     geometry.setIndex(indices);
     geometry.computeVertexNormals();
   }
-  onDestroy(() => geometry.dispose());
+  const pucks = cityPucks();
+  const face = new MeshBasicMaterial({ toneMapped: false });
+  const edge = new MeshStandardMaterial({ vertexColors: true, roughness: 0.5 });
+  $effect(() => {
+    face.map = edge.map = sheet;
+  });
+  onDestroy(() => {
+    geometry.dispose();
+    pucks.dispose();
+    face.dispose();
+    edge.dispose();
+  });
 
   const cityUnder = (uv: { x: number; y: number } | undefined) =>
     uv ? cityAt({ x: uv.x * SHEET_W, y: (1 - uv.y) * SHEET_H }, SLACK, stickers) : null;
@@ -68,4 +80,8 @@
   <T is={geometry} dispose={false} />
   <!-- Flat shading keeps each panel between two folds a plane, so the folds read as creases and not as a soft wave. -->
   <T.MeshStandardMaterial map={sheet} roughness={0.94} flatShading />
+</T.Mesh>
+
+<T.Mesh rotation.y={rad(MAP_YAW)} material={[face, edge]} castShadow receiveShadow>
+  <T is={pucks} dispose={false} />
 </T.Mesh>

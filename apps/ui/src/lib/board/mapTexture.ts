@@ -4,7 +4,6 @@ import type { Palette } from "#lib/scene/palette.ts";
 import {
   CITY_HEAVY_STROKE,
   CITY_POS,
-  CITY_RADIUS,
   SIGN_FACE,
   drawLand,
   EDGE_SIGNS,
@@ -19,7 +18,8 @@ import {
   SHEET_H,
   SHEET_W,
 } from "./mapData.ts";
-import { makeCanvas, medallion, paintTracedIcon, regionPattern, roundedRect, spaced } from "./paint.ts";
+import { badgeShapes, paintCityBadge } from "./cityBadge.ts";
+import { makeCanvas, paintTracedIcon, regionPattern, roundedRect, spaced } from "./paint.ts";
 import type { Paint } from "./paint.ts";
 
 export const CITY_NAME_SIZE = 21;
@@ -179,25 +179,38 @@ export function paintCityMarker(
 ) {
   const def = pack.cityById[id];
   const {x:cx,y:cy} = CITY_POS[id];
-  const affiliation = palette.affiliation[def.affiliation];
   const { exposed, center, tags, label, house, counter } = print;
   const tone = tags[0]?.tone;
   const redRim = sticker?.controlCenter || tone === "red";
   const rim = sticker?.contaminated ? palette.medusa : redRim ? palette.stampDeep : palette.ink;
   paint.save();
-  paint.beginPath();
-  paint.arc(cx, cy, CITY_RADIUS, 0, 2*Math.PI);
-  paint.fillStyle = pattern;
-  paint.fill();
-  paint.lineWidth = sticker?.contaminated || redRim || tone ? CITY_HEAVY_STROKE : 2;
-  paint.strokeStyle=rim;
-  paint.stroke();
-  if (tone === "yellow" && !redRim && !sticker?.contaminated) {
-    paint.lineWidth = 2.2;
-    paint.strokeStyle = palette.attention;
-    paint.stroke();
+  paint.save();
+  paint.translate(cx, cy);
+  const outline = new Path2D(badgeShapes[def.region].path);
+  paint.lineJoin = "round";
+  paint.shadowColor = "rgba(24, 14, 8, 0.65)";
+  paint.shadowBlur = 4;
+  paint.shadowOffsetY = 4;
+  paint.fillStyle = palette.ink;
+  paint.fill(outline);
+  paint.shadowColor = "transparent";
+  if (sticker?.contaminated || redRim || tone) {
+    paint.lineWidth = CITY_HEAVY_STROKE;
+    paint.strokeStyle = rim;
+    paint.stroke(outline);
+    if (tone === "yellow" && !redRim && !sticker?.contaminated) {
+      paint.lineWidth = 2.2;
+      paint.strokeStyle = palette.attention;
+      paint.stroke(outline);
+    }
   }
-  medallion(paint,affiliation.icon,cx,cy,17,{disc:palette.medallion,glyph:affiliation.color,rim:palette.margin});
+  paintCityBadge(paint, palette, def.region, def.affiliation, 0, 0, 56);
+  paint.clip(outline);
+  paint.globalAlpha = 0.14;
+  paint.lineWidth = 4;
+  paint.strokeStyle = pattern;
+  paint.stroke(outline);
+  paint.restore();
   if(sticker?.eliminated){
     paint.beginPath();
     paint.moveTo(cx-19,cy-19);paint.lineTo(cx+19,cy+19);

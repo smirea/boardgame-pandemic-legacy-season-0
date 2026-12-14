@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { pack, type Affiliation, type RegionId } from "@repo/game";
+  import { paintCityBadge } from "#lib/board/cityBadge.ts";
   import type { IconSizeName } from "#lib/design/tokens.ts";
   import { pages } from "#lib/files/manual.ts";
   import { readPalette } from "#lib/scene/palette.ts";
@@ -10,6 +12,12 @@
   import { TRACED_ICONS, type TracedIconId } from "#lib/symbols/tracedIcons.generated.ts";
 
   const palette = readPalette();
+  function badge(canvas: HTMLCanvasElement, region: RegionId, affiliation: Affiliation) {
+    const paint = canvas.getContext("2d");
+    if (!paint) throw new Error("Cannot paint city badge");
+    paintCityBadge(paint, palette, region, affiliation, canvas.width / 2, canvas.height / 2, canvas.width);
+  }
+
   const groups = Object.entries(Object.groupBy(ALL_SYMBOLS, (symbol) => symbol.group));
   const icons = Object.keys(TRACED_ICONS) as TracedIconId[];
   const rules = pages.filter((page) => page.rule);
@@ -19,6 +27,7 @@
 
 <main>
   <nav>
+    <a href="#cities">Cities</a>
     <a href="#symbols">{ALL_SYMBOLS.length} symbols</a>
     <a href="#glyphs">{icons.length} traced icons</a>
     <a href="#rules">{rules.length} rule stickers</a>
@@ -31,6 +40,27 @@
     </label>
   </nav>
   <p>Filled symbols show progress or remaining supply. Outlines show empty slots.</p>
+  <section id="cities">
+    <h2>City badges</h2>
+    <p>Shape and rim color identify the region. The center glyph identifies affiliation. Check each at resting map size.</p>
+    <table>
+      <thead><tr><th>Affiliation</th>
+        {#each pack.regions as region (region)}<th>{palette.region[region].label}</th>{/each}
+      </tr></thead>
+      <tbody>
+        {#each pack.affiliations as affiliation (affiliation)}
+          <tr>
+            <th>{palette.affiliation[affiliation].label}</th>
+            {#each pack.regions as region (region)}
+              <td><canvas width="168" height="168" class:large={size === "6xl"}
+                aria-label={`${palette.region[region].label} · ${palette.affiliation[affiliation].label}`}
+                {@attach canvas => badge(canvas, region, affiliation)}></canvas></td>
+            {/each}
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+  </section>
   <div id="symbols">
     {#each groups as [group, symbols] (group)}
       <section>
@@ -83,6 +113,11 @@
 </main>
 
 <style>
+  table { margin-top: var(--space-3); }
+  th, td { padding: var(--space-1) var(--space-4); }
+  td { background: var(--surface-map-land); }
+  canvas { display: block; margin: auto; width: 2.5rem; }
+  canvas.large { width: 5.25rem; }
   main { padding: 0 var(--space-6) var(--space-5); }
   nav, label { display: flex; align-items: center; gap: var(--space-3); }
   nav { position: sticky; top: 0; z-index: 1; background: var(--surface-desk); padding: var(--space-2) 0; }
