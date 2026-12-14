@@ -118,7 +118,7 @@
     style:--sym-fg={styleSpec.fg}
     style:--sym-ring={styleSpec.ring}
   >
-    <TracedIcon outline={outline && styleSpec.shape === "bare"} id={spec.tracedIcon} size={styleSpec.shape === "bare" ? "fill" : "badge"} />
+    <TracedIcon {outline} id={spec.tracedIcon} size={styleSpec.shape === "bare" ? "fill" : "badge"} />
   </span>
 {/if}
 
@@ -159,8 +159,8 @@
   .sym.outline {
     color: inherit;
     background: transparent;
-    border-color: currentColor;
-    opacity: 0.68;
+    border: 1.25px dashed color-mix(in srgb, currentColor 72%, transparent);
+    opacity: 0.52;
   }
 
   .sym[data-shape="circle"] {

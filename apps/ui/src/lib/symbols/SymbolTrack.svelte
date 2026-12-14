@@ -11,11 +11,12 @@
     rows?: number;
     ping?: string;
   } = $props();
+  const slots = $derived(Math.max(0, total, filled));
 </script>
 
 <span class="track" class:vertical={!!rows} style:--rows={rows} data-ping={ping}
   role="img" aria-label={label ?? `${ALL_SYMBOL_BY_ID[id].label} ${filled} of ${total}`}>
-  {#each Array(total) as _, i (i)}
+  {#each Array(slots) as _, i (i)}
     {#key i < filled}
       <span data-ink><InlineSymbol {id} {size} outline={i >= filled} /></span>
     {/key}

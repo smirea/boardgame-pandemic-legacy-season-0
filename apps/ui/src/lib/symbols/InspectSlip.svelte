@@ -135,6 +135,8 @@
   }
 
   .brief[data-tone="refusal"] strong { color: var(--signal-espionage-deep); }
+  .brief[data-tone="classified"] strong { color: var(--ink-paper); }
+  .brief[data-tone="legal"] strong { color: var(--ink-stamp-allied); }
 
   .slip-body {
     display: grid;

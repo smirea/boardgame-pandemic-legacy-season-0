@@ -41,7 +41,7 @@
 </svg>
 
 <style>
-  .outline { fill: none; stroke: currentColor; vector-effect: non-scaling-stroke; }
+  .outline { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
   .traced-icon {
     display: inline-block;
     vertical-align: -0.18em;

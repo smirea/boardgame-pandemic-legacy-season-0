@@ -490,10 +490,12 @@
 
 {#snippet surveillance(id: CityId, remove = false)}
   {@const count = view.game!.cities[id].surveillance}
-  <span class="count">
-    <SymbolTrack id="surveillance" filled={count} total={3} />
-    {#if remove} → <SymbolTrack id="surveillance" filled={count - 1} total={3} />{/if}
-  </span>
+  {#if count || remove}
+    <span class="count">
+      <SymbolTrack id="surveillance" filled={count} total={3} />
+      {#if remove} → <SymbolTrack id="surveillance" filled={Math.max(0, count - 1)} total={3} />{/if}
+    </span>
+  {/if}
 {/snippet}
 
 {#snippet locate(item: Article)}

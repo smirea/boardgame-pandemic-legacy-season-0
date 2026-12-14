@@ -469,7 +469,7 @@
     padding: var(--space-0-5); background: var(--surface-chrome);
     color: var(--signal-attention); box-shadow: var(--shadow-slip);
   }
-  .small .actions { top: 0; left: auto; right: calc(100% - var(--space-1-5)); }
+  .small .actions { top: 0; left: calc(-1 * var(--space-1-5)); }
   .coins {
     display: inline-flex; align-items: center; gap: var(--space-0-5);
     position: absolute; right: var(--space-1); bottom: 0;

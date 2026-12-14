@@ -100,8 +100,8 @@
                 {#if quarantine?.label}
                   {#key quarantine.label + quarantine.best}
                     <span class="summary" data-ink>
-                      {quarantine.label}
-                      <em><SymbolTrack id="target" filled={quarantine.best} total={quarantine.required} label={`${quarantine.best} of ${quarantine.required} teams`} /> teams</em>
+                      <InlineSymbol id="target" />{quarantine.label}
+                      <em>{quarantine.best}/{quarantine.required} teams</em>
                       {#if marked && !target}<b aria-label="Clear map marks">×</b>{/if}
                     </span>
                   {/key}

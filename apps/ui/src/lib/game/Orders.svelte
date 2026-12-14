@@ -198,7 +198,8 @@
       {#if showActions}
         <span class="actions">
           <SymbolTrack id="action" ping="hud:actions" filled={game.actionsLeft} total={Math.max(4, game.actionsLeft)}
-            label={`${game.actionsLeft} ${game.actionsLeft === 1 ? "action" : "actions"} left`} size={game.actionsLeft > 5 ? "base" : "lg"} />
+            rows={game.actionsLeft > 5 ? 2 : undefined}
+            label={`${game.actionsLeft} ${game.actionsLeft === 1 ? "action" : "actions"} left`} size={game.actionsLeft > 4 ? "base" : "lg"} />
         </span>
       {:else if phaseLabel}
         <span>{phaseLabel}</span>
