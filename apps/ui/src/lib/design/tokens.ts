@@ -174,10 +174,27 @@ export function verifyThemeCss(cssText: string): CssTokenName[] {
   return THEME.verifyCss(cssText) as CssTokenName[];
 }
 
+let cachedRootFontSize: number | null = null;
+let rootFontWatchBound = false;
+
+export function invalidateRootFontSize() {
+  cachedRootFontSize = null;
+}
+
 export function rootFontSizePx(): number {
   if (typeof window === "undefined" || typeof document === "undefined") return 16;
+  if (cachedRootFontSize !== null) return cachedRootFontSize;
+  if (!rootFontWatchBound) {
+    rootFontWatchBound = true;
+    const clear = () => { cachedRootFontSize = null; };
+    window.addEventListener("resize", clear, { capture: true, passive: true });
+    if (typeof ResizeObserver !== "undefined") {
+      new ResizeObserver(clear).observe(document.documentElement);
+    }
+  }
   const parsed = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : 16;
+  cachedRootFontSize = Number.isFinite(parsed) && parsed > 0 ? parsed : 16;
+  return cachedRootFontSize;
 }
 
 export function spacePx(name: SpaceName): number {

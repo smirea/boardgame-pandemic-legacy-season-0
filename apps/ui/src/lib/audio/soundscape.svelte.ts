@@ -143,7 +143,9 @@ class SoundscapeEngine {
   #stingerDip = 1;
   #stingerUntil = 0;
   #breathUntil = 0;
+  #stingerTimer: ReturnType<typeof setTimeout> | null = null;
   #meterTimer: ReturnType<typeof setInterval> | null = null;
+  #meterWatchers = 0;
   #meterUntil = 0;
   #lastFoleyClock = 0;
   #beforeDecember: AudioPeriod = "act1-espionage";
@@ -372,13 +374,13 @@ class SoundscapeEngine {
     if (this.playing || this.recordingsFailed) return;
     unlockNow();
     this.unlocked = true;
+    this.#autoplay = true;
     const rig = liveRig();
     if (!rig) return;
     this.#composer ??= new Composer(rig);
     this.#composer.setState(this.snapshot);
     this.#composer.start();
     this.playing = true;
-    this.#autoplay = true;
     this.#runMeter();
   }
 
@@ -401,6 +403,7 @@ class SoundscapeEngine {
     this.#repeatUntil.clear();
     this.#lastAccent = -Infinity;
     this.#stingerUntil = this.#breathUntil = this.#meterUntil = 0;
+    this.#clearStingerTimer();
     this.#stingerDip = 1;
     this.#ducked = false;
     this.stopVoice();
@@ -542,11 +545,38 @@ class SoundscapeEngine {
     });
   }
 
+  #clearStingerTimer() {
+    if (this.#stingerTimer !== null) {
+      clearTimeout(this.#stingerTimer);
+      this.#stingerTimer = null;
+    }
+  }
+
+  #scheduleStingerRelease() {
+    this.#clearStingerTimer();
+    const ctx = liveContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const nextEdge = now < this.#breathUntil ? this.#breathUntil : now < this.#stingerUntil ? this.#stingerUntil : 0;
+    if (!nextEdge) return;
+    const delayMs = Math.max(16, Math.ceil((nextEdge - now) * 1000) + 16);
+    this.#stingerTimer = setTimeout(() => {
+      this.#stingerTimer = null;
+      const live = liveContext();
+      if (!live) return;
+      this.#updateStinger(live.currentTime);
+      this.#scheduleStingerRelease();
+    }, delayMs);
+  }
+
   #updateStinger(now: number) {
     const dip = now < this.#breathUntil ? 0.12 : now < this.#stingerUntil ? 0.5 : 1;
-    if (dip === this.#stingerDip) return;
-    this.#stingerDip = dip;
-    this.#applyDuck();
+    if (dip !== this.#stingerDip) {
+      this.#stingerDip = dip;
+      this.#applyDuck();
+    }
+    if (dip < 1) this.#scheduleStingerRelease();
+    else this.#clearStingerTimer();
   }
 
   // ── Voice ─────────────────────────────────────────────────────────────────
@@ -680,6 +710,16 @@ class SoundscapeEngine {
 
   // ── Meter ─────────────────────────────────────────────────────────────────
 
+  /** Subscribes a live VU/score readout (debug audio panel). Without watchers, zero polling runs. */
+  observeMeter(): () => void {
+    this.#meterWatchers++;
+    this.#syncMeter();
+    return () => {
+      this.#meterWatchers = Math.max(0, this.#meterWatchers - 1);
+      if (this.#meterWatchers === 0) this.#stopMeter();
+    };
+  }
+
   #stopMeter() {
     if (this.#meterTimer) {
       clearInterval(this.#meterTimer);
@@ -690,17 +730,18 @@ class SoundscapeEngine {
 
   #syncMeter() {
     const ctx = liveContext();
-    if (!ctx || ctx.state !== "running" || !isAudible()) this.#stopMeter();
+    if (ctx && this.#stingerDip < 1) this.#updateStinger(ctx.currentTime);
+    if (this.#meterWatchers <= 0 || !ctx || ctx.state !== "running" || !isAudible()) this.#stopMeter();
     else if (this.playing || this.voicePlaying || this.#stingerDip < 1 || ctx.currentTime < this.#meterUntil) this.#runMeter();
   }
 
-  /** Samples the real output level for the Nagra needle; stops itself once quiet or unfocused. */
+  /** Samples the real output level for the Nagra needle; stops itself once quiet, unwatched, or unfocused. */
   #runMeter() {
-    if (this.#meterTimer || typeof window === "undefined") return;
+    if (this.#meterWatchers <= 0 || this.#meterTimer || typeof window === "undefined") return;
     const ctx = liveContext();
     if (!ctx || ctx.state !== "running" || document.hidden || !document.hasFocus() || audioSettings.muted) return;
     this.#meterTimer = setInterval(() => {
-      if (document.hidden || !document.hasFocus() || audioSettings.muted) {
+      if (this.#meterWatchers <= 0 || document.hidden || !document.hasFocus() || audioSettings.muted) {
         this.#stopMeter();
         return;
       }

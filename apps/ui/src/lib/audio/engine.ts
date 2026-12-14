@@ -175,8 +175,12 @@ function connectMixer(destination: AudioNode, { ctx, recordings, noise, samples,
 // ── Live singleton ──────────────────────────────────────────────────────────
 
 let live: { ctx: AudioContext; rig: Rig } | null = null;
+let pendingCtx: AudioContext | null = null;
+let bakedAssets: BakedAssets | null = null;
+let bakeStarted = false;
 let warm: { into: Partial<BakedAssets>; steps: BakeStep[] } | null = null;
 let unlocked = false;
+let unlockNotified = false;
 let unlockBound = false;
 let focused = true;
 let duckLevel = 1;
@@ -200,7 +204,13 @@ function audible(): boolean {
 
 /** Faders follow the mixer; the context itself suspends while muted, hidden, or blurred, so nothing is torn down. */
 export function applyMix() {
-  if (!live) return;
+  if (!live) {
+    if (pendingCtx) {
+      if (!audible() && pendingCtx.state === "running") void pendingCtx.suspend().catch(() => {});
+      else if (unlocked && audible() && pendingCtx.state === "suspended") void pendingCtx.resume().catch(() => {});
+    }
+    return;
+  }
   const { ctx, rig } = live;
   const now = ctx.currentTime;
   const f = rig.faders;
@@ -218,46 +228,92 @@ export function applyMix() {
   }
 }
 
-function ensureLive(): { ctx: AudioContext; rig: Rig } | null {
-  if (live) return live;
+function createAudioContext(): AudioContext | null {
   if (typeof window === "undefined") return null;
   const Ctor =
     window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!Ctor) return null;
-  warm ??= { into: {}, steps: bakeSteps(BAKE_RATE) };
-  for (const step of warm.steps.splice(0)) step(warm.into);
-  const ctx = new Ctor({ latencyHint: "interactive", sampleRate: BAKE_RATE });
-  const rig = buildRig(ctx, ctx.destination, warm.into as BakedAssets);
+  return new Ctor({ latencyHint: "interactive", sampleRate: BAKE_RATE });
+}
+
+function notifyUnlocked() {
+  if (!unlocked || !live || unlockNotified) return;
+  unlockNotified = true;
+  for (const cb of unlockCallbacks) cb();
+}
+
+function finalizeLive(): { ctx: AudioContext; rig: Rig } | null {
+  if (live) return live;
+  if (!unlocked || !bakedAssets) return null;
+  const ctx = pendingCtx ?? createAudioContext();
+  pendingCtx = null;
+  if (!ctx) return null;
+  const rig = buildRig(ctx, ctx.destination, bakedAssets);
   live = { ctx, rig };
-  warm = null;
   audioSettings.subscribe(applyMix);
   applyMix();
+  notifyUnlocked();
   return live;
 }
 
-/** Bakes one piece per idle moment so the first gesture only pays for opening the device. */
-function warmUp() {
+/** Fallback when Workers are unavailable: bakes one piece per idle moment without blocking clicks. */
+function warmUpMainThread() {
+  if (bakedAssets) return;
   const soon = (run: () => void) =>
-    typeof requestIdleCallback === "function" ? requestIdleCallback(run, { timeout: 3000 }) : setTimeout(run, 120);
+    typeof requestIdleCallback === "function" ? requestIdleCallback(run, { timeout: 1000 }) : setTimeout(run, 32);
   warm ??= { into: {}, steps: bakeSteps(BAKE_RATE) };
   const next = () => {
-    if (!warm) return;
+    if (!warm || bakedAssets) return;
     const step = warm.steps.shift();
-    if (!step) return;
+    if (!step) {
+      bakedAssets = warm.into as BakedAssets;
+      warm = null;
+      finalizeLive();
+      return;
+    }
     step(warm.into);
     soon(next);
   };
   soon(next);
 }
 
+/** Bakes noise beds, reverb impulses, and drum samples off-thread so the first click never stalls. */
+function warmUp() {
+  if (bakeStarted || bakedAssets || typeof window === "undefined") return;
+  bakeStarted = true;
+  if (typeof Worker !== "function") {
+    warmUpMainThread();
+    return;
+  }
+  try {
+    const worker = new Worker(new URL("./bake.worker.ts", import.meta.url), { type: "module" });
+    worker.onmessage = (event: MessageEvent<BakedAssets>) => {
+      worker.terminate();
+      bakedAssets = event.data;
+      finalizeLive();
+    };
+    worker.onerror = () => {
+      worker.terminate();
+      warmUpMainThread();
+    };
+    worker.postMessage(BAKE_RATE);
+  } catch {
+    warmUpMainThread();
+  }
+}
+
 /** Every gesture retries a resume: a context opened outside one (a narration autoplay) starts suspended. */
 function unlock() {
   focused = true;
-  const first = !unlocked;
   unlocked = true;
-  const l = ensureLive();
-  if (l && audible() && l.ctx.state !== "running") void l.ctx.resume().catch(() => {});
-  if (first) for (const cb of unlockCallbacks) cb();
+  warmUp();
+  if (!live) {
+    // Open and unlock the AudioContext synchronously inside the user gesture; attach baked buffers once ready.
+    pendingCtx ??= createAudioContext();
+    if (pendingCtx && audible() && pendingCtx.state !== "running") void pendingCtx.resume().catch(() => {});
+    finalizeLive();
+  }
+  if (live && audible() && live.ctx.state !== "running") void live.ctx.resume().catch(() => {});
 }
 
 /** Opens audio from inside a handler that is itself a user gesture (a PLAY button). */
@@ -287,7 +343,7 @@ export function bindAudioUnlock() {
 
 export function onAudioUnlocked(cb: () => void): () => void {
   unlockCallbacks.add(cb);
-  if (unlocked) cb();
+  if (unlockNotified) cb();
   return () => unlockCallbacks.delete(cb);
 }
 
@@ -295,16 +351,16 @@ export function isAudioUnlocked(): boolean {
   return unlocked;
 }
 
-/** The live rig once a gesture has opened audio, whether or not it is currently suspended. */
+/** The live rig once a gesture has opened audio and buffers have finished baking. */
 export function liveRig(): Rig | null {
   if (!unlocked) return null;
-  return ensureLive()?.rig ?? null;
+  return finalizeLive()?.rig ?? null;
 }
 
 /** The live rig only while something can actually be heard: one-shots skip work otherwise. */
 export function audibleRig(): Rig | null {
   if (!unlocked || !audible()) return null;
-  const l = ensureLive();
+  const l = finalizeLive();
   if (!l) return null;
   if (l.ctx.state === "suspended") void l.ctx.resume().catch(() => {});
   return l.rig;
@@ -316,7 +372,7 @@ export function isAudible(): boolean {
 }
 
 export function liveContext(): AudioContext | null {
-  return live?.ctx ?? null;
+  return live?.ctx ?? pendingCtx ?? null;
 }
 
 /** Narration ducks the score bus (stingers stay put). */

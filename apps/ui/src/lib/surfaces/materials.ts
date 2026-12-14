@@ -15,7 +15,7 @@ function memo(palette: Palette, key: string, draw: () => HTMLCanvasElement): str
   }
   const hit = bucket.get(key);
   if (hit) return hit;
-  const url = draw().toDataURL("image/png");
+  const url = draw().toDataURL("image/webp", 0.92);
   bucket.set(key, url);
   return url;
 }

@@ -1,5 +1,5 @@
 import { pack } from "@repo/game";
-import type { CityId } from "@repo/game";
+import type { CityId, RegionId } from "@repo/game";
 import type { Palette } from "#lib/scene/palette.ts";
 import {
   CITY_HEAVY_STROKE,
@@ -151,6 +151,16 @@ export function paintCityMarker(
   paintSurround(paint, palette, id, sticker, print);
 }
 
+const badgePathCache = new Map<RegionId, Path2D>();
+function badgeOutlinePath(region: RegionId): Path2D {
+  let path = badgePathCache.get(region);
+  if (!path) {
+    path = new Path2D(badgeShapes[region].path);
+    badgePathCache.set(region, path);
+  }
+  return path;
+}
+
 function paintFace(
   paint: Paint, palette: Palette, id: CityId,
   sticker: CityStickerState | undefined, print: ReturnType<typeof cityStickers>, puck = false,
@@ -160,7 +170,7 @@ function paintFace(
   const redRim = sticker?.controlCenter || tone === "red";
   const rim = sticker?.contaminated ? palette.medusa : redRim ? palette.stampDeep : palette.ink;
   paint.save();
-  const outline = new Path2D(badgeShapes[def.region].path);
+  const outline = badgeOutlinePath(def.region);
   paint.lineJoin = "round";
   paint.shadowColor = puck ? "transparent" : "rgba(24, 14, 8, 0.65)";
   paint.shadowBlur = 4;
@@ -386,6 +396,62 @@ export const puckAtlas = {
   },
 };
 
+const staticBaseCache = new WeakMap<Palette, Map<string, HTMLCanvasElement>>();
+
+function getStaticMapBase(palette: Palette, mapBase: HTMLImageElement, resolution: number): HTMLCanvasElement {
+  let bucket = staticBaseCache.get(palette);
+  if (!bucket) {
+    bucket = new Map();
+    staticBaseCache.set(palette, bucket);
+  }
+  const key = `${resolution}:${mapBase.currentSrc || mapBase.src}`;
+  const hit = bucket.get(key);
+  if (hit) return hit;
+
+  const { canvas, context: paint } = makeCanvas(SHEET_W, SHEET_H, resolution);
+  paintTerrain(paint, mapBase);
+  paint.save();
+  paint.globalCompositeOperation = "overlay";
+  paint.fillStyle = "#f4ba78";
+  paint.globalAlpha = 0.31;
+  paint.fillRect(0, 0, SHEET_W, SHEET_H);
+  paint.restore();
+  paint.save();
+  paint.beginPath();
+  paint.rect(0, 0, SHEET_W, SHEET_H);
+  drawLand(paint);
+  paint.clip("evenodd");
+  paint.globalCompositeOperation = "color";
+  paint.fillStyle = "#287b8c";
+  paint.globalAlpha = 0.64;
+  paint.fillRect(0, 0, SHEET_W, SHEET_H);
+  paint.globalCompositeOperation = "source-over";
+  paint.fillStyle = "#156d7a";
+  paint.globalAlpha = 0.36;
+  paint.fillRect(0, 0, SHEET_W, SHEET_H);
+  paint.restore();
+  regionBorders(paint, palette);
+  regionNames(paint, palette);
+  paintRoutes(paint, palette, 1);
+
+  for (const { id, region } of pack.cities) {
+    const at = CITY_POS[id];
+    paint.save();
+    paint.translate(at.x, at.y);
+    paint.fillStyle = palette.ink;
+    paint.globalAlpha = 0.28;
+    paint.fill(badgeOutlinePath(region));
+    paint.restore();
+  }
+
+  if (bucket.size >= 4) {
+    const oldest = bucket.keys().next().value;
+    if (oldest !== undefined) bucket.delete(oldest);
+  }
+  bucket.set(key, canvas);
+  return canvas;
+}
+
 /** The whole digital map sheet: Gemini-illustrated 1962 cartographic base + crisp token-driven gameplay layers. */
 export function paintMap(
   palette: Palette,
@@ -395,40 +461,10 @@ export function paintMap(
 ) {
   const { canvas, context: paint } = makeCanvas(SHEET_W, SHEET_H, resolution);
   const { canvas: pucks, context: ink } = makeCanvas(puckAtlas.width, puckAtlas.height, resolution);
-  paintTerrain(paint, mapBase);
-  paint.save();
-  paint.globalCompositeOperation = "overlay";
-  paint.fillStyle = "#f4ba78";
-  paint.globalAlpha = 0.31;
-  paint.fillRect(0,0,SHEET_W,SHEET_H);
-  paint.restore();
-  paint.save();
-  paint.beginPath();
-  paint.rect(0,0,SHEET_W,SHEET_H);
-  drawLand(paint);
-  paint.clip("evenodd");
-  paint.globalCompositeOperation = "color";
-  paint.fillStyle = "#287b8c";
-  paint.globalAlpha = 0.64;
-  paint.fillRect(0,0,SHEET_W,SHEET_H);
-  paint.globalCompositeOperation = "source-over";
-  paint.fillStyle = "#156d7a";
-  paint.globalAlpha = 0.36;
-  paint.fillRect(0,0,SHEET_W,SHEET_H);
-  paint.restore();
-  regionBorders(paint, palette);
-  regionNames(paint, palette);
-  paintRoutes(paint, palette, 1);
+  paint.drawImage(getStaticMapBase(palette, mapBase, resolution), 0, 0, SHEET_W, SHEET_H);
 
   const prints = mapPrints(stickers);
-  pack.cities.forEach(({ id, region }, index) => {
-    const at = CITY_POS[id];
-    paint.save();
-    paint.translate(at.x, at.y);
-    paint.fillStyle = palette.ink;
-    paint.globalAlpha = 0.28;
-    paint.fill(new Path2D(badgeShapes[region].path));
-    paint.restore();
+  pack.cities.forEach(({ id }, index) => {
     const center = puckAtlas.center(index);
     ink.save();
     ink.translate(center.x, center.y);

@@ -32,6 +32,7 @@
 </script>
 
 <script lang="ts">
+  import { untrack } from "svelte";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { cityCardContext } from "#lib/board/cityInfo.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
@@ -42,7 +43,7 @@
   import { getEditions, getKeypads, type Edition } from "./editions.ts";
   import { CARD, NO_MARKS, type CardMarks } from "./cityCard.ts";
   import { INSERT_EDGE, insertArtHeight } from "./deckCards.ts";
-  import { MissingArtwork, printCard, type CardStock } from "./print.ts";
+  import { cardPrintKey, MissingArtwork, peekPrintedCard, printCard, type CardStock } from "./print.ts";
 
   let {
     stock, card, marks = NO_MARKS, reverse = false, thumbnail = false, mechanics, sample,
@@ -115,18 +116,48 @@
     return () => observer.disconnect();
   }
 
+  const resolution = $derived(thumbnail ? 1 : 3);
+  const printKey = $derived.by(() => {
+    const prints = sample ? { player: sample, threat: sample } : editions();
+    return cardPrintKey(card, reverse, marks, resolution, prints, keypads(), thumbnail === true);
+  });
+
+  function blit(element: HTMLElement, source: HTMLCanvasElement) {
+    let target = element.firstElementChild as HTMLCanvasElement | null;
+    if (!target || target.tagName !== "CANVAS") {
+      target = document.createElement("canvas");
+      element.replaceChildren(target);
+    }
+    if (target.width !== source.width) target.width = source.width;
+    if (target.height !== source.height) target.height = source.height;
+    const ctx = target.getContext("2d");
+    if (!ctx) throw new Error("Cannot print a tabletop card");
+    ctx.clearRect(0, 0, target.width, target.height);
+    ctx.drawImage(source, 0, 0);
+  }
+
   function paint(element: HTMLElement) {
+    const key = printKey;
+    const currentStock = stock;
     let current = true;
-    const { failures } = stock;
-    const prints = sample ? { player: sample, threat: sample } : { ...editions() };
-    const print = printCard(stock, card, reverse, marks, thumbnail ? 1 : 3, prints, keypads(), thumbnail === true);
+    const { failures } = currentStock;
+    const cached = peekPrintedCard(currentStock.palette, key);
+    if (cached) {
+      failures?.delete(retry);
+      blit(element, cached);
+      return;
+    }
+    const print = untrack(() => {
+      const prints = sample ? { player: sample, threat: sample } : { ...editions() };
+      return printCard(currentStock, card, reverse, marks, resolution, prints, keypads(), thumbnail === true);
+    });
     void print.then((canvas) => {
       if (!current) return;
       failures?.delete(retry);
-      element.replaceChildren(canvas);
+      blit(element, canvas);
     }, error => {
       if (!failures || !(error instanceof MissingArtwork)) throw error;
-      if (current) failures.set(retry, stock.mapBase ? "card artwork" : error.message);
+      if (current) failures.set(retry, currentStock.mapBase ? "card artwork" : error.message);
     });
     // The layout conductor may still need the detached bitmap for a departing sheet.
     return () => { current = false; };

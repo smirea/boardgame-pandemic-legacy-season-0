@@ -128,9 +128,11 @@
   }
 
   onMount(() => {
+    const stopMeter = soundscape.observeMeter();
     soundscape.setPeriod("prologue");
     if (location.hash === "#operatives" || location.hash === "#contacts" || location.hash === "#teams") jump(location.hash.slice(1));
     return () => {
+      stopMeter();
       soundscape.prefersReduced = prefersReducedMotion();
     };
   });

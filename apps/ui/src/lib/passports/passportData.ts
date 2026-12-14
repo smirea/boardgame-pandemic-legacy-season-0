@@ -373,6 +373,22 @@ export function paintWoodenStampHandle(palette: Palette, affiliation: Affiliatio
   return canvas;
 }
 
+const handleUrlCache = new WeakMap<Palette, Map<string, string>>();
+
+export function woodenStampHandleUrl(palette: Palette, affiliation: Affiliation, pressed: boolean): string {
+  let bucket = handleUrlCache.get(palette);
+  if (!bucket) {
+    bucket = new Map();
+    handleUrlCache.set(palette, bucket);
+  }
+  const key = `${affiliation}:${pressed ? 1 : 0}`;
+  const hit = bucket.get(key);
+  if (hit) return hit;
+  const url = paintWoodenStampHandle(palette, affiliation, pressed).toDataURL("image/webp", 0.92);
+  bucket.set(key, url);
+  return url;
+}
+
 export function getAsset(id: AssetId) {
   return pack.assetById[id];
 }

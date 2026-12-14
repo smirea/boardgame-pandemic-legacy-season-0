@@ -7,7 +7,7 @@
   import { ImageAssetError, loadImageAsset, preloadAppearanceAssets } from "#lib/agents/identity.svelte.ts";
   import { rememberTrigger, restoreTrigger } from "@stefan.inc/boardgame-engine/svelte";
   import type { Palette } from "#lib/scene/palette.ts";
-  import { paintWoodenStampHandle } from "./passportData.ts";
+  import { woodenStampHandleUrl } from "./passportData.ts";
   import book from "./art/book.webp";
   import seal from "./art/seal.webp";
   import type { Arrival } from "./travel/arrivals.svelte.ts";
@@ -98,7 +98,7 @@
     else finish();
   }, () => busy || reward, () => reduced);
   const frame = $derived(motion.pose);
-  const handle = $derived(paintWoodenStampHandle(palette, affiliation, true).toDataURL());
+  const handle = $derived(woodenStampHandleUrl(palette, affiliation, true));
 </script>
 
 <svelte:document bind:activeElement={active} />

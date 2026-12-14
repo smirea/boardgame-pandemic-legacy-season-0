@@ -80,6 +80,9 @@ export function star(paint: Paint, cx: number, cy: number, points: number, outer
   paint.closePath();
 }
 
+let sicklePath: Path2D | null = null;
+let hammerPath: Path2D | null = null;
+
 export function affiliationGlyph(paint: Paint, icon: AffiliationIconKind, cx: number, cy: number, radius: number, color: string) {
   paint.fillStyle = color;
   paint.strokeStyle = color;
@@ -87,11 +90,13 @@ export function affiliationGlyph(paint: Paint, icon: AffiliationIconKind, cx: nu
     star(paint, cx, cy, 4, radius, radius * 0.24);
     paint.fill();
   } else if (icon === "hammer-sickle") {
+    sicklePath ??= new Path2D("M-2 -11 C7 -9 12 1 5 6 C2 8 -2 8 -6 4 L-9 7 L-7 10 L-4 7 C2 11 8 8 10 3 C12 -4 5 -11 -2 -11Z");
+    hammerPath ??= new Path2D("M-10 -3 L-4 -9 L0 -8 L-3 -5 L8 6 L6 9 L-5 -3 L-8 0Z");
     paint.save();
     paint.translate(cx, cy);
     paint.scale(radius / 12, radius / 12);
-    paint.fill(new Path2D("M-2 -11 C7 -9 12 1 5 6 C2 8 -2 8 -6 4 L-9 7 L-7 10 L-4 7 C2 11 8 8 10 3 C12 -4 5 -11 -2 -11Z"));
-    paint.fill(new Path2D("M-10 -3 L-4 -9 L0 -8 L-3 -5 L8 6 L6 9 L-5 -3 L-8 0Z"));
+    paint.fill(sicklePath);
+    paint.fill(hammerPath);
     paint.restore();
   } else {
     paint.lineWidth = radius * 0.22;
@@ -166,23 +171,39 @@ export function pencilLoop(paint: Paint, cx: number, cy: number, rx: number, ry:
   pencilLine(paint, points, stroke);
 }
 
-/** Uneven fibre and age, multiplied over whatever is already painted. */
-export function paperGrain(paint: Paint, width: number, height: number, seed: number, strength: number) {
+const grainTiles = new Map<number, HTMLCanvasElement>();
+let halfScaleMatrix: DOMMatrix | null = null;
+
+function grainTile(seed: number): HTMLCanvasElement {
+  const hit = grainTiles.get(seed);
+  if (hit) return hit;
   const size = 192;
   const { canvas, context } = makeCanvas(size, size, 1);
   const random = seeded(seed);
   const image = context.createImageData(size, size);
-  for (let i = 0; i < image.data.length; i += 4) {
+  const data = image.data;
+  for (let i = 0; i < data.length; i += 4) {
     const shade = 255 - Math.floor(random() * random() * 120);
-    image.data[i] = shade;
-    image.data[i + 1] = shade;
-    image.data[i + 2] = shade;
-    image.data[i + 3] = 255;
+    data[i] = shade;
+    data[i + 1] = shade;
+    data[i + 2] = shade;
+    data[i + 3] = 255;
   }
   context.putImageData(image, 0, 0);
-  const pattern = paint.createPattern(canvas, "repeat");
+  if (grainTiles.size >= 64) {
+    const oldest = grainTiles.keys().next().value;
+    if (oldest !== undefined) grainTiles.delete(oldest);
+  }
+  grainTiles.set(seed, canvas);
+  return canvas;
+}
+
+/** Uneven fibre and age, multiplied over whatever is already painted. */
+export function paperGrain(paint: Paint, width: number, height: number, seed: number, strength: number) {
+  const pattern = paint.createPattern(grainTile(seed), "repeat");
   if (!pattern) return;
-  pattern.setTransform(new DOMMatrix().scale(0.5));
+  halfScaleMatrix ??= new DOMMatrix().scale(0.5);
+  pattern.setTransform(halfScaleMatrix);
   paint.save();
   paint.globalCompositeOperation = "multiply";
   paint.globalAlpha = strength;
