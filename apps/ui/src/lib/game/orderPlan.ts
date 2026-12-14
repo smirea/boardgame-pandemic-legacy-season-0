@@ -156,6 +156,9 @@ function planFor(view: PlayerView, choices: OptionItem[]): Plan {
   const lead = choices[0]!;
   const transfer = lead.command.type === "ACTION" && ["share-intel", "politician-give", "aluminum-take"].includes(lead.command.action.a);
   const cardTarget = byCity(({ command: c, payment }) => {
+    if (c.type === "DECIDE" && c.answer.t === "room-choice" && "card" in c.answer.choice) {
+      return cardsInPlay.get(c.answer.choice.card);
+    }
     if (c.type !== "ACTION") return;
     const a = c.action;
     if (a.a === "shop-owner-swap") return cardsInPlay.get(a.takeCard);
@@ -213,6 +216,8 @@ export function orderFor(view: PlayerView, label: string, choices: OptionItem[],
     if (command.type !== "DECIDE") return false;
     const a = command.answer;
     if (a.t === "border-security") return a.done;
+    if (a.t === "room-choice" && "skip" in a.choice &&
+      (a.choice.room === "pearl-directors-office" || a.choice.room === "pearl-control-room" || a.choice.room === "lg-briefing-room")) return a.choice.skip;
     return (a.t === "place-free-checkpoint" || a.t === "remove-agents-board" || a.t === "free-infrared-goggles") && a.skip;
   }) : undefined;
   const plan = planFor(view, decline ? choices.filter(item => item !== decline) : choices);
@@ -239,4 +244,23 @@ export function pickCard(order: Order, id: CardId) {
   const { plan, picked } = order;
   if (plan.kind !== "cards" || !plan.match(picked).available.has(id)) return;
   return { ...order, picked: picked.includes(id) ? picked.filter(other => other !== id) : [...picked, id] };
+}
+
+export function orderCards(view: PlayerView, order: Order) {
+  const { plan, picked } = order;
+  const game = view.game!;
+  if (plan.kind !== "cards" && (plan.kind !== "cities" || plan.map)) return;
+  const first = order.choices[0]!.command;
+  if (first.type === "DECIDE" && first.answer.t === "room-choice" && first.answer.choice.room === "lg-armory") return;
+  const hand = game.seats.flatMap(seat => game.players[seat].hand);
+  const pool = [...hand, ...game.playerDiscard];
+  const available = plan.kind === "cards" ? plan.match(picked).available : undefined;
+  const cities = plan.kind === "cards" ? plan.cards.keys() : plan.cities.keys();
+  const cards = Array.from(cities, city => {
+    const entry = pool.find(({ card }) => card.kind === "city" && card.city === city);
+    if (!entry) throw new Error("Missing City card for " + city);
+    return { city, ...entry };
+  });
+  const owner = game.seats.find(seat => cards.every(card => game.players[seat].hand.some(entry => entry.id === card.id)));
+  return { cards, owner, available: available ?? new Set(cards.map(card => card.id)) };
 }

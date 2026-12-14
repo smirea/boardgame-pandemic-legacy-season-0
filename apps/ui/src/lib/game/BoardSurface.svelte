@@ -29,6 +29,7 @@
     panels,
     covered = false,
     cityOnly = false,
+    pieceTargets,
     targeting = false,
     choosing = false,
     deckPrompt = null,
@@ -59,6 +60,7 @@
     panels?: Clearances;
     covered?: boolean;
     cityOnly?: boolean;
+    pieceTargets?: ReadonlyMap<string, unknown>;
     targeting?: boolean;
     choosing?: boolean;
     deckPrompt?: DeckPrompt | null;
@@ -207,7 +209,7 @@
   function ignore() {}
 
   const selectCity: CityPick = (city, ...piece) => {
-    if (!cityOnly || legalCities.has(city)) oncity(city, ...piece);
+    if (!cityOnly || legalCities.has(city) || (piece[0] && pieceTargets?.has(piece[0]))) oncity(city, ...piece);
   };
 
   let cards = $state<TableCards>();
@@ -286,6 +288,7 @@
       const seat = seatForPassport(view, color);
       if (!seat) return;
       const here = view.game?.players[seat].location;
+      if (pieceTargets?.has(seat)) return onperson(seat);
       if (here && (cityOnly || (targeting && legalCities.has(here)))) selectCity(here);
       else onperson(seat);
     }}

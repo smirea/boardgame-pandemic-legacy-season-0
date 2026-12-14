@@ -49,10 +49,10 @@ function tokenMap(view: PlayerView, aim: EventTargets) {
   const status = `${selected.length} selected` + (names ? " · " + names : "") + destination;
   // One map pick adds the first free piece at a stack. At capacity, undo the top pick instead.
   const picks = new Map<CityId, EventDraft>();
-  for (const item of available.length ? available : selected.reverse()) {
+  for (const item of [...available, ...selected.toReversed()]) {
     if (!picks.has(item.token.city)) picks.set(item.token.city, item.next);
   }
-  return { title, status, cities: [...picks.keys()], pick: (city: CityId) => picks.get(city)! };
+  return { title, status, full: !available.length, cities: [...picks.keys()], pick: (city: CityId) => picks.get(city)! };
 }
 
 export class EventSelection {
@@ -71,15 +71,28 @@ export class EventSelection {
   aim = $derived.by(() => this.#lost ? eventTargets(this.view, this.seat, this.cardId) : this.#preview);
   changed = $derived(this.#lost || this.#reset);
   tokens = $derived(tokenMap(this.view, this.aim));
+  destinations = $derived(this.aim.groups.filter(group => "cities" in group));
+  pieces = $derived.by(() => {
+    const choices = new Map<string, EventDraft>();
+    for (const group of this.aim.groups) {
+      if (!("choices" in group)) continue;
+      for (const item of group.choices) {
+        if (item.reason) continue;
+        if (item.kind === "pawn") choices.set(item.seat, item.next);
+        if (item.kind === "team") choices.set(item.team.id, item.next);
+      }
+    }
+    return choices;
+  });
   map = $derived.by(() => {
-    if (!this.#mapping || this.changed) return;
-    const group = this.tokens?.title === this.#mapping ? this.tokens : this.aim.groups.find(g => g.title === this.#mapping);
-    if (!group || !("cities" in group) || !group.cities.length) return;
-    return this.tokens ? { ...group, title: this.tokens.status + " · " + group.title } : group;
+    const destination = this.destinations.at(-1);
+    const sources = this.tokens;
+    if (sources && (!destination || this.#mapping === "tokens" || (!this.#mapping && !sources.full))) return sources;
+    return this.destinations.find(group => group.title === this.#mapping) ?? destination;
   });
 
   choose(draft: EventDraft) {
-    this.#mapping = undefined;
+    this.#mapping = draft.tokens?.length && draft.to && this.map !== this.tokens ? this.map?.title : undefined;
     this.#reset = false;
     if (draft.tokens?.length === 0) draft = {};
     const next = eventTargets(this.view, this.seat, this.cardId, draft);
@@ -90,14 +103,14 @@ export class EventSelection {
 
   refresh() {
     if (this.#lost) {
+      this.#mapping = undefined;
       this.#selection = undefined;
       this.#reset = true;
     }
-    if (!this.map) this.#mapping = undefined;
   }
 
-  showMap(title?: string) {
-    if (title) this.#reset = false;
+  showMap(title: string) {
+    this.#reset = false;
     this.#mapping = title;
   }
 

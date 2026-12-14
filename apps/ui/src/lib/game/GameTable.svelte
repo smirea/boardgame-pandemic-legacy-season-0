@@ -7,7 +7,7 @@
   import { tick, untrack, type Snippet } from "svelte";
   import { fly } from "svelte/transition";
   import { EventSelection } from "#lib/events/selection.svelte.ts";
-  import EventTable from "#lib/events/EventTable.svelte";
+  import EventBar from "#lib/events/EventBar.svelte";
   import Blueprint from "#lib/infiltration/Blueprint.svelte";
   import { orderRoom, roomLabel, roomOrders, selectedRoomFor, selectToken } from "#lib/infiltration/plan.ts";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
@@ -47,7 +47,7 @@
   import { cityCardContext } from "#lib/board/cityInfo.ts";
   import { decisionTitle, orderLabel, destination, immediate, involves, nameOf, orders, routeHint, teamLabel } from "./orders.ts";
   import { recalledCities, visibleHistory } from "./history.ts";
-  import { cardOrders, orderFor, pickCard, pieceChoices, selectedOrder, stillOffered, type Order, type OrderSource } from "./orderPlan.ts";
+  import { cardOrders, orderCards, orderFor, pickCard, pieceChoices, selectedOrder, stillOffered, type Order, type OrderSource } from "./orderPlan.ts";
   import { passportForSeat } from "./seatHelpers.ts";
 
   type Detail =
@@ -76,6 +76,7 @@
   const table = new Table();
   let stage = $state<HTMLElement>();
   let top = $state<HTMLElement>();
+  let commandBar = $state<HTMLElement>();
   let bottom = $state<HTMLElement>();
   const panels = measurePanels({
     get stage() { return stage; },
@@ -85,25 +86,25 @@
             stage?.closest(".campaign")?.querySelector<HTMLElement>(".cover.docked"),
             stage?.closest(".campaign")?.querySelector<HTMLElement>('nav[aria-label="Table talk"]'),
           ]
-        : [top, bottom, sidebar];
+        : [top, bottom, sidebar, commandBar ?? picker?.aimBar()];
     },
   });
   const clearances = $derived.by(() => {
-    const [first, second, third] = panels.covered;
+    const [first, second, third, bar] = panels.covered;
     if (upkeep && first && stage) {
       const talkBottom = second ? second.y + second.height : 0;
       return { top: talkBottom, bottom: stage.clientHeight, right: first.x };
     }
     if (!first || !second || !third) return;
-    return { top: first.y + first.height, bottom: second.y, right: third.x };
+    return { top: bar && stage && bar.height < stage.clientHeight / 3 ? bar.y + bar.height : first.y + first.height, bottom: second.y, right: third.x };
   });
 
   export function pan(key: string) {
-    return !site && board?.pan(key);
+    return (!site || boardAim) && board?.pan(key);
   }
 
   export function fitMap() {
-    if (!site) board?.fitMap();
+    if (!site || boardAim) board?.fitMap();
   }
   const guide = getGuide();
   let board = $state<ReturnType<typeof BoardSurface>>();
@@ -234,7 +235,6 @@
   let detail = $state.raw<Detail | null>(null);
   $effect.pre(() => {
     if (detail?.kind !== "card") return;
-    void aiming;
     const displayed = untrack(() => view);
     return () => campaign?.prepare(view === displayed);
   });
@@ -247,7 +247,8 @@
     return holder && session.localPlayers.includes(holder) ? holder : undefined;
   });
   const eventHolder = $derived(pair && !pair.game?.firstDraw ? undefined : eventPlayer);
-  const aiming = $derived(eventPlayer && eventSelection?.map);
+  const aiming = $derived(eventHolder ? eventSelection?.map : undefined);
+  const eventPieces = $derived(eventHolder ? eventSelection?.pieces : undefined);
   let ringChoice = $state.raw<{ id: CityId; groups: ReturnType<typeof groupActions>; source: OrderSource }>();
   let choice = $state.raw<Order | null>(null);
   let menuButton = $state<HTMLButtonElement>();
@@ -270,7 +271,7 @@
       if (!covered && !obscured) panel?.focusOrder();
     },
   });
-  const inspection = modalFocus(() => detail?.kind, () => !!aiming, { prefer: focusOrderSheet });
+  const inspection = modalFocus(() => detail?.kind, () => !!eventSelection, { prefer: focusOrderSheet });
   const choosing = $derived(!!choice || !!detail);
   let panel = $state<ReturnType<typeof Orders>>();
   let picker = $state<ReturnType<typeof OrderSheet>>();
@@ -365,7 +366,8 @@
 
   const legal = $derived.by(() => {
     if (upkeep) return upkeep.cities;
-    if (aiming) return new Set(aiming.cities);
+    if (eventSelection) return new Set(aiming?.cities ?? []);
+    if (passive || session.readOnly) return new Set<CityId>();
     if (choice?.plan.kind === "cities") return new Set(choice.plan.map ? choice.plan.cities.keys() : []);
     if (choice) return new Set(choice.plan.kind === "groups" ? [] : choice.choices.flatMap(o => destination(view, o.command) ?? []));
     const cities = new Set<CityId>();
@@ -374,6 +376,23 @@
         (command.action.a === "drive" || command.action.a === "commercial-flight"))) cities.add(id);
     }
     return cities;
+  });
+  function stepCard(event: KeyboardEvent) {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || covered || obscured) return;
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    const selector = handPick
+      ? '[data-hand-card][aria-disabled="false"], [data-order-sheet] .commit'
+      : '[data-card-pick] button[aria-disabled="false"], [data-event-bar] button.play:enabled, [data-order-sheet] .commit';
+    const cards = Array.from(stage?.querySelectorAll<HTMLButtonElement>(selector) ?? []);
+    const index = cards.findIndex(node => node === event.target);
+    if (index < 0 || cards.length < 2) return;
+    event.preventDefault();
+    cards[(index + (event.key === "ArrowRight" ? 1 : -1) + cards.length) % cards.length]?.focus();
+  }
+  const handPick = $derived.by(() => {
+    if (!choice || detail || ordersPassive || presenting) return;
+    const payment = orderCards(view, choice);
+    return payment?.owner ? payment.available : undefined;
   });
   const selected = $derived.by(() => {
     if (!game || !choice) return [];
@@ -472,7 +491,7 @@
   }
 
   export function communication() {
-    return { surface: table.surface, inspecting: !!detail && !upkeep, writing: !!game && (!site || !!upkeep) };
+    return { surface: table.surface, inspecting: inspecting && !upkeep, writing: !!game && (!site || !!upkeep) };
   }
 
   function token(id: string) {
@@ -594,12 +613,10 @@
 
   function city(id: CityId, van?: TeamId, piece?: MiniatureId) {
     if (upkeep) return upkeep.pick(id);
-    if (aiming) {
-      const selection = eventSelection!;
-      const direct = selection === directAim;
-      directAim = null;
-      selection.pickCity(id);
-      if (direct && !selection.map) playDirectly(selection);
+    if (eventSelection) {
+      const next = van && eventPieces?.get(van);
+      if (next) eventSelection.choose(next);
+      else if (aiming) eventSelection.pickCity(id);
       return;
     }
     if (van && game?.teams.some(t => t.id === van && t.city === id)) {
@@ -631,8 +648,6 @@
     else if (routes.length) begin(pack.cityById[id].name, routes, undefined, source, true);
   }
 
-  // The card went straight to the map. Its first pick plays the Event unless the result still needs a look.
-  let directAim: EventSelection | null = null;
   let sentEvent: { id: string; revision: string } | undefined;
   function playDirectly(selection: EventSelection) {
     const holder = eventHolder;
@@ -642,37 +657,22 @@
     commit({ type: "PLAY", player: holder, play });
   }
 
-  function leaveAim() {
-    directAim = null;
-    eventSelection?.showMap();
-  }
-
   function event(item: Card, id: string, seat: SeatId) {
     if (sentEvent?.id === id && sentEvent.revision === session.revision) return;
     detail = { kind: "card", card: item, id, seat };
-    directAim = null;
     const selection = eventSelection;
     // Undo is the review for a direct play, and only the active seat has one, during its own actions.
     if (!selection || !eventHolder || crossing || pending || view.phase !== "playing.actions" ||
       seat !== game?.active || seat !== view.viewerSeat) return;
-    const { groups, play } = selection.aim;
-    if (!groups.length) {
-      if (play) playDirectly(selection);
-      return;
-    }
-    const [group] = groups;
-    if (groups.length === 1 && "cities" in group! && group.cities.length) {
-      directAim = selection;
-      selection.showMap(group.title);
-    }
+    if (!selection.aim.groups.length) playDirectly(selection);
   }
 
   function card(item: Card, id: string, seat: SeatId) {
+    if (eventSelection) return;
     campaign?.prepare(true);
     if (choice?.plan.kind === "cards") {
-      const changed = pickCard(choice, id);
+      const changed = handPick && pickCard(choice, id);
       if (changed) choice = changed;
-      else detail = { kind: "card", card: item, id, seat };
       return;
     }
     if (item.face.kind !== "event" && (pending?.t === "hand-limit" || pending?.t === "discard-card")) {
@@ -685,7 +685,7 @@
         return;
       }
     }
-    if (choice?.plan.kind === "cities" && !choice.plan.map && item.face.kind === "city") {
+    if (handPick && choice?.plan.kind === "cities" && !choice.plan.map && item.face.kind === "city") {
       const matches = choice.plan.cities.get(item.face.city);
       if (matches) {
         choose(item.title, matches);
@@ -713,17 +713,26 @@
   }
 
   const targets = $derived(pieceChoices(choice));
+  const boardAim = $derived(!!eventSelection || !!targets || (choice?.plan.kind === "cities" && choice.plan.map));
+  const showBlueprint = $derived(!boardAim && !!site);
+  const inspecting = $derived(!!detail && !eventSelection);
   const piecePrompts = $derived.by(() => {
     const surface = table.surface;
     const seats = game?.seats;
-    if (!targets || !seats || !surface || ordersPassive || detail || covered || obscured || site) return [];
-    return [...targets.keys()].flatMap(id => {
+    const pieces = eventSelection ? eventPieces : targets;
+    if (!pieces || !seats || !surface || ordersPassive || covered || obscured || (!eventSelection && detail)) return [];
+    return [...pieces.keys()].flatMap(id => {
       const seat = seats.find(s => s === id);
       const spot = seat ? table.pawnAnchor?.(passportForSeat(view, seat)) : id && table.teamAnchor?.(id);
       return spot ? [{ id, seat, ...surface.toScreen(spot) }] : [];
     });
   });
   function person(seat: SeatId) {
+    if (eventSelection) {
+      const next = eventPieces?.get(seat);
+      if (next) eventSelection.choose(next);
+      return;
+    }
     const matches = targets?.get(seat);
     if (matches) return choose(nameOf(view, seat), matches);
     const passport = view.campaign.passports[passportForSeat(view, seat)];
@@ -813,6 +822,7 @@
   }
   function cityHint(id: CityId) {
     if (upkeep) return legal.has(id) ? upkeep.hint : undefined;
+    if (eventSelection) return legal.has(id) ? aiming?.title : "Unavailable";
     const routes = markedRoutes(id);
     const command = routes?.[0]?.command;
     if (routes && command?.type === "ACTION" && command.action.a === "drive-team") return routeHint(view, id, routes);
@@ -855,13 +865,13 @@
   function cancelOrder(event: MouseEvent) {
     if (event.defaultPrevented || event.shiftKey || covered || obscured ||
         (event.target instanceof Element && event.target.closest("a, input, textarea, [contenteditable]"))) return;
-    if ((ringChoice || choice || aiming || pinned) && dismissTop()) event.preventDefault();
+    if ((ringChoice || choice || eventSelection || pinned) && dismissTop()) event.preventDefault();
   }
 
   export function dismissTop() {
     if (covered || obscured) return false;
     if (ringChoice) ringChoice = undefined;
-    else if (aiming) leaveAim();
+    else if (eventSelection) detail = null;
     else if (detail) return false;
     else if (choice?.previous) choice = choice.previous;
     else if (choice) dismissOrder();
@@ -897,17 +907,17 @@
   <DeckTally {assets} game={supplies!} live={game!} tally={quickTally!} {pile} onknown={() => detail = { kind: "known" }} />
 {/snippet}
 
-<div bind:this={stage} class="table" oncontextmenu={cancelOrder} {@attach feedback("GameTable", () => ({ phase: view.phase, turn: game?.turn }))}>
-  {#if game && viewer && choice && !aiming}
+<div bind:this={stage} data-game-table class="table" onkeydown={stepCard} oncontextmenu={cancelOrder} {@attach feedback("GameTable", () => ({ phase: view.phase, turn: game?.turn }))}>
+  {#if game && viewer && choice && !eventSelection}
     <div style="display: contents" inert={!!detail}>
       {#key choice.choices}
         {#key choice.plan}
-          <OrderSheet bind:this={picker} mode={session.mode} {view} {palette} room={selectedRoom} order={choice} onchange={order => choice = order} onchoose={choose} oncommit={commit} oncancel={dismissOrder} />
+          <OrderSheet bind:this={picker} stock={assets} direct passive={ordersPassive || presenting} mode={session.mode} {view} {palette} room={selectedRoom} order={choice} onchange={order => choice = order} onchoose={choose} oncommit={commit} oncancel={dismissOrder} />
         {/key}
       {/key}
     </div>
   {/if}
-  <BoardSurface bind:this={board} panels={clearances} highlightedSeat={hoverBlocked ? null : hoveredSeat} covered={covered || obscured || ((!!site || !!detail) && !aiming && !upkeep)} cityOnly={!!aiming || !!upkeep}
+  <BoardSurface bind:this={board} panels={clearances} highlightedSeat={hoverBlocked ? null : hoveredSeat} covered={covered || obscured || ((showBlueprint || inspecting) && !upkeep)} cityOnly={!!upkeep || !!eventSelection} pieceTargets={eventPieces}
     {choosing} ringLeft={ring?.left}
     deckPrompt={choosing ? null : deckPrompt}
     resumeOrders={!passive && !choosing && !site ? () => panel?.focusOrder() : undefined}
@@ -933,7 +943,7 @@
   {/if}
   {@render marks()}
   {#if game && viewer && !upkeep}
-    {#if site && !aiming}
+    {#if site && showBlueprint}
       {#key site}
         <div class="blueprint" inert={!!detail} data-motion={actor("sheet", "blueprint/" + site)}>
           <Blueprint bind:this={blueprint} {view} {palette} {site} corridors={game.corridors} selected={selectedRoom} selectedToken={firstToken}
@@ -946,7 +956,7 @@
         </div>
       {/key}
     {/if}
-    <div bind:this={top} class="top" inert={!!detail}>
+    <div bind:this={top} class="top" inert={inspecting}>
       <div class="period">
         <div class="corner">
           {#if onmenu}
@@ -980,8 +990,8 @@
       </div>
       <div class="team">
         {#each team as seat, i (seat)}
-          <PlayerHand {choosing} passive={ordersPassive || presenting} {oncardhover} {onseathover} {selected} actions={mapReady && !detail && viewer === game.active ? handActions : undefined}
-            view={reported} cards={current.game!.players[seat].hand} motion={board?.handMotion(seat)} {seat} targeted={targets?.has(seat)} stock={assets} small position={team.length <= 1 ? 1 : i * 2 / (team.length - 1)} onportrait={person} oncard={card} />
+          <PlayerHand {handPick} {choosing} passive={ordersPassive || presenting} {oncardhover} {onseathover} {selected} actions={mapReady && !detail && viewer === game.active ? handActions : undefined}
+            view={reported} cards={current.game!.players[seat].hand} motion={board?.handMotion(seat)} {seat} targeted={eventSelection ? eventPieces?.has(seat) : targets?.has(seat)} stock={assets} small position={team.length <= 1 ? 1 : i * 2 / (team.length - 1)} onportrait={person} oncard={card} />
         {/each}
       </div>
     </div>
@@ -1000,31 +1010,25 @@
         <button type="button" data-ping="hud:files" onclick={() => onfiles("intelligence")}>Field files</button>
       </nav>
     </div>
-    <div bind:this={bottom} class="bottom" inert={!!detail}>
-      <PlayerHand {choosing} passive={ordersPassive || presenting} {oncardhover} {onseathover} actions={mapReady && !detail && viewer === game.active ? handActions : undefined}
-        view={reported} cards={current.game!.players[viewer].hand} motion={board?.handMotion(viewer)} seat={viewer} stock={assets} {selected} onportrait={person} oncard={card} />
+    <div bind:this={bottom} class="bottom" inert={inspecting}>
+      <PlayerHand {handPick} {choosing} passive={ordersPassive || presenting} {oncardhover} {onseathover} actions={mapReady && !detail && viewer === game.active ? handActions : undefined}
+        view={reported} cards={current.game!.players[viewer].hand} motion={board?.handMotion(viewer)} seat={viewer} targeted={eventSelection ? eventPieces?.has(viewer) : targets?.has(viewer)} stock={assets} {selected} onportrait={person} oncard={card} />
     </div>
-    {#if aiming && detail?.kind === "card"}
-      <section class="aim" aria-label="Event destination" transition:fly={{ y: -8, duration: table.reduced ? 0 : 170 }}>
-        <strong>{detail.card.title}</strong>
-        <span>{aiming.title}…</span>
-        <button type="button" onclick={leaveAim}>Back to card · Esc</button>
-      </section>
+    {#if eventSelection && detail?.kind === "card"}
+      {@const event = detail}
+      {@const holder = eventHolder}
+      {@const discard = uses(event.id, event.seat).find(o => o.command.type === "DECIDE" && (o.command.answer.t === "hand-limit" || o.command.answer.t === "discard-card"))}
+      <div bind:this={commandBar} class="event">
+        <EventBar selection={eventSelection} stock={assets}
+          onplay={holder ? play => commit({ type: "PLAY", player: holder, play }) : undefined}
+          ondiscard={discard ? () => commit(discard.command) : undefined}
+          onclose={() => detail = null} />
+      </div>
     {:else if detail}
       <Scrim bind:element={inspection.element}
-        label={detail.kind === "calendar" ? "Calendar and statistics" : eventSelection && detail.kind === "card" ? detail.card.title : detail.kind === "known" ? (detail.device ? "Tracking Device" : "Known threats") : "Inspect the table"}
+        label={detail.kind === "calendar" ? "Calendar and statistics" : detail.kind === "known" ? (detail.device ? "Tracking Device" : "Known threats") : "Inspect the table"}
         onclose={() => { detail = null; }} clickaway rise={detail.kind !== "calendar" || !table.reduced}>
-      {#if eventSelection && detail.kind === "card"}
-        {@const event = detail}
-        {@const holder = eventHolder}
-        {@const discard = uses(event.id, event.seat).find(o => o.command.type === "DECIDE" && (o.command.answer.t === "hand-limit" || o.command.answer.t === "discard-card"))}
-        <div class="event">
-          <EventTable selection={eventSelection} stock={assets} allowMap
-            onplay={holder ? play => commit({ type: "PLAY", player: holder, play }) : undefined}
-            ondiscard={discard ? () => commit(discard.command) : undefined}
-            onclose={() => detail = null} />
-        </div>
-      {:else if detail.kind === "known"}
+      {#if detail.kind === "known"}
         <div class="known" data-ping-fallback="deck:threat hud:supplies" data-ping-no-feedback>
           <ThreatSpread view={knowledge} stock={assets} device={detail.device} liveStage={session.liveStage?.kind === "forecast" ? session.liveStage : null} onclose={() => detail = null} />
         </div>
@@ -1175,15 +1179,11 @@
   .inventory li { display: flex; gap: var(--space-4); justify-content: space-between; align-items: center; padding-block: var(--space-1); border-top: 1px solid var(--border-paper); }
   .inventory span { white-space: nowrap; }
   .pair { display: flex; align-items: center; gap: var(--space-6); }
-  .aim {
+  .event {
     position: absolute; z-index: var(--z-pick); left: calc(50% - 7.5rem); top: 4.75rem; translate: -50%;
-    display: flex; gap: var(--space-3); align-items: center; box-shadow: var(--shadow-slip);
-    background: var(--surface-chrome); color: var(--ink-primary); padding: var(--space-2) var(--space-3);
-    font-size: var(--font-size-body);
+    width: min(62rem, 100% - 18rem); max-height: calc(100% - 16rem);
+    overflow: auto; /* lint-design:allow-scroll */
   }
-  .aim button { padding: var(--space-1) var(--space-2); background: var(--surface-desk); }
-  .aim button:hover { color: var(--signal-attention); }
-  .event { width: min(95vw, 106rem); height: min(90vh, 62rem); }
   .known { width: min(95vw, 104rem); height: min(72vh, 44rem); }
   .public-print { margin: 0 auto; width: 37vh; }
   :global(.bge-scrim[inert]) .print { visibility: hidden; }

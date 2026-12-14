@@ -5,7 +5,7 @@
   import PlayingCard, { printNotice } from "#lib/cards/PlayingCard.svelte";
   import { loadCardStock, PrintFailures } from "#lib/cards/print.ts";
   import { EventSelection } from "#lib/events/selection.svelte.ts";
-  import EventTable from "#lib/events/EventTable.svelte";
+  import EventBar from "#lib/events/EventBar.svelte";
   import { nameOf } from "#lib/game/orders.ts";
   import { entryText, visibleHistory } from "#lib/game/history.ts";
   import { syncRosterFromView } from "#lib/game/seatHelpers.ts";
@@ -99,6 +99,7 @@
             {#each sample as action (action.key)}<option value={action.key}>{action.label}</option>{/each}
           </select>
         {/if}
+        <a href={`/debug/actions?event=${event}&holder=${holder}&window=${encodeURIComponent(timing)}${crowded ? "&crowded" : ""}`}>Deal at table →</a>
         <button type="button" onclick={() => reset()}>Deal again</button>
       </header>
       {#if closed || result}
@@ -118,7 +119,7 @@
         </section>
       {:else}
         {#key revision}
-          <EventTable {selection} {stock} onplay={mode === "Holder" ? play : undefined}
+          <EventBar standalone {selection} {stock} onplay={mode === "Holder" ? play : undefined}
             onclose={() => closed = true} />
         {/key}
       {/if}
@@ -140,7 +141,7 @@
   nav button { display: flex; gap: var(--space-3); align-items: center; text-align: left; line-height: 1.1; container-type: size; }
   nav button span { width: min(70cqh, 2.25rem); flex: none; }
   nav :global(.missing) { border: 2px solid currentColor; }
-  .bench { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: var(--space-3); }
+  .bench { overflow: auto; /* lint-design:allow-scroll */ display: grid; grid-template-rows: auto 1fr auto; align-items: start; gap: var(--space-3); }
   header, footer, label, section { display: flex; align-items: center; gap: var(--space-4); }
   label { gap: var(--space-2); cursor: pointer; }
   header button { margin-left: auto; }

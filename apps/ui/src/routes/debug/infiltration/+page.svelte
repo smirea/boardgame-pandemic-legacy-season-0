@@ -11,12 +11,13 @@
   import OrderSheet from "#lib/game/OrderSheet.svelte";
   import { orderFor, selectedOrder, type Order } from "#lib/game/orderPlan.ts";
   import { roomLabel, roomOrders, securityReveals, selectedRoomFor, selectToken } from "#lib/infiltration/plan.ts";
-  import { loadPaintFonts, readPalette } from "#lib/scene/palette.ts";
+  import { loadCardStock } from "#lib/cards/print.ts";
+  import { readPalette } from "#lib/scene/palette.ts";
   import { deskBackdropUrl } from "#lib/surfaces/materials.ts";
   import { examples, fixture, missions, project, type Scenario, type Scene } from "#lib/debug/infiltration.ts";
 
+  const stockPromise = loadCardStock();
   const palette = readPalette();
-  const fonts = loadPaintFonts(palette);
   const sites = Object.values(pack.sites).sort((a, b) => b.rooms.length - a.rooms.length);
   const scenes: Scene[] = ["Entry", "Deal", "Open", "Revisit", "Crowded", "Empty hand", "Spent"];
 
@@ -141,7 +142,7 @@
     <label><input type="checkbox" bind:checked={slow} /> Slow motion</label>
     <label><input type="checkbox" bind:checked={readonly} /> Inspect only</label>
   </nav>
-  {#await fonts then}
+  {#await stockPromise then stock}
     {#each sites as site, i (site.id)}
       {@const board = boards[i]!}
       {@const { replay, spectator } = board}
@@ -232,7 +233,7 @@
           />
           {#if !passive && order}
             {#key order.choices}
-              <OrderSheet {view} {palette} {order} room={selected}
+              <OrderSheet {stock} {view} {palette} {order} room={selected}
                 onchoose={(label, items) => change(i, { order: orderFor(view, label, items, order) })}
                 onchange={order => change(i, { order })}
                 oncommit={command => dispatch(i, command)}

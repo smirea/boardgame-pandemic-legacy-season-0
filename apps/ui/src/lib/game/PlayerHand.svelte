@@ -28,7 +28,7 @@
   import { nameOf, orderName } from "./orders.ts";
   import { passportForSeat } from "./seatHelpers.ts";
 
-  let { view, seat, cards, stock, motion, small = false, choosing = false, passive = false, targeted = false, spreadUp = false, position = 0, selected = [], actions, onportrait, oncard, onseathover, oncardhover }: {
+  let { view, seat, cards, stock, motion, small = false, choosing = false, passive = false, targeted = false, spreadUp = false, position = 0, handPick, selected = [], actions, onportrait, oncard, onseathover, oncardhover }: {
     view: PlayerView;
     cards?: NonNullable<PlayerView["game"]>["players"][SeatId]["hand"];
     seat: SeatId;
@@ -45,6 +45,7 @@
     targeted?: boolean;
     spreadUp?: boolean;
     position?: number;
+    handPick?: ReadonlySet<string>;
     selected?: readonly string[];
     actions?: Snippet<[string, SeatId]>;
     onseathover?: (seat: SeatId, active: boolean) => void;
@@ -159,7 +160,7 @@
     status ? `${status} alias` : temporary ? `Temporary alias · ${operative.trade}` : operative.trade,
   ].filter(Boolean).join(". "));
 
-  const browsing = $derived(small && lastStack === handId && hand.length > 0);
+  const browsing = $derived(small && hand.length > 0 && (lastStack === handId || hand.some(item => handPick?.has(item.id))));
   let dismissed = $state<string>();
   let litCard = $state<CityId | null>(null);
   let litSeat = false;
@@ -472,12 +473,15 @@
             <span class="card vacancy" aria-hidden="true"></span>
           {:else}
             {@const cardCity = item.card.face.kind === "city" ? item.card.face.city : undefined}
+            {@const eligible = !passive && handPick?.has(item.id)}
             <div class="held-card" class:dismissed={item.id === dismissed}>
               <button
                 style:anchor-name={actions ? `--${handId}-card-${i}` : undefined}
                 type="button" class="card" data-motion={actor("slot", seat + "/" + item.id)} data-hand-card={item.id}
                 data-ping={!small || browsing ? `card:${item.id}` : undefined}
                 class:chosen={selected.includes(item.id)}
+                aria-pressed={handPick ? selected.includes(item.id) : undefined}
+                aria-disabled={handPick ? !eligible : undefined}
                 data-hand-shared={share < 1 || fanPlan.separate ? "" : undefined} data-arriving={arriving ? "" : undefined} inert={arriving}
                 style:--share={share}
                 aria-label={`${item.card.title} · ${name}${item.marks.locked ? " · Cannot discard" : ""}`}
@@ -488,10 +492,10 @@
                 onpointercancel={cardCity ? () => leaveCard(cardCity) : undefined}
                 onfocus={cardCity ? event => { if (event.currentTarget.matches(":focus-visible")) enterCard(cardCity); } : undefined}
                 onblur={cardCity ? () => leaveCard(cardCity) : undefined}
-                onclick={() => oncard(item.card, item.id, seat)}
+                onclick={() => { if (!handPick || eligible) oncard(item.card, item.id, seat); }}
               >
                 <PlayingCard {stock} card={item.card} marks={item.marks} />
-                {#if discarding && !passive && !choosing && seat === view.viewerSeat && view.decisionOwner === seat && cardOrders(view, item.id).some(o => o.command.type === "DECIDE")}
+                {#if eligible || discarding && !passive && !choosing && seat === view.viewerSeat && view.decisionOwner === seat && cardOrders(view, item.id).some(o => o.command.type === "DECIDE")}
                   <Beacon tone="attention" />
                 {/if}
                 {#if !small || browsing}
@@ -583,6 +587,8 @@
     top: 0; transition-property: flex-grow, max-width, transform, top, opacity;
     transition-duration: var(--duration-standard); transition-timing-function: var(--ease-mechanical);
   }
+  .card[aria-disabled="true"]:not(.chosen) { opacity: 0.42; cursor: default; }
+  .card[aria-pressed="true"] { box-shadow: 0 0 0 0.2rem var(--signal-attention); }
   .holding .card { transition: none; }
   .vacancy { visibility: hidden; }
   /* The layout stage must measure a landing before the next arrival changes the fan. */

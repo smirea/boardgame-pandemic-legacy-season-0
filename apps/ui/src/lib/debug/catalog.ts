@@ -9,7 +9,7 @@ type Section = {
 export const DEBUG_ENDPOINTS = [
   {
     slug: "actions", kind: "subsystem", status: "ready", title: "Actions",
-    principles: ["Try the highlighted order on the map or from your hand.", "Check costs and blocked moves on hover.", "Reset repeats this case without touching a campaign."],
+    principles: ["Aim on the map, pay in hand and take from the floating discard.", "Check costs and blocked moves on hover.", "Reset repeats this case without touching a campaign."],
   },
   {
     slug: "originals", kind: "subsystem", status: "ready", title: "Originals",
@@ -21,7 +21,7 @@ export const DEBUG_ENDPOINTS = [
   },
   {
     slug: "events", kind: "subsystem", status: "ready", title: "Events",
-    principles: ["Teammates can ask. Only the holder plays the card.", "Keep valid picks when a teammate acts.", "Keep hidden cards sealed until play."],
+    principles: ["Deal at table to aim on the map. Only the holder plays the card.", "Keep valid picks when a teammate acts.", "Keep hidden cards sealed until play."],
   },
   {
     slug: "files", kind: "subsystem", status: "ready", title: "Field Files",
