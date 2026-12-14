@@ -80,3 +80,44 @@ The three seats stopped at Jo 540, Kit 444 and Morgan 351. Turn 15, 41 completed
 Morgan 319 repeated the November surprise about the single legal transfer. A hover preview had not been enough. Orders now names the card, direction and other person beside Share intel before a direct transfer. Morgan 347 needed the remaining Incident count at rest, echoing Kit’s concern in November. The track now prints the reserve count alongside the seven slots, separate from the cities at risk.
 
 On a separate One screen copy of the November retry I played through the deal, put Felix in New York with Airlift and drove Viktor there. At 1440×932 the row said “Takes New York from Morgan.” I clicked and saw New York in Jo’s hand. At 1728×1117 it said “Gives New York to Morgan.” I clicked and the card went back. The tracker showed seven left and opened Reserve at both widths. See `~/.local/share/medusa/decline-share/jo/` frames 37, 42 and 46. On the reloaded December result both sizes showed zero left and three cities at risk via Inspect board (Jo 545, Kit 446). Return to report kept all three votes uncast.
+
+### Forecast mistaken for failure
+
+In November, Kit and Morgan read the forecast of Hanoi as an accomplished failure before the second Escalation. The same thing happened to Capture Sabik in December. After Morgan’s first Escalation on turn two, five leads were out and seven tokens remained. Jo and Morgan both read “Fails” on the card and “Objective fails” in the slip as the current status. Jo explicitly stopped pursuing Sabik. The objective stayed **active** until turn twelve. This affected the strategy. We kept the actual result and cannot tell whether the team would have rescued Cooper.
+
+The card now says “At risk · Next spread needs 9”. The slip and Escalation prompt say that spreading now would fail the objective and give the shortfall and projected Soviet city. I used the built app’s Replays on a restored copy at both sizes. At playback position 43 I hovered and pinned Capture Sabik. The slip showed Active, short by two, would reach Hanoi. At 149 the same warning accompanied Spread pursuit. Step forward gave 179 at 150, then “Capture Sabik failed” at 151. See `~/.local/share/medusa/decline-review/jo/` frames 33, 36, 38–39 and 41–42.
+
+## December debrief and annual review
+
+All three voted Begin debrief. The failed pursuit had already given 179, with Cooper missing and Sabik in hiding. They read 196 (the lab survived) and 117 (the pollen balloons launched). All three objectives failed. Funding went from nine to eleven, capped at ten. Six cards went back to the Threat discard. Los Angeles went from zero surveillance to one, Khartoum and Jakarta from one to two each, Peking from two to three. Two Incidents in Jakarta added one sticker. Karachi and Riyadh became contaminated.
+
+The December order stood the team down. Jo tore the three objectives while the guests observed. There was no upgrade budget, second December or new lobby. Declining the offer kept the CIA deck. With neither Genome nor LION'S TOOTH achieved, 12-07 led to **252 → 249**. The pandemic killed over seventy million, spread back into the USSR and eventually faded. The epilogue described four diseases, CDC crisis teams and a sample of C0dA locked away at Langley.
+
+The three seats agreed on **345 · Poor · Debrief 239**. The evaluation removed the operatives from active duty. Each inspected the second November attempt and returned to December. See Jo 562, Kit 454 and Morgan 356. I counted the fifteen scored results and city flags independently against the printed 12-08 weights. The training result does not score. The 300–449 band gives 239.
+
+| Recorded facts | Points |
+| --- | ---: |
+| Succeeding in January, March, April, May and the August retry | +425 |
+| Adequate in February, June, July and September | +220 |
+| First failures in August, October, November and December | −160 |
+| Failed retries in October and November | 0 |
+| Neither December bonus | 0 |
+| Nine exposed cities | −90 |
+| Five contaminated cities, including Karachi and Riyadh | −50 |
+| **Total** | **345** |
+
+The [other Seaside ending](seaside.md) scored 460. The difference is the missing 55 for an adequate November, a 40-point first failure and two additional contaminations costing 20. The players never stopped LION'S TOOTH, stole the genome, captured Sabik or opened sealed 0005. This run does not verify their success readings, the other CIA endings, other deployment answers, the sealed deck or other grades.
+
+**Remaining observations.** Kit had to confirm five individual discards after Relapse and noticed the Symptom cost when reviewing a move to Baghdad. Both happened before committing the affected choice. Morgan found rapid neutralizations and shared Escalation prompts hard to follow and wanted more explanation of funding and failed retries. The report showed the cap and the review itemized both zero-point retries separately from first failures. Everyone reconciled the result. Kit’s missing turn 33 image was on disk. Turn 42 was never completed. Kit also needed coordinates for a month mark. Full attempt labels worked at both sizes in the restored review. No player was blocked.
+
+### Verification and private evidence
+
+From the repository root, with `archive=~/.local/share/medusa/seaside-decline/archive`, I ran the real coverage entry point on the three non-overlapping exports.
+
+```sh
+./scripts/recording-coverage.ts "$archive/11-november-1/lobby.json" "$archive/11-november-2/lobby.json" "$archive/12-december-1/final.json"
+```
+
+All **555 commands** verified, including 14 Undos. The 217, 154 and 184 commands produced 282, 162 and 203 playback positions. All 647 passed invariants. Both handoffs matched exactly and the three endpoints matched the exported worlds. The final recording preserved the first 183 commands and added Continue. The combined coverage report in `archive/campaign.coverage` matches three of the sixteen saved results. The thirteen earlier results are inherited. The pre-debrief copies overlap their corresponding full recordings and are excluded from the total. See also `archive/reconstruction.txt` and the individual `.coverage` reports.
+
+I copied the finished download to `~/.local/share/medusa/decline-review/`, imported it through Continue on a fresh profile and opened One screen. It went straight to the final spread. I selected both November attempts and December at 1728×1117 and 1440×932. Mexico City, Novosibirsk and Jakarta matched, as did the alias changes, Elena’s burned page, the temporary identity, funding and grades. Reload returned to December at 345. Inspect board still showed zero Incident tokens, three cities at risk and the Novosibirsk safehouse. See Jo frames 12–14 and 16–20. The second UI export, `restored.json`, matched the entire world, all sixteen results and every recorded step. Only the recording ID and its save ID changed in the recording. Coverage verified 184/184 again. The original November result and its untouched input copy still shared SHA-256 `f2240fe86fd483f2acb9de6270d60a5cf339ad2b4a05e70242a3338995c6a6fb`.

@@ -136,7 +136,7 @@
             </span>
             {#if o.pursuit}
               {#key o.pursuit.needed + "/" + warning}
-                <span class="summary" class:danger={!!warning} data-ink>Next spread · {o.pursuit.needed} needed{warning ? " · Fails" : ""}</span>
+                <span class="summary" class:danger={!!warning} data-ink>{warning ? "At risk · " : ""}Next spread needs {o.pursuit.needed}</span>
               {/key}
             {/if}
           {/if}

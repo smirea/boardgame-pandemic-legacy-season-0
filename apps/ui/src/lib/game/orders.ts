@@ -822,8 +822,8 @@ export function readyOrder(view: PlayerView, objective: ObjectiveView) {
 export function pursuitWarning(spread: NonNullable<ObjectiveView["pursuit"]>) {
   const reasons = [];
   if (spread.shortfall) reasons.push(`Short by ${spread.shortfall}`);
-  if (spread.soviet.length) reasons.push(`Reaches ${spread.soviet.map(id => pack.cityById[id].name).join(", ")}`);
-  if (reasons.length) return `Objective fails · ${reasons.join(" · ")}`;
+  if (spread.soviet.length) reasons.push(`Would reach ${spread.soviet.map(id => pack.cityById[id].name).join(", ")}`);
+  if (reasons.length) return `Spreading now would fail this objective. ${reasons.join(" · ")}`;
 }
 
 export function escalationStep(game: NonNullable<PlayerView["game"]>, pending: Escalation) {
