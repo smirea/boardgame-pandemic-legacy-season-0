@@ -5,58 +5,72 @@
   import { PILES } from "#lib/scene/cardMoves.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import type { Table } from "#lib/scene/table.svelte.ts";
-  import type { Guide } from "./guide.svelte.ts";
+  import type { FieldGuideSection, Guide } from "./guide.svelte.ts";
   import RuleCard from "./RuleCard.svelte";
   import { handbookSectionFor, sequenceFor } from "./sequences.ts";
+  import type { Topic } from "./topics.ts";
 
-  let { view, palette, table, hidden, guide, frame, resumeOrders }: {
+  let { view, palette, table, hidden, guide, frame, resumeOrders, sequenceId, steps, handbookSection, onclose }: {
     frame?: HTMLElement;
     guide: Guide;
-    view: PlayerView;
+    view?: PlayerView;
     palette: Palette;
-    table: Table;
+    table?: Table;
     hidden: boolean;
     resumeOrders?: () => void;
+    sequenceId?: string;
+    steps?: readonly Topic[];
+    handbookSection?: FieldGuideSection;
+    onclose?: (wasFocused: boolean) => void;
   } = $props();
 
+  const standalone = $derived(!!steps?.length && !!sequenceId);
   const sequence = $derived.by(() => {
     void guide.generation;
+    if (standalone || !view) return undefined;
     return sequenceFor(view, guide);
   });
-  const draws = $derived(9 - (view.game?.openingThreatsLeft ?? 9));
+  const draws = $derived(9 - (view?.game?.openingThreatsLeft ?? 9));
   const index = $derived(sequence?.steps.findLastIndex(s => s.afterDraw !== undefined && s.afterDraw <= draws) ?? -1);
   let page = $state(0);
   let closed = $state(false);
   let lesson = $state<HTMLElement>();
   let width = $state(0);
   let height = $state(0);
-  const surface = $derived(table.surface);
+  const surface = $derived(table?.surface);
   const step = $derived(sequence?.steps[page]);
+  const activeKey = $derived(standalone ? sequenceId : sequence ? `sequence/${sequence.id}` : undefined);
+  const activeTopic = $derived(standalone ? steps![page] : step?.topic);
+  const totalSteps = $derived(standalone ? steps!.length : sequence?.steps.length ?? 0);
 
   $effect.pre(() => {
     void guide.generation;
-    closed = !sequence || guide.seen(`sequence/${sequence.id}`);
+    closed = !activeKey || guide.seen(activeKey);
     page = 0;
   });
   $effect.pre(() => {
+    if (standalone) return;
     const next = index;
     void guide.generation;
     void sequence;
     untrack(() => { page = Math.max(page, next); });
   });
 
-  const visible = $derived(!!resumeOrders && !closed && !hidden && !guide.suspended() && !!step && guide.allows(step.topic));
+  const visible = $derived(
+    !closed && !hidden && !guide.suspended() && !!activeTopic && guide.allows(activeTopic) &&
+    (standalone || !!resumeOrders),
+  );
   const lastCity = $derived(step && "city" in step.target && step.target.city === "last-threat" ?
-    view.game?.threatDiscard.at(-1)?.city : undefined);
+    view?.game?.threatDiscard.at(-1)?.city : undefined);
   const goal = $derived(step?.example === "known-target" ?
-    view.game?.objectives.find(o => o.status === "active" && o.targetCities?.length === 1)?.positions[0] : undefined);
+    view?.game?.objectives.find(o => o.status === "active" && o.targetCities?.length === 1)?.positions[0] : undefined);
   const belowTools = $derived.by(() => {
     const tools = guide.landmarks.get("tools");
     if (!frame || !tools || !surface) return 0;
     return tools.getBoundingClientRect().bottom - frame.getBoundingClientRect().top + 12;
   });
   const target = $derived.by(() => {
-    if (!surface || !step || !view.game) return;
+    if (standalone || !surface || !step || !view?.game) return;
     const place = step.target;
     if ("landmark" in place) {
       const element = guide.landmarks.get(place.landmark);
@@ -86,25 +100,46 @@
   });
 
   $effect(() => {
-    if (visible && target && sequence?.onceVisible) guide.remember(`sequence/${sequence.id}`);
+    if (!standalone && visible && target && sequence?.onceVisible) guide.remember(`sequence/${sequence.id}`);
   });
 
   function close() {
-    if (sequence) guide.remember(`sequence/${sequence.id}`);
-    const restore = lesson?.contains(document.activeElement);
+    if (activeKey) guide.remember(activeKey);
+    const restore = !!lesson?.contains(document.activeElement);
     closed = true;
-    if (restore) void tick().then(() => resumeOrders?.());
+    onclose?.(restore);
+    if (!standalone && restore) void tick().then(() => resumeOrders?.());
   }
   function key(event: KeyboardEvent) {
-    if (event.key !== "Escape" || event.defaultPrevented || !visible) return;
+    if (event.key !== "Escape" || event.defaultPrevented || !visible || lesson?.closest("[inert]")) return;
+    event.stopPropagation();
     event.preventDefault();
-    close();
+    if (!event.repeat) close();
   }
 </script>
 
 <svelte:window onkeydown={key} />
 
-{#if visible && sequence && step && target && surface}
+{#snippet stepper(topic: Topic)}
+  <button type="button" data-tip-guide data-ping={standalone ? "hud:guide" : undefined}
+    onclick={() => guide.showHandbook(handbookSection ?? handbookSectionFor(topic))}>Field guide</button>
+  {#if totalSteps > 1}
+    {#if page + 1 < totalSteps}<button type="button" onclick={close}>Skip</button>{/if}
+    <span>{page + 1} / {totalSteps}</span>
+    <button type="button" aria-disabled={!page} aria-label="Previous tip" onclick={() => { if (page) page--; }}>←</button>
+  {/if}
+  <button class="next" type="button" onclick={() => page + 1 < totalSteps ? page++ : close()}>
+    {page + 1 < totalSteps ? "Next →" : "Got it"}
+  </button>
+{/snippet}
+
+{#if visible && standalone && activeTopic}
+  <div class="standalone" bind:this={lesson} aria-live="polite">
+    <RuleCard {palette} topic={activeTopic}>
+      {#snippet controls()}{@render stepper(activeTopic)}{/snippet}
+    </RuleCard>
+  </div>
+{:else if visible && sequence && step && target && surface}
   {@const dockLeft = "dockLeft" in target && target.dockLeft}
   {@const left = dockLeft || (!("rect" in target) && target.x > surface.width * 0.405)}
   {@const x = left ? surface.width * 0.025 : surface.width * 0.785 - width}
@@ -129,18 +164,8 @@
   <div class="instruction" bind:this={lesson} bind:clientWidth={width} bind:clientHeight={height} style:transform={`translate(${x}px, ${y}px) translateY(-50%)`}
     aria-live="polite">
     <RuleCard {palette} topic={step.topic} prompt={step.prompt} group={Math.floor(draws / 3)} {goal}
-      city={lastCity} agents={lastCity && view.game ? view.game.cities[lastCity].agents : undefined}>
-      {#snippet controls()}
-        <button type="button" data-tip-guide onclick={() => guide.showHandbook(handbookSectionFor(step.topic))}>Field guide</button>
-        {#if sequence.steps.length > 1}
-          {#if page + 1 < sequence.steps.length}<button type="button" onclick={close}>Skip</button>{/if}
-          <span>{page + 1} / {sequence.steps.length}</span>
-          <button type="button" aria-disabled={!page} aria-label="Previous tip" onclick={() => { if (page) page--; }}>←</button>
-        {/if}
-        <button class="next" type="button" onclick={() => page + 1 < sequence.steps.length ? page++ : close()}>
-          {page + 1 < sequence.steps.length ? "Next →" : "Got it"}
-        </button>
-      {/snippet}
+      city={lastCity} agents={lastCity && view?.game ? view.game.cities[lastCity].agents : undefined}>
+      {#snippet controls()}{@render stepper(step.topic)}{/snippet}
     </RuleCard>
   </div>
 {/if}
@@ -150,6 +175,7 @@
   .pointer { fill: none; stroke: var(--surface-saffron); stroke-width: 0.21rem;
     filter: drop-shadow(0 0 0.11rem var(--ink-paper)); pointer-events: none; }
   .instruction { width: 31rem; }
+  .standalone { width: 100%; }
   span { margin-left: auto; font-size: var(--font-size-label); font-variant-numeric: tabular-nums; }
   button { cursor: pointer; padding: var(--space-1) var(--space-2-5); font-size: var(--font-size-label); font-weight: 600; }
   button[aria-disabled="true"] { opacity: 0.4; cursor: default; }

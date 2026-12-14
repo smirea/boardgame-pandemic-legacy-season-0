@@ -20,6 +20,12 @@ export type Sequence = {
   steps: readonly [Step, ...Step[]];
 };
 
+export const forgeSequence = {
+  id: "forge/allied",
+  label: "create-aliases",
+  steps: ["creatingAlias", "cover", "assets"] as readonly [Topic, ...Topic[]],
+} as const;
+
 export const sequences: readonly Sequence[] = [
   {
     id: "setup", phase: "setup.threat", opening: true,

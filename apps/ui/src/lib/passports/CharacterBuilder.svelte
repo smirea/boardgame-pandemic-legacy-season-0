@@ -37,8 +37,8 @@
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
   import { referencedMechanics } from "#lib/tutorial/mechanics.ts";
   import MechanicSlip from "#lib/tutorial/MechanicSlip.svelte";
-  import RuleCard from "#lib/tutorial/RuleCard.svelte";
-  import type { Topic } from "#lib/tutorial/topics.ts";
+  import { forgeSequence } from "#lib/tutorial/sequences.ts";
+  import TableLesson from "#lib/tutorial/TableLesson.svelte";
   import PassportEditor from "./PassportEditor.svelte";
   import FittingRoom from "./FittingRoom.svelte";
   import { printNotice } from "#lib/cards/PlayingCard.svelte";
@@ -77,20 +77,15 @@
   const session = $derived(live?.session);
   const view = $derived(session?.view);
   const guide = getGuide();
-  const forgeSteps: readonly Topic[] = ["creatingAlias", "cover", "assets"];
-  let forgePage = $state(0);
-  let forgeClosed = $state(false);
+  let forgeDismissed = $state(false);
   $effect.pre(() => {
     void guide?.generation;
     void affiliation;
-    forgeClosed = !live || affiliation !== "allied" || !guide || guide.seen("forge/allied");
-    forgePage = 0;
+    forgeDismissed = !live || affiliation !== "allied" || !guide || guide.seen(forgeSequence.id);
   });
-  function dismissForgeGuide() {
-    const focused = document.activeElement?.closest(".forge-guide");
-    guide?.remember("forge/allied");
-    forgeClosed = true;
-    if (focused) void tick().then(() => {
+  function dismissForgeGuide(wasFocused: boolean) {
+    forgeDismissed = true;
+    if (wasFocused) void tick().then(() => {
       if (document.activeElement === document.body && !builder?.closest("[inert]"))
         builder?.querySelector<HTMLElement>("[data-open-passport]")?.focus({ preventScroll: true });
     });
@@ -228,7 +223,7 @@
     });
   });
   const showForgeGuide = $derived(
-    !!live && affiliation === "allied" && !inspecting && !review && !forgeClosed &&
+    !!live && affiliation === "allied" && !inspecting && !review && !forgeDismissed &&
     !!guide && guide.enabled && !guide.suspended(),
   );
   const campaign = liveMotion();
@@ -374,12 +369,7 @@
   function handleKey(event: KeyboardEvent) {
     if (event.repeat && event.key === "Enter" && event.target === signButton) event.preventDefault();
     if (event.defaultPrevented || event.key !== "Escape" || builder?.closest("[inert]")) return;
-    if (showForgeGuide) {
-      event.stopPropagation();
-      event.preventDefault();
-      if (!event.repeat) dismissForgeGuide();
-      return;
-    }
+    if (showForgeGuide) return;
     if (!inspecting || following) return;
     event.stopPropagation();
     event.preventDefault();
@@ -517,19 +507,10 @@
       </FittingRoom>
     {/if}
   {/key}
-  {#if showForgeGuide && guide}
-    <div class="forge-guide" aria-live="polite">
-      <RuleCard {palette} topic={forgeSteps[forgePage]!}>
-        {#snippet controls()}
-          <button type="button" data-tip-guide data-ping="hud:guide" onclick={() => guide.showHandbook("characters")}>Field guide</button>
-          {#if forgePage + 1 < forgeSteps.length}<button type="button" onclick={dismissForgeGuide}>Skip</button>{/if}
-          <span>{forgePage + 1} / {forgeSteps.length}</span>
-          <button type="button" aria-disabled={!forgePage} aria-label="Previous tip" onclick={() => { if (forgePage) forgePage--; }}>←</button>
-          <button type="button" class="next" onclick={() => forgePage + 1 < forgeSteps.length ? forgePage++ : dismissForgeGuide()}>
-            {forgePage + 1 < forgeSteps.length ? "Next →" : "Got it"}
-          </button>
-        {/snippet}
-      </RuleCard>
+  {#if guide}
+    <div class="forge-guide">
+      <TableLesson {guide} {palette} sequenceId={forgeSequence.id} steps={forgeSequence.steps}
+        handbookSection="characters" hidden={!showForgeGuide} onclose={dismissForgeGuide} />
     </div>
   {/if}
   {#if turn && !inspecting}
@@ -654,11 +635,6 @@
     width: min(31%, 30rem);
     z-index: var(--z-hud);
   }
-  .forge-guide span { margin-left: auto; font-size: var(--font-size-label); font-variant-numeric: tabular-nums; }
-  .forge-guide button { cursor: pointer; padding: var(--space-1) var(--space-2-5); font-size: var(--font-size-label); font-weight: 600; }
-  .forge-guide button[aria-disabled="true"] { opacity: 0.4; cursor: default; }
-  .forge-guide .next { color: var(--ink-primary); background: var(--surface-desk); }
-  .forge-guide button:not([aria-disabled="true"]):hover { color: var(--ink-paper); background: var(--surface-saffron); }
   .watching {
     position: absolute;
     right: 6%;

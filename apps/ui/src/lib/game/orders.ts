@@ -4,14 +4,14 @@ import {
 } from "@repo/game";
 import { assetDetails, identityDetails } from "#lib/passports/identityDetails.ts";
 import { cityContext } from "#lib/board/cityInfo.ts";
-import { SYMBOL_BY_ID, type AnySymbolId } from "#lib/symbols/symbols.ts";
+import { SYMBOL_BY_ID, type FieldSymbolId } from "#lib/symbols/symbols.ts";
 
 type Kind = Action["a"];
-export const orders: Record<Kind, [string, AnySymbolId]> = {
+export const orders: Record<Kind, [string, FieldSymbolId]> = {
   drive: ["Drive or ferry", "action"],
-  "commercial-flight": ["Commercial flight", "action"],
-  "unrecorded-flight": ["Unrecorded flight", "action"],
-  "share-intel": ["Share intel", "debrief"],
+  "commercial-flight": ["Commercial flight", "allied"],
+  "unrecorded-flight": ["Unrecorded flight", "soviet"],
+  "share-intel": ["Share intel", "player-card"],
   "neutralize-agent": ["Neutralize", "agent"],
   "build-safehouse": ["Build safehouse", "safehouse"],
   "identify-target-city": ["Identify city", "target"],
@@ -25,9 +25,9 @@ export const orders: Record<Kind, [string, AnySymbolId]> = {
   "create-checkpoint": ["Place checkpoint", "checkpoint"],
   "get-treatment": ["Get treatment", "quarantine"],
   "disable-satellite": ["Disable satellite", "satellite"],
-  "enter-infiltration": ["Enter site", "tunnel"],
-  "exit-infiltration": ["Leave site", "tunnel"],
-  infiltrate: ["Infiltrate", "tunnel"],
+  "enter-infiltration": ["Enter site", "target"],
+  "exit-infiltration": ["Leave site", "target"],
+  infiltrate: ["Infiltrate", "target"],
   "complete-infiltration-objective": ["Complete mission", "target"],
   "unlock-hatchway": ["Unlock hatchway", "tunnel"],
   "coordinator-move": ["Coordinate", "action"],

@@ -22,7 +22,7 @@ export const discoveries = {
     ],
   },
   teamMove: {
-    title: "Active vs. inactive teams", symbol: "van-allied",
+    title: "Active vs. inactive teams", symbol: "van-neutral",
     figure: { kind: "active-team" },
     points: [
       "A team is active only in a city matching its affiliation; in any other city it is inactive.",
@@ -220,7 +220,7 @@ export const discoveries = {
     ],
   },
   trial: {
-    title: "Disrupt trials", symbol: "target", requires: "L",
+    title: "Disrupt trials", symbol: "exposed", requires: "L",
     figure: steps(["van-allied", "Position teams"], ["action", "Disrupt together"]),
     points: [
       "Meet the objective’s minimum. If it says “all”, cover every remaining trial city.",
@@ -260,7 +260,7 @@ export const discoveries = {
     ],
   },
   treatment: {
-    title: "Get treatment", symbol: "safehouse", requires: "O",
+    title: "Get treatment", symbol: "quarantine", requires: "O",
     figure: steps(["safehouse", "At a safehouse"], ["action", "Spend one action"]),
     points: [
       "Return one Symptom card from your hand to the supply.",
@@ -300,7 +300,7 @@ export const discoveries = {
     ],
   },
   disable: {
-    title: "Disable a satellite", symbol: "bug", requires: "T",
+    title: "Disable a satellite", symbol: "satellite", requires: "T",
     figure: steps(["control-center", "Reach the center"], ["bug", "Check for a bug"], ["satellite", "Remove satellite"]),
     points: [
       "Use an action in a city with a bugged Control Center.",

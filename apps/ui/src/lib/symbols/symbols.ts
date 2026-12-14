@@ -114,69 +114,28 @@ export type RulesSegment =
   | { kind: "debrief"; code: string };
 
 const TOKEN_RE = /\{(debrief:[A-Z]?\d+|[a-z-]+)\}/g;
+const DEBRIEF_RE = /\b(?:D(\d{3})|[Dd]ebrief\s+(\d{3}))\b/g;
 
-const AUTO_TERM_RULES: readonly [RegExp, AnySymbolId][] = [
-  [/\bAllied\b/, "allied"],
-  [/\bNeutral\b/i, "neutral"],
-  [/\bSoviet\b/, "soviet"],
-  [/\bDisease cubes?\b/i, "medusa"],
-  [/\bIncident tokens?\b/i, "incident"],
-  [/\bAction tokens?\b/i, "action-token"],
-  [/\bSatellites?\b/, "satellite"],
-  [/\bSurveillance\b/, "surveillance"],
-  [/\bsafehouses?\b/i, "safehouse"],
-  [/\bagents?\b/i, "agent"],
-  [/\bcover\b/i, "cover"],
-];
-
-const COMBINED_AUTO_RE =
-  /\b(Debrief\s+\d{3}|D\d{3}|Allied|Neutral|Soviet|Disease cubes?|Incident tokens?|Action tokens?|Satellites?|Surveillance|safehouses?|agents?|cover)\b/gi;
-
-function autoAnnotateText(text: string, symbols: boolean): RulesSegment[] {
+function parseDebriefRefs(text: string): RulesSegment[] {
   const out: RulesSegment[] = [];
   let cursor = 0;
-  for (const match of text.matchAll(symbols ? COMBINED_AUTO_RE : /\b(?:Debrief\s+\d{3}|D\d{3})\b/gi)) {
+  for (const match of text.matchAll(DEBRIEF_RE)) {
     const start = match.index ?? 0;
-    const raw = match[0];
-    if (/^agents?$/i.test(raw)) {
-      const before = text.slice(0, start);
-      const after = text.slice(start + raw.length);
-      if (/^agent$/i.test(raw) && /^\s+(?:passport\b|Sabik|Cooper|(?:C\.|Charles)\s+Sabik)/i.test(after)) continue;
-      // A briefing can address the operatives and mention Soviet agents in the same passage.
-      if (/\b(?:field|full|junior|dedicated|loyal|my|(?:every|for) new)\s+$/i.test(before)) continue;
-      if (/\b(?:hello|welcome|greetings|probationary period,|(?:development|further|improvement) as)\s+$/i.test(before)) continue;
-      if (/\bnot every\s+$/i.test(before) && /^\s+is as trustworthy\b/i.test(after)) continue;
-      if (/^(?:: it['’]s time to head out| assigned to the MEDUSA operation| within this organization)\b/i.test(after)) continue;
-    }
-    if (/^cover$/i.test(raw) && (/\b(?:front|back|passport|book)\s+$/i.test(text.slice(0, start)) ||
-      /^\s+of (?:their|your|the|a) passport\b/i.test(text.slice(start + raw.length)))) continue;
     if (start > cursor) out.push({ kind: "text", text: text.slice(cursor, start) });
-    const debriefMatch = /^(?:D(\d{3})|[Dd]ebrief\s+(\d{3}))$/.exec(raw);
-    if (debriefMatch) {
-      out.push({ kind: "debrief", code: `D${debriefMatch[1] ?? debriefMatch[2]}` });
-    } else {
-      const rule = AUTO_TERM_RULES.find(([re]) => re.test(raw));
-      if (rule) {
-        out.push({ kind: "symbol", id: rule[1] });
-        out.push({ kind: "text", text: ` ${raw}` });
-      } else {
-        out.push({ kind: "text", text: raw });
-      }
-    }
-    cursor = start + raw.length;
+    out.push({ kind: "debrief", code: `D${match[1] ?? match[2]}` });
+    cursor = start + match[0].length;
   }
   if (cursor < text.length) out.push({ kind: "text", text: text.slice(cursor) });
   return out;
 }
 
 /**
- * Parses `{allied}`, `{agent}`, `{debrief:D123}` markers inside rules or status copy.
- * When raw `@repo/game` rules prose contains no explicit `{...}` tokens, automatically pairs
- * canonical game nouns with their universal inline symbology glyphs.
+ * Parses explicit `{allied}`, `{agent}`, `{debrief:D123}` markers and plain `D123`/`Debrief 123` stamps.
+ * Plain-text game nouns are matched once via `#lib/tutorial/vocabulary.ts` (`ruleTerms`) in `RulesCopy.svelte`.
  */
-export function parseRulesCopy(source: string, symbols = true): RulesSegment[] {
+export function parseRulesCopy(source: string): RulesSegment[] {
   if (!source.includes("{")) {
-    return autoAnnotateText(source, symbols);
+    return parseDebriefRefs(source);
   }
   const out: RulesSegment[] = [];
   let cursor = 0;

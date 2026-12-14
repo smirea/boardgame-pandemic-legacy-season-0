@@ -41,13 +41,7 @@
 {/snippet}
 
 {#snippet copy(text: string)}
-  {#if guide?.enabled}
-    <RulesCopy {text} help />
-  {:else}
-    {#each text.split(/(Cover Occupation|Deep Cover|Counter Surveillance)/gi) as part, i (i)}
-      {#if i % 2}{part}{:else}<RulesCopy text={part} />{/if}
-    {/each}
-  {/if}
+  <RulesCopy {text} help />
 {/snippet}
 
 <article {@attach feedback("PackageInsert", () => ({ source, title: sheet.title }))}>

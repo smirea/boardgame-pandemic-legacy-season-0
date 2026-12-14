@@ -49,7 +49,6 @@ export { default as MechanicSlip } from "./tutorial/MechanicSlip.svelte";
 export { default as RuleCard } from "./tutorial/RuleCard.svelte";
 export { default as RuleLinks } from "./tutorial/RuleLinks.svelte";
 export { default as NotePanel } from "./tutorial/NotePanel.svelte";
-export { default as PrintNotes } from "./tutorial/PrintNotes.svelte";
 export { default as RuleTerm } from "./tutorial/RuleTerm.svelte";
 export { default as TableLesson } from "./tutorial/TableLesson.svelte";
 export { default as StoryScene } from "./story/StoryScene.svelte";

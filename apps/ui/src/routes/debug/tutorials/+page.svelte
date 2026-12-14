@@ -21,8 +21,8 @@
   import { cardMechanics, mechanicIndex, referencedMechanics } from "#lib/tutorial/mechanics.ts";
   import FieldGuide from "#lib/tutorial/FieldGuide.svelte";
   import RuleCard from "#lib/tutorial/RuleCard.svelte";
-  import PrintNotes from "#lib/tutorial/PrintNotes.svelte";
-  import { sequences } from "#lib/tutorial/sequences.ts";
+  import NotePanel from "#lib/tutorial/NotePanel.svelte";
+  import { forgeSequence, sequences } from "#lib/tutorial/sequences.ts";
   import { notes, type Topic } from "#lib/tutorial/topics.ts";
   import { lines } from "../story/readings.ts";
   import { lineKey } from "#lib/tutorial/terms.ts";
@@ -146,7 +146,7 @@
           </div>
         {/await}
         {#if covered.length && guide.enabled}
-          <PrintNotes {id} topics={covered} {palette} paused={false} />
+          <NotePanel {palette} standalone={{ id, topics: covered, paused: false }} />
         {:else}
           <p>{reverse ? "Back" : `${face.title} · Front`} · {guide.enabled ? "No applicable notes" : "Tutorials off"}</p>
         {/if}
@@ -211,6 +211,7 @@
   {#each sequences as sequence (sequence.id)}
     <p><strong>{sequence.phase ?? sequence.decision}</strong> · {sequence.steps.map(s => notes[s.topic].title).join(" → ")}</p>
   {/each}
+  <p><strong>{forgeSequence.label}</strong> · {forgeSequence.steps.map(topic => notes[topic].title).join(" → ")}</p>
   <h2 id="script">Dialogue · {examples.length} annotated of {lines.length}</h2>
   {#each lines as item (lineKey(item.reading.ref, item.index))}
     {@const key = lineKey(item.reading.ref, item.index)}
