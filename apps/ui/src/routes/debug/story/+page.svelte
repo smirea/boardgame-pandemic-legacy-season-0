@@ -7,8 +7,10 @@
   import { printedSide } from "#lib/archive.ts";
   import debriefIndex from "../../../../../../docs/game/records/debrief/index.json";
   import AudioMixer from "#lib/audio/AudioMixer.svelte";
-  import type { AudioPeriod } from "#lib/audio/contract.ts";
-  import { FOLEY_CATALOG, STINGER_CATALOG, soundscape } from "#lib/audio/soundscape.svelte.ts";
+  import { DEFAULT_AUDIO_SNAPSHOT, type AudioPeriod, type AudioStateSnapshot } from "#lib/audio/contract.ts";
+  import { followsBoard, tension } from "#lib/audio/composer.ts";
+  import { MILESTONES, radioLine, type Handler, type Milestone } from "#lib/audio/radio.ts";
+  import { FOLEY_CATALOG, RADIO_GAP, RADIO_REPEAT, STINGER_CATALOG, soundscape } from "#lib/audio/soundscape.svelte.ts";
   import { PERIOD_SCORES } from "#lib/audio/theory.ts";
   import CastPortrait from "#lib/characters/CastPortrait.svelte";
   import { CAST_ROSTER } from "#lib/characters/cast.ts";
@@ -21,8 +23,19 @@
   import { provideGuide } from "#lib/tutorial/guide.svelte.ts";
   import { catalog, extras, lines, readings } from "./readings.ts";
 
-  const sections = ["legacy", "operations", "debrief", "box", "door", "room", "system", "rule", "cast", "sound", "recordings"] as const;
+  const sections = ["legacy", "operations", "debrief", "box", "door", "room", "system", "rule", "cast", "sound", "radio", "recordings"] as const;
   const periods = Object.keys(PERIOD_SCORES) as AudioPeriod[];
+  const milestones = Object.keys(MILESTONES) as Milestone[];
+  const presets: Record<string, Partial<AudioStateSnapshot>> = {
+    "Quiet table": { period: "act1-espionage" },
+    "Last two turns": { period: "act1-espionage", turnsLeft: 2, incidents: 4, agentLoad: 0.75, minCoverLeft: 1 },
+    "Escalation": { period: "medusa-dawn", escalationActive: true, diseaseLoad: 0.8, outbreaks: 2, resolvingThreats: true },
+    "Infiltration": { period: "infiltration", inInfiltration: true, pursuitCities: 5, satellitesActive: 2, threatLevel: 3 },
+    "Upkeep": { period: "upkeep" },
+  };
+  let handler = $state<Handler | null>("coop");
+  let cooldown = $state(false);
+  const pressure = $derived(Math.round(tension(soundscape.snapshot) * 100));
   let browser = $state<HTMLElement>();
   const originalIndex = `/debug/originals?id=${encodeURIComponent(debriefIndex.id)}`;
   const index = printedSide(debriefIndex, "front");
@@ -173,6 +186,38 @@
       {/each}
       <h2 data-jump="sound">Sound</h2>
       <AudioMixer />
+      <h2 data-jump="radio">Live radio</h2>
+      <p>Only disclosed handlers call in. Dialogue takes priority. Fast replay skips calls.</p>
+      <div class="tuning">
+        <label>Handler
+          <select bind:value={handler} onchange={() => soundscape.stopRadio()}>
+            <option value={null}>Undisclosed</option>
+            {#each CAST_ROSTER.filter(actor => actor.id !== "narrator") as actor (actor.id)}
+              <option value={actor.id}>{actor.name}</option>
+            {/each}
+          </select>
+        </label>
+        <label><input type="checkbox" bind:checked={cooldown} /> Live cooldown · {RADIO_GAP}s / repeat {RADIO_REPEAT}s</label>
+        <label>Tension {pressure}%
+          <input type="range" min="0" max="100" value={pressure}
+            oninput={(e) => {
+              if (!followsBoard(soundscape.snapshot)) soundscape.setPeriod("act1-espionage");
+              soundscape.updateSnapshot({ auditionPressure: e.currentTarget.valueAsNumber / 100 });
+              soundscape.startScore();
+            }} />
+        </label>
+        {#if soundscape.scoreInfo}<p>{soundscape.scoreInfo}</p>{/if}
+        {#if soundscape.voiceError}<p role="alert">Voice unavailable · Select the line to retry</p>{/if}
+        {#each Object.entries(presets) as [name, preset] (name)}
+          <button type="button" onclick={() => soundscape.syncState({ ...DEFAULT_AUDIO_SNAPSHOT, ...preset })}>{name}</button>
+        {/each}
+      </div>
+      {#each milestones as event (event)}
+        {@const line = radioLine(event, handler)}
+        <button type="button" onclick={() => soundscape.react(event, handler, !cooldown)}>
+          <b>{MILESTONES[event].label}</b>{line ?? "Effects only"}
+        </button>
+      {/each}
       <h3>Score · {periods.length}</h3>
       {#each periods as period (period)}
         <button type="button" disabled={soundscape.recordingsFailed} aria-pressed={soundscape.playing && soundscape.period === period} onclick={() => score(period)}>
@@ -261,7 +306,7 @@
       <label>Replay <select value={soundscape.replaySpeed} onchange={(e) => soundscape.hushForReplay(Number(e.currentTarget.value))}>
         {#each REPLAY_SPEEDS as rate (rate)}<option value={rate}>{rate}×</option>{/each}
       </select></label>
-      <span>{soundscape.unlocked ? soundscape.period : "Awaiting gesture"} · {soundscape.voicePlaying ? soundscape.auditioningCast : "No voice"} · music {Math.round(soundscape.musicDuck * 100)}%</span>
+      <span>{soundscape.unlocked ? soundscape.period : "Awaiting gesture"} · tension {pressure}% · {soundscape.voiceLoading ? "Loading" : soundscape.voicePlaying ? soundscape.auditioningCast : "No voice"} · music {Math.round(soundscape.musicDuck * 100)}%</span>
       <meter aria-label="Output" min="0" max="1" value={soundscape.meterLevel}></meter>
     </footer>
   </div>
@@ -274,6 +319,10 @@
   .filed { place-self: center; width: 44rem; height: 66vh; }
   aside { border-right: 1px solid var(--border-strong); }
   .browser { overflow: auto; }
+  .tuning { padding: var(--space-2) var(--space-3); font-size: var(--font-size-label); }
+  .tuning label { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-2); }
+  .tuning input[type=range] { flex: 1; accent-color: var(--surface-saffron); }
+  .browser .tuning button { width: auto; padding: var(--space-1) var(--space-2); }
   header, footer, .links, .history, form { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
   nav, header, footer, .history { padding: var(--space-2); background: var(--surface-chrome); font-size: var(--font-size-label); }
   form { margin-bottom: var(--space-2); }

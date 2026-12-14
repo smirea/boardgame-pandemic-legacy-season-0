@@ -84,6 +84,7 @@ const FOLEY_INFO: Record<FoleyCue, Omit<FoleySpec, "id">> = {
     family: "radio",
     detail: "Soviet reconnaissance Satellite sweep across an active region",
   },
+  "radio-static": { label: "Radio static", family: "radio", detail: "Brief squelch as a field transmission comes through" },
   "radio-click": {
     label: "Radio Click",
     family: "radio",
@@ -346,6 +347,10 @@ export function playCue(rig: Rig, cue: FoleyCue, o: CueOptions = {}): void {
     });
 
   switch (cue) {
+    case "radio-static":
+      n(0, { dur: 0.14, gain: 0.19, type: "bandpass", freq: 1700, freqEnd: 3100, q: 1.5 });
+      n(0.054, { dur: 0.033, gain: 0.13, type: "highpass", freq: 2400 });
+      break;
     case "contact-strike":
       n(0, { dur: 0.28, gain: 0.14, attack: 0.02, type: "bandpass", freq: 2100, freqEnd: 3200, q: 2.4 });
       n(0.26, { dur: 0.02, gain: 0.1, type: "highpass", freq: 3000 });

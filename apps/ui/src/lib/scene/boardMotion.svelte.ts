@@ -217,6 +217,10 @@ export class BoardMotion {
     }
     const reversing = game.totalLogCount < prev.totalLogCount ||
       (game.totalLogCount === prev.totalLogCount && game.turn === prev.turn && view.undoDepth < before.undoDepth && game.actionsLeft > prev.actionsLeft);
+    if (!spectator && !!before.table.undoVote !== !!view.table.undoVote) {
+      soundscape.stopRadio();
+      soundscape.react(view.table.undoVote ? "tribunal" : "resolved", null);
+    }
     const followingReturn = reversing && (this.#running?.reversing || [...this.#scheduled].some(batch => batch.reversing));
     if (reversing) {
       if (!spectator && view.undoDepth < before.undoDepth) soundscape.playFoley("ui-undo");
@@ -328,6 +332,7 @@ export class BoardMotion {
 
   #pace() {
     this.table.catchUp = Math.min(3, 1 + Math.max(0, this.#backlog - 1) * 0.45);
+    soundscape.holdScore(this.busy);
   }
 
   // Advance on the very frame the shared desk stage lands, even at inspection speed or after a GPU stall.
@@ -384,7 +389,7 @@ export class BoardMotion {
       }
       this.board = target;
       if (this.impact) {
-        if (this.impact.kind === "incident") this.effects.incidentLanded(this.impact.cities, table, spectator);
+        if (this.impact.kind === "incident") this.effects.incidentLanded(this.impact.cities, table, spectator, view);
         await this.#progress("beat", "Mark the spent tokens", reduced ? 750 : left! <= 2 ? 1650 : 1100);
         if (context.alive()) this.impact = undefined;
       }
@@ -547,7 +552,7 @@ export class BoardMotion {
       const focus = () => {
         if (focused) return;
         focused = true;
-        if (escalation && !catchingUp && (!spectator || soundscape.replaySpeed <= 1)) soundscape.playStinger("escalation");
+        if (escalation && !catchingUp) this.effects.escalationRevealed(view, spectator);
         if (batch.hold === "threat" && from === "threat" && view.phase === "setup.threat") release();
         if (cue?.cue === "incident") {
           const effect = print.face.kind === "infection" ? "No Incident effect" : cue.title;

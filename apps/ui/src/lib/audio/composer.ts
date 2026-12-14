@@ -6,6 +6,7 @@ import {
   availablePitchClasses,
   CHORD_TONES,
   colorChord,
+  harmonicPressure,
   modeForThreat,
   nearestIn,
   PERIOD_SCORES,
@@ -16,23 +17,33 @@ import {
 
 export type Harmony = { tonic: number; mode: Mode; chord: Chord; pcs: number[] };
 
-export function tension(s: AudioStateSnapshot) {
-  if (s.confrontationDrop || ["lobby", "upkeep", "victory", "defeat", "epilogue"].includes(s.period)) return 0;
-  return Math.min(
-    1,
-    (s.threatLevel - 2) * 0.18 +
-      Math.min(0.27, s.primedAgentCities * 0.035 + s.primedMedusaCities * 0.065) +
-      (s.minCoverLeft <= 2 ? 0.17 : 0) +
-      Math.min(0.1, s.satellitesActive * 0.025) +
-      (s.inInfiltration ? 0.16 : 0) +
-      (s.escalationActive ? 0.45 : 0),
-  );
+export function followsBoard(s: AudioStateSnapshot) {
+  return !s.confrontationDrop && !["lobby", "upkeep", "victory", "defeat", "epilogue", "confrontation"].includes(s.period);
 }
 
-function harmony(s: AudioStateSnapshot, base: Chord, bar: number): Harmony {
+export function tension(s: AudioStateSnapshot) {
+  if (!followsBoard(s)) return 0;
+  if (s.auditionPressure !== undefined) return s.auditionPressure;
+  const scarcity = Math.max(s.agentLoad, s.diseaseLoad);
+  const clock = s.turnsLeft === null ? 0 : Math.max(0, 1 - s.turnsLeft / 8);
+  const spent = s.incidents + s.outbreaks;
+  const pressure = (s.threatLevel - 2) * 0.09 +
+    (s.agentLoad + s.diseaseLoad) * 0.12 +
+    Math.min(0.16, s.primedAgentCities * 0.022 + s.primedMedusaCities * 0.04) +
+    spent * 0.048 + clock * 0.32 +
+    (s.minCoverLeft <= 2 ? 0.09 : 0) +
+    Math.min(0.14, s.satellitesActive * 0.03 + s.pursuitCities * 0.016) +
+    (s.inInfiltration ? 0.13 : 0) + (s.resolvingThreats ? 0.08 : 0);
+  // Any one exhausted supply deserves the alarm even on an otherwise quiet board.
+  return Math.min(1, Math.max(pressure, clock * 0.88, scarcity ** 3 * 0.92, spent / 8) +
+    (s.escalationActive ? 0.36 : 0));
+}
+
+function harmony(s: AudioStateSnapshot, base: Chord, bar: number, pressure = tension(s)): Harmony {
   const score = PERIOD_SCORES[s.period];
-  const mode = modeForThreat(score.mode, s.threatLevel);
-  const chord = colorChord(base, s.threatLevel, score.tonic, bar);
+  const color = harmonicPressure(s.threatLevel, pressure);
+  const mode = modeForThreat(score.mode, color);
+  const chord = colorChord(base, color, score.tonic, bar);
   return { tonic: score.tonic, mode, chord, pcs: availablePitchClasses(chord, mode, score.tonic) };
 }
 
@@ -114,10 +125,14 @@ export class Composer {
   }
 
   setState(next: AudioStateSnapshot) {
+    const transition = this.#state.period !== next.period;
     this.#state = next;
-    if (this.#session) {
+    if (this.#session && this.#running && transition) {
+      const { audio } = this.#session;
+      this.#retire();
+      this.#listen(audio);
+    } else if (this.#session) {
       this.#mix(this.#session);
-      if (this.#timer !== undefined) this.#fill(this.#session);
     }
   }
 
@@ -179,10 +194,14 @@ export class Composer {
     this.#running = true;
     void this.#rig.recordings.then((audio) => {
       if (!audio || !this.#running || this.#session) return;
-      const session = this.#begin(audio);
-      session.ctx.addEventListener("statechange", this.#schedule);
-      this.#schedule();
+      this.#listen(audio);
     });
+  }
+
+  #listen(audio: AudioBuffer) {
+    const session = this.#begin(audio);
+    session.ctx.addEventListener("statechange", this.#schedule);
+    this.#schedule();
   }
 
   async prime(until: number) {
@@ -194,6 +213,10 @@ export class Composer {
 
   stop() {
     this.#running = false;
+    this.#retire();
+  }
+
+  #retire() {
     clearInterval(this.#timer);
     this.#timer = undefined;
     const session = this.#session;
@@ -201,9 +224,9 @@ export class Composer {
     this.#bars = [];
     if (!session) return;
     const now = session.ctx.currentTime;
-    for (const [source, at] of session.sources) source.stop(at > now || session.ctx.state !== "running" ? now : now + 0.32);
+    for (const [source, at] of session.sources) source.stop(at > now || session.ctx.state !== "running" ? now : now + 0.5);
     session.ctx.removeEventListener("statechange", this.#schedule);
-    for (const bus of [session.dry, session.send]) bus.gain.setTargetAtTime(0, session.ctx.currentTime, 0.06);
+    for (const bus of [session.dry, session.send]) bus.gain.setTargetAtTime(0, now, 0.11);
     setTimeout(() => {
       session.dry.disconnect();
       session.send.disconnect();
@@ -217,9 +240,9 @@ export class Composer {
     const out = barOutput(session, start);
     const score = PERIOD_SCORES[state.period];
     const section = score.form[sectionIndex]!;
-    const chords = section.bars[bar]!.map((c) => harmony(state, c, bar));
-    const chordAt = (pos: number) => chords[Math.floor((pos * chords.length) / 4)]!;
     const push = cursor.pressure + (tension(state) - cursor.pressure) * 0.38;
+    const chords = section.bars[bar]!.map((c) => harmony(state, c, bar, push));
+    const chordAt = (pos: number) => chords[Math.floor((pos * chords.length) / 4)]!;
     const bpm = score.bpm + push * 7;
     const beat = 60 / bpm;
     const swing = 0.5 + (score.swing - 0.5) * 0.58;
@@ -293,7 +316,16 @@ export class Composer {
     }
 
     // Leave whole phrases open for the players. The brass answers the piano across the bar line.
-    if (!spare && !breakBar && (bar < 4 || section.name === "B" || variation === 2)) {
+    const signal = !spare && push > 0.42 && (bar + variation) % (push > 0.76 ? 2 : 4) === 0;
+    if (signal) {
+      const pitch = nearestIn([chordAt(0).chord.root], 73);
+      const echo = nearestIn(chordAt(2).pcs, pitch - 4);
+      const velocity = 0.14 + 0.18 * push;
+      vibraphone(out, at(swing), pitch, beat * 0.38, velocity, 0.16);
+      vibraphone(out, at(1), pitch + 1, beat * 0.32, velocity * 0.78, 0.08);
+      if (push > 0.65) vibraphone(out, at(1 + swing), pitch, beat * 0.32, velocity, 0.16);
+      note(out, out.audio, "horn", at(2 + swing), echo - 12, beat * 0.9, 0.09, -0.12);
+    } else if (!spare && !breakBar && (bar < 4 || section.name === "B" || variation === 2)) {
       const shape = bar % 4;
       const phrase =
         variation === 1

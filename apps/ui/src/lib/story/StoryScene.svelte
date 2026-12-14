@@ -52,6 +52,12 @@
   let openMixer = $state<HTMLElement>();
   const covered = $derived(paused || !!openMixer);
   const campaign = liveMotion();
+  $effect(() => {
+    if (!campaign || paused) return;
+    soundscape.stopRadio();
+    soundscape.setDucked(true);
+    return () => soundscape.setDucked(false);
+  });
   // Autoplay runs before the tutorial reader samples the player, so a voiced line waits for its spoken cue.
   $effect(() => {
     const moment = id;

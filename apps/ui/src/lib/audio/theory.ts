@@ -284,6 +284,12 @@ export function formBars(form: readonly Section[]): number {
   return form.reduce((sum, s) => sum + s.bars.length, 0);
 }
 
+export function harmonicPressure(threat: 2 | 3 | 4, pressure: number) {
+  if (pressure === 0) return 2;
+  if (threat === 4 || pressure >= 0.73) return 4;
+  return threat === 3 || pressure >= 0.44 ? 3 : 2;
+}
+
 /** Threat bends the melody's mode: cool Dorian, then natural minor, then Phrygian's flat second. */
 export function modeForThreat(base: Mode, threat: 2 | 3 | 4): Mode {
   if (base === "lydian" || base === "ionian" || base === "harmonic") return base;

@@ -193,7 +193,7 @@ export function resetSessionMix() {
 }
 
 function audible(): boolean {
-  if (audioSettings.muted) return false;
+  if (audioSettings.muted || !audioSettings.master) return false;
   if (typeof document !== "undefined" && document.hidden) return false;
   return focused;
 }
@@ -207,7 +207,7 @@ export function applyMix() {
   f.master.gain.setTargetAtTime(audioSettings.muted ? 0 : audioSettings.master, now, 0.04);
   f.music.gain.setTargetAtTime(audioSettings.music * 0.9 * hushLevel, now, 0.12);
   f.musicDuck.gain.setTargetAtTime(duckLevel, now, duckLevel < 1 ? 0.12 : 0.45);
-  f.stinger.gain.setTargetAtTime(audioSettings.sfx * 0.66, now, 0.05);
+  f.stinger.gain.setTargetAtTime(audioSettings.sfx * 0.66 * hushLevel, now, 0.05);
   f.sfx.gain.setTargetAtTime(audioSettings.sfx * (hushLevel < 1 ? 0.6 + hushLevel * 0.4 : 1), now, 0.03);
   f.voice.gain.setTargetAtTime(audioSettings.voiceEnabled ? audioSettings.voice : 0, now, 0.04);
 

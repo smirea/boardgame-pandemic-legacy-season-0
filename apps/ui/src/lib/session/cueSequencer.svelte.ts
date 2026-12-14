@@ -1,6 +1,7 @@
 import { findInfiltrationEdge, pack, type AnimationCue, type CityId, type PassportColor, type PlayerView, type SeatId } from "@repo/game";
 import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
 import { evaluationMusic } from "#lib/audio/contract.ts";
+import { liveHandler, type Milestone } from "#lib/audio/radio.ts";
 import { soundscape } from "#lib/audio/soundscape.svelte.ts";
 import { travelMode } from "#lib/scene/board.ts";
 import { attachStageRaf, Stage } from "#lib/motion/stage.svelte.ts";
@@ -59,6 +60,12 @@ function stinger(ctx: Pick<CueHandlerContext, "spectator">, kind: Parameters<typ
   if (!ctx.spectator || soundscape.replaySpeed <= 1) soundscape.playStinger(kind);
 }
 
+function react({ view, spectator, cues }: Pick<CueHandlerContext, "view" | "spectator"> & { cues?: CueHandlerContext["cues"] }, event: Milestone) {
+  const live = !spectator && view.phase.startsWith("playing.") && !view.table.undoVote
+    && !cues?.some((c) => c.cue === "reading-modal");
+  soundscape.react(event, live ? liveHandler(view.campaign) : null);
+}
+
 /**
  * Exhaustive choreography registry: TypeScript fails compilation if any `AnimationCue` variant
  * from `@repo/game` lacks an explicit visual channel and runtime handler here.
@@ -83,6 +90,7 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
   "reading-modal": {
     visual: "overlay",
     run: (item, ctx) => {
+      soundscape.stopRadio();
       switch (item.ref) {
         case "door/14": soundscape.playFoley("briefcase-knock"); break;
         case "door/19": soundscape.playFoley("briefcase-clasp"); break;
@@ -282,8 +290,7 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
   outbreak: {
     visual: "stage-sequence",
     run: (item, ctx) => {
-      soundscape.playFoley("outbreak-surge");
-      stinger(ctx, "outbreak");
+      react(ctx, "outbreak");
       ctx.triggerExplosion(item.city, "medusa");
       ctx.triggerShake(0.015, 420);
       ctx.pushLine(`MEDUSA OUTBREAK in ${cityName(item.city)}`, "crisis");
@@ -295,7 +302,7 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
       if (item.step === "intensify") {
         const entry = ctx.view.game?.recentLog.findLast(e => e.t === "escalation" && e.step === item.step);
         if (entry?.t === "escalation" && (entry.intensified?.length ?? 0) > 1) soundscape.playFoley("deck-shuffle");
-      } else stinger(ctx, "escalation");
+      }
       ctx.triggerShake(0.008, 260);
       ctx.pushLine(`ESCALATION: ${item.detail}`, "crisis");
     },
@@ -303,19 +310,23 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
   satellite: {
     visual: "board-diff",
     run: (item, ctx) => {
-      soundscape.playFoley("radar-ping");
+      react(ctx, item.action === "launched" ? "satellite" : "offline");
       ctx.pushLine(`Satellite ${item.action} (${item.region})`, "crisis");
     },
   },
   "cover-scratch": {
     visual: "overlay",
-    run: () => soundscape.playFoley("foil-scratch"),
+    run: (item, ctx) => {
+      const player = item.seat && ctx.view.game?.players[item.seat];
+      const alias = player?.passport && player.activeAlias && ctx.view.campaign.passports[player.passport].aliases[player.activeAlias];
+      const low = alias && !alias.burned && alias.coverTrackLength - alias.coverScratched <= 2;
+      react(ctx, low && item.result !== "burned" ? "cover" : "scratch");
+    },
   },
   "alias-burned": {
     visual: "overlay",
     run: (item, ctx) => {
-      soundscape.playFoley("stamp-thump");
-      stinger(ctx, "alias-burned");
+      react(ctx, "burned");
       ctx.triggerShake(0.009, 240);
       ctx.pushLine(`ALIAS BURNED (${item.passport.toUpperCase()})`, "crisis");
     },
@@ -397,7 +408,7 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
   "pearl-door-opened": {
     visual: "overlay",
     run: (item, ctx) => {
-      soundscape.playFoley("door-peel");
+      react(ctx, "discovery");
       ctx.pushLine(`Opened PEARL Door ${item.door}`, "story");
     },
   },
@@ -424,7 +435,7 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
   "funding-changed": {
     visual: "hud-state",
     run: (item, ctx) => {
-      soundscape.playFoley("action-token-clink");
+      react(ctx, "funding");
       ctx.pushLine(`Funding ${item.from} -> ${item.to}`, "routine");
     },
   },
@@ -461,7 +472,8 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
         const from = ctx.before?.game?.players[item.seat].infiltration;
         // A burn may already have returned the pawn to Washington. The entry records the room it reached.
         const edge = from?.site === item.site && findInfiltrationEdge(item.site, from.room, item.room);
-        if (edge && edge.securitySlots) soundscape.playFoley("security-token-match", { intensity: 0.65 });
+        if (!from && ctx.view.game?.players[item.seat].infiltration) react(ctx, "entry");
+        else if (edge && edge.securitySlots) soundscape.playFoley("security-token-match", { intensity: 0.65 });
         else soundscape.playFoley("pawn-place");
       }
       ctx.pushLine(item.detail, "routine");
@@ -470,7 +482,10 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
   "objective-resolved": {
     visual: "overlay",
     run: (item, ctx) => {
-      stinger(ctx, item.status === "completed" ? "objective-complete" : "objective-fail");
+      if (item.status === "completed") {
+        const goal = ctx.view.game?.objectives.find(o => o.id === item.objective);
+        react(ctx, goal?.infiltrationRoom === "pearl-manufacturing-facility" ? "sabotage" : "objective");
+      } else stinger(ctx, "objective-fail");
       ctx.pushLine(`${item.objective}: ${item.status.toUpperCase()}`, item.status === "completed" ? "story" : "crisis");
     },
   },
@@ -550,10 +565,13 @@ export class LiveCueSequencer {
     ];
   }
 
+  escalationRevealed(view: PlayerView, spectator: boolean) {
+    react({ view, spectator }, "escalation");
+  }
+
   // Cover loss can interrupt a wave before its bottom-card cue exists.
-  incidentLanded(cities: readonly CityId[], table: Table, spectator: boolean) {
-    soundscape.playFoley("incident-hit");
-    stinger({ spectator }, "incident");
+  incidentLanded(cities: readonly CityId[], table: Table, spectator: boolean, view: PlayerView) {
+    react({ view, spectator }, "incident");
     if (table.reduced) return;
     for (const city of cities) this.#triggerExplosion(city, "incident");
     this.#triggerShake(0.012, 340);
@@ -650,6 +668,7 @@ export class LiveCueSequencer {
   }
 
   reset() {
+    soundscape.interruptBoard();
     this.#stage.reset();
     for (const id of Object.keys(this.#burstMeta)) delete this.#stage.poses[id];
     this.#burstMeta = {};

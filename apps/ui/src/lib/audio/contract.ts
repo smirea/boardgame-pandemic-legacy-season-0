@@ -27,6 +27,7 @@ export type FoleyCue =
   | "stamp-thump"
   | "radar-ping"
   | "radio-click"
+  | "radio-static"
   | "briefcase-clasp"
   | "briefcase-blast"
   // Full tabletop interaction foley
@@ -87,10 +88,18 @@ export type StingerKind =
 
 export type AudioStateSnapshot = {
   period: AudioPeriod;
+  auditionPressure?: number;
   month: number;
   threatLevel: 2 | 3 | 4;
   primedAgentCities: number;
   primedMedusaCities: number;
+  agentLoad: number;
+  diseaseLoad: number;
+  incidents: number;
+  outbreaks: number;
+  pursuitCities: number;
+  turnsLeft: number | null;
+  resolvingThreats: boolean;
   minCoverLeft: number;
   satellitesActive: number;
   inInfiltration: boolean;
@@ -114,6 +123,13 @@ export const DEFAULT_AUDIO_SNAPSHOT: AudioStateSnapshot = {
   threatLevel: 2,
   primedAgentCities: 0,
   primedMedusaCities: 0,
+  agentLoad: 0,
+  diseaseLoad: 0,
+  incidents: 0,
+  outbreaks: 0,
+  pursuitCities: 0,
+  turnsLeft: null,
+  resolvingThreats: false,
   minCoverLeft: 10,
   satellitesActive: 0,
   inInfiltration: false,
@@ -160,6 +176,9 @@ export function deriveAudioSnapshot(view: PlayerView | null, accent?: AudioPerio
     period = "december-crisis";
   }
 
+  let agents = 0;
+  let cubes = 0;
+  let pursuitCities = 0;
   let primedAgentCities = 0;
   let primedMedusaCities = 0;
   let minCoverLeft = 10;
@@ -171,8 +190,11 @@ export function deriveAudioSnapshot(view: PlayerView | null, accent?: AudioPerio
   if (g) {
     threatLevel = g.threatLevel >= 4 ? 4 : g.threatLevel >= 3 ? 3 : 2;
     satellitesActive = g.satellites.length;
-    escalationActive = g.pendingTop?.t === "escalation";
+    escalationActive = g.pendingTop?.t === "escalation" || !!g.escalationsInPlay?.length;
     for (const ct of Object.values(g.cities)) {
+      agents += ct.agents;
+      cubes += ct.diseaseCubes;
+      if (ct.pursuit) pursuitCities++;
       if (ct.agents >= 3) primedAgentCities += 1;
       if (ct.diseaseCubes >= 3) primedMedusaCities += 1;
     }
@@ -192,6 +214,13 @@ export function deriveAudioSnapshot(view: PlayerView | null, accent?: AudioPerio
     threatLevel,
     primedAgentCities,
     primedMedusaCities,
+    agentLoad: agents / Math.max(1, agents + (g?.supplies.agents ?? 0)),
+    diseaseLoad: cubes / Math.max(1, c.diseaseCubeSupplyMax),
+    incidents: g?.stats.incidents ?? 0,
+    outbreaks: g?.stats.outbreaks ?? 0,
+    pursuitCities,
+    turnsLeft: g && view.phase.startsWith("playing.") ? g.insights.playerDeck.turnsLeft : null,
+    resolvingThreats: view.phase === "playing.threat" || view.phase === "playing.draw",
     minCoverLeft,
     satellitesActive,
     inInfiltration,

@@ -17,6 +17,7 @@ import {
   unlockNow,
 } from "./engine.ts";
 import { DEFAULT_KEY, Fatigue, playCue, playStingerCue, STINGER_SECONDS, type KeyContext } from "./foley.ts";
+import { MILESTONES, RADIO_LINES, radioLine, type Handler, type Milestone } from "./radio.ts";
 import { audioSettings } from "./settings.svelte.ts";
 
 export { FOLEY_CATALOG, STINGER_CATALOG, type FoleyFamily, type FoleySpec, type StingerSpec } from "./foley.ts";
@@ -38,6 +39,14 @@ export type ScoreMixState = {
 export type VoiceOptions = { onEnd?: () => void; duck?: number };
 
 const VOICE_DUCK = 0.3;
+export const RADIO_GAP = 18;
+export const RADIO_REPEAT = 90;
+const transmissions = import.meta.glob<string>("./radio/*.mp3", { eager: true, query: "?url", import: "default" });
+for (const [event, lines] of Object.entries(RADIO_LINES)) {
+  for (const handler of Object.keys(lines)) {
+    if (!transmissions[`./radio/${handler}-${event}.mp3`]) throw new Error(`Missing radio call for ${handler}/${event}`);
+  }
+}
 
 /**
  * One facade over the live score, foley, stingers and voice bus. The audio graph opens on the first gesture,
@@ -59,11 +68,18 @@ class SoundscapeEngine {
   lastStinger = $state<StingerKind | null>(null);
   meterLevel = $state(0);
   stepIndex = $state(0);
+  scoreInfo = $state("");
   prefersReduced = $state(false);
   snapshot = $state<AudioStateSnapshot>({ ...DEFAULT_AUDIO_SNAPSHOT });
   replaySpeed = $state(1);
 
   #composer: Composer | null = null;
+  #holdingScore = false;
+  #pendingScore?: AudioStateSnapshot;
+  #radioUntil = 0;
+  #repeatUntil = new Map<Milestone, number>();
+  #radioLoading?: ReturnType<typeof setTimeout>;
+  #lastAccent = -Infinity;
   #fatigue = new Fatigue();
   #autoplay = false;
   #voice: HTMLAudioElement | null = null;
@@ -168,10 +184,28 @@ class SoundscapeEngine {
 
   /** Follows the live table. The first call arms the score to start as soon as audio is unlocked. */
   syncState(next: AudioStateSnapshot) {
+    if (this.#holdingScore) {
+      this.#pendingScore = next;
+      return;
+    }
     this.snapshot = { ...next };
     this.#composer?.setState(this.snapshot);
     this.#autoplay = true;
     if (this.unlocked && !this.playing) this.startScore();
+  }
+
+  // Campaign can receive a draw before its face turns. Wait for the desk to release the batch.
+  holdScore(hold: boolean) {
+    this.#holdingScore = hold;
+    if (hold || !this.#pendingScore) return;
+    const next = this.#pendingScore;
+    this.#pendingScore = undefined;
+    this.syncState(next);
+  }
+
+  interruptBoard() {
+    this.holdScore(false);
+    this.stopRadio();
   }
 
   #patchSnapshot(patch: Partial<AudioStateSnapshot>) {
@@ -210,6 +244,7 @@ class SoundscapeEngine {
   hushForReplay(speed: number) {
     const sp = Number.isFinite(speed) && speed > 0 ? speed : 1;
     this.replaySpeed = sp;
+    if (sp > 1) this.stopRadio();
     setReplayHush(sp <= 1 ? 1 : sp <= 2 ? 0.55 : 0.32);
   }
 
@@ -297,6 +332,7 @@ class SoundscapeEngine {
 
   stopScore() {
     this.playing = false;
+    this.scoreInfo = "";
     this.#autoplay = false;
     this.#composer?.stop();
   }
@@ -304,6 +340,12 @@ class SoundscapeEngine {
   endSession() {
     this.stopScore();
     this.#composer = null;
+    this.#holdingScore = false;
+    this.#pendingScore = undefined;
+    this.stopRadio();
+    this.#radioUntil = 0;
+    this.#repeatUntil.clear();
+    this.#lastAccent = -Infinity;
     this.#stingerUntil = this.#breathUntil = this.#meterUntil = 0;
     this.#stingerDip = 1;
     this.#ducked = false;
@@ -344,13 +386,42 @@ class SoundscapeEngine {
     this.#runMeter();
   }
 
+  stopRadio() {
+    if (this.auditioningBeatId?.startsWith("radio/")) this.stopVoice();
+  }
+
+  react(event: Milestone, handler: Handler | null, audition = false) {
+    if (!this.unlocked || !isAudible()) return;
+    const rig = liveRig();
+    if (!rig) return;
+    const now = rig.ctx.currentTime;
+    const { foley, stinger } = MILESTONES[event];
+    if (foley) this.playFoley(foley);
+    if (this.replaySpeed > 1) return;
+    if (stinger && (audition || now - this.#lastAccent >= 1.8)) {
+      if (!audition) this.#lastAccent = now;
+      this.playStinger(stinger);
+    }
+    if (!handler || !radioLine(event, handler) || !this.canSpeak || (!audition && this.#ducked)) return;
+    if (audition) this.stopRadio();
+    if (this.voicePlaying || (!audition && (now < this.#radioUntil || now < (this.#repeatUntil.get(event) ?? 0)))) return;
+    if (!audition) {
+      this.#radioUntil = now + RADIO_GAP;
+      this.#repeatUntil.set(event, now + RADIO_REPEAT);
+    }
+    const id = `radio/${handler}-${event}`;
+    this.playFoley("radio-static", { intensity: 0.7 });
+    this.playStoryVoice(handler, id, transmissions[`./${id}.mp3`]!);
+  }
+
   playStinger(kind: StingerKind) {
     this.lastStinger = kind;
     const rig = this.unlocked && isAudible() ? liveRig() : null;
-    if (!rig) return;
+    if (!rig || !audioSettings.sfx) return;
+    const requested = rig.ctx.currentTime;
     const key = this.#key();
     void rig.recordings.then((audio) => {
-      if (!audio || rig !== liveRig()) return;
+      if (!audio || rig !== liveRig() || !isAudible() || !audioSettings.sfx || rig.ctx.currentTime - requested > 0.4) return;
       playStingerCue(rig, kind, { key });
       const now = rig.ctx.currentTime;
       // Overlapping phrases share the longest hold. The audio clock pauses with the tab.
@@ -401,6 +472,10 @@ class SoundscapeEngine {
     this.voicePlaying = true;
     const buffering = (loading: boolean) => {
       if (this.#voice !== audio) return;
+      clearTimeout(this.#radioLoading);
+      if (loading && this.auditioningBeatId?.startsWith("radio/")) {
+        this.#radioLoading = setTimeout(() => this.stopRadio(), 1200);
+      }
       this.voiceLoading = loading;
       this.#voiceDuck = loading ? 1 : opts.duck ?? VOICE_DUCK;
       this.#applyDuck();
@@ -431,6 +506,7 @@ class SoundscapeEngine {
   }
 
   #stopVoiceElement() {
+    clearTimeout(this.#radioLoading);
     if (this.#voice) {
       const audio = this.#voice;
       audio.onwaiting = audio.onplaying = null;
@@ -524,6 +600,7 @@ class SoundscapeEngine {
       if (this.#composer?.running) {
         const pos = this.#composer.position();
         this.stepIndex = pos.bar * 4 + pos.beat;
+        this.scoreInfo = `${Math.round(this.#composer.bpm)} bpm · ${this.#composer.harmony().mode}`;
       }
       const active = this.playing || this.voicePlaying || this.auditioningCast !== null;
       if (!active && this.meterLevel < 0.01 && ctx.currentTime >= this.#meterUntil) {
