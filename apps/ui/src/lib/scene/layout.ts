@@ -151,7 +151,7 @@ const standOffsets: Partial<Record<CityId, SheetPoint | "west" | "east">> = {
   havana: "east",
   "los-angeles": "east",
   "mexico-city": { x: -22, y: -31 },
-  "new-york": aboveName,
+  "new-york": { x: 50, y: 12 },
   "san-francisco": aboveName,
   washington: "west",
   bogota: "west",

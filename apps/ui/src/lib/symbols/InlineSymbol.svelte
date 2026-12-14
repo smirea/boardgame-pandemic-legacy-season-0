@@ -171,7 +171,7 @@
     border-radius: 3px;
   }
 
-  .sym[data-shape="bare"] {
+  .sym[data-shape="bare"], .sym[data-shape="bare"].outline {
     border: 0;
     background: transparent;
   }
