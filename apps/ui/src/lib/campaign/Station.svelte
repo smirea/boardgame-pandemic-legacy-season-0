@@ -8,6 +8,7 @@
   import { createPeerId } from "@stefan.inc/game-networking";
   import { onDestroy, onMount, untrack } from "svelte";
   import { online } from "svelte/reactivity/window";
+  import { provideDeckSettings } from "#lib/cards/editionContext.svelte.ts";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import { registerSessionFeedback } from "#lib/feedback.ts";
   import Campaign from "#lib/game/Campaign.svelte";
@@ -28,10 +29,11 @@
   const library = untrack(() => isolated ? campaignLibrary(true) : saveLibrary);
   const player = untrack(() => isolated ? createPeerId() : undefined);
   const covers = provideCovers();
-  const mountTable = tableRoot(table);
   const localRecords = new Map<string, GameRecording>();
   let assets = $state.raw<DeskAssetBundle>();
   let session = $state.raw<GameSession>();
+  provideDeckSettings(() => session?.view, untrack(() => isolated));
+  const mountTable = tableRoot(table);
   let playback = $state.raw<{ id: string; loaded: LoadedReplay; initialFrame: number }>();
   type Entry = { id: string; frame?: number } | { request: TableSessionRequest; fresh: boolean; name?: string };
   let opening = $state.raw<Entry>();

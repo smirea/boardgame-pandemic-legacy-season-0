@@ -6,6 +6,7 @@
   import { buildPeerSnapshotBundle, presentFeedback, presentFeedbackForPeerSnapshot } from "#lib/feedback.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import Seats from "./Seats.svelte";
+  import DeckSettings from "#lib/cards/DeckSettings.svelte";
   import AudioMixer from "#lib/audio/AudioMixer.svelte";
   import { describePhase, type saveLibrary } from "#lib/session/saves.ts";
   import type { GameSession, PeerFeedbackSnapshot } from "#lib/session/session.svelte.ts";
@@ -106,6 +107,7 @@
     <h1>{session.roomTitle}</h1>
     {#if session.room}<p>{session.locked ? "Private room" : "Room"} · {session.room} · {session.connectionLabel}</p>{/if}
     {#if session.view}<p>{describePhase(session.view)}</p>{/if}
+    <DeckSettings />
     <AudioMixer />
     {#if guide}
       <div class="tutorials">
@@ -178,12 +180,12 @@
 </Scrim>
 
 <style>
-  article { width: 32rem; padding: var(--space-8); background: var(--surface-desk); color: var(--ink-primary); box-shadow: var(--shadow-document); }
+  article { /* lint-design:allow-scroll */ overflow-y: auto; max-height: calc(100dvh - 2rem); width: 32rem; padding: var(--space-5); background: var(--surface-desk); color: var(--ink-primary); box-shadow: var(--shadow-document); }
   .shared { display: grid; width: 62rem; grid-template-columns: 1fr 1fr; gap: var(--space-8); align-items: center; }
   h1 { font-family: var(--font-display); font-size: var(--font-size-display); font-weight: 700; text-transform: uppercase; overflow-wrap: anywhere; }
   p { margin-bottom: var(--space-1); }
   p[role="alert"] { margin-block: var(--space-3); color: var(--signal-warning); }
-  div { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin-top: var(--space-5); border-top: 1px solid var(--border-strong); padding-top: var(--space-5); }
+  div { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); margin-top: var(--space-3); border-top: 1px solid var(--border-strong); padding-top: var(--space-3); }
   button { cursor: pointer; padding: var(--space-2); background: var(--surface-chrome); }
   .guide-open, .import-backup, .snapshot-meta, .snapshot-dismiss { grid-column: 1 / -1; }
   .snapshot-meta { margin-bottom: 0; font-size: var(--font-size-label); color: var(--ink-muted); }

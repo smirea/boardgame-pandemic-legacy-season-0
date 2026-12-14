@@ -1,11 +1,14 @@
 import { createSvelteLocalStorage } from "@stefan.inc/local-storage/svelte";
 import type { AudioMixSettings } from "#lib/audio/contract.ts";
+import { initialEditions, type DeckEditions } from "#lib/cards/editions.ts";
 
 export const {
   LS,
   state: storage,
   ref: storageRef,
 } = createSvelteLocalStorage<{
+  deckEditions: DeckEditions;
+  debugDeckEditions: DeckEditions;
   playerId: string | null;
   name: string;
   undo: { saveId: string; entries: unknown[] } | null;
@@ -20,6 +23,8 @@ export const {
 }>({
   namespace: "season0",
   getDefaults: () => ({
+    deckEditions: initialEditions,
+    debugDeckEditions: initialEditions,
     playerId: null,
     name: "",
     undo: null,

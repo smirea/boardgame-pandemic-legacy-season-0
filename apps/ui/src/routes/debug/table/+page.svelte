@@ -1,10 +1,12 @@
 <script lang="ts">
+  import DeckSettings from "#lib/cards/DeckSettings.svelte";
+  import { provideDeckSettings } from "#lib/cards/editionContext.svelte.ts";
   import { provideSessionGuide } from "#lib/tutorial/guide.svelte.ts";
   import { downloadJson, readJsonFile } from "@stefan.inc/boardgame-engine/browser";
   import { MILESTONES, parseUndo, phaseOf, recordingFrames, toSave, violations, type MilestoneId, type UndoEntry, type World } from "@repo/game";
   import { listScenarios, type PlaytestScenario } from "@repo/game/playtest";
   import { getContext, onMount, untrack } from "svelte";
-  import { coverFixture, endFixture, tableFixture, undoFixture } from "#lib/debug/table.ts";
+  import { doubleAgentFixture, coverFixture, endFixture, tableFixture, undoFixture } from "#lib/debug/table.ts";
   import { fixture } from "#lib/debug/infiltration.ts";
   import { registerSessionFeedback } from "#lib/feedback.ts";
   import { rememberTrigger } from "@stefan.inc/boardgame-engine/svelte";
@@ -31,6 +33,7 @@
 
   const assets = loadDeskAssets();
   let instance = $state.raw<GameSession>();
+  provideDeckSettings(() => instance?.view, true);
   const guide = provideSessionGuide(() => instance);
   let players = $state<2 | 3 | 4>(4);
   let seed = $state(42);
@@ -226,6 +229,18 @@
     }
   }
 
+  function stageEditions(qualified: boolean) {
+    players = 3;
+    seed = 42;
+    current = "january-play";
+    full = false;
+    loadTable(doubleAgentFixture(qualified));
+    staged = qualified ? "Double Agent" : "One stamp away";
+    revision++;
+    error = "";
+    markDirty();
+  }
+
   function stageUndo() {
     if (!instance) return;
     try {
@@ -345,6 +360,12 @@
         <button type="button" onclick={() => { open = false; markDirty(); }}>Return to table</button>
       </header>
       <p>Rehearse on an isolated copy. Restage repeats the selected start with the current seed and people. Click a city to act or compare orders. Hover unavailable orders to inspect restrictions. Done confirms only while actions remain.</p>
+      <div class="events">
+        <DeckSettings />
+        <button type="button" onclick={() => stageEditions(false)}>One stamp away</button>
+        <button type="button" onclick={() => stageEditions(true)}>Double Agent earned</button>
+        <span>Three players · Drive Washington → Atlanta to finish all six regions in one booklet. Undo to relock.</span>
+      </div>
       <div class="events">
         <span>View</span>
         <button type="button" aria-pressed={!instance?.selectedLocalPlayer} onclick={() => instance?.selectLocalPlayer("")}>Follow the action</button>

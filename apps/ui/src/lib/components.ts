@@ -12,6 +12,7 @@ export { default as AgentPortrait } from "./agents/AgentPortrait.svelte";
 export { default as SeatAvatar } from "./agents/SeatAvatar.svelte";
 export { default as CitySpread } from "./game/CitySpread.svelte";
 export { default as CityMarker } from "./board/CityMarker.svelte";
+export { default as DeckSettings } from "./cards/DeckSettings.svelte";
 export { default as DeckTally } from "./cards/DeckTally.svelte";
 export { default as ThreatSpread } from "./cards/ThreatSpread.svelte";
 export { default as GameBox } from "./packages/GameBox.svelte";

@@ -1,6 +1,7 @@
 import { pack } from "./content/pack";
 import {
   AFFILIATIONS,
+  REGIONS,
   PASSPORT_COLORS,
   type Affiliation,
   type CityId,
@@ -151,6 +152,17 @@ function completion(w: Wardrobe, award: Booklet & Section) {
 export function earned(w: Wardrobe, award: Booklet & Section) {
   return !!completion(w, award);
 }
+export function doubleAgentProgress({ wardrobe, seating }: Pick<Campaign, "wardrobe" | "seating">) {
+  const required = 2 * seating.length;
+  let completed = 0;
+  for (const book of booklets) {
+    for (const region of REGIONS) {
+      if (earned(wardrobe, { ...book, region })) completed++;
+    }
+  }
+  return { completed, required, unlocked: required > 0 && completed >= required };
+}
+
 function shared(w: Wardrobe, { affiliation, region }: Section) {
   return w.sharedSections.find((s) => s.affiliation === affiliation && s.region === region);
 }

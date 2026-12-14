@@ -10,6 +10,7 @@ import {
   createRecording,
   createMilestoneScenario,
   createWardrobe,
+  doubleAgentProgress,
   earned,
   enterCity,
   fittedLook,
@@ -130,6 +131,37 @@ test("Two operatives completing Allied Asia release the other editions without s
   expect(new Set(unseenGear(parseSave(resumed).world.campaign.wardrobe, "p1"))).toEqual(editions);
   booklet(resumed.world.campaign.wardrobe, black).stamps.pop();
   expect(() => parseSave(resumed)).toThrow();
+});
+
+test("One booklet can earn Double Agent for three players and undoing its last stamp relocks it", () => {
+  const world = toSave(createMilestoneScenario("january-play", { playerCount: 3 })).world;
+  const seat = world.game!.active;
+  for (const city of pack.cities) {
+    if (city.id !== "atlanta") enterCity(world, seat, city.id, { by: "airlift" });
+  }
+  enterCity(world, seat, "washington", { by: "airlift" });
+  const session = createGameSession({ world });
+  const player = world.table.seats.find(s => s.seat === seat)!.player;
+  const progress = () => doubleAgentProgress(viewFor(session.state.world, "p1", 30, 0).campaign);
+  expect(progress()).toEqual({ completed: 5, required: 6, unlocked: false });
+  expect(session.dispatch({ type: "ACTION", player, action: { a: "drive", to: "atlanta" } }).ok).toBe(true);
+  expect(doubleAgentProgress(parseSave(toSave(session)).world.campaign)).toEqual({
+    completed: 6, required: 6, unlocked: true,
+  });
+  expect(session.dispatch({ type: "UNDO", player }).ok).toBe(true);
+  expect(progress().unlocked).toBe(false);
+});
+
+test("Double Agent counts each complete booklet region once and ignores pooled stamps and shared grants", () => {
+  const world = january();
+  const asia = pack.cities.filter(city => city.region === "asia");
+  const progress = () => doubleAgentProgress(world.campaign);
+  for (const [i, city] of asia.entries()) enterCity(world, i % 2 ? "seat-1" : "seat-2", city.id, { by: "drive" });
+  expect(progress().completed).toBe(0);
+  for (const seat of world.game!.seats) {
+    for (const city of asia) enterCity(world, seat, city.id, { by: "drive" });
+  }
+  expect(progress()).toEqual({ completed: 2, required: 4, unlocked: false });
 });
 
 test("At three seats the last traveler's 48th stamp releases all Allied outfits and undo withdraws the extra copy", () => {
