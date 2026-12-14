@@ -65,7 +65,7 @@ export const DEBUG_ENDPOINTS = [
   },
   {
     slug: "story", kind: "subsystem", status: "ready", title: "Story & Sound",
-    principles: ["Show only the current evidence.", "Keep the same operative across accents. Let dialogue take priority over table chatter.", "Match the voice and caption. Follow the line with the action.", "Only the Narration Master advances the shared reading. Revisit earlier pages privately."],
+    principles: ["Show only the current evidence.", "Keep the same operative across accents. Let dialogue take priority over table chatter.", "Match the voice and caption. Follow the line with the action.", "Anyone seated can advance dialogue. The Narration Master leads reveals and handoffs."],
   },
   {
     slug: "renderer", kind: "subsystem", status: "ready", title: "Renderer",

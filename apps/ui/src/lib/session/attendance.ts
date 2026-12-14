@@ -73,21 +73,24 @@ function spoken(moment: Moment): moment is Extract<Moment, { kind: "reading" }> 
     isStoryReading(moment.reading.ref) && !isWrittenReading(moment.reading.ref);
 }
 
+export function ordinaryDialogue(current: Moment, next: Moment | undefined, choice: boolean) {
+  if (!spoken(current)) return false;
+  if (!next) return !choice;
+  if (!spoken(next)) return false;
+  const copy = briefingCopy(next.reading, next.line);
+  const turnsCard = current.reading.kind === "legacy" && current.reading.id === next.reading.id &&
+    current.reading.text !== next.reading.text;
+  return !copy?.photo && !copy?.detail && !turnsCard;
+}
+
 // Only the host sees the next card, the hidden steps between readings and the pending decision.
 export function storyMoment(pending: Pick<Presentation, "moments" | "index" | "packet" | "cues">, choice: boolean): StoryMoment {
   const { moments, index, packet, cues } = pending;
   const current = moments[index]!;
-  if (!spoken(current)) return current;
-  const next = moments[index + 1];
   const position = packet.positions[index]!;
   if ((packet.positions[index + 1] ?? packet.steps.length) !== position + 1 ||
       cues[index + 1]?.some(cue => cue.cue !== "reading-modal")) return current;
-  if (!next) return choice ? current : { ...current, ordinary: true };
-  if (!spoken(next)) return current;
-  const copy = briefingCopy(next.reading, next.line);
-  if (copy?.photo || copy?.detail || (current.reading.kind === "legacy" && current.reading.id === next.reading.id &&
-      current.reading.text !== next.reading.text)) return current;
-  return { ...current, ordinary: true };
+  return ordinaryDialogue(current, moments[index + 1], choice) ? { ...current, ordinary: true } : current;
 }
 
 export function storyLeader(moment: StoryMoment | null, master: PlayerId | null, attendance: Attendance | null) {

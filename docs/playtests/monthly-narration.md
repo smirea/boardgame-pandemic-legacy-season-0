@@ -40,3 +40,9 @@ For the budgets use [createMilestoneScenario and advanceThroughMonth](../../pack
 No earned saves, full intervening turns, random distribution study, packet inspection or frame-by-frame motion audit. The observed controls and saved values cover the handoffs above.
 
 All three root lints, typecheck, 268 tests and build passed.
+
+## Story & Sound and the shared opening · December 13, 2026
+
+At 1440×932 and 1728×1117 the opening recording fit on one sheet with one copy of the speech. In Story & Sound, Seated player could advance ordinary dialogue and stopped before the personnel photo. Switching to Narration Master let the reader reveal it.
+
+Two fresh browsers joined the same built game and voted to play the Prologue. The guest advanced the opening, then the host advanced Coop’s greeting. Only the guest had Next line for the photo. Space on the host left both on the same line. Advancing on the guest revealed the personnel file on both screens and returned Next line to both players.

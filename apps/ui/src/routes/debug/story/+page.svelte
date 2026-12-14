@@ -17,8 +17,10 @@
   import CastPortrait from "#lib/characters/CastPortrait.svelte";
   import { CAST_ROSTER } from "#lib/characters/cast.ts";
   import { readPalette } from "#lib/scene/palette.ts";
+  import { ordinaryDialogue } from "#lib/session/attendance.ts";
   import ReadingPrint from "#lib/story/ReadingPrint.svelte";
   import StoryScene from "#lib/story/StoryScene.svelte";
+  import { readingHandoff } from "#lib/story/digital.ts";
   import { getReadingDisposition, normalizeReadingRef } from "#lib/story/dispositions.ts";
   import { sheetCount } from "#lib/story/boxPlan.ts";
   import { storyLine } from "#lib/story/reading.ts";
@@ -62,6 +64,14 @@
   let requests = $state(0);
   const current = $derived(storyLine(reading.ref, line));
   const position = $derived(history.indexOf(reading));
+  const sheet = $derived(sheets > 1 ? page : undefined);
+  const ordinary = $derived(ordinaryDialogue(
+    { kind: "reading", reading: shown, line, sheet },
+    current && line + 1 < current.beat.dialogue.length
+      ? { kind: "reading", reading: readingForPlayers(reading, line + 1, door41), line: line + 1 }
+      : undefined,
+    !!readingHandoff(reading.ref) || !!history[position + 1],
+  ));
   const term = $derived(query.trim().toLowerCase());
   const matchIndex = $derived(!!term && [debriefIndex.id, "Debrief index sheet", index.text].some(s => s.toLowerCase().includes(term)));
   const matches = $derived(readings.filter((entry) => {
@@ -305,7 +315,7 @@
       <select aria-label="Narration role" bind:value={reader}>
         <option value="solo">One screen</option>
         <option value="master">Narration Master</option>
-        <option value="listener">Listener</option>
+        <option value="listener">Seated player</option>
         <option value="replay">Read only</option>
       </select>
       <label><input type="checkbox" bind:checked={filed} /> Filed copy</label>
@@ -326,9 +336,9 @@
       {#if filed}
         <div class="filed"><ReadingPrint reading={shown} {line} {palette} /></div>
       {:else}
-        <StoryScene {restored} reading={shown} {line} sheet={sheets > 1 ? page : undefined} {autoplayVoice}
-          narrator={reader === "master" ? "Jo (you)" : reader === "listener" ? "Jo" : undefined}
-          onadvance={reader === "replay" || reader === "listener" || complete ? undefined : requestAdvance} />
+        <StoryScene {restored} reading={shown} {line} {sheet} {autoplayVoice}
+          narrator={ordinary ? undefined : reader === "master" ? "Jo (you)" : reader === "listener" ? "Jo" : undefined}
+          onadvance={reader === "replay" || (reader === "listener" && !ordinary) || complete ? undefined : requestAdvance} />
       {/if}
     {/key}
     {#if history.length}

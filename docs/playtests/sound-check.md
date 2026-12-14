@@ -59,3 +59,7 @@ An isolated call to the live sequencer with a grade followed by an unknown cue t
 ### Retry from the mixer
 
 At 1440×932 and 1728×1117, blocked the Riviera recording in Story & Sound. Focused Retry sound and pressed Enter. Before the correction the document body took focus after failure and after success. Now a failed attempt keeps Retry sound focused. With the recording allowed, pressing Enter again removed the warning and put focus on Master. Both windows fit. This check covered the mixer. The story footer has its own recovery control.
+
+## Operative voices · December 13, 2026
+
+The voice pass at `057e6d2b` decoded all 432 Gemini recordings and exercised selection, parting, greeting, reunion, handoff, switching covers, clearing agents and burning a cover in the built UI across both laptop sizes. Compare the same line across passports at `/debug/story#operatives`. Human listening for continuity, accent strength and repetition remains open.

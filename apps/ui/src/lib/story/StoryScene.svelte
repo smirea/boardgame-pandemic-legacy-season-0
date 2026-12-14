@@ -23,7 +23,7 @@
   import ReadingPrint from "./ReadingPrint.svelte";
   import { sheetCount } from "./boxPlan.ts";
   import { storyLine } from "./reading.ts";
-  import { briefingCopy, nextAction, readingTitle } from "./digital.ts";
+  import { briefingCopy, readingHandoff, readingTitle } from "./digital.ts";
 
   let { reading, line, sheet, assessment, speed = 1, narrator, onadvance, autoplayVoice = true, paused = false, restored = false }: StorySceneProps & { restored?: boolean } = $props();
   const palette = sharedPalette ??= readPalette();
@@ -182,7 +182,7 @@
       {/key}
     </div>
   {/if}
-  <div class="stage" class:scoring={assessment && portrait}>
+  <div class="stage" class:scoring={assessment && portrait} class:transport={solo && recorded && printed}>
     {#if assessment}
       <div class="tally" data-ping={`assessment:${assessment.which}`} data-motion={actor("sheet", assessment.which)}>
         {#key assessment.which}<AssessmentSlip score={assessment} {palette} {speed} animate={!soundscape.prefersReduced && (campaign?.moving() ?? true)} />{/key}
@@ -236,7 +236,7 @@
         <button type="button" class="advance" data-story-advance data-ping="story:advance" data-ping-fallback={narrator ? "story:narrator" : undefined} aria-keyshortcuts="Space" aria-disabled={!!submitted}
           onpointerdown={() => pressedFor = advanceKey}
           onclick={advance}>
-          {reviewing ? "Return to shared page" : moreSheets || localPage ? "Turn page" : current && line + 1 < current.beat.dialogue.length ? "Next line" : nextAction(reading.ref)} →
+          {reviewing ? "Return to shared page" : moreSheets || localPage ? "Turn page" : current && line + 1 < current.beat.dialogue.length ? "Next line" : readingHandoff(reading.ref) ?? "Continue"} →
         </button>
       {/if}
     </footer>
@@ -313,4 +313,7 @@
   .solo { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: var(--space-1); }
   .solo .print { width: min(100%, 65rem); justify-self: center; }
   .solo .stage { display: block; width: calc(54% - var(--space-6)); justify-self: end; }
+  .solo .transport { display: flex; width: min(100%, 65rem); justify-self: center; background: var(--surface-desk); border-top: 0.35rem solid var(--accent); }
+  .transport article { border-top: none; align-items: center; }
+  .transport footer { flex: 1; padding-left: 0; }
 </style>

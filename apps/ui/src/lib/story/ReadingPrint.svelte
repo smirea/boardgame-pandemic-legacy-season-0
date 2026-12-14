@@ -145,8 +145,9 @@
 
   $effect.pre(() => {
     const quoted = passages.filter(p => p.quoted).map(p => p.text).join("");
-    captionInPrint = !!caption && pages === 1 && !inserts && !copy?.photo &&
-      (words(text).includes(words(caption)) || words(quoted).includes(words(caption)));
+    // Repeating a full-page quote in the tape panel can squeeze the paper into more pages.
+    captionInPrint = !!caption && !inserts && !copy?.photo && (copy?.quote === caption ||
+      (pages === 1 && (words(text).includes(words(caption)) || words(quoted).includes(words(caption)))));
   });
 
   function measure(element: HTMLElement) {

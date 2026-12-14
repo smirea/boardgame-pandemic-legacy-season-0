@@ -43,8 +43,8 @@ export function readingTitle(entry: Pick<ReadingEntry, "kind" | "ref" | "title">
   return legacyTitles[ref] ?? stock ?? `${legacyMonth(ref)} briefing`;
 }
 
-export function nextAction(ref: string) {
-  return followThrough[normalizeReadingRef(ref)] ?? "Continue";
+export function readingHandoff(ref: string) {
+  return followThrough[normalizeReadingRef(ref)];
 }
 
 export const replacementObjectives = new Map(Object.values(pack.operationsArchive)
