@@ -1,17 +1,9 @@
 import type { AnimationCue, CityId, PlayerView, SeatId } from "@repo/game";
 import { playerCard, threatCard, type Card } from "#lib/cards/catalog.ts";
 import { entryText } from "#lib/game/history.ts";
-import { RESERVE, type Game } from "./board.ts";
+import { PILES, type Game } from "./board.ts";
 
-export const PILES = {
-  player: { x: 548, y: 808, turn: -3 },
-  playerDiscard: { x: 652, y: 808, turn: 2 },
-  first: { x: 754, y: 819, turn: -2 },
-  threat: { x: 1101, y: 808, turn: -3 },
-  threatDiscard: { x: 1205, y: 808, turn: 2 },
-  end: { x: 112, y: 792, turn: 0 },
-  reserve: { ...RESERVE, turn: 0 },
-};
+export { PILES };
 
 export const THREAT_READ = { x: 1030, y: 682, width: 156 };
 export const THREAT_ROW = { right: 1470, width: 108 };

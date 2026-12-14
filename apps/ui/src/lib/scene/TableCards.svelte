@@ -466,7 +466,8 @@
 
 {#if supplies}
   {#if shelf.length}
-    {@const end = surface.toScreen({ x: Math.max(...upperShelf.map(g => g.x + g.halfW)), y: Math.max(...upperShelf.map(g => g.y + g.halfH)) })}
+    {@const bounds = upperShelf.length ? upperShelf : shelf}
+    {@const end = surface.toScreen({ x: Math.max(...bounds.map(g => g.x + g.halfW)), y: Math.max(...bounds.map(g => g.y + g.halfH)) })}
     <div class="shelf" data-ping="hud:supplies" data-ping-group="supplies"
       style:left={shelfOrigin.x + "px"} style:top={shelfOrigin.y + "px"}
       style:width={end.x - shelfOrigin.x + "px"} style:height={end.y - shelfOrigin.y + "px"}>

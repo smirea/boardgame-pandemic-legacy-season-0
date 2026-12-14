@@ -351,7 +351,7 @@
     onpointerleave={() => setHovered(piece, false)}
   >
     <Miniature {kit} {id} cubeCount={piece.cubeCount} highlighted={hoveredKey === key} onhoverchange={(over) => setHovered(piece, over)} />
-    {#if id === "satellite"}
+    {#if id === "satellite" && piece.scale === undefined}
       <T.Mesh raycast={() => {}} position.y={-0.056} userData={IGNORE_3D_BOUNDS}>
         <T.ConeGeometry args={[0.044, 0.112, 28, 1, true]} />
         <T.MeshBasicMaterial color={palette.blueprint} transparent opacity={0.14} side={DoubleSide} depthWrite={false} toneMapped={false} />

@@ -66,6 +66,16 @@ export function samePieces(a: Board, b: Board) {
 
 export const RESERVE = { x: 1427, y: 112 };
 
+export const PILES = {
+  player: { x: 548, y: 808, turn: -3 },
+  playerDiscard: { x: 652, y: 808, turn: 2 },
+  first: { x: 748, y: 822, turn: -2 },
+  threat: { x: 1101, y: 808, turn: -3 },
+  threatDiscard: { x: 1205, y: 808, turn: 2 },
+  end: { x: 112, y: 792, turn: 0 },
+  reserve: { ...RESERVE, turn: 0 },
+};
+
 export function boardOf(game: Game | null, campaign?: PlayerView["campaign"]): Board {
   const pieces: BoardCityPieces[] = [];
   const stickers: MapStickerState = {};
