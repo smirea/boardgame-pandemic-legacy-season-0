@@ -271,7 +271,7 @@
         aria-pressed={clearing} onclick={() => clearing ? tools.clear() : select("eraser")}>{clearing ? "Clear" : "Erase"}</button>
     {/if}
     <SoundControl rail onopen={cancel} />
-    {#if onreset}
+    {#if visible && onreset}
       <button type="button" data-map-reset aria-keyshortcuts="R" data-ping="hud:fit" onclick={onreset}>Reset view · R</button>
     {/if}
     {#if soundscape.speakingContact}

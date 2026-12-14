@@ -99,15 +99,15 @@
   });
 
   export function pan(key: string) {
-    return (!site || boardAim) && board?.pan(key);
+    return (!site || boardAim || !!upkeep) && board?.pan(key);
   }
 
   export function mapMoved() {
-    return (!site || boardAim) && !!board?.mapMoved();
+    return (!site || boardAim || !!upkeep) && !!board?.mapMoved();
   }
 
   export function fitMap() {
-    if (!site || boardAim) board?.fitMap();
+    if (!site || boardAim || !!upkeep) board?.fitMap();
   }
   const guide = getGuide();
   const keypads = getKeypads();
@@ -951,7 +951,9 @@
               {#if seatStatus}<span>{seatStatus}</span>{/if}☰
             </button>
           {/if}
-          {#if !session.readOnly}<span class="tools-gap" aria-hidden="true"></span>{/if}
+          {#if !session.readOnly}
+            <span class="tools-gap" class:with-erase={!!session.sketch.drawings[session.player]?.length} class:with-reset={mapMoved()} aria-hidden="true"></span>
+          {/if}
         </div>
         {#if issued.length}
           <InspectSlip {palette} headline="Operations" compact disabled={choosing}>
@@ -1115,7 +1117,10 @@
   .period:has(.attention) .operations { margin-left: var(--space-32); }
   .menu:hover { color: var(--signal-attention); }
   .menu.attention:hover { color: var(--ink-paper); background: var(--surface-manila); }
-  .tools-gap { width: 13rem; height: 2.5rem; pointer-events: none; }
+  .tools-gap { width: 2.25rem; height: 2.5rem; pointer-events: none; }
+  .tools-gap.with-erase { width: 6.25rem; }
+  .tools-gap.with-reset { width: 9.25rem; }
+  .tools-gap.with-erase.with-reset { width: 12.75rem; }
   .operations { display: flex; align-items: center; gap: var(--space-1); font-size: var(--font-size-label); font-weight: 700; text-transform: uppercase; }
   .operations b { background: var(--surface-manila); box-shadow: var(--shadow-slip); color: var(--ink-stamp-soviet); padding-inline: var(--space-1); font-family: var(--font-typewriter); }
   .operations b.waived { text-decoration: line-through; color: var(--ink-paper-muted); }
