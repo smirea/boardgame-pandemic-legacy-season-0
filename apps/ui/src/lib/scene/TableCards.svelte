@@ -554,7 +554,8 @@
         {@const item = visibleSupply(current, previousShelf)}
         {@const start = surface.toScreen({ x: x - halfW, y: y - halfH })}
         {@const finish = surface.toScreen({ x: x + halfW, y: y + halfH })}
-        {@const fact = item.display === "slots" ? `${item.count} of ${item.total} in reserve` : `${item.count} in reserve`}
+        {@const amount = item.display === "slots" ? `${item.count} of ${item.total}` : item.count}
+        {@const fact = `${amount} in reserve` + (item.detail ? ` · ${item.detail}` : "")}
         <div class="group" style:left={start.x - shelfOrigin.x + "px"} style:top={start.y - shelfOrigin.y + "px"}>
           {#snippet trigger()}
             <button type="button" class="supply" class:kremlin={item.miniature === "agent"} data-ping={`supply:${item.key}`} data-ping-group="supplies" data-ping-fallback="hud:supplies"

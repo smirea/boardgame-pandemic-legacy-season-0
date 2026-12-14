@@ -62,6 +62,7 @@ export type SupplyItem = (
   key: string;
   icon: AnySymbolId;
   label: string;
+  detail?: string;
   count: number;
   warn: boolean;
 };
@@ -276,7 +277,8 @@ export function supplyReserve(campaign: Campaign, game: Game): SupplyItem[] {
     });
   }
   items.push({
-    key: "safehouses", icon: "safehouse", label: "Safehouses", count: supplies.safehouses, warn: false,
+    key: "safehouses", icon: "safehouse", label: "Temporary safehouses", count: supplies.safehouses, warn: false,
+    detail: permanent ? `${permanent} permanent on the map` : undefined,
     display: "slots", miniature: "temporary", total: Math.max(pack.supplies.safehouses - permanent, supplies.safehouses),
   });
   for (const aff of AFFILIATIONS) {
