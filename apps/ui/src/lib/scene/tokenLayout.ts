@@ -1,7 +1,7 @@
 import { pack, type CityId } from "@repo/game";
 import { CITY_POS, CITY_RIM, REGION_LABELS, ROUTE_LINES, SIGN_FACE, cityLabel, mapPrints, EDGE_SIGNS, MAP_FRAME, type SheetPoint } from "#lib/board/mapData.ts";
 import type { MapStickerState } from "#lib/board/mapTexture.ts";
-import type { SupplyGroup } from "./supplyShelf.ts";
+import { KREMLIN_TOWERS, type SupplyGroup } from "./supplyShelf.ts";
 import { RESERVE, type BoardCityPieces } from "./board.ts";
 import { CAMERA, deskToSheet, foldHeight, CAMPAIGN_MONTHS, MONTH_TRACK, monthTileCenter, standAnchor, THREAT_RATES, THREAT_TRACK } from "./layout.ts";
 
@@ -58,6 +58,7 @@ for (const { id, box } of REGION_LABELS) {
 const months = (CAMPAIGN_MONTHS.length - 1) / 2;
 const threatSpan = (THREAT_RATES.length - 1) * THREAT_TRACK.pitch;
 print.push(
+  { ...KREMLIN_TOWERS, printed: true },
   { ...monthTileCenter(months), halfW: (MONTH_TRACK.cellW + MONTH_TRACK.gap) * CAMPAIGN_MONTHS.length / 2, halfH: MONTH_TRACK.cellH / 2 },
   { x: THREAT_TRACK.firstSlotX + threatSpan / 2, y: THREAT_TRACK.slotY, halfW: threatSpan / 2 + THREAT_TRACK.radius, halfH: THREAT_TRACK.radius },
   { x: RESERVE.x, y: RESERVE.y, halfW: 88, halfH: 20, printed: true },

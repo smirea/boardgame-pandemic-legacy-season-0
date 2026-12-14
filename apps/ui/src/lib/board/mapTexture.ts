@@ -1,3 +1,4 @@
+import { agentSlots, KREMLIN } from "#lib/scene/supplyShelf.ts";
 import { pack } from "@repo/game";
 import type { CityId, RegionId } from "@repo/game";
 import type { Palette } from "#lib/scene/palette.ts";
@@ -396,8 +397,67 @@ function creases(paint: Paint, palette: Palette) {
   fold(0, SHEET_H / 2, SHEET_W, SHEET_H / 2);
 }
 
-/** Open Indian Ocean south of India, clear of every city and of the casual Player Deck at the bottom-right edge. */
-const COFFEE_RING = { x: 1015, y: 690 };
+const COFFEE_RING = { x: 1130, y: 650 };
+
+function paintKremlin(paint: Paint, palette: Palette) {
+  paint.save();
+  paint.translate(KREMLIN.x, KREMLIN.y);
+  const brick = palette.stampInk.soviet;
+  const paper = palette.manila;
+  paint.fillStyle = paper;
+  paint.globalAlpha = 0.8;
+  paint.fillRect(-72, -28, 144, 62);
+  paint.globalAlpha = 1;
+  paint.strokeStyle = palette.ink;
+  paint.lineWidth = 2;
+  paint.strokeRect(-72, -28, 144, 62);
+  paint.strokeStyle = brick;
+  paint.lineWidth = 1;
+  paint.strokeRect(-69, -25, 138, 56);
+  paint.fillStyle = brick;
+  paint.globalAlpha = 0.38;
+  for (const slot of agentSlots) {
+    paint.beginPath();
+    paint.arc(slot.x - KREMLIN.x, slot.y - KREMLIN.y, 2, 0, Math.PI * 2);
+    paint.fill();
+  }
+  paint.globalAlpha = 1;
+  paint.fillRect(-71, -33, 142, 7);
+  for (let x = -68; x < 70; x += 8) paint.fillRect(x, -37, 5, 5);
+  for (const x of [-35, 0, 35]) {
+    paint.save();
+    paint.translate(x, -26);
+    if (x) paint.scale(0.58, 0.58);
+    paint.fillStyle = brick;
+    paint.fillRect(-11, -21, 22, 21);
+    paint.beginPath();
+    paint.moveTo(-12, -21);
+    paint.lineTo(-6, -28);
+    paint.lineTo(0, -46);
+    paint.lineTo(6, -28);
+    paint.lineTo(12, -21);
+    paint.closePath();
+    paint.fill();
+    paint.fillStyle = paper;
+    paint.fillRect(-13, -22, 26, 2);
+    paint.fillRect(-7, -29, 14, 2);
+    paint.beginPath();
+    paint.arc(0, -11, 7, 0, Math.PI * 2);
+    paint.fill();
+    paint.fillStyle = palette.ink;
+    paint.fillRect(-1, -16, 2, 6);
+    paint.fillRect(0, -12, 5, 2);
+    paint.restore();
+  }
+  paint.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const angle = i * Math.PI / 5;
+    const radius = i % 2 ? 2.6 : 6;
+    paint.lineTo(Math.sin(angle) * radius, -74 - Math.cos(angle) * radius);
+  }
+  paint.fill();
+  paint.restore();
+}
 
 /** The whole digital map sheet: Gemini-illustrated 1962 cartographic base + crisp token-driven gameplay layers. */
 export function paintMap(
@@ -445,6 +505,7 @@ export function paintMap(
   edgeSigns(paint, palette);
 
   coffeeStains(paint, palette);
+  paintKremlin(paint, palette);
   creases(paint, palette);
   return canvas;
 }

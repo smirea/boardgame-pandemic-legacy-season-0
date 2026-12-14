@@ -641,7 +641,9 @@ export class BoardMotion {
       ] }, "passing");
     };
     if (!reduced) announce();
-    await change(board, recall ? 900 : 480);
+    const fleetChanged = board.shelf.some(({ item }) => item.miniature.startsWith("van-") &&
+      this.board.shelf.find(group => group.item.key === item.key)?.item.count !== item.count);
+    await change(board, recall ? 900 : fleetChanged ? 820 : 480);
     if (!context.alive()) return;
     this.effects.syncAtmosphere(view, table);
     if (!reduced && travel > 0) {

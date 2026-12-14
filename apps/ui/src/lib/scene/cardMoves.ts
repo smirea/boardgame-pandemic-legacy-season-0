@@ -4,9 +4,9 @@ import { entryText } from "#lib/game/history.ts";
 import { RESERVE, type Game } from "./board.ts";
 
 export const PILES = {
-  player: { x: 655, y: 808, turn: -3 },
-  playerDiscard: { x: 759, y: 808, turn: 2 },
-  first: { x: 870, y: 819, turn: -2 },
+  player: { x: 548, y: 808, turn: -3 },
+  playerDiscard: { x: 652, y: 808, turn: 2 },
+  first: { x: 754, y: 819, turn: -2 },
   threat: { x: 1101, y: 808, turn: -3 },
   threatDiscard: { x: 1205, y: 808, turn: 2 },
   end: { x: 112, y: 792, turn: 0 },

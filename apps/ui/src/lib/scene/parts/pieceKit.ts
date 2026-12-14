@@ -207,7 +207,7 @@ export function createPieceKit(palette: Palette, models: DeskModels, anisotropy:
       const fill = new MeshBasicMaterial({ color, transparent: true, opacity: 0.16, depthWrite: false });
       const ink = new LineBasicMaterial({
         color: piece.kind === "van" ? palette.stampInk[piece.affiliation] : palette.ink,
-        transparent: true, opacity: 0.46, depthWrite: false,
+        transparent: true, opacity: id === "temporary" ? 0.2 : 0.46, depthWrite: false,
       });
       materials.add(ink).add(fill);
       const group = new Group();
@@ -215,6 +215,8 @@ export function createPieceKit(palette: Palette, models: DeskModels, anisotropy:
       source.traverse(mesh => {
         if (!(mesh instanceof Mesh) || mesh.geometry.type === "RingGeometry") return;
         if (piece.kind === "cube" && mesh.geometry.type === "PlaneGeometry") return;
+        // The window frames and sills merge into a solid ink block at shelf scale.
+        if (id === "temporary" && mesh.material.name === "WindowInk") return;
         const transform = new Matrix4();
         for (let node: Object3D = mesh; node !== source; node = node.parent!) {
           transform.premultiply(node.matrix);

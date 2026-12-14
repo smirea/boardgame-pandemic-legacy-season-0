@@ -8,8 +8,8 @@
   import { RESERVE, type BoardCityPieces, type BoardSatellite } from "../board.ts";
   import type { Table } from "../table.svelte.ts";
   import { IGNORE_3D_BOUNDS, tag3D } from "../feedback3d.ts";
-  import { SHEET_SCALE, sheetToDesk } from "../layout.ts";
-  import { supplyAnchor, type SupplyGroup } from "../supplyShelf.ts";
+  import { deskToSheet, foldHeight, SHEET_SCALE, sheetToDesk } from "../layout.ts";
+  import { supplyAnchor, type SupplyGroup, type SupplySlot } from "../supplyShelf.ts";
   import type { Palette } from "../palette.ts";
   import { tokenLayout } from "../tokenLayout.ts";
   import Miniature from "./Miniature.svelte";
@@ -124,6 +124,8 @@
     id: MiniatureId;
     spot: ReturnType<typeof sheetToDesk> & { size?: number };
     rotation: number;
+    rx?: number;
+    rz?: number;
     scale?: number;
     cubeCount?: number;
     location: string;
@@ -212,7 +214,7 @@
     const destinations = new Set(placed.map(p => p.key));
     const transfers = [...old.values()].filter(p => !destinations.has(p.key) &&
       (p.id === "checkpoint" || p.id === "temporary" || p.id === "safehouse" || p.id === "incident"));
-    const moves: { piece: Placement; from: Placement["spot"]; to: Placement["spot"]; returning: boolean; angle: number; fade?: boolean }[] = [];
+    const moves: { piece: Placement; from: Placement["spot"]; to: Placement["spot"]; returning: boolean; slot?: SupplySlot; fade?: boolean }[] = [];
     const sourceShelf = previous.shelf;
     const departures = new Map<MiniatureId, number>();
     const arrivals = new Map<MiniatureId, number>();
@@ -225,44 +227,73 @@
       offsets.set(id, offset + 1);
       const tracked = sourceShelf.some(g => g.item.miniature === id) || shelf.some(g => g.item.miniature === id);
       if (returning && tracked && offset >= Math.max(0, shelfCount(shelf, id) - shelfCount(sourceShelf, id))) {
-        moves.push({ piece, from: piece.spot, to: piece.spot, returning: true, angle: piece.rotation, fade: true });
+        moves.push({ piece, from: piece.spot, to: piece.spot, returning: true, fade: true });
         return;
       }
-      const slot = supplyAnchor(returning ? shelf : sourceShelf, id, offset);
+      const slot = returning
+        ? supplyAnchor(shelf, id, offset, shelfCount(sourceShelf, id))
+        : supplyAnchor(sourceShelf, id, offset);
       const anchor = slot ? { ...sheetToDesk(slot), size: slot.size / boardScale(id) } : tracker;
       moves.push({ piece, from: returning ? piece.spot : anchor, to: returning ? anchor : piece.spot,
-        returning, angle: slot?.rotation ?? piece.rotation });
+        returning, slot });
     }
     for (const piece of placed) {
       const before = old.get(piece.key) ?? transfers.find(p => p.id === piece.id && old.has(p.key));
       const moving = piece.cubeCount ? { ...piece, cubeCount: Math.min(before?.cubeCount ?? 0, piece.cubeCount) } : piece;
       if (before) {
         old.delete(before.key);
-        moves.push({ piece: moving, from: before.spot, to: piece.spot, returning: false, angle: piece.rotation });
+        moves.push({ piece: moving, from: before.spot, to: piece.spot, returning: false });
       } else transfer(moving, false);
     }
     for (const piece of old.values()) transfer(piece.cubeCount ? { ...piece, cubeCount: 0 } : piece, true);
     return moves;
   });
 
+  function smooth(value: number) {
+    const t = Math.max(0, Math.min(1, value));
+    return t * t * (3 - 2 * t);
+  }
+
+  function turn(from: number, to: number, t: number) {
+    const delta = to - from;
+    return from + Math.atan2(Math.sin(delta), Math.cos(delta)) * t;
+  }
+
   const visible = $derived.by(() => {
     if (!paths.length) return placed;
     const p = table.stage.poses.transfer!.p!;
     let stagger = 0;
-    return paths.map(({ piece, from, to, returning, angle, fade }) => {
+    return paths.map(({ piece, from, to, returning, slot, fade }) => {
       const distance = Math.hypot(from.x - to.x, from.z - to.z);
       if (!distance && !fade) return piece;
       const delay = Math.min(0.24, stagger++ * 0.06);
       const u = Math.min(1, Math.max(0, (p - delay) / (1 - delay)));
-      const t = u * u * (3 - 2 * u);
+      if (slot && miniatures[piece.id].kind === "van") {
+        const away = returning ? 1 - u : u;
+        const tipped = 1 - smooth(away / 0.19);
+        const drive = smooth((away - 0.28) / 0.72);
+        const t = returning ? 1 - drive : drive;
+        const x = from.x + (to.x - from.x) * t;
+        const z = from.z + (to.z - from.z) * t;
+        const heading = Math.atan2(from.z - to.z, to.x - from.x);
+        const steering = turn(slot.ry, heading, smooth((away - 0.19) / 0.13));
+        const rotation = turn(steering, piece.rotation, smooth((away - 0.83) / 0.17));
+        const lift = slot.lift * Math.sin(tipped * Math.PI / 2);
+        return { ...piece, scale: 1, rotation, rx: slot.rx * tipped, rz: slot.rz * tipped, spot: {
+          x, z, y: foldHeight(deskToSheet(x, z)) + lift,
+          size: slot.size / boardScale(piece.id) * (1 - drive) + (piece.spot.size ?? 1) * drive,
+        } };
+      }
+      const t = smooth(u);
       const height = fade ? t * 0.02 : Math.sin(t * Math.PI) * Math.min(0.092, 0.012 + distance * 0.15);
       const scale = fade ? Math.max(0, 1 - t) : to === tracker ? Math.min(1, (1 - t) * 5) : from === tracker ? Math.min(1, t * 5) : 1;
       const size = from.size ?? 1;
-      const rotation = piece.rotation + (angle - piece.rotation) * (returning ? t : 1 - t);
-      return { ...piece, scale, rotation, spot: {
+      const tipped = returning ? t : 1 - t;
+      const rotation = turn(piece.rotation, slot?.ry ?? piece.rotation, tipped);
+      return { ...piece, scale, rotation, rx: (slot?.rx ?? 0) * tipped, rz: (slot?.rz ?? 0) * tipped, spot: {
         size: size + ((to.size ?? 1) - size) * t,
         x: from.x + (to.x - from.x) * t,
-        y: from.y + (to.y - from.y) * t + height,
+        y: from.y + (to.y - from.y) * t + height + (slot?.lift ?? 0) * tipped,
         z: from.z + (to.z - from.z) * t,
       } };
     });
@@ -301,7 +332,7 @@
   {@const { id, spot, key } = piece}
   <T.Group
     position={[spot.x, spot.y + tokenLift(key), spot.z]}
-    rotation.y={piece.rotation}
+    rotation={[piece.rx ?? 0, piece.rotation, piece.rz ?? 0]}
     scale={tokenZoom(key) * (spot.size ?? 1) * (piece.scale ?? 1) * boardScale(id)}
     userData={{ boardTarget: !!piece.city && piece.scale === undefined, ...tag3D(miniatures[id].label + " · " + piece.location, "src/lib/scene/parts/Miniature.svelte", () => ({
       id, location: piece.location,

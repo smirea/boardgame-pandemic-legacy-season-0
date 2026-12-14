@@ -54,6 +54,7 @@
   const supplies = $derived(settled?.supplies ?? motion.board.supplies);
   const tokens = $derived((motion.table.previousBoard ?? motion.board).supplies?.incidentOutbreakTokens ?? supplies?.incidentOutbreakTokens);
   const shelf = $derived(motion.board.shelf);
+  const upperShelf = $derived(shelf.filter(group => group.item.miniature !== "agent"));
   const previousShelf = $derived(motion.table.previousBoard?.shelf);
   const shelfOrigin = $derived(surface.toScreen({ x: MONTH_TRACK.originX, y: MONTH_TRACK.originY + MONTH_TRACK.cellH }));
   const flight = $derived(motion.flight);
@@ -465,7 +466,7 @@
 
 {#if supplies}
   {#if shelf.length}
-    {@const end = surface.toScreen({ x: Math.max(...shelf.map(g => g.x + g.halfW)), y: Math.max(...shelf.map(g => g.y + g.halfH)) })}
+    {@const end = surface.toScreen({ x: Math.max(...upperShelf.map(g => g.x + g.halfW)), y: Math.max(...upperShelf.map(g => g.y + g.halfH)) })}
     <div class="shelf" data-ping="hud:supplies" data-ping-group="supplies"
       style:left={shelfOrigin.x + "px"} style:top={shelfOrigin.y + "px"}
       style:width={end.x - shelfOrigin.x + "px"} style:height={end.y - shelfOrigin.y + "px"}>
@@ -477,11 +478,11 @@
         <div class="group" style:left={start.x - shelfOrigin.x + "px"} style:top={start.y - shelfOrigin.y + "px"}>
           <InspectSlip palette={assets.palette} headline={item.label} subtle disabled={slipDisabled}>
             {#snippet trigger()}
-              <button type="button" class="supply" data-ping={`supply:${item.key}`} data-ping-group="supplies" data-ping-fallback="hud:supplies"
+              <button type="button" class="supply" class:kremlin={item.miniature === "agent"} data-ping={`supply:${item.key}`} data-ping-group="supplies" data-ping-fallback="hud:supplies"
                 aria-label={`${item.label} · ${fact}`} onclick={onreserve}
                 style:width={finish.x - start.x + "px"} style:height={finish.y - start.y + "px"}>
                 {#if item.display === "count"}
-                  {#key item.count}<span data-ink class:warn={item.warn}>{item.count}</span>{/key}
+                  {#key item.count}<span data-ink class:warn={item.warn}>{item.count}{item.miniature === "agent" ? " left" : ""}</span>{/key}
                 {/if}
               </button>
             {/snippet}
@@ -705,6 +706,8 @@
     font-size: var(--font-size-label); font-weight: 800; font-variant-numeric: tabular-nums;
     line-height: 1.2; min-width: 1.5rem; border-radius: var(--space-1);
   }
+  .supply.kremlin { align-items: flex-end; justify-content: center; }
+  .kremlin span { padding: 0 var(--space-2); white-space: nowrap; }
   .supply .warn { background: var(--ink-stamp-soviet); color: var(--surface-manila); }
   .status-stack {
     position: absolute; transform: translate(-50%, -0.875rem);

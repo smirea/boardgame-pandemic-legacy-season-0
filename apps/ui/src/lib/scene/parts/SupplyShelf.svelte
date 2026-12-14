@@ -15,9 +15,9 @@
 
 {#each groups as { item, slots } (item.key)}
   {@const available = visibleSupply(item, previous).count}
-  {#each slots as slot, index (index)}
+  {#each (item.miniature === "agent" ? slots.slice(0, available) : slots) as slot, index (index)}
     {@const spot = sheetToDesk(slot)}
-    <T.Group position={[spot.x, spot.y, spot.z]} rotation.y={slot.rotation} scale={slot.size}
+    <T.Group position={[spot.x, spot.y + slot.lift, spot.z]} rotation={[slot.rx, slot.ry, slot.rz]} scale={slot.size}
       userData={tag3D(item.label, "src/lib/scene/parts/SupplyShelf.svelte", () => ({ index, available }))}>
       <Miniature {kit} id={item.miniature} ghost={index >= available} />
     </T.Group>
