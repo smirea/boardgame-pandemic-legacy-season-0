@@ -1,5 +1,6 @@
+import { inkOn } from "#lib/design/tokens.ts";
 import { pack } from "@repo/game";
-import type { Affiliation, CityId, PassportColor } from "@repo/game";
+import type { Affiliation, CityId, PassportColor, RegionId } from "@repo/game";
 import { CITY_POS, MAP_FRAME } from "#lib/board/mapData.ts";
 import { badgeShapes, paintCityBadge } from "#lib/board/cityBadge.ts";
 import type { Edition } from "./editions.ts";
@@ -51,7 +52,7 @@ export function cityEdge(paint: Paint, palette: Palette, id: CityId, edition: Ed
   const region = label.toUpperCase();
   const name = city.name.toUpperCase();
   const covert = edition === "double-agent";
-  const ink = covert ? (city.region === "asia" || city.region === "europe" ? "#101419" : "#fffaf0") : "#152f42";
+  const ink = covert ? inkOn(color, { dark: "#101419", light: "#fffaf0", threshold: 0.2 }) : "#152f42";
   const { width, height } = landscape ? THREAT : CARD;
   const size = landscape ? 59 : 67;
   const cx = size / 2;
@@ -354,12 +355,61 @@ function marksOver(paint: Paint, palette: Palette, marks: CardMarks, targetSpot:
   if (marks.counted) countedTag(paint, palette, marks.counted);
 }
 
+// The original plates have a regional ink baked in. Replace that hue, preserving paper, shadows and secondary inks.
+const plateInk = {
+  "north-america": { hue: 282, peak: 157 },
+  "south-america": { hue: 206, peak: 168 },
+  europe: { hue: 44, peak: 226 },
+  africa: { hue: 158, peak: 144 },
+  asia: { hue: 24, peak: 240 },
+  "pacific-rim": { hue: 2, peak: 222 },
+} satisfies Record<RegionId, { hue: number; peak: number }>;
+const prints = new WeakMap<HTMLImageElement, { color: string; canvas: HTMLCanvasElement }>();
+
+function regionalArt(image: HTMLImageElement, region: RegionId, color: string, edition: Edition) {
+  const cached = prints.get(image);
+  if (cached?.color === color) return cached.canvas;
+  const { naturalWidth: w, naturalHeight: h } = image;
+  const { canvas, context } = makeCanvas(w, h, 1);
+  context.drawImage(image, 0, 0);
+  const pixels = context.getImageData(0, 0, w, h);
+  const { data } = pixels;
+  const rgb = Number.parseInt(color.slice(1), 16);
+  const ink = [rgb >> 16, (rgb >> 8) & 255, rgb & 255];
+  const source = plateInk[region];
+  const covert = edition === "double-agent";
+  const peak = covert ? source.peak : (source.peak + Math.max(...ink)) / 2;
+  const threshold = covert ? 50 : 32;
+  for (let i = 0; i < data.length; i += 4) {
+    const r = data[i]!, g = data[i + 1]!, b = data[i + 2]!;
+    const high = Math.max(r, g, b);
+    const low = Math.min(r, g, b);
+    const chroma = high - low;
+    if (chroma < threshold) continue;
+    const hue = 60 * (high === r ? (g - b) / chroma : high === g ? 2 + (b - r) / chroma : 4 + (r - g) / chroma);
+    const distance = Math.abs((hue - source.hue + 540) % 360 - 180);
+    const amount = covert
+      ? Math.min(1, (chroma - threshold) / 48, (60 - distance) / 20)
+      : Math.min(1, (chroma - threshold) / 100, (38 - distance) / 22);
+    if (amount <= 0) continue;
+    const strength = chroma / peak;
+    for (let c = 0; c < 3; c++) {
+      const value = data[i + c]!;
+      data[i + c] = value + amount * (low + strength * ink[c]! - value);
+    }
+  }
+  context.putImageData(pixels, 0, 0);
+  prints.set(image, { color, canvas });
+  return canvas;
+}
+
 export function paintCityCard(
   palette: Palette, artwork: HTMLImageElement, id: CityId, marks: CardMarks = NO_MARKS, resolution = 4,
   edition: Edition = "riviera", issued = false, small = false,
 ) {
   const { canvas, context: paint } = makeCanvas(CARD.width, CARD.height, resolution);
-  paint.drawImage(artwork, 0, 0, CARD.width, CARD.height);
+  const { region } = pack.cityById[id];
+  paint.drawImage(regionalArt(artwork, region, palette.region[region].color, edition), 0, 0, CARD.width, CARD.height);
   cityEdge(paint, palette, id, edition, false, small);
   paperGrain(paint, CARD.width, CARD.height, 21, 0.1);
   marksOver(paint, palette, marks, { x: 157, y: 175 });

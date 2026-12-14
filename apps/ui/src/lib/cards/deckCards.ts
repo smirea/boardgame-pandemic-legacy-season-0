@@ -1,3 +1,4 @@
+import { inkOn } from "#lib/design/tokens.ts";
 import { pack } from "@repo/game";
 import type { CityId, PassportColor } from "@repo/game";
 import { CITY_POS, drawLand } from "#lib/board/mapData.ts";
@@ -393,8 +394,8 @@ export function paintPlayerInsert(
   const region = face.kind === "satellite" ? palette.region[face.region] : null;
   const medical = face.kind === "symptom" || face.kind === "relapse";
   const accent = region?.color ?? (medical ? palette.medusa : face.kind === "event" ? "#116677" : palette.stamp);
-  const light = medical || (face.kind === "satellite" && (face.region === "europe" || face.region === "asia"));
-  const titleInk = covert ? (light ? ink : paper) : ink;
+  const accentInk = inkOn(accent, { dark: ink, light: paper, threshold: 0.2 });
+  const titleInk = covert ? accentInk : ink;
   const edge = 53;
   const artHeight = face.kind === "escalation" ? 154 : 190;
   const scale = Math.max((width - edge) / art.width, artHeight / art.height);
@@ -422,7 +423,7 @@ export function paintPlayerInsert(
   paint.fillRect(0, 0, covert ? edge : 5, height);
   paint.fillRect(edge, artHeight, width - edge, 5);
   paint.fillRect(0, height - edge, edge, edge);
-  paint.fillStyle = light ? ink : paper;
+  paint.fillStyle = accentInk;
   paint.textAlign = "center";
   paint.textBaseline = "middle";
   if (medical || region) {

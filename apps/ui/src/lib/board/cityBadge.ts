@@ -6,9 +6,9 @@ import { affiliationGlyph, type Paint } from "./paint.ts";
 export const badgeShapes = {
   "north-america": { path: "M-23 -22 Q0 -27 23 -22 V-2 Q23 16 0 28 Q-23 16 -23 -2Z", chord: -2, offset: -1, scale: 0.96 },
   "south-america": { path: "M-20 -24 H20 Q24 -24 24 -20 V20 Q24 24 20 24 H-20 Q-24 24 -24 20 V-20 Q-24 -24 -20 -24Z", chord: 0, offset: 0, scale: 1 },
-  europe: { path: "M-3 27 Q0 32 3 27 L27 -19 Q29 -24 23 -24 H-23 Q-29 -24 -27 -19Z", chord: -21, offset: -7, scale: 0.79 },
-  africa: { path: "M-25 0 A25 25 0 1 1 25 0 A25 25 0 1 1 -25 0Z", chord: 0, offset: 0, scale: 1 },
-  asia: { path: "M-3 -26 Q0 -29 3 -26 L26 -3 Q29 0 26 3 L3 26 Q0 29 -3 26 L-26 3 Q-29 0 -26 -3Z", chord: 0, offset: 0, scale: 0.85 },
+  europe: { path: "M-3 -26 Q0 -29 3 -26 L26 -3 Q29 0 26 3 L3 26 Q0 29 -3 26 L-26 3 Q-29 0 -26 -3Z", chord: 0, offset: 0, scale: 0.85 },
+  africa: { path: "M-24 -23 H24 Q29 -23 27 -18 L15 21 Q14 24 11 24 H-11 Q-14 24 -15 21 L-27 -18 Q-29 -23 -24 -23Z", chord: -20, offset: -3, scale: 0.96 },
+  asia: { path: "M-25 0 A25 25 0 1 1 25 0 A25 25 0 1 1 -25 0Z", chord: 0, offset: 0, scale: 1 },
   "pacific-rim": { path: "M-13 -23 H13 L27 0 L13 23 H-13 L-27 0Z", chord: 0, offset: 0, scale: 0.98 },
 } satisfies Record<RegionId, { path: string; chord: number; offset: number; scale: number }>;
 
