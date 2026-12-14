@@ -733,24 +733,6 @@ function simpleArrival(view: PlayerView, item: OptionItem, city: CityId) {
   return !!arrival && !arrival.requested && !arrival.symptomsReturned;
 }
 
-export function directTrips(view: PlayerView, offers: OptionItem[]) {
-  const trips = new Map<CityId, { command: Command; hint: string }>();
-  for (const item of offers) {
-    const { command } = item;
-    if (command.type !== "ACTION") continue;
-    const { action } = command;
-    if (action.a === "drive" && immediate(view, [item], true)) {
-      trips.set(action.to, { command, hint: "Drive or ferry · 1 action" });
-    } else if (action.a === "commercial-flight" && immediate(view, [item], true)) {
-      const city = destination(view, command);
-      if (city && !trips.has(city)) {
-        trips.set(city, { command, hint: `Fly · ${keepsFlightCard(view.game!, city) ? "Keep" : "Discard"} card · 1 action` });
-      }
-    }
-  }
-  return trips;
-}
-
 function agentCount(count: number) {
   return `${count} agent${count === 1 ? "" : "s"}`;
 }

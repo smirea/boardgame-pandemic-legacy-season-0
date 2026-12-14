@@ -73,7 +73,7 @@ export const DEBUG_ENDPOINTS = [
   },
   {
     slug: "table", kind: "subsystem", status: "in-progress", title: "Table & Turns",
-    principles: ["Keep your hand and the current orders in view.", "Zoom with the wheel, pan by dragging or using WASD or arrows, and press R to fit.", "Read the active portrait and follow each action.", "Click to travel. Review costs and passengers first.", "Deal into the hand. Read Threats beside the deck before placing pieces.", "Follow Escalation through the shuffle. Mark each Incident on landing."],
+    principles: ["Keep your hand and the current orders in view.", "Zoom with the wheel, pan by dragging or using WASD or arrows, and press R to fit.", "Read the active portrait and follow each action.", "Click a city to act or compare routes. Inspect unavailable orders on demand.", "Deal into the hand. Read Threats beside the deck before placing pieces.", "Follow Escalation through the shuffle. Mark each Incident on landing."],
   },
   {
     slug: "campaign", kind: "subsystem", status: "in-progress", title: "Campaign",

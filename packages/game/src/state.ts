@@ -669,6 +669,7 @@ export type TableSeat = {
 };
 
 export type UndoSubject =
+  | { kind: "end-actions" }
   | { kind: "action"; action: import("./actions").Action["a"] }
   | { kind: "play"; play: import("./plays").Play["e"] }
   | { kind: "decide"; decision: Decision["t"] };

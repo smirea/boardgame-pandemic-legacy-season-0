@@ -4,6 +4,7 @@
 </script>
 
 <script lang="ts">
+  import Beacon from "#lib/symbols/Beacon.svelte";
   import { AFFILIATIONS, pack, type CityId, type Affiliation, type PlayerView, type SeatId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { onDestroy, untrack, type Snippet } from "svelte";
@@ -23,10 +24,11 @@
   import PassportBook from "#lib/passports/PassportBook.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import { turnActions } from "./history.ts";
+  import { cardOrders } from "./orderPlan.ts";
   import { nameOf, orderName } from "./orders.ts";
   import { passportForSeat } from "./seatHelpers.ts";
 
-  let { view, seat, cards, stock, motion, small = false, choosing = false, targeted = false, spreadUp = false, position = 0, selected = [], actions, onportrait, oncard, onseathover, oncardhover }: {
+  let { view, seat, cards, stock, motion, small = false, choosing = false, passive = false, targeted = false, spreadUp = false, position = 0, selected = [], actions, onportrait, oncard, onseathover, oncardhover }: {
     view: PlayerView;
     cards?: NonNullable<PlayerView["game"]>["players"][SeatId]["hand"];
     seat: SeatId;
@@ -39,6 +41,7 @@
     };
     small?: boolean;
     choosing?: boolean;
+    passive?: boolean;
     targeted?: boolean;
     spreadUp?: boolean;
     position?: number;
@@ -367,6 +370,7 @@
       onfocus={event => { if (event.currentTarget.matches(":focus-visible")) enterSeat(); }} onblur={leaveSeat}
       onclick={activate} aria-expanded={expanded} aria-controls={expanded ? handId + "-profile" : undefined}
       aria-label={`${targeted ? "Choose" : "Inspect"} ${alias ? `${title} (${name})` : name}`} aria-describedby={handId}>
+      {#if targeted && !passive}<Beacon tone="attention" />{/if}
       <span class="portrait">
         <AgentPortrait label={name} palette={stock.palette} seat={color} transparent fill />
         {#if tokens}
@@ -487,6 +491,9 @@
                 onclick={() => oncard(item.card, item.id, seat)}
               >
                 <PlayingCard {stock} card={item.card} marks={item.marks} />
+                {#if discarding && !passive && !choosing && seat === view.viewerSeat && view.decisionOwner === seat && cardOrders(view, item.id).some(o => o.command.type === "DECIDE")}
+                  <Beacon tone="attention" />
+                {/if}
                 {#if !small || browsing}
                   <span class="loading" aria-hidden="true">{item.card.title}</span>
                 {/if}

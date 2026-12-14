@@ -1167,6 +1167,19 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     expect(pearlSession.state.undo.at(-1)?.reveals).toBe(true);
   });
 
+  test("The active player can undo ending actions until the first Player card is drawn", () => {
+    const world = toSave(createMilestoneScenario("prologue-play", { playerCount: 2, seed: 42 })).world;
+    const session = createGameSession({ world });
+    const player = world.table.seats.find(s => s.seat === world.game!.active)!.player;
+    send(session, { type: "END_ACTIONS", player });
+    send(session, { type: "UNDO", player });
+    expect(phaseOf(session.state.world)).toBe("playing.actions");
+    expect(session.state.world.game!.actionsLeft).toBe(world.game!.actionsLeft);
+    send(session, { type: "END_ACTIONS", player });
+    send(session, { type: "DRAW_PLAYER_CARDS", player, reveal: 1 });
+    expect(session.dispatch({ type: "UNDO", player }).ok).toBe(false);
+  });
+
   test("Active player can undo teammate hand-limit discards and Border Security placements on their turn", () => {
     const world = toSave(createMilestoneScenario("january-play", { playerCount: 2, seed: 42 })).world;
     const game = world.game!;

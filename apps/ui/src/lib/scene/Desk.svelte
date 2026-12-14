@@ -15,6 +15,8 @@
   import type { MapStickerState } from "#lib/board/mapTexture.ts";
   import { pxToRem, remToPx } from "#lib/design/tokens.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
+  import { CITY_POS, CITY_RIM } from "#lib/board/mapData.ts";
+  import Beacon from "#lib/symbols/Beacon.svelte";
   import CityAim from "./CityAim.svelte";
   import DeskScene from "./DeskScene.svelte";
   import type { DeskModels } from "./models.ts";
@@ -234,6 +236,16 @@
     <button type="button" data-map-reset aria-keyshortcuts="R" data-ping="hud:fit" onclick={navigation.reset}
       style:top={pxToRem((panels?.top ?? 0) + remToPx(0.5))}>Reset view · R</button>
   {/if}
+  {#if table.surface && legalCities}
+    {#each legalCities as city (city)}
+      {@const point = CITY_POS[city]}
+      {@const center = table.surface.toScreen(point)}
+      {@const radius = table.surface.toScreen({ ...point, x: point.x + CITY_RIM }).x - center.x}
+      <span class="city-cue" style:left={pxToRem(center.x)} style:top={pxToRem(center.y)} style:width={pxToRem(2 * radius)}>
+        <Beacon round tone="attention" turns={2} gap="0.1rem" width="0.125rem" glow="0.25rem" />
+      </span>
+    {/each}
+  {/if}
   <CityAim {table} {mapStickers} {ringLeft} {cities} {cityHint} {cityTelemetry} satellites={inspectionSatellites ?? satellites} {cityOnly} {legalCities} desk={deskEl} />
 
   <div
@@ -261,6 +273,7 @@
 </div>
 
 <style>
+  .city-cue { position: absolute; aspect-ratio: 1; translate: -50% -50%; pointer-events: none; }
   .desk {
     position: relative;
     width: 100%;

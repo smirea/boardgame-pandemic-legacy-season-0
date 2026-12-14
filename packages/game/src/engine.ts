@@ -1181,12 +1181,12 @@ export const createSeasonEngine = (history?: ReadonlyMap<Command, RecordedRules>
   ...seasonHandlers(history),
   check: (state, cmd) => refusal(state.world, cmd, state.undo.length, history?.get(cmd)),
   afterStep: (before, after, cmd) => {
-    if (cmd.type === "ACTION" || cmd.type === "PLAY" || cmd.type === "DECIDE") {
+    if (cmd.type === "ACTION" || cmd.type === "PLAY" || cmd.type === "DECIDE" || cmd.type === "END_ACTIONS") {
       const beforePhase = phaseOf(before.world);
       const afterPhase = phaseOf(after.world);
       const sameTurnPhase =
         beforePhase.startsWith("playing.") &&
-        afterPhase === beforePhase &&
+        (afterPhase === beforePhase || (cmd.type === "END_ACTIONS" && afterPhase === "playing.draw")) &&
         before.world.game !== null &&
         after.world.game !== null &&
         !after.world.game.outcome &&
@@ -1225,7 +1225,7 @@ export const createSeasonEngine = (history?: ReadonlyMap<Command, RecordedRules>
         (cmd.type === "PLAY" && playReveals(cmd.play)) ||
         revealedByEffect;
       const subject: UndoSubject =
-        cmd.type === "ACTION"
+        cmd.type === "END_ACTIONS" ? { kind: "end-actions" } : cmd.type === "ACTION"
           ? { kind: "action", action: cmd.action.a }
           : { kind: "play", play: cmd.play.e };
       return {

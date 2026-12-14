@@ -110,15 +110,22 @@ export function storedName(): string {
 
 export function storedUndo(raw: unknown, world: World): UndoEntry[] {
   const phase = phaseOf(world);
-  if (!world.game || !phase.startsWith("playing.")) return [];
+  if (!world.game || !phase.startsWith("playing.") || world.game.firstDraw) return [];
   const entries = parseUndo(raw);
   const game = world.game;
+  const hasWaitDraw = (state: World) => state.stack.some((frame) => frame.t === "wait-draw-cards");
   const valid = entries.every((entry, index) => {
     const priorWorld = entry.world;
     const prior = priorWorld.game;
     const next = entries[index + 1]?.world ?? world;
+    const priorPhase = phaseOf(priorWorld);
+    const nextPhase = phaseOf(next);
+    const phaseOk =
+      (priorPhase === nextPhase && (nextPhase !== "playing.draw" || hasWaitDraw(priorWorld) === hasWaitDraw(next))) ||
+      (entry.subject.kind === "end-actions" && priorPhase === "playing.actions" &&
+        nextPhase === "playing.draw" && hasWaitDraw(next) && !next.game?.firstDraw);
     return prior !== null &&
-      phaseOf(priorWorld) === phase &&
+      phaseOk &&
       priorWorld.campaign.month === world.campaign.month &&
       priorWorld.campaign.attempt === world.campaign.attempt &&
       priorWorld.campaign.branch === world.campaign.branch &&

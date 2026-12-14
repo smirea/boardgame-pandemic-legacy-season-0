@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Beacon from "#lib/symbols/Beacon.svelte";
   import { pack, type CityId, type PlayerView, type ObjectiveView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import type { Palette } from "#lib/scene/palette.ts";
@@ -14,12 +15,13 @@
 
   const guide = getGuide();
 
-  let { view, escalating, recalled, palette, choosing, presenting = false, pinned, onpreview, oninspect }: {
+  let { view, escalating, recalled, palette, choosing, passive = false, presenting = false, pinned, onpreview, oninspect }: {
     view: PlayerView;
     escalating: boolean;
     recalled: ReadonlyMap<CityId, number>;
     palette: Palette;
     choosing: boolean;
+    passive?: boolean;
     presenting?: boolean;
     pinned?: { id: string; city?: CityId };
     onpreview: (id?: string) => void;
@@ -109,6 +111,7 @@
         <button type="button" data-objective={o.id} data-ping={`objective:${o.id}`} class:marked class:completed={o.status === "completed"} class:failed={o.status === "failed"}
           aria-pressed={canPin ? marked : undefined}
           onclick={() => oninspect(o)}>
+          {#if ready && !passive && !choosing && view.viewerSeat === view.game?.active}<Beacon tone="accent" turns={2} />{/if}
           <PaperSheet {palette} stock="manila" tilt={i === 1 ? 1.5 : -1} seed={i + 3}>
             <div>
               {#key o.status}<strong data-ink>{o.title}</strong>{/key}
@@ -202,7 +205,7 @@
 <style>
   nav { display: grid; gap: var(--space-2); width: 14.5rem; }
   nav :global(.inspect-anchor) { width: 100%; }
-  button { cursor: pointer; text-align: left; width: 100%; }
+  button { position: relative; cursor: pointer; text-align: left; width: 100%; }
   .briefing {
     display: grid; gap: var(--space-2); --city-width: 100%;
     max-height: 75vh; overflow-y: auto; /* lint-design:allow-scroll */

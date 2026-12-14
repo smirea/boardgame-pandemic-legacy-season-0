@@ -24,6 +24,7 @@
     const forecast = "The Threat deck has already been read.";
     const security = "The security detail has already been exposed.";
     switch (subject.kind) {
+      case "end-actions": return ["End actions", "Mop Up has already revealed new information."];
       case "action": {
         const reason: Partial<Record<typeof subject.action, string>> = {
           "identify-target-city": "The search has already narrowed the field.",

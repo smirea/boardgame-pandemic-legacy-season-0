@@ -344,6 +344,14 @@
     });
   });
 
+  $effect(() => {
+    table.teamAnchor = team => {
+      const piece = visible.find(item => item.team === team && item.city);
+      if (piece) return deskToSheet(piece.spot.x, piece.spot.z);
+    };
+    return () => { table.teamAnchor = undefined; };
+  });
+
   const ringRadius = CITY_RIM * SHEET_SCALE;
   const renderedLegalRings = $derived.by(() => {
     if (!legalCities || legalCities.size === 0) return [];
@@ -417,19 +425,8 @@
       oncityclick(lr.city);
     }}
   >
-    <T.Mesh position.z={-0.0001}>
-      <T.RingGeometry args={[ringRadius, ringRadius + 0.004, 42]} />
-      <T.MeshBasicMaterial color={palette.ink} toneMapped={false}/>
-    </T.Mesh>
-    <T.RingGeometry args={[ringRadius + 0.0008, ringRadius + 0.0032, 42]} />
-    <T.MeshBasicMaterial
-      color={palette.attention}
-      transparent
-      opacity={1}
-      side={DoubleSide}
-      depthWrite={false}
-      toneMapped={false}
-    />
+    <T.RingGeometry args={[ringRadius, ringRadius + 0.004, 42]} />
+    <T.MeshBasicMaterial transparent opacity={0} side={DoubleSide} depthWrite={false} />
   </T.Mesh>
 {/each}
 

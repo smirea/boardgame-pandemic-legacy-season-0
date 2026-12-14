@@ -441,6 +441,15 @@
   let groupLeaveTimer: ReturnType<typeof setTimeout> | null = null;
   const projectVec = new Vector3();
 
+  $effect(() => {
+    table.pawnAnchor = seat => {
+      const pose = poses[`pawn-${seat}`];
+      const offset = seatHoverAnim[seat];
+      if (pose) return deskToSheet(pose.x + offset.dx, pose.z + offset.dz);
+    };
+    return () => { table.pawnAnchor = undefined; };
+  });
+
   // Smooth hover-zoom state for solo standees and fanned co-located player groups (zero idle GPU frames once settled).
   type HoverAnim = { zoom: number; dx: number; dy: number; dz: number; upright: number };
   let seatHoverAnim = $state<Record<PassportColor, HoverAnim>>({

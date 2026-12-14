@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Beacon from "#lib/symbols/Beacon.svelte";
   import { eventRefusal, isFreeAction, mopUpReturn, pack, playerDrawLabel, type Command, type PlayerId, type SeatId, type OptionItem, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { untrack } from "svelte";
@@ -18,7 +19,7 @@
   import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
   import EscalationSequence from "#lib/scene/EscalationSequence.svelte";
   import { rehearsal } from "./rehearsal.ts";
-  import { actionRows, decisionTitle, decisionTitles, escalationStep, immediate, liabilityTarget, nameOf, readable } from "./orders.ts";
+  import { actionRows, decisionTitle, decisionTitles, destination, endMopUp, escalationStep, immediate, liabilityTarget, nameOf, readable } from "./orders.ts";
   import { compromisedSafehouses, turnSteps } from "./history.ts";
   import type { DeckPrompt } from "#lib/scene/cardMoves.ts";
   import { restoreTrigger } from "@stefan.inc/boardgame-engine/svelte";
@@ -77,7 +78,12 @@
   const focus = rehearsal();
   const rows = $derived(actionRows(view));
   const steps = $derived(turnSteps(view));
-  const crowded = $derived(rows.length > 17);
+  const legal = $derived(rows.filter(row => !row.reason));
+  const blocked = $derived(rows.filter(row => row.reason));
+  let expanded = $derived(blocked.some(row => row.kind === focus?.action));
+  const visible = $derived(blocked.length ? [...legal, null, ...(expanded ? blocked : [])] : legal);
+  const crowded = $derived(visible.length > 17);
+  const mopUp = $derived(showActions ? endMopUp(view) : undefined);
   const mine = $derived(!passive && view.viewerSeat === game.active);
   const undo = $derived(!passive && !drawingPair && !resolvingDraw && !placement && !cleanup && !finished &&
     !(presenting && (game.pendingTop || game.escalationsInPlay?.length)) && (mine ? view.options : view.observedActions)
@@ -109,7 +115,7 @@
   export function orderReturn(origin: Element | null) {
     if (!origin || origin === document.body) return;
     const index = [...panel.querySelectorAll(".row")].indexOf(origin);
-    const trigger = origin instanceof HTMLElement && (index >= 0 || origin.hasAttribute("data-deck-action")) ? origin : undefined;
+    const trigger = origin instanceof HTMLElement && (index >= 0 || origin.matches(".disclosure, [data-deck-action]")) ? origin : undefined;
     return () => focusOrder(index, trigger);
   }
 
@@ -118,9 +124,10 @@
     const rows = [...panel.querySelectorAll<HTMLButtonElement>(".row")];
     const position = Math.max(0, index);
     const nearby = [...rows.slice(position), ...rows.slice(0, position).reverse()];
-    const target = nearby.find(button => button.ariaDisabled !== "true")
+    const target = (trigger?.isConnected && trigger.matches(".disclosure") ? trigger : nearby.find(button => button.ariaDisabled !== "true"))
       ?? panel.querySelector<HTMLElement>(".go:enabled, [data-decision]:enabled")
       ?? panel.closest(".table")?.querySelector<HTMLElement>("[data-deck-action]:enabled")
+      ?? panel.querySelector<HTMLElement>(".disclosure")
       ?? panel.querySelector<HTMLElement>("[data-vote-return]");
     restoreTrigger(target, { returnButton: () => trigger ?? panel.querySelector<HTMLElement>("[data-vote-return]") ?? undefined });
   }
@@ -185,6 +192,12 @@
     || cleanup || finished || paused || showActions || view.phase === "playing.surveillance" || game.pendingTop || showDraw || undo,
   ));
 </script>
+
+{#snippet disclosure()}
+  <button class="disclosure" type="button" aria-expanded={expanded} data-ping="hud:unavailable" onclick={() => expanded = !expanded}>
+    {expanded ? "−" : "+"}{blocked.length} unavailable {expanded ? "▴" : "▾"}
+  </button>
+{/snippet}
 
 <aside bind:this={panel} data-orders data-idle-hint={idle} data-ping-fallback="hud:orders" class:crowded aria-label="Active orders" {@attach feedback("Orders", () => ({ phase: view.phase, active: game.active }))}>
   {#if showSheet}
@@ -265,37 +278,47 @@
           {/each}
         </p>
       {/if}
-      <div class="list" data-present class:dense={rows.length > 13}>
-        {#each rows as row (row.kind)}
-          {@const first = row.choices[0]?.command}
-          {@const free = first?.type === "ACTION" && isFreeAction(first.action)}
-          {@const direct = mine && immediate(view, row.choices)}
-          <div class="order" class:blocked={!!row.reason}>
-            <InspectSlip {palette} headline={row.name} align="right" placement="left" disabled={choosing} compact tone={row.reason ? "refusal" : "legal"}>
-              {#snippet trigger()}
-                <button
-                  type="button" class="row" class:highlight={focus?.action === row.kind} data-ping={`action:${row.kind}`} aria-disabled={!!row.reason || !mine}
-                  onclick={() => {
-                    if (!mine) return;
-                    if (row.choices.length) onchoose(row.name, row.choices);
-                    else if (row.reason) soundscape.playFoley("ui-reject", { intensity: 0.55 });
-                  }}
-                >
-                  <InlineSymbol id={row.kind === "assemble-team" ? `van-${here.affiliation}` : row.symbol} />
-                  <span class="order-name">{row.name}</span>
-                  {#if row.restrictions.length}
-                    <small class="restriction" aria-label="Operations {row.restrictions.map(r => r.opsNumber).join(', ')}">{row.restrictions.map(r => r.opsNumber).join("·")}</small>
-                  {/if}
-                  {#if row.reason}<span aria-label="Unavailable">—</span>
-                  {:else if free}<small>Free</small>
-                  {:else if direct}<small>Now</small>
-                  {:else if mine}<span aria-hidden="true">›</span>{/if}
-                </button>
-              {/snippet}
-              <p><RulesCopy text={row.description} rich /></p>
-              {#if row.status}<p class="status" class:refusal={!!row.reason}><RulesCopy text={row.status} rich /></p>{/if}
-            </InspectSlip>
-          </div>
+      <div class="list" data-present class:dense={visible.length > 11}>
+        {#each visible as row (row?.kind ?? "disclosure")}
+          {#if !row}
+            {@render disclosure()}
+          {:else}
+            {@const first = row.choices[0]?.command}
+            {@const free = first?.type === "ACTION" && isFreeAction(first.action)}
+            {@const direct = mine && immediate(view, row.choices)}
+            {@const destinations = new Set(row.choices.flatMap(item => destination(view, item.command) ?? []))}
+            {@const payment = row.choices[0]?.payment}
+            {@const totalCards = payment ? payment.count + (first?.type === "ACTION" && first.action.a === "build-safehouse" && "card" in first.action && first.action.card ? 1 : 0) : 0}
+            <div class="order" class:blocked={!!row.reason}>
+              <InspectSlip {palette} headline={row.name} align="right" placement="left" disabled={choosing} compact tone={row.reason ? "refusal" : "legal"}>
+                {#snippet trigger()}
+                  <button
+                    type="button" class="row" class:highlight={focus?.action === row.kind} data-ping={`action:${row.kind}`} aria-disabled={!!row.reason || !mine}
+                    onclick={() => {
+                      if (!mine) return;
+                      if (row.choices.length) onchoose(row.name, row.choices);
+                      else if (row.reason) soundscape.playFoley("ui-reject", { intensity: 0.55 });
+                    }}
+                  >
+                    <InlineSymbol id={row.kind === "assemble-team" ? `van-${here.affiliation}` : row.symbol} />
+                    <span class="order-name">{row.name}</span>
+                    {#if row.restrictions.length}
+                      <small class="restriction" aria-label="Operations {row.restrictions.map(r => r.opsNumber).join(', ')}">{row.restrictions.map(r => r.opsNumber).join("·")}</small>
+                    {/if}
+                    {#if row.reason}<span aria-label="Unavailable">—</span>
+                    {:else if free}<small>Free</small>
+                    {:else if row.kind === "commercial-flight" && destinations.size}<small>{destinations.size} ›</small>
+                    {:else if totalCards}<small>{totalCards} <InlineSymbol id="player-card" /></small>
+                    {:else if direct}<small>Now</small>
+                    {:else if destinations.size}<small>{destinations.size} ›</small>
+                    {:else if mine}<span aria-hidden="true">›</span>{/if}
+                  </button>
+                {/snippet}
+                <p><RulesCopy text={row.description} rich /></p>
+                {#if row.status}<p class="status" class:refusal={!!row.reason}><RulesCopy text={row.status} rich /></p>{/if}
+              </InspectSlip>
+            </div>
+          {/if}
         {/each}
       </div>
     {:else if game.pendingTop?.t === "escalation"}
@@ -317,7 +340,7 @@
           </button>
         {/if}
         {#if resolve && !passive}
-          <button class="go" type="button" data-ping="action:next" aria-keyshortcuts={choosing ? undefined : "Space"} onclick={() => oncommand(resolve.command)}>{effect.action} →</button>
+          <button class="go" type="button" data-ping="action:next" aria-keyshortcuts={choosing ? undefined : "Space"} onclick={() => oncommand(resolve.command)}>{#if !choosing}{#key effect.action}<Beacon tone="danger" />{/key}{/if}{effect.action} →</button>
         {:else}
           <strong>{effect.action}</strong>
           {#if view.decisionOwner}<p>Waiting for {nameOf(view, view.decisionOwner)}</p>{/if}
@@ -350,12 +373,12 @@
           <p>Choose a card in your hand{canPlay ? " or play an Event" : ""}.</p>
           {#if hand.some(h => h.card.kind === "symptom")}<p>Symptoms must stay.</p>{/if}
           {#if decisions.length}
-            <button class="go" type="button" onclick={() => onchoose(title, decisions)}>List discards →</button>
+            <button class="go" type="button" data-ping="action:discards" onclick={() => onchoose(title, decisions)}>List discards →</button>
           {/if}
         {:else if pending.t === "reveal-pearl-tokens"}
           {@const reveal = securityReveals(pending.remaining, decisions)}
           <p><strong>Your choice</strong> · {reveal.instruction}</p>
-          {#if !viewingTokens}<button class="go" type="button" onclick={onsecurity}>Open blueprint →</button>{/if}
+          {#if !viewingTokens}<button class="go" type="button" data-ping="action:security" onclick={onsecurity}>{#if !choosing}<Beacon tone="attention" />{/if}Open blueprint →</button>{/if}
           {#if reveal.stop}
             {@const stop = reveal.stop}
             <button type="button" data-decision onclick={() => oncommand(stop.command)}>{stop.label}</button>
@@ -363,7 +386,7 @@
         {:else if pending.t === "room-choice" && pending.room === "pearl-access-panel"}
           {@const skip = decisions.find(o => o.command.type === "DECIDE" && o.command.answer.t === "room-choice" && "skip" in o.command.answer.choice && o.command.answer.choice.skip)}
           <p>{firstToken ? "Pick a second token or tap the first to put it back." : "Choose two face-up tokens to swap."}</p>
-          {#if !viewingTokens}<button class="go" type="button" onclick={onsecurity}>Open blueprint →</button>{/if}
+          {#if !viewingTokens}<button class="go" type="button" data-ping="action:security" onclick={onsecurity}>{#if !choosing}<Beacon tone="attention" />{/if}Open blueprint →</button>{/if}
           {#if skip}<button type="button" data-decision onclick={() => oncommand(skip.command)}>Leave them in place</button>{/if}
         {:else}
           {#if pending.t === "remove-agents-board" && pending.remaining > 1}
@@ -372,7 +395,7 @@
             <p>{pending.remaining} {pending.remaining === 1 ? "sticker" : "stickers"} left · Cover a surveillance mark.</p>
           {/if}
           {#if reopen && !choosing && decisions.length}
-            <button class="go" type="button" onclick={() => onchoose(title, decisions)}>Resume choice →</button>
+            <button class="go" type="button" data-ping="action:resume" onclick={() => onchoose(title, decisions)}><Beacon tone="attention" />Resume choice →</button>
           {/if}
         {/if}
       </div>
@@ -395,7 +418,7 @@
       {#if !undo}
         <footer>
           {#if next && !passive}
-            <button type="button" class="go" data-ping="action:next" aria-keyshortcuts="Space" onclick={() => oncommand(next.command)}>{#key drawLabel}<span data-ink>{drawLabel} →</span>{/key}</button>
+            <button type="button" class="go" data-ping="action:next" aria-keyshortcuts="Space" onclick={() => oncommand(next.command)}>{#key drawLabel}{#if !choosing}<Beacon tone="attention" />{/if}<span data-ink>{drawLabel} →</span>{/key}</button>
           {:else}<span data-ping="action:next">{drawLabel}</span>{/if}
         </footer>
       {/if}
@@ -410,14 +433,17 @@
           ↶ {undo && view.undoReveals ? "Ask to undo" : "Undo"}
         </button>
         {#if end && mine && !game.pendingTop}
-          <button class="go" data-ping="action:end-actions" class:leaving={active.infiltration !== null} type="button" aria-keyshortcuts={game.actionsLeft ? undefined : "Space"} onclick={() => game.actionsLeft ? onchoose("End actions", [end]) : oncommand(end.command)}>
+          <button class="go" data-ping="action:end-actions" class:leaving={active.infiltration !== null} type="button" aria-keyshortcuts={game.actionsLeft ? undefined : "Space"} onclick={() => oncommand(end.command)}>
+            {#if !game.actionsLeft && !choosing}<Beacon tone="attention" />{/if}
             End actions →
+            {#if game.actionsLeft}<br />{game.actionsLeft} {game.actionsLeft === 1 ? "action" : "actions"} left{/if}
+            {#if mopUp}<br />{mopUp}{/if}
             {#if active.infiltration}
               {#each mopUpReturn(active.infiltration) as line (line)}<br />{line}{/each}
             {/if}
           </button>
         {:else if showDraw && next && !passive}
-          <button type="button" class="go" data-ping="action:next" aria-keyshortcuts="Space" onclick={() => oncommand(next.command)}>{#key drawLabel}<span data-ink>{drawLabel} →</span>{/key}</button>
+          <button type="button" class="go" data-ping="action:next" aria-keyshortcuts="Space" onclick={() => oncommand(next.command)}>{#key drawLabel}{#if !choosing}<Beacon tone="attention" />{/if}<span data-ink>{drawLabel} →</span>{/key}</button>
         {:else if showDraw}
           <span data-ping="action:next">{drawLabel}</span>
         {/if}
@@ -437,7 +463,6 @@
   aside > :global(.paper-sheet) { display: flex; flex-direction: column; min-height: 0; }
   header, footer { flex: none; }
   .crowded header, .crowded footer { padding-block: var(--space-1); }
-  .crowded .order { min-height: 1.125rem; }
   .crowded .row { line-height: 1.15; }
   h2.long { font-size: var(--font-size-card-title); }
   header, footer, .row { display: flex; align-items: center; }
@@ -448,13 +473,16 @@
   .actions { display: flex; color: var(--signal-attention); }
   .steps { flex: none; display: flex; flex-wrap: wrap; gap: 0 var(--space-1-5); padding: var(--space-1-5) var(--space-3) var(--space-1); line-height: 1.25; color: var(--ink-paper-muted); }
   .steps span + span::before { content: "· "; }
-  .list { padding: 0 var(--space-2); display: flex; flex-direction: column; min-height: 0; }
+  /* lint-design:allow-scroll */
+  .list { overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--space-2); display: flex; flex-direction: column; min-height: 0; }
   .order + .order { border-top: 1px solid var(--border-paper); }
-  .order { height: 2.125rem; min-height: 1.1875rem; }
-  .order :global(.inspect-anchor) { display: block; width: 100%; height: 100%; }
+  .order { flex: none; min-height: 2.125rem; }
+  .disclosure { flex: none; font-weight: 600; padding: var(--space-1); color: var(--ink-paper-muted); }
+  .disclosure:hover { background: var(--surface-sticker); }
+  .order :global(.inspect-anchor) { display: block; width: 100%; min-height: inherit; }
   button { cursor: pointer; }
-  .row { width: 100%; height: 100%; text-align: left; gap: var(--space-2); padding-inline: var(--space-1); font-size: var(--font-size-body); line-height: 1.18; font-weight: 500; transition: background var(--duration-fast), translate var(--duration-fast); }
-  .dense .order { height: 1.625rem; }
+  .row { width: 100%; min-height: inherit; text-align: left; gap: var(--space-2); padding-inline: var(--space-1); font-size: var(--font-size-body); line-height: 1.18; font-weight: 500; transition: background var(--duration-fast), translate var(--duration-fast); }
+  .dense .order { min-height: 1.625rem; }
   .dense .row { font-size: var(--font-size-label); }
   .order-name { flex: 1; }
   .status { margin-top: var(--space-1); color: var(--ink-paper-muted); font-size: var(--font-size-label); }
@@ -478,7 +506,7 @@
   .print:hover { transform: rotate(0) scale(1.06); }
   .intercept { text-align: left; color: var(--ink-stamp-soviet); font-weight: 600; }
   .task { display: grid; gap: var(--space-3); padding: var(--space-3); }
-  .go { background: var(--ink-stamp-allied); color: var(--surface-manila); padding: var(--space-1-5) var(--space-2); font-weight: 600; }
+  .go { position: relative; background: var(--ink-stamp-allied); color: var(--surface-manila); padding: var(--space-1-5) var(--space-2); font-weight: 600; }
   .go.leaving { max-width: 75%; text-wrap: balance; font-size: var(--font-size-label); }
   .go:hover { background: var(--ink-paper); }
   footer button[data-ping="action:undo"] { white-space: nowrap; }

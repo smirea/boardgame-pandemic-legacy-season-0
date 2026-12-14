@@ -30,6 +30,10 @@
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import type { UpkeepMap } from "#lib/resolution/budget.ts";
+  import Beacon from "#lib/symbols/Beacon.svelte";
+  import { pxToRem } from "#lib/design/tokens.ts";
+  import CityRing from "./CityRing.svelte";
+  import { CITY_POS } from "#lib/board/mapData.ts";
   import BoardSurface from "./BoardSurface.svelte";
   import MissionCalendar from "./MissionCalendar.svelte";
   import FieldNotes from "./FieldNotes.svelte";
@@ -41,7 +45,7 @@
   import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
   import { cityCardContext } from "#lib/board/cityInfo.ts";
-  import { decisionTitle, orderLabel, destination, directTrips, immediate, involves, nameOf, orders, routeHint, teamLabel } from "./orders.ts";
+  import { decisionTitle, orderLabel, destination, immediate, involves, nameOf, orders, routeHint, teamLabel } from "./orders.ts";
   import { recalledCities, visibleHistory } from "./history.ts";
   import { cardOrders, orderFor, pickCard, pieceChoices, selectedOrder, stillOffered, type Order, type OrderSource } from "./orderPlan.ts";
   import { passportForSeat } from "./seatHelpers.ts";
@@ -244,6 +248,7 @@
   });
   const eventHolder = $derived(pair && !pair.game?.firstDraw ? undefined : eventPlayer);
   const aiming = $derived(eventPlayer && eventSelection?.map);
+  let ringChoice = $state.raw<{ id: CityId; groups: ReturnType<typeof groupActions>; source: OrderSource }>();
   let choice = $state.raw<Order | null>(null);
   let menuButton = $state<HTMLButtonElement>();
   export function focusMenu() {
@@ -362,11 +367,12 @@
     if (upkeep) return upkeep.cities;
     if (aiming) return new Set(aiming.cities);
     if (choice?.plan.kind === "cities") return new Set(choice.plan.map ? choice.plan.cities.keys() : []);
-    const options = choice
-      ? choice.plan.kind === "groups" ? [] : choice.choices
-      : offers.filter(o => o.command.type === "ACTION" && o.command.action.a === "drive");
-    const cities = new Set(options.flatMap(o => destination(view, o.command) ?? []));
-    trips?.forEach((_, id) => cities.add(id));
+    if (choice) return new Set(choice.plan.kind === "groups" ? [] : choice.choices.flatMap(o => destination(view, o.command) ?? []));
+    const cities = new Set<CityId>();
+    for (const [id, items] of trips) {
+      if (items.some(({ command }) => command.type === "ACTION" &&
+        (command.action.a === "drive" || command.action.a === "commercial-flight"))) cities.add(id);
+    }
     return cities;
   });
   const selected = $derived.by(() => {
@@ -486,6 +492,7 @@
   let heldEpoch: number | undefined;
   $effect.pre(() => {
     void session.revision;
+    ringChoice = undefined;
     const player = perspective;
     const hidden = covered || !!upkeep;
     // A held City must not tell the guest that the next card forces a decision.
@@ -610,23 +617,18 @@
       const options = mapReady ? source(view) : [];
       if (options.length) return begin(piece === "agent" ? "Remove agent" : "Treat", options, undefined, source);
     }
-    if (id === here && localOrders.size) {
-      choice = orderFor(view, pack.cityById[id].name, localOptions(view), undefined, undefined, localOptions);
-      return;
-    }
-    const trip = trips?.get(id);
-    if (trip) return commit(trip.command);
     const routesTo: OrderSource = next => next.options.filter(o => o.command.type === "ACTION" && destination(next, o.command) === id);
     if (choice) {
       const routes = markedRoutes(id);
       if (routes?.length && !passive) choose(pack.cityById[id].name, routes, undefined, routesTo);
       return;
     }
-    const routes = routesTo(view);
-    if (routes.length && !passive) {
-      detail = null;
-      choice = orderFor(view, pack.cityById[id].name, routes, undefined, undefined, routesTo);
-    }
+    if (!canOpenRing) return;
+    const source = id === here ? localOptions : routesTo;
+    const routes = source(view);
+    const groups = groupActions(routes);
+    if (groups.size > 1) ringChoice = { id, groups, source };
+    else if (routes.length) begin(pack.cityById[id].name, routes, undefined, source, true);
   }
 
   // The card went straight to the map. Its first pick plays the Event unless the result still needs a look.
@@ -711,6 +713,16 @@
   }
 
   const targets = $derived(pieceChoices(choice));
+  const piecePrompts = $derived.by(() => {
+    const surface = table.surface;
+    const seats = game?.seats;
+    if (!targets || !seats || !surface || ordersPassive || detail || covered || obscured || site) return [];
+    return [...targets.keys()].flatMap(id => {
+      const seat = seats.find(s => s === id);
+      const spot = seat ? table.pawnAnchor?.(passportForSeat(view, seat)) : id && table.teamAnchor?.(id);
+      return spot ? [{ id, seat, ...surface.toScreen(spot) }] : [];
+    });
+  });
   function person(seat: SeatId) {
     const matches = targets?.get(seat);
     if (matches) return choose(nameOf(view, seat), matches);
@@ -748,7 +760,20 @@
   }
 
   const mapReady = $derived(!ordersPassive && !presenting && !choice && !aiming && !site);
-  const trips = $derived(mapReady ? directTrips(view, offers) : undefined);
+  const canOpenRing = $derived(mapReady && !detail && !obscured && !covered && !upkeep && !pending &&
+    view.phase === "playing.actions" && game?.active === view.viewerSeat);
+  const trips = $derived.by(() => {
+    const routes = new Map<CityId, OptionItem[]>();
+    if (!canOpenRing) return routes;
+    for (const item of offers) {
+      const id = destination(view, item.command);
+      if (!id) continue;
+      const items = routes.get(id) ?? [];
+      items.push(item);
+      routes.set(id, items);
+    }
+    return routes;
+  });
   const here = $derived(game?.players[game.active].location);
   const pieceActions: Record<"agent" | "cube", (keyof typeof orders)[]> = {
     agent: ["neutralize-agent", "crime-boss-remove", "auth-715-clear"],
@@ -758,20 +783,30 @@
     const location = next.game?.players[next.game.active].location;
     return next.options.filter(({ command }) => command.type === "ACTION" && (
       ["neutralize-agent", "treat", "experimental-medicine-treat", "share-intel", "build-safehouse", "assemble-team",
-        "get-treatment", "enter-infiltration", "change-alias", "disable-satellite", "identify-target-city", "aluminum-take",
+        "get-treatment", "disrupt-trial", "acquire-targets", "cobbler-convert", "enter-infiltration", "change-alias", "disable-satellite", "identify-target-city", "aluminum-take",
         "politician-give", "shop-owner-swap", "spy-camera-draw", "test-pilot-remove-satellite"].includes(command.action.a)
       || (location && destination(next, command) === location)
     ));
   };
-  const localOrders = $derived(groupActions(mapReady ? localOptions(view) : []));
+
+  $effect.pre(() => { if (!canOpenRing) ringChoice = undefined; });
+  const ring = $derived.by(() => {
+    if (!ringChoice || !canOpenRing || !table.surface || !clearances) return;
+    const anchor = table.surface.toScreen(CITY_POS[ringChoice.id]);
+    return { ...ringChoice, anchor, left: anchor.x > clearances.right / 2 };
+  });
+  rememberTrigger(() => !!ring, { fallback: () => {
+    if (canOpenRing) panel?.focusOrder();
+  } });
+  const localOrders = $derived(groupActions(canOpenRing ? localOptions(view) : []));
   function groupActions(items: OptionItem[]) {
     return Map.groupBy(items, ({ command }) => {
       if (command.type !== "ACTION") throw new Error("Expected an action shortcut");
       return command.action.a;
     });
   }
-  function shortcut(kind: keyof typeof orders, items: OptionItem[], source: OrderSource, id?: string) {
-    begin(orders[kind][0], items, id, next => source(next).filter(({ command }) => command.type === "ACTION" && command.action.a === kind), !!id);
+  function shortcut(kind: keyof typeof orders, items: OptionItem[], source: OrderSource, id?: string, aimed = !!id) {
+    begin(orders[kind][0], items, id, next => source(next).filter(({ command }) => command.type === "ACTION" && command.action.a === kind), aimed);
   }
   function markedRoutes(id: CityId) {
     return choice?.plan.kind === "cities" && choice.plan.map ? choice.plan.cities.get(id) : undefined;
@@ -781,7 +816,13 @@
     const routes = markedRoutes(id);
     const command = routes?.[0]?.command;
     if (routes && command?.type === "ACTION" && command.action.a === "drive-team") return routeHint(view, id, routes);
-    if (id !== here || !localOrders.size) return trips?.get(id)?.hint;
+    if (id !== here || !localOrders.size) {
+      const options = trips.get(id);
+      if (!options) return;
+      const kinds = [...groupActions(options).keys()];
+      return kinds.length > 1 ? kinds.length + " actions" : routeHint(view, id, options) ?? orders[kinds[0]!][0];
+    }
+    if (localOrders.size > 1) return localOrders.size + " local actions";
     if (pieceActions.agent.some(kind => localOrders.has(kind))) return "Select an agent to remove";
     if (pieceActions.cube.some(kind => localOrders.has(kind))) return "Select a cube to treat";
     return "Local actions";
@@ -814,12 +855,13 @@
   function cancelOrder(event: MouseEvent) {
     if (event.defaultPrevented || event.shiftKey || covered || obscured ||
         (event.target instanceof Element && event.target.closest("a, input, textarea, [contenteditable]"))) return;
-    if ((choice || aiming || pinned) && dismissTop()) event.preventDefault();
+    if ((ringChoice || choice || aiming || pinned) && dismissTop()) event.preventDefault();
   }
 
   export function dismissTop() {
     if (covered || obscured) return false;
-    if (aiming) leaveAim();
+    if (ringChoice) ringChoice = undefined;
+    else if (aiming) leaveAim();
     else if (detail) return false;
     else if (choice?.previous) choice = choice.previous;
     else if (choice) dismissOrder();
@@ -866,12 +908,29 @@
     </div>
   {/if}
   <BoardSurface bind:this={board} panels={clearances} highlightedSeat={hoverBlocked ? null : hoveredSeat} covered={covered || obscured || ((!!site || !!detail) && !aiming && !upkeep)} cityOnly={!!aiming || !!upkeep}
-    {choosing}
+    {choosing} ringLeft={ring?.left}
     deckPrompt={choosing ? null : deckPrompt}
     resumeOrders={!passive && !choosing && !site ? () => panel?.focusOrder() : undefined}
     targeting={choice?.plan.kind === "cities"} {table} {assets} {session} view={current} legalCities={legal}
     {cityHint} cityTelemetry={hoverTelemetry} tally={quickTally} onreserve={() => onfiles("reserve")} {risks} {riskSpotlights} deckSheet={supplies ? deckSheet : undefined} onriskhover={active => riskHover = active}
     oncity={city} onperson={person} ondeck={deck} onmonth={(month) => detail = { kind: "calendar", month }} onthreat={threat} {onbox} />
+  {#each piecePrompts as point (point.id)}
+    <span class="piece-cue" class:pawn={!!point.seat} style:left={pxToRem(point.x)} style:top={pxToRem(point.y)}>
+      <Beacon round tone="attention" />
+    </span>
+  {/each}
+  {#if ring && clearances}
+    {@const activeRing = ring}
+    {#key activeRing.id}
+      <CityRing {view} city={activeRing.id} groups={activeRing.groups} anchor={activeRing.anchor} left={activeRing.left} frame={clearances}
+        onclose={() => ringChoice = undefined}
+        onpick={(kind, items) => {
+          const source = activeRing.source;
+          ringChoice = undefined;
+          shortcut(kind, items, source, undefined, true);
+        }} />
+    {/key}
+  {/if}
   {@render marks()}
   {#if game && viewer && !upkeep}
     {#if site && !aiming}
@@ -921,13 +980,13 @@
       </div>
       <div class="team">
         {#each team as seat, i (seat)}
-          <PlayerHand {choosing} {oncardhover} {onseathover} {selected} actions={mapReady && !detail && viewer === game.active ? handActions : undefined}
+          <PlayerHand {choosing} passive={ordersPassive || presenting} {oncardhover} {onseathover} {selected} actions={mapReady && !detail && viewer === game.active ? handActions : undefined}
             view={reported} cards={current.game!.players[seat].hand} motion={board?.handMotion(seat)} {seat} targeted={targets?.has(seat)} stock={assets} small position={team.length <= 1 ? 1 : i * 2 / (team.length - 1)} onportrait={person} oncard={card} />
         {/each}
       </div>
     </div>
     <div bind:this={sidebar} class="right" inert={!!detail}>
-      <FieldNotes view={notes} escalating={(prior ?? game).pendingTop?.t === "escalation"} {recalled} {palette} {choosing} {presenting} {pinned} onpreview={id => preview = id} oninspect={inspectObjective} />
+      <FieldNotes view={notes} escalating={(prior ?? game).pendingTop?.t === "escalation"} {recalled} {palette} {choosing} passive={ordersPassive} {presenting} {pinned} onpreview={id => preview = id} oninspect={inspectObjective} />
       <Orders bind:this={panel} view={reported} cleanup={board?.cleanupPacket()} placement={report?.placement} localPlayers={session.localPlayers} {presenting} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} passive={ordersPassive} {deckPrompt} drawingPair={!!pair} resolvingDraw={report?.dealing === false} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} {reopen} onchoose={begin} oncommand={commit} />
       <nav aria-label="Table supplies">
         {#if sites.length > 1 || (sites.length && !site)}
@@ -942,7 +1001,7 @@
       </nav>
     </div>
     <div bind:this={bottom} class="bottom" inert={!!detail}>
-      <PlayerHand {choosing} {oncardhover} {onseathover} actions={mapReady && !detail && viewer === game.active ? handActions : undefined}
+      <PlayerHand {choosing} passive={ordersPassive || presenting} {oncardhover} {onseathover} actions={mapReady && !detail && viewer === game.active ? handActions : undefined}
         view={reported} cards={current.game!.players[viewer].hand} motion={board?.handMotion(viewer)} seat={viewer} stock={assets} {selected} onportrait={person} oncard={card} />
     </div>
     {#if aiming && detail?.kind === "card"}
@@ -1064,6 +1123,8 @@
 </div>
 
 <style>
+  .piece-cue { position: absolute; width: 2rem; aspect-ratio: 1; translate: -50% -50%; pointer-events: none; }
+  .piece-cue.pawn { translate: -50% -85%; }
   .table { display: block; width: 100%; height: 100%; position: relative; isolation: isolate; overflow: hidden; font-variant-numeric: tabular-nums; }
   .blueprint { --z-departure: 1; position: absolute; z-index: 1; inset: 5rem 15.5rem 11rem var(--space-3); }
   .top, .bottom, .right { position: absolute; display: flex; pointer-events: none; }

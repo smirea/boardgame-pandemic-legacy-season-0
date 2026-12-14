@@ -82,7 +82,7 @@
 </script>
 
 {#if place}
-  <div bind:offsetWidth={width} bind:offsetHeight={height} class="place" class:unmeasured={!width || !height} {@attach feedback("CityAim", () => ({ city, piece: piece?.id }))} style:left={pxToRem(place.x)} style:top={pxToRem(place.y)}>
+  <div bind:offsetWidth={width} bind:offsetHeight={height} class="place" class:paired={ringLeft !== undefined} class:unmeasured={!width || !height} {@attach feedback("CityAim", () => ({ city, piece: piece?.id }))} style:left={pxToRem(place.x)} style:top={pxToRem(place.y)}>
     {#if piece}
       <div class="piece"><strong>{miniatures[piece.id].label}{piece.region ? " · " + pack.regionNames[piece.region] : ""}</strong>{explanation ? " · " + explanation : ""}</div>
     {/if}
@@ -129,6 +129,7 @@
     font-weight: 600;
     line-height: 1.2;
   }
+  .place.paired { max-width: 15rem; }
   .place.unmeasured { visibility: hidden; }
   .piece { font-size: var(--font-size-label); font-weight: 500; margin-block: var(--space-1); }
   .piece strong { color: var(--signal-attention); text-transform: capitalize; }

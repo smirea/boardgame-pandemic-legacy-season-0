@@ -37,6 +37,7 @@ export { default as OperativeProfile } from "./game/OperativeProfile.svelte";
 export { default as GameEndPile } from "./scene/GameEndPile.svelte";
 export { default as IncidentTrack } from "./scene/IncidentTrack.svelte";
 export { default as EscalationSequence } from "./scene/EscalationSequence.svelte";
+export { default as CityRing } from "./game/CityRing.svelte";
 export { default as GameTable } from "./game/GameTable.svelte";
 export { default as MissionCalendar } from "./game/MissionCalendar.svelte";
 export { default as Desk } from "./scene/Desk.svelte";

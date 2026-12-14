@@ -344,7 +344,7 @@
         <button type="button" disabled={!checkpoint} onclick={() => { loadTable(checkpoint!); staged = "Checkpoint"; open = false; }}>Restore</button>
         <button type="button" onclick={() => { open = false; markDirty(); }}>Return to table</button>
       </header>
-      <p>Rehearse on an isolated copy. Restage repeats the selected start with the current seed and people. Scenarios keep their prepared hands.</p>
+      <p>Rehearse on an isolated copy. Restage repeats the selected start with the current seed and people. Click a city to act or compare orders. Expand unavailable orders to inspect restrictions. End actions goes straight to Mop Up.</p>
       <div class="events">
         <span>View</span>
         <button type="button" aria-pressed={!instance?.selectedLocalPlayer} onclick={() => instance?.selectLocalPlayer("")}>Follow the action</button>
