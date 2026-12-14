@@ -90,7 +90,7 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
   "reading-modal": {
     visual: "overlay",
     run: (item, ctx) => {
-      soundscape.stopRadio();
+      soundscape.stopBoardVoice();
       switch (item.ref) {
         case "door/14": soundscape.playFoley("briefcase-knock"); break;
         case "door/19": soundscape.playFoley("briefcase-clasp"); break;
@@ -317,8 +317,7 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
   "cover-scratch": {
     visual: "overlay",
     run: (item, ctx) => {
-      const player = item.seat && ctx.view.game?.players[item.seat];
-      const alias = player?.passport && player.activeAlias && ctx.view.campaign.passports[player.passport].aliases[player.activeAlias];
+      const alias = item.passport && item.alias && ctx.view.campaign.passports[item.passport].aliases[item.alias];
       const low = alias && !alias.burned && alias.coverTrackLength - alias.coverScratched <= 2;
       react(ctx, low && item.result !== "burned" ? "cover" : "scratch");
     },

@@ -44,7 +44,8 @@ import {
   type PeerInfo,
   type Session,
 } from "@stefan.inc/game-networking";
-import { seatForPassport, syncRosterFromView } from "#lib/game/seatHelpers.ts";
+import { seatForPassport } from "#lib/game/seatHelpers.ts";
+import { syncRosterFromView } from "#lib/agents/identity.svelte.ts";
 import { LS } from "#lib/storage.ts";
 import {
   parseMsg,

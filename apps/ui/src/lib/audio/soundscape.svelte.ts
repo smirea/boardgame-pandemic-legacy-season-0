@@ -1,3 +1,5 @@
+import { AFFILIATIONS, peopleIds } from "@repo/game";
+import { operativeId, reactions, type OperativeLine } from "./operatives.ts";
 import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
 import { CAST_ROSTER, type CharacterId } from "#lib/characters/cast.ts";
 import { voiceManifest } from "#lib/characters/voices.generated.ts";
@@ -41,6 +43,15 @@ export type VoiceOptions = { onEnd?: () => void; duck?: number };
 const VOICE_DUCK = 0.3;
 export const RADIO_GAP = 18;
 export const RADIO_REPEAT = 90;
+const operatives = import.meta.glob<string>("./operatives/*.mp3", { eager: true, query: "?url", import: "default" });
+for (const person of peopleIds) {
+  for (const affiliation of AFFILIATIONS) {
+    for (const reaction of reactions) {
+      const id = operativeId({ person, affiliation, reaction });
+      if (!operatives[`./operatives/${id}.mp3`]) throw new Error(`Missing operative recording: ${id}`);
+    }
+  }
+}
 const transmissions = import.meta.glob<string>("./radio/*.mp3", { eager: true, query: "?url", import: "default" });
 for (const [event, lines] of Object.entries(RADIO_LINES)) {
   for (const handler of Object.keys(lines)) {
@@ -77,8 +88,11 @@ class SoundscapeEngine {
   #holdingScore = false;
   #pendingScore?: AudioStateSnapshot;
   #radioUntil = 0;
+  #operativeUntil = 0;
+  #reunions = new Set<string>();
+  #lineUntil = new Map<string, number>();
   #repeatUntil = new Map<Milestone, number>();
-  #radioLoading?: ReturnType<typeof setTimeout>;
+  #boardVoiceLoading?: ReturnType<typeof setTimeout>;
   #lastAccent = -Infinity;
   #fatigue = new Fatigue();
   #autoplay = false;
@@ -205,7 +219,7 @@ class SoundscapeEngine {
 
   interruptBoard() {
     this.holdScore(false);
-    this.stopRadio();
+    this.stopBoardVoice();
   }
 
   #patchSnapshot(patch: Partial<AudioStateSnapshot>) {
@@ -244,7 +258,7 @@ class SoundscapeEngine {
   hushForReplay(speed: number) {
     const sp = Number.isFinite(speed) && speed > 0 ? speed : 1;
     this.replaySpeed = sp;
-    if (sp > 1) this.stopRadio();
+    if (sp > 1) this.stopBoardVoice();
     setReplayHush(sp <= 1 ? 1 : sp <= 2 ? 0.55 : 0.32);
   }
 
@@ -342,8 +356,10 @@ class SoundscapeEngine {
     this.#composer = null;
     this.#holdingScore = false;
     this.#pendingScore = undefined;
-    this.stopRadio();
-    this.#radioUntil = 0;
+    this.stopBoardVoice();
+    this.#radioUntil = this.#operativeUntil = 0;
+    this.#lineUntil.clear();
+    this.#reunions.clear();
     this.#repeatUntil.clear();
     this.#lastAccent = -Infinity;
     this.#stingerUntil = this.#breathUntil = this.#meterUntil = 0;
@@ -386,8 +402,40 @@ class SoundscapeEngine {
     this.#runMeter();
   }
 
-  stopRadio() {
-    if (this.auditioningBeatId?.startsWith("radio/")) this.stopVoice();
+  get boardVoice() {
+    return this.auditioningBeatId?.startsWith("radio/") || this.auditioningBeatId?.startsWith("operatives/");
+  }
+
+  stopBoardVoice() {
+    if (this.boardVoice) this.stopVoice();
+  }
+
+  operative(line: OperativeLine, mode: "live" | "select" | "audition" = "live") {
+    const cover = `${line.person}-${line.affiliation}`;
+    const reunion = mode === "live" && line.reaction === "greet" && this.#reunions.has(cover);
+    const id = "operatives/" + operativeId(reunion ? { ...line, reaction: "again" } : line);
+    const url = operatives[`./${id}.mp3`]!;
+    if (mode === "audition" && this.auditioningBeatId === id) {
+      this.stopVoice();
+      return;
+    }
+    if (!this.canSpeak || !this.unlocked || !isAudible()) return;
+    if (mode !== "audition" && (this.#ducked || this.replaySpeed > 1)) return;
+    if (mode === "audition") this.stopBoardVoice();
+    if (mode === "select" && this.auditioningBeatId?.startsWith("operatives/")) this.stopVoice();
+    if (this.voicePlaying) return;
+    if (mode === "live") {
+      const ctx = liveContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const personal = line.reaction === "burned" || line.reaction === "switch" || line.reaction === "select";
+      if ((!personal && now < this.#operativeUntil) || now < (this.#lineUntil.get(id) ?? 0)) return;
+      if (reunion) this.#reunions.delete(cover);
+      else if (line.reaction === "greet") this.#reunions.add(cover);
+      this.#operativeUntil = now + (line.reaction === "turn" ? 2 : 5);
+      this.#lineUntil.set(id, now + (line.reaction === "turn" ? 180 : 55));
+    }
+    this.playStoryVoice(null, id, url);
   }
 
   react(event: Milestone, handler: Handler | null, audition = false) {
@@ -403,7 +451,7 @@ class SoundscapeEngine {
       this.playStinger(stinger);
     }
     if (!handler || !radioLine(event, handler) || !this.canSpeak || (!audition && this.#ducked)) return;
-    if (audition) this.stopRadio();
+    if (audition) this.stopBoardVoice();
     if (this.voicePlaying || (!audition && (now < this.#radioUntil || now < (this.#repeatUntil.get(event) ?? 0)))) return;
     if (!audition) {
       this.#radioUntil = now + RADIO_GAP;
@@ -472,9 +520,9 @@ class SoundscapeEngine {
     this.voicePlaying = true;
     const buffering = (loading: boolean) => {
       if (this.#voice !== audio) return;
-      clearTimeout(this.#radioLoading);
-      if (loading && this.auditioningBeatId?.startsWith("radio/")) {
-        this.#radioLoading = setTimeout(() => this.stopRadio(), 1200);
+      clearTimeout(this.#boardVoiceLoading);
+      if (loading && this.boardVoice) {
+        this.#boardVoiceLoading = setTimeout(() => this.stopBoardVoice(), 1200);
       }
       this.voiceLoading = loading;
       this.#voiceDuck = loading ? 1 : opts.duck ?? VOICE_DUCK;
@@ -506,7 +554,7 @@ class SoundscapeEngine {
   }
 
   #stopVoiceElement() {
-    clearTimeout(this.#radioLoading);
+    clearTimeout(this.#boardVoiceLoading);
     if (this.#voice) {
       const audio = this.#voice;
       audio.onwaiting = audio.onplaying = null;
@@ -545,7 +593,7 @@ class SoundscapeEngine {
     else this.playBeatVoice(memberId, id);
   }
 
-  playStoryVoice(memberId: CharacterId, beatId: string, voiceUrl: string, onEnd?: () => void) {
+  playStoryVoice(memberId: CharacterId | null, beatId: string, voiceUrl: string, onEnd?: () => void) {
     this.stopVoice();
     if (!this.canSpeak || typeof document === "undefined" || document.hidden || !document.hasFocus()) {
       onEnd?.();

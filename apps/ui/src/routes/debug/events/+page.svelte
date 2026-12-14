@@ -8,7 +8,7 @@
   import EventBar from "#lib/events/EventBar.svelte";
   import { nameOf } from "#lib/game/orders.ts";
   import { entryText, visibleHistory } from "#lib/game/history.ts";
-  import { syncRosterFromView } from "#lib/game/seatHelpers.ts";
+  import { syncRosterFromView } from "#lib/agents/identity.svelte.ts";
   import { deal, send, table, windows, type Window } from "./fixture.ts";
 
   const failures = new PrintFailures();

@@ -54,7 +54,7 @@
   const campaign = liveMotion();
   $effect(() => {
     if (!campaign || paused) return;
-    soundscape.stopRadio();
+    soundscape.stopBoardVoice();
     soundscape.setDucked(true);
     return () => soundscape.setDucked(false);
   });

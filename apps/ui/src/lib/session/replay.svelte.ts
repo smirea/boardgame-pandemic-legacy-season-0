@@ -7,7 +7,7 @@ import {
 import type { LoadedReplay } from "./replay.ts";
 import { SvelteSketch } from "@stefan.inc/boardgame-engine/svelte";
 import type { ConnectionStatus, PeerInfo } from "@stefan.inc/game-networking";
-import { syncRosterFromView } from "#lib/game/seatHelpers.ts";
+import { syncRosterFromView } from "#lib/agents/identity.svelte.ts";
 import type { CursorTool } from "./protocol.ts";
 import { createReplayPlayerView, SessionNotices, type SessionView, type TransitionListener } from "./session.svelte.ts";
 import type { Moment } from "./presentation.ts";

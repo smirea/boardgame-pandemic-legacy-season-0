@@ -24,9 +24,7 @@
  *   ./scripts/gen-voices.ts --dry-run
  */
 import { GoogleGenAI } from "@google/genai";
-import { $ } from "bun";
-import { spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
+import { beatHash, ensureDesignedVoices, resolveGeminiKey, synthesizeJob, TTS_MODEL } from "./gemini-voice.ts";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import type { AudioPeriod } from "../apps/ui/src/lib/audio/contract.ts";
@@ -51,9 +49,7 @@ const OUT_DIR = resolve(ROOT, "apps/ui/static/voices");
 const VOICE_MANIFEST_PATH = resolve(ROOT, "apps/ui/src/lib/characters/voices.generated.ts");
 const STORY_MANIFEST_PATH = resolve(ROOT, "apps/ui/src/lib/story/storyManifest.generated.ts");
 
-const TTS_MODEL = "gemini-3.8-flash-tts";
 const CONCURRENCY = 6;
-const ENCODE_FILTER_VERSION = 2;
 
 type SynthesisJob = {
   id: string;
@@ -1086,18 +1082,6 @@ function buildCampaignPlan(): {
   return { jobs, storyManifest };
 }
 
-async function resolveGeminiKey(): Promise<string> {
-  const fromEnv = process.env.GEMINI_API_KEY?.trim();
-  if (fromEnv) return fromEnv;
-  const fallbackRepo = "/Users/stefan/code/boardgame-pandemic-legacy-season-2";
-  if (existsSync(fallbackRepo)) {
-    const raw = await $`env-manager --no-local values`.cwd(fallbackRepo).text();
-    const parsed = JSON.parse(raw) as Record<string, string | undefined>;
-    if (parsed.GEMINI_API_KEY) return parsed.GEMINI_API_KEY.trim();
-  }
-  throw new Error(`GEMINI_API_KEY not found in environment or env-manager (${fallbackRepo}).`);
-}
-
 function loadExistingState(): {
   voices: Record<string, DesignedVoiceEntry>;
   beats: Record<string, VoiceEntry>;
@@ -1197,164 +1181,6 @@ export function getStoryBeat(ref: string): StoryBeatMeta {
   writeFileSync(STORY_MANIFEST_PATH, body, "utf8");
 }
 
-function voiceDesignHash(actor: CastMember): string {
-  const brief = actor.voiceBrief;
-  return createHash("sha256")
-    .update(
-      JSON.stringify({
-        model: TTS_MODEL,
-        displayName: brief.displayName,
-        gender: brief.gender,
-        languageCode: brief.languageCode,
-        accent: brief.accent,
-        designPrompt: brief.designPrompt,
-      }),
-    )
-    .digest("hex")
-    .slice(0, 16);
-}
-
-function beatStyleInstruction(actor: CastMember, direction: string): string {
-  const parts = [actor.voiceBrief.defaultDelivery, direction];
-  if (actor.voiceBrief.radioEffect) {
-    parts.push("official 1962 archival magnetic-tape briefing");
-  } else {
-    parts.push("vivid expressive 1962 dramatic dialogue, strong human dynamics, never flat");
-  }
-  return parts.join("; ");
-}
-
-function beatHash(voiceId: string, actor: CastMember, job: SynthesisJob): string {
-  return createHash("sha256")
-    .update(
-      JSON.stringify({
-        model: TTS_MODEL,
-        voiceId,
-        filterVersion: ENCODE_FILTER_VERSION,
-        radioEffect: Boolean(actor.voiceBrief.radioEffect),
-        styleInstruction: beatStyleInstruction(actor, job.direction),
-        text: job.line,
-      }),
-    )
-    .digest("hex")
-    .slice(0, 16);
-}
-
-function encodeAudioToMp3(audioBytes: Buffer, mimeType: string, radioEffect: boolean): Uint8Array {
-  const isPcm = /audio\/L16|pcm/i.test(mimeType);
-  const inputArgs = isPcm ? ["-f", "s16le", "-ar", "24000", "-ac", "1", "-i", "pipe:0"] : ["-i", "pipe:0"];
-  const trimSilence =
-    "silenceremove=start_periods=1:start_silence=0.05:start_threshold=-42dB:stop_periods=-1:stop_duration=0.28:stop_threshold=-38dB";
-  const filters = radioEffect
-    ? `${trimSilence},highpass=f=280,lowpass=f=3600,acompressor=threshold=-18dB:ratio=3.2:attack=10:release=120,loudnorm=I=-16:TP=-1.5:LRA=9`
-    : `${trimSilence},loudnorm=I=-16:TP=-1.5:LRA=11`;
-
-  const result = spawnSync(
-    "ffmpeg",
-    ["-hide_banner", "-loglevel", "error", ...inputArgs, "-af", filters, "-codec:a", "libmp3lame", "-b:a", "96k", "-f", "mp3", "pipe:1"],
-    { input: audioBytes, maxBuffer: 32 * 1024 * 1024 },
-  );
-  if (result.status !== 0) {
-    throw new Error(`ffmpeg failed (${result.status}): ${result.stderr?.toString("utf8")}`);
-  }
-  const out = new Uint8Array(result.stdout);
-  if (out.byteLength < 512) throw new Error(`Encoded MP3 unexpectedly small (${out.byteLength} bytes)`);
-  return out;
-}
-
-async function ensureDesignedVoices(
-  ai: GoogleGenAI,
-  voices: Record<string, DesignedVoiceEntry>,
-  neededSpeakers: Set<CharacterId>,
-  redesign: boolean,
-): Promise<void> {
-  for (const actor of CAST_ROSTER) {
-    if (!neededSpeakers.has(actor.id)) continue;
-    const hash = voiceDesignHash(actor);
-    const existing = voices[actor.id];
-    if (!redesign && existing && existing.designHash === hash && existing.voiceId) {
-      console.log(`  [voice cached] ${actor.id.padEnd(10)} -> ${existing.voiceId} (${actor.voiceBrief.label})`);
-      continue;
-    }
-    console.log(`  [designing]    ${actor.id.padEnd(10)} -> ${actor.voiceBrief.label}...`);
-    const created = await ai.voices.create({
-      store: true,
-      voice: {
-        type: "prompted",
-        model: TTS_MODEL,
-        display_name: actor.voiceBrief.displayName,
-        language_code: actor.voiceBrief.languageCode,
-        gender: actor.voiceBrief.gender,
-        accent: actor.voiceBrief.accent,
-        description: actor.voiceBrief.tone,
-        prompted: {
-          input: actor.voiceBrief.designPrompt,
-        },
-      },
-    });
-    const voiceId = (created as { id?: string }).id;
-    if (!voiceId) throw new Error(`Voice Design did not return a voice id for ${actor.id}`);
-    voices[actor.id] = {
-      voiceId,
-      displayName: actor.voiceBrief.displayName,
-      designHash: hash,
-    };
-    console.log(`  [voice ready]  ${actor.id.padEnd(10)} -> ${voiceId}`);
-  }
-}
-
-async function synthesizeJob(
-  ai: GoogleGenAI,
-  voiceId: string,
-  actor: CastMember,
-  job: SynthesisJob,
-  attempt = 1,
-): Promise<Uint8Array> {
-  const styleInstruction = beatStyleInstruction(actor, job.direction);
-  try {
-    const response = await ai.models.generateContent({
-      model: TTS_MODEL,
-      contents: [
-        {
-          role: "user",
-          parts: [
-            {
-              text: job.line,
-              speechMetadata: { style: styleInstruction },
-            },
-          ],
-        },
-      ],
-      config: {
-        responseModalities: ["AUDIO"],
-        speechConfig: {
-          voiceConfig: {
-            voice: voiceId,
-          },
-        },
-      },
-    });
-
-    const part = response.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data);
-    const b64 = part?.inlineData?.data;
-    const mime = part?.inlineData?.mimeType ?? "audio/wav";
-    if (!b64) throw new Error(`No audio returned for ${job.id} (${actor.id})`);
-    const raw = Buffer.from(b64, "base64");
-    if (raw.byteLength < 1024) throw new Error(`Audio response unexpectedly small (${raw.byteLength} bytes) for ${job.id}`);
-    return encodeAudioToMp3(raw, mime, Boolean(actor.voiceBrief.radioEffect));
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    const retryable = /\b(429|500|502|503|504|RESOURCE_EXHAUSTED|UNAVAILABLE|deadline|fetch failed|No audio returned)\b/i.test(msg);
-    if (retryable && attempt <= 5) {
-      const delay = 1500 * attempt * attempt;
-      console.warn(`  retrying ${job.id} (${actor.id}) in ${delay}ms: ${msg.slice(0, 120)}`);
-      await Bun.sleep(delay);
-      return synthesizeJob(ai, voiceId, actor, job, attempt + 1);
-    }
-    throw err;
-  }
-}
-
 if (import.meta.main) {
   const args = process.argv.slice(2);
   const dryRun = args.includes("--dry-run");
@@ -1392,7 +1218,7 @@ if (import.meta.main) {
   const neededSpeakers = new Set(jobs.map((j) => j.speaker));
 
   console.log(`Step 1: Designing / verifying ${neededSpeakers.size} custom 1962 voices on ${TTS_MODEL}...`);
-  await ensureDesignedVoices(ai, state.voices, neededSpeakers, redesign);
+  await ensureDesignedVoices(ai, state.voices, CAST_ROSTER.filter(actor => neededSpeakers.has(actor.id)), redesign);
   writeVoiceManifest(state.voices, state.beats);
 
   const pending: SynthesisJob[] = [];

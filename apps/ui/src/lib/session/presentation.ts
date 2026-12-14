@@ -401,7 +401,8 @@ function preparePacket(
     const { color, affiliation } = mark;
     const index = mark.next++;
     const pip = after.campaign.passports[color].aliases[affiliation].coverTrack[index];
-    const scratchCue = [...queue].find(c => c.cue === "cover-scratch" && c.result === pip && c.source === cause);
+    const scratchCue = [...queue].find(c => c.cue === "cover-scratch" && c.result === pip && c.source === cause
+      && (!c.passport || c.passport === color) && (!c.alias || c.alias === affiliation));
     const progress = scratchCue?.cue === "cover-scratch" ? scratchCue.progress : undefined;
     moments.push({ kind: "scratch", color, affiliation, index, cause, progress });
     if (scratchCue) signal(scratchCue);

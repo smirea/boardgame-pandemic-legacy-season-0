@@ -31,3 +31,9 @@ Owner direction, December 13, 2026. This builds on [007](007-rebuild.md) and ref
 
 - **Use the engine's multiplayer undo tribunal.** Routine moves undo instantly; moves that revealed hidden information open a unanimous table vote via `@stefan.inc/boardgame-engine`'s `requestUndo`/`castUndoVote`/`pruneUndoVote` and `UndoTribunal`, showing each voter's illustrated portrait, choice, and retraction.
 - **React audibly to live play.** Pair the adaptive period score and rising tension motifs with contextual, non-intrusive handler/radio voice lines responding to gameplay milestones (escalations, outbreaks, burn warnings, objectives, infiltrations).
+
+### Operative voices · December 13, 2026
+
+Give each face a recognizable voice and a personal way of speaking. Follow [Season 2’s example](https://github.com/smirea/boardgame-pandemic-legacy-season-2) for brief, varied encounters. Jack might offer to get you a table, then ask you to save his seat as he leaves. Keep that same charm when he changes passports. His Allied accent is American, his Neutral one European and his Soviet one Russian. Let the accent come through naturally and keep the dialogue easy to follow.
+
+**Working assumptions.** The active passport determines the accent wherever the operative travels. Temporary identities use the American voice. Give each operative a specific European accent for their Neutral passport. Let the recipient answer a handoff and the outgoing identity respond when a cover burns.

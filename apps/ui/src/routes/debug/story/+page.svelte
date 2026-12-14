@@ -1,11 +1,13 @@
 <script lang="ts">
-  import { createMilestoneScenario, readingForPlayers, type ReadingEntry } from "@repo/game";
+  import { AFFILIATIONS, bareLook, people, peopleIds, createMilestoneScenario, readingForPlayers, type ReadingEntry } from "@repo/game";
   import { REPLAY_SPEEDS } from "@stefan.inc/boardgame-engine";
   import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
   import { onMount } from "svelte";
   import { goto } from "$app/navigation";
   import { printedSide } from "#lib/archive.ts";
   import debriefIndex from "../../../../../../docs/game/records/debrief/index.json";
+  import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
+  import { deliveries, operativeId, operativeText, profiles, reactions } from "#lib/audio/operatives.ts";
   import AudioMixer from "#lib/audio/AudioMixer.svelte";
   import { DEFAULT_AUDIO_SNAPSHOT, type AudioPeriod, type AudioStateSnapshot } from "#lib/audio/contract.ts";
   import { followsBoard, tension } from "#lib/audio/composer.ts";
@@ -23,7 +25,7 @@
   import { provideGuide } from "#lib/tutorial/guide.svelte.ts";
   import { catalog, extras, lines, readings } from "./readings.ts";
 
-  const sections = ["legacy", "operations", "debrief", "box", "door", "room", "system", "rule", "cast", "sound", "radio", "recordings"] as const;
+  const sections = ["legacy", "operations", "debrief", "box", "door", "room", "system", "rule", "cast", "operatives", "sound", "radio", "recordings"] as const;
   const periods = Object.keys(PERIOD_SCORES) as AudioPeriod[];
   const milestones = Object.keys(MILESTONES) as Milestone[];
   const presets: Record<string, Partial<AudioStateSnapshot>> = {
@@ -33,6 +35,7 @@
     "Infiltration": { period: "infiltration", inInfiltration: true, pursuitCities: 5, satellitesActive: 2, threatLevel: 3 },
     "Upkeep": { period: "upkeep" },
   };
+  const accents = $state<Record<string, (typeof AFFILIATIONS)[number]>>({});
   let handler = $state<Handler | null>("coop");
   let cooldown = $state(false);
   const pressure = $derived(Math.round(tension(soundscape.snapshot) * 100));
@@ -113,6 +116,7 @@
 
   onMount(() => {
     soundscape.setPeriod("prologue");
+    if (location.hash === "#operatives") jump("operatives");
     return () => {
       soundscape.prefersReduced = prefersReducedMotion();
     };
@@ -184,13 +188,54 @@
           {/each}
         </div>
       {/each}
+      <h2 data-jump="operatives">Operatives · {peopleIds.length}</h2>
+      <p>Compare a line across covers. Select it again to stop.</p>
+      <div class="tuning">
+        <label>Jump to
+          <select value="" onchange={event => {
+            jump(event.currentTarget.value);
+            event.currentTarget.value = "";
+          }}>
+            <option value="" disabled>Operative</option>
+            {#each peopleIds as person (person)}
+              <option value={person}>{people[person].name}</option>
+            {/each}
+          </select>
+        </label>
+      </div>
+      {#each peopleIds as person (person)}
+        {@const profile = profiles[person]}
+        {@const name = people[person].name}
+        <section data-jump={person}>
+          <div class="performer">
+            <AgentPortrait {palette} seat="black" appearance={{ ...bareLook(person), baseId: person }} label={name} size="md" />
+            <div><strong>{name}</strong><br />{profile.american}<br />{profile.european}<br />Russian from Moscow</div>
+          </div>
+          {#each reactions as reaction (reaction)}
+            {@const row = `${person}-${reaction}`}
+            <div class="takes">
+              <b>{deliveries[reaction][0]}</b>
+              {operativeText({ person, affiliation: accents[row] ?? "allied", reaction })}
+              <div>
+                {#each AFFILIATIONS as affiliation (affiliation)}
+                  {@const take = { person, affiliation, reaction }}
+                  <button type="button" disabled={!soundscape.canSpeak}
+                    aria-label={`${name} · ${affiliation} · ${deliveries[reaction][0]}`}
+                    aria-pressed={soundscape.auditioningBeatId === "operatives/" + operativeId(take)}
+                    onclick={() => { accents[row] = affiliation; soundscape.operative(take, "audition"); }}>{affiliation}</button>
+                {/each}
+              </div>
+            </div>
+          {/each}
+        </section>
+      {/each}
       <h2 data-jump="sound">Sound</h2>
       <AudioMixer />
       <h2 data-jump="radio">Live radio</h2>
       <p>Only disclosed handlers call in. Dialogue takes priority. Fast replay skips calls.</p>
       <div class="tuning">
         <label>Handler
-          <select bind:value={handler} onchange={() => soundscape.stopRadio()}>
+          <select bind:value={handler} onchange={() => soundscape.stopBoardVoice()}>
             <option value={null}>Undisclosed</option>
             {#each CAST_ROSTER.filter(actor => actor.id !== "narrator") as actor (actor.id)}
               <option value={actor.id}>{actor.name}</option>
@@ -306,7 +351,7 @@
       <label>Replay <select value={soundscape.replaySpeed} onchange={(e) => soundscape.hushForReplay(Number(e.currentTarget.value))}>
         {#each REPLAY_SPEEDS as rate (rate)}<option value={rate}>{rate}×</option>{/each}
       </select></label>
-      <span>{soundscape.unlocked ? soundscape.period : "Awaiting gesture"} · tension {pressure}% · {soundscape.voiceLoading ? "Loading" : soundscape.voicePlaying ? soundscape.auditioningCast : "No voice"} · music {Math.round(soundscape.musicDuck * 100)}%</span>
+      <span>{soundscape.unlocked ? soundscape.period : "Awaiting gesture"} · tension {pressure}% · {soundscape.voiceLoading ? "Loading" : soundscape.voicePlaying ? soundscape.auditioningCast ?? soundscape.auditioningBeatId : "No voice"} · music {Math.round(soundscape.musicDuck * 100)}%</span>
       <meter aria-label="Output" min="0" max="1" value={soundscape.meterLevel}></meter>
     </footer>
   </div>
@@ -336,6 +381,10 @@
   .browser > button, .browser > div > button { font-size: var(--font-size-label); border-bottom: 1px solid var(--border-subtle); overflow-wrap: anywhere; }
   h2 { text-transform: capitalize; font-size: var(--font-size-sheet-title); background: var(--surface-chrome); }
   b { margin-right: var(--space-2); }
+  .performer, .takes { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border-subtle); font-size: var(--font-size-label); }
+  .performer { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: var(--space-3); background: var(--surface-chrome); }
+  .takes div { display: flex; gap: var(--space-1); margin-top: var(--space-1); }
+  .takes button { border: 1px solid var(--border-subtle); flex: 1; text-transform: capitalize; }
   .poses { display: flex; text-align: center; }
   figure { width: 33%; }
   .history select { max-width: 42rem; }

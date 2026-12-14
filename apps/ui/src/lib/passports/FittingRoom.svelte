@@ -7,6 +7,7 @@
   } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { onMount, type Snippet } from "svelte";
+  import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import { actor, quietArrival } from "#lib/motion/layout.svelte.ts";
   import { seatForPassport } from "#lib/game/seatHelpers.ts";
@@ -120,6 +121,7 @@
     if (fittingRefusal(wardrobe, change, access)) return;
     tile = undefined;
     onfit(change);
+    if (slot === "baseId") soundscape.operative({ person: choice.face, affiliation: book.affiliation, reaction: "select" }, "select");
   }
 
   let focused = $state(false);

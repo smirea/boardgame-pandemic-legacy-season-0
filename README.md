@@ -19,10 +19,17 @@ Open `/` for the poster home, `/character-builder` to build a sample operative o
 | [Wardrobe](apps/ui/src/routes/debug/wardrobe/+page.svelte) | Character builder with the whole collection available to try on |
 | [Travel Rewards](apps/ui/src/routes/debug/travel-rewards/+page.svelte) | Arrival stamps, regional unlocks and full completion sequences |
 | [Symbology](apps/ui/src/routes/debug/symbology/+page.svelte) | Rules symbols and traced icons |
+| [Story & Sound](apps/ui/src/routes/debug/story/+page.svelte) | Compare each operative’s three passport voices at `/debug/story#operatives`. The surrounding story index contains campaign spoilers. |
 | [Tutorials](apps/ui/src/routes/debug/tutorials/+page.svelte) | Rehearse a voiced or silent briefing, both openings and the first turn. Browse every rule card and its references. |
 | [Renderer](apps/ui/src/routes/debug/renderer/+page.svelte) | Interactive 3D table, pawn movement and city draws |
 
 [AGENTS.md](AGENTS.md) contains the design and engineering rules. See the [design directives](docs/design/directives/README.md) for decisions and references, the [component library](apps/ui/src/lib/components.ts) for shared UI, and [the wardrobe guide](docs/wardrobe.md) for the travel house rule.
+
+## Operative voices
+
+Edit [the cast and their lines](apps/ui/src/lib/audio/operatives.ts), then run `./scripts/gen-operatives.ts --dry-run` to list how many recordings need updating. Run `./scripts/gen-operatives.ts` to record those lines with Gemini and encode them with FFmpeg. The generator reads `GEMINI_API_KEY` from the environment or the sibling Season 2 checkout via env-manager. Playing the game needs no key.
+
+Use `--only marcel-soviet-greet --force` for another take of Jack’s Soviet greeting. Use `--only marcel --redesign` to replace his base voice and regenerate all three covers. Commit the changed recordings and [voice manifest](scripts/operatives.generated.json) together.
 
 ## Commands
 

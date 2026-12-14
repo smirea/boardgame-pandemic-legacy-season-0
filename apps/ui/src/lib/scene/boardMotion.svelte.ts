@@ -1,5 +1,6 @@
 import { pack, retryOnCalendar, type AnimationCue, type CityId, type PassportColor, type PlayerView, type RegionId } from "@repo/game";
 import { CueSequencer, type CueRunContext } from "@stefan.inc/boardgame-engine/svelte";
+import { fieldLine } from "#lib/audio/fieldLines.ts";
 import { soundscape } from "#lib/audio/soundscape.svelte.ts";
 import { playerCard } from "#lib/cards/catalog.ts";
 import { WARN_AGENTS } from "#lib/cards/tally.ts";
@@ -32,7 +33,7 @@ export type Placement = { kind: "incident" | "outbreak"; cities: CityId[]; botto
 type Flight = CardMove & { source?: ReturnType<typeof cardAnchor>; arrival?: Flight; throughHand?: boolean };
 type Kept = { id: string; hand: Hand; queued: boolean; reverseAt?: number; print: ReturnType<typeof playerCard>; source?: ReturnType<typeof cardAnchor> };
 type Modes = NonNullable<Parameters<Table["syncFromView"]>[0]["modes"]>;
-type Batch = { hold: "shown" | "flight" | "threat" | "incident" | "deal" | "turn" | null; reversing: boolean; before: PlayerView; view: PlayerView; deferred: AnimationCue[]; flights: Flight[]; shown: Map<AnimationCue, Kept[]>; spectator: boolean; modes: Modes };
+type Batch = { line?: ReturnType<typeof fieldLine>; hold: "shown" | "flight" | "threat" | "incident" | "deal" | "turn" | null; reversing: boolean; before: PlayerView; view: PlayerView; deferred: AnimationCue[]; flights: Flight[]; shown: Map<AnimationCue, Kept[]>; spectator: boolean; modes: Modes };
 
 function withToken(board: Board, city: CityId, kind: "incidents" | "outbreaks"): Board {
   const supplies = board.supplies!;
@@ -197,6 +198,8 @@ export class BoardMotion {
     if (before && !document.hidden && (!prev || !game)) {
       this.restore(view);
       this.effects.ingest(cues, view, this.table, spectator);
+      const line = !spectator && fieldLine(before, view, cues);
+      if (line) soundscape.operative(line);
       return;
     }
     if (!before || !prev || !game || document.hidden || !!before.viewerSeat !== !!view.viewerSeat ||
@@ -220,7 +223,7 @@ export class BoardMotion {
     const reversing = game.totalLogCount < prev.totalLogCount ||
       (game.totalLogCount === prev.totalLogCount && game.turn === prev.turn && view.undoDepth < before.undoDepth && game.actionsLeft > prev.actionsLeft);
     if (!spectator && !!before.table.undoVote !== !!view.table.undoVote) {
-      soundscape.stopRadio();
+      soundscape.stopBoardVoice();
       soundscape.react(view.table.undoVote ? "tribunal" : "resolved", null);
     }
     const followingReturn = reversing && (this.#running?.reversing || [...this.#scheduled].some(batch => batch.reversing));
@@ -303,8 +306,16 @@ export class BoardMotion {
     const hold = incident ? "incident" : threat ? "threat" : turn ? "turn" : deal ? "deal" : transfer ? "flight" : shown.size ? "shown" : null;
     const defer = hold !== null || this.revealing;
     const deferred = defer ? overlay : [];
-    if (!defer && overlay.length) this.effects.ingest(overlay, view, this.table, spectator, before);
-    const next: Batch = { hold, reversing, before, view, deferred, flights, shown, spectator, modes };
+    const gift = flights.find(f => typeof f.from === "object" && typeof f.to === "object" && f.from.seat !== f.to.seat);
+    let line = spectator || reversing ? undefined : fieldLine(before, view, cues, typeof gift?.to === "object" ? gift.to.seat : undefined);
+    if (!defer && overlay.length) {
+      if (line?.reaction === "burned") {
+        soundscape.operative(line);
+        line = undefined;
+      }
+      this.effects.ingest(overlay, view, this.table, spectator, before);
+    }
+    const next: Batch = { line, hold, reversing, before, view, deferred, flights, shown, spectator, modes };
     // Mask the same log boundary for every face. A delay only for Satellites would give away the draw.
     if (cues.some(cue => cue.cue === "card-drawn")) this.#draws = [...this.#draws, next];
     if (hold) this.#holds = [...this.#holds, next];
@@ -662,6 +673,7 @@ export class BoardMotion {
       if (!context.alive()) return;
     }
     for (const cue of pending) deliver(cue);
+    if (batch.line && !catchingUp && !this.#scheduled.size) soundscape.operative(batch.line);
     if (reduced) {
       table.stage.tick(100_000);
       announce();

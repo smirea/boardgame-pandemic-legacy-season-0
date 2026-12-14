@@ -61,7 +61,7 @@ export type AnimationCue =
   | { cue: "outbreak"; city: CityId; chain: boolean }
   | { cue: "escalation"; step: string; detail: string }
   | { cue: "satellite"; region: RegionId; action: "launched" | "disabled" | "removed" | "destroyed" }
-  | { cue: "cover-scratch"; seat: SeatId | null; result: string; source: string; progress?: { current: number; total: number } }
+  | { cue: "cover-scratch"; passport?: PassportColor; alias?: Affiliation; seat: SeatId | null; result: string; source: string; progress?: { current: number; total: number } }
   | { cue: "alias-burned"; seat: SeatId; passport: PassportColor; alias: Affiliation }
   | { cue: "alias-created"; passport: PassportColor; alias: Affiliation; name: string }
   | { cue: "alias-changed"; seat: SeatId; from: Affiliation | null; to: Affiliation | null }
@@ -427,6 +427,8 @@ export function buildAnimationCues(before: World, after: World, command?: Comman
         if (!isCoverPip(entry.result)) break;
         cues.push({
           cue: "cover-scratch",
+          passport: entry.passport,
+          alias: entry.alias,
           seat: entry.t === "cover" ? entry.seat : entry.holder ?? null,
           result: entry.result,
           source: entry.source,
