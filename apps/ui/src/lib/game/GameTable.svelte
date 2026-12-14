@@ -31,6 +31,7 @@
   import SymbolTrack from "#lib/symbols/SymbolTrack.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { SYMBOL_BY_ID } from "#lib/symbols/symbols.ts";
+  import type { UpkeepMap } from "#lib/resolution/budget.ts";
   import BoardSurface from "./BoardSurface.svelte";
   import MissionCalendar from "./MissionCalendar.svelte";
   import FieldNotes from "./FieldNotes.svelte";
@@ -57,7 +58,7 @@
     | { kind: "known"; device?: boolean }
     | { kind: "sites" | "history" };
 
-  let { session, assets, marks, onmenu, onfiles, onbox, onpassport, seatStatus, passive = false, covered = false, obscured = false }: {
+  let { session, assets, marks, onmenu, onfiles, onbox, onpassport, seatStatus, upkeep, passive = false, covered = false, obscured = false }: {
     marks: Snippet;
     session: SessionView;
     assets: DeskAssetBundle;
@@ -66,6 +67,7 @@
     onbox?: () => void;
     seatStatus?: string | null;
     onpassport?: (id: SeatId) => void;
+    upkeep?: UpkeepMap;
     passive?: boolean;
     covered?: boolean;
     obscured?: boolean;
@@ -340,6 +342,7 @@
   }
 
   const legal = $derived.by(() => {
+    if (upkeep) return upkeep.cities;
     if (aiming) return new Set(aiming.cities);
     if (tracking && !choice) return new Set<CityId>();
     if (choice?.plan.kind === "cities") return new Set(choice.plan.map ? choice.plan.cities.keys() : []);
@@ -422,7 +425,7 @@
   }
 
   export function communication() {
-    return { surface: table.surface, inspecting: !!detail, writing: !!game && !site };
+    return { surface: table.surface, inspecting: !!detail && !upkeep, writing: !!game && (!site || !!upkeep) };
   }
 
   function token(id: string) {
@@ -443,7 +446,7 @@
   $effect.pre(() => {
     void session.revision;
     const player = perspective;
-    const hidden = covered;
+    const hidden = covered || !!upkeep;
     // A held City must not tell the guest that the next card forces a decision.
     const epoch = session.cueEpoch;
     const continuous = player === lastViewer && lastEpoch !== undefined &&
@@ -551,6 +554,7 @@
   }
 
   function city(id: CityId, van?: TeamId, piece?: MiniatureId) {
+    if (upkeep) return upkeep.pick(id);
     if (aiming) {
       const selection = eventSelection!;
       const direct = selection === directAim;
@@ -747,6 +751,7 @@
     return choice?.plan.kind === "cities" && choice.plan.map ? choice.plan.cities.get(id) : undefined;
   }
   function cityHint(id: CityId) {
+    if (upkeep) return legal.has(id) ? upkeep.hint : undefined;
     const routes = markedRoutes(id);
     const command = routes?.[0]?.command;
     if (routes && command?.type === "ACTION" && command.action.a === "drive-team") return routeHint(view, id, routes);
@@ -834,7 +839,7 @@
       {/key}
     </div>
   {/if}
-  <BoardSurface bind:this={board} covered={covered || obscured || ((!!site || !!detail) && !aiming)} cityOnly={!!aiming}
+  <BoardSurface bind:this={board} covered={covered || obscured || ((!!site || !!detail) && !aiming && !upkeep)} cityOnly={!!aiming || !!upkeep}
     {choosing}
     deckPrompt={choosing ? null : deckPrompt}
     resumeOrders={!passive && !choosing && !site && !pinned ? () => panel?.focusOrder() : undefined}
@@ -842,7 +847,7 @@
     {cityHint} cityTelemetry={hoverTelemetry} tally={quickTally} onreserve={() => onfiles("reserve")} {risks} {riskSpotlights} deckSheet={supplies ? deckSheet : undefined} onriskhover={active => riskHover = active}
     oncity={city} onperson={person} ondeck={deck} onmonth={(month) => detail = { kind: "calendar", month }} onthreat={threat} {onbox} />
   {@render marks()}
-  {#if game && viewer}
+  {#if game && viewer && !upkeep}
     {#if site && !aiming}
       {#key site}
         <div class="blueprint" inert={!!detail} data-motion={actor("sheet", "blueprint/" + site)}>

@@ -1,7 +1,7 @@
 import { assetStacks, pack, placementCities, purchaseCost, type AssetId, type BoughtEntry, type CityId, type PlayerView, type Purchase } from "@repo/game";
 import { isEqual } from "es-toolkit";
 
-export function refundIndex(before: BoughtEntry[], after: BoughtEntry[], requested: number | undefined, pageStart: number, local: boolean) {
+export function refundIndex(before: BoughtEntry[], after: BoughtEntry[], requested: number | undefined, local: boolean) {
   // Matching both ends leaves only the removed row or a run of identical, adjacent copies.
   let first = after.length;
   while (first > 0 && isEqual(before[first], after[first - 1])) first--;
@@ -15,8 +15,14 @@ export function refundIndex(before: BoughtEntry[], after: BoughtEntry[], request
     const removed = before.findIndex((entry, i) => entry !== after[i]);
     if (removed >= first && removed <= last) return removed;
   }
-  return Math.max(first, Math.min(pageStart, last));
+  return first;
 }
+
+export type UpkeepMap = {
+  cities: ReadonlySet<CityId>;
+  hint?: string;
+  pick: (id: CityId) => void;
+};
 
 export type Article = {
   id: AssetId | "permanent-safehouse" | "counter-surveillance";

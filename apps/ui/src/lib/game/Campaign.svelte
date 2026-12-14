@@ -124,7 +124,7 @@
     void tick().then(() => {
       if (paused || inspecting || !root?.isConnected) return;
       if (origin.isConnected && !origin.closest("[inert]")) return restoreTrigger(origin);
-      if (!covered) {
+      if (!covered && !upkeep) {
         restoreTrigger(null, { prefer: () => {
           desk?.focusMenu();
           return true;
@@ -203,7 +203,9 @@
   $effect(() => {
     if (aside || inventory) back?.focus({ preventScroll: true });
   });
-  const covered = $derived(stage !== null && !aside);
+  let resolution = $state<ReturnType<typeof Resolution>>();
+  const upkeep = $derived(stage === "upkeep" && !aside ? resolution?.upkeepMap() : undefined);
+  const covered = $derived(stage !== null && !aside && !upkeep);
   const briefing = $derived(!session.readOnly && (report?.dealing || (awaitingReveal && (!!session.moment || (!!decision && !placingIncident))) ||
     stage === "briefing" || stage === "tally" || stage === "upkeep" ||
     stage === "annual" || stage === "over" || stage === "finished" || stage === "setup.events" || stage === "setup.aliases" ||
@@ -237,7 +239,7 @@
     },
   });
   $effect(() => {
-    if (!briefing || !covered || !root || paused || inspecting) return;
+    if (!briefing || !(covered || !!upkeep) || !root || paused || inspecting) return;
     if (beforeBriefing.current?.matches("[data-orders] [data-vote-return]")) beforeBriefing.current = null;
     void moment;
     void session.revision;
@@ -310,7 +312,7 @@
 
   const replayCover = $derived(session.readOnly && !moment && !inventory && !booklets && stage !== "finished");
   provideReplayPrints(() => replayCover ? assets.failures : undefined);
-  const failures = $derived(covered ? assets.failures : tableAssets.failures);
+  const failures = $derived(covered || (replayCover && !!upkeep) ? assets.failures : tableAssets.failures);
   const showRetry = $derived(!folder && !guide?.handbook && !paused && failures.size > 0);
 
   function printsCleared(list: PrintFailures) {
@@ -390,7 +392,7 @@
   {@attach feedback("Campaign", () => ({ stage, month: view.campaign.month, phase: view.phase }))}>
   {#if replayFiles || (inspect && stage !== "passports" && (stage !== "forge" || aside))}
     {@const reader = narration(session)}
-    <div class="peek" class:aside class:signing={stage === "forge" && !aside} inert={inspecting}>
+    <div class="peek" class:docked={!!upkeep} class:aside class:signing={stage === "forge" && !aside} inert={inspecting}>
       {#if reader && !aside && moment?.kind !== "reading"}
         <span class="reader" role="status" data-ping="story:narrator">Narration Master · {reader.label}</span>
       {/if}
@@ -415,17 +417,17 @@
   <TableTalk {session} {palette} surface={communication?.surface} hidden={inspecting}
     writing={!covered && !!communication?.writing} sequence={covered}>
     {#snippet children(marks)}
-      <div class="base" data-ping-fallback="hud:board" data-ping-no-feedback inert={covered || !!folder || !!guide?.handbook}>
-        <GameTable bind:this={desk} {marks} {session} assets={tableAssets} {covered} obscured={paused || !!folder || !!guide?.handbook} onmenu={onmenu && openSeats} {onfiles} {seatStatus} onbox={stage && !inventory ? undefined : () => inventory = true} onpassport={stage ? undefined : (seat) => booklets = passportForSeat(view, seat)} passive={settling || stage !== null || session.readOnly} />
+      <div class="base" class:docked={!!upkeep} data-ping-fallback="hud:board" data-ping-no-feedback inert={covered || !!folder || !!guide?.handbook}>
+        <GameTable bind:this={desk} {upkeep} {marks} {session} assets={tableAssets} {covered} obscured={paused || !!folder || !!guide?.handbook} onmenu={onmenu && openSeats} {onfiles} {seatStatus} onbox={stage && !inventory ? undefined : () => inventory = true} onpassport={stage ? undefined : (seat) => booklets = passportForSeat(view, seat)} passive={settling || stage !== null || session.readOnly} />
       </div>
     {/snippet}
   </TableTalk>
   {#if stage}
-    <div class="cover" data-motion-hidden={aside ? "" : undefined} class:aside inert={aside || !!folder || !!guide?.handbook}>
+    <div class="cover" class:docked={!!upkeep} data-motion-hidden={aside ? "" : undefined} class:aside inert={aside || !!folder || !!guide?.handbook}>
       {#key stage}
         <div class="surface" class:replayForge={replayFiles && stage === "forge"} inert={replayCover} data-replay-cover={replayCover ? "" : undefined}>
           {#if stage === "tally" || stage === "annual" || stage === "over" || stage === "finished" || stage === "upkeep"}
-            <Resolution {session} {palette} {onmenu} />
+            <Resolution bind:this={resolution} {session} {palette} {onmenu} />
           {:else if moment}
             <Briefing {session} {assets} {moment} paused={paused || aside || inspecting} />
           {:else if inventory}
@@ -486,7 +488,7 @@
   {#if vote && !settling && !aside && !folder && !guide?.handbook && session.mode !== "solo"}
     <div class="votes" class:inplay={!stage} inert={inspecting}><VoteStrip {session} {view} {palette} onagree={agree} /></div>
   {/if}
-  {#if onmenu && seatStatus && covered}
+  {#if onmenu && seatStatus && (covered || !!upkeep)}
     <button type="button" class="attendance" hidden={!!folder || !!guide?.handbook} inert={inspecting} data-preview data-seat-menu onclick={openSeats}>{seatStatus}</button>
   {/if}
   {#if travel.current}
@@ -495,8 +497,9 @@
     {/key}
   {/if}
   {#if showRetry}
-    <div class="print-retry" class:raised={covered || inspecting} data-preview>
-      {@render printNotice(failures, undefined, !covered && !inspecting)}
+    {@const raised = covered || inspecting || (replayCover && !!upkeep)}
+    <div class="print-retry" class:raised data-preview>
+      {@render printNotice(failures, undefined, !raised)}
     </div>
   {/if}
   <div class="notice" data-session-notice data-preview>
@@ -506,8 +509,16 @@
 
 <style>
   .campaign, .base, .cover, .surface { position: absolute; inset: 0; }
-  .campaign { isolation: isolate; overflow: hidden; }
+  .campaign { isolation: isolate; overflow: hidden; --budget-width: 30rem; }
   .base { z-index: 0; }
+  .base.docked { right: calc(var(--budget-width) - 14rem); }
+  .peek.docked { right: calc(var(--budget-width) + var(--space-6)); }
+  .cover.docked {
+    left: auto;
+    width: calc(var(--budget-width) + var(--space-5));
+    background: var(--surface-desk);
+    pointer-events: none;
+  }
   .cover { z-index: var(--z-cover); background: color-mix(in srgb, var(--surface-desk) 92%, transparent); visibility: visible; transition: opacity 260ms var(--ease-mechanical), visibility 0s; }
   .cover.aside { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity 260ms var(--ease-mechanical), visibility 0s linear 260ms; }
   .surface { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; }

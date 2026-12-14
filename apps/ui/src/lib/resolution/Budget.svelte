@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Beacon from "#lib/symbols/Beacon.svelte";
   import TableVote from "#lib/game/TableVote.svelte";
   import { ASSET_SLOTS, briefcaseAward, pack, type BoughtEntry, type CityId, type Command, type PlayerView, type Purchase } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
@@ -23,7 +24,7 @@
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import Briefcase from "./Briefcase.svelte";
-  import { destinationLabel, itemLabel, priceList, refundIndex, type Article } from "./budget.ts";
+  import { destinationLabel, itemLabel, priceList, refundIndex, type Article, type UpkeepMap } from "./budget.ts";
 
   let { session, view, palette, approvals }: {
     session: SessionView;
@@ -51,8 +52,6 @@
   let update = $state<HTMLElement>();
   let recipientOpener: HTMLButtonElement | undefined;
   let receiptIndex = $state<number>();
-  let receiptPage = $state(0);
-  let aliasPage = $state(0);
   let wanted = $state<string>();
   let recipient = $state<string>();
   let location = $state<CityId>();
@@ -76,7 +75,7 @@
   const asset = $derived(selected && selected.id !== "permanent-safehouse" && selected.id !== "counter-surveillance" ? pack.assetById[selected.id] : null);
   const recipients = $derived(selected?.orders.filter(o => o.t === "asset") ?? []);
   const players = $derived(voterSeats(view.table.seats, session.attendance));
-  const recipientPages = $derived(recipients.map(target => {
+  const booklets = $derived(recipients.map(target => {
     const game = view.game!;
     const seat = game.seats.find(id => game.players[id].passport === target.passport)
       ?? view.campaign.seating.find(entry => entry.passport === target.passport)?.seat;
@@ -87,11 +86,7 @@
     const { cover, assets } = identityDetails(alias);
     return { target, alias, holder, cover, assets, free: ASSET_SLOTS - alias.assets.length };
   }));
-  // Reserve space for a covering player without repaging a focused choice on handover.
-  const aliasSize = $derived(session.attendance || view.table.seats.some(seat => seat.name.length > 10) ||
-    recipientPages.some(({ alias }) => alias.name.length > 14) ? 4 : 6);
-  const recipientIndex = $derived(recipients.findIndex(order => key(order) === recipient));
-  const order = $derived(recipients[recipientIndex]);
+  const order = $derived(recipients.find(order => key(order) === recipient));
   const applied = $derived(receiptIndex !== undefined ? ledger.bought[receiptIndex]?.purchase : undefined);
   const passport = $derived(order ?? (applied?.t === "asset" ? applied : undefined));
   let serial = 0;
@@ -107,8 +102,15 @@
     destination: destinationLabel(view, purchase),
     refund: view.options.find(o => o.command.type === "REFUND" && o.command.index === index)?.command,
   })));
-  const pageSize = $derived(entries.some(entry => entry.destination.length > 32) ? 3 : 5);
-  const lastPage = $derived(Math.max(0, Math.ceil(entries.length / pageSize) - 1));
+
+  let receiptCount = 0;
+  $effect(() => {
+    if (entries.length > receiptCount) {
+      const list = sheet.querySelector<HTMLElement>(".bought");
+      if (list) list.scrollTop = list.scrollHeight;
+    }
+    receiptCount = entries.length;
+  });
 
   function restoreReceipts(bought: BoughtEntry[]) {
     if (sheet?.querySelector(".bought")?.contains(document.activeElement)) void focusAfterChange();
@@ -133,7 +135,7 @@
     if (previousRevision !== accepted) return replaceDuringEdit(bought);
     const local = session.mode !== "join" && !session.readOnly;
     const index = bought.length === previous.length - 1
-      ? refundIndex(previous, bought, requested, receiptPage * pageSize, local) : undefined;
+      ? refundIndex(previous, bought, requested, local) : undefined;
     if (index !== undefined) {
       returned = { entry: previous[index]!, id: ids[index]! };
       ids = ids.toSpliced(index, 1);
@@ -178,10 +180,7 @@
       const focused = (update ?? sheet)?.contains(document.activeElement);
       receiptIndex = undefined;
       confirm = false;
-      receiptPage = lastPage;
-      if (recipientIndex >= 0) aliasPage = Math.floor(recipientIndex / aliasSize);
-      else if (aliasPage * aliasSize >= recipients.length) aliasPage = 0;
-      const invalidTarget = (recipient && recipientIndex < 0) || (location && !city);
+      const invalidTarget = (recipient && !order) || (location && !city);
       if (bought || previousOwner !== draftOwner || invalidTarget || !selected?.orders.length) reset();
       previousOwner = draftOwner;
       if (focused) void focusAfterChange();
@@ -202,7 +201,6 @@
 
   function reset() {
     submitted = undefined;
-    aliasPage = 0;
     placing = false;
     wanted = undefined;
     recipient = undefined;
@@ -224,12 +222,28 @@
     });
   }
 
-  function choose(item: Article, another = false) {
+  function choose(item: Article) {
     reset();
     wanted = item.name;
     confirm = false;
-    if (another && !asset && item.cities.length) showCities(true);
     soundscape.playFoley("paper-slide");
+  }
+
+  function pickCity(id: CityId) {
+    if (!selected?.cities.includes(id) || asset || placed || session.readOnly) return;
+    wanted = selected.name;
+    location = id;
+    confirm = false;
+  }
+
+  const map = $derived<UpkeepMap>({
+    cities: new Set(!asset && !placed && !session.readOnly ? selected?.cities : []),
+    hint: selected?.name,
+    pick: pickCity,
+  });
+
+  export function upkeepMap() {
+    return passport ? undefined : map;
   }
 
   function showCities(open: boolean) {
@@ -278,21 +292,11 @@
   }
 </script>
 
-{#snippet pages(label: string, page: number, last: number, turn: (page: number) => void)}
-  {#if last > 0}
-    <div class="pages">
-      <button type="button" aria-label={`Previous ${label} page`} aria-disabled={page === 0} onclick={() => page > 0 && turn(page - 1)}>←</button>
-      {#key page}<small data-response>{label} · {page + 1} / {last + 1}</small>{/key}
-      <button type="button" aria-label={`Next ${label} page`} aria-disabled={page === last} onclick={() => page < last && turn(page + 1)}>→</button>
-    </div>
-  {/if}
-{/snippet}
-
 <svelte:document onkeydown={escape} />
 
-<section class:restored bind:this={sheet} inert={!!passport} class:dense={stock.length > 14} class:packed={ledger.bought.length > 4} {@attach feedback("Budget", () => ({ balance, wanted, recipient, city }))}>
+<section class:restored bind:this={sheet} inert={!!passport} class:group={!!approvals} {@attach feedback("Budget", () => ({ balance, wanted, recipient, city }))}>
   <div class="catalog">
-    <PaperSheet {palette} tilt={-1.3} stock="manila" elevated seed={6}>
+    <PaperSheet {palette} stock="manila" elevated seed={6}>
       <div class="sheet">
         <header><h1>Upgrades</h1><span>Cost</span></header>
         <nav aria-label="Available upgrades">
@@ -312,13 +316,11 @@
   <div class="order">
     {#key selected?.name}
       <PaperSheet {palette} stock="security" crease elevated>
-        <div class="sheet place" class:many={placing && selected && selected.cities.length > 38}
+        <div class="sheet place"
           data-ping-fallback={selected ? `upgrade:${selected.id}` : undefined} data-ping-no-feedback>
           {#if !selected}
             <h2>{view.viewerSeat ? "No upgrades available" : "Shared budget"}</h2>
             <p>{view.viewerSeat ? "Finish upgrades to continue." : "Inspect the upgrades while the seated players decide."}</p>
-          {:else if placing && !asset && selected.orders.length && selected.cities.length}
-            {@render cities(selected)}
           {:else}
             <div class="product" data-ping={`upgrade-detail:${selected.id}`}>
               {#if asset?.category === "contact"}
@@ -339,7 +341,7 @@
                 {#if view.viewerSeat}
                   <p>{available ? "Choose another upgrade or finish." : "Finish upgrades or refund a purchase."}</p>
                   {#if selected.orders.length}
-                    <button type="button" class="another" onclick={() => choose(selected, true)}>Preview another →</button>
+                    <button type="button" class="another" onclick={() => choose(selected)}>Preview another →</button>
                   {/if}
                 {/if}
               </div>
@@ -347,7 +349,7 @@
               {#if recipients.length}
                 <h3>Choose a passport</h3>
                 <div class="recipients" data-present>
-                  {#each recipientPages.slice(aliasPage * aliasSize, (aliasPage + 1) * aliasSize) as { target, alias, holder, cover, assets, free } (key(target))}
+                  {#each booklets as { target, alias, holder, cover, assets, free } (key(target))}
                     <button type="button" data-ping={`upgrade-recipient:${target.passport}:${target.affiliation}`} data-motion={actor("slot", target.passport + "-" + target.affiliation)}
                       onclick={event => {
                       campaign?.prepare(true);
@@ -367,10 +369,17 @@
                     </button>
                   {/each}
                 </div>
-                {@render pages("Passports", aliasPage, Math.ceil(recipients.length / aliasSize) - 1, page => aliasPage = page)}
               {:else}
-                {@render locate(selected)}
-                {@render place(selected)}
+                <h3>Choose on the map or below</h3>
+                <div class="targets">
+                  <CitySpread cities={selected.cities} selected={city} onpick={pickCity} />
+                </div>
+                <div class="purchase" data-motion={actor("slot", "placement/" + selected.name)}>
+                  {#if city}
+                    <div><strong>{pack.cityById[city].name}</strong>{@render surveillance(city, selected.id === "counter-surveillance")}</div>
+                  {/if}
+                  {@render place(selected)}
+                </div>
               {/if}
             {:else}
               <p class="reason">{view.viewerSeat ? unavailable(selected) : "Only seated players can spend"}</p>
@@ -381,7 +390,7 @@
     {/key}
   </div>
   <div class="receipt">
-    <PaperSheet {palette} tilt={1.5} stock="manila" seed={18} elevated>
+    <PaperSheet {palette} stock="manila" seed={18} elevated>
       <div class="sheet">
         <header>
           <h2 tabindex="-1" data-vote-return><RuleTerm topic="budget" text="Upgrade points" /></h2>
@@ -391,28 +400,23 @@
         <RuleLinks topics={["assets", "permanent", "counter"]} />
         <div class="bought" aria-live="polite" data-motion-hidden={restoring ? "" : undefined}>
           {#each entries as item (item.motion)}
-            {#if Math.floor(item.index / pageSize) !== receiptPage}
-              <span hidden data-motion={item.motion}></span>
-            {:else}
-              <div class="entry" data-ping={`receipt:${item.index}`} data-motion={item.motion}
-                data-origin={actor("slot", "upgrade/" + item.name)} data-preview-origin={actor("slot", "placement/" + item.name)}>
-                {#if item.purchase.t === "asset"}
-                  <button class="revisit" type="button" aria-label={"Open passport · " + item.destination + " · " + item.name}
-                    onclick={() => { campaign?.prepare(true); receiptIndex = item.index; confirm = false; }}>
-                    {item.name}<small>{item.destination} →</small>
-                  </button>
-                {:else}
-                  <p>{item.name}<small>{item.destination}</small></p>
-                {/if}
-                <b>{item.cost ? `−${item.cost}` : "Free"}</b>
-                {#if item.refund}
-                  <button type="button" aria-label={`Refund ${item.name} · ${item.destination} · ${item.cost}`} onclick={() => item.refund && refund(item.refund)}>Refund</button>
-                {/if}
-              </div>
-            {/if}
+            <div class="entry" data-ping={`receipt:${item.index}`} data-motion={item.motion}
+              data-origin={actor("slot", "upgrade/" + item.name)} data-preview-origin={actor("slot", "placement/" + item.name)}>
+              {#if item.purchase.t === "asset"}
+                <button class="revisit" type="button" aria-label={"Open passport · " + item.destination + " · " + item.name}
+                  onclick={() => { campaign?.prepare(true); receiptIndex = item.index; confirm = false; }}>
+                  {item.name}<small>{item.destination} →</small>
+                </button>
+              {:else}
+                <p>{item.name}<small>{item.destination}</small></p>
+              {/if}
+              <b>{item.cost ? `−${item.cost}` : "Free"}</b>
+              {#if item.refund}
+                <button type="button" aria-label={`Refund ${item.name} · ${item.destination} · ${item.cost}`} onclick={() => item.refund && refund(item.refund)}>Refund</button>
+              {/if}
+            </div>
           {/each}
         </div>
-        {@render pages("Receipt", receiptPage, lastPage, page => { campaign?.prepare(true); receiptPage = page; })}
         <h3 aria-live="polite" data-ping="budget:remaining">Remaining {#key balance}<b data-ink>{balance}</b>{/key}</h3>
         <div class="briefcase"><Briefcase {view} {session} oncommand={canAdvance(session) ? oncommand : undefined} /></div>
         {#if !view.viewerSeat}
@@ -433,13 +437,16 @@
           {:else if available && !confirm && !approvals?.mine}
             <button type="button" data-ping="budget:finish" data-vote data-briefing-step class="commit finish" disabled={!canFinish} onclick={() => review(true)}>Review upgrades →</button>
           {:else}
-            <div class:buttons={confirm} data-preview={confirm ? "" : undefined}>
+            <div class="decision" class:buttons={confirm} data-preview={confirm ? "" : undefined}>
               {#if confirm}
                 <button type="button" data-vote onclick={() => review(false)}>Cancel</button>
               {/if}
-              <TableVote {session} type="FINISH_UPKEEP" ping="budget:finish" variant="finish" step={!confirm}
-                label={approvals ? "Vote to finish →" : "Finish upgrades →"} voted="Voted to finish"
-                disabled={!canFinish} onclick={submitFinish} />
+              <span class="finish-wrap">
+                {#if canFinish && !approvals?.mine && !available}<Beacon tone="attention" />{/if}
+                <TableVote {session} type="FINISH_UPKEEP" ping="budget:finish" variant="finish" step={!confirm}
+                  label={approvals ? "Vote to finish →" : "Finish upgrades →"} voted="Voted to finish"
+                  disabled={!canFinish} onclick={submitFinish} />
+              </span>
             </div>
           {/if}
         {/if}
@@ -510,12 +517,23 @@
 
 {#snippet place(item: Article)}
   <button class="commit" type="button" data-passport-action disabled={!candidate}
-    onclick={event => candidate && event.detail < 2 && buy(candidate)}>Place · {item.cost}</button>
+    onclick={event => candidate && event.detail < 2 && buy(candidate)}>
+    {#if candidate}<Beacon tone="accent" />{/if}
+    Place · {item.cost}
+  </button>
 {/snippet}
 
 <style>
-  section { display: flex; align-items: center; justify-content: center; gap: var(--space-5); font-variant-numeric: tabular-nums; }
-  section[inert] { visibility: hidden; }
+  section {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: var(--space-2);
+    width: var(--budget-width);
+    height: 100%;
+    font-variant-numeric: tabular-nums;
+  }
+  section.group { height: calc(100% - 6.25rem); }
+  section[inert] { display: none; }
   .update { position: absolute; inset: 2.6rem 0 0; display: grid; place-items: center; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
   .update.group { bottom: 6.25rem; }
   .city-picker { width: min(72rem, 90vw); }
@@ -538,17 +556,28 @@
   .placement .count { grid-area: 2 / 1; margin-left: 0; }
   .placement .locate:has(.count) .change { grid-area: 1 / 2 / 3; }
   .change { font-family: var(--font-ui); font-size: var(--font-size-label); text-decoration: underline; text-underline-offset: 0.15em; }
-  .catalog { width: 19rem; }
-  .order { width: 35rem; }
-  .receipt { width: 20rem; }
-  .sheet { display: grid; gap: var(--space-3); padding: var(--space-5); }
-  .place, .receipt .sheet { display: flex; flex-direction: column; }
+  .sheet { display: grid; gap: var(--space-2); padding: var(--space-3); }
   .receipt h2 { font-size: var(--font-size-sheet-title); }
-  .receipt .sheet { min-height: 23rem; }
-  .bought { flex: 1 1 auto; }
-  .pages { display: flex; justify-content: space-between; align-items: center; }
-  .pages button { padding: var(--space-1) var(--space-3); }
-  .pages button[aria-disabled="true"] { opacity: 0.5; cursor: default; }
+  .order { container-type: size; }
+  .order .place {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100cqh - 0.25rem);
+  }
+  .order .place > :not(.targets, .recipients) { flex-shrink: 0; }
+  .order .place, nav, .bought, .city-picker, .targets, .recipients {
+    /* lint-design:allow-scroll */
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  nav { max-height: 18vh; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-2); }
+  .bought { max-height: 12vh; }
+  .bought:empty { display: none; }
+  .city-picker { max-height: 100%; }
+  .purchase { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+  .purchase .count { display: block; }
+  .finish-wrap, .commit { position: relative; }
+  .finish-wrap { display: inline-flex; justify-self: start; }
   .catalog, .order, .receipt, .place { animation: arrive 340ms var(--ease-mechanical) both; }
   .receipt { animation-delay: 90ms; }
   .restored :is(.catalog, .order, .receipt, .place) { animation: none; }
@@ -561,14 +590,7 @@
   header b, h3 b { font-size: var(--font-size-overlay-title); }
   button { cursor: pointer; }
   button:disabled { opacity: 0.55; cursor: default; }
-  .dense .catalog { width: 30rem; }
-  .dense .order { width: 33rem; }
-  .dense .receipt { width: 19rem; }
-  .dense nav { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--space-2); }
-  .dense nav button { padding: var(--space-1-5) var(--space-1); font-size: var(--font-size-body); }
-  .packed .entry { padding: var(--space-1) 0; font-size: var(--font-size-label); }
-  .packed .entry small { margin-top: 0; }
-  nav button { width: 100%; display: flex; gap: var(--space-2); padding: var(--space-2); align-items: center; font-size: var(--font-size-card-title); text-align: left; border-bottom: thin solid var(--border-paper); }
+  nav button { display: flex; gap: var(--space-1); padding: var(--space-1-5) var(--space-1); align-items: center; font-size: var(--font-size-body); text-align: left; border-bottom: thin solid var(--border-paper); }
   nav b { margin-left: auto; }
   small { font-size: var(--font-size-label); }
   button.unavailable { color: var(--ink-paper-muted); }
@@ -576,26 +598,13 @@
   button[aria-pressed="true"] { background: var(--surface-desk); color: var(--ink-primary); }
   .place { --city-width: 13rem; }
   .city-picker .place { --city-width: 15rem; }
-  .order .sheet { gap: var(--space-4); }
-  /* Leave the last row clear of the shared vote strip. */
-  .place.many { --city-width: 10rem; padding-inline: var(--space-2); }
-  .many :global(button[aria-pressed]) {
-    display: grid;
-    grid-template-columns: auto auto 1fr auto;
-    column-gap: var(--space-1);
-    row-gap: 0;
-    font-size: var(--font-size-label);
-  }
-  .many :global(button[aria-pressed] > svg) { grid-row: 1 / span 2; height: 100%; }
-  .many :global(button[aria-pressed="true"])::after { grid-column: 4; grid-row: 1 / span 2; }
-  .many .count { grid-area: 2 / 2 / 3 / 4; margin-left: 0; }
   .count { margin-left: auto; white-space: nowrap; font-family: var(--font-display); font-size: var(--font-size-label); font-variant-numeric: tabular-nums; }
   .product { justify-content: flex-start; gap: var(--space-5); }
   .product h2 { margin-bottom: var(--space-2); }
-  .product p { font-size: var(--font-size-card-title); }
+  .product p { font-size: var(--font-size-body); }
   img { width: 6.5rem; height: 7rem; object-fit: cover; padding: var(--space-1); background: var(--surface-sticker); box-shadow: var(--shadow-slip); rotate: -3deg; }
   .symbol { font-size: var(--font-size-poster); }
-  .place:has(.recipients) { gap: var(--space-2); padding-block: var(--space-3); }
+  .targets, .recipients { flex: 1 1 3rem; min-height: 3rem; }
   .place:has(.recipients) h3 { padding-top: var(--space-1); }
   .recipients { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-1); }
   .recipients button { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; text-align: left; column-gap: var(--space-2); line-height: 1.12; padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2); border-left: 0.3rem solid var(--seat); }
@@ -611,17 +620,17 @@
   .recipients button > span { display: grid; min-width: 0; overflow-wrap: anywhere; font-size: var(--font-size-label); }
   .recipients button > small { grid-column: 1 / -1; }
   .recipients strong { font-size: var(--font-size-body); }
-  .entry small { display: block; margin-top: var(--space-1); }
+  .entry small { display: block; }
   .locate { font-family: var(--font-typewriter); font-weight: 700; background: var(--surface-sticker); border-bottom: thin solid currentColor; padding: var(--space-3); }
   .back { padding: var(--space-2); }
   .commit { padding: var(--space-3) var(--space-5); font-size: var(--font-size-card-title); color: var(--ink-primary); background: var(--surface-desk); }
   .commit:enabled:hover { background: var(--ink-stamp-neutral); }
-  .order .commit { align-self: flex-end; }
+  .order .commit { margin-left: auto; }
   .placed { display: grid; gap: var(--space-2); }
   .placed strong { font-size: var(--font-size-sheet-title); }
   .another { justify-self: start; padding: var(--space-2) 0; font-weight: 700; }
   .reason { font-family: var(--font-typewriter); }
-  .entry { padding: var(--space-2) 0; border-bottom: thin solid var(--border-paper); }
+  .entry { padding: var(--space-1) 0; border-bottom: thin solid var(--border-paper); }
   .entry p { margin-right: auto; }
   .entry p, .placed strong { overflow-wrap: anywhere; }
   .entry button { font-size: var(--font-size-label); padding: var(--space-1); text-decoration: underline; }
