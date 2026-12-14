@@ -2,8 +2,8 @@
   import type { CityId } from "@repo/game";
   import { T } from "@threlte/core";
   import { onDestroy, untrack } from "svelte";
-  import { BufferGeometry, Float32BufferAttribute, MeshBasicMaterial, MeshStandardMaterial } from "three";
-  import type { Texture } from "three";
+  import { BufferGeometry, Float32BufferAttribute, Matrix4, MeshBasicMaterial, MeshStandardMaterial, Ray, Vector2, Vector3 } from "three";
+  import type { Intersection, Mesh, Raycaster, Texture } from "three";
   import { cityAt, SHEET_H, SHEET_W } from "#lib/board/mapData.ts";
   import type { MapStickerState } from "#lib/board/mapTexture.ts";
   import { tag3D } from "../feedback3d.ts";
@@ -68,6 +68,45 @@
     edge.dispose();
   });
 
+  const rcInv = new Matrix4();
+  const rcRay = new Ray();
+  const rcWorld = new Vector3();
+
+  // Analytical ray-to-folded-sheet intersection avoids brute-forcing 6,144 map triangles on every pointermove.
+  function raycastSheet(this: Mesh, raycaster: Raycaster, intersects: Intersection[]) {
+    rcInv.copy(this.matrixWorld).invert();
+    rcRay.copy(raycaster.ray).applyMatrix4(rcInv);
+    if (Math.abs(rcRay.direction.y) < 1e-6) return;
+    let h = 0;
+    let lx = 0;
+    let lz = 0;
+    let sx = 0;
+    let sy = 0;
+    for (let i = 0; i < 3; i++) {
+      const t = (h - rcRay.origin.y) / rcRay.direction.y;
+      if (t < 0) return;
+      lx = rcRay.origin.x + t * rcRay.direction.x;
+      lz = rcRay.origin.z + t * rcRay.direction.z;
+      sx = lx / SHEET_SCALE + SHEET_W / 2;
+      sy = lz / SHEET_SCALE + SHEET_H / 2;
+      h = foldHeight({ x: sx, y: sy });
+    }
+    if (sx < 0 || sx > SHEET_W || sy < 0 || sy > SHEET_H) return;
+    rcWorld.set(lx, h, lz).applyMatrix4(this.matrixWorld);
+    const distance = raycaster.ray.origin.distanceTo(rcWorld);
+    if (distance < raycaster.near || distance > raycaster.far) return;
+    intersects.push({
+      distance,
+      point: rcWorld.clone(),
+      uv: new Vector2(sx / SHEET_W, 1 - sy / SHEET_H),
+      object: this,
+    });
+  }
+
+  function raycastPucks(this: Mesh, raycaster: Raycaster, intersects: Intersection[]) {
+    pucks.raycast(this, raycaster, intersects);
+  }
+
   const cityUnder = (uv: { x: number; y: number } | undefined, allowLegalSlack = false) => {
     if (!uv) return null;
     const pt = { x: uv.x * SHEET_W, y: (1 - uv.y) * SHEET_H };
@@ -90,6 +129,7 @@
   <T.Mesh
     name="FoldedMap"
     userData={tag3D("FoldedMap", "src/lib/scene/parts/FoldedMap.svelte", undefined, { occludes: false })}
+    raycast={raycastSheet}
     castShadow
     receiveShadow
   >
@@ -99,6 +139,7 @@
   <T.Mesh
     name="CityPucks"
     userData={{ puckCityAt: pucks.cityAtFace }}
+    raycast={raycastPucks}
     material={[face, edge]}
     castShadow
     receiveShadow

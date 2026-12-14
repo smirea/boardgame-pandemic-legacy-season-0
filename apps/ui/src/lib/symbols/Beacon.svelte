@@ -1,4 +1,23 @@
+<script lang="ts" module>
+  const maskUrlCache = new Map<string, string>();
+  function buildMaskUrl(viewBox: string, d: string, strokeWidth: number): string {
+    const quantized = Math.round(strokeWidth * 4) / 4;
+    const key = `${viewBox}|${quantized.toFixed(2)}|${d}`;
+    const hit = maskUrlCache.get(key);
+    if (hit) return hit;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="white" stroke-width="${quantized.toFixed(2)}" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+    const url = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+    if (maskUrlCache.size >= 128) {
+      const oldest = maskUrlCache.keys().next().value;
+      if (oldest !== undefined) maskUrlCache.delete(oldest);
+    }
+    maskUrlCache.set(key, url);
+    return url;
+  }
+</script>
+
 <script lang="ts">
+  import { pxToRem } from "#lib/design/tokens.ts";
   import { beaconPresets, type BeaconPreset, beaconDefaults, beaconIntents, beaconOutline, targetElement, traceElements, type BeaconIntent, type BeaconMotion, type BeaconShape, type BeaconTarget, type BeaconTone } from "./beacon.ts";
   type Props = {
     preset?: BeaconPreset;
@@ -18,13 +37,15 @@
     glow?: number;
     progress?: number;
     dashed?: boolean;
+    /** Optional known square size in px (avoids mounting a ResizeObserver for fixed-size custom shapes). */
+    fixedSize?: number;
   };
   let { preset, intensity: overrideIntensity, ...overrides }: Props = $props();
   const treatment: Props = $derived(preset ? beaconPresets[preset] : {});
   const intensity = $derived(overrideIntensity ?? treatment.intensity ?? beaconDefaults.intensity);
   const { shape = "circle", targets, intent = "highlight", tone, color, secondary, motion, turns, speed = 1,
     gap = beaconDefaults.gap, width = beaconDefaults.width, radius = beaconDefaults.radius,
-    glow = beaconDefaults.glow, progress = 1, dashed = false }: Props = $derived({ ...treatment, ...overrides });
+    glow = beaconDefaults.glow, progress = 1, dashed = false, fixedSize }: Props = $derived({ ...treatment, ...overrides });
   const base = $derived(beaconIntents[intent]);
   const mode = $derived(motion ?? base.motion);
   const cycles = $derived(turns ?? "infinite");
@@ -38,11 +59,28 @@
     return (motion && motion !== base.motion ? { sweep: 1800, draw: 1500, pulse: 720, still: 0 }[motion] : base.duration) / (speed * strength);
   });
   let host = $state<HTMLSpanElement>();
-  let w = $state(0);
-  let h = $state(0);
+  let measuredW = $state(0);
+  let measuredH = $state(0);
   let perimeter = $state("");
+  const needsMeasure = $derived(shape !== "bar" && (!!targets || (typeof shape !== "object" || fixedSize === undefined)));
+  const w = $derived(needsMeasure ? measuredW : (fixedSize ?? 56));
+  const h = $derived(needsMeasure ? measuredH : (fixedSize ?? 56));
   const outline = $derived(shape === "bar" ? null : targets ? { d: perimeter, viewBox: `0 0 ${w} ${h}` } : beaconOutline(shape, w, h, radius));
   const id = $props.id();
+
+  $effect(() => {
+    const root = host;
+    if (!root || !needsMeasure) return;
+    const sync = () => {
+      measuredW = root.clientWidth;
+      measuredH = root.clientHeight;
+    };
+    sync();
+    const ro = new ResizeObserver(sync);
+    ro.observe(root);
+    return () => ro.disconnect();
+  });
+
   $effect(() => {
     const root = host;
     const group = targets;
@@ -67,31 +105,67 @@
       window.removeEventListener("resize", update);
     };
   });
+
+  // Build an expanded stroke mask so the sweeping highlight animates solely via GPU transform: rotate().
+  const sweepMask = $derived.by(() => {
+    if (mode !== "sweep" || cycles === 0 || progress < 1 || !outline?.d || !w || !h) return null;
+    const parts = outline.viewBox.split(/[ ,]+/).map(Number);
+    const vx = parts[0] ?? 0;
+    const vy = parts[1] ?? 0;
+    const vw = parts[2] || w;
+    const vh = parts[3] || h;
+    const padPx = Math.ceil(stroke);
+    const padX = (padPx * vw) / w;
+    const padY = (padPx * vh) / h;
+    const expandedVb = `${vx - padX} ${vy - padY} ${vw + padX * 2} ${vh + padY * 2}`;
+    const strokeUnits = stroke * ((vw / w + vh / h) / 2);
+    return {
+      url: buildMaskUrl(expandedVb, outline.d, strokeUnits),
+      pad: pxToRem(padPx),
+      rotor: pxToRem(Math.ceil(Math.hypot(w + padPx * 2, h + padPx * 2) * 1.1)),
+    };
+  });
 </script>
 
-<span bind:this={host} bind:clientWidth={w} bind:clientHeight={h} data-beacon={preset ?? intent} data-intensity={intensity} data-ambient-animation aria-hidden="true"
+<span bind:this={host} data-beacon={preset ?? intent} data-intensity={intensity} data-ambient-animation aria-hidden="true"
   class:bar={shape === "bar"} class={tone ?? base.tone} style:--bleed={targets ? "0px" : gap + stroke / 2 + "px"}
   style:--glint={color === "var(--surface-sticker)" ? "var(--ink-paper)" : undefined} style:--paint={color} style:--stroke={stroke + "px"} style:--blur={glow * strength + "px"}
   style:--duration={duration + "ms"} style:--cycles={cycles}>
   {#if shape === "bar"}
     <i class:running={mode !== "still" && cycles !== 0}></i>
   {:else if w && h && outline?.d}
-    <svg viewBox={outline.viewBox} preserveAspectRatio="none">
-      {#if secondary}
-        <defs><linearGradient id={id} x2="0" y2="1">
-          <stop offset="50%" stop-color="currentColor" /><stop offset="50%" stop-color={secondary} />
-        </linearGradient></defs>
-      {/if}
-      {#key [intent, mode, cycles, speed].join("/")}
-        <g class:pulse={mode === "pulse"} class:draw={mode === "draw"} stroke-dasharray={progress < 1 ? `${100 * progress} 100` : undefined}>
+    {#key [intent, mode, cycles, speed].join("/")}
+      <svg class="base" class:pulse={mode === "pulse"} viewBox={outline.viewBox} preserveAspectRatio="none">
+        {#if secondary}
+          <defs><linearGradient id={id} x2="0" y2="1">
+            <stop offset="50%" stop-color="currentColor" /><stop offset="50%" stop-color={secondary} />
+          </linearGradient></defs>
+        {/if}
+        <g class:draw={mode === "draw"} stroke-dasharray={progress < 1 ? `${100 * progress} 100` : undefined}>
           <path class="edge" d={outline.d} pathLength="100" />
           <path class="line" d={outline.d} pathLength="100" stroke={secondary ? `url(#${id})` : "currentColor"} stroke-dasharray={dashed ? "6 4" : undefined} />
-          {#if mode === "sweep" && cycles !== 0 && progress >= 1}
-            <path class="light" d={outline.d} pathLength="100" />
-          {/if}
         </g>
-      {/key}
-    </svg>
+      </svg>
+      {#if sweepMask}
+        <span
+          class="sweep-mask"
+          style:--mask-pad={sweepMask.pad}
+          style:mask-image={sweepMask.url}
+          style:-webkit-mask-image={sweepMask.url}
+        >
+          <svg
+            class="sweep-rotor"
+            style:width={sweepMask.rotor}
+            style:height={sweepMask.rotor}
+            viewBox="-50 -50 100 100"
+          >
+            <path d="M0 0 L-19 -75 L19 -75 Z M0 0 L19 75 L-19 75 Z" fill="currentColor" opacity="0.32" />
+            <path d="M0 0 L-12 -75 L12 -75 Z M0 0 L12 75 L-12 75 Z" fill="currentColor" opacity="0.62" />
+            <path d="M0 0 L-6 -75 L6 -75 Z M0 0 L6 75 L-6 75 Z" fill="currentColor" />
+          </svg>
+        </span>
+      {/if}
+    {/key}
   {/if}
 </span>
 
@@ -101,27 +175,48 @@
     inset: auto 0 0; height: var(--stroke); border-radius: var(--stroke);
     background: currentColor; box-shadow: 0 0 0 1px var(--ink-paper), 0 0 var(--blur) currentColor;
   }
-  i { display: block; height: 100%; width: 25%; border-radius: inherit; }
+  i { display: block; height: 100%; width: 25%; border-radius: inherit; will-change: transform; }
   .attention { --tone: var(--signal-attention); }
   .info { --tone: var(--signal-blueprint); }
   .accent { --tone: var(--signal-accent); }
   .danger { --tone: var(--signal-danger); }
   .warn { --tone: var(--signal-warning); }
   .muted { --tone: var(--ink-muted); }
-  svg { display: block; width: 100%; height: 100%; overflow: visible; fill: none; }
-  path { vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; stroke-width: var(--stroke); }
+  svg.base { display: block; width: 100%; height: 100%; overflow: visible; fill: none; }
+  svg.base path { vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; stroke-width: var(--stroke); }
   .edge { stroke: var(--ink-paper); stroke-width: calc(var(--stroke) + 2px); }
   .line { filter: drop-shadow(0 0 var(--blur) currentColor); }
-  .light { stroke: var(--glint, var(--surface-sticker)); stroke-dasharray: 10 40; opacity: 0; }
+  .sweep-mask {
+    position: absolute;
+    inset: calc(-1 * var(--mask-pad));
+    overflow: hidden;
+    color: var(--glint, var(--surface-sticker));
+    mask-size: 100% 100%;
+    -webkit-mask-size: 100% 100%;
+    mask-repeat: no-repeat;
+    -webkit-mask-repeat: no-repeat;
+    mask-position: center;
+    -webkit-mask-position: center;
+  }
+  .sweep-rotor {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform-origin: center;
+    transform: translate(-50%, -50%) rotate(0deg);
+    opacity: 0;
+    will-change: transform;
+  }
   @media (prefers-reduced-motion: no-preference) {
     i.running { background: var(--surface-sticker); animation: bounce var(--duration) ease-in-out var(--cycles) alternate; }
-    .light { animation: sweep var(--duration) linear var(--cycles); }
-    .pulse { transform-box: fill-box; transform-origin: center; animation: ping var(--duration) ease-out var(--cycles); }
+    .sweep-rotor { opacity: 1; animation: sweep-spin var(--duration) linear var(--cycles); }
+    .pulse { transform-origin: center; will-change: transform, opacity; animation: ping var(--duration) ease-out var(--cycles); }
     .draw { animation: trace var(--duration) ease-out var(--cycles); }
-    :global(html[data-window-inactive]) :is(.light, .pulse, .draw, i.running) { animation-play-state: paused; }
+    :global(html[data-window-inactive]) :is(.sweep-rotor, .pulse, .draw, i.running) { animation-play-state: paused; }
   }
   @keyframes bounce { to { transform: translateX(300%); } }
-  @keyframes sweep { from { stroke-dashoffset: 0; opacity: 1; } to { stroke-dashoffset: -100; opacity: 1; } }
+  @keyframes sweep-spin { from { transform: translate(-50%, -50%) rotate(0deg); } to { transform: translate(-50%, -50%) rotate(360deg); } }
   @keyframes ping { 0%, 100% { opacity: 1; } 65% { transform: scale(1.12); opacity: 0.34; } }
+  /* lint-perf:allow-paint-animation */
   @keyframes trace { from { stroke-dasharray: 0 100; } to { stroke-dasharray: 100 100; } }
 </style>

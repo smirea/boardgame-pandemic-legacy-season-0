@@ -39,6 +39,7 @@
   const visible = $derived(!hidden && !raised && canPing);
   const enabled = $derived(visible && !!surface && writing);
   let layer: HTMLDivElement;
+  let layerRect: { left: number; top: number; width: number; height: number } | null = null;
   let scope: HTMLDivElement;
   let rail = $state<HTMLElement>();
   let point = $state.raw<Point2D | null>(null);
@@ -89,7 +90,7 @@
 
   function locateClient(clientX: number, clientY: number) {
     if (!surface || !layer) return null;
-    const rect = layer.getBoundingClientRect();
+    const rect = layerRect ?? layer.getBoundingClientRect();
     if (!rect.width || !rect.height) return null;
     const p = surface.toMap({
       x: (clientX - rect.left) * surface.width / rect.width,
@@ -180,6 +181,11 @@
     if (!event.isPrimary) return;
     pointer = { x: event.clientX, y: event.clientY };
     if (!enabled || (capture !== null && capture !== event.pointerId)) return;
+    // In solo mode without an active ink tool, skip per-move board ray-projection; Tab pings read `pointer` on demand.
+    if (!online && !tools.tool && capture === null) {
+      if (point) indicate(null);
+      return;
+    }
     const target = event.target;
     const overMap = target === layer || (target instanceof HTMLCanvasElement && target.matches(".desk canvas") && layer.parentElement?.contains(target));
     const p = overMap ? locate(event) : null;
@@ -233,8 +239,19 @@
     const observer = new MutationObserver(check);
     for (let el = scope.parentElement; el; el = el.parentElement) observer.observe(el, { attributeFilter: ["inert"] });
     check();
+    const syncLayer = () => {
+      if (!layer) return;
+      const r = layer.getBoundingClientRect();
+      layerRect = { left: r.left, top: r.top, width: r.width, height: r.height };
+    };
+    const ro = new ResizeObserver(syncLayer);
+    if (layer) ro.observe(layer);
+    window.addEventListener("resize", syncLayer, { passive: true });
+    syncLayer();
     return () => {
       observer.disconnect();
+      ro.disconnect();
+      window.removeEventListener("resize", syncLayer);
       suspend();
     };
   });
@@ -325,6 +342,7 @@
   nav.sequence { top: var(--space-3); left: var(--space-3); z-index: var(--z-menu); }
   nav.inspection { top: var(--space-2); left: var(--space-2); z-index: var(--z-ping); }
   @media (prefers-reduced-motion: no-preference) {
+    /* lint-perf:allow-layout-transition */
     nav { transition: top var(--duration-standard) var(--ease-mechanical), left var(--duration-standard) var(--ease-mechanical); }
   }
   button {

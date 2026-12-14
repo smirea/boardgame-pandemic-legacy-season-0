@@ -1,5 +1,5 @@
 import { pack, type CityId } from "@repo/game";
-import { BufferGeometry, ExtrudeGeometry, Float32BufferAttribute, Sphere, Vector3 } from "three";
+import { Box3, BufferGeometry, ExtrudeGeometry, Float32BufferAttribute, Matrix4, Ray, Sphere, Vector3, type Intersection, type Object3D, type Raycaster } from "three";
 import { SVGLoader } from "three/examples/jsm/loaders/SVGLoader.js";
 import { puckAtlas } from "#lib/board/mapTexture.ts";
 import { badgeShapes } from "#lib/board/cityBadge.ts";
@@ -7,18 +7,33 @@ import { CITY_POS } from "#lib/board/mapData.ts";
 import { PUCK_BEVEL, PUCK_DEPTH, PUCK_DROP, PUCK_HEIGHT, SHEET_SCALE, sheetToDesk } from "../layout.ts";
 
 type PuckSlice = {
+  id: CityId;
   faceStart: number;
   faceCount: number;
   edgeStart: number;
   edgeCount: number;
+  baseMinY: number;
+  baseMaxY: number;
+  baseMinZ: number;
+  baseMaxZ: number;
+  box: Box3;
 };
 
 export type MergedCityPucks = {
   geometry: BufferGeometry;
   cityAtFace: (faceIndex: number | null | undefined) => CityId | null;
   syncShifts: (shifts: Partial<Record<CityId, number>>) => boolean;
+  raycast: (mesh: Object3D, raycaster: Raycaster, intersects: Intersection[]) => void;
   dispose: () => void;
 };
+
+const rcInvMat = new Matrix4();
+const rcLocalRay = new Ray();
+const rcV0 = new Vector3();
+const rcV1 = new Vector3();
+const rcV2 = new Vector3();
+const rcHitLocal = new Vector3();
+const rcHitWorld = new Vector3();
 
 /**
  * Merges all 48 extruded city pucks into a single 2-group BufferGeometry (face + edge) so all 48
@@ -75,6 +90,9 @@ export function cityPucks(): MergedCityPucks {
 
     const faceStart = faceCursor;
     const edgeStart = edgeCursor;
+    let minX = Infinity, maxX = -Infinity;
+    let minY = Infinity, maxY = -Infinity;
+    let minZ = Infinity, maxZ = -Infinity;
 
     for (const g of die.groups) {
       const isFace = g.materialIndex === 0;
@@ -87,6 +105,12 @@ export function cityPucks(): MergedCityPucks {
         const wx = lx * SHEET_SCALE + spot.x;
         const wy = ly * SHEET_SCALE + spot.y;
         const wz = lz * SHEET_SCALE + spot.z;
+        if (wx < minX) minX = wx;
+        if (wx > maxX) maxX = wx;
+        if (wy < minY) minY = wy;
+        if (wy > maxY) maxY = wy;
+        if (wz < minZ) minZ = wz;
+        if (wz > maxZ) maxZ = wz;
 
         const p3 = dst * 3;
         positions[p3] = wx;
@@ -121,10 +145,16 @@ export function cityPucks(): MergedCityPucks {
     }
 
     slices.set(id, {
+      id,
       faceStart,
       faceCount: faceCursor - faceStart,
       edgeStart,
       edgeCount: edgeCursor - edgeStart,
+      baseMinY: minY,
+      baseMaxY: maxY,
+      baseMinZ: minZ,
+      baseMaxZ: maxZ,
+      box: new Box3(new Vector3(minX, minY, minZ), new Vector3(maxX, maxY, maxZ)),
     });
   });
 
@@ -152,13 +182,25 @@ export function cityPucks(): MergedCityPucks {
 
   const applied = new Map<CityId, number>();
 
-  function applySlice(start: number, count: number, dy: number, dz: number) {
-    const end = start + count;
-    for (let i = start; i < end; i++) {
-      const p3 = i * 3;
-      positions[p3 + 1] = baseY[i]! + dy;
-      positions[p3 + 2] = baseZ[i]! + dz;
-    }
+  const sliceList = Array.from(slices.values());
+
+  function applySlice(slice: PuckSlice, next: number) {
+    const dy = next * 0.001;
+    const dz = next * PUCK_DROP;
+    const updateRange = (start: number, count: number) => {
+      const end = start + count;
+      for (let i = start; i < end; i++) {
+        const p3 = i * 3;
+        positions[p3 + 1] = baseY[i]! + dy;
+        positions[p3 + 2] = baseZ[i]! + dz;
+      }
+    };
+    updateRange(slice.faceStart, slice.faceCount);
+    updateRange(slice.edgeStart, slice.edgeCount);
+    slice.box.min.y = slice.baseMinY + dy;
+    slice.box.max.y = slice.baseMaxY + dy;
+    slice.box.min.z = slice.baseMinZ + dz;
+    slice.box.max.z = slice.baseMaxZ + dz;
   }
 
   function syncShifts(shifts: Partial<Record<CityId, number>>): boolean {
@@ -168,8 +210,7 @@ export function cityPucks(): MergedCityPucks {
       if (next === prev) continue;
       const slice = slices.get(city);
       if (slice) {
-        applySlice(slice.faceStart, slice.faceCount, next * 0.001, next * PUCK_DROP);
-        applySlice(slice.edgeStart, slice.edgeCount, next * 0.001, next * PUCK_DROP);
+        applySlice(slice, next);
         changed = true;
       }
       if (next === 0) applied.delete(city);
@@ -180,8 +221,7 @@ export function cityPucks(): MergedCityPucks {
       if (next === (applied.get(city) ?? 0)) continue;
       const slice = slices.get(city);
       if (slice) {
-        applySlice(slice.faceStart, slice.faceCount, next * 0.001, next * PUCK_DROP);
-        applySlice(slice.edgeStart, slice.edgeCount, next * 0.001, next * PUCK_DROP);
+        applySlice(slice, next);
         changed = true;
       }
       if (next === 0) applied.delete(city);
@@ -191,10 +231,46 @@ export function cityPucks(): MergedCityPucks {
     return changed;
   }
 
+  function testSlice(slice: PuckSlice, start: number, count: number, mesh: Object3D, raycaster: Raycaster, intersects: Intersection[]) {
+    const end = start + count;
+    for (let i = start; i < end; i += 3) {
+      const a = i * 3;
+      const b = a + 3;
+      const c = a + 6;
+      rcV0.set(positions[a]!, positions[a + 1]!, positions[a + 2]!);
+      rcV1.set(positions[b]!, positions[b + 1]!, positions[b + 2]!);
+      rcV2.set(positions[c]!, positions[c + 1]!, positions[c + 2]!);
+      if (!rcLocalRay.intersectTriangle(rcV0, rcV1, rcV2, true, rcHitLocal)) continue;
+      rcHitWorld.copy(rcHitLocal).applyMatrix4(mesh.matrixWorld);
+      const distance = raycaster.ray.origin.distanceTo(rcHitWorld);
+      if (distance < raycaster.near || distance > raycaster.far) continue;
+      intersects.push({
+        distance,
+        point: rcHitWorld.clone(),
+        faceIndex: i / 3,
+        object: mesh,
+      });
+    }
+  }
+
+  // Per-city AABB culling skips >97% of puck triangles during pointermove raycasting.
+  function raycast(mesh: Object3D, raycaster: Raycaster, intersects: Intersection[]) {
+    rcInvMat.copy(mesh.matrixWorld).invert();
+    rcLocalRay.copy(raycaster.ray).applyMatrix4(rcInvMat);
+    if (!rcLocalRay.intersectsBox(box)) return;
+    for (let s = 0; s < sliceList.length; s++) {
+      const slice = sliceList[s]!;
+      if (!rcLocalRay.intersectsBox(slice.box)) continue;
+      testSlice(slice, slice.faceStart, slice.faceCount, mesh, raycaster, intersects);
+      testSlice(slice, slice.edgeStart, slice.edgeCount, mesh, raycaster, intersects);
+    }
+  }
+
   return {
     geometry,
     cityAtFace: (faceIndex) => (faceIndex != null ? cityByFace[faceIndex] ?? null : null),
     syncShifts,
+    raycast,
     dispose: () => geometry.dispose(),
   };
 }

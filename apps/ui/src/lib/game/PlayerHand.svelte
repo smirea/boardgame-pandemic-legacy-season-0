@@ -217,12 +217,17 @@
     leaveSeat();
   });
 
-  function followHandPointer(event: PointerEvent) {
-    if (!actions || (!event.movementX && !event.movementY)) return;
-    if (dismissed && !(event.target instanceof Element && handRoot.contains(event.target) && event.target.closest(".held-card.dismissed"))) {
-      dismissed = undefined;
-    }
-  }
+  $effect(() => {
+    if (!dismissed || !actions) return;
+    const onMove = (event: PointerEvent) => {
+      if (!event.movementX && !event.movementY) return;
+      if (!(event.target instanceof Element && handRoot.contains(event.target) && event.target.closest(".held-card.dismissed"))) {
+        dismissed = undefined;
+      }
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+    return () => window.removeEventListener("pointermove", onMove);
+  });
 
   function dismissActions(event: KeyboardEvent) {
     if (!actions || event.key !== "Escape" || event.defaultPrevented || handRoot.closest("[inert]")) return;
@@ -297,7 +302,11 @@
     const observer = new MutationObserver(() => {
       if (slot.closest("[inert]") || document.querySelector("[data-turn-intro]")) dismiss(true);
     });
-    observer.observe(document.body, { childList: true, subtree: true, attributeFilter: ["inert"] });
+    for (let el = slot.parentElement; el; el = el.parentElement) {
+      observer.observe(el, { attributeFilter: ["inert"] });
+    }
+    const tableHost = slot.closest(".table");
+    if (tableHost) observer.observe(tableHost, { childList: true });
     window.addEventListener("blur", onBlur);
     window.addEventListener("keydown", escape, true);
     return () => {
@@ -360,7 +369,7 @@
   }
 </script>
 
-<svelte:window onkeydown={dismissActions} onpointermove={followHandPointer} />
+<svelte:window onkeydown={dismissActions} />
 
 <section bind:this={handRoot}
   class:small class:spreadUp class:active class:browsing data-seat={seat}
@@ -612,10 +621,12 @@
   .card {
     flex: var(--share, 1) 1 0; min-width: 0; cursor: pointer; position: relative; container-type: inline-size;
     max-width: calc((7.25rem + var(--space-1)) * var(--share, 1) - var(--space-1));
-    transform: translateY(var(--rise)) rotate(calc(var(--tilt) * 0.2));
-    top: 0; transition-property: flex-grow, max-width, transform, top, opacity;
+    transform-origin: bottom center;
+    transform: translateY(calc(var(--rise) + var(--chosen-lift, 0rem))) rotate(calc(var(--tilt) * 0.2));
+    transition-property: transform, opacity;
     transition-duration: var(--duration-standard); transition-timing-function: var(--ease-mechanical);
   }
+  .small.browsing:not(.spreadUp) .card { transform-origin: top center; }
   .card[aria-disabled="true"]:not(.chosen) { opacity: 0.42; cursor: default; }
   /* Preserve the exposed City edge while giving effects the full card width. */
   section:is(:not(.small), .browsing) .card.stackable {
@@ -637,21 +648,30 @@
     font-size: var(--font-size-label); color: var(--ink-primary); overflow-wrap: anywhere;
   }
   .card:has(:global(canvas), :global(img)) .loading { display: none; }
-  .fan:not(.holding) .card.chosen { top: -0.6rem; }
-  .small:not(.spreadUp) .fan:not(.holding) .card.chosen { top: 0.6rem; }
+  .fan:not(.holding) .card.chosen { --chosen-lift: -0.6rem; }
+  .small:not(.spreadUp) .fan:not(.holding) .card.chosen { --chosen-lift: 0.6rem; }
   .held-card { display: contents; }
   .card-actions { display: none; }
   @supports (position-anchor: --card) {
     .card-actions {
-      position: absolute; bottom: anchor(top); left: anchor(center); translate: -50% 0.0625rem;
+      position: absolute; bottom: anchor(top); left: anchor(center); translate: -50% -1.25rem;
+      padding-bottom: var(--space-5); margin-bottom: calc(-1 * var(--space-5));
       z-index: var(--z-hover); width: max-content;
     }
     .small.browsing:not(.spreadUp) .card-actions {
-      top: anchor(bottom); bottom: auto; translate: -50% -0.0625rem;
+      top: anchor(bottom); bottom: auto; translate: -50% 1.25rem;
+      padding-bottom: 0; margin-bottom: 0;
+      padding-top: var(--space-5); margin-top: calc(-1 * var(--space-5));
     }
     .held-card:not(.dismissed):hover .card-actions { display: block; }
   }
-  section:is(:not(.small), .browsing) .fan:not(.holding) .card:is(:hover, :has(+ .card-actions:hover)) { flex-grow: 1.5; max-width: 10.5rem; transform: none; }
+  section:is(:not(.small), .browsing) .fan:not(.holding) .card:is(:hover, :has(+ .card-actions:hover)) {
+    z-index: var(--z-hover);
+    transform: translateY(calc(var(--chosen-lift, 0rem) - 0.5rem)) scale(1.16);
+  }
+  section.small.browsing:not(.spreadUp) .fan:not(.holding) .card:is(:hover, :has(+ .card-actions:hover)) {
+    transform: translateY(calc(var(--chosen-lift, 0rem) + 0.5rem)) scale(1.16);
+  }
   .small { gap: var(--space-1); }
   .browsing { z-index: var(--z-hover); }
   .small .person { border-bottom-width: 0.25rem; }

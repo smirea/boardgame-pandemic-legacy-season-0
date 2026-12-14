@@ -6,16 +6,17 @@
   import { miniatures, type MiniatureId } from "#lib/pieces/inventory.ts";
   import { mechanicIndex, type MechanicId } from "#lib/tutorial/mechanics.ts";
   import { CITY_POS, CITY_RIM, cityLabel, labelOffset } from "#lib/board/mapData.ts";
-  import { pxToRem, remToPx } from "#lib/design/tokens.ts";
+  import { remToPx } from "#lib/design/tokens.ts";
   import { cityContext, cityFacts, type PublicCities } from "#lib/board/cityInfo.ts";
   import type { HoverCardFact } from "#lib/cards/tally.ts";
   import CityBadge from "#lib/symbols/CityBadge.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import type { BoardSatellite } from "./board.ts";
+  import type { Clearances } from "./framing.ts";
   import { PUCK_DROP, SHEET_SCALE } from "./layout.ts";
   import type { Table } from "./table.svelte.ts";
 
-  let { table, cities, satellites, legalCities, cityOnly, cityHint, cityTelemetry, mapStickers, ringLeft, desk }: {
+  let { table, cities, satellites, legalCities, cityOnly, cityHint, cityTelemetry, mapStickers, ringLeft, desk, panels }: {
     table: Table;
     cities?: PublicCities;
     satellites?: readonly BoardSatellite[];
@@ -26,6 +27,7 @@
     ringLeft?: boolean;
     mapStickers?: MapStickerState;
     desk: HTMLElement | null;
+    panels?: Clearances;
   } = $props();
 
   const mechanics: Partial<Record<MiniatureId, MechanicId>> = {
@@ -35,11 +37,40 @@
   };
   let width = $state(0);
   let height = $state(0);
+  let fallbackFrame = $state.raw<{ right: number; top: number; bottom: number } | null>(null);
   const piece = $derived(table.hoveredPiece);
   const city = $derived(piece?.city ?? table.hovered);
   const explanation = $derived(piece?.id === "pursuit"
     ? "Spreads one connection on Escalation. An active team clears it."
     : piece && mechanicIndex.find(entry => entry.id === mechanics[piece.id])?.summary);
+
+  // Measure rail bounds only when `panels` clearances aren't supplied (e.g. standalone debug routes).
+  $effect(() => {
+    if (panels || !desk) {
+      fallbackFrame = null;
+      return;
+    }
+    const measure = () => {
+      const bounds = desk.getBoundingClientRect();
+      const frame = desk.closest(".table");
+      const rail = (name: string) => frame?.querySelector(":scope > ." + name)?.getBoundingClientRect();
+      const docked = desk.closest(".campaign")?.querySelector<HTMLElement>(":scope > .cover.docked")?.getBoundingClientRect();
+      fallbackFrame = {
+        right: Math.min(bounds.right, rail("right")?.left ?? bounds.right, docked?.left ?? bounds.right) - bounds.left,
+        top: Math.max(bounds.top, rail("top")?.bottom ?? bounds.top) - bounds.top,
+        bottom: Math.min(bounds.bottom, rail("bottom")?.top ?? bounds.bottom) - bounds.top,
+      };
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(desk);
+    window.addEventListener("resize", measure, { passive: true });
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  });
+
   const place = $derived.by(() => {
     const surface = table.surface;
     if (!surface || !desk || (!city && !piece)) return;
@@ -48,14 +79,10 @@
     const anchor = city ? toScreen(CITY_POS[city]) : point!;
     const label = city && cityLabel(city, mapStickers?.[city]);
     const gap = remToPx(0.5);
-    const bounds = desk.getBoundingClientRect();
-    const frame = desk.closest(".table");
-    const rail = (name: string) => frame?.querySelector(":scope > ." + name)?.getBoundingClientRect();
-    const docked = desk.closest(".campaign")?.querySelector<HTMLElement>(":scope > .cover.docked")?.getBoundingClientRect();
     const left = gap;
-    const right = Math.min(bounds.right, rail("right")?.left ?? bounds.right, docked?.left ?? bounds.right) - bounds.left - gap;
-    const top = Math.max(bounds.top, rail("top")?.bottom ?? bounds.top) - bounds.top + gap;
-    const bottom = Math.min(bounds.bottom, rail("bottom")?.top ?? bounds.bottom) - bounds.top - gap;
+    const right = (panels ? Math.min(surface.width, panels.right) : (fallbackFrame?.right ?? surface.width)) - gap;
+    const top = (panels ? Math.max(0, panels.top) : (fallbackFrame?.top ?? 0)) + gap;
+    const bottom = (panels ? Math.min(surface.height, panels.bottom) : (fallbackFrame?.bottom ?? surface.height)) - gap;
     const boxW = width || remToPx(20);
     const boxH = height || remToPx(5);
     const rim = city ? toScreen({ ...CITY_POS[city], x: CITY_POS[city].x + CITY_RIM }).x - anchor.x : 0;
@@ -87,7 +114,7 @@
 </script>
 
 {#if place}
-  <div bind:offsetWidth={width} bind:offsetHeight={height} class="place" class:paired={ringLeft !== undefined} class:unmeasured={!width || !height} {@attach feedback("CityAim", () => ({ city, piece: piece?.id }))} style:left={pxToRem(place.x)} style:top={pxToRem(place.y)}>
+  <div bind:offsetWidth={width} bind:offsetHeight={height} class="place" class:paired={ringLeft !== undefined} class:unmeasured={!width || !height} {@attach feedback("CityAim", () => ({ city, piece: piece?.id }))} style:transform={`translate3d(${place.x}px, ${place.y}px, 0)`}>
     {#if piece}
       <div class="piece"><strong>{miniatures[piece.id].label}{piece.region ? " · " + pack.regionNames[piece.region] : ""}</strong>{explanation ? " · " + explanation : ""}</div>
     {/if}
@@ -121,6 +148,8 @@
 <style>
   .place {
     position: absolute;
+    left: 0;
+    top: 0;
     pointer-events: none;
     z-index: var(--z-bar);
     width: max-content;

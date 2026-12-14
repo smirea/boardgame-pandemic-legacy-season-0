@@ -814,3 +814,49 @@ export function glassineSheetTextureUrl(palette: Palette, seed = 59): string {
     return canvas;
   });
 }
+
+const prewarmed = new WeakSet<Palette>();
+
+/** Warms commonly opened paper, leather, and passport sheet textures one per idle frame so first hover/open never stalls. */
+export function prewarmMaterials(palette: Palette): () => void {
+  if (typeof window === "undefined" || prewarmed.has(palette)) return () => {};
+  prewarmed.add(palette);
+  const steps: (() => void)[] = [
+    () => paperTextureUrl(palette, "manila"),
+    () => paperTextureUrl(palette, "manila-deep"),
+    () => paperTextureUrl(palette, "margin"),
+    () => paperTextureUrl(palette, "security"),
+    () => paperTextureUrl(palette, "reference"),
+    () => bookGutterTextureUrl(palette),
+    () => leatherTextureUrl(palette, "allied"),
+    () => leatherTextureUrl(palette, "neutral"),
+    () => leatherTextureUrl(palette, "soviet"),
+    () => passportPageTextureUrl(palette, "allied"),
+    () => passportPageTextureUrl(palette, "neutral"),
+    () => passportPageTextureUrl(palette, "soviet"),
+  ];
+  let cancelled = false;
+  let handle: number | ReturnType<typeof setTimeout> | undefined;
+  const runNext = () => {
+    handle = undefined;
+    if (cancelled) return;
+    const step = steps.shift();
+    if (!step) return;
+    step();
+    schedule();
+  };
+  const schedule = () => {
+    if (cancelled || !steps.length) return;
+    handle = typeof requestIdleCallback === "function"
+      ? requestIdleCallback(runNext, { timeout: 2500 })
+      : setTimeout(runNext, 60);
+  };
+  schedule();
+  return () => {
+    cancelled = true;
+    if (handle !== undefined) {
+      if (typeof cancelIdleCallback === "function" && typeof handle === "number") cancelIdleCallback(handle);
+      else clearTimeout(handle);
+    }
+  };
+}

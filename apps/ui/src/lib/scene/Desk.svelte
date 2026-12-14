@@ -17,6 +17,7 @@
   import type { HoverCardFact } from "#lib/cards/tally.ts";
   import type { MapStickerState } from "#lib/board/mapTexture.ts";
   import { pxToRem, remToPx } from "#lib/design/tokens.ts";
+  import { prewarmMaterials } from "#lib/surfaces/materials.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { CITY_POS, CITY_RIM } from "#lib/board/mapData.ts";
   import CityAim from "./CityAim.svelte";
@@ -120,14 +121,30 @@
   let hoverCallout = $state<{ seat: PassportColor; x: number; y: number } | null>(null);
   let deskEl = $state<HTMLElement | null>(null);
   let calloutEl = $state<HTMLElement | null>(null);
+  let deskBox = $state.raw({ left: 0, top: 0, vw: 1440, vh: 900 });
+
+  $effect(() => {
+    const el = deskEl;
+    if (!el) return;
+    const measure = () => {
+      const rect = el.getBoundingClientRect();
+      deskBox = { left: rect.left, top: rect.top, vw: window.innerWidth, vh: window.innerHeight };
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    window.addEventListener("resize", measure, { passive: true });
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  });
 
   const clampedCallout = $derived.by(() => {
     if (!hoverCallout) return null;
-    const rect = deskEl?.getBoundingClientRect();
-    const vw = typeof window !== "undefined" ? window.innerWidth : 1440;
-    const vh = typeof window !== "undefined" ? window.innerHeight : 900;
-    const rawX = (rect?.left ?? 0) + hoverCallout.x;
-    const rawY = (rect?.top ?? 0) + hoverCallout.y;
+    const { left, top, vw, vh } = deskBox;
+    const rawX = left + hoverCallout.x;
+    const rawY = top + hoverCallout.y;
     const padX = remToPx(6);
     const padTop = remToPx(4.5);
     const padBottom = remToPx(1);
@@ -162,7 +179,9 @@
     window.addEventListener("focus", look);
     window.addEventListener("blur", look);
     document.addEventListener("visibilitychange", look);
+    const stopPrewarm = prewarmMaterials(palette);
     return () => {
+      stopPrewarm();
       window.removeEventListener("focus", look);
       window.removeEventListener("blur", look);
       document.removeEventListener("visibilitychange", look);
@@ -250,7 +269,7 @@
       <CityBeacon {city} {...mark} {surface} reduced={table.reduced} {drop} {covered} {occupied} />
     {/each}
   {/if}
-  <CityAim {table} {mapStickers} {ringLeft} {cities} {cityHint} {cityTelemetry} satellites={inspectionSatellites ?? satellites} {cityOnly} {legalCities} desk={deskEl} />
+  <CityAim {table} {panels} {mapStickers} {ringLeft} {cities} {cityHint} {cityTelemetry} satellites={inspectionSatellites ?? satellites} {cityOnly} {legalCities} desk={deskEl} />
 
   <div
     bind:this={calloutEl}
@@ -258,8 +277,7 @@
     class="standee-callout"
     role="status"
     aria-live="polite"
-    style:left={clampedCallout ? pxToRem(clampedCallout.x) : "0"}
-    style:top={clampedCallout ? pxToRem(clampedCallout.y) : "0"}
+    style:transform={clampedCallout ? `translate3d(${clampedCallout.x}px, ${clampedCallout.y}px, 0) translate(-50%, calc(-100% - 0.875rem))` : undefined}
     style:--arrow-shift={clampedCallout ? pxToRem(clampedCallout.arrowShift) : "0"}
     style:--seat-col={clampedCallout
       ? clampedCallout.seat === "white"
@@ -302,10 +320,11 @@
 
   .standee-callout {
     position: fixed;
-    inset: auto;
+    left: 0;
+    top: 0;
+    inset: 0 auto auto 0;
     margin: 0;
     overflow: visible;
-    transform: translate(-50%, calc(-100% - 0.875rem));
     pointer-events: none;
     display: inline-flex;
     align-items: center;

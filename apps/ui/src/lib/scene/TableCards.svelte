@@ -234,23 +234,15 @@
     return between(open, pile("threatDiscard"), Math.max(0, Math.min(1, (beat - delay) / 0.72)));
   }
 
-  const moving = $derived.by(() => {
+  const flightEndpoints = $derived.by(() => {
     if (!flight) return;
-    const { from, to, id, source, bottom } = flight;
+    const { from, to, id, source } = flight;
     const start = endpoint(from, id, source);
     const onward = motion.waiting.find(move => move.arrival === flight);
-    const end = flight.row ? discardSlot(spread.length) : endpoint(to, id, onward?.throughHand ? undefined : onward?.source);
-    const p = Math.max(0, Math.min(1, progress));
-    if (to === "threat") {
-      end.flip = 180;
-      const shuffle = { x: surface.width * 0.34, y: surface.height * 0.45, width: surface.height * 0.235, turn: 0, flip: 180 };
-      if (p < 0.42) return between(start, shuffle, p / 0.42);
-      if (p < 0.72) return shuffle;
-      return between(shuffle, end, (p - 0.72) / 0.28);
-    }
-    if (from === "player" || from === "threat" || flight.objective?.hidden) start.flip = -180;
-    else if (from !== "reserve" && !flight.packet) return between(start, end, p);
-    if (flight.deal || (from === "player" && typeof to === "object" && !flight.turnDraw)) return between(start, end, p);
+    const end = flight.row ? slots[spread.length]! : endpoint(to, id, onward?.throughHand ? undefined : onward?.source);
+    if (to === "threat") end.flip = 180;
+    else if (from === "player" || from === "threat" || flight.objective?.hidden) start.flip = -180;
+    const shuffle = { x: surface.width * 0.34, y: surface.height * 0.45, width: surface.height * 0.235, turn: 0, flip: 180 };
     const read = {
       x: surface.width * 0.43, y: surface.height * 0.46, turn: 0, flip: 0,
       width: from === "threat"
@@ -268,6 +260,24 @@
       read.width = Math.min(surface.width * 0.24, surface.height * 0.39);
       read.turn = -4;
     }
+    const refWidth = Math.max(start.width, end.width, to === "threat" ? shuffle.width : read.width);
+    return { start, end, shuffle, read, refWidth };
+  });
+
+  const moving = $derived.by(() => {
+    if (!flight || !flightEndpoints) return;
+    const { from, to, bottom } = flight;
+    const { start, end, shuffle, read } = flightEndpoints;
+    const p = Math.max(0, Math.min(1, progress));
+    if (to === "threat") {
+      if (p < 0.42) return between(start, shuffle, p / 0.42);
+      if (p < 0.72) return shuffle;
+      return between(shuffle, end, (p - 0.72) / 0.28);
+    }
+    if (from !== "player" && from !== "threat" && !flight.objective?.hidden && from !== "reserve" && !flight.packet) {
+      return between(start, end, p);
+    }
+    if (flight.deal || (from === "player" && typeof to === "object" && !flight.turnDraw)) return between(start, end, p);
     if (p < 0.5) {
       const pull = { ...start, x: start.x + start.width * 0.4, y: start.y - start.width * 1.1, turn: -10 };
       if (!bottom) {
@@ -285,29 +295,46 @@
     return between(read, end, (p - 0.5) * 2);
   });
 
-  function shownCard(card: BoardMotion["showing"][number], index: number, p: number): Pose {
-    const payment = motion.waiting.find(move => move.id === card.id && typeof move.from === "object" && move.from.seat === card.hand.seat);
-    const returning = p >= 0.5 || card.reverseAt !== undefined;
-    const home = returning && handSlot(root, card.hand, card.id);
-    const target = home ? cardAnchor(home) : returning ? payment?.source ?? card.source : card.source;
-    let slot = endpoint(card.hand, card.id, target);
-    if (card.reverseAt && card.source) {
-      // Upward momentum can briefly carry p past the reversal point while the hand closes below it.
-      slot = between(slot, endpoint(card.hand, card.id, card.source), Math.min(1, p / card.reverseAt), 0);
-    }
+  const showProgress = $derived(motion.table.overlay.poses.show!.p!);
+  const showReturning = $derived(showProgress >= 0.5);
+  const shownEndpoints = $derived.by(() => {
     const count = motion.showing.length;
+    if (!count) return [];
     const width = Math.min(surface.height * 0.193, surface.width * 0.6 / count);
-    const read = {
-      width, turn: 0, flip: 0,
-      x: surface.width * 0.45 + (index - (count - 1) / 2) * width * 1.07,
-      y: surface.height * (slot.y < surface.height / 2 ? 0.33 : 0.64),
-    };
+    return motion.showing.map((card, index) => {
+      const payment = motion.waiting.find(move => move.id === card.id && typeof move.from === "object" && move.from.seat === card.hand.seat);
+      const returning = showReturning || card.reverseAt !== undefined;
+      const home = returning && handSlot(root, card.hand, card.id);
+      const target = home ? cardAnchor(home) : returning ? payment?.source ?? card.source : card.source;
+      const slot = endpoint(card.hand, card.id, target);
+      const sourceSlot = card.reverseAt && card.source ? endpoint(card.hand, card.id, card.source) : undefined;
+      const read = {
+        width, turn: 0, flip: 0,
+        x: surface.width * 0.45 + (index - (count - 1) / 2) * width * 1.07,
+        y: surface.height * (slot.y < surface.height / 2 ? 0.33 : 0.64),
+      };
+      const refWidth = Math.max(slot.width, read.width, sourceSlot?.width ?? 0);
+      return { card, slot, sourceSlot, read, refWidth };
+    });
+  });
+
+  function shownPose(entry: (typeof shownEndpoints)[number], p: number): Pose {
+    const { card, read, sourceSlot } = entry;
+    const slot = card.reverseAt && sourceSlot
+      // Upward momentum can briefly carry p past the reversal point while the hand closes below it.
+      ? between(entry.slot, sourceSlot, Math.min(1, p / card.reverseAt), 0)
+      : entry.slot;
     const lift = card.reverseAt === undefined ? Math.min(p, 1 - p) : Math.min(p, 0.5);
     return between(slot, read, lift * 2);
   }
 
   function position(pose: Pose) {
-    return `left:${pose.x}px;top:${pose.y}px;width:${pose.width}px;transform:translate(-50%, -50%) rotate(${pose.turn}deg) perspective(64rem) rotateY(${pose.flip}deg)`;
+    return `left:0;top:0;width:${pose.width}px;transform:translate3d(${pose.x}px, ${pose.y}px, 0) translate(-50%, -50%) rotate(${pose.turn}deg) perspective(64rem) rotateY(${pose.flip}deg)`;
+  }
+
+  function flightStyle(pose: Pose, refWidth: number) {
+    const s = refWidth > 0 ? pose.width / refWidth : 1;
+    return `left:0;top:0;width:${refWidth}px;transform:translate3d(${pose.x}px, ${pose.y}px, 0) translate(-50%, -50%) rotate(${pose.turn}deg) scale(${s}) perspective(64rem) rotateY(${pose.flip}deg)`;
   }
 
   function inspectionFocus(face: HTMLElement) {
@@ -486,7 +513,7 @@
 {#if spotting && !slipDisabled}
   {#each heatmap as [city, odds] (city)}
     {@const at = surface.toScreen(CITY_POS[city])}
-    <span class="risk-odds" aria-hidden="true" style:left={pxToRem(at.x)} style:top={pxToRem(at.y)}>
+    <span class="risk-odds" aria-hidden="true" style:transform={`translate3d(${at.x}px, ${at.y}px, 0)`}>
       {#each odds as risk (risk.kind)}
         <span class="band {risk.kind}">{percent(risk.pct / 100)}</span>
       {/each}
@@ -621,9 +648,9 @@
     <PlayingCard stock={assets} card={inspecting.card} />
   </div>
 {/if}
-{#each motion.showing as card, i (card.id)}
-  <div class="flight" data-showing={card.id} style={position(shownCard(card, i, motion.table.overlay.poses.show!.p!))} aria-hidden="true">
-    <PlayingCard stock={assets} card={card.print} />
+{#each shownEndpoints as entry (entry.card.id)}
+  <div class="flight" data-showing={entry.card.id} style={flightStyle(shownPose(entry, showProgress), entry.refWidth)} aria-hidden="true">
+    <PlayingCard stock={assets} card={entry.card.print} />
   </div>
 {/each}
 {#each motion.waiting.filter(held => !held.throughHand && (!held.arrival || !motion.reserved.includes(held.arrival)) && !motion.showing.some(card => card.id === held.id)) as held (held)}
@@ -631,20 +658,20 @@
     <PlayingCard stock={assets} card={held.print} />
   </div>
 {/each}
-{#if moving && flight}
+{#if moving && flight && flightEndpoints}
   {#if flight.shuffleCount && !motion.table.reduced && progress >= 0.42 && progress <= 0.72}
     {@const riffle = (progress - 0.42) / 0.3}
-    <div class="shuffle" style:left={moving.x + "px"} style:top={moving.y + "px"}>
+    <div class="shuffle" style:transform={`translate3d(${moving.x}px, ${moving.y}px, 0)`}>
       <strong>Intensify · {flight.shuffleCount} {flight.shuffleCount === 1 ? "card" : "cards"}</strong>
     </div>
     {#each Array(Math.min(9, flight.shuffleCount) - 1) as _, i (i)}
       {@const split = (i % 2 ? 1 : -1) * Math.sin(Math.PI * Math.pow(riffle, 0.65 + i * 0.18))}
-      <div class="flight" aria-hidden="true" style={position({ ...moving, x: moving.x + split * moving.width * 0.78, y: moving.y + split * 13, turn: split * 14, flip: 0 })}>
+      <div class="flight" aria-hidden="true" style={flightStyle({ ...moving, x: moving.x + split * moving.width * 0.78, y: moving.y + split * 13, turn: split * 14, flip: 0 }, flightEndpoints.refWidth)}>
         <PlayingCard stock={assets} card={flight.print} reverse />
       </div>
     {/each}
   {/if}
-  <div class="flight" data-in-flight={flight.id} class:packet={(flight.shuffleCount ?? flight.packet?.length ?? 0) > 1} class:under={flight.bottom && moving.flip < -175} style={position(moving)} aria-hidden="true">
+  <div class="flight" data-in-flight={flight.id} class:packet={(flight.shuffleCount ?? flight.packet?.length ?? 0) > 1} class:under={flight.bottom && moving.flip < -175} style={flightStyle(moving, flightEndpoints.refWidth)} aria-hidden="true">
     <div class="side" style:--reading={Math.max(0, 1 - 10 * Math.abs(progress - 0.5))}>
       <PlayingCard stock={assets} card={flight.print} />
       {#if flight.packet}
@@ -692,7 +719,7 @@
 
 <style>
   .shuffle {
-    position: absolute; pointer-events: none; z-index: var(--z-draw);
+    position: absolute; left: 0; top: 0; pointer-events: none; z-index: var(--z-draw);
     text-align: center; color: var(--surface-manila); font-variant-numeric: tabular-nums;
     translate: -50% -23vh; padding: var(--space-2) var(--space-4); background: var(--ink-stamp-soviet);
   }
@@ -733,7 +760,7 @@
     font-size: var(--font-size-label); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.3;
     border-radius: 3px; box-shadow: var(--shadow-slip);
   }
-  .risk-odds { display: grid; text-align: center; position: absolute; z-index: var(--z-hud); pointer-events: none; translate: -50% -50%; }
+  .risk-odds { display: grid; text-align: center; position: absolute; left: 0; top: 0; z-index: var(--z-hud); pointer-events: none; translate: -50% -50%; }
 
   .chance-low { background: var(--surface-manila); color: var(--ink-paper); }
   .chance-mid { background: var(--surface-saffron); color: var(--ink-paper); }
@@ -793,7 +820,7 @@
     border-color: transparent transparent transparent var(--ink-paper);
   }
   .flight, .inspection { z-index: var(--z-draw); pointer-events: none; }
-  .flight { transform-style: preserve-3d; }
+  .flight { transform-style: preserve-3d; will-change: transform; }
   .flight.packet { box-shadow: 1px 2px var(--surface-manila), 2px 3px var(--ink-paper), 3px 5px var(--surface-manila), var(--shadow-slip); }
   .flight.under { z-index: 0; }
   .side { position: absolute; inset: 0; backface-visibility: hidden; border-radius: 3%; box-shadow: var(--shadow-lifted); }

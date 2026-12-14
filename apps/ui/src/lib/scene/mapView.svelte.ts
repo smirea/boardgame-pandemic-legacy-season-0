@@ -17,6 +17,10 @@ export class MapView {
   #controls: OrbitControls<OrthographicCamera>;
   #held = new Set<string>();
   #raf = 0;
+  #inputRaf = 0;
+  #pendingDx = 0;
+  #pendingDy = 0;
+  #pendingScale = 1;
   #last = 0;
   #drag?: { id: number; x: number; y: number };
   #board?: HTMLElement;
@@ -91,9 +95,32 @@ export class MapView {
     this.#raf = requestAnimationFrame(this.#step);
   };
 
+  #queueInput(dx: number, dy: number, scale = 1) {
+    this.#pendingDx += dx;
+    this.#pendingDy += dy;
+    this.#pendingScale *= scale;
+    if (this.#inputRaf) return;
+    this.#inputRaf = requestAnimationFrame(() => {
+      this.#inputRaf = 0;
+      const moveX = this.#pendingDx;
+      const moveY = this.#pendingDy;
+      const dolly = this.#pendingScale;
+      this.#pendingDx = 0;
+      this.#pendingDy = 0;
+      this.#pendingScale = 1;
+      if (dolly !== 1) this.#move(0, 0, dolly);
+      if (moveX || moveY) this.#move(moveX, moveY);
+    });
+  }
+
   stop = () => {
     cancelAnimationFrame(this.#raf);
     this.#raf = 0;
+    cancelAnimationFrame(this.#inputRaf);
+    this.#inputRaf = 0;
+    this.#pendingDx = 0;
+    this.#pendingDy = 0;
+    this.#pendingScale = 1;
     this.#held.clear();
     if (this.#drag && this.#board?.hasPointerCapture(this.#drag.id)) {
       this.#board.releasePointerCapture(this.#drag.id);
@@ -118,7 +145,7 @@ export class MapView {
       if (!this.enabled() || !event.deltaY || overUi(event.target)) return;
       event.preventDefault();
       const pixels = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? board.clientHeight : 1);
-      this.#move(0, 0, Math.exp(pixels * (event.ctrlKey ? 0.01 : 0.0015)));
+      this.#queueInput(0, 0, Math.exp(pixels * (event.ctrlKey ? 0.01 : 0.0015)));
     }, { ...options, passive: false });
     board.addEventListener("pointerdown", event => {
       if (!event.isPrimary || event.button !== 0) return;
@@ -137,7 +164,7 @@ export class MapView {
       this.#suppress = this.dragging = true;
       drag.x = event.clientX;
       drag.y = event.clientY;
-      this.#move(dx, dy);
+      this.#queueInput(dx, dy);
     }, options);
     const end = (event: PointerEvent) => {
       if (event.pointerId !== this.#drag?.id) return;
