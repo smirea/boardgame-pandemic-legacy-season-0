@@ -1,5 +1,5 @@
 import type { CityId, PassportColor } from "@repo/game";
-import { CITY_POS, CITY_RIM, MAP_FRAME, cityLabel, SHEET_H, SHEET_W } from "#lib/board/mapData.ts";
+import { CITY_POS, CITY_RIM, EDGE_SIGNS, MAP_FRAME, SIGN_FACE, cityLabel, cityStickers, SHEET_H, SHEET_W } from "#lib/board/mapData.ts";
 import type { SheetPoint } from "#lib/board/mapData.ts";
 
 /**
@@ -164,28 +164,28 @@ const standOffsets: Partial<Record<CityId, SheetPoint | "west" | "east">> = {
   madrid: { x: -12, y: -31 },
   paris: "west",
   prague: { x: -7, y: -29 },
-  rome: { x: 39, y: -12 },
+  rome: { x: -42, y: 10 },
   warsaw: { x: 0, y: -28 },
   algiers: "west",
   cairo: "west",
   johannesburg: { x: 30, y: -30 },
   khartoum: { x: 8, y: -30 },
   lagos: { x: -10, y: -30 },
-  baghdad: { x: -43, y: 45 },
+  baghdad: { x: 42, y: 28 },
   bangkok: { x: 17, y: -30 },
   bombay: north,
   calcutta: north,
   delhi: "west",
-  hanoi: { x: 38, y: -12 },
+  hanoi: { x: 24, y: -36 },
   karachi: north,
   novosibirsk: { x: 8, y: -30 },
   peking: north,
   pyongyang: { x: 10, y: 65 },
   riyadh: "west",
   saigon: "west",
-  shanghai: { x: -49, y: 3 },
+  shanghai: { x: 24, y: 46 },
   jakarta: { x: 39, y: -30 },
-  osaka: "west",
+  osaka: { x: 44, y: 24 },
   sydney: { x: -44, y: -30 },
   tokyo: aboveName,
 };
@@ -196,6 +196,21 @@ const compactFan = [
   { reach: 44, spread: 0.66 },
   { reach: 47, spread: 0.5 },
   { reach: 49, spread: 0.4 },
+];
+
+type ObstacleBox = { x: number; y: number; halfW: number; halfH: number };
+
+const standObstacles: readonly ObstacleBox[] = [
+  ...EDGE_SIGNS.map(({ width, lines, at, align }) => {
+    const halfW = width / 2;
+    const halfH = (SIGN_FACE.size + SIGN_FACE.leading * (lines.length - 1) + SIGN_FACE.stroke) / 2;
+    const x = align === "left" ? at.x + halfW : align === "right" ? at.x - halfW : at.x;
+    return { x, y: at.y, halfW: halfW + 2, halfH: halfH + 2 };
+  }),
+  // Keep North American stands clear of MonthTrack + full late-game SupplyShelf banks.
+  { x: 320.5, y: 72, halfW: 286.5, halfH: 36 },
+  { x: 184, y: 123, halfW: 150, halfH: 15 },
+  { x: 532.5, y: 123, halfW: 72.5, halfH: 15 },
 ];
 
 const anchors = new Map<string, SheetPoint & { scale: number; spread: number }>();
@@ -210,27 +225,55 @@ export function standAnchor(city: CityId, count: number) {
   const preferred = typeof placement === "string"
     ? { x: placement === "west" ? -reach : reach, y: 0 }
     : placement;
+  const solo = count > 1 ? standAnchor(city, 1) : undefined;
   const nearby = (Object.keys(CITY_POS) as CityId[]).filter(id =>
     Math.hypot(CITY_POS[id].x - at.x, CITY_POS[id].y - at.y) < 220,
-  ).map(id => ({ center: CITY_POS[id], label: cityLabel(id) }));
+  ).map(id => {
+    const marked = cityStickers(id, { target: true });
+    return { id, center: CITY_POS[id], label: cityLabel(id), marked: [marked.label, ...marked.tags] };
+  });
+  const neighbors = nearby.filter(n => n.id !== city).map(n => n.center);
   let best = Infinity;
   let anchor;
-  for (const scale of [0.8, 0.7, 0.6, 0.55, 0.5]) {
+  for (const scale of [0.8, 0.72, 0.65, 0.58, 0.52, 0.46, 0.42]) {
     const fan = spread * scale / 0.8;
     const halfW = 24 * scale + (count - 1) * 16 * fan;
     const halfH = 37 * scale;
-    for (let dx = -90; dx <= 90; dx += 3) {
-      for (let dy = -90; dy <= 105; dy += 3) {
-        const x = at.x + dx, y = at.y + dy - 24 * scale;
-        const score = Math.hypot(dx, dy) + Math.hypot(dx - preferred.x, dy - preferred.y) / 2 + (0.8 - scale) * 160;
+    for (let dx = -84; dx <= 84; dx += 3) {
+      for (let dy = -84; dy <= 96; dy += 3) {
+        const x = at.x + dx;
+        const baseY = at.y + dy;
+        const y = baseY - 24 * scale;
+        const distSelf = Math.hypot(dx, dy);
+        const boxSelf = Math.hypot(x - at.x, y - at.y);
+        let bisectorPenalty = 0;
+        let pastNeighbor = false;
+        for (const c of neighbors) {
+          const distOther = Math.hypot(x - c.x, y - c.y);
+          if (distOther < boxSelf - 6) {
+            pastNeighbor = true;
+            break;
+          }
+          if (distOther < boxSelf + 16) bisectorPenalty += (boxSelf + 16 - distOther) * 6;
+        }
+        if (pastNeighbor) continue;
+        const soloPull = solo ? Math.hypot(x - solo.x, baseY - solo.y) * 0.45 : 0;
+        let score = distSelf + Math.hypot(dx - preferred.x, dy - preferred.y) * 0.5 + soloPull + bisectorPenalty + (0.8 - scale) * 115;
         if (score >= best || x - halfW < MAP_FRAME.x || x + halfW > MAP_FRAME.x + MAP_FRAME.width ||
           y - halfH < MAP_FRAME.y || y + halfH > MAP_FRAME.y + MAP_FRAME.height) continue;
+        if (standObstacles.some(b => Math.abs(x - b.x) < halfW + b.halfW && Math.abs(y - b.y) < halfH + b.halfH)) continue;
         if (nearby.some(({ center, label }) =>
           (Math.abs(x - label.x) < halfW + label.halfW + 2 && Math.abs(y - label.y) < halfH + label.halfH + 2) ||
           Math.hypot(Math.max(0, Math.abs(x - center.x) - halfW), Math.max(0, Math.abs(y - center.y) - halfH)) < CITY_RIM + 1,
         )) continue;
+        for (const { marked } of nearby) {
+          for (const box of marked) {
+            if (Math.abs(x - box.x) < halfW + box.halfW + 1 && Math.abs(y - box.y) < halfH + box.halfH + 1) score += 90;
+          }
+        }
+        if (score >= best) continue;
         best = score;
-        anchor = { x, y: at.y + dy, scale, spread: fan };
+        anchor = { x, y: baseY, scale, spread: fan };
       }
     }
   }

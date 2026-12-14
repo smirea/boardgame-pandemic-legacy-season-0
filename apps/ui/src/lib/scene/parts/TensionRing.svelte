@@ -2,7 +2,7 @@
   import { T, useTask, useThrelte } from "@threlte/core";
   import { onDestroy } from "svelte";
   import { BufferGeometry, DoubleSide, Float32BufferAttribute } from "three";
-  import { SHEET_H, SHEET_W, type SheetPoint } from "#lib/board/mapData.ts";
+  import { CITY_RIM, SHEET_H, SHEET_W, type SheetPoint } from "#lib/board/mapData.ts";
   import { foldHeight, MAP_YAW, SHEET_SCALE } from "../layout.ts";
   import { rad } from "../three.ts";
 
@@ -34,9 +34,9 @@
 
   // Fixed physical hairline width (in sheet units) independent of radius so large sweeps never become fat HUD donuts.
   // svelte-ignore state_referenced_locally
-  const rxInner = (kind === "satellite" ? 0.118 : 0.014) / SHEET_SCALE;
+  const rxInner = kind === "satellite" ? 0.118 / SHEET_SCALE : CITY_RIM + 1.5;
   // svelte-ignore state_referenced_locally
-  const ryInner = (kind === "satellite" ? 0.098 : 0.014) / SHEET_SCALE;
+  const ryInner = kind === "satellite" ? 0.098 / SHEET_SCALE : CITY_RIM + 1.5;
   // svelte-ignore state_referenced_locally
   const thickness = (kind === "satellite" ? 0.0024 : 0.0016) / SHEET_SCALE;
   const rxOuter = rxInner + thickness;

@@ -341,24 +341,28 @@
 
   // Co-located standing operatives share ONE unified multicolor stand base.
   const sharedCityStands = $derived.by(() => {
-    const byCity = new Map<string, PassportColor[]>();
+    const candidates = new Map<string, PassportColor[]>();
     for (const seat of activeSeats) {
       const pose = poses[`pawn-${seat}`];
       const morph = Math.max(pose?.car ?? 0, pose?.ferry ?? 0, pose?.plane ?? 0);
       if (morph > 0.25) continue;
       const city = table.at[seat];
-      const base = sharedStandSpot(city);
-      if (pose && Math.hypot(pose.x! - base.x, pose.z! - base.z) > 0.032) continue;
-      const list = byCity.get(city) ?? [];
+      const list = candidates.get(city) ?? [];
       list.push(seat);
-      byCity.set(city, list);
+      candidates.set(city, list);
     }
     const groups: { city: (typeof pack.cities)[number]["id"]; seats: PassportColor[]; pos: [number, number, number] }[] = [];
-    for (const [city, seats] of byCity) {
+    for (const [city, seats] of candidates) {
       if (seats.length < 2) continue;
       const cid = city as (typeof pack.cities)[number]["id"];
       const spot = sharedStandSpot(cid, seats.length);
-      groups.push({ city: cid, seats, pos: [spot.x, spot.y, spot.z] });
+      const standing = seats.filter((seat) => {
+        const pose = poses[`pawn-${seat}`];
+        return !pose || Math.hypot(pose.x! - spot.x, pose.z! - spot.z) <= 0.032;
+      });
+      if (standing.length < 2) continue;
+      const finalSpot = standing.length === seats.length ? spot : sharedStandSpot(cid, standing.length);
+      groups.push({ city: cid, seats: standing, pos: [finalSpot.x, finalSpot.y, finalSpot.z] });
     }
     return groups;
   });
