@@ -19,7 +19,19 @@
 </script>
 
 <fieldset bind:this={controls} {@attach feedback("AudioMixer")}>
-  <legend>Local sound</legend>
+  <legend class="sr-only">Local sound</legend>
+  <div class="head">
+    <span aria-hidden="true">Local sound</span>
+    <div class="actions">
+      <button type="button" aria-pressed={audioSettings.muted} onclick={() => soundscape.toggleMute()}>
+        {audioSettings.muted ? "Unmute" : "Mute all"}
+      </button>
+      <button type="button" aria-pressed={audioSettings.voiceEnabled} onclick={() => soundscape.toggleVoice()}>
+        Voices {audioSettings.voiceEnabled ? "on" : "off"}
+      </button>
+      <button type="button" onclick={() => audioSettings.reset()}>Defaults</button>
+    </div>
+  </div>
   {#if soundscape.recordingsFailed}
     <div role="alert">
       Score and effects unavailable
@@ -42,29 +54,19 @@
       aria-label="Speech speed" oninput={(e) => audioSettings.update({ voiceRate: e.currentTarget.valueAsNumber })} />
     <span>{audioSettings.voiceRate}×</span>
   </label>
-  <div>
-    <button type="button" aria-pressed={audioSettings.muted} onclick={() => soundscape.toggleMute()}>
-      {audioSettings.muted ? "Unmute" : "Mute all"}
-    </button>
-    <button type="button" aria-pressed={audioSettings.voiceEnabled} onclick={() => soundscape.toggleVoice()}>
-      Voices {audioSettings.voiceEnabled ? "on" : "off"}
-    </button>
-    <button type="button" onclick={() => audioSettings.reset()}>Defaults</button>
-  </div>
 </fieldset>
 
 <style>
   fieldset {
-    background: var(--surface-chrome); color: var(--ink-primary); padding: var(--space-4);
+    position: relative; background: var(--surface-chrome); color: var(--ink-primary); padding: var(--space-4);
     font-size: var(--font-size-body); font-variant-numeric: tabular-nums;
   }
-  legend { float: left; width: 100%; font-weight: 600; margin-bottom: var(--space-2); }
-  label { clear: both; display: grid; grid-template-columns: 4rem 1fr 3rem; gap: var(--space-2); align-items: center; }
-  span { text-align: right; }
+  .head, [role=alert] { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-3); }
+  .head span { font-weight: 600; white-space: nowrap; }
+  .actions { display: flex; gap: var(--space-2); }
+  label { display: grid; grid-template-columns: 4rem 1fr 3rem; gap: var(--space-2); align-items: center; }
+  label span { text-align: right; }
   input { width: 100%; accent-color: var(--surface-saffron); cursor: pointer; }
-  div { display: flex; gap: var(--space-2); margin-top: var(--space-3); }
-  [role=alert] { clear: both; align-items: center; justify-content: space-between; margin: 0 0 var(--space-3); }
-  [role=alert] button { flex-shrink: 0; }
-  button { cursor: pointer; background: var(--surface-desk); padding: var(--space-1) var(--space-2); }
+  button { white-space: nowrap; cursor: pointer; background: var(--surface-desk); padding: var(--space-1) var(--space-2); }
   button:hover, button[aria-pressed=true] { color: var(--signal-attention); }
 </style>

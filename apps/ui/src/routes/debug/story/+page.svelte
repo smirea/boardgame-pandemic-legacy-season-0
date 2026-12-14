@@ -413,7 +413,7 @@
 
 <style>
   .browser a { display: block; padding: var(--space-2) var(--space-3); color: var(--signal-attention); font-size: var(--font-size-label); }
-  main { display: grid; grid-template-columns: 21rem minmax(0, 1fr); height: 100%; font-size: var(--font-size-body); }
+  main { display: grid; grid-template-columns: 26rem minmax(0, 1fr); height: 100%; font-size: var(--font-size-body); }
   aside, .bench { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
   .filed { place-self: center; width: 44rem; height: 66vh; }
   aside { border-right: 1px solid var(--border-strong); }
