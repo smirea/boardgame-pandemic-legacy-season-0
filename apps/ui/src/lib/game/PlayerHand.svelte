@@ -15,7 +15,6 @@
   import { playerCard, sortHand, temporaryCard, type Card } from "#lib/cards/catalog.ts";
   import { NO_MARKS } from "#lib/cards/cityCard.ts";
   import type { CardStock } from "#lib/cards/print.ts";
-  import SymbolTrack from "#lib/symbols/SymbolTrack.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
   import { prefersReducedMotion } from "svelte/motion";
@@ -71,6 +70,13 @@
   const passport = $derived(view.campaign.passports[color]);
   const issued = $derived(AFFILIATIONS.filter(id => passport.aliases[id].created));
   const temporary = $derived(owner.tempAlias && temporaryCard(owner.tempAlias));
+  const alias = $derived.by(() => {
+    if (temporary) return temporary;
+    if (!owner.activeAlias || owner.needsTempAlias) return;
+    const current = passport.aliases[owner.activeAlias];
+    return current.created && current.name.trim() ? current : undefined;
+  });
+  const title = $derived(alias?.name ?? name);
   let chosen = $state<Affiliation | "temporary">();
   const activeTab = $derived.by((): Affiliation | "temporary" | undefined => {
     if (chosen === "temporary" && temporary) return "temporary";
@@ -83,6 +89,8 @@
   const showTabs = $derived(issued.length + (temporary ? 1 : 0) > 1);
   const status = $derived(owner.needsTempAlias || (owner.activeAlias && passport.aliases[owner.activeAlias].burned)
     ? "Burned" : null);
+  const recentAction = $derived(alias && !status && active ? actionLabel : null);
+  const role = $derived(status ?? (temporary ? null : operative.trade));
   const discarding = $derived((game.pendingTop?.t === "hand-limit" || game.pendingTop?.t === "discard-card")
     && game.pendingTop.seat === seat);
   const hand = $derived(sortHand(cards ?? owner.hand).map(({ id, card }) => {
@@ -140,7 +148,7 @@
     ? `${owner.actionTokens} Action token${owner.actionTokens === 1 ? "" : "s"}` : null);
   const description = $derived([
     ...groups.map(id => `${owner.assembly.cards[id].length} ${stock.palette.affiliation[id].label} City cards`),
-    remaining !== null && `${remaining} ${remaining === 1 ? "action" : "actions"} left`, actionLabel,
+    remaining !== null && `${remaining} ${remaining === 1 ? "action" : "actions"} left`, recentAction,
     tokens, duty && (active ? duty : `${duty} in turn order`),
     `${owner.hand.length} of ${owner.handLimit} cards`,
     status ? `${status} alias` : temporary ? `Temporary alias · ${operative.trade}` : operative.trade,
@@ -356,15 +364,9 @@
       onpointerenter={enterSeat} onpointerleave={leaveSeat} onpointercancel={leaveSeat}
       onfocus={event => { if (event.currentTarget.matches(":focus-visible")) enterSeat(); }} onblur={leaveSeat}
       onclick={activate} aria-expanded={expanded} aria-controls={expanded ? handId + "-profile" : undefined}
-      aria-label={`${targeted ? "Choose" : "Inspect"} ${name}`} aria-describedby={handId}>
+      aria-label={`${targeted ? "Choose" : "Inspect"} ${alias ? `${title} (${name})` : name}`} aria-describedby={handId}>
       <span class="portrait">
         <AgentPortrait label={name} palette={stock.palette} seat={color} transparent fill />
-        {#if remaining !== null}
-          <span class="actions" aria-hidden="true">
-            <SymbolTrack id="action" filled={remaining} total={Math.max(4, remaining)}
-              rows={small ? 4 : Math.min(5, Math.max(4, remaining))} size={small ? "sm" : "lg"} />
-          </span>
-        {/if}
         {#if tokens}
           <span class="coins" class:empty={!owner.actionTokens} aria-hidden="true">
             <InlineSymbol id="action-token" />{#key owner.actionTokens}<span data-ink>{owner.actionTokens}</span>{/key}
@@ -372,19 +374,19 @@
         {/if}
       </span>
       <span class="identity">
-        <strong class:long={name.length > 10}>{name}</strong>
-        {#if small}
-          <span class="where"><InlineSymbol id={location.affiliation} labeled /><span class="label">{location.name}</span></span>
-          <span class="role">
-            {#if owner.activeAlias}<InlineSymbol id={owner.activeAlias} labeled />{/if}
-            <span class="label">{#if !owner.activeAlias && temporary}Temp · {/if}{status ?? operative.trade}</span>
-          </span>
-        {:else if active && last && actionLabel && !status}
-          {#key last.seq}<span class="role" data-ink>{actionLabel}</span>{/key}
-        {:else}
-          <span class="role">{status ?? operative.trade}</span>
+        <strong class:long={title.length > 10}>
+          {#if alias}<InlineSymbol id={alias.affiliation} labeled />{/if}
+          <span>{title}</span>
+        </strong>
+        {#if recentAction && last}
+          {#key last.seq}<span class="role" data-ink>{recentAction}</span>{/key}
+        {:else if role}
+          <span class="role">{role}</span>
         {/if}
         <span class="count">
+          {#if small}
+            <span class="where"><InlineSymbol id={location.affiliation} size="sm" labeled />{location.name}</span>
+          {/if}
           {#if duty}{#key duty}<b data-ink class:next={turn === 1}>{duty}</b>{/key}{/if}
           {#key owner.hand.length}
             <span data-ink class:over={owner.hand.length > owner.handLimit}>
@@ -397,7 +399,7 @@
         {#if groups.length}
           <span class="groups" aria-hidden="true">
             {#each groups as id (id)}
-              <span><InlineSymbol {id} />{owner.assembly.cards[id].length}</span>
+              <span><InlineSymbol {id} size={small ? "sm" : "inline"} />{owner.assembly.cards[id].length}</span>
             {/each}
           </span>
         {/if}
@@ -505,14 +507,14 @@
 
 <style>
   section { display: flex; align-items: center; min-width: 0; gap: var(--space-4); isolation: isolate; }
-  .person { display: flex; align-items: center; flex: none; text-align: left; position: relative; cursor: pointer; }
-  .person.targeted .identity { background: var(--surface-chrome); border-color: var(--signal-attention); }
+  .person { display: flex; align-items: center; flex: none; text-align: left; position: relative; cursor: pointer; border-bottom: 0.3rem solid var(--color); }
+  .person.targeted { background: var(--surface-chrome); border-color: var(--signal-attention); }
   .person.targeted strong::before { content: "→ "; color: var(--signal-attention); }
   .person:hover strong { color: var(--signal-attention); }
   .portrait {
     display: block;
     position: relative;
-    width: 8.5rem;
+    align-self: flex-end; width: 8.5rem;
     filter: drop-shadow(0 0.25rem 0.25rem var(--signal-attention-halo));
   }
   .profile-slot { position: relative; flex: none; }
@@ -532,15 +534,9 @@
   .tabs button:is(:hover, [aria-pressed="true"]) { color: var(--signal-attention); }
   .temporary { display: grid; grid-template-columns: 14rem 19rem; padding: var(--space-4); }
   .temporary p { margin-top: var(--space-3); }
-  .actions {
-    position: absolute; top: var(--space-2); left: 0; display: flex;
-    padding: var(--space-0-5); background: var(--surface-chrome);
-    color: var(--signal-attention); box-shadow: var(--shadow-slip);
-  }
-  .small .actions { top: 0; left: calc(-1 * var(--space-1-5)); }
   .coins {
     display: inline-flex; align-items: center; gap: var(--space-0-5);
-    position: absolute; right: var(--space-1); bottom: 0;
+    position: absolute; right: var(--space-1); bottom: var(--space-1);
     padding: var(--space-0-5) var(--space-1); border-radius: 1rem;
     background: var(--surface-chrome); color: var(--signal-attention);
     font-size: var(--font-size-body); font-weight: 700; font-variant-numeric: tabular-nums;
@@ -548,11 +544,12 @@
   .coins.empty { color: var(--ink-primary); }
   .small .coins { font-size: var(--font-size-label); right: 0; }
   .identity {
-    display: grid; gap: var(--space-1); line-height: 1.05; width: 8.5rem;
+    display: grid; gap: var(--space-1); line-height: 1.05; width: 10.5rem;
     font-size: var(--font-size-body); text-shadow: var(--shadow-slip);
-    padding: var(--space-1) var(--space-2); border-left: 0.3rem solid var(--color);
-    overflow-wrap: anywhere;
+    padding: var(--space-1) var(--space-2);
   }
+  .identity strong { display: flex; gap: var(--space-1); align-items: center; overflow-wrap: break-word; }
+  .identity strong > span:last-child { min-width: 0; }
   strong { font-family: var(--font-display); font-size: var(--font-size-overlay-title); text-transform: uppercase; }
   .role { font-size: var(--font-size-label); }
   .count { display: flex; gap: var(--space-1-5); align-items: center; font-variant-numeric: tabular-nums; font-size: var(--font-size-label); }
@@ -606,19 +603,22 @@
   section:is(:not(.small), .browsing) .fan:not(.holding) .card:is(:hover, :has(+ .card-actions:hover)) { flex-grow: 1.5; max-width: 10.5rem; transform: none; }
   .small { gap: var(--space-1); }
   .browsing { z-index: var(--z-hover); }
-  .small .portrait { width: 3.75rem; }
-  .identity:has(.long) { gap: var(--space-0-5); }
-  .small .identity { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 var(--space-1); width: clamp(10rem, 11vw, 11.5rem); font-size: var(--font-size-label); padding: 0 var(--space-1); line-height: 1.05; overflow-wrap: normal; }
-  .small .count { grid-area: 1 / 2; }
-  .small .where, .small .role { display: flex; align-items: center; gap: var(--space-1); grid-column: 1 / -1; min-width: 0; }
-  .small .where { white-space: nowrap; }
-  .small .groups { grid-area: 3 / 2; justify-self: end; }
+  .small .portrait { width: 3.25rem; }
+  .small .identity {
+    grid-template-columns: 1fr auto; align-items: center; gap: 0 var(--space-1);
+    width: clamp(11.25rem, 12.5vw, 12.5rem); line-height: 1; padding: 0 var(--space-1); font-size: var(--font-size-label);
+  }
+  .small strong { grid-column: 1 / -1; font-size: var(--font-size-body); }
+  .small .count { grid-area: 2 / 1 / 3 / -1; gap: var(--space-1); white-space: nowrap; }
+  .small .where { gap: var(--space-1); margin-right: auto; white-space: normal; }
+  .small .role { grid-column: 1 / -1; font-family: var(--font-display); font-weight: 600; }
   .small .role:has(~ .groups) { grid-column: 1; }
-  .small .role { font-family: var(--font-display); font-weight: 600; }
-  .small strong, .small .label { min-width: 0; }
-  .small strong { font-size: var(--font-size-body); }
-  strong.long { font-size: var(--font-size-label); }
-  .small .cards { width: 5.25rem; height: 4.5rem; }
+  .small .groups, .small .groups span { gap: var(--space-0-5); }
+  .small .groups { grid-area: 3 / 2; justify-self: end; }
+  strong.long { font-size: var(--font-size-body); }
+  .small strong.long { font-size: var(--font-size-label); }
+  .small .long, .small .long ~ .role { line-height: 0.88; }
+  .small .cards { width: 5rem; height: 4.125rem; }
   .small:where(:not(.browsing)) .fan {
     align-items: flex-start; gap: 0; padding-inline: var(--space-3-5);
     top: 0; bottom: auto; left: var(--anchor); translate: calc(0% - var(--anchor)) 0;
