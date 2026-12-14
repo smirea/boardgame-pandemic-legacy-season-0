@@ -10,7 +10,6 @@
   import EventBar from "#lib/events/EventBar.svelte";
   import Blueprint from "#lib/infiltration/Blueprint.svelte";
   import { orderRoom, roomLabel, roomOrders, selectedRoomFor, selectToken } from "#lib/infiltration/plan.ts";
-  import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import DeckTally from "#lib/cards/DeckTally.svelte";
   import ThreatSpread from "#lib/cards/ThreatSpread.svelte";
   import { cityHoverFacts, deckTally, drawRisks } from "#lib/cards/tally.ts";
@@ -18,7 +17,7 @@
   import type { BoardRiskSpotlight } from "#lib/scene/parts/BoardPieces.svelte";
   import HeldCard from "#lib/cards/HeldCard.svelte";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
-  import { playerCard, sortHand, type Card } from "#lib/cards/catalog.ts";
+  import type { Card } from "#lib/cards/catalog.ts";
   import type { Folder } from "./surfaces.ts";
   import type { DeskAssetBundle } from "#lib/scene/deskAssets.svelte.ts";
   import { stockOf, type DeckPrompt, type InspectablePile } from "#lib/scene/cardMoves.ts";
@@ -53,7 +52,6 @@
   type Detail =
     | { kind: "card"; card: Card; id: string; seat: SeatId }
     | { kind: "print"; card: Card }
-    | { kind: "person"; seat: SeatId }
     | { kind: "calendar"; month: number }
     | { kind: "known"; device?: boolean }
     | { kind: "sites" | "history" };
@@ -737,7 +735,6 @@
     if (matches) return choose(nameOf(view, seat), matches);
     const passport = view.campaign.passports[passportForSeat(view, seat)];
     if (onpassport && Object.values(passport.aliases).some((a) => a.created)) onpassport(seat);
-    else detail = { kind: "person", seat };
   }
 
   const ordersPassive = $derived(passive || !!crossing || !!pair);
@@ -1036,7 +1033,7 @@
         <article class:archive={detail.kind === "history"}
           data-ping-no-feedback
           data-ping-fallback={
-            detail.kind === "card" || detail.kind === "person" ? `seat:${detail.seat}`
+            detail.kind === "card" ? `seat:${detail.seat}`
             : detail.kind === "sites" ? "hud:blueprints"
             : detail.kind === "calendar" ? "hud:calendar hud:readings"
             : detail.kind === "history" ? "hud:readings"
@@ -1074,33 +1071,6 @@
                   <HeldCard stock={assets} card={detail.card} flipped={printFlipped} onturn={detail.card.back ? () => printFlipped = !printFlipped : undefined} />
                 </div>
                 <RuleLinks card={detail.card} />
-              {:else if detail.kind === "person"}
-                {@const player = game.players[detail.seat]}
-                <div class="pair">
-                  <div data-ping={`seat:${detail.seat}`}><AgentPortrait label={nameOf(view, detail.seat)} {palette} seat={passportForSeat(view, detail.seat)} size="xl" transparent /></div>
-                  <div>
-                    <h2>{nameOf(view, detail.seat)}</h2>
-                    <p>{pack.cityById[player.location].name} · {player.hand.length}/{player.handLimit} cards</p>
-                    {#if player.hand.length}
-                      <ul class="inventory">
-                        {#each sortHand(player.hand) as { id, card } (id)}
-                          <li data-ink data-ping={`card:${id}`}>
-                            <b>{playerCard(card).title}</b>
-                            {#if card.kind === "city"}
-                              <span><InlineSymbol id={pack.cityById[card.city].affiliation} /> {cityCardContext(card.city)}</span>
-                            {/if}
-                          </li>
-                        {/each}
-                      </ul>
-                    {/if}
-                    {#if player.tempAlias}
-                      {@const occupation = pack.occupationById[player.tempAlias]}
-                      <h3 data-ping={`temp-alias:${player.tempAlias}`}>{occupation.name}</h3>
-                      <p><RulesCopy help text={occupation.text} /></p>
-                    {/if}
-                    <RuleLinks topics={player.tempAlias ? ["temporary", "hand"] : ["alias", "cover", "hand"]} />
-                  </div>
-                </div>
               {:else if detail.kind === "calendar"}
                 <div in:fly={{ x: 12, duration: 165 }}>
                   <MissionCalendar view={reported} initialMonth={detail.month} />
@@ -1160,7 +1130,7 @@
   .operations b { background: var(--surface-manila); box-shadow: var(--shadow-slip); color: var(--ink-stamp-soviet); padding-inline: var(--space-1); font-family: var(--font-typewriter); }
   .operations b.waived { text-decoration: line-through; color: var(--ink-paper-muted); }
   .operations:hover b { background: var(--signal-attention); }
-  h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.08; text-transform: uppercase; }
+  h2 { font-family: var(--font-display); font-weight: 700; line-height: 1.08; text-transform: uppercase; }
   button { cursor: pointer; }
   button:disabled { opacity: 0.5; cursor: default; }
   .right > nav { display: grid; grid-template-columns: repeat(2, 1fr); text-align: left; gap: var(--space-1); flex: none; }
@@ -1174,10 +1144,6 @@
   article.archive { width: min(70rem, 82vw); }
   .paper-body { position: relative; padding: var(--space-8); font-size: var(--font-size-card-title); white-space: pre-line; line-height: 1.32; overflow-wrap: anywhere; }
   h2 { font-size: var(--font-size-display); padding-right: var(--space-8); margin-bottom: var(--space-4); }
-  h3 { font-size: var(--font-size-sheet-title); margin-top: var(--space-4); }
-  .inventory { list-style: none; padding: 0; margin-top: var(--space-4); font-size: var(--font-size-body); }
-  .inventory li { display: flex; gap: var(--space-4); justify-content: space-between; align-items: center; padding-block: var(--space-1); border-top: 1px solid var(--border-paper); }
-  .inventory span { white-space: nowrap; }
   .pair { display: flex; align-items: center; gap: var(--space-6); }
   .event {
     position: absolute; z-index: var(--z-pick); left: calc(50% - 7.5rem); top: 4.75rem; translate: -50%;

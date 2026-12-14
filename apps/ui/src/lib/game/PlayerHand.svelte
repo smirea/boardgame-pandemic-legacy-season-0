@@ -258,12 +258,7 @@
     if (expanded) closing = setTimeout(dismiss, 220);
   }
 
-  function followProfile(event: PointerEvent) {
-    if (event.target instanceof Element && event.target.closest(".portrait")) {
-      pointerInside = false;
-      dismiss();
-      return;
-    }
+  function followProfile() {
     clearTimeout(closing);
     // Removing a cover can fire pointerenter without pointer movement.
     if (!pointerInside && inspect()) pointerInside = true;
@@ -271,6 +266,10 @@
 
   function activate() {
     person.focus({ preventScroll: true });
+    if (!targeted && !issued.length) {
+      inspect();
+      return;
+    }
     dismiss();
     onportrait(seat);
   }
