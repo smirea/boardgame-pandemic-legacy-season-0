@@ -1,6 +1,6 @@
 import type { Affiliation } from "@repo/game";
 import { onDestroy } from "svelte";
-import { EdgesGeometry, Group, LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshBasicMaterial, type CanvasTexture, type Object3D } from "three";
+import { BoxGeometry, EdgesGeometry, Group, LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshBasicMaterial, type CanvasTexture, type Object3D } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { makeCanvas, medallion, paintTracedIcon, paperGrain, roundedRect, spaced } from "#lib/board/paint.ts";
 import { miniatures, type MiniatureId } from "#lib/pieces/inventory.ts";
@@ -214,6 +214,7 @@ export function createPieceKit(palette: Palette, models: DeskModels, anisotropy:
       source.updateWorldMatrix(false, true);
       source.traverse(mesh => {
         if (!(mesh instanceof Mesh) || mesh.geometry.type === "RingGeometry") return;
+        if (piece.kind === "cube" && mesh.geometry.type === "PlaneGeometry") return;
         const transform = new Matrix4();
         for (let node: Object3D = mesh; node !== source; node = node.parent!) {
           transform.premultiply(node.matrix);
@@ -221,7 +222,13 @@ export function createPieceKit(palette: Palette, models: DeskModels, anisotropy:
         const geometry = mesh.geometry.clone().applyMatrix4(transform);
         const mask = new Mesh(geometry, depth);
         mask.renderOrder = -1;
-        group.add(mask, new Mesh(geometry, fill), new LineSegments(new EdgesGeometry(geometry, 26), ink));
+        // RoundedBoxGeometry's 10° bevel steps fall below the 26° edge crease threshold; trace a crisp cube frame instead.
+        const edgeSource = mesh.geometry === medusaCubeGeo
+          ? new BoxGeometry(cubeWidth, cubeWidth, cubeWidth).applyMatrix4(transform)
+          : geometry;
+        const edges = new EdgesGeometry(edgeSource, 26);
+        if (edgeSource !== geometry) edgeSource.dispose();
+        group.add(mask, new Mesh(geometry, fill), new LineSegments(edges, ink));
       });
       template = group;
       outlines.set(id, group);
