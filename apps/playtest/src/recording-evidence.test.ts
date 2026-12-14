@@ -4,6 +4,44 @@ import {
   type Command,
 } from "@repo/game";
 import { inspectRecording } from "./recording-evidence";
+import { RunCoverage } from "./coverage";
+
+test("A revealed move stays credited until the table approves its undo, even after a withdrawn request", () => {
+  const save = toSave(createMilestoneScenario("march-medusa", { playerCount: 2, seed: 42 }));
+  const { campaign, game, table } = save.world;
+  campaign.rules.push("J");
+  campaign.cities["new-york"].contaminated = true;
+  game!.supplies.symptoms = ["Lack of Coordination", "Memory Loss"];
+  const player = table.seats.find(s => s.seat === game!.active)!.player;
+  const peer = table.seats.find(s => s.player !== player)!.player;
+  const session = createGameSession({ save });
+  const record = createRecording(save, { startedAt: 0 });
+  const live = new RunCoverage();
+  function send(command: Command) {
+    const before = session.state.world;
+    const result = session.dispatch(command);
+    if (!result.ok) throw new Error(result.error);
+    recordGameStep(record, before, result.state.world, command, { at: record.steps.length + 1 });
+    live.record(before, command, result.state.world, result.events, result.state.undo.length);
+  }
+
+  send({ type: "ACTION", player, action: { a: "drive", to: "new-york" } });
+  send({ type: "UNDO", player });
+  send({ type: "CANCEL_UNDO_VOTE", player });
+  expect(inspectRecording(record).moves[0]?.undoneBy).toBeUndefined();
+  expect(live.totals.actions.drive).toBe(1);
+  expect(live.totals.systems["campaign:undo"]).toBeUndefined();
+  send({ type: "UNDO", player });
+  send({ type: "UNDO_VOTE", player, vote: "yes" });
+  expect(live.totals.actions.drive).toBe(1);
+  send({ type: "UNDO_VOTE", player: peer, vote: "yes" });
+  const replay = inspectRecording(record);
+  expect(replay.errors).toEqual([]);
+  expect(replay.moves[0]?.undoneBy).toBe(5);
+  expect(replay.moves[5]?.undoOf).toBe(0);
+  expect(live.totals.actions.drive).toBeUndefined();
+  expect(live.totals.systems["campaign:undo"]).toBe(1);
+});
 
 test("verification recovers missing Intensify data in older recordings but rejects contradictory evidence", () => {
   const save = toSave(createMilestoneScenario("prologue-play", { playerCount: 2 }));

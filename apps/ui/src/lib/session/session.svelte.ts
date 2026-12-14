@@ -12,6 +12,7 @@ import {
   signingStage,
   topDecision,
   toSave,
+  undoApplied,
   viewFor,
   type AgentAppearance,
   type AnimationCue,
@@ -1245,8 +1246,7 @@ export class GameSession extends SessionNotices implements SessionView {
     if (before.world.campaign.month !== after.world.campaign.month) this.narrationMaster = null;
     if (cmd.type === "LEAVE") this.#assignments = this.#assignments.filter((a) => a.player !== cmd.player);
     if (cmd.type === "LEAVE" || cmd.type === "JOIN" || cmd.type === "SEAT") this.#request = null;
-    const rewound = cmd.type === "UNDO" && after.undo.length < before.undo.length ||
-      (cmd.type === "UNDO_VOTE" && after.undo.length < before.undo.length);
+    const rewound = undoApplied(cmd, before.undo.length, after.undo.length);
     this.#presentation = rewound ? null : presentTransition(before.world, after.world, cues);
     const appearance = cmd.type === "SEEN_GEAR" || cmd.type === "FIT" || cmd.type === "TAKE_SEAT";
     const shown = this.#presentation ? this.#presentation.cues[0] ?? [] : cues.filter(c => c.cue !== "reading-modal");

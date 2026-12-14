@@ -103,6 +103,7 @@ export function recordCommandAudit(
   newLogEntries: LogEntry[],
   violationErrors: string[],
   retained: CoverageSnapshot,
+  rewound: boolean,
 ): void {
   audit.totalCommands += 1;
   bump(audit.phases, phaseAfter);
@@ -114,7 +115,7 @@ export function recordCommandAudit(
     bump(audit.events, cmd.play.e);
   } else if (cmd.type === "DECIDE") {
     bump(audit.decisions, cmd.answer.t);
-  } else if (cmd.type === "UNDO") {
+  } else if (rewound) {
     audit.undoCount += 1;
   } else if (cmd.type === "REFUND") {
     audit.refundCount += 1;

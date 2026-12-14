@@ -152,6 +152,12 @@ export type Command =
 
 export type UndoEntry = EngineUndoEntry<World, UndoSubject, SeatId>;
 
+export function undoApplied(command: Command, beforeDepth: number, afterDepth: number) {
+  // A seat change can settle an open vote. Other phase changes only clear history.
+  return afterDepth < beforeDepth && (command.type === "UNDO" || command.type === "UNDO_VOTE" ||
+    command.type === "LEAVE" || command.type === "TAKE_SEAT");
+}
+
 export type EngineState = {
   world: World;
   undo: UndoEntry[];

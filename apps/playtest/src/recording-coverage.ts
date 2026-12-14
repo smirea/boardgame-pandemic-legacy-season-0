@@ -66,7 +66,7 @@ function transitions(runs: Inspection[]) {
         }
       }
       entering = false;
-      if (move.undoneBy !== undefined || move.command.type === "UNDO") continue;
+      if (move.undoneBy !== undefined || move.undoOf !== undefined) continue;
       for (const obj of current) {
         const old = prior.find(o => o.id === obj.id);
         const evidence = { ...at, objective: obj.id };

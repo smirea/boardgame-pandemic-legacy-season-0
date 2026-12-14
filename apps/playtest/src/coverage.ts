@@ -43,6 +43,7 @@ import {
   pack,
   seatOfPlayer,
   topDecision,
+  undoApplied,
 } from "@repo/game";
 import { RUNS_ROOT } from "./config";
 
@@ -358,6 +359,7 @@ export function recordStepCoverage(
   cmd: Command,
   worldAfter: World,
   newLogEntries: readonly LogEntry[],
+  rewound: boolean,
   deferredHands = new Set<SeatId>(),
 ): void {
   const gBefore = worldBefore.game;
@@ -365,7 +367,7 @@ export function recordStepCoverage(
   const seat = seatOfPlayer(worldBefore, cmd.player);
   const topBefore = topDecision(worldBefore);
 
-  if (cmd.type === "UNDO") {
+  if (rewound) {
     hit(cov.systems, "campaign:undo");
     return;
   }
@@ -799,8 +801,9 @@ export class RunCoverage {
 
   record(before: World, command: Command, after: World, events: readonly LogEntry[], undoDepth: number) {
     const delta = createCoverageSnapshot();
-    recordStepCoverage(delta, before, command, after, events, this.deferredHands);
-    if (command.type === "UNDO") {
+    const rewound = undoApplied(command, this.undo.length, undoDepth);
+    recordStepCoverage(delta, before, command, after, events, rewound, this.deferredHands);
+    if (rewound) {
       const original = this.undo.pop();
       if (!original) throw new Error("Missing coverage for an undone action");
       for (const key of Object.keys(original) as (keyof CoverageSnapshot)[]) {
@@ -816,6 +819,7 @@ export class RunCoverage {
     for (const key of Object.keys(delta) as (keyof CoverageSnapshot)[]) {
       for (const id of Object.keys(delta[key])) hit(this.totals[key], id);
     }
+    return rewound;
   }
 }
 

@@ -632,8 +632,8 @@ export class GameHost {
     }
 
     const errs = violations(worldAfter);
-    this.runCoverage.record(worldBefore, command, worldAfter, result.events, result.state.undo.length);
-    recordCommandAudit(this.audit, phaseAfter, command, worldAfter, result.events, errs, this.coverage);
+    const rewound = this.runCoverage.record(worldBefore, command, worldAfter, result.events, result.state.undo.length);
+    recordCommandAudit(this.audit, phaseAfter, command, worldAfter, result.events, errs, this.coverage, rewound);
 
     appendFileSync(
       this.actionsPath,

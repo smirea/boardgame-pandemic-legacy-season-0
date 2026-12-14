@@ -317,8 +317,8 @@ function executeSingleCommand(
   }
 
   const errs = violations(worldAfter);
-  runCoverage.record(worldBefore, command, worldAfter, newLogs, result.state.undo.length);
-  recordCommandAudit(audit, phaseAfter, command, worldAfter, newLogs, errs, runCoverage.totals);
+  const rewound = runCoverage.record(worldBefore, command, worldAfter, newLogs, result.state.undo.length);
+  recordCommandAudit(audit, phaseAfter, command, worldAfter, newLogs, errs, runCoverage.totals, rewound);
 
   appendFileSync(
     actionsPath,

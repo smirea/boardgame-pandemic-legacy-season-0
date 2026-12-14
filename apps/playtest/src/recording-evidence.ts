@@ -9,6 +9,7 @@ import {
   recordingFrames,
   replayRecording,
   topDecision,
+  undoApplied,
   violations,
   type AnimationCue,
   type Command,
@@ -144,6 +145,7 @@ export function inspectRecording(record: GameRecording) {
       const before = state.world;
       const undoBefore = state.undo.length;
       const coverage = createCoverageSnapshot();
+      let rewound = false;
       let cues: Move["cues"] = null;
       if (wardrobe && wardrobe.version === undefined && index < firstCurrent &&
           (command.type === "FIT" || command.type === "SEEN_GEAR")) {
@@ -162,13 +164,14 @@ export function inspectRecording(record: GameRecording) {
           : `Step ${index} preserved the original D144 checkpoint return.`);
         cues = (adjusted ? buildAnimationCues(before, state.world, command) : result.cues).map(item => item.cue);
         // Legacy gear also changes the snapshots inside the engine's private undo stack.
-        if (migratedUndo && command.type === "UNDO") {
+        rewound = undoApplied(command, undoBefore, state.undo.length);
+        if (migratedUndo && rewound) {
           const replay = replayRecording({ ...record, steps: record.steps.slice(0, index + 1) });
           if (difference(state.world, replay.world)) cues = null;
           state = { ...state, world: replay.world };
         }
         if (!state.undo.length) migratedUndo = false;
-        recordStepCoverage(coverage, before, command, state.world, result.events, deferredHands);
+        recordStepCoverage(coverage, before, command, state.world, result.events, rewound, deferredHands);
       }
       const mismatch = difference(state.world, frame);
       if (mismatch) throw new Error(`command replay and recorded patch differ at ${mismatch}`);
@@ -186,7 +189,7 @@ export function inspectRecording(record: GameRecording) {
         index, id, phase: phaseOf(before), phaseAfter: phaseOf(frame), cues, turn: before.game?.turn ?? null, command,
         ...alternatives(before, command), effects: hits(coverage).filter(hit => hit !== id),
       };
-      if (command.type === "UNDO") {
+      if (rewound) {
         const original = undo.pop();
         if (!original) throw new Error("undo target unavailable");
         original.undoneBy = index;
