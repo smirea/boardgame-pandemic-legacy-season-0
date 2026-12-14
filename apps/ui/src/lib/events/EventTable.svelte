@@ -120,7 +120,7 @@
   {@const location = origin && pack.cityById[origin].name}
   {@const destination = item.kind === "team" && item.to && pack.cityById[item.to].name}
   {@const reason = item.reason && readable(view, item.reason)}
-  <InspectSlip {palette} headline={name} disabled={!reason} tone="refusal" compact>
+  <InspectSlip {palette} headline={name} disabled={!reason} tone="refusal" subtle>
     {#snippet trigger()}
       <button type="button" class="pick" class:picture={!!art}
         data-ping={choicePing(item)}

@@ -43,7 +43,6 @@
       {/if}
     </span>
   </span>
-  {left}
 </span>
 
 <style>

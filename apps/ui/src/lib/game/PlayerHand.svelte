@@ -15,6 +15,7 @@
   import { playerCard, sortHand, temporaryCard, type Card } from "#lib/cards/catalog.ts";
   import { NO_MARKS } from "#lib/cards/cityCard.ts";
   import type { CardStock } from "#lib/cards/print.ts";
+  import SymbolTrack from "#lib/symbols/SymbolTrack.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
   import { prefersReducedMotion } from "svelte/motion";
@@ -136,7 +137,7 @@
     ? `${owner.actionTokens} Action token${owner.actionTokens === 1 ? "" : "s"}` : null);
   const description = $derived([
     ...groups.map(id => `${owner.assembly.cards[id].length} ${stock.palette.affiliation[id].label} City cards`),
-    remaining !== null && `${remaining} actions left`, actionLabel,
+    remaining !== null && `${remaining} ${remaining === 1 ? "action" : "actions"} left`, actionLabel,
     tokens, duty && (active ? duty : `${duty} in turn order`),
     `${owner.hand.length} of ${owner.handLimit} cards`,
     status ? `${status} alias` : temporary ? `Temporary alias · ${operative.trade}` : operative.trade,
@@ -304,8 +305,8 @@
         <AgentPortrait label={name} palette={stock.palette} seat={color} transparent fill />
         {#if remaining !== null}
           <span class="actions" aria-hidden="true">
-            {#key remaining}<b data-ink>{remaining}</b>{/key}
-            <InlineSymbol id="action" />
+            <SymbolTrack id="action" filled={remaining} total={Math.max(4, remaining)}
+              rows={small ? 4 : Math.min(5, Math.max(4, remaining))} size={small ? "sm" : "lg"} />
           </span>
         {/if}
         {#if tokens}
@@ -464,12 +465,11 @@
   .temporary { display: grid; grid-template-columns: 14rem 19rem; padding: var(--space-4); }
   .temporary p { margin-top: var(--space-3); }
   .actions {
-    display: flex; align-items: center; gap: var(--space-1);
-    padding: var(--space-0-5) var(--space-1-5); background: var(--surface-chrome);
-    color: var(--signal-attention); font-size: var(--font-size-body); box-shadow: var(--shadow-slip);
+    position: absolute; top: var(--space-2); left: 0; display: flex;
+    padding: var(--space-0-5); background: var(--surface-chrome);
+    color: var(--signal-attention); box-shadow: var(--shadow-slip);
   }
-  .actions { position: absolute; top: var(--space-2); left: 0; }
-  .small .actions { top: 0; left: -0.75rem; font-size: var(--font-size-label); }
+  .small .actions { top: 0; left: auto; right: calc(100% - var(--space-1-5)); }
   .coins {
     display: inline-flex; align-items: center; gap: var(--space-0-5);
     position: absolute; right: var(--space-1); bottom: 0;

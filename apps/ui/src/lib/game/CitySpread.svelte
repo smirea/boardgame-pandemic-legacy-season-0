@@ -4,6 +4,7 @@
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { agentLabel, atAgentLimit, atCubeLimit, cityContext, cubeLabel, incidentWarning, outbreakWarning, surveillanceLabel, type PublicCities } from "#lib/board/cityInfo.ts";
   import RegionSwatch from "#lib/design/RegionSwatch.svelte";
+  import SymbolTrack from "#lib/symbols/SymbolTrack.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
 
   let { cities, selected, unavailable, destinations, teamDestinations, blockedOnArrival, hint, marker, onpick }: {
@@ -50,14 +51,14 @@
           <span class="city"><InlineSymbol id={city.affiliation} labeled />{city.name}{#if step}<strong>{step}</strong>{/if}</span>
           <span class="counts">
             <span class:full>
-              <InlineSymbol id="agent" />{agentLabel(travel)}
+              <SymbolTrack id="agent" filled={travel.agents} total={3} size="base" />
             </span>
             {#if state}
               <span>
-                <InlineSymbol id="surveillance" />{surveillanceLabel(state)}
+                <SymbolTrack id="surveillance" filled={state.effectiveSurveillance} total={3} size="base" />
               </span>
               {#if cubes}
-                <span class:full={critical}><InlineSymbol id="medusa" />{cubeLabel(state)}</span>
+                <span class:full={critical}><SymbolTrack id="medusa" filled={state.diseaseCubes} total={3} size="base" /></span>
               {/if}
               {#if state.contaminated}<InlineSymbol id="contaminated" labeled />{/if}
               {#if blocked}<strong>No Neutralize</strong>{/if}

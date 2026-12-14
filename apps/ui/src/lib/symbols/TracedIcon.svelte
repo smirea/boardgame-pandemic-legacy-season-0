@@ -8,10 +8,12 @@
     id,
     size = "inline",
     label,
+    outline = false,
   }: {
     id: TracedIconId;
     size?: TracedIconSize;
     label?: string;
+    outline?: boolean;
   } = $props();
 
   const icon = $derived.by(() => {
@@ -34,11 +36,12 @@
   aria-hidden={label ? undefined : "true"}
 >
   <g transform={icon.transform} fill="currentColor" stroke="none">
-    <path d={icon.d} />
+    <path d={icon.d} class:outline />
   </g>
 </svg>
 
 <style>
+  .outline { fill: none; stroke: currentColor; vector-effect: non-scaling-stroke; }
   .traced-icon {
     display: inline-block;
     vertical-align: -0.18em;

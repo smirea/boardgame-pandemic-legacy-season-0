@@ -4,6 +4,7 @@
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import { identityDetails, occupationDetails } from "#lib/passports/identityDetails.ts";
   import type { Palette } from "#lib/scene/palette.ts";
+  import SymbolTrack from "#lib/symbols/SymbolTrack.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import { nameOf } from "./orders.ts";
@@ -45,8 +46,8 @@
       <p><RulesCopy text={trade.occupation.text} /></p>
       {#if trade.occupationStatus}<strong>{trade.occupationStatus}</strong>{/if}
     {/if}
-    {#if identity}
-      <p><InlineSymbol id="cover" /> {identity.cover} cover left{identity.specialty ? " · " + identity.specialty.name : ""}</p>
+    {#if identity && alias}
+      <p><SymbolTrack id="cover" filled={identity.cover} total={alias.coverTrackLength} size="base" /> cover left{identity.specialty ? " · " + identity.specialty.name : ""}</p>
     {/if}
   </div>
 </div>

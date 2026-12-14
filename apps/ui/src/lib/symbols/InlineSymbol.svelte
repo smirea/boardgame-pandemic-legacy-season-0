@@ -15,6 +15,7 @@
     id,
     size = "inline",
     labeled = false,
+    outline = false,
     text = "",
     palette,
     copies = 1,
@@ -22,6 +23,7 @@
     id: FieldSymbolId;
     size?: InlineSymbolSize;
     labeled?: boolean;
+    outline?: boolean;
     text?: string;
     palette?: Palette;
     copies?: number;
@@ -87,15 +89,17 @@
 {#if isCard}
   {@const stock = palette ?? readPalette()}
   {@const back = id === "player-card" ? paintCardBack(stock, 1) : paintDeckBack(stock, "Threat", 1)}
-  <span class="cards" aria-hidden="true">
+  <span class="cards" class:outline aria-hidden="true">
     {#each Array(copies) as _, i (i)}
       <canvas {@attach printFace(back)}></canvas>
     {/each}
   </span>
 {:else if region}
-  <RegionSwatch {region} width="1.4em" height="0.9em" radius={2} />
+  <span class="region" class:outline>
+    <RegionSwatch {region} width="1.4em" height="0.9em" radius={2} />
+  </span>
 {:else if id === "map"}
-  <svg class="globe" width="1.15em" height="1.15em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+  <svg class="globe" class:outline width="1.15em" height="1.15em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
     <circle cx="12" cy="12" r="10" />
     <ellipse cx="12" cy="12" rx="4" ry="10" />
     <path d="M2 12h20M4 6q8 4 16 0M4 18q8-4 16 0" />
@@ -103,6 +107,7 @@
 {:else if spec}
   <span
     class="sym"
+    class:outline
     data-shape={styleSpec.shape}
     role={labeled ? "img" : undefined}
     aria-label={labeled ? spec.label : undefined}
@@ -113,7 +118,7 @@
     style:--sym-fg={styleSpec.fg}
     style:--sym-ring={styleSpec.ring}
   >
-    <TracedIcon id={spec.tracedIcon} size={styleSpec.shape === "bare" ? "fill" : "badge"} />
+    <TracedIcon outline={outline && styleSpec.shape === "bare"} id={spec.tracedIcon} size={styleSpec.shape === "bare" ? "fill" : "badge"} />
   </span>
 {/if}
 
@@ -127,6 +132,8 @@
     height: 1.19em;
     border-radius: 0.08em;
   }
+  .region { display: inline-flex; }
+  .region.outline, .cards.outline canvas { opacity: 0.3; outline: thin solid currentColor; }
   canvas + canvas {
     margin-left: calc(-1 * var(--space-2));
     box-shadow: -1px 0 var(--surface-manila);
@@ -136,6 +143,7 @@
     vertical-align: -0.14em;
     flex: none;
   }
+  .globe.outline { opacity: 0.6; stroke-dasharray: 3 2; }
   .sym {
     display: inline-flex;
     align-items: center;
@@ -146,6 +154,13 @@
     background: var(--sym-disc);
     border: 1.25px solid var(--sym-ring);
     box-sizing: border-box;
+  }
+
+  .sym.outline {
+    color: inherit;
+    background: transparent;
+    border-color: currentColor;
+    opacity: 0.68;
   }
 
   .sym[data-shape="circle"] {

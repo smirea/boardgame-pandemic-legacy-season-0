@@ -2,7 +2,7 @@
   import type { IconSizeName } from "#lib/design/tokens.ts";
   import { pages } from "#lib/files/manual.ts";
   import { readPalette } from "#lib/scene/palette.ts";
-  import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
+  import SymbolTrack from "#lib/symbols/SymbolTrack.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import TracedIcon from "#lib/symbols/TracedIcon.svelte";
@@ -30,6 +30,7 @@
       </select>
     </label>
   </nav>
+  <p>Filled symbols show progress or remaining supply. Outlines show empty slots.</p>
   <div id="symbols">
     {#each groups as [group, symbols] (group)}
       <section>
@@ -45,7 +46,7 @@
               {#snippet trigger()}
                 <button type="button" aria-pressed={pinned === symbol.id} aria-describedby={`meaning-${symbol.id}`}
                   onclick={() => pinned = pinned === symbol.id ? undefined : symbol.id}>
-                  <InlineSymbol id={symbol.id} {size} /> {symbol.label}
+                  <SymbolTrack id={symbol.id} {size} filled={1} total={2} /> {symbol.label}
                 </button>
                 <span hidden id={`meaning-${symbol.id}`}>{symbol.meaning}</span>
               {/snippet}
@@ -96,7 +97,7 @@
   article p { white-space: pre-line; }
   h3 { font-weight: 600; }
   h2 { font-size: var(--font-size-sheet-title); font-weight: 600; text-transform: capitalize; margin-bottom: var(--space-2); }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: var(--space-2); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: var(--space-2); }
   button, figure {
     display: flex;
     flex-direction: column;

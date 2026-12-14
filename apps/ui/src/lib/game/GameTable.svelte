@@ -29,6 +29,7 @@
   import { readingMoments } from "#lib/session/presentation.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
+  import SymbolTrack from "#lib/symbols/SymbolTrack.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { SYMBOL_BY_ID } from "#lib/symbols/symbols.ts";
   import BoardSurface from "./BoardSurface.svelte";
@@ -1041,7 +1042,7 @@
                   {@const needsTeams = o.positions.some(p => p.required)}
                   <div class="locations">
                     <h3>{o.remainingCandidates ? "Possible cities" : o.kind === "disrupt-trial" ? "Trial sites" : o.kind === "pursuit" ? "Pursuit" : "Location"}</h3>
-                    {#if needsTeams}<span>Active teams / required</span>{/if}
+                    {#if needsTeams}<span>Active teams</span>{/if}
                   </div>
                   <div class="targets">
                     <CitySpread cities={o.positions.map(p => p.city)} onpick={city => locate(o, city)}>
@@ -1050,7 +1051,7 @@
                         {#if o.pursuit}
                           <strong>{palette.affiliation[pack.cityById[city].affiliation].label} team</strong>
                         {:else if p.required}
-                          <strong class:ready={p.active >= p.required}>{palette.affiliation[pack.cityById[city].affiliation].label} · <InlineSymbol id={`van-${pack.cityById[city].affiliation}`} labeled /> {p.active}/{p.required}</strong>
+                          <strong class:ready={p.active >= p.required}>{palette.affiliation[pack.cityById[city].affiliation].label} · <SymbolTrack id={`van-${pack.cityById[city].affiliation}`} filled={p.active} total={p.required} size="lg" /></strong>
                         {/if}
                       {/snippet}
                     </CitySpread>

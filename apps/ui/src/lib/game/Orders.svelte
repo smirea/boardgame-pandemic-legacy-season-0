@@ -9,6 +9,7 @@
   import { getCard, playerCard, type Card } from "#lib/cards/catalog.ts";
   import type { CardStock } from "#lib/cards/print.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
+  import SymbolTrack from "#lib/symbols/SymbolTrack.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
@@ -195,9 +196,9 @@
         {#key lead}<span data-ink>{heading}</span>{/key}
       </h2>
       {#if showActions}
-        <span class="actions" role="img" aria-label={`${game.actionsLeft} ${game.actionsLeft === 1 ? "action" : "actions"} left`} data-ping="hud:actions">
-          {#key game.actionsLeft}<strong data-ink>{game.actionsLeft}</strong>{/key}
-          <InlineSymbol id="action" />
+        <span class="actions">
+          <SymbolTrack id="action" ping="hud:actions" filled={game.actionsLeft} total={Math.max(4, game.actionsLeft)}
+            label={`${game.actionsLeft} ${game.actionsLeft === 1 ? "action" : "actions"} left`} size={game.actionsLeft > 5 ? "base" : "lg"} />
         </span>
       {:else if phaseLabel}
         <span>{phaseLabel}</span>
@@ -441,7 +442,7 @@
   header { background: var(--ink-paper); color: var(--surface-manila); }
   header > span { white-space: nowrap; }
   h2 { font-family: var(--font-display); font-size: var(--font-size-sheet-title); font-weight: 700; line-height: 1.15; text-transform: uppercase; overflow-wrap: anywhere; }
-  .actions { display: flex; flex: none; align-items: center; gap: var(--space-1); font-size: var(--font-size-card-title); line-height: 1; }
+  .actions { display: flex; color: var(--signal-attention); }
   .steps { flex: none; display: flex; flex-wrap: wrap; gap: 0 var(--space-1-5); padding: var(--space-1-5) var(--space-3) var(--space-1); line-height: 1.25; color: var(--ink-paper-muted); }
   .steps span + span::before { content: "· "; }
   .list { padding: 0 var(--space-2); display: flex; flex-direction: column; min-height: 0; }

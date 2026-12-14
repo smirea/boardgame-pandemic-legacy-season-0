@@ -19,6 +19,7 @@
   import type { Palette } from "#lib/scene/palette.ts";
   import { canAdvance, type SessionView } from "#lib/session/session.svelte.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
+  import SymbolTrack from "#lib/symbols/SymbolTrack.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import Briefcase from "./Briefcase.svelte";
@@ -333,7 +334,7 @@
                 <h3>Placed</h3>
                 <strong>{destinationLabel(view, placed)}</strong>
                 {#if placed.t === "counter-surveillance"}
-                  <span>Surveillance remaining · {view.game!.cities[placed.city].surveillance}</span>
+                  <span>Surveillance remaining <SymbolTrack id="surveillance" filled={view.game!.cities[placed.city].surveillance} total={3} /></span>
                 {/if}
                 {#if view.viewerSeat}
                   <p>{available ? "Choose another upgrade or finish." : "Finish upgrades or refund a purchase."}</p>
@@ -489,9 +490,10 @@
 
 {#snippet surveillance(id: CityId, remove = false)}
   {@const count = view.game!.cities[id].surveillance}
-  {#if count}
-    <span class="count"><InlineSymbol id="surveillance" /> {remove ? `${count} → ${count - 1}` : count} surveillance</span>
-  {/if}
+  <span class="count">
+    <SymbolTrack id="surveillance" filled={count} total={3} />
+    {#if remove} → <SymbolTrack id="surveillance" filled={count - 1} total={3} />{/if}
+  </span>
 {/snippet}
 
 {#snippet locate(item: Article)}

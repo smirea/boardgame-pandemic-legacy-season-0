@@ -17,6 +17,8 @@ Count the compiled Svelte syntax tree of 121 library files, the two entry routes
 | Communication, symbols and audio | 4 | 28 |
 | Resolution | 4 | 25 |
 
+On a symbol track, only slots that change between filled and outlined take the ink transition. They stay in place and settle to the latest count on interruption or restore.
+
 The ledger below groups the bindings by what the player does and includes changes with no input on this client. The engine vocabulary at this checkpoint has 27 commands, 43 actions, 17 Events, 26 answer tags and 56 cues with the public reveal contract in `ab25a6e`. The conductor shows eight moment kinds. Old draw positions still count toward recorded cursors. A command can have several destinations. A cue can have none on a restore.
 
 Incident draws and Counter-Intelligence land at individual angles in the lower-left map corner. Write “Game End” on the map above the cards while the pile has contents. Hover to fan the cards out to the right, then move over a card to lift it. Leaving, Escape, another inspection or a transfer folds the fan back into the same positions. Step 4 lifts each packet from the position of its top card and sends it to Threat discard or reserve. Restore directly to settled stock.

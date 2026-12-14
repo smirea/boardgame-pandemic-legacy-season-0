@@ -3,6 +3,7 @@
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import type { Palette } from "#lib/scene/palette.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
+  import SymbolTrack from "#lib/symbols/SymbolTrack.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { SYMBOL_BY_ID } from "#lib/symbols/symbols.ts";
   import { pursuitWarning, readyOrder } from "./orders.ts";
@@ -90,15 +91,17 @@
                       <InlineSymbol id={city.affiliation} />
                       {city.name} · {palette.affiliation[city.affiliation].label}
                     </span>
-                    {#key point.active}<em data-ink><InlineSymbol id={`van-${city.affiliation}`} labeled /> {point.active}/{point.required}</em>{/key}
+                    {#if point.required}
+                      <em><SymbolTrack id={`van-${city.affiliation}`} filled={point.active} total={point.required} size="lg" /></em>
+                    {/if}
                     {#if marked && (target ? point === target : j === locations.length - 1)}<b aria-label="Clear map marks">×</b>{/if}
                   </span>
                 {/each}
                 {#if quarantine?.label}
                   {#key quarantine.label + quarantine.best}
                     <span class="summary" data-ink>
-                      <InlineSymbol id="target" />{quarantine.label}
-                      <em>{quarantine.best}/{quarantine.required} teams</em>
+                      {quarantine.label}
+                      <em><SymbolTrack id="target" filled={quarantine.best} total={quarantine.required} label={`${quarantine.best} of ${quarantine.required} teams`} /> teams</em>
                       {#if marked && !target}<b aria-label="Clear map marks">×</b>{/if}
                     </span>
                   {/key}

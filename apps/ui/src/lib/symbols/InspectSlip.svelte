@@ -20,6 +20,7 @@
     interactive = false,
     delay,
     compact = false,
+    subtle = false,
     wide = false,
     unframed = false,
     disabled = false,
@@ -39,6 +40,7 @@
     interactive?: boolean;
     delay?: number;
     compact?: boolean;
+    subtle?: boolean;
     wide?: boolean;
     unframed?: boolean;
     disabled?: boolean;
@@ -48,7 +50,7 @@
   } = $props();
 
   const popoverClass = $derived(
-    ["slip-popover", compact && "compact", wide && "wide", unframed && "unframed"].filter(Boolean).join(" "),
+    ["slip-popover", (compact || subtle) && "compact", wide && "wide", unframed && "unframed"].filter(Boolean).join(" "),
   );
 </script>
 
@@ -68,6 +70,11 @@
 >
   {#if unframed}
     {@render children()}
+  {:else if subtle}
+    <div class="brief" data-tone={tone}>
+      <strong>{headline}</strong>
+      <span>{@render children()}</span>
+    </div>
   {:else}
     <PaperSheet {palette} {stock} elevated tilt={align === "right" ? 0.5 : -0.6}>
       <div class="slip-body" data-tone={tone}>
@@ -110,6 +117,24 @@
     padding: var(--space-2) var(--space-2-5) var(--space-2);
     gap: var(--space-1);
   }
+
+  .brief {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-2);
+    padding: var(--space-1) var(--space-2);
+    background: var(--surface-manila);
+    color: var(--ink-paper);
+    border: thin solid var(--border-paper);
+    box-shadow: 0 var(--space-0-5) var(--space-1) color-mix(in srgb, var(--ink-paper) 22%, transparent);
+    font-size: var(--font-size-label);
+    font-family: var(--font-ui);
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .brief[data-tone="refusal"] strong { color: var(--signal-espionage-deep); }
 
   .slip-body {
     display: grid;

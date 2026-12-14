@@ -420,7 +420,7 @@
         {@const finish = surface.toScreen({ x: x + halfW, y: y + halfH })}
         {@const fact = item.display === "slots" ? `${item.count} of ${item.total} in reserve` : `${item.count} in reserve`}
         <div class="group" style:left={start.x - shelfOrigin.x + "px"} style:top={start.y - shelfOrigin.y + "px"}>
-          <InspectSlip palette={assets.palette} headline={item.label} compact disabled={slipDisabled}>
+          <InspectSlip palette={assets.palette} headline={item.label} subtle disabled={slipDisabled}>
             {#snippet trigger()}
               <button type="button" class="supply" data-ping={`supply:${item.key}`} data-ping-group="supplies" data-ping-fallback="hud:supplies"
                 aria-label={`${item.label} · ${fact}`} onclick={onreserve}
@@ -437,14 +437,15 @@
     </div>
   {/if}
   {@const reserve = pile("reserve")}
+  {@const left = tokens ?? supplies.incidentOutbreakTokens}
   <div class="status-stack" style:left={reserve.x + "px"} style:top={reserve.y + "px"}>
-    <InspectSlip palette={assets.palette} headline="Incident tracker" pinned={pinned === "reserve"} ondismiss={() => pinned = undefined} compact align="right" disabled={slipDisabled}>
+    <InspectSlip palette={assets.palette} headline="Incident tracker" subtle pinned={pinned === "reserve"} ondismiss={() => pinned = undefined} align="right" disabled={slipDisabled}>
       {#snippet trigger()}
-        <button class="reserve" type="button" data-ping="supply:incidents" data-ping-fallback="hud:supplies" aria-label="Inspect incident tracker" onclick={onreserve ?? (() => toggle("reserve"))}>
-          <IncidentTrack {motion} left={tokens ?? supplies.incidentOutbreakTokens} />
+        <button class="reserve" type="button" data-ping="supply:incidents" data-ping-fallback="hud:supplies" aria-label="Inspect incident tracker · {left} in reserve" onclick={onreserve ?? (() => toggle("reserve"))}>
+          <IncidentTrack {motion} {left} />
         </button>
       {/snippet}
-      {tokens ?? supplies.incidentOutbreakTokens} in reserve
+      {left} in reserve
     </InspectSlip>
     {#if risks?.length}
       <InspectSlip palette={assets.palette} headline="Primed flashpoints" pinned={pinned === "risk"} ondismiss={() => pinned = undefined} interactive tone="refusal" align="right" placement="bottom" compact disabled={slipDisabled}>
