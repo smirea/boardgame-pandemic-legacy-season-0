@@ -23,15 +23,10 @@
   } = $props();
   let query = $state("");
   let cursor = $state<string>();
-  const pageSize = 5;
   let jumping = $state(false);
   let search = $state<HTMLInputElement>();
-  let previousPage = $state<HTMLButtonElement>();
-  let nextPage = $state<HTMLButtonElement>();
-  let textBlock = $state<HTMLElement>();
-  let part = $state<number | "last">(0);
-  let columns = $state(1);
-  const column = $derived(part === "last" ? columns - 1 : Math.min(part, columns - 1));
+  let list = $state<HTMLElement>();
+  let pane = $state<HTMLElement>();
   let copy = $state<string>();
   let enlargement = $state<HTMLDialogElement>();
   const failures = new PrintFailures();
@@ -56,8 +51,6 @@
   const passages = $derived(leaf ? filePassages(leaf.text, leaf.readingRefs ?? [], term) : []);
   const key = $derived(current?.key);
   const match = $derived(matches.findIndex(entry => entry.position === index));
-  const start = $derived(term ? Math.max(0, Math.min(match - 2, matches.length - pageSize)) :
-    Math.floor(index / pageSize) * pageSize);
   const card = $derived(leaf?.references?.find(item => item.card.id === copy)?.card ??
     (typeof leaf?.card === "string" ? getCard(leaf.card) : leaf?.card));
   const illustrated = $derived(card && !["legacy", "operations", "extra"].includes(card.face.kind));
@@ -78,20 +71,20 @@
 
   // The campaign scrim and the shared decision have no native dialog or main for printNotice.
   $effect.pre(() => {
-    if (!failures.size && nextPage?.closest("article")?.querySelector(".notice :focus")) {
+    if (!failures.size && search?.closest(".folder")?.querySelector(".notice :focus")) {
       search?.focus({ preventScroll: true });
     }
   });
 
-  function select(position: number, end = false) {
+  function select(position: number) {
     const entry = entries[position];
     if (!entry) return;
     jumping = false;
     cursor = entry.key;
-    part = end ? "last" : 0;
-    if (term) void tick().then(() => {
-      const hit = textBlock?.querySelector<HTMLElement>(".found");
-      if (hit && textBlock?.clientWidth) part = Math.floor(hit.offsetLeft / textBlock.clientWidth);
+    void tick().then(() => {
+      list?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "nearest" });
+      pane?.scrollTo(0, 0);
+      pane?.querySelector(".found")?.scrollIntoView({ block: "nearest" });
     });
   }
 
@@ -99,7 +92,7 @@
     const previous = term;
     jumping = false;
     query = value;
-    if (term !== previous && matches.length && (term || leaf?.references)) select(index);
+    if (term !== previous && matches.length) select(index);
   }
 
   function clear() {
@@ -113,29 +106,12 @@
     select(matches[next]!.position);
   }
 
-  function turn(delta: number) {
-    const next = column + delta;
-    if (next >= 0 && next < columns) part = next;
-    else if (entries[index + delta]) {
-      const origin = document.activeElement;
-      query = "";
-      select(index + delta, delta < 0);
-      void tick().then(() => {
-        if (origin && !origin.isConnected && document.activeElement === document.body) {
-          (delta < 0 ? previousPage : nextPage)?.focus();
-        }
-      });
-    }
-  }
-
   function keyboard(event: KeyboardEvent) {
     if (event.isComposing || event.defaultPrevented) return;
     if (enlargement?.open) {
       if (event.key !== "Escape") return;
       enlargement.close();
     } else if (event.key === "Escape" && (query || jumping)) clear();
-    else if (event.key === "PageDown") turn(1);
-    else if (event.key === "PageUp") turn(-1);
     else if (event.target === search && term) {
       if (event.key === "Enter") step(event.shiftKey ? -1 : 1);
       else if (event.key === "ArrowDown") step(1);
@@ -144,22 +120,6 @@
     } else return;
     event.preventDefault();
     event.stopPropagation();
-  }
-
-  function measure(node: HTMLElement) {
-    void guide?.enabled;
-    const observer = new ResizeObserver(() => {
-      if (node.clientWidth) {
-        columns = Math.round(node.scrollWidth / node.clientWidth);
-      }
-    });
-    observer.observe(node);
-    function followFocus(event: FocusEvent) {
-      if (event.target instanceof HTMLElement && columns > 1)
-        part = Math.min(columns - 1, Math.floor(event.target.offsetLeft / node.clientWidth));
-    }
-    node.addEventListener("focusin", followFocus);
-    return () => { observer.disconnect(); node.removeEventListener("focusin", followFocus); columns = 1; };
   }
 </script>
 
@@ -191,21 +151,14 @@
             <button type="button" aria-label="Next match" disabled={matches.length < 2} onclick={() => step(1)}>↓</button>
           </div>
         {/if}
-        <nav aria-label={title}>
-          {#each matches.slice(start, start + pageSize) as entry (entry.position)}
+        <nav bind:this={list} aria-label={title}>
+          {#each matches as entry (entry.position)}
             <button type="button" data-ping={`file:${section}:${entry.item.source}`} data-ping-fallback={`file-tab:${section}`} aria-current={index === entry.position} onclick={() => select(entry.position)}>
               <span>{entry.item.source}</span>
               {entry.item.title}
             </button>
           {/each}
         </nav>
-        {#if !term && entries.length > pageSize}
-          <div class="turn">
-            <button type="button" aria-label="Previous index page" aria-disabled={!start} onclick={() => select(start - pageSize)}>←</button>
-            <span>Index {start + 1}–{Math.min(start + pageSize, entries.length)} / {entries.length}</span>
-            <button type="button" aria-label="Next index page" aria-disabled={start + pageSize >= entries.length} onclick={() => select(start + pageSize)}>→</button>
-          </div>
-        {/if}
       {/if}
     {/if}
   </section>
@@ -273,9 +226,8 @@
               {/if}
               {#if leaf.pencilMarks !== undefined}<PencilMarks count={leaf.pencilMarks} />{/if}
               {#if leaf.mark}<strong>☒ {leaf.mark}</strong>{/if}
-              <div data-preview class="pane" class:caption={illustrated && !leaf.references}>
-                <div class="text" class:typed={section !== "manual"} {@attach measure} bind:this={textBlock}
-                  style:translate={`${-column * 100}% 0`}>
+              <div bind:this={pane} data-preview class="pane" class:caption={illustrated && !leaf.references}>
+                <div class="text" class:typed={section !== "manual"}>
                   {#each passages as { text, found, quoted, annotations }, i (i)}
                     <span class:found>{#if quoted || symbols || (guide?.enabled && (card || leaf.readingRefs || leaf.art))}<RulesCopy {text} {quoted} {annotations} help />{:else}{text}{/if}</span>
                   {/each}
@@ -291,13 +243,6 @@
               {/if}
             {/if}
           {/key}
-          <div class="turn">
-            <button bind:this={previousPage} type="button" aria-disabled={index === 0 && !column} aria-label="Previous page"
-              onclick={() => turn(-1)}>← Prev</button>
-            <span aria-live="polite">{index + 1} / {entries.length}{columns > 1 ? ` · Part ${column + 1} of ${columns}` : ""}</span>
-            <button bind:this={nextPage} type="button" aria-disabled={index === entries.length - 1 && column === columns - 1} aria-label="Next page"
-              onclick={() => turn(1)}>Next →</button>
-          </div>
         </article>
       </PaperSheet>
     {:else}
@@ -325,14 +270,19 @@
   input::-webkit-search-cancel-button { display: none; }
   input { flex: 1; min-width: 0; border-bottom: 0.12rem solid; padding: var(--space-1) var(--space-2); background: var(--border-strong); }
   input::placeholder { color: var(--ink-paper-muted); }
-  nav { margin-top: var(--space-2); }
+  nav { margin-top: var(--space-2); min-height: 0; }
+  nav, .pane, dl {
+    /* lint-design:allow-scroll */
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
   nav button { outline-offset: -0.15rem; width: 100%; padding: var(--space-2); border-bottom: 1px solid var(--border-paper); text-align: left; font-weight: 600; line-height: 1.15; }
-  nav button[aria-current=true] { background: var(--ink-stamp-allied); color: var(--surface-sticker); box-shadow: var(--shadow-slip); transform: rotate(-0.7deg); }
-  nav span, header span, .results span, .turn span, .links { font-family: var(--font-typewriter); font-size: var(--font-size-label); }
+  nav button[aria-current=true] { background: var(--ink-stamp-allied); color: var(--surface-sticker); box-shadow: var(--shadow-slip); }
+  nav span, header span, .results span, .links { font-family: var(--font-typewriter); font-size: var(--font-size-label); }
   nav span, header span { display: block; font-weight: 400; }
-  button:not(:disabled, [aria-disabled=true]), a { cursor: pointer; }
-  button:not(:disabled, [aria-disabled=true]):hover { background: var(--signal-attention); color: var(--ink-paper); }
-  button:disabled, button[aria-disabled=true] { opacity: 0.35; }
+  button:not(:disabled), a { cursor: pointer; }
+  button:not(:disabled):hover { background: var(--signal-attention); color: var(--ink-paper); }
+  button:disabled { opacity: 0.35; }
   .fold { background-size: 100% 100%; mix-blend-mode: multiply; margin: calc(-1 * var(--space-4)) 0; }
   .leaf { padding-left: var(--space-3); min-height: 0; min-width: 0; display: grid; place-items: center; grid-template-rows: minmax(0, 1fr); }
   .leaf > :global(.paper-sheet) {
@@ -343,8 +293,8 @@
   header { border-bottom: 0.25rem double; padding-bottom: var(--space-2); }
   header span { color: var(--ink-stamp-soviet); margin-bottom: var(--space-1); }
   h3 { font-size: var(--font-size-display); }
-  .print, .pane { min-height: 0; flex: 1; overflow: clip; }
-  .print { position: relative; container-type: size; display: grid; place-items: center; grid-template-columns: minmax(0, 1fr); justify-content: center; }
+  .print, .pane { min-height: 0; flex: 1; }
+  .print { overflow: clip; position: relative; container-type: size; display: grid; place-items: center; grid-template-columns: minmax(0, 1fr); justify-content: center; }
   .print :global(.notice) { position: absolute; top: var(--space-2); }
   .print :global(.playing-card) { width: min(100cqw, 70cqh); }
   .reference { padding: var(--space-3); gap: var(--space-2); }
@@ -365,14 +315,12 @@
   .art { height: 38%; position: relative; display: grid; place-items: center; }
   .art :global(.notice) { position: absolute; }
   img { height: 100%; width: 100%; min-height: 0; object-fit: contain; transform: rotate(-2deg); }
-  .text { transition: translate var(--duration-fast) var(--ease-mechanical); position: relative; height: 100%; columns: 1; column-fill: auto; column-gap: 0; white-space: pre-line; line-height: 1.38; font-size: var(--font-size-card-title); overflow-wrap: anywhere; }
+  .text { white-space: pre-line; line-height: 1.38; font-size: var(--font-size-card-title); overflow-wrap: anywhere; }
   .found { background: color-mix(in srgb, var(--signal-attention) 45%, transparent); }
   .typed { font-family: var(--font-typewriter); font-size: var(--font-size-body); }
   strong { color: var(--ink-stamp-allied); font-size: var(--font-size-overlay-title); transform: rotate(-1.5deg); }
-  .turn, dl div, .links { display: flex; align-items: center; gap: var(--space-2); justify-content: space-between; }
+  dl div, .links { display: flex; align-items: center; gap: var(--space-2); justify-content: space-between; }
   .links { flex-wrap: wrap; text-decoration: underline; color: var(--ink-stamp-allied); }
-  .turn { margin-top: auto; border-top: 1px solid var(--border-paper); }
-  .turn button { font-size: var(--font-size-card-title); font-weight: 600; padding: var(--space-1) var(--space-2); line-height: 1.3; }
   dl div { padding: var(--space-2); border-bottom: 1px solid var(--border-paper); font-size: var(--font-size-card-title); }
   dd { font-weight: 700; color: var(--ink-stamp-allied); }
   p { font-family: var(--font-typewriter); transform: rotate(-7deg); border: 0.2rem double; padding: var(--space-2) var(--space-4); color: var(--ink-paper-muted); }

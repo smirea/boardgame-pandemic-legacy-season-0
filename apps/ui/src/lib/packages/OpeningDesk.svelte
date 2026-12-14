@@ -8,8 +8,8 @@
   import { paperTextureUrl, valiseFeltTextureUrl } from "#lib/surfaces/materials.ts";
   import Illustration from "#lib/Illustration.svelte";
   import rivieraLid from "#lib/game/art/riviera.webp";
-  import { DOOR_PRINTED_CUE, DOSSIER_FOLIOS, TRAY_BOX_IDS } from "./packageData.ts";
-  import { disclosed, origin, slotState, type Opening } from "./openings.ts";
+  import { type PackagePiece, DOOR_PRINTED_CUE, DOSSIER_FOLIOS, TRAY_BOX_IDS } from "./packageData.ts";
+  import { boxes, contents, doors, disclosed, origin, slotState, type Opening } from "./openings.ts";
   import { labelsFor } from "./pocketPrints.ts";
   import { openingPull } from "./openingPull.ts";
   import { packageRate, type EntranceGrip } from "./motion.svelte.ts";
@@ -23,11 +23,47 @@
   const campaign = $derived(view.campaign);
   const inventory = $derived(task.kind === "inventory");
   const target = $derived(task.kind === "door" || task.kind === "box" ? task : undefined);
+  const categories = {
+    book: "Rules", deck: "Cards", sticker: "Stickers", pass: "Passports", plan: "Sites",
+    cubes: "Components", chit: "Components", satellite: "Components", barrier: "Components", briefcase: "Components",
+  } satisfies Record<PackagePiece["kind"], string>;
+  let pointed = $state<Opening>();
+  let filter = $state("All");
+  const offsets = new Map<string, number>();
+
+  function rememberList(node: HTMLElement) {
+    if (preview) return;
+    const category = kind;
+    node.scrollTop = offsets.get(category) ?? 0;
+    const save = () => offsets.set(category, node.scrollTop);
+    node.addEventListener("scroll", save);
+    return () => node.removeEventListener("scroll", save);
+  }
+  const slots: Opening[] = [
+    ...boxes.map(id => ({ kind: "box" as const, id })),
+    ...doors.map(id => ({ kind: "door" as const, id })),
+  ];
+  const filed = $derived(inventory ? slots.filter(item => disclosed(campaign, item))
+    .map(item => ({ item, pieces: contents(item) })) : []);
+  const filters = $derived(["All", ...new Set(filed.flatMap(slot => slot.pieces.map(piece => categories[piece.kind])))]);
+  const kind = $derived(filters.includes(filter) ? filter : "All");
+  const preview = $derived(filed.find(({ item }) => item.kind === pointed?.kind && item.id === pointed.id));
+  const matches = $derived(filed.map(({ item, pieces }) => ({
+    item, pieces: pieces.filter(piece => kind === "All" || categories[piece.kind] === kind),
+  })).filter(slot => slot.pieces.length));
+
+  function look(item: Opening) {
+    return {
+      onpointerenter: () => { if (inventory && disclosed(campaign, item)) pointed = item; },
+      onpointerleave: () => { pointed = undefined; },
+    };
+  }
+
   let inspection = $state<Opening>();
   const opened = $derived(step === "delivery" || step === "filed");
   const layer = $derived(opened && target?.kind === "box" && target.id === "0003" ? "bottom" : step);
   const done = $derived(step === "filed");
-  let source = $state<HTMLElement>();
+  let source = $state<Opening>();
   let desk = $state<HTMLElement>();
   const current = $derived(inventory && inspection && disclosed(campaign, inspection) ? inspection : target);
   const past = $derived(current && disclosed(campaign, current));
@@ -131,10 +167,11 @@
     return oncomplete && !done && !revealed && target?.kind === item.kind && target.id === item.id;
   }
 
-  async function open(node: HTMLElement, item: Opening) {
+  async function open(item: Opening) {
     if (!allowed(item)) return;
     if (!inventory) return oncomplete?.();
-    source = node;
+    pointed = undefined;
+    source = item;
     inspection = item;
     await tick();
     desk?.querySelector<HTMLButtonElement>("[data-finish]")?.focus({ preventScroll: true });
@@ -164,8 +201,8 @@
     disabled={!allowed(item) || state === "destroyed"}
     aria-label={`${origin(item)} · ${state === "destroyed" ? "crushed" : active && opened ? "opened" : state}`}
     data-opening={active ? "" : undefined}
-    data-return={source?.getAttribute("data-box") === id ? "" : undefined} data-box={id}
-    onclick={(event) => open(event.currentTarget, item)}>
+    data-return={source?.kind === "box" && source.id === id ? "" : undefined} data-box={id}
+    {...look(item)} onclick={() => open(item)}>
     <DepositBox {palette} {id} state={active && opened ? "opened" : state} />
   </button>
 {/snippet}
@@ -179,8 +216,8 @@
     aria-label={`${origin(item)} · ${empty ? "opened" : "sealed"} ${DOOR_PRINTED_CUE[id] ?? ""}`}
     data-opening={active ? "" : undefined}
     data-briefing-step={id === "47" && !inventory ? "" : undefined}
-    data-return={source?.getAttribute("data-door") === id ? "" : undefined} data-door={id}
-    onclick={(event) => open(event.currentTarget, item)}>
+    data-return={source?.kind === "door" && source.id === id ? "" : undefined} data-door={id}
+    {...look(item)} onclick={() => open(item)}>
     <strong>{id}</strong>
     {#if DOOR_PRINTED_CUE[id] && !empty}<span>{DOOR_PRINTED_CUE[id]}</span>{/if}
   </button>
@@ -189,7 +226,7 @@
 <svelte:document onkeydown={pull.escape} />
 <svelte:window onblur={pull.cancel} />
 
-<section bind:this={desk} tabindex="-1" data-choreography={motion ? undefined : ""} class:browse={!current} aria-label="Game box" {@attach feedback("DepositTray")}
+<section bind:this={desk} tabindex="-1" data-choreography={motion ? undefined : ""} class:browse={!current} class:catalog={!current && filed.length > 0} aria-label="Game box" {@attach feedback("DepositTray")}
   class:transfer class:restored={restored || quiet()} class:closed
   onpointerdown={pull.start} onpointermove={pull.move} onpointerup={pull.release}
   onpointercancel={pull.interrupt} onlostpointercapture={pull.interrupt} onfocusout={pull.cancel}
@@ -197,7 +234,7 @@
   <header data-motion={target ? actor("panel", "opening") : undefined}>
     <h2 aria-live="polite">{heading}</h2>
     {#if !current}
-      <span>{campaign.openedDoors.length || campaign.openedBoxes.length ? "Inspect an empty compartment" : "All seals intact"}</span>
+      <span>{filed.length ? "Hover to preview · Click to open" : "All seals intact"}</span>
     {:else if !inventory && !oncomplete && !done}
       <span>Observing</span>
     {/if}
@@ -245,7 +282,29 @@
       {/if}
     </div>
 
-    {#if revealed}
+    {#if !current && filed.length}
+      <aside aria-label="Disclosed contents" data-ping-group="box:inventory" {@attach feedback("Box inventory")}>
+        <nav aria-label="Filter contents">
+          {#each filters as category (category)}
+            <button type="button" aria-pressed={kind === category} data-ping={`box-filter:${category}`}
+              onclick={() => filter = category}>{category}</button>
+          {/each}
+        </nav>
+        {#key preview?.item ?? kind}
+          <div class="inventory-list" {@attach rememberList}>
+            {#each preview ? [preview] : matches as { item, pieces } (item.id)}
+              <button type="button" class="slot" data-ping={`inventory:${item.kind}:${item.id}`}
+                onclick={() => open(item)}>
+                <strong>{origin(item)}</strong>
+                {#each pieces as piece, i (i)}
+                  <span>{piece.label}</span>
+                {/each}
+              </button>
+            {/each}
+          </div>
+        {/key}
+      </aside>
+    {:else if revealed}
       <Delivery {palette} {view} {restored} {grip} item={revealed} history={!!past && (inventory || initialStep === "filed")} {done}
         onfinish={inventory || oncomplete ? finish : undefined} {inventory} />
     {:else if current}
@@ -299,6 +358,22 @@
   .restored .safe.spent, .restored .backing, .restored .hidden-safe, .restored .pocket.empty.active::before { animation: none; }
   .restored .pocket.empty.active::before { display: none; }
   .browse .stock { width: 100%; }
+  .catalog { width: min(96%, 84rem); }
+  .catalog .spread { display: grid; grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); height: min(80cqh, 46rem); min-height: 0; }
+  .catalog .stock, aside { min-height: 0; max-height: 100%; }
+  .catalog .stock, .inventory-list {
+    /* lint-design:allow-scroll */
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--space-2);
+  }
+  aside { align-self: stretch; display: flex; flex-direction: column; padding: var(--space-3); background: var(--surface-manila); color: var(--ink-paper); box-shadow: var(--shadow-document); }
+  nav { display: flex; flex-wrap: wrap; gap: var(--space-1); padding-bottom: var(--space-2); border-bottom: 0.15rem solid; }
+  nav button { padding: var(--space-1) var(--space-2); border-radius: 2rem; background: var(--surface-sticker); }
+  nav button[aria-pressed=true] { color: var(--surface-sticker); background: var(--ink-stamp-allied); }
+  .slot { display: grid; width: 100%; text-align: left; padding: var(--space-2); border-bottom: 0.08rem solid var(--border-paper); }
+  .slot strong { font-size: var(--font-size-card-title); color: var(--ink-stamp-soviet); }
+  aside button:enabled:hover { transform: none; background: var(--signal-attention); color: var(--ink-paper); }
   .closed .cover { width: min(63%, 84cqh); }
   .cover { position: relative; width: 47%; aspect-ratio: 4 / 3; }
   .lid {
@@ -433,6 +508,10 @@
   .entrance .pocket:enabled:hover { transform: none; box-shadow: var(--shadow-lifted); }
   .browse .entrance { position: absolute; right: 2%; top: 3%; transform: rotate(4deg); }
   .browse .entrance .pocket { width: 6.5rem; }
+  .browse.catalog .tray { width: 62%; padding: var(--space-2); }
+  .browse.catalog .pocket { min-height: min(3.25rem, 6cqh); }
+  .browse.catalog .pocket span { padding: 0; }
+  .browse.catalog .entrance .pocket { width: 5rem; }
   @keyframes unlatch { from { transform: perspective(30rem) rotateX(-65deg); } }
   @keyframes peel { to { transform: perspective(20rem) rotateY(-120deg); opacity: 0; } }
   @keyframes lift { from { opacity: 0; transform: translateY(1rem); } }

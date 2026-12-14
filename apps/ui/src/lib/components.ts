@@ -55,6 +55,7 @@ export { default as RuleLinks } from "./tutorial/RuleLinks.svelte";
 export { default as NotePanel } from "./tutorial/NotePanel.svelte";
 export { default as RuleTerm } from "./tutorial/RuleTerm.svelte";
 export { default as TableLesson } from "./tutorial/TableLesson.svelte";
+export { default as ReadingsArchive } from "./story/ReadingsArchive.svelte";
 export { default as StoryScene } from "./story/StoryScene.svelte";
 export { default as CastPortrait } from "./characters/CastPortrait.svelte";
 export { default as AudioMixer } from "./audio/AudioMixer.svelte";

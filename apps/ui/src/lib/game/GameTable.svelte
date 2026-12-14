@@ -25,8 +25,7 @@
   import { Table } from "#lib/scene/table.svelte.ts";
   import { tableConnected, type SessionView } from "#lib/session/session.svelte.ts";
   import { sameProposal } from "#lib/session/agreement.ts";
-  import ReadingPrint from "#lib/story/ReadingPrint.svelte";
-  import { readingMoments } from "#lib/session/presentation.ts";
+  import ReadingsArchive from "#lib/story/ReadingsArchive.svelte";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import SymbolTrack from "#lib/symbols/SymbolTrack.svelte";
@@ -207,9 +206,6 @@
     previousViewer = viewer;
   });
   const perspective = $derived(view.viewer);
-  const readings = $derived(view.campaign.readings
-    .flatMap(entry => readingMoments(entry, view.campaign.pearlDoor41Placed))
-    .filter(m => m.kind === "reading"));
   const team = $derived(game?.seats.filter((id) => id !== viewer) ?? []);
   const palette = $derived(assets.palette);
   let detail = $state.raw<Detail | null>(null);
@@ -238,7 +234,6 @@
   let preview = $state<string>();
   let pinned = $state.raw<{ id: string; city?: CityId }>();
   const tracking = $derived(notes.game?.objectives.find(o => o.status === "active" && o.id === (preview ?? pinned?.id)));
-  let page = $state(0);
   let printFlipped = $state(false);
   $effect.pre(() => {
     void detail;
@@ -504,7 +499,6 @@
       }
       if (detail?.kind === "calendar" && sameAttempt && game && !hidden) return;
       detail = null;
-      page = 0;
     });
   });
 
@@ -929,7 +923,7 @@
     {:else if detail}
       <Scrim bind:element={inspection.element}
         label={detail.kind === "calendar" ? "Calendar and statistics" : eventSelection && detail.kind === "card" ? detail.card.title : detail.kind === "known" ? (detail.device ? "Tracking Device" : "Known threats") : "Inspect the table"}
-        onclose={() => { detail = null; page = 0; }} clickaway rise={detail.kind !== "calendar" || !table.reduced}>
+        onclose={() => { detail = null; }} clickaway rise={detail.kind !== "calendar" || !table.reduced}>
       {#if eventSelection && detail.kind === "card"}
         {@const event = detail}
         {@const holder = eventHolder}
@@ -945,7 +939,7 @@
           <ThreatSpread view={knowledge} stock={assets} device={detail.device} liveStage={session.liveStage?.kind === "forecast" ? session.liveStage : null} onclose={() => detail = null} />
         </div>
       {:else}
-        <article
+        <article class:archive={detail.kind === "history"}
           data-ping-no-feedback
           data-ping-fallback={
             detail.kind === "card" || detail.kind === "person" ? `seat:${detail.seat}`
@@ -958,7 +952,7 @@
           <PaperSheet {palette} elevated stock="manila" tilt={-0.6}>
             <div class="paper-body">
               <button type="button" class="close" aria-label="Close inspection"
-                onclick={() => { detail = null; page = 0; printFlipped = false; }}>×</button>
+                onclick={() => { detail = null; printFlipped = false; }}>×</button>
               {#if detail.kind === "card"}
                 {@const item = detail}
                 {@const choices = uses(item.id, item.seat)}
@@ -1070,14 +1064,8 @@
                   {/each}
                   <button type="button" onclick={() => showSite()}>World map</button>
                 </div>
-              {:else}
-                {@const entry = readings.at(-1 - page)}
-                {#if entry}
-                  {#key entry}
-                    <div class="stored" data-preview data-ping={`reading:${entry.reading.ref}`}><ReadingPrint reading={entry.reading} line={entry.line} {palette} /></div>
-                  {/key}
-                {/if}
-                {@render steps(readings.length)}
+              {:else if detail.kind === "history"}
+                <ReadingsArchive campaign={view.campaign} {palette} />
               {/if}
             </div>
           </PaperSheet>
@@ -1087,16 +1075,6 @@
     {/if}
   {/if}
 </div>
-
-{#snippet steps(total: number)}
-  {#if total > 1}
-    <footer>
-      <button type="button" disabled={!page} onclick={() => { page--; }}>← Newer</button>
-      <span>{page + 1} / {total}</span>
-      <button type="button" disabled={page + 1 >= total} onclick={() => { page++; }}>Older →</button>
-    </footer>
-  {/if}
-{/snippet}
 
 <style>
   .table { display: block; width: 100%; height: 100%; position: relative; isolation: isolate; overflow: hidden; font-variant-numeric: tabular-nums; }
@@ -1141,8 +1119,7 @@
   .piles { display: flex; gap: var(--space-2); padding: var(--space-3) 0; }
   .piles button { background: var(--ink-paper); color: var(--surface-manila); padding: var(--space-2); font-size: var(--font-size-body); }
   article { width: min(48rem, 80vw); }
-  footer { display: flex; align-items: center; justify-content: space-between; margin-top: var(--space-4); font-size: var(--font-size-body); }
-  footer button { padding: var(--space-1) var(--space-3); border: 1px solid var(--border-paper); }
+  article.archive { width: min(70rem, 82vw); }
   .paper-body { position: relative; padding: var(--space-8); font-size: var(--font-size-card-title); white-space: pre-line; line-height: 1.32; overflow-wrap: anywhere; }
   h2 { font-size: var(--font-size-display); padding-right: var(--space-8); margin-bottom: var(--space-4); }
   h3 { font-size: var(--font-size-sheet-title); margin-top: var(--space-4); }
@@ -1168,7 +1145,6 @@
   .aim button:hover { color: var(--signal-attention); }
   .event { width: min(95vw, 106rem); height: min(90vh, 62rem); }
   .known { width: min(95vw, 104rem); height: min(72vh, 44rem); }
-  .stored { height: 66vh; }
   .public-print { margin: 0 auto; width: 37vh; }
   :global(.bge-scrim[inert]) .print { visibility: hidden; }
   .print { width: 19rem; flex: none; }

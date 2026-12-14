@@ -285,6 +285,7 @@
       {/each}
     </div>
     <h2>Inventory · staged views</h2>
+    <p>Preview on hover, open on click. Count only disclosed contents in filters.</p>
     <div class="cases">
       <button type="button" onclick={() => stage(inventory)}>New box</button>
       <button type="button" onclick={() => fixture(inventory, "december-sabik")}>Opened 0005</button>

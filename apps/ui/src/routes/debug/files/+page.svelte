@@ -7,6 +7,7 @@
   import PlayingCard, { printNotice } from "#lib/cards/PlayingCard.svelte";
   import { loadCardStock, PrintFailures } from "#lib/cards/print.ts";
   import AssessmentSlip from "#lib/files/AssessmentSlip.svelte";
+  import ReadingsArchive from "#lib/story/ReadingsArchive.svelte";
   import FieldFiles from "#lib/files/FieldFiles.svelte";
   import GameBox from "#lib/packages/GameBox.svelte";
   import { pages } from "#lib/files/manual.ts";
@@ -68,6 +69,7 @@
 
   let history = $state(fresh());
   let step = $state<Step>("01-05");
+  let archive = $state(false);
   let section = $state<Section>("decision");
   let view = $state.raw<PlayerView>(viewFor(stage(fresh(), "01-05", true), "p1"));
   provideGuide(() => view.campaign);
@@ -101,6 +103,7 @@
     ? [{ name: view.table.seats[1]!.name, color: passportForSeat(view, view.table.seats[1]!.seat), answer: peer }] : []);
 
   function present(next: PlayerView, mode: Section, label: string) {
+    archive = false;
     view = next;
     tally = false;
     section = mode;
@@ -150,6 +153,7 @@
     const c = next.campaign;
     const intro = full.campaign.readings[0]!;
     c.readings.push({ ...intro, id: ++c.readingsCount, month: c.month });
+    archive = false;
     view = next;
     status = "Reading " + c.readingsCount;
   }
@@ -197,13 +201,16 @@
   <div class="work">
     <header>
       {#each modes as mode (mode)}
-        <button type="button" aria-pressed={section === mode} onclick={() => { section = mode; closed = false; rejected = undefined; tally = false; }}>{mode}</button>
+        <button type="button" aria-pressed={!archive && section === mode} onclick={() => { archive = false; section = mode; closed = false; rejected = undefined; tally = false; }}>{mode}</button>
       {/each}
+      <button type="button" aria-pressed={archive} onclick={() => archive = true}>Readings</button>
       <label><input type="checkbox" bind:checked={readonly} onchange={() => epoch++} /> Read only</label>
       <output>{status}</output>
     </header>
     <div class="desk" data-debug-stage="[data-file-content]" style:background-image={`url(${desk})`}>
-      {#if tally && score}
+      {#if archive}
+        <div class="archive" data-file-content><ReadingsArchive campaign={view.campaign} {palette} /></div>
+      {:else if tally && score}
         {#key epoch}<AssessmentSlip {score} {palette} />{/key}
       {:else if rejected}
         <GameBox {palette} {view} task={{ kind: "destroy", item: "card", ref: "operations/" + rejected, label: "Operations " + rejected }}
@@ -220,7 +227,7 @@
   </div>
   <aside aria-label="Archive and staged histories">
     <h2>Field files</h2>
-    <p>Keep the printed order. Search only what the table knows. Open on your own card and keep every issued copy in reach.</p>
+    <p>Keep the printed order. Search only disclosed files and readings. Scroll the full index or jump by month. Open on your own card and keep every issued copy in reach.</p>
     <h2>Evaluation marks</h2>
     <p>Circle each filed answer before announcing the total. Credit only reports the group kept.</p>
     <div class="controls" data-debug-fixture>
@@ -358,6 +365,7 @@
 <style>
   main { display: grid; grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr) 22rem; height: 100%; }
   .work { min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; }
+  .archive { width: 100%; background: var(--surface-manila); padding: var(--space-3); }
   .desk { background-size: cover; display: grid; place-items: center; grid-template: minmax(0, 1fr) / 1fr; }
   header, .controls { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
   header, aside { padding: var(--space-3); background: var(--surface-chrome); font-size: var(--font-size-label); }
