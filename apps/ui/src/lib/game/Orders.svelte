@@ -1,6 +1,6 @@
 <script lang="ts">
   import Beacon from "#lib/symbols/Beacon.svelte";
-  import { eventRefusal, isFreeAction, mopUpReturn, pack, playerDrawLabel, type Command, type PlayerId, type SeatId, type OptionItem, type PlayerView } from "@repo/game";
+  import { eventRefusal, isFreeAction, pack, playerDrawLabel, type Command, type PlayerId, type SeatId, type OptionItem, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { untrack } from "svelte";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
@@ -19,7 +19,7 @@
   import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
   import EscalationSequence from "#lib/scene/EscalationSequence.svelte";
   import { rehearsal } from "./rehearsal.ts";
-  import { actionRows, decisionTitle, decisionTitles, destination, endMopUp, escalationStep, immediate, liabilityTarget, nameOf, readable } from "./orders.ts";
+  import { actionRows, decisionTitle, decisionTitles, destination, escalationStep, immediate, liabilityTarget, nameOf, readable } from "./orders.ts";
   import { compromisedSafehouses, turnSteps } from "./history.ts";
   import type { DeckPrompt } from "#lib/scene/cardMoves.ts";
   import { restoreTrigger } from "@stefan.inc/boardgame-engine/svelte";
@@ -83,7 +83,6 @@
   let expanded = $derived(blocked.some(row => row.kind === focus?.action));
   const visible = $derived(blocked.length ? [...legal, null, ...(expanded ? blocked : [])] : legal);
   const crowded = $derived(visible.length > 17);
-  const mopUp = $derived(showActions ? endMopUp(view) : undefined);
   const mine = $derived(!passive && view.viewerSeat === game.active);
   const undo = $derived(!passive && !drawingPair && !resolvingDraw && !placement && !cleanup && !finished &&
     !(presenting && (game.pendingTop || game.escalationsInPlay?.length)) && (mine ? view.options : view.observedActions)
@@ -96,7 +95,7 @@
   const idle = $derived.by(() => {
     if (passive || presenting || choosing || obscured || finished || next || decisions.length) return;
     if (mine && end && game.actionsLeft && !game.pendingTop) {
-      return `${game.actionsLeft} ${game.actionsLeft === 1 ? "action" : "actions"} left. Click End actions to end early.`;
+      return `${game.actionsLeft} ${game.actionsLeft === 1 ? "action" : "actions"} left. Click Done to end early.`;
     }
     if (lead && view.viewerSeat && lead !== view.viewerSeat) return `Waiting for ${nameOf(view, lead)}.`;
   });
@@ -185,7 +184,7 @@
     }
   });
   const showDraw = $derived(
-    !!drawLabel && !deckPrompt && !game.pendingTop && !placement && !drawingPair && !resolvingDraw && !finished && !paused,
+    !!drawLabel && !deckPrompt && !game.pendingTop && !placement && !drawingPair && !resolvingDraw && !cleanup && !finished && !paused,
   );
   const showSheet = $derived(Boolean(
     (outbreak && !placement) || (losses.length && !placement) || placement || drawingPair || resolvingDraw
@@ -199,21 +198,48 @@
   </button>
 {/snippet}
 
+{#snippet undoButton()}
+  {@const ask = undo && view.undoReveals}
+  {#if ask && showActions}
+    <InspectSlip {palette} headline="Ask to undo" subtle align="right" disabled={choosing}>
+      {#snippet trigger()}
+        <button class="undo" type="button" data-ping="action:undo" aria-keyshortcuts="Z" aria-disabled={!undo}
+          aria-label="Ask to undo" onclick={() => { if (undo) oncommand(undo); }}>↶ Undo</button>
+      {/snippet}
+      Unanimous vote
+    </InspectSlip>
+  {:else}
+    <button class="undo" type="button" data-ping="action:undo" aria-keyshortcuts="Z" aria-disabled={!undo}
+      aria-label={ask ? "Ask to undo" : "Undo"} onclick={() => { if (undo) oncommand(undo); }}>
+      ↶ {ask ? "Ask to undo" : "Undo"}
+    </button>
+  {/if}
+{/snippet}
+
 <aside bind:this={panel} data-orders data-idle-hint={idle} data-ping-fallback="hud:orders" class:crowded aria-label="Active orders" {@attach feedback("Orders", () => ({ phase: view.phase, active: game.active }))}>
   {#if showSheet}
   <PaperSheet {palette} stock="manila" seed={28} tilt={0.45} crease>
     <header data-ping="hud:orders" {@attach showActions ? guide?.mark("actions") : undefined}>
-      <h2 class:long={heading.length > 12} tabindex="-1" data-vote-return
+      <div class:actions={showActions} tabindex="-1" data-vote-return
         data-mission={`${pack.monthNames[view.campaign.month]} · ${view.campaign.attempt}`}
         data-turn={phaseLabel === null ? game.turn : undefined}>
-        {#key lead}<span data-ink>{heading}</span>{/key}
-      </h2>
-      {#if showActions}
-        <span class="actions">
+        {#if showActions}
           <SymbolTrack id="action" ping="hud:actions" filled={game.actionsLeft} total={Math.max(4, game.actionsLeft)}
-            rows={game.actionsLeft > 5 ? 2 : undefined}
+            rows={game.actionsLeft > 4 ? 2 : undefined}
             label={`${game.actionsLeft} ${game.actionsLeft === 1 ? "action" : "actions"} left`} size={game.actionsLeft > 4 ? "base" : "lg"} />
-        </span>
+        {:else}
+          <h2 class:long={heading.length > 12}>{#key lead}<span data-ink>{heading}</span>{/key}</h2>
+        {/if}
+      </div>
+      {#if showActions}
+        {#if mine || undo}{@render undoButton()}{/if}
+        {#if end && mine}
+          <button class="go" data-ping="action:end-actions" type="button" aria-keyshortcuts={game.actionsLeft ? undefined : "Space"}
+            onclick={() => oncommand(end.command)}>
+            {#if !game.actionsLeft && !choosing}<Beacon tone="attention" />{/if}
+            Done
+          </button>
+        {/if}
       {:else if phaseLabel}
         <span>{phaseLabel}</span>
       {/if}
@@ -415,34 +441,15 @@
           {/if}
         </div>
       {/if}
-      {#if !undo}
-        <footer>
-          {#if next && !passive}
-            <button type="button" class="go" data-ping="action:next" aria-keyshortcuts="Space" onclick={() => oncommand(next.command)}>{#key drawLabel}{#if !choosing}<Beacon tone="attention" />{/if}<span data-ink>{drawLabel} →</span>{/key}</button>
-          {:else}<span data-ping="action:next">{drawLabel}</span>{/if}
-        </footer>
-      {/if}
     {:else if view.phase === "playing.surveillance"}
       <div class="task" role="status">
         <p>{next && !passive ? "Starting turn…" : `Waiting for ${nameOf(view, game.active)}…`}</p>
       </div>
     {/if}
-    {#if undo || (mine && view.phase === "playing.actions" && !game.pendingTop)}
+    {#if !showActions && (undo || showDraw)}
       <footer>
-        <button type="button" data-ping="action:undo" aria-keyshortcuts="Z" aria-disabled={!undo} onclick={() => { if (undo) oncommand(undo); }}>
-          ↶ {undo && view.undoReveals ? "Ask to undo" : "Undo"}
-        </button>
-        {#if end && mine && !game.pendingTop}
-          <button class="go" data-ping="action:end-actions" class:leaving={active.infiltration !== null} type="button" aria-keyshortcuts={game.actionsLeft ? undefined : "Space"} onclick={() => oncommand(end.command)}>
-            {#if !game.actionsLeft && !choosing}<Beacon tone="attention" />{/if}
-            End actions →
-            {#if game.actionsLeft}<br />{game.actionsLeft} {game.actionsLeft === 1 ? "action" : "actions"} left{/if}
-            {#if mopUp}<br />{mopUp}{/if}
-            {#if active.infiltration}
-              {#each mopUpReturn(active.infiltration) as line (line)}<br />{line}{/each}
-            {/if}
-          </button>
-        {:else if showDraw && next && !passive}
+        {#if undo}{@render undoButton()}{/if}
+        {#if showDraw && next && !passive}
           <button type="button" class="go" data-ping="action:next" aria-keyshortcuts="Space" onclick={() => oncommand(next.command)}>{#key drawLabel}{#if !choosing}<Beacon tone="attention" />{/if}<span data-ink>{drawLabel} →</span>{/key}</button>
         {:else if showDraw}
           <span data-ping="action:next">{drawLabel}</span>
@@ -462,12 +469,13 @@
   aside > :global(*) { pointer-events: auto; }
   aside > :global(.paper-sheet) { display: flex; flex-direction: column; min-height: 0; }
   header, footer { flex: none; }
-  .crowded header, .crowded footer { padding-block: var(--space-1); }
-  .crowded .row { line-height: 1.15; }
-  h2.long { font-size: var(--font-size-card-title); }
   header, footer, .row { display: flex; align-items: center; }
   header, footer { justify-content: space-between; gap: var(--space-2); padding: var(--space-2) var(--space-3); }
   header { background: var(--ink-paper); color: var(--surface-manila); }
+  header:has(.actions) { justify-content: flex-start; padding: var(--space-1-5) var(--space-2); gap: var(--space-1); }
+  .crowded header, .crowded footer { padding-block: var(--space-1); }
+  .crowded .row { line-height: 1.15; }
+  h2.long { font-size: var(--font-size-card-title); }
   header > span { white-space: nowrap; }
   h2 { font-family: var(--font-display); font-size: var(--font-size-sheet-title); font-weight: 700; line-height: 1.15; text-transform: uppercase; overflow-wrap: anywhere; }
   .actions { display: flex; color: var(--signal-attention); }
@@ -507,9 +515,12 @@
   .intercept { text-align: left; color: var(--ink-stamp-soviet); font-weight: 600; }
   .task { display: grid; gap: var(--space-3); padding: var(--space-3); }
   .go { position: relative; background: var(--ink-stamp-allied); color: var(--surface-manila); padding: var(--space-1-5) var(--space-2); font-weight: 600; }
-  .go.leaving { max-width: 75%; text-wrap: balance; font-size: var(--font-size-label); }
   .go:hover { background: var(--ink-paper); }
-  footer button[data-ping="action:undo"] { white-space: nowrap; }
+  header .go { margin-left: auto; background: var(--surface-manila); color: var(--ink-paper); }
+  header .go:hover { background: var(--signal-attention); }
+  .undo { white-space: nowrap; }
+  header .undo { padding: var(--space-1-5) var(--space-1); color: var(--surface-manila); }
+  header .undo[aria-disabled="false"]:hover { color: var(--signal-attention); }
   footer .go { text-align: right; text-wrap: balance; }
-  footer button[aria-disabled="true"] { opacity: 0.45; cursor: default; }
+  .undo[aria-disabled="true"] { opacity: 0.45; cursor: default; }
 </style>
