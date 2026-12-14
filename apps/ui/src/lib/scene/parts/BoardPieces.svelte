@@ -1,20 +1,20 @@
 <script lang="ts">
   import type { CityId, RegionId, TeamId } from "@repo/game";
   import { T, useThrelte } from "@threlte/core";
-  import { onDestroy } from "svelte";
-  import { DoubleSide, Vector3 } from "three";
+  import { onDestroy, untrack } from "svelte";
+  import { BoxGeometry, Euler, InstancedMesh, Matrix4, MeshBasicMaterial, Quaternion, Vector3 } from "three";
   import { CITY_POS, CITY_RIM, labelOffset, type SheetPoint } from "#lib/board/mapData.ts";
   import type { MapStickerState } from "#lib/board/mapTexture.ts";
   import { miniatures, type MiniatureId } from "#lib/pieces/inventory.ts";
   import { RESERVE, type BoardCityPieces, type BoardSatellite } from "../board.ts";
   import type { Table } from "../table.svelte.ts";
-  import { IGNORE_3D_BOUNDS, tag3D } from "../feedback3d.ts";
+  import { IGNORE_3D_BOUNDS, projectWorldPoints } from "../feedback3d.ts";
   import { deskToSheet, foldHeight, SHEET_SCALE, sheetToDesk } from "../layout.ts";
   import { supplyAnchor, type SupplyGroup, type SupplySlot } from "../supplyShelf.ts";
   import type { Palette } from "../palette.ts";
   import { tokenLayout } from "../tokenLayout.ts";
-  import Miniature from "./Miniature.svelte";
   import { type PieceKit, CUBE_BADGE_WIDTH } from "./pieceKit.ts";
+  import { boxCornersWorld, PieceInstanceRenderer, type PieceInstanceItem } from "./pieceInstances.ts";
 
   export type CityPick = (city: CityId, team?: TeamId, piece?: MiniatureId) => void;
 
@@ -37,16 +37,15 @@
     stickers,
     satellites = [],
     checkpoints = [],
-    legalCities,
     kit,
     shelf,
-    palette,
     onhot,
     oncityclick,
   }: Props = $props();
 
   let hoveredKey = $state<string | null>(null);
   let hoveredSpot: { x: number; y: number; z: number } | null = null;
+  const projectScratch = new Vector3();
 
   function clearHovered(key: string) {
     if (hoveredKey === key) {
@@ -67,8 +66,8 @@
         position: () => {
           const { width, height } = table.surface!;
           const { x, y, z } = piece.spot;
-          const point = new Vector3(x, y, z).project(camera.current);
-          return { x: (1 + point.x) * width / 2, y: (1 - point.y) * height / 2 };
+          projectScratch.set(x, y, z).project(camera.current);
+          return { x: (1 + projectScratch.x) * width / 2, y: (1 - projectScratch.y) * height / 2 };
         },
       };
     } else if (!over && table.hoveredPiece?.key === key) table.hover(null);
@@ -104,7 +103,7 @@
     if (key) clearHovered(key);
   });
 
-  const { camera, invalidate } = useThrelte();
+  const { camera, renderer, invalidate } = useThrelte();
 
   // At this altitude the camera projects each satellite north of its footprint on the folded sheet.
   const satellitePositions: Record<RegionId, SheetPoint> = {
@@ -138,7 +137,25 @@
     region?: RegionId;
   };
 
+  // Memoize recent layout calculations so transfer paths reuse previousBoard's layout in 0ms.
+  type LayoutCacheEntry = {
+    pieces: Props["pieces"];
+    stickers: Props["stickers"];
+    satellites: NonNullable<Props["satellites"]>;
+    checkpoints: NonNullable<Props["checkpoints"]>;
+    groups: readonly SupplyGroup[];
+    result: Placement[];
+  };
+  const layoutCache: LayoutCacheEntry[] = [];
+
   function placements(pieces: Props["pieces"], stickers: Props["stickers"], satellites: NonNullable<Props["satellites"]>, checkpoints: NonNullable<Props["checkpoints"]>, groups: readonly SupplyGroup[]) {
+    for (let i = layoutCache.length - 1; i >= 0; i--) {
+      const entry = layoutCache[i]!;
+      if (entry.pieces === pieces && entry.stickers === stickers && entry.satellites === satellites &&
+          entry.checkpoints === checkpoints && entry.groups === groups) {
+        return entry.result;
+      }
+    }
     const result: Placement[] = [];
     function place(id: MiniatureId, location: string, at: SheetPoint & { size?: number }, rotation = 0, lift = 0, index = 0, identity?: { region?: RegionId; key?: string; team?: TeamId; cubeCount?: number }) {
       const key = identity?.key ?? [location, id, index].join(":");
@@ -206,6 +223,9 @@
       const angle = wrap ? 0 : Math.atan2(-(pb.y - pa.y), pb.x - pa.x);
       place("checkpoint", `${a}–${b}`, mid, angle + Math.PI / 2);
     });
+
+    layoutCache.push({ pieces, stickers, satellites, checkpoints, groups, result });
+    if (layoutCache.length > 4) layoutCache.shift();
     return result;
   }
 
@@ -304,6 +324,159 @@
     });
   });
 
+  // GPU-instanced visual pools + two lightweight 12-triangle-box proxy meshes for fast raycasting.
+  const rendererBatch = new PieceInstanceRenderer(untrack(() => kit), "BoardPiecesInstanced");
+  const hitBoxGeo = new BoxGeometry(1, 1, 1);
+  const hitBoxMat = new MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+  function makeProxy(capacity: number) {
+    const mesh = new InstancedMesh(hitBoxGeo, hitBoxMat, capacity);
+    mesh.frustumCulled = false;
+    mesh.count = 0;
+    mesh.visible = false;
+    return mesh;
+  }
+  let hitCityMesh = $state.raw(makeProxy(192));
+  let hitOtherMesh = $state.raw(makeProxy(32));
+  let hitCityList: Placement[] = [];
+  let hitOtherList: Placement[] = [];
+  let hoverProxy: "city" | "other" | null = null;
+
+  const tmpPos = new Vector3();
+  const tmpEuler = new Euler();
+  const tmpQuat = new Quaternion();
+  const tmpScale = new Vector3();
+  const tmpPieceMat = new Matrix4();
+  const tmpBoxCenter = new Vector3();
+  const tmpBoxSize = new Vector3();
+  const tmpBoxMat = new Matrix4();
+  const tmpHitMat = new Matrix4();
+
+  function pieceScale(piece: Placement) {
+    return (piece.spot.size ?? 1) * (piece.scale ?? 1) * boardScale(piece.id);
+  }
+
+  $effect(() => {
+    const list = visible;
+    const items: PieceInstanceItem[] = [];
+    const cityPieces: Placement[] = [];
+    const otherPieces: Placement[] = [];
+
+    for (let i = 0; i < list.length; i++) {
+      const piece = list[i]!;
+      const scale = pieceScale(piece);
+      items.push({
+        id: piece.id,
+        cubeCount: piece.cubeCount,
+        x: piece.spot.x,
+        y: piece.spot.y,
+        z: piece.spot.z,
+        rx: piece.rx ?? 0,
+        ry: piece.rotation,
+        rz: piece.rz ?? 0,
+        scale,
+      });
+      if (piece.scale === undefined && scale > 1e-4) {
+        if (piece.city) cityPieces.push(piece);
+        else otherPieces.push(piece);
+      }
+    }
+
+    rendererBatch.sync(items);
+
+    if (cityPieces.length > hitCityMesh.instanceMatrix.count) {
+      hitCityMesh.dispose();
+      hitCityMesh = makeProxy(Math.max(cityPieces.length * 2, 192));
+    }
+    if (otherPieces.length > hitOtherMesh.instanceMatrix.count) {
+      hitOtherMesh.dispose();
+      hitOtherMesh = makeProxy(Math.max(otherPieces.length * 2, 32));
+    }
+
+    const writeProxy = (mesh: InstancedMesh, entries: Placement[]) => {
+      for (let i = 0; i < entries.length; i++) {
+        const piece = entries[i]!;
+        const scale = pieceScale(piece);
+        tmpPos.set(piece.spot.x, piece.spot.y, piece.spot.z);
+        tmpEuler.set(piece.rx ?? 0, piece.rotation, piece.rz ?? 0, "XYZ");
+        tmpQuat.setFromEuler(tmpEuler);
+        tmpScale.setScalar(scale);
+        tmpPieceMat.compose(tmpPos, tmpQuat, tmpScale);
+
+        const bounds = kit.boundsFor(piece.id);
+        bounds.getCenter(tmpBoxCenter);
+        bounds.getSize(tmpBoxSize);
+        tmpBoxSize.set(
+          Math.max(tmpBoxSize.x, 0.008),
+          Math.max(tmpBoxSize.y, 0.004),
+          Math.max(tmpBoxSize.z, 0.008),
+        );
+        tmpBoxMat.compose(tmpBoxCenter, tmpQuat.identity(), tmpBoxSize);
+        tmpHitMat.multiplyMatrices(tmpPieceMat, tmpBoxMat);
+        mesh.setMatrixAt(i, tmpHitMat);
+      }
+      mesh.count = entries.length;
+      mesh.visible = entries.length > 0;
+      mesh.boundingSphere = null;
+      if (entries.length > 0) mesh.instanceMatrix.needsUpdate = true;
+    };
+
+    writeProxy(hitCityMesh, cityPieces);
+    writeProxy(hitOtherMesh, otherPieces);
+    hitCityList = cityPieces;
+    hitOtherList = otherPieces;
+    renderer.shadowMap.needsUpdate = true;
+    invalidate();
+  });
+
+  // Project instanced board pieces into Feedback Engine strictly during capture (0ms during play).
+  $effect(() => {
+    const collector: Parameters<typeof table.feedbackCollectors.add>[0] = (activeCamera, width, height, targets) => {
+      const mat = new Matrix4();
+      const pos = new Vector3();
+      const euler = new Euler();
+      const quat = new Quaternion();
+      const scl = new Vector3();
+      for (const piece of visible) {
+        const scale = pieceScale(piece);
+        if (scale <= 1e-4) continue;
+        pos.set(piece.spot.x, piece.spot.y, piece.spot.z);
+        euler.set(piece.rx ?? 0, piece.rotation, piece.rz ?? 0, "XYZ");
+        quat.setFromEuler(euler);
+        scl.setScalar(scale);
+        mat.compose(pos, quat, scl);
+        const b = kit.boundsFor(piece.id);
+        const rect = projectWorldPoints(
+          boxCornersWorld(b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z, mat),
+          activeCamera,
+          width,
+          height,
+        );
+        if (!rect) continue;
+        targets.push({
+          name: miniatures[piece.id].label + " · " + piece.location,
+          source: "src/lib/scene/parts/Miniature.svelte",
+          ...rect,
+          data: {
+            id: piece.id,
+            location: piece.location,
+            ...(piece.cubeCount ? { cubeCount: piece.cubeCount } : {}),
+            ...(piece.team ? { team: piece.team } : {}),
+          },
+        });
+      }
+    };
+    table.feedbackCollectors.add(collector);
+    return () => { table.feedbackCollectors.delete(collector); };
+  });
+
+  onDestroy(() => {
+    rendererBatch.dispose();
+    hitCityMesh.dispose();
+    hitOtherMesh.dispose();
+    hitBoxGeo.dispose();
+    hitBoxMat.dispose();
+  });
+
   $effect(() => {
     table.teamAnchor = team => {
       const piece = visible.find(item => item.team === team && item.city);
@@ -312,67 +485,68 @@
     return () => { table.teamAnchor = undefined; };
   });
 
-  const ringRadius = CITY_RIM * SHEET_SCALE;
-  const renderedLegalRings = $derived.by(() => {
-    if (!legalCities || legalCities.size === 0) return [];
-    const list: { city: CityId; pos: [number, number, number] }[] = [];
-    for (const cid of legalCities) {
-      const s = sheetToDesk(CITY_POS[cid]);
-      list.push({ city: cid, pos: [s.x, s.y + 0.0022, s.z] });
-    }
-    return list;
-  });
+  const satelliteCones = $derived(visible.filter(p => p.id === "satellite" && p.scale === undefined));
 
-  $effect(() => {
-    void placed;
-    void renderedLegalRings;
-    invalidate();
-  });
+  function handleProxyHover(proxy: "city" | "other", list: Placement[], instanceId: number | undefined) {
+    const piece = instanceId !== undefined ? list[instanceId] : undefined;
+    if (!piece) return;
+    hoverProxy = proxy;
+    if (hoveredKey !== piece.key) setHovered(piece, true);
+  }
+
+  function handleProxyLeave(proxy: "city" | "other") {
+    if (hoverProxy !== proxy) return;
+    hoverProxy = null;
+    if (hoveredKey) clearHovered(hoveredKey);
+  }
 </script>
 
-{#each visible as piece (piece.key)}
-  {@const { id, spot } = piece}
-  <T.Group
-    position={[spot.x, spot.y, spot.z]}
-    rotation={[piece.rx ?? 0, piece.rotation, piece.rz ?? 0]}
-    scale={(spot.size ?? 1) * (piece.scale ?? 1) * boardScale(id)}
-    userData={{ boardTarget: !!piece.city && piece.scale === undefined, ...tag3D(miniatures[id].label + " · " + piece.location, "src/lib/scene/parts/Miniature.svelte", () => ({
-      id, location: piece.location,
-      ...(piece.cubeCount ? { cubeCount: piece.cubeCount } : {}),
-      ...(piece.team ? { team: piece.team } : {}),
-    })) }}
-    onclick={(event) => {
-      if (!piece.city || piece.scale !== undefined) return;
-      event.stopPropagation();
-      oncityclick(piece.city, piece.team, id);
-    }}
-    onpointermove={(event) => event.stopPropagation()}
-    onpointerenter={(event) => {
-      event.stopPropagation();
-      setHovered(piece, true);
-    }}
-    onpointerleave={() => setHovered(piece, false)}
-  >
-    <Miniature {kit} {id} cubeCount={piece.cubeCount} onhoverchange={(over) => setHovered(piece, over)} />
-    {#if id === "satellite" && piece.scale === undefined}
-      <T.Mesh raycast={() => {}} position.y={-0.056} userData={IGNORE_3D_BOUNDS}>
-        <T.ConeGeometry args={[0.044, 0.112, 28, 1, true]} />
-        <T.MeshBasicMaterial color={palette.blueprint} transparent opacity={0.14} side={DoubleSide} depthWrite={false} toneMapped={false} />
-      </T.Mesh>
-    {/if}
-  </T.Group>
-{/each}
+<T is={rendererBatch.group} dispose={false} />
 
-{#each renderedLegalRings as lr (lr.city)}
+<T
+  is={hitCityMesh}
+  dispose={false}
+  userData={{ boardTarget: true, ...IGNORE_3D_BOUNDS }}
+  onclick={(event) => {
+    const piece = event.instanceId !== undefined ? hitCityList[event.instanceId] : undefined;
+    if (!piece?.city || piece.scale !== undefined) return;
+    event.stopPropagation();
+    oncityclick(piece.city, piece.team, piece.id);
+  }}
+  onpointerenter={(event) => {
+    event.stopPropagation();
+    handleProxyHover("city", hitCityList, event.instanceId);
+  }}
+  onpointermove={(event) => {
+    event.stopPropagation();
+    handleProxyHover("city", hitCityList, event.instanceId);
+  }}
+  onpointerleave={() => handleProxyLeave("city")}
+/>
+
+<T
+  is={hitOtherMesh}
+  dispose={false}
+  userData={IGNORE_3D_BOUNDS}
+  onpointerenter={(event) => {
+    event.stopPropagation();
+    handleProxyHover("other", hitOtherList, event.instanceId);
+  }}
+  onpointermove={(event) => {
+    event.stopPropagation();
+    handleProxyHover("other", hitOtherList, event.instanceId);
+  }}
+  onpointerleave={() => handleProxyLeave("other")}
+/>
+
+{#each satelliteCones as sat (sat.key)}
   <T.Mesh
-    position={lr.pos}
-    rotation.x={-Math.PI / 2}
-    onclick={(event) => {
-      event.stopPropagation();
-      oncityclick(lr.city);
-    }}
+    raycast={() => {}}
+    position={[sat.spot.x, sat.spot.y - 0.056 * pieceScale(sat), sat.spot.z]}
+    scale={pieceScale(sat)}
+    userData={IGNORE_3D_BOUNDS}
+    material={kit.satelliteConeMat}
   >
-    <T.RingGeometry args={[ringRadius, ringRadius + 0.004, 42]} />
-    <T.MeshBasicMaterial transparent opacity={0} side={DoubleSide} depthWrite={false} />
+    <T is={kit.satelliteConeGeo} dispose={false} />
   </T.Mesh>
 {/each}

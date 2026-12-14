@@ -82,6 +82,10 @@ export class Stage {
     return this.#playback.tick(ms * this.speed);
   }
 
+  hasActiveActorOtherThan(actor: string): boolean {
+    return this.#playback.hasActiveActorOtherThan(actor);
+  }
+
   #started() {
     this.canUndo = this.#playback.canUndo;
     this.undoDepth = this.#playback.undoDepth;

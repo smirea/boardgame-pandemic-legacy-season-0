@@ -108,9 +108,9 @@ export class BoardMotion {
     this.table = table;
     table.stage.add("transfer", { p: 1 });
     this.captions.add("launch", { opacity: 0 });
-    table.stage.add("flight", { p: 1 });
-    table.stage.add("show", { p: 1 });
-    table.stage.add("beat", { p: 1 });
+    table.overlay.add("flight", { p: 1 });
+    table.overlay.add("show", { p: 1 });
+    table.overlay.add("beat", { p: 1 });
   }
 
   #sync(view: PlayerView, animate: boolean, modes: Modes = {}) {
@@ -179,13 +179,15 @@ export class BoardMotion {
   restore(view: PlayerView) {
     this.#cancel();
     this.table.resetMotion();
-    for (const actor of ["transfer", "flight", "show", "beat"]) this.table.stage.poses[actor]!.p = 1;
+    this.table.stage.poses.transfer!.p = 1;
+    for (const actor of ["flight", "show", "beat"]) this.table.overlay.poses[actor]!.p = 1;
     this.#last = this.#landed = view;
     this.board = boardOf(view.game, view.campaign);
     this.stock = stockOf(view.game, view.campaign.reserve.infections);
     this.#sync(view, false);
     this.effects.syncAtmosphere(view, this.table);
     this.table.stage.tick(100_000);
+    this.table.overlay.tick(100_000);
   }
 
   accept(cues: readonly AnimationCue[], view: PlayerView, root: HTMLElement, spectator: boolean) {
@@ -351,28 +353,33 @@ export class BoardMotion {
     soundscape.holdScore(this.busy);
   }
 
-  // Advance on the very frame the shared desk stage lands, even at inspection speed or after a GPU stall.
+  // Advance on the very frame the target stage lands: 3D transfers ride `table.stage`, while 2D card flights ride `table.overlay` without waking WebGL.
   #play(actor: "beat" | "transfer" | "flight" | "show", name: string, steps: Step[], onframe?: (p: number) => void, reverse = false) {
-    const table = this.table;
-    if (!reverse) table.stage.poses[actor]!.p = 0;
-    table.stage.play({ name, steps }, "passing");
+    const target = actor === "transfer" ? this.table.stage : this.table.overlay;
+    if (!reverse) target.poses[actor]!.p = 0;
+    target.play({ name, steps }, "passing");
     return this.#landing(actor, onframe, reverse);
   }
 
   #landing(actor: "beat" | "transfer" | "flight" | "show", onframe?: (p: number) => void, reverse = false) {
     const table = this.table;
+    const is3d = actor === "transfer";
+    const target = is3d ? table.stage : table.overlay;
     return new Promise<void>((resolve) => {
       const finish = () => {
-        table.onframe = undefined;
+        if (is3d) table.onframe = undefined;
+        else table.onoverlayframe = undefined;
         this.#release = undefined;
         resolve();
       };
       this.#release = finish;
-      table.onframe = () => {
-        const p = table.stage.poses[actor]!.p!;
+      const tick = () => {
+        const p = target.poses[actor]!.p!;
         onframe?.(p);
         if (reverse ? p <= 0 : p >= 1) finish();
       };
+      if (is3d) table.onframe = tick;
+      else table.onoverlayframe = tick;
     });
   }
 
@@ -413,7 +420,7 @@ export class BoardMotion {
 
     if (this.showing.length) {
       if (!reduced) {
-        const p = table.stage.poses.show!.p!;
+        const p = table.overlay.poses.show!.p!;
         // During descent the original run is already returning to the hand with the right velocity.
         if (p > 0.5 && p < 1) await this.#landing("show");
         else if (p <= 0.5) {
@@ -437,7 +444,7 @@ export class BoardMotion {
         return slot ? { ...card, source: cardAnchor(slot) } : card;
       });
       if (reduced) {
-        table.stage.poses.show!.p = 0.5;
+        table.overlay.poses.show!.p = 0.5;
         await this.#progress("beat", "Read the shown cards", 290);
       } else {
         await this.#play("show", "Show the selected cards together and return them", [
@@ -591,9 +598,10 @@ export class BoardMotion {
         (item.cue === "pursuit-changed" && matchesCity(item.city) && item.present) || item.cue === "pursuit-spread");
       const readingTime = dramatic ? 1250 : warning ? 800 : from === "threat" || from === "player" ? 500 : 325;
       if (reduced) {
-        table.stage.poses.flight!.p = 0.5;
+        table.overlay.poses.flight!.p = 0.5;
         focus();
         table.stage.tick(100_000);
+        table.overlay.tick(100_000);
         if ((reveal || flight.placements?.length) && !catchingUp) await this.#progress("beat", "Read " + print.title, 100);
       } else {
         const steps: Step[] = [];
@@ -680,6 +688,7 @@ export class BoardMotion {
     if (batch.line && !catchingUp && !this.#scheduled.size) soundscape.fieldVoice(batch.line);
     if (reduced) {
       table.stage.tick(100_000);
+      table.overlay.tick(100_000);
       announce();
     }
     if (this.spread.length && view.phase !== "playing.threat" && view.phase !== "setup.threat" && view.game?.pendingTop?.t !== "escalation") {
@@ -707,6 +716,7 @@ export class BoardMotion {
 
   dispose() {
     this.#cancel();
+    this.table.disposeOverlay();
     this.effects.dispose();
   }
 }

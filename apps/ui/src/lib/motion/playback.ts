@@ -54,6 +54,16 @@ export class Playback {
     return this.#history.length;
   }
 
+  /** Reports whether any active run animates an actor other than `excluded`. */
+  hasActiveActorOtherThan(excluded: string): boolean {
+    for (const run of this.#running) {
+      for (const [actor] of run.channels) {
+        if (actor !== excluded) return true;
+      }
+    }
+    return false;
+  }
+
   /** Cancels every active run and clears undo history before an atomic scene reconfiguration. */
   reset() {
     this.#running = [];

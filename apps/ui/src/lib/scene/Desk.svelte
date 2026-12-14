@@ -109,7 +109,7 @@
     onready,
   }: Props = $props();
 
-  const marks = $derived(cityMarks(boardPieces ?? [], legalCities, riskSpotlights ?? [], table.stage.poses.ring!));
+  const marks = $derived(cityMarks(boardPieces ?? [], legalCities, riskSpotlights ?? [], table.overlay.poses.ring!));
   const selectCity: CityPick = (city, ...piece) => {
     if (oncityclick) oncityclick(city, ...piece);
     else table.clickCity(city);

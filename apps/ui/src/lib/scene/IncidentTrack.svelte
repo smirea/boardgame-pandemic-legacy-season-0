@@ -8,7 +8,7 @@
   const spent = $derived(total - left);
   const hit = $derived(motion.impact);
   const moving = $derived(!!motion.table.previousBoard);
-  const p = $derived(motion.table.stage.poses.beat!.p!);
+  const p = $derived(motion.table.overlay.poses.beat!.p!);
   const zoom = $derived(!hit ? 0 : motion.table.reduced ? 1 : moving
     ? Math.min(1, motion.table.stage.poses.transfer!.p! * 1.45) : Math.min(1, (1 - p) * 4));
   const lift = $derived(zoom * zoom * (3 - 2 * zoom));

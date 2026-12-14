@@ -7,7 +7,7 @@
   import { T, useTask, useThrelte } from "@threlte/core";
   import { interactivity } from "@threlte/extras";
   import { getAbortSignal, onDestroy, onMount, untrack } from "svelte";
-  import { Color, PMREMGenerator, RepeatWrapping, Vector3 } from "three";
+  import { Color, MeshBasicMaterial, PlaneGeometry, PMREMGenerator, RepeatWrapping, Vector3 } from "three";
   import type { CanvasTexture, Object3D, PerspectiveCamera, SpotLight } from "three";
   import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
   import { pack } from "@repo/game";
@@ -176,6 +176,9 @@
         } else {
           targets.push(...cityTargets);
         }
+        for (const collect of table.feedbackCollectors) {
+          collect(activeCamera, width, height, targets);
+        }
       },
     }),
   );
@@ -190,7 +193,9 @@
 
   interactivity({
     filter(hits) {
-      const puck = hits.find(({ object }) => object.userData.puckCity);
+      const puckCityOf = (hit: (typeof hits)[number]) =>
+        hit.object.userData.puckCity ?? hit.object.userData.puckCityAt?.(hit.faceIndex);
+      const puck = hits.find((hit) => puckCityOf(hit));
       const uv = hits.find(({ object }) => object.name === "FoldedMap")?.uv;
       const point = uv && { x: uv.x * SHEET_W, y: (1 - uv.y) * SHEET_H };
       const target = puck || (point && cityAt(point, 0, mapStickers)) || hits.some(({ object }) => hasTarget(object, "boardTarget"));
@@ -206,7 +211,7 @@
       // while keeping active standees above neighboring resting standees and both above the map and pucks.
       const priority = (object: Object3D) => {
         if (object.userData.bridge) return 3;
-        if (object.name === "FoldedMap" || object.userData.puckCity) return 0;
+        if (object.name === "FoldedMap" || object.userData.puckCity || object.userData.puckCityAt) return 0;
         const city = object.userData.standeeCity;
         if (city && city !== activeStand?.city) return 1;
         return 2;
@@ -232,16 +237,20 @@
     stage.onwake = null;
     renderer.shadowMap.autoUpdate = true;
   });
-  let wasMoving = false;
+  let wasShadowMoving = false;
+  let wasViewMoving = false;
   useTask(
     (delta) => {
       if (clockSec !== undefined) return;
-      const moving = table.tick(delta * 1000);
-      if (moving || wasMoving) {
+      const motion = table.tick(delta * 1000);
+      if (motion === "shadow" || wasShadowMoving) {
         // Fire one final shadow-map refresh on the settling tick so Z Undo / closing sequences never leave stale shadows.
         moved();
+      } else if (motion === "view" || wasViewMoving) {
+        invalidate();
       }
-      wasMoving = moving;
+      wasShadowMoving = motion === "shadow";
+      wasViewMoving = motion === "view";
     },
     { autoInvalidate: false },
   );
@@ -431,6 +440,16 @@
   let owner: HoverSource | null = null;
   let leaveTimer: ReturnType<typeof setTimeout> | undefined;
   const projectVec = new Vector3();
+  const bridgeGeo = new PlaneGeometry(1, 1);
+  const bridgeMat = new MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, depthTest: false });
+  onDestroy(() => {
+    bridgeGeo.dispose();
+    bridgeMat.dispose();
+  });
+  const screenVec = new Vector3();
+  const rayVec = new Vector3();
+  const skyColor = new Color();
+  const medusaColor = new Color();
 
   $effect(() => {
     table.pawnAnchor = seat => {
@@ -644,15 +663,15 @@
       width, height,
       toScreen(point) {
         const { x, y, z } = sheetToDesk(point);
-        const projected = new Vector3(x, y, z).project(camera);
-        return { x: (1 + projected.x) * width / 2, y: (1 - projected.y) * height / 2 };
+        screenVec.set(x, y, z).project(camera);
+        return { x: (1 + screenVec.x) * width / 2, y: (1 - screenVec.y) * height / 2 };
       },
       toMap({ x, y }) {
         const eye = camera.position;
-        const ray = new Vector3(2 * x / width - 1, 1 - 2 * y / height, 0.5).unproject(camera).sub(eye);
+        rayVec.set(2 * x / width - 1, 1 - 2 * y / height, 0.5).unproject(camera).sub(eye);
         function atHeight(h: number) {
-          const t = (h - eye.y) / ray.y;
-          return deskToSheet(eye.x + t * ray.x, eye.z + t * ray.z);
+          const t = (h - eye.y) / rayVec.y;
+          return deskToSheet(eye.x + t * rayVec.x, eye.z + t * rayVec.z);
         }
         // Intersect the folded paper, which can sit a full centimetre above the desk.
         let point = atHeight(0);
@@ -727,10 +746,13 @@
   const windowIntensity = $derived(dreadPose.windowIntensity!);
   const hemiIntensity = $derived(dreadPose.hemiIntensity!);
   const hemiSky = $derived.by(() => {
-    const base = new Color(palette.window);
+    skyColor.set(palette.window);
     const cast = Math.min(1, Math.max(0, dreadPose.medusaCast ?? 0));
-    if (cast > 0.001) base.lerp(new Color(palette.medusa), cast * 0.55);
-    return `#${base.getHexString()}`;
+    if (cast > 0.001) {
+      medusaColor.set(palette.medusa);
+      skyColor.lerp(medusaColor, cast * 0.55);
+    }
+    return `#${skyColor.getHexString()}`;
   });
 
   onMount(() => {
@@ -776,7 +798,7 @@
 
 <T.Object3D bind:ref={windowTarget} position={[0.1, 0, -0.1]} />
 {#if windowTarget}
-  <!-- three only shines a spot light through a texture when the light also casts shadows. -->
+  <!-- Three.js projects SpotLight.map without castShadow, avoiding a redundant 1024px shadow pass every moving frame. -->
   <T.SpotLight
     position={[2.1, 1.3, -1.1]}
     color={palette.window}
@@ -784,11 +806,6 @@
     angle={0.36}
     penumbra={0.25}
     map={blinds}
-    castShadow
-    shadow.mapSize={[1024, 1024]}
-    shadow.bias={-0.0006}
-    shadow.camera.near={0.6}
-    shadow.camera.far={5}
     oncreate={(light) => aim(light, windowTarget)}
   />
 {/if}
@@ -800,6 +817,7 @@
 
 <FoldedMap
   stickers={mapStickers}
+  {legalCities}
   {...map}
   {puckShift}
   onhover={(city) => hover("map", city)}
@@ -834,7 +852,7 @@
   <ExplosionBurst {spec} {palette} />
 {/each}
 
-<SupplyShelf {kit} groups={shelf} previous={table.previousBoard?.shelf} progress={table.previousBoard ? table.stage.poses.transfer!.p! : 1} />
+<SupplyShelf {kit} {table} groups={shelf} previous={table.previousBoard?.shelf} progress={table.previousBoard ? table.stage.poses.transfer!.p! : 1} />
 <MonthTrack faces={monthFaces} cross={monthCross} {poses} edge={palette.manilaDeep} ontoggle={(index) => onmonth ? onmonth(index + 1) : table.toggleMonth(index)} {onhot} />
 <ThreatTrack discs={threatDiscs} marker={poses["threat-marker"]!} {palette} onselect={(index) => onthreat ? onthreat() : table.selectThreat(index)} {onhot} />
 
@@ -868,7 +886,9 @@
     <T.Mesh
       position={[center, spot.y, spot.z + (south - north) / 2]}
       rotation.x={-Math.PI / 2}
+      scale={[2 * (halfSpan + 0.032), north + south, 1]}
       userData={{ ...IGNORE_3D_BOUNDS, bridge: true }}
+      material={bridgeMat}
       onpointerenter={() => {
         bridgeCity = city;
         if (hoveringOtherCity(city)) return;
@@ -882,8 +902,7 @@
         checkLeave();
       }}
     >
-      <T.PlaneGeometry args={[2 * (halfSpan + 0.032), north + south]} />
-      <T.MeshBasicMaterial transparent opacity={0} depthWrite={false} depthTest={false} />
+      <T is={bridgeGeo} dispose={false} />
     </T.Mesh>
   {/if}
 {/each}

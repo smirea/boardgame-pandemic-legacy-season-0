@@ -1,3 +1,4 @@
+import type { Camera } from "three";
 import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
 import { pack } from "@repo/game";
 import type { MiniatureId } from "#lib/pieces/inventory.ts";
@@ -7,6 +8,7 @@ import type { Channels, Sequence } from "#lib/motion/sequence.ts";
 import { Stage } from "#lib/motion/stage.svelte.ts";
 import type { Board } from "./board.ts";
 import { CALM_DREAD, dreadChannels, type DreadState } from "./dread.ts";
+import type { ProjectedTarget } from "./feedback3d.ts";
 import {
   CAMERA,
   CAMPAIGN_MONTHS,
@@ -87,30 +89,66 @@ type Snapshot = {
 
 export class Table {
   stage = new Stage();
+  /** Pure 2D DOM overlay animations (card flights, beats, city rings, target cues) that never wake WebGL. */
+  overlay = new Stage();
   previousBoard = $state.raw<Board>();
   reduceMotion = $state(false);
   get reduced() { return this.reduceMotion || prefersReducedMotion(); }
   renderedFrames?: () => number;
   onframe?: () => void;
+  onoverlayframe?: () => void;
+  feedbackCollectors = new Set<(camera: Camera, width: number, height: number, targets: ProjectedTarget[]) => void>();
   catchUp = 1;
 
   #crossings = new Map<PassportColor, Crossing>();
+  #overlayRaf = 0;
+  #overlayLast = 0;
   elapsed = 0;
-  tick(ms: number) {
+  tick(ms: number): "shadow" | "view" | "none" {
     const step = Math.min(85, ms) * this.catchUp;
     this.elapsed += step * this.stage.speed;
+    const shadow = this.stage.hasActiveActorOtherThan("camera");
     const moved = this.stage.tick(step);
     this.onframe?.();
-    return moved;
+    if (!moved) return "none";
+    return shadow ? "shadow" : "view";
   }
+
+  disposeOverlay() {
+    if (this.#overlayRaf) {
+      cancelAnimationFrame(this.#overlayRaf);
+      this.#overlayRaf = 0;
+      this.#overlayLast = 0;
+    }
+  }
+
+  #wakeOverlay = () => {
+    if (typeof window === "undefined" || this.#overlayRaf) return;
+    this.#overlayLast = performance.now();
+    const stepFrame = (now: number) => {
+      const dt = this.#overlayLast ? Math.min(85, now - this.#overlayLast) : 16;
+      this.#overlayLast = now;
+      const moved = this.overlay.tick(dt * this.catchUp * this.stage.speed);
+      this.onoverlayframe?.();
+      if (moved) {
+        this.#overlayRaf = requestAnimationFrame(stepFrame);
+      } else {
+        this.#overlayRaf = 0;
+        this.#overlayLast = 0;
+      }
+    };
+    this.#overlayRaf = requestAnimationFrame(stepFrame);
+  };
 
   resetMotion() {
     this.stage.reset();
+    this.overlay.reset();
+    this.disposeOverlay();
     this.#crossings.clear();
     this.previousBoard = undefined;
     Object.assign(this.stage.poses.camera!, CAMERA.home);
-    Object.assign(this.stage.poses.ring!, { drawn: 0 });
-    this.stage.add("targets", this.#targetPose());
+    Object.assign(this.overlay.poses.ring!, { drawn: 0 });
+    this.overlay.add("targets", this.#targetPose());
     Object.assign(this.stage.poses["threat-marker"]!, threatSlotPose(this.threatSlot));
     Object.assign(this.stage.poses.dread!, dreadChannels(this.dread));
     this.crossedMonths.forEach((crossed, i) => this.stage.poses[`month-${i}`]!.crossed = Number(crossed));
@@ -150,8 +188,9 @@ export class Table {
 
   constructor() {
     this.stage.add("camera", { ...CAMERA.home });
-    this.stage.add("ring", { index: -1, drawn: 0 });
-    this.stage.add("targets", this.#targetPose());
+    this.overlay.add("ring", { index: -1, drawn: 0 });
+    this.overlay.add("targets", this.#targetPose());
+    this.overlay.onwake = this.#wakeOverlay;
     for (const seat of SEATS) {
       const stand = this.#standing(seat, this.at);
       this.stage.add(`pawn-${seat}`, {
@@ -393,7 +432,7 @@ export class Table {
   pulseCity(city: CityId, label?: string) {
     const pulse = ringTo(CITY_DECK.indexOf(city), label ?? cityName(city));
     pulse.steps.push({ wait: 360 }, { move: "ring", to: { drawn: 0 }, ms: 210 });
-    this.stage.play(pulse, "passing");
+    this.overlay.play(pulse, "passing");
   }
 
   /** Live-play cue choreography: lifts and settles a pawn when its turn starts or its alias shifts. */
@@ -452,7 +491,7 @@ export class Table {
   markTargets(cities: readonly CityId[]) {
     if (cities.length === this.#targets.size && cities.every(city => this.#targets.has(city))) return;
     this.#targets = new Set(cities);
-    this.stage.play({
+    this.overlay.play({
       name: cities.length ? "Mark objective cities" : "Lift objective marks",
       steps: [{ move: "targets", to: this.#targetPose(), ms: this.reduced ? 0 : 185, ease: "glide" }],
     }, "passing");

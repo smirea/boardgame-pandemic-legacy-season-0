@@ -1,7 +1,8 @@
 <script lang="ts">
   import ThreatMarker from "./ThreatMarker.svelte";
   import { T } from "@threlte/core";
-  import type { Texture } from "three";
+  import { onDestroy, untrack } from "svelte";
+  import { BoxGeometry, CircleGeometry, CylinderGeometry, MeshStandardMaterial, type Texture } from "three";
   import { SHEET_H, SHEET_W } from "#lib/board/mapData.ts";
   import type { Channels } from "#lib/motion/sequence.ts";
   import { tag3D } from "../feedback3d.ts";
@@ -21,6 +22,23 @@
   const radius = THREAT_TRACK.radius * SHEET_SCALE;
   const thickness = THREAT_TRACK.thickness;
   const flat = -Math.PI / 2;
+
+  const railGeo = new BoxGeometry(1, 0.0011, 0.0028);
+  const discBodyGeo = new CylinderGeometry(radius, radius * 1.03, thickness, 32);
+  const discFaceGeo = new CircleGeometry(radius, 32);
+  const railMat = new MeshStandardMaterial({ color: untrack(() => palette.ink), roughness: 0.55 });
+  const bodyMat = new MeshStandardMaterial({ color: untrack(() => palette.margin), roughness: 0.8 });
+  $effect(() => {
+    railMat.color.set(palette.ink);
+    bodyMat.color.set(palette.margin);
+  });
+  onDestroy(() => {
+    railGeo.dispose();
+    discBodyGeo.dispose();
+    discFaceGeo.dispose();
+    railMat.dispose();
+    bodyMat.dispose();
+  });
 
   const slots = THREAT_RATES.map((rate, index) => {
     const center = threatSlotCenter(index);
@@ -57,9 +75,8 @@
 <T.Group userData={tag3D("ThreatTrack", "src/lib/scene/parts/ThreatTrack.svelte")}>
   <T.Group rotation.y={rad(MAP_YAW)}>
     {#each rails as rail (rail.index)}
-      <T.Mesh position={[rail.x, rail.y, rail.z]} rotation.z={rail.rz} castShadow>
-        <T.BoxGeometry args={[rail.length, 0.0011, 0.0028]} />
-        <T.MeshStandardMaterial color={palette.ink} roughness={0.55} />
+      <T.Mesh position={[rail.x, rail.y, rail.z]} rotation.z={rail.rz} scale.x={rail.length} castShadow material={railMat}>
+        <T is={railGeo} dispose={false} />
       </T.Mesh>
     {/each}
 
@@ -79,12 +96,11 @@
         onpointerenter={() => onhot(true)}
         onpointerleave={() => onhot(false)}
       >
-        <T.Mesh position.y={thickness / 2} castShadow receiveShadow>
-          <T.CylinderGeometry args={[radius, radius * 1.03, thickness, 32]} />
-          <T.MeshStandardMaterial color={palette.margin} roughness={0.8} />
+        <T.Mesh position.y={thickness / 2} castShadow receiveShadow material={bodyMat}>
+          <T is={discBodyGeo} dispose={false} />
         </T.Mesh>
         <T.Mesh position.y={thickness + 0.00015} rotation.x={flat} receiveShadow>
-          <T.CircleGeometry args={[radius, 32]} />
+          <T is={discFaceGeo} dispose={false} />
           <T.MeshStandardMaterial map={discs[slot.index]} roughness={0.8} />
         </T.Mesh>
       </T.Group>

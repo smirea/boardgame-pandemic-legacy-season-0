@@ -1,10 +1,17 @@
+<script module lang="ts">
+  import { BoxGeometry, PlaneGeometry } from "three";
+  import { CARD_SIZE } from "../layout.ts";
+  import { CARD_THICKNESS as STOCK } from "../table.svelte.ts";
+
+  const cardBodyGeo = new BoxGeometry(CARD_SIZE.width, STOCK * 0.82, CARD_SIZE.height);
+  const cardFaceGeo = new PlaneGeometry(CARD_SIZE.width, CARD_SIZE.height);
+</script>
+
 <script lang="ts">
   import { T } from "@threlte/core";
   import type { Texture } from "three";
   import type { Channels } from "#lib/motion/sequence.ts";
   import type { Feedback3DTag } from "../feedback3d.ts";
-  import { CARD_SIZE } from "../layout.ts";
-  import { CARD_THICKNESS as STOCK } from "../table.svelte.ts";
   import { rad } from "../three.ts";
 
   type Props = {
@@ -19,7 +26,6 @@
   };
   let { pose, face, back, edge, glow, feedbackTag, onpick, onhot }: Props = $props();
 
-  const { width: WIDTH, height: HEIGHT } = CARD_SIZE;
   const flat = -Math.PI / 2;
 
   // The lamp is aimed at the desk, so a card lifted to the lens would go dark just as it is meant to be read.
@@ -39,16 +45,16 @@
   onpointerleave={() => onhot(false)}
 >
   <T.Mesh castShadow={pose.y! < 0.2}>
-    <T.BoxGeometry args={[WIDTH, STOCK * 0.82, HEIGHT]} />
+    <T is={cardBodyGeo} dispose={false} />
     <T.MeshStandardMaterial color={edge} roughness={0.9} />
   </T.Mesh>
   <T.Mesh position.y={STOCK * 0.48} rotation.x={flat} receiveShadow>
-    <T.PlaneGeometry args={[WIDTH, HEIGHT]} />
+    <T is={cardFaceGeo} dispose={false} />
     <T.MeshStandardMaterial map={face} roughness={0.8} emissive={glow} emissiveMap={face} emissiveIntensity={lift} />
   </T.Mesh>
   <T.Group rotation.z={Math.PI}>
     <T.Mesh position.y={STOCK * 0.48} rotation.x={flat} receiveShadow>
-      <T.PlaneGeometry args={[WIDTH, HEIGHT]} />
+      <T is={cardFaceGeo} dispose={false} />
       <T.MeshStandardMaterial map={back} roughness={0.6} />
     </T.Mesh>
   </T.Group>

@@ -7,7 +7,7 @@
   import { cityAt, SHEET_H, SHEET_W } from "#lib/board/mapData.ts";
   import type { MapStickerState } from "#lib/board/mapTexture.ts";
   import { tag3D } from "../feedback3d.ts";
-  import { foldHeight, MAP_YAW, PUCK_DROP, SHEET_SCALE } from "../layout.ts";
+  import { foldHeight, MAP_YAW, SHEET_SCALE } from "../layout.ts";
   import { cityPucks } from "./cityPucks.ts";
   import { rad } from "../three.ts";
 
@@ -16,16 +16,18 @@
     puckSheet: Texture;
     puckShift: Partial<Record<CityId, number>>;
     stickers?: MapStickerState;
+    legalCities?: ReadonlySet<CityId>;
     onhover: (city: CityId | null) => void;
     oncity: (city: CityId) => void;
   };
 
-  let { sheet, puckSheet, puckShift, stickers, onhover, oncity }: Props = $props();
+  let { sheet, puckSheet, puckShift, stickers, legalCities, onhover, oncity }: Props = $props();
 
   // Multiples of four and two, so a row of vertices lies exactly along every fold.
   const COLUMNS = 96;
   const ROWS = 32;
   const SLACK = 5;
+  const LEGAL_SLACK = 15;
 
   const geometry = new BufferGeometry();
   {
@@ -56,23 +58,32 @@
     face.map = edge.map = puckSheet;
     face.needsUpdate = edge.needsUpdate = true;
   });
+  $effect(() => {
+    pucks.syncShifts(puckShift);
+  });
   onDestroy(() => {
     geometry.dispose();
-    for (const puck of pucks) puck.geometry.dispose();
+    pucks.dispose();
     face.dispose();
     edge.dispose();
   });
 
-  const cityUnder = (uv: { x: number; y: number } | undefined) =>
-    uv ? cityAt({ x: uv.x * SHEET_W, y: (1 - uv.y) * SHEET_H }, SLACK, stickers) : null;
+  const cityUnder = (uv: { x: number; y: number } | undefined, allowLegalSlack = false) => {
+    if (!uv) return null;
+    const pt = { x: uv.x * SHEET_W, y: (1 - uv.y) * SHEET_H };
+    const hit = cityAt(pt, SLACK, stickers);
+    if (hit || !allowLegalSlack || !legalCities?.size) return hit;
+    const wide = cityAt(pt, LEGAL_SLACK, stickers);
+    return wide && legalCities.has(wide) ? wide : null;
+  };
 </script>
 
 <T.Group
   rotation.y={rad(MAP_YAW)}
-  onpointermove={(event) => onhover(event.object.userData.puckCity ?? cityUnder(event.uv))}
+  onpointermove={(event) => onhover(event.object.userData.puckCityAt?.(event.faceIndex) ?? cityUnder(event.uv))}
   onpointerleave={() => onhover(null)}
   onclick={(event) => {
-    const city = event.object.userData.puckCity ?? cityUnder(event.uv);
+    const city = event.object.userData.puckCityAt?.(event.faceIndex) ?? cityUnder(event.uv, true);
     if (city) oncity(city);
   }}
 >
@@ -85,16 +96,13 @@
     <T is={geometry} dispose={false} />
     <T.MeshStandardMaterial map={sheet} roughness={0.94} flatShading />
   </T.Mesh>
-  {#each pucks as { id, geometry: puck, spot } (id)}
-    {@const shift = puckShift[id] ?? 0}
-    <T.Mesh
-      userData={{ puckCity: id }}
-      position={[spot.x, spot.y + shift * 0.001, spot.z + shift * PUCK_DROP]}
-      material={[face, edge]}
-      castShadow
-      receiveShadow
-    >
-      <T is={puck} dispose={false} />
-    </T.Mesh>
-  {/each}
+  <T.Mesh
+    name="CityPucks"
+    userData={{ puckCityAt: pucks.cityAtFace }}
+    material={[face, edge]}
+    castShadow
+    receiveShadow
+  >
+    <T is={pucks.geometry} dispose={false} />
+  </T.Mesh>
 </T.Group>

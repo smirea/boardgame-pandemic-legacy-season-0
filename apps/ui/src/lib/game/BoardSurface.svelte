@@ -92,7 +92,7 @@
   } = $props();
 
   const targets = $derived.by(() => {
-    const marks = table.stage.poses.targets!;
+    const marks = table.overlay.poses.targets!;
     return CITY_DECK.flatMap(city => marks[city]! > 0 ? [{ city, kind: "target" as const, pct: marks[city]! }] : []);
   });
   const activeSpotlights = $derived(riskSpotlights?.length ? [...targets, ...riskSpotlights] : targets);

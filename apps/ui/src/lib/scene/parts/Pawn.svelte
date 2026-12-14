@@ -1,3 +1,27 @@
+<script module lang="ts">
+  import { BoxGeometry, CircleGeometry, CylinderGeometry, PlaneGeometry, TorusGeometry } from "three";
+  import { STANDEE } from "../layout.ts";
+
+  const feltGeo = new CylinderGeometry(STANDEE.feltRadius, STANDEE.feltRadius, STANDEE.feltHeight, 28);
+  const baseGeo = new CylinderGeometry(STANDEE.baseRadiusTop, STANDEE.baseRadiusBottom, STANDEE.baseHeight, 28);
+  const collarGeo = new TorusGeometry(STANDEE.baseRadiusTop, 0.00045, 8, 28);
+  const clipGeo = new BoxGeometry(0.009, 0.0022, 0.0026);
+  const cutoutGeo = new PlaneGeometry(STANDEE.cutoutW, STANDEE.cutoutH);
+
+  const pilotGeoCache = new Map<number, { disc: CircleGeometry; post: CylinderGeometry }>();
+  function pilotGeos(radius: number) {
+    let entry = pilotGeoCache.get(radius);
+    if (!entry) {
+      entry = {
+        disc: new CircleGeometry(radius, 24),
+        post: new CylinderGeometry(radius * 0.22, radius * 0.28, radius * 1.1, 10),
+      };
+      pilotGeoCache.set(radius, entry);
+    }
+    return entry;
+  }
+</script>
+
 <script lang="ts">
   import PieceBeacon from "./PieceBeacon.svelte";
   import type { Affiliation, PassportColor } from "@repo/game";
@@ -13,7 +37,6 @@
   import { makeCanvas } from "#lib/board/paint.ts";
   import type { Channels } from "#lib/motion/sequence.ts";
   import { tag3D } from "../feedback3d.ts";
-  import { STANDEE } from "../layout.ts";
   import { cloneTintedModel, type DeskModels, type VehicleKey } from "../models.ts";
   import type { Palette } from "../palette.ts";
   import { printed, rad } from "../three.ts";
@@ -70,13 +93,12 @@
     plane: { pos: [0.009, 0.0195, 0], radius: 0.0072, tilt: -0.44 },
   };
 
+  type StandeeCacheEntry = { tex: CanvasTexture; mask: ImageData };
+  const standeeCache = new Map<string, StandeeCacheEntry>();
+  let standeeCachePalette: Palette | null = null;
   let standeeTex = $state.raw<CanvasTexture>();
-  const portraitMask = $derived.by(() => {
-    if (!standeeTex) return;
-    const { context } = makeCanvas(32, 40, 1);
-    context.drawImage(standeeTex.image, 0, 0, 32, 40);
-    return context.getImageData(0, 0, 32, 40);
-  });
+  let portraitMask = $state.raw<ImageData>();
+
   function coversPortrait(uv?: { x: number; y: number }) {
     if (!uv || !portraitMask) return false;
     const { width, height, data } = portraitMask;
@@ -89,19 +111,44 @@
     alphaTest: 0.42,
     side: DoubleSide,
   });
-  onDestroy(() => depthMat.dispose());
+  onDestroy(() => {
+    depthMat.dispose();
+    for (const entry of standeeCache.values()) entry.tex.dispose();
+    standeeCache.clear();
+  });
   let pilotTex = $state.raw<CanvasTexture>();
 
   $effect(() => {
+    const currentPalette = palette;
+    if (standeeCachePalette && standeeCachePalette !== currentPalette) {
+      for (const entry of standeeCache.values()) entry.tex.dispose();
+      standeeCache.clear();
+    }
+    standeeCachePalette = currentPalette;
     const appearance = { ...agentRoster[seat].appearance };
-    const nextStandee = printed(
-      paintStandeeCutout(palette, seat, { hovered: isHovered, selected, tapered: hideBase, appearance }),
-      anisotropy,
-    );
-    depthMat.map = nextStandee;
-    standeeTex = nextStandee;
+    const key = `${seat}|${isHovered ? 1 : 0}|${selected ? 1 : 0}|${hideBase ? 1 : 0}|${JSON.stringify(appearance)}`;
+    let entry = standeeCache.get(key);
+    if (!entry) {
+      const tex = printed(
+        paintStandeeCutout(currentPalette, seat, { hovered: isHovered, selected, tapered: hideBase, appearance }),
+        anisotropy,
+      );
+      const { context } = makeCanvas(32, 40, 1);
+      context.drawImage(tex.image, 0, 0, 32, 40);
+      entry = { tex, mask: context.getImageData(0, 0, 32, 40) };
+      if (standeeCache.size >= 8) {
+        const oldestKey = standeeCache.keys().next().value;
+        if (oldestKey !== undefined) {
+          standeeCache.get(oldestKey)?.tex.dispose();
+          standeeCache.delete(oldestKey);
+        }
+      }
+      standeeCache.set(key, entry);
+    }
+    depthMat.map = entry.tex;
+    standeeTex = entry.tex;
+    portraitMask = entry.mask;
     invalidate();
-    return () => nextStandee.dispose();
   });
 
   $effect(() => {
@@ -196,19 +243,19 @@
       {#if !hideBase}
         <!-- Dark felt foot pad so pale seat colors keep a crisp dark edge against light map paper -->
         <T.Mesh position.y={STANDEE.feltHeight / 2} castShadow receiveShadow>
-          <T.CylinderGeometry args={[STANDEE.feltRadius, STANDEE.feltRadius, STANDEE.feltHeight, 28]} />
+          <T is={feltGeo} dispose={false} />
           <T.MeshStandardMaterial color={palette.medallion} roughness={1} />
         </T.Mesh>
 
         <!-- Weighted enameled seat-color circular plinth -->
         <T.Mesh position.y={STANDEE.feltHeight + STANDEE.baseHeight / 2} castShadow receiveShadow>
-          <T.CylinderGeometry args={[STANDEE.baseRadiusTop, STANDEE.baseRadiusBottom, STANDEE.baseHeight, 28]} />
+          <T is={baseGeo} dispose={false} />
           <T.MeshStandardMaterial color={seatColor} roughness={0.34} metalness={0.08} />
         </T.Mesh>
 
         <!-- Slim turned brass collar accent on the stand rim -->
         <T.Mesh position.y={STANDEE.feltHeight + STANDEE.baseHeight} rotation.x={Math.PI / 2}>
-          <T.TorusGeometry args={[STANDEE.baseRadiusTop, 0.00045, 8, 28]} />
+          <T is={collarGeo} dispose={false} />
           <T.MeshStandardMaterial color={palette.foil} roughness={0.28} metalness={0.74} />
         </T.Mesh>
 
@@ -216,7 +263,7 @@
 
         <!-- Compact slot clip anchoring a solo cutout silhouette into its individual plinth -->
         <T.Mesh position.y={STANDEE.feltHeight + STANDEE.baseHeight + 0.0008} castShadow>
-          <T.BoxGeometry args={[0.009, 0.0022, 0.0026]} />
+          <T is={clipGeo} dispose={false} />
           <T.MeshStandardMaterial color={seatColor} roughness={0.36} metalness={0.14} />
         </T.Mesh>
       {/if}
@@ -234,7 +281,7 @@
             castShadow
             customDepthMaterial={depthMat}
           >
-            <T.PlaneGeometry args={[STANDEE.cutoutW, STANDEE.cutoutH]} />
+            <T is={cutoutGeo} dispose={false} />
             <T.MeshStandardMaterial
               map={standeeTex}
               transparent
@@ -252,6 +299,7 @@
   <!-- Morphed 3D Travel Vehicle (Roadster / Coastal Launch / Twin-Prop Airliner) with live driver/pilot face -->
   {#if activeVehicle}
     {@const socket = PILOT_SOCKET[activeVehicle.key]}
+    {@const pGeos = pilotGeos(socket.radius)}
     <T.Group rotation.y={rad(pose.vehRy ?? 0)} scale={Math.max(0.001, activeVehicle.scale)}>
       <T.Group rotation={[rad(pose.vehRoll ?? 0), 0, rad(pose.vehPitch ?? 0)]}>
         <T is={activeVehicle.object} dispose={false} />
@@ -260,11 +308,11 @@
         {#if pilotTex}
           <T.Group position={socket.pos} rotation={[socket.tilt, -rad(pose.vehRy ?? 0), 0, "YXZ"]}>
             <T.Mesh castShadow>
-              <T.CircleGeometry args={[socket.radius, 24]} />
+              <T is={pGeos.disc} dispose={false} />
               <T.MeshStandardMaterial map={pilotTex} side={DoubleSide} roughness={0.38} />
             </T.Mesh>
             <T.Mesh position={[0, -socket.radius * 0.55, -socket.radius * 0.32]}>
-              <T.CylinderGeometry args={[socket.radius * 0.22, socket.radius * 0.28, socket.radius * 1.1, 10]} />
+              <T is={pGeos.post} dispose={false} />
               <T.MeshStandardMaterial color={seatColor} roughness={0.4} />
             </T.Mesh>
           </T.Group>

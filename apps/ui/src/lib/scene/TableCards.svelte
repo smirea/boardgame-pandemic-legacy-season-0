@@ -196,8 +196,8 @@
       flip: a.flip + (b.flip - a.flip) * t,
     };
   }
-  const progress = $derived(motion.table.stage.poses.flight!.p!);
-  const beat = $derived(motion.table.stage.poses.beat!.p!);
+  const progress = $derived(motion.table.overlay.poses.flight!.p!);
+  const beat = $derived(motion.table.overlay.poses.beat!.p!);
   const spread = $derived(stock.threatDiscard.filter(card => motion.spread.includes(card.id)));
   function sized(spot: { x: number; y: number; width: number }): Pose {
     const { x, y } = surface.toScreen(spot);
@@ -622,7 +622,7 @@
   </div>
 {/if}
 {#each motion.showing as card, i (card.id)}
-  <div class="flight" data-showing={card.id} style={position(shownCard(card, i, motion.table.stage.poses.show!.p!))} aria-hidden="true">
+  <div class="flight" data-showing={card.id} style={position(shownCard(card, i, motion.table.overlay.poses.show!.p!))} aria-hidden="true">
     <PlayingCard stock={assets} card={card.print} />
   </div>
 {/each}
