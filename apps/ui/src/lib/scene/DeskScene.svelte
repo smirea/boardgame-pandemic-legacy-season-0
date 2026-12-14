@@ -202,11 +202,14 @@
         return feedbackMask(uv);
       });
       // Observe the bridge before a foreground hit can stop propagation. Never give it a click.
+      // Keep camera-distance order among foreground 3D objects (Satellites, HeldCards, miniatures, active standees)
+      // while keeping active standees above neighboring resting standees and both above the map and pucks.
       const priority = (object: Object3D) => {
         if (object.userData.bridge) return 3;
+        if (object.name === "FoldedMap" || object.userData.puckCity) return 0;
         const city = object.userData.standeeCity;
-        if (!city) return 0;
-        return city === activeStand?.city ? 2 : 1;
+        if (city && city !== activeStand?.city) return 1;
+        return 2;
       };
       return visible.sort((a, b) => priority(b.object) - priority(a.object));
     },
@@ -460,9 +463,18 @@
     invalidate();
   }
 
+  function hoveringOtherCity(city: CityId) {
+    return Boolean(
+      (owner && table.hovered && table.hovered !== city) ||
+      (table.hoveredPiece?.city && table.hoveredPiece.city !== city),
+    );
+  }
+
   function checkLeave() {
-    if (leaveTimer || !openStand || bridgeCity === openStand.city || (owner && table.hovered === openStand.city)) return;
-    leaveTimer = setTimeout(closeStand, 200);
+    if (!openStand) return;
+    const hoveredOther = hoveringOtherCity(openStand.city);
+    if (leaveTimer || (!hoveredOther && bridgeCity === openStand.city) || (owner && table.hovered === openStand.city)) return;
+    leaveTimer = setTimeout(closeStand, hoveredOther ? 80 : 200);
   }
 
   function hover(source: HoverSource, city: CityId | null) {
@@ -479,8 +491,9 @@
         }
       }
     } else if (owner === source) {
+      const was = table.hovered;
       owner = null;
-      if (!table.hoveredPiece) table.hover(bridgeCity);
+      if (!table.hoveredPiece) table.hover(was === bridgeCity ? bridgeCity : null);
     }
     checkLeave();
   }
@@ -514,9 +527,25 @@
     highlightedSeat ? stands.find(g => g.seats.includes(highlightedSeat)) : openStand,
   );
   $effect(() => {
-    table.standBounds = activeStand?.bounds;
+    const piece = table.hoveredPiece;
+    const stand = openStand;
+    const hovered = table.hovered;
+    if (piece && stand && piece.city && piece.city !== stand.city) {
+      untrack(checkLeave);
+    } else if (!piece && !owner && bridgeCity && stand?.city === bridgeCity && hovered === null) {
+      untrack(() => table.hover(bridgeCity));
+    }
+  });
+  $effect(() => {
+    const stand = activeStand;
+    table.standBounds = stand?.bounds;
     moved();
-    return () => { table.standBounds = undefined; };
+    return () => {
+      table.standBounds = undefined;
+    };
+  });
+  onDestroy(() => {
+    table.puckDrop = {};
   });
 
   useTask(
@@ -527,12 +556,18 @@
       let dirty = false;
       const group = activeStand;
       if (group && !puckShift[group.city]) puckShift[group.city] = 0;
+      const dropScale = PUCK_DROP / SHEET_SCALE;
       for (const city of Object.keys(puckShift) as CityId[]) {
         const current = puckShift[city]!;
         const next = approach(current, group?.city === city ? 1 : 0);
         if (next === current) continue;
-        if (next === 0) delete puckShift[city];
-        else puckShift[city] = next;
+        if (next === 0) {
+          delete puckShift[city];
+          delete table.puckDrop[city];
+        } else {
+          puckShift[city] = next;
+          table.puckDrop[city] = next * dropScale;
+        }
         dirty = true;
       }
       for (const seat of SEATS) {
@@ -836,8 +871,10 @@
       rotation.x={-Math.PI / 2}
       userData={{ ...IGNORE_3D_BOUNDS, bridge: true }}
       onpointerenter={() => {
-        cancelLeave();
         bridgeCity = city;
+        if (hoveringOtherCity(city)) return;
+        cancelLeave();
+        if (!owner && !table.hoveredPiece) table.hover(city);
       }}
       onpointerleave={() => {
         if (bridgeCity !== city) return;

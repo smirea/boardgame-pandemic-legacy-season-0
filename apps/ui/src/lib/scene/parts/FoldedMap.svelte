@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { CityId } from "@repo/game";
   import { T } from "@threlte/core";
-  import { onDestroy } from "svelte";
+  import { onDestroy, untrack } from "svelte";
   import { BufferGeometry, Float32BufferAttribute, MeshBasicMaterial, MeshStandardMaterial } from "three";
   import type { Texture } from "three";
   import { cityAt, SHEET_H, SHEET_W } from "#lib/board/mapData.ts";
@@ -50,10 +50,11 @@
     geometry.computeVertexNormals();
   }
   const pucks = cityPucks();
-  const face = new MeshBasicMaterial({ toneMapped: false });
-  const edge = new MeshStandardMaterial({ vertexColors: true, roughness: 0.5 });
+  const face = new MeshBasicMaterial({ map: untrack(() => puckSheet), toneMapped: false });
+  const edge = new MeshStandardMaterial({ map: untrack(() => puckSheet), vertexColors: true, roughness: 0.5 });
   $effect(() => {
     face.map = edge.map = puckSheet;
+    face.needsUpdate = edge.needsUpdate = true;
   });
   onDestroy(() => {
     geometry.dispose();

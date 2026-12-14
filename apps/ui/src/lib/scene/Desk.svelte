@@ -265,8 +265,9 @@
       {@const covered = Boolean(mark.signal !== "hover" && fan && fan.city !== city &&
         base.x + CITY_RIM > fan.west && base.x - CITY_RIM < fan.east &&
         base.y + CITY_RIM > fan.north && base.y - CITY_RIM < fan.south)}
-      {@const occupied = Boolean(fan?.city !== city && (visibleSeats ?? SEATS).some(seat => !table.pawnTraveling(seat) && table.at[seat] === city))}
-      <CityBeacon {city} {...mark} {surface} piece={table.hoveredPiece} reduced={table.reduced} {covered} {occupied} />
+      {@const drop = table.puckDrop[city] ?? 0}
+      {@const occupied = Boolean(mark.signal !== "hover" && !drop && fan?.city !== city && (visibleSeats ?? SEATS).some(seat => !table.pawnTraveling(seat) && table.at[seat] === city))}
+      <CityBeacon {city} {...mark} {surface} piece={table.hoveredPiece} reduced={table.reduced} {drop} {covered} {occupied} />
     {/each}
   {/if}
   <CityAim {table} {mapStickers} {ringLeft} {cities} {cityHint} {cityTelemetry} satellites={inspectionSatellites ?? satellites} {cityOnly} {legalCities} desk={deskEl} />

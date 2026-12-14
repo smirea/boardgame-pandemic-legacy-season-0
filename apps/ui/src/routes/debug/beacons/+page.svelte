@@ -3,7 +3,7 @@
   import { cityOutline, paintCityBadge } from "#lib/board/cityBadge.ts";
   import { CITY_POS } from "#lib/board/mapData.ts";
   import { loadMapBase } from "#lib/board/mapBase.ts";
-  import { paintMap } from "#lib/board/mapTexture.ts";
+  import { paintMap, puckAtlas } from "#lib/board/mapTexture.ts";
   import { readPalette } from "#lib/scene/palette.ts";
   import { citySignals, type CitySignal } from "#lib/scene/citySignals.ts";
   import Beacon from "#lib/symbols/Beacon.svelte";
@@ -59,7 +59,16 @@
     asia: "bangkok", africa: "lagos", "pacific-rim": "manila",
   };
   const city = $derived(cities[region]);
-  const map = Promise.all([loadMapBase(), document.fonts.ready]).then(([base]) => paintMap(palette, base, 2));
+  const map = Promise.all([loadMapBase(), document.fonts.ready]).then(([base]) => {
+    const { sheet, pucks } = paintMap(palette, base, 2);
+    const ctx = sheet.getContext("2d")!;
+    pack.cities.forEach(({ id }, index) => {
+      const at = CITY_POS[id];
+      const cell = puckAtlas.center(index);
+      ctx.drawImage(pucks, (cell.x - 32) * 2, (cell.y - 32) * 2, 128, 128, at.x - 32, at.y - 32, 64, 64);
+    });
+    return sheet;
+  });
   function crop(node: HTMLCanvasElement, sheet: HTMLCanvasElement, place: CityId, diameter: number) {
     const draw = () => {
       const { x, y } = CITY_POS[place];

@@ -11,6 +11,7 @@
   import type { HoverCardFact } from "#lib/cards/tally.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import type { BoardSatellite } from "./board.ts";
+  import { PUCK_DROP, SHEET_SCALE } from "./layout.ts";
   import type { Table } from "./table.svelte.ts";
 
   let { table, cities, satellites, legalCities, cityOnly, cityHint, cityTelemetry, mapStickers, ringLeft, desk }: {
@@ -60,11 +61,11 @@
     const clearance = remToPx(1.5);
     const fan = city && table.standBounds?.city === city ? table.standBounds : undefined;
     const start = fan && toScreen({ x: fan.west, y: fan.north });
-    const end = fan && toScreen({ x: fan.east, y: fan.south });
+    const end = fan && toScreen({ x: fan.east, y: CITY_POS[city!].y + PUCK_DROP / SHEET_SCALE + CITY_RIM });
     const west = Math.min(start?.x ?? Infinity, anchor.x - rim, label ? toScreen({ ...label, x: label.x - label.halfW }).x : anchor.x, point ? point.x - clearance : Infinity);
     const east = Math.max(end?.x ?? -Infinity, anchor.x + rim, label ? toScreen({ ...label, x: label.x + label.halfW }).x : anchor.x, point ? point.x + clearance : -Infinity);
     const north = Math.min(start?.y ?? Infinity, anchor.y - rim, label ? toScreen({ ...label, y: label.y - label.halfH }).y : anchor.y, point ? point.y - clearance : Infinity);
-    const south = Math.max(anchor.y + rim, label ? toScreen({ ...label, y: label.y + label.halfH }).y : anchor.y, point ? point.y + clearance : -Infinity);
+    const south = Math.max(end?.y ?? -Infinity, anchor.y + rim, label ? toScreen({ ...label, y: label.y + label.halfH }).y : anchor.y, point ? point.y + clearance : -Infinity);
     const side = chooseAnchorSide({ x: anchor.x - left, y: anchor.y - top }, { width: right - left, height: bottom - top }, {
       marginX: boxW + gap + Math.max(east - anchor.x, anchor.x - west),
       marginY: boxH + gap + Math.max(south - anchor.y, anchor.y - north),

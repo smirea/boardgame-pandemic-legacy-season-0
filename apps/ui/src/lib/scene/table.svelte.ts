@@ -129,6 +129,7 @@ export class Table {
   teamAnchor = $state.raw<(team: TeamId) => SheetPoint | undefined>();
   pawnAnchor = $state.raw<(color: PassportColor) => SheetPoint | undefined>();
   standBounds = $state.raw<{ city: CityId; west: number; east: number; north: number; south: number }>();
+  puckDrop = $state<Partial<Record<CityId, number>>>({});
   hoveredPiece = $state.raw<{
     key: string;
     id: MiniatureId;
