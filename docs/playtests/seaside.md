@@ -1,6 +1,6 @@
 # Seaside · play notes
 
-**Campaign spoilers.** [Shared checklist](../../IMPLEMENTATION.md) · [Table direction](../design/directives/007-rebuild.md)
+**Campaign spoilers.** [Alternate campaign](seaside-fork.md) · [Table direction](../design/directives/007-rebuild.md)
 
 Jo plays the black seat on Astra High, Kit the green seat on Neon High and Morgan the third seat on Opus High. They play the built application from three independent profiles. Each sees only their own screen. The room stays intact between attempts. Keep the originals of backups, notes and screenshots outside version control under `~/.local/share/medusa/seaside/`. A copy opened in Table & Turns is a rehearsal. Never count it as part of this run.
 

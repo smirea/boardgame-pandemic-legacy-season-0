@@ -42,7 +42,7 @@ Use [Cards](../../../apps/ui/src/routes/debug/cards/+page.svelte) as a model for
 
 Judge the same design in a sparse opening and in the [December stress case](004-december-table.md) at both laptop sizes. A player should be able to spot a teammate, inspect a card needed by an objective, aim a trip, see its cost, cancel and choose a different move without losing their place. Another player must be able to follow what happened. Ask what they needed, what they missed and what could disappear.
 
-Build the entire game. Use a council of Opus High, Neon XHigh and Grok High when important tradeoffs warrant debate. Supply the same principles to each and evaluate the advice against actual play. See the [implementation brief](../../../AGENTS.md) for working rules and the [implementation checklist](../../../IMPLEMENTATION.md) for choices, coverage and proof.
+Build the entire game. Use a council of Opus High, Neon XHigh and Grok High when important tradeoffs warrant debate. Supply the same principles to each and evaluate the advice against actual play. See the [implementation brief](../../../AGENTS.md) for working rules and the [playtest records](../../playtests/) for evidence.
 
 ## Table knowledge and covering a seat
 

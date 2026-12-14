@@ -4,7 +4,7 @@
 
 ## Integrated follow-up
 
-At `0de928c` the ballot names both actual D184 choices. The group can stop D164 before the first flip or after a partial reveal. At `ccfd7f0` Area 8 carries the replacement instruction when 41 has already been placed. D144 retains the Atlanta–Washington checkpoint and D164 removes it. The findings below describe the earlier build. [Integrated evidence](../../IMPLEMENTATION.md#evidence-and-handoff) records the separate multiplayer, replay and physical checks.
+At `0de928c` the ballot names both actual D184 choices. The group can stop D164 before the first flip or after a partial reveal. At `ccfd7f0` Area 8 carries the replacement instruction when 41 has already been placed. D144 retains the Atlanta–Washington checkpoint and D164 removes it. The findings below describe the earlier build. [Integrated evidence](../archive/implementation-history.md#evidence-and-handoff) records the separate multiplayer, replay and physical checks.
 
 ## Findings for the lead
 

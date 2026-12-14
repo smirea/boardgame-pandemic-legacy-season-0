@@ -1,6 +1,6 @@
 # Implementation history archive (December 11–13, 2026)
 
-Archived completed builder assignments, historical verification log rows, and completed milestone follow-through extracted from `IMPLEMENTATION.md` to keep the active checklist concise and scannable.
+Historical assignments, verification results and completed milestones from the retired rebuild plan. Row IDs refer to that plan. See [playtest records](../playtests/) for individual sessions.
 
 ## Historical assignments
 

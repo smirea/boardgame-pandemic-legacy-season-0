@@ -1,6 +1,6 @@
 # Pandemic Legacy: Season 0
 
-The playable interface is being rebuilt. The rules engine, campaign archive, saves, networking, audio, art and 3D models remain available. Start with the [implementation brief](AGENTS.md). The [shared checklist](IMPLEMENTATION.md) tracks the plan, decisions and verification and contains full campaign spoilers.
+Play the campaign from the Prologue through the annual review. Start with the [implementation brief](AGENTS.md) and [design directives](docs/design/directives/README.md). The [playtest records](docs/playtests/) contain full campaign spoilers.
 
 Open `/` for the poster home, `/character-builder` to build a sample operative or `/debug` for the component indexes. The builder and debug controls use local previews and do not change campaign saves. Run the UI and API together for the Originals archive. It contains spoilers for the whole game.
 
