@@ -16,6 +16,7 @@
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import { cardTopics } from "#lib/tutorial/cards.ts";
   import { dialogue } from "#lib/tutorial/dialogue.ts";
+  import { provideDeckSettings } from "#lib/cards/editionContext.svelte.ts";
   import { provideSessionGuide } from "#lib/tutorial/guide.svelte.ts";
   import MechanicSlip from "#lib/tutorial/MechanicSlip.svelte";
   import { cardMechanics, mechanicIndex, referencedMechanics } from "#lib/tutorial/mechanics.ts";
@@ -51,6 +52,7 @@
   let showGuide = $state(false);
   let desk = $state.raw<ReturnType<typeof loadDeskAssets>>();
   let top = $state<HTMLElement>();
+  provideDeckSettings(() => session?.view, true);
   const guide = provideSessionGuide(() => session);
   $effect(() => {
     const active = session;

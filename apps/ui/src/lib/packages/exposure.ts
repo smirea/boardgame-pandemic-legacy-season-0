@@ -37,7 +37,7 @@ export function stickerPrint(palette: Palette, base: HTMLImageElement, game: Gam
   function fragment(state: CityStickerState, print: typeof beforePrint) {
     const { canvas, context: paint } = makeCanvas(width, height, 4);
     paint.translate(-x, -y);
-    paintTerrain(paint, palette, base, { x, y, width, height });
+    paintTerrain(paint, base);
     paintRoutes(paint, palette, 0.9, city);
     paintCityMarker(paint, palette, city, regionPattern(paint, region.pattern, region.color, region.tint), state, print);
     const def = pack.cityById[city];

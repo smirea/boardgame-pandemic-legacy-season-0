@@ -229,13 +229,13 @@
     }
   }
 
-  function stageEditions(qualified: boolean) {
+  function stageEditions(qualified: boolean, split = false) {
     players = 3;
     seed = 42;
     current = "january-play";
     full = false;
-    loadTable(doubleAgentFixture(qualified));
-    staged = qualified ? "Double Agent" : "One stamp away";
+    loadTable(doubleAgentFixture(qualified, split));
+    staged = qualified ? "Double Agent" : split ? "Regional promotion" : "One stamp away";
     revision++;
     error = "";
     markDirty();
@@ -362,9 +362,10 @@
       <p>Rehearse on an isolated copy. Restage repeats the selected start with the current seed and people. Click a city to act or compare orders. Hover unavailable orders to inspect restrictions. Done confirms only while actions remain.</p>
       <div class="events">
         <DeckSettings />
+        <button type="button" onclick={() => stageEditions(false, true)}>Regional promotion</button>
         <button type="button" onclick={() => stageEditions(false)}>One stamp away</button>
         <button type="button" onclick={() => stageEditions(true)}>Double Agent earned</button>
-        <span>Three players · Drive Washington → Atlanta to finish all six regions in one booklet. Undo to relock.</span>
+        <span>Three players · Drive Washington → Atlanta. Meet Coop after a region or a full booklet. Undo to relock.</span>
       </div>
       <div class="events">
         <span>View</span>

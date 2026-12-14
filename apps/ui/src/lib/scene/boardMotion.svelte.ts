@@ -473,7 +473,7 @@ export class BoardMotion {
       if (!this.spread.length) return;
       if (!reduced) {
         this.gathering = true;
-        await this.#progress("beat", "Gather the Threat discard", 320);
+        await this.#progress("beat", "Gather the Threat discard", 380);
         if (!context.alive()) return;
         this.gathering = false;
       }
@@ -597,14 +597,14 @@ export class BoardMotion {
       } else {
         const steps: Step[] = [];
         if (reveal) steps.push(
-          { move: "flight", to: { p: 0.5 }, ms: 275, ease: "glide" },
+          { move: "flight", to: { p: 0.5 }, ms: flight.turnDraw || from === "threat" ? 365 : 275, ease: "glide" },
           { wait: readingTime, why: "Read the face" },
         );
         if (to === "threat") steps.push(
           { move: "flight", to: { p: 0.42 }, ms: 395, ease: "glide" },
           { move: "flight", to: { p: 0.72 }, ms: 610, ease: "linear" },
         );
-        const landing = flight.deal ? 190 : direct ? 430 : reveal && !dramatic ? 235 : 345;
+        const landing = flight.deal ? 190 : direct ? 430 : reveal && !dramatic ? 265 : 345;
         steps.push({ move: "flight", to: { p: 1 }, ms: landing, ease: "glide" });
         await this.#play("flight", "Place " + print.title, steps, (p) => { if (p >= 0.5) focus(); });
       }

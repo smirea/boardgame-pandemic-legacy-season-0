@@ -32,7 +32,6 @@ export const NO_MARKS: CardMarks = { here: null, shown: false, counted: null, ru
 
 export const THREAT = { width: CARD.height, height: CARD.width };
 const SPINE = 66;
-const PLATE = 0;
 const FOOTER = CARD.height - 64;
 export const MAP_WINDOW = { left: 58, top: 0, right: THREAT.width, bottom: THREAT.height };
 
@@ -209,7 +208,7 @@ function stamp(paint: Paint, palette: Palette, text: string, color: string, x: n
 function countedTag(paint: Paint, palette: Palette, counted: NonNullable<CardMarks["counted"]>) {
   const text = `${counted.place} OF ${counted.of}`;
   paint.save();
-  paint.translate(CARD.width - 100, PLATE + 26);
+  paint.translate(CARD.width - 100, 26);
   paint.rotate(0.05);
   shadowed(paint, palette, () => {
     paint.fillStyle = palette.manila;
@@ -225,7 +224,7 @@ function countedTag(paint: Paint, palette: Palette, counted: NonNullable<CardMar
   paint.textBaseline = "middle";
   paint.fillText(text, 9, 16.5);
   paint.restore();
-  paperClip(paint, palette, CARD.width - 22, PLATE + 14, 0.08);
+  paperClip(paint, palette, CARD.width - 22, 14, 0.08);
 }
 
 function reportSlip(paint: Paint, palette: Palette, report: CityReport) {
@@ -335,18 +334,18 @@ function herePin(paint: Paint, palette: Palette, seat: PassportColor, at: { x: n
 function marksOver(paint: Paint, palette: Palette, marks: CardMarks, targetSpot: { x: number; y: number }) {
   paint.save();
   paint.beginPath();
-  paint.rect(SPINE, PLATE, CARD.width - SPINE, FOOTER - PLATE);
+  paint.rect(SPINE, 0, CARD.width - SPINE, FOOTER);
   paint.clip();
   if (marks.ruledOut) {
     const red = { color: palette.stamp, width: 9 };
-    pencilLine(paint, [[SPINE + 22, PLATE + 26], [CARD.width - 24, CARD.height - 30]], { ...red, seed: 71 });
-    pencilLine(paint, [[CARD.width - 26, PLATE + 30], [SPINE + 26, CARD.height - 34]], { ...red, seed: 79 });
+    pencilLine(paint, [[SPINE + 22, 26], [CARD.width - 24, CARD.height - 30]], { ...red, seed: 71 });
+    pencilLine(paint, [[CARD.width - 26, 30], [SPINE + 26, CARD.height - 34]], { ...red, seed: 79 });
   }
   if (marks.target) {
     pencilLoop(paint, targetSpot.x, targetSpot.y, 40, 34, { color: palette.stamp, width: 6, seed: 17 });
   }
   paint.restore();
-  const stampY = targetSpot.y > 175 ? 132 : FOOTER - 42;
+  const stampY = FOOTER - 42;
   const paired = marks.target && marks.shown;
   if (marks.target) stamp(paint, palette, "TARGET", palette.stamp, paired ? 109 : 155, stampY, -0.13, paired ? 0.54 : 0.88);
   if (marks.shown) stamp(paint, palette, "SHOWN", palette.stampBlue, paired ? 199 : 156, stampY, 0.09, paired ? 0.54 : 0.88);

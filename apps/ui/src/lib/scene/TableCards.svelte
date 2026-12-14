@@ -206,11 +206,11 @@
     return { x, y, width: surface.toScreen({ ...spot, x: spot.x + spot.width }).x - x, turn: 0, flip: 0 };
   }
   // Keep every landing fixed as the stack grows, clear of the Threat prompt and Orders rail.
+  const perRow = 5;
   const slots = $derived.by(() => {
     const rem = rootFontSizePx();
     const width = 10 * rem;
     const step = width * 0.21;
-    const perRow = 5;
     const reach = width + (Math.min(perRow, motion.rowSize) - 1) * step;
     const right = surface.width - 15.5 * rem;
     const left = Math.min(right - reach, Math.max(7 * rem, pile("threatDiscard").x + 4 * rem, pile("threat").x + 9 * rem));
@@ -223,7 +223,9 @@
   });
   function discardSlot(index: number) {
     const open = slots[index]!;
-    return motion.gathering ? between(open, pile("threatDiscard"), beat, 0) : open;
+    if (!motion.gathering) return open;
+    const delay = 0.28 * index / Math.max(1, spread.length - 1);
+    return between(open, pile("threatDiscard"), Math.max(0, Math.min(1, (beat - delay) / 0.72)));
   }
 
   const moving = $derived.by(() => {
@@ -250,7 +252,7 @@
     if (flight.turnDraw) {
       read.x = surface.width * 0.35;
       read.y = surface.height * 0.57;
-      read.width = surface.height * 0.16;
+      read.width = Math.min(surface.height * 0.205, surface.width * 0.17);
     }
     if (escalation) {
       read.x = surface.width * 0.29;
@@ -260,7 +262,16 @@
     }
     if (p < 0.5) {
       const pull = { ...start, x: start.x + start.width * 0.4, y: start.y - start.width * 1.1, turn: -10 };
-      if (!bottom) return between(start, read, p * 2);
+      if (!bottom) {
+        const lift = between(start, read, p * 2);
+        if (start.flip) {
+          // Lift the back clear of the stack before showing the face.
+          const turn = Math.max(0, Math.min(1, (p - 0.075) / 0.36));
+          lift.flip = start.flip * (1 - turn * turn * (3 - 2 * turn));
+          lift.turn -= 4 * Math.sin(p * 2 * Math.PI);
+        }
+        return lift;
+      }
       return p < 0.1 ? between(start, pull, p * 10) : between(pull, read, (p - 0.1) / 0.4);
     }
     return between(read, end, (p - 0.5) * 2);
@@ -288,7 +299,7 @@
   }
 
   function position(pose: Pose) {
-    return `left:${pose.x}px;top:${pose.y}px;width:${pose.width}px;transform:translate(-50%, -50%) rotate(${pose.turn}deg) rotateY(${pose.flip}deg)`;
+    return `left:${pose.x}px;top:${pose.y}px;width:${pose.width}px;transform:translate(-50%, -50%) rotate(${pose.turn}deg) perspective(64rem) rotateY(${pose.flip}deg)`;
   }
 
   function inspectionFocus(face: HTMLElement) {
@@ -346,7 +357,7 @@
 {/if}
 {#each spread as card, i (card.id)}
   {@const pose = discardSlot(i)}
-  <button type="button" class="laid"
+  <button type="button" class="laid" class:overlapped={i + 1 < spread.length && (i + 1) % perRow !== 0}
     style={position(pose)} style:--straighten={-pose.turn + "deg"}
     disabled={slipDisabled || motion.busy || !!inspecting} data-ping={`card:${card.id}`} data-ping-fallback="deck:threat-discard"
     aria-label={`Threat ${i + 1} · ${card.print.title}`} class:reduced={motion.table.reduced}
@@ -677,7 +688,8 @@
     font-weight: 800; font-size: var(--font-size-display); line-height: 1.1; font-family: var(--font-display); text-transform: uppercase;
   }
   .laid { cursor: zoom-in; pointer-events: none; z-index: var(--z-hud); }
-  .laid:enabled { pointer-events: auto; }
+  .laid:enabled:not(.overlapped) { pointer-events: auto; }
+  .laid.overlapped:enabled::before { content: ""; position: absolute; inset: 0 79% 0 0; pointer-events: auto; }
   .face { display: block; pointer-events: none; box-shadow: var(--shadow-lifted); transform-origin: bottom; }
   .laid:enabled:is(:hover, :focus-visible) { z-index: var(--z-hover); }
   .laid:enabled:is(:hover, :focus-visible) .face { transform: translateY(-12%) rotate(var(--straighten)) scale(1.8); }
@@ -761,7 +773,7 @@
   .flight { transform-style: preserve-3d; }
   .flight.packet { box-shadow: 1px 2px var(--surface-manila), 2px 3px var(--ink-paper), 3px 5px var(--surface-manila), var(--shadow-slip); }
   .flight.under { z-index: 0; }
-  .side { position: absolute; inset: 0; backface-visibility: hidden; }
+  .side { position: absolute; inset: 0; backface-visibility: hidden; border-radius: 3%; box-shadow: var(--shadow-lifted); }
   .draw-result, .bottom-card {
     display: flex; opacity: var(--reading); position: absolute; inset-inline: -2%; padding: var(--space-1) var(--space-2);
     text-align: center; justify-content: center; flex-direction: column; line-height: 1.15;

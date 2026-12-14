@@ -89,14 +89,21 @@ export function undoFixture(playerCount: 2 | 3 | 4) {
   return { save, player: active.player };
 }
 
-export function doubleAgentFixture(qualified: boolean) {
+export function doubleAgentFixture(qualified: boolean, split = false) {
   const save = tableFixture("january-play", 3, 42, false);
   const { campaign, game } = save.world;
   const player = game?.players[game.active];
   if (!player?.passport || !player.activeAlias) throw new Error("Expected an issued passport.");
   player.location = "washington";
   const book = booklet(campaign.wardrobe, { color: player.passport, affiliation: player.activeAlias });
-  book.stamps = pack.cities.filter(city => qualified || city.id !== "atlanta")
+  if (split) {
+    const second = campaign.seating.find(seat => seat.passport && seat.passport !== player.passport);
+    if (!second?.passport) throw new Error("Expected another issued passport.");
+    booklet(campaign.wardrobe, { color: second.passport, affiliation: player.activeAlias }).stamps = pack.cities
+      .filter(city => city.region === "europe")
+      .map(({ id }) => ({ city: id, month: campaign.month, attempt: campaign.attempt }));
+  }
+  book.stamps = pack.cities.filter(city => (!split || city.region !== "europe") && (qualified || city.id !== "atlanta"))
     .map(({ id }) => ({ city: id, month: campaign.month, attempt: campaign.attempt }));
   return save;
 }

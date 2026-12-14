@@ -55,7 +55,7 @@
 
   function updated(card: Card) {
     if (card.face.kind === "reference") return markReference(card, referenceStickers.filter(s => stickers.includes(s.title)));
-    return card.face.kind === "infection" && intensity ? infection(card.face.city, intensity) : card;
+    return card.face.kind === "infection" && card.face.city && intensity ? infection(card.face.city, intensity) : card;
   }
 
   function stateOf(card: Card): CardMarks {
@@ -186,7 +186,7 @@
             <button type="button" disabled={!flags.length} onclick={() => flags = []}>Clear</button>
           </fieldset>
           {#if flags.includes("report")}<small>Report from the October setup</small>{/if}
-        {:else if item.face.kind === "infection"}
+        {:else if item.face.kind === "infection" && item.face.city}
           <label>Starting intensity
             <select bind:value={intensity}>
               {#each intensities as level (level)}<option value={level}>{level}</option>{/each}

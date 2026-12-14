@@ -1,5 +1,5 @@
 import { pack } from "@repo/game";
-import type { CityId, PassportColor, RegionId } from "@repo/game";
+import type { CityId, PassportColor } from "@repo/game";
 import { CITY_POS, drawLand } from "#lib/board/mapData.ts";
 import { paintRoutes, paintTerrain } from "#lib/board/mapTexture.ts";
 import {
@@ -7,13 +7,12 @@ import {
   makeCanvas,
   paintTracedIcon,
   paperGrain,
-  regionPattern,
   roundedRect,
   spaced,
 } from "#lib/board/paint.ts";
 import type { Paint } from "#lib/board/paint.ts";
 import type { Palette } from "#lib/scene/palette.ts";
-import type { ReferenceSticker } from "./catalog.ts";
+import type { Card, ReferenceSticker } from "./catalog.ts";
 import type { Edition } from "./editions.ts";
 import { CARD, THREAT, cardFrame, cityEdge, paintCardBack } from "./cityCard.ts";
 
@@ -239,7 +238,7 @@ function threatMap(paint: Paint, palette: Palette, map: HTMLImageElement, id: Ci
   paint.save();
   paint.scale(scale, scale);
   paint.translate(-area.x, -area.y);
-  paintTerrain(paint, palette, map, area);
+  paintTerrain(paint, map);
   paint.save();
   paint.globalCompositeOperation = "color";
   paint.fillStyle = covert ? color : "#27acc2";
@@ -380,343 +379,112 @@ export function splitEventCopy(rawBody: string, explicitTiming?: string): { body
   };
 }
 
-export function paintEventCard(
-  palette: Palette,
-  art: HTMLImageElement | undefined,
-  title: string,
-  body: string,
-  timing?: string,
-  resolution = 3,
-): HTMLCanvasElement {
-  const { canvas, context: paint } = makeCanvas(CARD.width, CARD.height, resolution);
-  const resolved = splitEventCopy(body, timing);
+type PlayerInsert = Extract<Card["face"], { art: string }>;
 
-  paint.fillStyle=palette.manila;
-  paint.fillRect(0,0,CARD.width,CARD.height);
-  paint.strokeStyle=palette.ink;
-  paint.lineWidth=1.5;
-  roundedRect(paint,7,7,236,336,6);
-  paint.stroke();
-  paint.fillStyle=palette.stampDeep;
-  paint.fillRect(13,13,224,23);
-  paint.textAlign="center";
-  paint.textBaseline="middle";
-  paint.fillStyle=palette.margin;
-  paint.font=`800 15px ${palette.font.display}`;
-  spaced(paint,1.8);
-  paint.fillText("EVENT",125,25);
-  paint.fillStyle=palette.ink;
-  spaced(paint,0.3);
-  for(let size=27;size>=12;size--){
-    paint.font=`italic 800 ${size}px ${palette.font.display}`;
-    const lines=wrapLines(paint,title.toUpperCase(),215);
-    if(lines.length*size>53)continue;
-    lines.forEach((line,i)=>paint.fillText(line,125,67+(i-(lines.length-1)/2)*size,215));
-    break;
-  }
-  if(art){
-    const h=Math.min(art.height,art.width*111/224);
-    paint.drawImage(art,0,(art.height-h)/2,art.width,h,13,96,224,111);
-    paint.save();
-    paint.globalCompositeOperation="multiply";
-    paint.fillStyle=palette.attention;
-    paint.globalAlpha=0.42;
-    paint.fillRect(13,96,224,111);
-    paint.globalCompositeOperation="screen";
-    paint.fillStyle=palette.affiliation.neutral.cover;
-    paint.globalAlpha=0.7;
-    paint.fillRect(13,96,224,111);
-    paint.restore();
-  }
-  spaced(paint,0);
-  for(let size=18;size>=7;size-=0.5){
-    paint.font=`600 ${size}px ${palette.font.ui}`;
-    const lines=wrapLines(paint,resolved.body,211);
-    if(lines.length*(size+2)>91)continue;
-    lines.forEach((line,i)=>paint.fillText(line,125,259+(i-(lines.length-1)/2)*(size+2),211));
-    break;
-  }
-  paint.fillStyle=palette.ink;
-  paint.fillRect(13,310,224,27);
-  paint.fillStyle=palette.margin;
-  paint.font=`800 14px ${palette.font.display}`;
-  paint.fillText(resolved.timing,125,324,214);
-  paperGrain(paint,CARD.width,CARD.height,73,0.16);
-  return canvas;
-}
-
-/**
- * Canonical 3-step 1962 Escalation alert card matching `player/escalation` (`a8716e1c667f-4.webp`):
- * crimson hatched header, dark venetian-blind charcoal field, canonical 3 steps, and Grok halftone spy print.
- */
-export function paintEscalationCard(
-  palette: Palette,
-  art?: HTMLImageElement,
-  resolution = 3,
-): HTMLCanvasElement {
-  const { canvas, context: paint } = makeCanvas(CARD.width, CARD.height, resolution);
-  paint.fillStyle = palette.margin;
-  paint.fillRect(0, 0, CARD.width, CARD.height);
-
-  // Inner archival poster frame
-  const pad = 8;
-  const innerW = CARD.width - pad * 2;
-  const innerH = CARD.height - pad * 2;
-
-  // Crimson hatched header matching original scan (`ESCALATION` in heavy black display ink).
+export function paintPlayerInsert(
+  palette: Palette, art: HTMLImageElement, face: PlayerInsert, title: string, text: string,
+  edition: Edition, resolution: number,
+) {
+  const { width, height } = CARD;
+  const { canvas, context: paint } = makeCanvas(width, height, resolution);
+  const covert = edition === "double-agent";
+  const paper = "#fff2d3";
+  const ink = "#101419";
+  const region = face.kind === "satellite" ? palette.region[face.region] : null;
+  const medical = face.kind === "symptom" || face.kind === "relapse";
+  const accent = region?.color ?? (medical ? palette.medusa : face.kind === "event" ? "#116677" : palette.stamp);
+  const light = medical || (face.kind === "satellite" && (face.region === "europe" || face.region === "asia"));
+  const titleInk = covert ? (light ? ink : paper) : ink;
+  const edge = 53;
+  const artHeight = face.kind === "escalation" ? 154 : 190;
+  const scale = Math.max((width - edge) / art.width, artHeight / art.height);
+  const w = art.width * scale;
+  const h = art.height * scale;
+  paint.fillStyle = covert ? ink : paper;
+  paint.fillRect(0, 0, width, height);
   paint.save();
   paint.beginPath();
-  paint.rect(pad, pad, innerW, 56);
+  paint.rect(edge, 0, width - edge, artHeight);
   paint.clip();
-  paint.fillStyle = palette.stamp;
-  paint.fillRect(pad, pad, innerW, 56);
-  paint.strokeStyle = palette.stampDeep;
-  paint.lineWidth = 2;
-  paint.globalAlpha = 0.35;
-  for (let x = -40; x < CARD.width + 60; x += 8) {
-    paint.beginPath();
-    paint.moveTo(x, pad + 56);
-    paint.lineTo(x + 28, pad);
-    paint.stroke();
+  paint.drawImage(art, (width + edge - w) / 2, (artHeight - h) / 2, w, h);
+  if (covert) {
+    paint.globalCompositeOperation = "color";
+    paint.fillStyle = accent;
+    paint.fillRect(edge, 0, width - edge, artHeight);
+    paint.globalCompositeOperation = "overlay";
+    paint.fillStyle = ink;
+    paint.globalAlpha = 0.4;
+    paint.fillRect(edge, 0, width - edge, artHeight);
   }
   paint.restore();
 
-  paint.fillStyle = palette.ink;
+  paint.fillStyle = accent;
+  paint.fillRect(0, 0, covert ? edge : 5, height);
+  paint.fillRect(edge, artHeight, width - edge, 5);
+  paint.fillRect(0, height - edge, edge, edge);
+  paint.fillStyle = light ? ink : paper;
+  paint.textAlign = "center";
+  paint.textBaseline = "middle";
+  if (medical || region) {
+    paintTracedIcon(paint, region ? "satellite" : "medusa", edge / 2, height - edge / 2, 37, paint.fillStyle);
+  } else {
+    paint.font = `800 ${face.kind === "event" ? 17 : 42}px ${palette.font.display}`;
+    paint.fillText(face.kind === "event" ? "EVENT" : "↑", edge / 2, height - edge / 2, edge - 7);
+  }
+  paint.save();
+  paint.translate(edge / 2 + 2, height - edge - 11);
+  paint.rotate(-Math.PI / 2);
+  paint.textAlign = "left";
+  paint.fillStyle = titleInk;
   paint.font = `800 36px ${palette.font.display}`;
-  spaced(paint, 3);
-  paint.textAlign = "center";
-  paint.textBaseline = "middle";
-  paint.fillText("ESCALATION", CARD.width / 2 + 1.5, pad + 30);
+  spaced(paint, 1);
+  paint.fillText(title.toUpperCase(), 0, 0, height - edge - 22);
+  paint.restore();
 
-  // Dark slate venetian-striped lower body
-  const bodyY = pad + 58;
-  const bodyH = innerH - 58;
-  paint.fillStyle = palette.referenceCard;
-  paint.fillRect(pad, bodyY, innerW, bodyH);
-  paint.fillStyle = palette.ink;
-  paint.globalAlpha = 0.24;
-  for (let x = pad + 12; x < CARD.width - pad; x += 26) {
-    paint.fillRect(x, bodyY, 12, bodyH);
-  }
-  paint.globalAlpha = 1;
-
-  // Grok 1962 halftone black-and-crimson spy artwork anchored cleanly in the bottom panel
-  if (art) {
-    paint.save();
-    paint.beginPath();
-    paint.rect(pad, CARD.height - pad - 102, innerW, 102);
-    paint.clip();
-    paint.drawImage(art, pad, CARD.height - pad - 116, innerW, 124);
-    // Subtle dark gradient fade along top edge of art so the 3rd step reads crisply
-    const fade = paint.createLinearGradient(0, CARD.height - pad - 102, 0, CARD.height - pad - 74);
-    fade.addColorStop(0, palette.referenceCard);
-    fade.addColorStop(1, "transparent");
-    paint.fillStyle = fade;
-    paint.fillRect(pad, CARD.height - pad - 102, innerW, 28);
-    paint.restore();
-  }
-
-  // Canonical 3-step printed Escalation procedure (rulebook + player/escalation scan)
-  const steps: [string, string][] = [
-    ["1. INCREASE THREAT", "Advance the Threat Level marker 1 space."],
-    ["2. ADD AGENTS", "Draw bottom Threat card and add 3 agents to that city. Discard it."],
-    ["3. INTENSIFY", "Shuffle Threat discard pile and place on top of Threat deck."],
-  ];
-
-  paint.textAlign = "left";
-  paint.textBaseline = "top";
-  let y = bodyY + 12;
-  for (const [head, desc] of steps) {
-    paint.fillStyle = palette.manila;
-    paint.font = `800 16px ${palette.font.display}`;
-    spaced(paint, 1.4);
-    paint.fillText(head, pad + 12, y);
-    y += 19;
-
-    paint.fillStyle = palette.margin;
-    paint.font = `500 11.5px ${palette.font.ui}`;
-    spaced(paint, 0);
-    const lines = wrapLines(paint, desc, innerW - 24);
-    for (const line of lines) {
-      paint.fillText(line, pad + 12, y);
-      y += 14;
+  const left = edge + 11;
+  const room = width - left - 11;
+  const center = left + room / 2;
+  const bodyInk = covert ? paper : ink;
+  paint.fillStyle = bodyInk;
+  paint.font = `800 19px ${palette.font.display}`;
+  spaced(paint, 1);
+  const event = face.kind === "event" ? splitEventCopy(text) : null;
+  const heading = region ? "SATELLITE LAUNCH" : medical ? (face.kind === "relapse" ? "RELAPSE" : "SYMPTOM") : "EVENT";
+  if (face.kind === "escalation") {
+    paint.textAlign = "left";
+    paint.textBaseline = "top";
+    const steps = [
+      ["Increase threat", "Advance the Threat Level marker one space."],
+      ["Add agents", "Draw the bottom Threat card. Add 3 agents there, then discard it."],
+      ["Intensify", "Shuffle the Threat discard pile onto the Threat deck."],
+    ] as const;
+    for (const [i, [name, rule]] of steps.entries()) {
+      const top = artHeight + 13 + i * 60;
+      paint.font = `800 16px ${palette.font.display}`;
+      spaced(paint, 0.8);
+      paint.fillText(`${i + 1}  ${name.toUpperCase()}`, left, top, room);
+      spaced(paint, 0);
+      fitCopy(paint, rule, `600 %px ${palette.font.ui}`, left, top + 18, room, 38, 12);
     }
-    y += 7;
+  } else {
+    if (!event) paint.fillText(heading, center, artHeight + 22, room);
+    spaced(paint, 0);
+    paint.textBaseline = "top";
+    const body = event?.body ?? (region ? `Add a Satellite token to ${region.label}. Every city in this region gains 1 surveillance.` : text);
+    const top = artHeight + (event ? 18 : 39);
+    fitCopy(paint, body, `600 %px ${palette.font.ui}`, center, top, room, height - top - 40, 15);
+    const timing = event?.timing ?? (face.kind === "symptom" ? "Counts toward hand limit" : "Resolve and discard");
+    paint.fillStyle = covert ? paper : ink;
+    paint.fillRect(edge, height - 33, width - edge, 33);
+    paint.fillStyle = covert ? ink : paper;
+    paint.font = `800 14px ${palette.font.display}`;
+    paint.textBaseline = "middle";
+    paint.fillText(timing, center, height - 16, room);
   }
-
-  paperGrain(paint, CARD.width, CARD.height, 91, 0.22);
+  paperGrain(paint, width, height, 73, 0.16);
   return canvas;
 }
 
-/**
- * Regional Satellite Launch card matching `player/1803` (`eab2a5816522-3.webp`, Box 0008):
- * circular metallic porthole framing the orbital woodcut, bold geometric region pattern lower half,
- * and canonical inline `+ 👁` Surveillance symbol.
- */
-export function paintSatelliteCard(
-  palette: Palette,
-  art: HTMLImageElement | undefined,
-  regionId: RegionId,
-  resolution = 3,
-): HTMLCanvasElement {
-  const { canvas, context: paint } = makeCanvas(CARD.width, CARD.height, resolution);
-  const region = palette.region[regionId];
-
-  // Aged archival top metal/paper plate
-  paint.fillStyle = palette.manilaDeep;
-  paint.fillRect(0, 0, CARD.width, CARD.height);
-
-  // Curved lower half carrying the mandatory geometric region pattern (`player/1803`)
-  paint.save();
-  paint.beginPath();
-  paint.moveTo(0, 206);
-  paint.quadraticCurveTo(CARD.width * 0.5, 232, CARD.width, 198);
-  paint.lineTo(CARD.width, CARD.height);
-  paint.lineTo(0, CARD.height);
-  paint.closePath();
-  paint.clip();
-  paint.fillStyle = regionPattern(paint, region.pattern, region.color, region.tint);
-  paint.fillRect(0, 190, CARD.width, CARD.height - 190);
-  // Subtle scrim band so black display headline & rule text read effortlessly over every region pattern
-  paint.fillStyle = palette.margin;
-  paint.globalAlpha = 0.72;
-  paint.fillRect(10, 228, CARD.width - 20, CARD.height - 238);
-  paint.restore();
-
-  // Curved dark steel seam line separating porthole upper plate from region pattern
-  paint.strokeStyle = palette.ink;
-  paint.lineWidth = 2.4;
-  paint.beginPath();
-  paint.moveTo(0, 206);
-  paint.quadraticCurveTo(CARD.width * 0.5, 232, CARD.width, 198);
-  paint.stroke();
-
-  // Archive stamp top-right (`Box 0008`)
-  roundedRect(paint, CARD.width - 72, 8, 62, 18, 3);
-  paint.fillStyle = palette.margin;
-  paint.fill();
-  paint.fillStyle = palette.inkMuted;
-  paint.font = `700 10px ${palette.font.typewriter}`;
-  paint.textAlign = "center";
-  paint.textBaseline = "middle";
-  paint.fillText("Box 0008", CARD.width - 41, 17);
-
-  // Circular riveted metallic orbital porthole framing the Grok Sputnik drafting art
-  const cx = CARD.width / 2;
-  const cy = 118;
-  const outerR = 86;
-  const innerR = 68;
-  paint.beginPath();
-  paint.arc(cx, cy, outerR, 0, Math.PI * 2);
-  paint.fillStyle = palette.inkMuted;
-  paint.fill();
-  paint.lineWidth = 2.4;
-  paint.strokeStyle = palette.ink;
-  paint.stroke();
-
-  paint.beginPath();
-  paint.arc(cx, cy, innerR + 3, 0, Math.PI * 2);
-  paint.strokeStyle = palette.manila;
-  paint.lineWidth = 2;
-  paint.stroke();
-
-  paint.save();
-  paint.beginPath();
-  paint.arc(cx, cy, innerR, 0, Math.PI * 2);
-  paint.clip();
-  paint.fillStyle = palette.stampBlue;
-  paint.fillRect(cx - innerR, cy - innerR, innerR * 2, innerR * 2);
-  if (art) {
-    paint.drawImage(art, cx - innerR - 6, cy - innerR - 4, innerR * 2 + 12, innerR * 2 + 12);
-  }
-  paint.restore();
-
-  // Headline & rule with canonical inline Surveillance Eye glyph (`+ 👁`)
-  paint.fillStyle = palette.ink;
-  paint.font = `800 22px ${palette.font.display}`;
-  spaced(paint, 1.4);
-  paint.textAlign = "center";
-  paint.textBaseline = "top";
-  paint.fillText("SATELLITE LAUNCH", CARD.width / 2, 234);
-  paint.fillText(`OVER ${region.label.toUpperCase()}`, CARD.width / 2, 258);
-
-  paint.font = `600 12px ${palette.font.ui}`;
-  spaced(paint, 0);
-  paint.fillText(`Add a Satellite token to ${region.label}.`, CARD.width / 2, 288);
-
-  const prefix = `Every city in ${region.label}: +`;
-  const textW = paint.measureText(prefix).width;
-  const totalW = textW + 22;
-  const startX = CARD.width / 2 - totalW / 2;
-  paint.textAlign = "left";
-  paint.fillText(prefix, startX, 307);
-  drawSurveillanceEye(paint, palette, startX + textW + 12, 313, 7.5, palette.stamp);
-
-  paperGrain(paint, CARD.width, CARD.height, 108, 0.22);
-  return canvas;
-}
-
-/** Distressed 1962 Medical Symptom Card with Grok stippled medical diagram & LOCKED bar. */
-export function paintSymptomCard(
-  palette: Palette,
-  art: HTMLImageElement | undefined,
-  name: string,
-  effect: string,
-  kind: "symptom" | "relapse",
-  resolution = 3,
-): HTMLCanvasElement {
-  const { canvas, context: paint } = makeCanvas(CARD.width, CARD.height, resolution);
-  paint.fillStyle = palette.securityPaper;
-  paint.fillRect(0, 0, CARD.width, CARD.height);
-
-  // Biohazard olive-green top band.
-  paint.fillStyle = palette.medusa;
-  paint.fillRect(0, 0, CARD.width, 46);
-  paint.fillStyle = palette.ink;
-  paint.fillRect(0, 46, CARD.width, 2.5);
-
-  paint.fillStyle = palette.ink;
-  paint.font = `800 14px ${palette.font.typewriter}`;
-  spaced(paint, 2.4);
-  paint.textAlign = "center";
-  paint.textBaseline = "middle";
-  paint.fillText(kind === "relapse" ? "MEDUSA" : "SYMPTOM · MEDUSA", CARD.width / 2, 23);
-
-  paint.font = `800 26px ${palette.font.display}`;
-  spaced(paint, 1.4);
-  paint.textBaseline = "top";
-  paint.fillText(name.toUpperCase(), CARD.width / 2, 56, CARD.width - 32);
-
-  if (art) {
-    paint.save();
-    roundedRect(paint, 18, 92, CARD.width - 36, 134, 4);
-    paint.clip();
-    paint.drawImage(art, 18, 86, CARD.width - 36, 146);
-    paint.restore();
-    paint.strokeStyle = palette.ink;
-    paint.lineWidth = 1.6;
-    roundedRect(paint, 18, 92, CARD.width - 36, 134, 4);
-    paint.stroke();
-  }
-
-  paint.fillStyle = palette.ink;
-  paint.font = `600 12.5px ${palette.font.ui}`;
-  spaced(paint, 0);
-  fitCopy(paint, effect, `600 %px ${palette.font.ui}`, CARD.width / 2, 236, CARD.width - 36, 70, 13);
-
-  paint.fillStyle = palette.stamp;
-  paint.fillRect(14, CARD.height - 40, CARD.width - 28, 26);
-  paint.fillStyle = palette.margin;
-  paint.font = `800 13px ${palette.font.display}`;
-  spaced(paint, 0.7);
-  paint.textBaseline = "middle";
-  paint.fillText(kind === "relapse" ? "RESOLVE AND DISCARD" : "COUNTS TOWARD HAND LIMIT", CARD.width / 2, CARD.height - 27, CARD.width - 36);
-
-  paperGrain(paint, CARD.width, CARD.height, 131, 0.24);
-  return canvas;
-}
-
-/** Temporary Alias card matching `alias/temporary-1` (`1c2d9f958d4e-0.webp`): seal, crosshair ability & Cover rule. */
 export function paintTemporaryAliasCard(
   palette: Palette,
   affiliation: "allied" | "neutral" | "soviet",

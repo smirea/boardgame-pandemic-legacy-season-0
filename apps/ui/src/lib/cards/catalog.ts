@@ -67,14 +67,12 @@ export function backingFor(card: Card | null, reverse: boolean) {
   if (card.face.kind === "alias") return "Temporary alias";
   if (card.face.kind === "threat" || card.face.kind === "infection") return "Threat";
   if (card.back.text) return;
-  if (/^(EVENT|RELAPSE)\b/.test(card.text)) return "Player";
-  if (/^(INFECTION|STARTING INTENSITY)\b/.test(card.text)) return "Threat";
   return "Legacy";
 }
 
 export function inspectionCopy(card: Card, reverse: boolean, issued = false) {
   if (reverse) return card.back && card.back !== "player" ? card.back.text : "";
-  if (card.face.kind === "city" && !issued) return card.text.replace(/\n\d+\s*$/, "");
+  if (card.face.kind === "city" && issued) return `${card.text}\nKeypad ${pack.cityById[card.face.city].keypad}`;
   if (card.face.kind === "operations") {
     const number = record(card.source).printedCode;
     if (number) return intelligencePrint(`operations/${number}`, card.text);
@@ -96,8 +94,9 @@ function card(
   return { id, title, face, back, text, source: entry.id, copies: entry.count };
 }
 
-const cities = pack.cities.map(({ id, name }) =>
-  card(`player/${id}`, record(`player/${id}`), name, { kind: "city", city: id }),
+const cities = pack.cities.map(({ id, name, country, region }) =>
+  card(`player/${id}`, record(`player/${id}`), name, { kind: "city", city: id }, "player",
+    [name, country, pack.regionNames[region]].join("\n")),
 );
 const threats = pack.cities.map(({ id, name, incidentTitle, incidentText }) => {
   const entry = record(`threat/${id}`);
@@ -208,6 +207,10 @@ function archived(id: string, kind: "legacy" | "operations", title: string): Car
 }
 
 function legacy(id: string) {
+  const blank = blanks.find(entry => entry.id === id);
+  if (blank) return { ...infection(null, blank.intensity), id, source: id };
+  const insert = [...events, ...relapse, ...symptoms].find(entry => entry.source === id);
+  if (insert) return { ...insert, id };
   const item = pack.legacyArchive[id]!;
   const code = id.startsWith("legacy/sealed-") && !item.code.startsWith("sealed-")
     ? `0005 · ${item.code}` : item.code;

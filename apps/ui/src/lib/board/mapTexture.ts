@@ -24,8 +24,6 @@ import type { Paint } from "./paint.ts";
 
 export const CITY_NAME_SIZE = 21;
 
-export type Area = { x: number; y: number; width: number; height: number };
-
 export type { CityStickerState, MapStickerState } from "./mapData.ts";
 
 /** Stable cache key so DeskScene repaints the 3D map texture only when permanent/live stickers change. */
@@ -41,38 +39,8 @@ export function mapStickerKey(stickers?: MapStickerState): string {
   return parts.join("|");
 }
 
-/**
- * Draws the 1962 illustrated cartographic base map over `area` in sheet units. Both the full desk sheet and
- * every city card cut from this same artwork, so a card shows the exact sculpted coast the pawn stands on.
- * When `seaTint` is set (for city cards), the map wraps seamlessly past the inner neatline and shifts ocean
- * color only, leaving engraved continents warm and luminous.
- */
-export function paintTerrain(
-  paint: Paint,
-  palette: Palette,
-  mapBase: HTMLImageElement,
-  area: Area,
-  seaTint?: { color: string; strength: number },
-) {
-  if (!seaTint) {
-    paint.drawImage(mapBase, 0, 0, SHEET_W, SHEET_H);
-    return;
-  }
-
-  // Draw the inner Gemini-illustrated map artwork (inside the degree neatline), then tint ocean water only via
-  // evenodd inverse-land clipping so engraved continents keep their warm buff parchment relief.
+export function paintTerrain(paint: Paint, mapBase: HTMLImageElement) {
   paint.drawImage(mapBase, 0, 0, SHEET_W, SHEET_H);
-
-  paint.save();
-  paint.beginPath();
-  paint.rect(area.x, area.y, area.width, area.height);
-  drawLand(paint);
-  paint.clip("evenodd");
-  paint.globalCompositeOperation = "color";
-  paint.globalAlpha = seaTint.strength;
-  paint.fillStyle = seaTint.color;
-  paint.fillRect(area.x, area.y, area.width, area.height);
-  paint.restore();
 }
 
 function regionBorders(paint: Paint, palette: Palette) {
@@ -419,7 +387,7 @@ export function paintMap(
   stickers?: MapStickerState,
 ): HTMLCanvasElement {
   const { canvas, context: paint } = makeCanvas(SHEET_W, SHEET_H, resolution);
-  paintTerrain(paint, palette, mapBase, { x: 0, y: 0, width: SHEET_W, height: SHEET_H });
+  paintTerrain(paint, mapBase);
   paint.save();
   paint.globalCompositeOperation = "overlay";
   paint.fillStyle = "#f4ba78";

@@ -509,7 +509,7 @@
   {/if}
   {#if travel.current}
     {#key travel.current}
-      <TravelNotice visit={travel.current} {palette} paused={paused || revealing || stage !== null || inspecting || !!undoVote} busy={travel.busy} focusMenu={() => desk?.focusMenu()} onfinish={travel.advance} />
+      <TravelNotice visit={travel.current} {palette} reduced={soundscape.prefersReduced} paused={paused || revealing || stage !== null || inspecting || !!undoVote || !!folder || !!guide?.handbook || !!booklets || inventory} busy={travel.busy} focusMenu={() => desk?.focusMenu()} onfinish={travel.advance} />
     {/key}
   {/if}
   {#if undoVote}

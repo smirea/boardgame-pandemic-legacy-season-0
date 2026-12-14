@@ -9,6 +9,7 @@
   import { provideRehearsal } from "#lib/game/rehearsal.ts";
   import { loadDeskAssets } from "#lib/scene/deskAssets.svelte.ts";
   import { GameSession } from "#lib/session/session.svelte.ts";
+  import { provideDeckSettings } from "#lib/cards/editionContext.svelte.ts";
   import { provideSessionGuide } from "#lib/tutorial/guide.svelte.ts";
   import { deal, table, windows } from "../events/fixture.ts";
   import { cases, stage, type Kind } from "./fixtures.ts";
@@ -29,6 +30,7 @@
   const home = $derived(world.game!.players[world.game!.active].location);
   let wide = $state(false);
   let session = $state.raw<GameSession>();
+  provideDeckSettings(() => session?.view, true);
   const guide = provideSessionGuide(() => session);
   guide.enabled = false;
   provideRehearsal({

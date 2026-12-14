@@ -125,6 +125,15 @@ export const CAST_ROSTER: readonly CastMember[] = [
           "Brisk, conspiratorial gravelly growl snapping rapidly into fierce, loud desk-pounding loyalty — fast staccato rhythm, sharp sardonic bite on 'Senate committee'",
       },
       {
+        id: "coop-promotion",
+        month: "FIELD OFFICE",
+        code: "06",
+        title: "A promotion",
+        pose: "warm",
+        line: "Look at you. You’ve gone global! I put you in for a promotion. Headquarters sent two decks of cards. Between us, I’d take the cards. Double Agent’s yours. Mix and match now, or switch ’em any time in Settings.",
+        direction: "Warm, proud, conspiratorial desk chief. Quick and conversational, a dry little pause before Headquarters, with a grin on I’d take the cards. Finish brightly, like a friendly tip.",
+      },
+      {
         id: "coop-d123",
         month: "AUGUST",
         code: "D123",

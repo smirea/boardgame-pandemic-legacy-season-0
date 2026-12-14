@@ -3,6 +3,7 @@ import {
   awardUnlocked,
   booklet,
   booklets,
+  doubleAgentProgress,
   earned,
   fitsPerson,
   fittedLook,
@@ -31,6 +32,7 @@ export type Arrival = {
   look: AgentAppearance;
   regional: Edition[];
   outfits: Edition[];
+  promotion?: boolean;
 };
 
 type Destination = { color: PassportColor; city: CityId };
@@ -125,6 +127,11 @@ export function trackTravel(source: () => SessionView | null) {
       if (moves.length) {
         const visits = arrivals(prior, view.campaign.wardrobe, moves,
           (book) => view.campaign.passports[book.color].aliases[book.affiliation].name);
+        const reward = visits.findLast(visit => visit.regional.length > 0);
+        if (reward && !session.readOnly && doubleAgentProgress(view.campaign).unlocked &&
+          !doubleAgentProgress({ wardrobe: prior, seating: view.campaign.seating }).unlocked) {
+          reward.promotion = true;
+        }
         if (visits.length) queue = [...queue, ...visits];
       }
       prior = undefined;

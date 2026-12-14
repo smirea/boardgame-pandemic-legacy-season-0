@@ -93,6 +93,13 @@ export const voiceManifest: Record<string, VoiceEntry> = {
     "hash": "3c77ef00a8e51b2a",
     "bytes": 121293
   },
+  "coop-promotion": {
+    "src": "/voices/coop-promotion.mp3",
+    "speaker": "coop",
+    "voiceId": "voice_z6xn36wh7yfa",
+    "hash": "141a08f0add6314e",
+    "bytes": 133677
+  },
   "debrief-100": {
     "src": "/voices/debrief-100.mp3",
     "speaker": "narrator",

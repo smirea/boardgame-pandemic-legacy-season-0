@@ -37,19 +37,20 @@
   import { cardMechanics } from "#lib/tutorial/mechanics.ts";
   import MechanicSlip from "#lib/tutorial/MechanicSlip.svelte";
   import { backingFor, type Card } from "./catalog.ts";
+  import { getEditions, getKeypads, type Edition } from "./editions.ts";
   import { NO_MARKS, type CardMarks } from "./cityCard.ts";
   import { MissingArtwork, printCard, type CardStock } from "./print.ts";
 
   let {
-    stock, card, marks = NO_MARKS, reverse = false, thumbnail = false, mechanics,
+    stock, card, marks = NO_MARKS, reverse = false, thumbnail = false, mechanics, sample,
   }: {
     stock: CardStock;
     marks?: CardMarks;
     thumbnail?: boolean | "gallery";
     mechanics?: boolean;
+    sample?: Edition;
   } & ({ card: Card; reverse?: boolean } | { card: null; reverse: true }) = $props();
 
-  import { getEditions, getKeypads } from "./editions.ts";
   const editions = getEditions();
   const keypads = getKeypads();
   const guide = getGuide();
@@ -95,7 +96,8 @@
   function paint(element: HTMLElement) {
     let current = true;
     const { failures } = stock;
-    const print = printCard(stock, card, reverse, marks, thumbnail ? 1 : 3, { ...editions() }, keypads(), thumbnail === true);
+    const prints = sample ? { player: sample, threat: sample } : { ...editions() };
+    const print = printCard(stock, card, reverse, marks, thumbnail ? 1 : 3, prints, keypads(), thumbnail === true);
     void print.then((canvas) => {
       if (!current) return;
       failures?.delete(retry);

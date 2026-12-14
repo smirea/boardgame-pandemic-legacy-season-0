@@ -12,6 +12,7 @@
   import seal from "./art/seal.webp";
   import type { Arrival } from "./travel/arrivals.svelte.ts";
   import Impression from "./travel/Impression.svelte";
+  import Promotion from "./travel/Promotion.svelte";
   import Reveal from "./travel/Reveal.svelte";
   import { play, visa } from "./travel/motion.svelte.ts";
 
@@ -32,6 +33,7 @@
   let status = $state<"loading" | "failed" | "retrying" | "ready">("loading");
   let attempt = $state(0);
   let reveal = $state(false);
+  let promotion = $state(false);
   let finished = false;
   let recovery = $state<HTMLDivElement>();
   let origin: HTMLElement | undefined;
@@ -101,8 +103,13 @@
 
 <svelte:document bind:activeElement={active} />
 
-{#if reveal}
-  <Reveal {visit} {palette} {paused} {writing} {reduced} onfinish={finish} />
+{#if promotion}
+  <Promotion city={visit.entry.city} {palette} {paused} {reduced} onfinish={finish} />
+{:else if reveal}
+  <Reveal {visit} {palette} {paused} {writing} {reduced} onfinish={() => {
+    if (visit.promotion) promotion = true;
+    else finish();
+  }} />
 {:else if !paused && !writing && (status === "failed" || status === "retrying")}
   <div class="recovery" class:featured bind:this={recovery} onfocusin={event => rememberOrigin(event.relatedTarget)}>
     <span role="alert">{city.name} · {reward ? "Reward" : "Passport"} art unavailable</span>

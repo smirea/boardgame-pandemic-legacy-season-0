@@ -19,7 +19,7 @@
   const top = $derived(cards[count]);
   const held = $derived(cards[count - 1]);
   const remaining = $derived(cards.length - count);
-  const faceUp = (card: Card) => card.face.kind === "legacy" || !card.back;
+  const faceUp = (card: Card) => card.id.startsWith("legacy/") || !card.back;
 
   export function draw() {
     if (!top || dealing) return;
@@ -43,7 +43,7 @@
   }
 </script>
 
-<div class="piles" class:landscape={cards[0]?.face.kind === "threat" || cards[0]?.face.kind === "infection"} {@attach feedback("DrawPile", () => ({ count, remaining, id: held?.id }))}>
+<div class="piles" {@attach feedback("DrawPile", () => ({ count, remaining, id: held?.id }))}>
   <div class="slot">
     {#if top}
       <button
@@ -82,7 +82,7 @@
     margin: auto;
     perspective: 80rem;
   }
-  .landscape .slot { aspect-ratio: 350 / 250; }
+  .slot:has(:global(.playing-card.landscape)) { aspect-ratio: 350 / 250; }
   .slot {
     display: grid;
     place-items: center;

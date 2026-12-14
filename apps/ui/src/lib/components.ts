@@ -25,6 +25,7 @@ export { default as RegionSwatch } from "./design/RegionSwatch.svelte";
 export { default as CharacterBuilder } from "./passports/CharacterBuilder.svelte";
 export { default as PassportDesk } from "./passports/PassportDesk.svelte";
 export { default as GearSwatch } from "./passports/GearSwatch.svelte";
+export { default as Promotion } from "./passports/travel/Promotion.svelte";
 export { default as TravelNotice } from "./passports/TravelNotice.svelte";
 export { default as Impression } from "./passports/travel/Impression.svelte";
 export { default as PieceTray } from "./pieces/PieceTray.svelte";
