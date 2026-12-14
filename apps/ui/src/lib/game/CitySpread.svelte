@@ -77,7 +77,7 @@
   div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--city-width, 10rem)), 1fr)); gap: var(--space-1); }
   button { transition: opacity var(--duration-fast), color var(--duration-fast), background-color var(--duration-fast); display: flex; align-items: center; text-align: left; gap: var(--space-1); font-size: var(--font-size-body); cursor: pointer; background: var(--surface-manila); color: var(--ink-paper); padding-right: var(--space-1); line-height: 1.1; }
   button:disabled { opacity: 0.45; cursor: default; }
-  button:enabled:hover, button:focus-visible, button[aria-pressed="true"] { color: var(--ink-primary); background: var(--surface-desk); }
+  button:enabled:hover, button[aria-pressed="true"] { color: var(--ink-primary); background: var(--surface-desk); }
   button[aria-pressed="true"]::after { content: "✓"; margin-left: auto; }
   .route { flex: 1; padding-block: var(--space-0-5); font-weight: 600; }
   .city, .counts, .counts > span { display: flex; align-items: center; gap: var(--space-1); }

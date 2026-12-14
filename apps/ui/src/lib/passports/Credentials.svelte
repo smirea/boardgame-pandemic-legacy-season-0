@@ -243,7 +243,7 @@
     font-size: var(--font-size-body);
     line-height: 1.02;
   }
-  button:hover, button:focus-visible, button[aria-pressed="true"] { outline: 0.13rem solid var(--ink-stamp-allied); translate: 0 -0.15rem; }
+  button:hover, button[aria-pressed="true"] { outline: 0.13rem solid var(--ink-stamp-allied); translate: 0 -0.15rem; }
   .hint {
     display: block;
     font-size: var(--font-size-label);

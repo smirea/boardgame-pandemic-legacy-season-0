@@ -389,7 +389,6 @@
   .contacts .choices { padding: var(--space-1); }
   .contacts.spread .choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .contacts .choice { height: 100%; }
-  .contacts :focus-visible, .temporary :focus-visible, .offer :focus-visible { outline-color: var(--ink-paper); }
   .terms { display: grid; grid-template-columns: 10rem 1fr; gap: var(--space-3); align-items: center; }
   .portrait { height: 12rem; align-self: end; }
   blockquote { font-size: var(--font-size-body); line-height: 1.4; }

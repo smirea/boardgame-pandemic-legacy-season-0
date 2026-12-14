@@ -121,7 +121,7 @@
     font-weight: 600;
   }
   button:disabled { opacity: 0.45; cursor: default; }
-  button:enabled:hover, button:focus-visible { color: var(--signal-attention); }
+  button:enabled:hover { color: var(--signal-attention); }
   nav button[aria-pressed="true"] { background: var(--surface-manila); color: var(--ink-paper); }
   .actions button[aria-pressed="true"] { color: var(--surface-saffron); }
   .spread { display: grid; gap: var(--space-3); align-content: center; }

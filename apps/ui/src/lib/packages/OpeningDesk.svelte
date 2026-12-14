@@ -193,8 +193,7 @@
   class:transfer class:restored={restored || quiet()} class:closed
   onpointerdown={pull.start} onpointermove={pull.move} onpointerup={pull.release}
   onpointercancel={pull.interrupt} onlostpointercapture={pull.interrupt} onfocusout={pull.cancel}
-  onclickcapture={pull.click}
-  onkeydowncapture={(event) => { if (event.repeat && event.key === "Enter") event.preventDefault(); }}>
+  onclickcapture={pull.click}>
   <header data-motion={target ? actor("panel", "opening") : undefined}>
     <h2 aria-live="polite">{heading}</h2>
     {#if !current}
@@ -362,9 +361,9 @@
   }
   section :global([data-pulling="ready"]:is(button:enabled, .tray)) { outline: 0.35rem double var(--signal-attention); outline-offset: 0.25rem; }
   :global(.still) button[data-pull]:enabled, :global(.still) [data-lift] { translate: none; rotate: none; }
-  button:enabled:is(:hover,:focus-visible) { transform: rotate(-2deg) translateY(-0.25rem); }
-  .lid:enabled:is(:hover,:focus-visible) { transform: rotate(-2deg) translateY(-0.8%); }
-  :global(.still) .lid:enabled:is(:hover,:focus-visible) { transform: rotate(-2deg); }
+  button:enabled:hover { transform: rotate(-2deg) translateY(-0.25rem); }
+  .lid:enabled:hover { transform: rotate(-2deg) translateY(-0.8%); }
+  :global(.still) .lid:enabled:hover { transform: rotate(-2deg); }
   button:enabled.active, .handle:enabled { outline: 0.2rem solid var(--signal-attention); outline-offset: 0.125rem; }
   .safe.spent { animation: unlatch calc(500ms * var(--time-scale)) var(--ease-mechanical); }
   .handle { height: 2.5rem; border-radius: 2rem; background: var(--surface-valise-well); box-shadow: inset 0 0.25rem 0.5rem var(--ink-paper); }
@@ -431,7 +430,7 @@
   }
   .entrance .pocket::after { display: none; }
   .entrance .pocket strong { font-size: var(--font-size-display); }
-  .entrance .pocket:enabled:is(:hover,:focus-visible) { transform: none; box-shadow: var(--shadow-lifted); }
+  .entrance .pocket:enabled:hover { transform: none; box-shadow: var(--shadow-lifted); }
   .browse .entrance { position: absolute; right: 2%; top: 3%; transform: rotate(4deg); }
   .browse .entrance .pocket { width: 6.5rem; }
   @keyframes unlatch { from { transform: perspective(30rem) rotateX(-65deg); } }

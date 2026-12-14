@@ -104,7 +104,7 @@
           <TableVote {session} type="CONTINUE" ping="report:debrief" step story
             label="Begin debrief →" voted="Voted to debrief" onclick={onadvance} />
         {:else if onadvance}
-          <button type="button" data-briefing-step data-story-advance onclick={onadvance}>Continue →</button>
+          <button type="button" data-briefing-step data-story-advance aria-keyshortcuts="Space" onclick={onadvance}>Continue →</button>
         {/if}
       </footer>
     </article>
@@ -141,7 +141,6 @@
   button:enabled { cursor: pointer; }
   button:enabled:hover { color: var(--surface-saffron); }
   button:disabled { opacity: 0.5; }
-  button:focus-visible { outline-color: var(--ink-paper); }
   @media (prefers-reduced-motion: reduce) {
     .stamp { animation-delay: 0ms; }
   }

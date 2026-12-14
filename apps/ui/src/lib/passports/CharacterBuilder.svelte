@@ -367,7 +367,6 @@
   }
 
   function handleKey(event: KeyboardEvent) {
-    if (event.repeat && event.key === "Enter" && event.target === signButton) event.preventDefault();
     if (event.defaultPrevented || event.key !== "Escape" || builder?.closest("[inert]")) return;
     if (showForgeGuide) return;
     if (!inspecting || following) return;
@@ -614,7 +613,6 @@
         data-ping={`occupation:${job.id}`}
         aria-pressed={job.id === occupation}
         aria-disabled={reserved || !canEdit ? true : undefined}
-        tabindex={reserved || !canEdit ? -1 : 0}
         onclick={() => selectOccupation(job.id)}
       >
         <img src={occupationPrint(job.id)} alt="" {@attach watchPrint(illustrations, () => job.name)} />
@@ -696,7 +694,7 @@
     background: var(--surface-manila) var(--paper, none); box-shadow: var(--shadow-document); border-top: var(--space-3) solid var(--stripe);
     overflow-wrap: anywhere;
   }
-  .passports button:is(:hover, :focus-visible) { transform: translateY(-0.5rem); background-color: var(--surface-saffron); }
+  .passports button:hover { transform: translateY(-0.5rem); background-color: var(--surface-saffron); }
   .passports strong { font-size: var(--font-size-sheet-title); line-height: 1.1; }
   .seats, .affiliations { display: flex; justify-content: center; align-items: stretch; gap: var(--space-2); }
   .seats.roster { flex: 1; min-width: 0; }
@@ -776,9 +774,7 @@
   }
   .alias textarea.extended { font-size: var(--font-size-overlay-title); }
   .alias textarea.long { font-size: var(--font-size-sheet-title); }
-  .alias textarea:focus { outline: none; }
-  .alias:hover, .alias:focus-within { color: var(--ink-stamp-soviet); }
-  .alias:focus-within { box-shadow: 0 2px var(--ink-stamp-soviet); }
+  .alias:hover { color: var(--ink-stamp-soviet); }
   .sign { display: grid; justify-items: center; gap: var(--space-1); }
   .authorize, .job {
     padding: var(--space-3) var(--space-5);
@@ -831,7 +827,7 @@
   .occupations span { align-self: start; font-weight: 500; font-size: var(--font-size-body); line-height: 1.25; font-family: var(--font-ui); }
   .occupations button[aria-pressed="true"] { outline: 0.16rem solid var(--surface-passport-allied); }
   .occupations button[aria-pressed="true"] strong::after { content: " ✓"; font-style: normal; color: var(--ink-stamp-soviet); }
-  .occupations button:is(:hover, :focus-visible):not([aria-disabled]) { translate: 0 -0.15rem; outline: 0.16rem solid var(--ink-stamp-soviet); }
+  .occupations button:hover:not([aria-disabled]) { translate: 0 -0.15rem; outline: 0.16rem solid var(--ink-stamp-soviet); }
   .occupations button[aria-disabled] { cursor: not-allowed; }
   .occupations button[aria-disabled]:not([aria-pressed="true"]) { opacity: 0.67; }
 </style>

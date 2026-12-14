@@ -182,7 +182,7 @@
         {/each}
       </nav>
     </div>
-    <article bind:this={detail} tabindex="0" aria-label="Selected original">
+    <article bind:this={detail} aria-label="Selected original">
       {#if active}
         {@const source = active.source}
         <header>

@@ -238,7 +238,7 @@
     box-shadow: 0 0 0 0.16rem var(--ink-stamp-soviet);
   }
   .waiting { box-shadow: 0 0 0 0.18rem var(--ink-stamp-soviet); }
-  button.armed, button:focus-visible { outline: 0.2rem solid var(--ink-paper); outline-offset: 0.22rem; }
+  button.armed { outline: 0.2rem solid var(--ink-paper); outline-offset: 0.22rem; }
   button:active { cursor: grabbing; }
   button, .revealed { position: relative; }
   .latest { border-radius: 50%; outline: 0.1rem solid var(--ink-stamp-soviet); }

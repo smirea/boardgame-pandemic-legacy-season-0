@@ -366,7 +366,6 @@
   button[aria-disabled="false"] { cursor: pointer; }
   [data-finish][aria-disabled="true"] { opacity: 0.6; }
   .concealed { visibility: hidden; }
-  button:focus-visible { outline-color: var(--ink-paper); }
   .transfer { width: 100%; align-self: start; z-index: 1; }
   .transfer .record { padding: var(--space-3); gap: var(--space-2); }
   .transfer li { padding-block: var(--space-1); font-size: var(--font-size-label); }

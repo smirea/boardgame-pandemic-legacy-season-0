@@ -2,7 +2,6 @@
   import { actor, watchLayout } from "#lib/motion/layout.svelte.ts";
   import { matchesForecast } from "#lib/session/liveStage.ts";
   import type { LiveStage } from "#lib/session/protocol.ts";
-  import { tick } from "svelte";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { pack, TRACKING_DEVICE_LIMIT, type PlayerView, type ThreatCard } from "@repo/game";
   import { threatCard } from "./catalog.ts";
@@ -63,17 +62,6 @@
     next.splice(to, 0, ...next.splice(from, 1));
     publish(next);
   }
-
-  async function key(event: KeyboardEvent & { currentTarget: HTMLButtonElement }, id: string, i: number) {
-    const to = event.key === "ArrowLeft" ? i - 1 : event.key === "ArrowRight" ? i + 1
-      : event.key === "Home" ? 0 : event.key === "End" ? cards.length - 1 : null;
-    if (to === null) return;
-    event.preventDefault();
-    const button = event.currentTarget;
-    move(id, to);
-    await tick();
-    button.focus({ preventScroll: true });
-  }
 </script>
 
 <section data-choreography bind:this={spread} aria-label="Threat deck"
@@ -100,7 +88,6 @@
                 aria-label={`${name(card)}, ${i + 1} of ${cards.length}${i === 0 ? ", top" : ""}`}
                 aria-pressed={draft?.picked === card.id}
                 onclick={() => draft?.picked ? move(draft.picked, i) : publish(cards.map(c => c.id), card.id)}
-                onkeydown={e => key(e, card.id, i)}
                 ondragstart={e => {
                   publish(cards.map(c => c.id), card.id);
                   dragging = card.id;
@@ -133,7 +120,7 @@
   <footer>
     {#if editable}
       {#if cards.length > 1}
-        <p>{draft?.picked ? "Choose a position or use ← and → to move the card." : "Drag a card or use ← and → to move it."}</p>
+        <p>{draft?.picked ? "Click the new position." : "Drag a card or click it to move it."}</p>
         <button type="button" disabled={unchanged} onclick={() => publish(source.map(c => c.id))}>Reset</button>
       {/if}
       <button type="button" class="commit" data-briefing-step onclick={() => onorder?.(cards.map(c => c.id))}>Confirm order</button>
@@ -174,6 +161,6 @@
   .piece { transition: translate var(--duration-fast) var(--ease-mechanical); display: block; cursor: grab; border-radius: 3.5% / 2.5%; }
   .piece :global(*) { pointer-events: none; }
   div.piece { cursor: default; }
-  button.piece:is(:hover,:focus-visible), .picked, .piece[aria-pressed="true"] { translate: 0 calc(-1 * var(--space-1)); }
+  button.piece:hover, .picked, .piece[aria-pressed="true"] { translate: 0 calc(-1 * var(--space-1)); }
   .target .piece, .picked, .piece[aria-pressed="true"] { outline: 0.2rem solid var(--signal-attention); outline-offset: var(--space-1); }
 </style>

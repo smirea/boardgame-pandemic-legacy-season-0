@@ -563,7 +563,7 @@
   .deck-pile { z-index: 1; }
   .ping-anchor { position: absolute; pointer-events: none; }
   .pile.prompted { outline: 2px solid var(--signal-attention); outline-offset: 3px; }
-  .pile:hover, .pile:focus-visible { outline: 2px solid var(--signal-attention); outline-offset: 3px; }
+  .pile:hover { outline: 2px solid var(--signal-attention); outline-offset: 3px; }
   .deck-prompt {
     position: absolute;
     z-index: var(--z-hud);
@@ -634,7 +634,7 @@
     color: var(--ink-paper); font-size: var(--font-size-body); font-weight: 600; font-variant-numeric: tabular-nums;
     cursor: pointer; white-space: nowrap;
   }
-  .reserve:hover, .reserve:focus-visible, .risk-pill:hover, .risk-pill:focus-visible { outline: 2px solid var(--signal-attention); outline-offset: 2px; }
+  .reserve:hover, .risk-pill:hover { outline: 2px solid var(--signal-attention); outline-offset: 2px; }
   .reserve span { display: inline-flex; align-items: center; gap: var(--space-1); }
   .reserve .warn { color: var(--ink-stamp-soviet); font-weight: 700; }
   .risk-pill {

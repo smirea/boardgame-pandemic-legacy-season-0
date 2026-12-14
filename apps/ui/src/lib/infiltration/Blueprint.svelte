@@ -356,7 +356,7 @@
   .room.legal, .hatch.legal { outline: 0.2rem solid var(--signal-attention); }
   .room.legal::before { z-index: 1; border: 0; content: "➜"; font-size: var(--font-size-card-title); color: var(--signal-attention); }
   .room.chosen { background: var(--ink-stamp-neutral); outline: 0.25rem solid var(--signal-positive); }
-  .room:is(:hover,:focus-visible) { background: var(--ink-stamp-allied); outline: 0.2rem solid var(--ink-blueprint); }
+  .room:hover { background: var(--ink-stamp-allied); outline: 0.2rem solid var(--ink-blueprint); }
   .label { font-weight: 800; font-size: var(--font-size-overlay-title); text-transform: uppercase; text-wrap: balance; }
   .compound .label { font-size: var(--font-size-card-title); }
   .compound .occupied .label { font-size: var(--font-size-body); }
@@ -391,7 +391,7 @@
     box-shadow: var(--shadow-slip);
     pointer-events: none;
   }
-  .sticker:is(.current,.chosen,:hover,:focus-visible) .patch { background: inherit; }
+  .sticker:is(.current,.chosen,:hover) .patch { background: inherit; }
   .sticker .decision { background: var(--signal-attention); }
   .patch, .hatch .tunnel {
     transform: translate(calc(28% * var(--left)), calc(-65% * var(--left))) rotate(calc(-14deg * var(--left))) scale(calc(1 + 0.17 * var(--left)));
@@ -434,7 +434,7 @@
   .disc { position: relative; display: block; }
   .hit { transition: box-shadow var(--duration-fast); position: absolute; inset: 0; border-radius: 50%; cursor: help; }
   .hit[aria-pressed="true"] { box-shadow: 0 0 0 0.25rem var(--signal-attention), var(--shadow-document); }
-  .hit:is(:hover,:focus-visible), .hatch:is(:hover,:focus-visible) { outline: 0.2rem solid var(--ink-blueprint); }
+  .hit:hover, .hatch:hover { outline: 0.2rem solid var(--ink-blueprint); }
   .hatch {
     transition: background-color var(--duration-fast), box-shadow var(--duration-fast);
     display: grid;

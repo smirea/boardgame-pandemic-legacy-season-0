@@ -158,8 +158,7 @@
   </InspectSlip>
 {/snippet}
 
-<section aria-label="Event" data-ping-fallback={`card:${cardId}`} {@attach feedback("EventTable", () => ({ seat, cardId, editable: !!onplay }))}
-  onkeydowncapture={event => { if (event.repeat && (event.key === "Enter" || event.key === " ")) event.preventDefault(); }}>
+<section aria-label="Event" data-ping-fallback={`card:${cardId}`} {@attach feedback("EventTable", () => ({ seat, cardId, editable: !!onplay }))}>
   <header>
     {#if owner}{@render portrait(seat)}{/if}
     <div>
@@ -312,10 +311,10 @@
   .targets { min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: var(--space-3); }
   .rule { font-size: var(--font-size-overlay-title); max-width: 32em; line-height: 1.35; }
   button { cursor: pointer; background: var(--surface-desk); padding: var(--space-2) var(--space-4); font-weight: 500; }
-  button:hover, button:focus-visible { color: var(--signal-attention); }
+  button:hover { color: var(--signal-attention); }
   .play, .destination { background: var(--signal-attention); color: var(--ink-paper); font-weight: 600; }
   .destination { align-self: start; }
-  .play:hover, .destination:hover, .play:focus-visible, .destination:focus-visible { background: var(--surface-sticker); color: var(--ink-paper); }
+  .play:hover, .destination:hover { background: var(--surface-sticker); color: var(--ink-paper); }
   .pieces { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: var(--space-2); }
   .pieces :global(.inspect-anchor) { min-width: 0; align-items: stretch; }
   .pick {

@@ -303,7 +303,6 @@
   li { display: flex; align-items: baseline; gap: var(--space-1-5); break-inside: avoid; padding-block: var(--space-0-5); }
   button { cursor: pointer; background: var(--ink-paper); color: var(--surface-manila); padding: var(--space-1-5) var(--space-3); }
   button:disabled { opacity: 0.5; cursor: default; }
-  button:enabled:hover, button:focus-visible { background: var(--ink-stamp-allied); }
-  button:focus-visible { outline-color: var(--ink-paper); }
+  button:enabled:hover { background: var(--ink-stamp-allied); }
   .known { background: var(--ink-stamp-allied); color: var(--ink-primary); }
 </style>

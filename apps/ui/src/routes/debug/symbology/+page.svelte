@@ -110,6 +110,6 @@
     background: var(--surface-chrome);
   }
   button { cursor: pointer; }
-  button:hover, button:focus-visible, button[aria-pressed="true"] { color: var(--signal-attention); outline: 1px solid currentColor; }
+  button:hover, button[aria-pressed="true"] { color: var(--signal-attention); outline: 1px solid currentColor; }
   code { display: block; overflow-wrap: anywhere; font-size: var(--font-size-label); margin-top: var(--space-2); }
 </style>

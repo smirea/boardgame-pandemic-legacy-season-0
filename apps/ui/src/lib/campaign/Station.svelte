@@ -2,7 +2,7 @@
   import { replaceState } from "$app/navigation";
   import type { GameRecording } from "@repo/game";
   import { normalizeRoomCode } from "@stefan.inc/boardgame-engine";
-  import { createTabletopKeyHandler, DEFAULT_MODAL_SELECTOR, downloadJson, pressShortcut } from "@stefan.inc/boardgame-engine/browser";
+  import { downloadJson } from "@stefan.inc/boardgame-engine/browser";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { CrashScreen, provideCovers } from "@stefan.inc/boardgame-engine/svelte";
   import { createPeerId } from "@stefan.inc/game-networking";
@@ -216,10 +216,6 @@
   }
 
   function key(event: KeyboardEvent) {
-    if (event.repeat && event.key === "Enter" && (opening || fatal || (session && !session.view))) {
-      event.preventDefault();
-      return;
-    }
     if (event.key !== "Escape" || event.repeat || !(menu || shortcuts) || !covers.closeTop()) return;
     event.stopPropagation();
     event.preventDefault();
@@ -232,26 +228,6 @@
       if (shortcutSheet) shortcutSheet.refocus();
     }
     shortcuts = !shortcuts;
-  }
-
-  // Space and Z press the control on screen that declares them, so it stays the only path to its command.
-  const keys = createTabletopKeyHandler({
-    modalSelector: `${DEFAULT_MODAL_SELECTOR}, [data-order-sheet]`,
-    onToggleHotkeys: toggleShortcuts,
-    onUndo: () => pressShortcut(live!, "Z"),
-    onAdvance: () => pressShortcut(live!, "Space") || idleHint(),
-  });
-
-  function idleHint() {
-    const hint = document.querySelector("dialog:modal") ? undefined
-      : live?.querySelector<HTMLElement>("[data-idle-hint]")?.dataset.idleHint;
-    if (hint) session?.notify(hint);
-    return !!hint;
-  }
-
-  function hotkey(event: KeyboardEvent) {
-    if (event.repeat && event.key === "?") return;
-    if (live?.isConnected) keys.onkeydown(event);
   }
 
   onMount(() => {
@@ -275,7 +251,7 @@
   <svelte:boundary>
   {#if session && assets}
     <div class="live" bind:this={live} inert={menu || shortcuts}>
-      <Campaign {session} {assets} paused={menu || shortcuts} onmenu={() => menu = true} />
+      <Campaign {session} {assets} paused={menu || shortcuts} onshortcuts={toggleShortcuts} onmenu={() => menu = true} />
     </div>
     {#if menu}
       <SessionMenu {session} {library} palette={assets.palette} covered={shortcuts} onshortcuts={toggleShortcuts}
@@ -294,7 +270,6 @@
   </svelte:boundary>
 {/snippet}
 
-<svelte:window onkeydown={hotkey} />
 <div class="station" {@attach feedback("Station", () => ({ mode: session?.mode, menu, shortcuts }))}>
   {#if fatal}
     <div data-preview class="status" role="alert" {@attach enterAlert}>

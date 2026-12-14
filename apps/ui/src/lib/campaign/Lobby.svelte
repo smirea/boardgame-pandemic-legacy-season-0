@@ -155,7 +155,7 @@
   .tools { display: flex; gap: var(--space-2); }
   button, .back { padding: var(--space-2) var(--space-4); background: var(--surface-desk); }
   button:enabled { cursor: pointer; }
-  button:enabled:hover, button:focus-visible { color: var(--signal-attention); }
+  button:enabled:hover { color: var(--signal-attention); }
   header button, .back { font-weight: 600; max-width: 39rem; overflow-wrap: anywhere; }
   main { position: relative; display: grid; gap: var(--space-7); width: 89%; justify-self: center; padding-bottom: var(--space-24); }
   .slate { position: absolute; bottom: 100%; left: 0; width: fit-content; transform: rotate(-4deg); margin-bottom: var(--space-8); }

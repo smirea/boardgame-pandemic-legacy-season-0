@@ -45,7 +45,7 @@ export const DEBUG_ENDPOINTS = [
   },
   {
     slug: "wardrobe", kind: "subsystem", status: "ready", title: "Wardrobe",
-    principles: ["Keep the portrait clear and show names on hover or focus.", "Compare every compatible hairline, ear and brim.", "Edit the alias in its passport and return to the same outfit."],
+    principles: ["Keep the portrait clear and show names on hover.", "Compare every compatible hairline, ear and brim.", "Edit the alias in its passport and return to the same outfit."],
   },
   {
     slug: "passports", kind: "subsystem", status: "ready", title: "Passports",
@@ -57,7 +57,7 @@ export const DEBUG_ENDPOINTS = [
   },
   {
     slug: "symbology", kind: "subsystem", status: "ready", title: "Symbology",
-    principles: ["Pair color with shape.", "Explain symbols on focus or hover.", "Keep marks distinct at reading size."],
+    principles: ["Pair color with shape.", "Explain symbols on hover.", "Keep marks distinct at reading size."],
   },
   {
     slug: "tutorials", kind: "subsystem", status: "ready", title: "Tutorials",
@@ -77,7 +77,7 @@ export const DEBUG_ENDPOINTS = [
   },
   {
     slug: "campaign", kind: "subsystem", status: "in-progress", title: "Campaign",
-    principles: ["Use isolated saves and rooms.", "Ping and mark the same city from both seats.", "Resume at the last shared step."],
+    principles: ["Use isolated saves and rooms.", "Press Tab to ping at the pointer. Use Space to advance a sequence.", "Resume at the last shared step."],
   },
 ] as const satisfies readonly Section[];
 

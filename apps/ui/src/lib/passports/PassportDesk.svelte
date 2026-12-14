@@ -182,7 +182,7 @@
   .closed:nth-child(even) { rotate: 4deg; }
   .closed + .closed { margin-top: calc(-1 * var(--space-20)); }
   .closed[aria-pressed="true"] { translate: 7% 0; outline-width: 0.16rem; }
-  .closed:enabled:hover, .closed:focus-visible { translate: 10% -2%; outline: 0.2rem solid var(--surface-manila); }
+  .closed:enabled:hover { translate: 10% -2%; outline: 0.2rem solid var(--surface-manila); }
   .closed:disabled { cursor: default; }
   .heading {
     display: flex;
@@ -214,7 +214,7 @@
   .temporary { rotate: -3deg; width: 84%; font-size: var(--font-size-card-title); line-height: 1.12; }
   aside :global(.inspect-anchor) { width: 100%; justify-content: center; }
   button.temporary { cursor: help; }
-  button.temporary:hover, button.temporary:focus-visible { outline: 0.15rem solid var(--ink-passport-foil); }
+  button.temporary:hover { outline: 0.15rem solid var(--ink-passport-foil); }
   p { margin-top: var(--space-2); }
   .temporary strong { display: block; width: auto; white-space: normal; }
   .place { display: grid; place-items: center; height: 100%; }

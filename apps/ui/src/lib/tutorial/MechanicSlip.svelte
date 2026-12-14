@@ -86,14 +86,6 @@
     }, { signal });
     trigger.addEventListener("pointerleave", close, { signal });
     trigger.addEventListener("pointerdown", dismiss, { signal });
-    trigger.addEventListener("focusin", () => {
-      if (trigger.matches(":focus-visible")) {
-        suppressed = false;
-        scheduleOpen();
-      }
-    }, { signal });
-    trigger.addEventListener("focusout", close, { signal });
-
     const observer = new MutationObserver(() => {
       if (hidden(el)) dismiss();
     });

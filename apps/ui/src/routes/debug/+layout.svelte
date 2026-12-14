@@ -44,9 +44,9 @@
     if (!stage) return root;
     const selector = stage.dataset.debugStage;
     const scope = selector ? stage.querySelector(selector) ?? stage : stage;
-    const controls = scope.querySelectorAll<HTMLElement>("input, button, select, textarea, a[href], [tabindex]");
+    const controls = scope.querySelectorAll<HTMLElement>("input, button, select, textarea, a[href]");
     for (const control of controls) {
-      if (control.tabIndex < 0 || control.closest("[data-debug-tools]") || !available(control)) continue;
+      if (control.closest("[data-debug-tools]") || !available(control)) continue;
       const rect = control.getBoundingClientRect();
       if (control.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2))) return control;
     }
@@ -144,5 +144,4 @@
   ul { margin-left: auto; font-size: var(--font-size-label); line-height: 1.25; color: var(--ink-muted); }
   li { border-left: 1px solid var(--border-strong); padding-left: var(--space-3); text-wrap: balance; }
   a:hover, button:hover, a[aria-current] { color: var(--signal-attention); }
-  .content:focus-visible { outline-offset: -2px; }
 </style>

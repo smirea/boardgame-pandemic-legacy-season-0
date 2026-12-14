@@ -16,7 +16,7 @@
     {
       heading: "Turn & story",
       rows: [
-        { keys: ["Space"], label: "Next line, begin turn, draw, resolve Escalation or end spent actions" },
+        { keys: ["Space"], label: "Advance the sequence, begin a turn, draw or end spent actions" },
         { keys: ["Z"], label: "Undo the last reversible play on your turn" },
         { keys: ["Esc"], label: "Close the top sheet or step aside to the board" },
         { keys: ["Right-click"], label: "Back up one step in an order or clear a pin" },
@@ -30,7 +30,7 @@
           ? "Neutralize a local agent, treat a cube or select a van"
           : "Neutralize a local agent or select a van" },
         { keys: ["Hover"], label: "See City card orders or inspect a portrait" },
-        { keys: ["G"], label: "Ping the map or element at your pointer" },
+        { keys: ["Tab"], label: "Ping the map or element at your pointer" },
         { keys: ["D"], label: "Draw on the map" },
         { keys: ["E"], label: "Erase your own marks" },
       ],

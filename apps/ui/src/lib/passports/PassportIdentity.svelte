@@ -120,7 +120,7 @@
   .portrait { cursor: zoom-in; }
   .portrait[data-change-outfit] { cursor: pointer; }
   figure { transition: translate var(--duration-fast), rotate var(--duration-fast); }
-  figure:has([data-change-outfit]:is(:hover, :focus-visible)) { translate: 0 -0.2rem; rotate: -3.4deg; }
+  figure:has([data-change-outfit]:hover) { translate: 0 -0.2rem; rotate: -3.4deg; }
   .portrait :global(canvas.agent-portrait) { height: 100%; filter: sepia(12%); }
   .outfit {
     display: grid;
@@ -212,5 +212,5 @@
     text-underline-offset: 0.22em;
     font-style: italic;
   }
-  button:hover, button:focus-visible { color: var(--ink-stamp-soviet); }
+  button:hover { color: var(--ink-stamp-soviet); }
 </style>

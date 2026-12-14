@@ -442,7 +442,7 @@
   .person { display: flex; align-items: center; flex: none; text-align: left; position: relative; cursor: pointer; }
   .person.targeted .identity { background: var(--surface-chrome); border-color: var(--signal-attention); }
   .person.targeted strong::before { content: "→ "; color: var(--signal-attention); }
-  .person:hover strong, .person:focus-visible strong { color: var(--signal-attention); }
+  .person:hover strong { color: var(--signal-attention); }
   .portrait {
     display: block;
     position: relative;
@@ -463,7 +463,7 @@
     font-size: var(--font-size-body);
   }
   .tabs button { display: flex; align-items: center; gap: var(--space-1); padding: var(--space-1); cursor: pointer; }
-  .tabs button:is(:hover, :focus-visible, [aria-pressed="true"]) { color: var(--signal-attention); }
+  .tabs button:is(:hover, [aria-pressed="true"]) { color: var(--signal-attention); }
   .temporary { display: grid; grid-template-columns: 14rem 19rem; padding: var(--space-4); }
   .temporary p { margin-top: var(--space-3); }
   .actions {

@@ -326,12 +326,6 @@
     });
   });
 
-  function orderKey(event: KeyboardEvent) {
-    if (event.key !== "Enter" && event.key !== " ") return;
-    if (!(event.target instanceof Element) || !event.target.closest("[data-orders], [data-order-sheet], [data-deck-action]")) return;
-    if (event.repeat || event.target === pendingReturn?.origin) event.preventDefault();
-  }
-
   $effect(() => {
     const mark = !choosing && !covered && !site && tracking;
     table.markTargets(mark ? mark.positions.filter(p => preview || !pinned?.city || p.city === pinned.city).map(p => p.city) : []);
@@ -836,7 +830,7 @@
   <DeckTally {assets} game={supplies!} live={game!} tally={quickTally!} {pile} onknown={() => detail = { kind: "known" }} />
 {/snippet}
 
-<div class="table" onkeydown={orderKey} oncontextmenu={cancelOrder} {@attach feedback("GameTable", () => ({ phase: view.phase, turn: game?.turn }))}>
+<div class="table" oncontextmenu={cancelOrder} {@attach feedback("GameTable", () => ({ phase: view.phase, turn: game?.turn }))}>
   {#if game && viewer && choice && !aiming}
     <div style="display: contents" inert={!!detail}>
       {#key choice.choices}
@@ -1129,13 +1123,13 @@
     background: inherit; box-shadow: var(--shadow-slip);
   }
   .period:has(.attention) .operations { margin-left: var(--space-32); }
-  .menu:hover, .menu:focus-visible { color: var(--signal-attention); }
-  .menu.attention:hover, .menu.attention:focus-visible { color: var(--ink-paper); background: var(--surface-manila); }
+  .menu:hover { color: var(--signal-attention); }
+  .menu.attention:hover { color: var(--ink-paper); background: var(--surface-manila); }
   .tools-gap { width: 10.25rem; height: 2.5rem; pointer-events: none; }
   .operations { display: flex; align-items: center; gap: var(--space-1); font-size: var(--font-size-label); font-weight: 700; text-transform: uppercase; }
   .operations b { background: var(--surface-manila); box-shadow: var(--shadow-slip); color: var(--ink-stamp-soviet); padding-inline: var(--space-1); font-family: var(--font-typewriter); }
   .operations b.waived { text-decoration: line-through; color: var(--ink-paper-muted); }
-  .operations:hover b, .operations:focus-visible b { background: var(--signal-attention); }
+  .operations:hover b { background: var(--signal-attention); }
   h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.08; text-transform: uppercase; }
   button { cursor: pointer; }
   button:disabled { opacity: 0.5; cursor: default; }
@@ -1143,7 +1137,7 @@
   .right > nav button:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
   .right > nav button { background: var(--surface-chrome); color: var(--ink-primary); padding: var(--space-1-5) var(--space-2); text-align: left; font-size: var(--font-size-label); box-shadow: var(--shadow-slip); }
   .right > nav button.blue { background: var(--surface-blueprint-deep); color: var(--ink-blueprint); }
-  .right > nav button:hover, .right > nav button:focus-visible { color: var(--signal-attention); }
+  .right > nav button:hover { color: var(--signal-attention); }
   .piles { display: flex; gap: var(--space-2); padding: var(--space-3) 0; }
   .piles button { background: var(--ink-paper); color: var(--surface-manila); padding: var(--space-2); font-size: var(--font-size-body); }
   article { width: min(48rem, 80vw); }
@@ -1186,6 +1180,6 @@
     background: var(--surface-chrome); box-shadow: var(--shadow-slip);
   }
   .floating .primary { padding: var(--space-2); background: var(--surface-chrome); font-size: var(--font-size-label); }
-  .floating .primary:is(:hover, :focus-visible) { background: var(--surface-saffron); color: var(--ink-paper); }
+  .floating .primary:hover { background: var(--surface-saffron); color: var(--ink-paper); }
   .primary { padding: var(--space-2) var(--space-4); margin-top: var(--space-4); color: var(--ink-primary); background: var(--ink-stamp-allied); }
 </style>

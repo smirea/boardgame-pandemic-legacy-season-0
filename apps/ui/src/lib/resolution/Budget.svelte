@@ -223,12 +223,11 @@
     });
   }
 
-  function choose(item: Article, keyboard: boolean, another = false) {
+  function choose(item: Article, another = false) {
     reset();
     wanted = item.name;
     confirm = false;
     if (another && !asset && item.cities.length) showCities(true);
-    else if (keyboard) void tick().then(() => sheet.querySelector<HTMLButtonElement>(".place button:enabled")?.focus());
     soundscape.playFoley("paper-slide");
   }
 
@@ -299,7 +298,7 @@
           {#each stock as item (item.name)}
             <button type="button" data-ping={`upgrade:${item.id}`} data-motion={actor("slot", "upgrade/" + item.name)}
               aria-pressed={selected?.name === item.name} class:unavailable={!item.count || (view.viewerSeat && !item.orders.length)}
-              onclick={event => choose(item, !event.detail)}>
+              onclick={() => choose(item)}>
               <span>{item.name}</span>
               {#if !item.count}<small>Sold out</small>{:else if item.count > 1}<small>×{item.count}</small>{/if}
               <b>{item.cost}</b>
@@ -339,7 +338,7 @@
                 {#if view.viewerSeat}
                   <p>{available ? "Choose another upgrade or finish." : "Finish upgrades or refund a purchase."}</p>
                   {#if selected.orders.length}
-                    <button type="button" class="another" onclick={event => choose(selected, !event.detail, true)}>Preview another →</button>
+                    <button type="button" class="another" onclick={() => choose(selected, true)}>Preview another →</button>
                   {/if}
                 {/if}
               </div>
@@ -507,7 +506,6 @@
 
 {#snippet place(item: Article)}
   <button class="commit" type="button" data-passport-action disabled={!candidate}
-    onkeydown={event => { if (event.repeat && event.key === "Enter") event.preventDefault(); }}
     onclick={event => candidate && event.detail < 2 && buy(candidate)}>Place · {item.cost}</button>
 {/snippet}
 
@@ -516,7 +514,6 @@
   section[inert] { visibility: hidden; }
   .update { position: absolute; inset: 2.6rem 0 0; display: grid; place-items: center; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
   .update.group { bottom: 6.25rem; }
-  .update:focus-visible { outline-offset: -2px; }
   .city-picker { width: min(72rem, 90vw); }
   .placement {
     display: flex;
@@ -571,7 +568,7 @@
   nav b { margin-left: auto; }
   small { font-size: var(--font-size-label); }
   button.unavailable { color: var(--ink-paper-muted); }
-  button:hover, button:focus-visible { background: var(--surface-manila-deep); }
+  button:hover { background: var(--surface-manila-deep); }
   button[aria-pressed="true"] { background: var(--surface-desk); color: var(--ink-primary); }
   .place { --city-width: 13rem; }
   .city-picker .place { --city-width: 15rem; }
@@ -619,7 +616,6 @@
   .placed { display: grid; gap: var(--space-2); }
   .placed strong { font-size: var(--font-size-sheet-title); }
   .another { justify-self: start; padding: var(--space-2) 0; font-weight: 700; }
-  nav button:focus-visible, .recipients button:focus-visible, .entry button:focus-visible { outline-offset: -2px; }
   .reason { font-family: var(--font-typewriter); }
   .entry { padding: var(--space-2) 0; border-bottom: thin solid var(--border-paper); }
   .entry p { margin-right: auto; }

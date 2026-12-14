@@ -124,7 +124,7 @@
   .briefed .pool button { width: 11.5rem; }
   .briefed .pool.medium button { width: 9rem; }
   .briefed .pool.large button { width: 8rem; }
-  .pool button:hover, .pool button:focus-visible { transform: translateY(-0.6rem) rotate(-2deg); z-index: 1; }
+  .pool button:hover { transform: translateY(-0.6rem) rotate(-2deg); z-index: 1; }
   button[aria-pressed="true"] { outline: 0.25rem solid var(--surface-saffron); border-radius: 0.4rem; }
   button[aria-disabled="true"] { cursor: default; opacity: 0.68; }
   .pool span {

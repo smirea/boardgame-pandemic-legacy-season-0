@@ -97,10 +97,8 @@
   label span { padding: var(--space-1); border-bottom: 2px solid var(--border-paper); }
   label:hover span { background: var(--surface-sticker); }
   input:checked + span { background: var(--ink-paper); color: var(--surface-manila); border-color: currentColor; text-decoration: underline; }
-  input:focus-visible { outline-color: var(--ink-paper); outline-offset: 1px; }
   button { border: 1px solid; padding-inline: var(--space-2); cursor: pointer; }
   button:hover { background: var(--surface-sticker); }
-  button:focus-visible { outline-color: var(--ink-paper); }
   .funding { float: right; font-size: var(--font-size-card-title); color: var(--ink-paper); }
   .browsing { min-height: 16rem; }
   .records h3 { margin-top: var(--space-4); color: var(--ink-stamp-allied); }

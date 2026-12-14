@@ -12,6 +12,7 @@
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import type { CharacterId, CharacterPose } from "#lib/characters/cast.ts";
   import CastPortrait from "#lib/characters/CastPortrait.svelte";
+  import { gameKeys } from "#lib/game/gameKeys.ts";
   import type { StorySceneProps } from "#lib/game/surfaces.ts";
   import { actor, liveMotion, watchLayout } from "#lib/motion/layout.svelte.ts";
   import { deskBackdropUrl } from "#lib/surfaces/materials.ts";
@@ -65,6 +66,7 @@
   const speaking = $derived(soundscape.auditioningBeatId === id);
   const voiceFailed = $derived(current?.line.voiceUrl === soundscape.voiceError);
   let scene = $state<HTMLElement>();
+  const standaloneKeys = campaign ? undefined : gameKeys(() => covered ? undefined : scene);
   type Picture = { speaker: CharacterId; name: string; pose: CharacterPose; written: boolean; ready: boolean };
   let pictures = $state<Picture[]>([]);
   const incoming = $derived(pictures.at(-1));
@@ -157,6 +159,8 @@
   {/if}
 {/snippet}
 
+<svelte:document onkeydown={standaloneKeys} />
+
 <section
   bind:this={scene} data-story-scene data-choreography={campaign ? undefined : ""}
   class="scene" class:conversation class:solo class:reduced={soundscape.prefersReduced} data-speaker={current?.actor.id}
@@ -225,11 +229,6 @@
       {#if onadvance || reviewing || localPage}
         <button type="button" class="advance" data-story-advance data-ping="story:advance" data-ping-fallback={narrator ? "story:narrator" : undefined} aria-keyshortcuts="Space" aria-disabled={!!submitted}
           onpointerdown={() => pressedFor = advanceKey}
-          onkeydown={(event) => {
-            if (event.key !== "Enter" && event.key !== " ") return;
-            if (event.repeat) event.preventDefault();
-            else pressedFor = advanceKey;
-          }}
           onclick={advance}>
           {reviewing ? "Return to shared page" : moreSheets || localPage ? "Turn page" : current && line + 1 < current.beat.dialogue.length ? "Next line" : nextAction(reading.ref)} →
         </button>

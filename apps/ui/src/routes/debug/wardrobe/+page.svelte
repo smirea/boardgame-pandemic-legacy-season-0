@@ -46,15 +46,6 @@
     mode = "hats";
     await tick();
     dialog.showModal();
-    dialog.querySelector<HTMLButtonElement>('.matrix [aria-pressed="true"]')?.focus();
-  }
-
-  function move(e: KeyboardEvent & { currentTarget: HTMLButtonElement }, index: number) {
-    const by: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -columns, ArrowDown: columns };
-    const step = by[e.key];
-    if (!step) return;
-    e.preventDefault();
-    dialog.querySelectorAll<HTMLButtonElement>(".matrix button")[index + step]?.focus();
   }
 </script>
 
@@ -86,10 +77,10 @@
           {#each peopleIds as id (id)}
             <strong>{people[id].name}</strong>
           {/each}
-          {#each outfits as outfit, row (outfit.id)}
-            {#each peopleIds as id, col (id)}
+          {#each outfits as outfit (outfit.id)}
+            {#each peopleIds as id (id)}
               {@const fit = fittedLook({ ...look, wardrobe: outfit.id }, { slot: "baseId", value: id })}
-              {@render cell(fit, people[id].name + " · " + outfit.label, row * columns + col)}
+              {@render cell(fit, people[id].name + " · " + outfit.label)}
             {/each}
           {/each}
         {:else}
@@ -99,10 +90,10 @@
               {:else}<GearSwatch {palette} face={look.baseId} slot="hat" value={hat.id} />{/if}
             </strong>
           {/each}
-          {#each cuts as cut, row (cut.id)}
-            {#each hats as hat, col (hat.id)}
+          {#each cuts as cut (cut.id)}
+            {#each hats as hat (hat.id)}
               {@const fit = { ...look, hair: cut.id, hat: hat.id }}
-              {@render cell(fit, cut.label + " · " + hat.label, row * columns + col)}
+              {@render cell(fit, cut.label + " · " + hat.label)}
             {/each}
           {/each}
         {/if}
@@ -142,11 +133,10 @@
   {/if}
 </dialog>
 
-{#snippet cell(fit: AgentAppearance, label: string, index: number)}
+{#snippet cell(fit: AgentAppearance, label: string)}
   {@const active = look.baseId === fit.baseId && look.wardrobe === fit.wardrobe && look.hair === fit.hair && look.hat === fit.hat}
-  <button type="button" aria-pressed={active} aria-label={label} tabindex={active ? 0 : -1}
-    onpointermove={() => sample = fit} onfocus={() => sample = fit}
-    onkeydown={(e) => move(e, index)} onclick={() => wear(fit)}>
+  <button type="button" aria-pressed={active} aria-label={label}
+    onpointermove={() => sample = fit} onclick={() => wear(fit)}>
     <AgentPortrait {palette} seat={book.color} appearance={fit} headOnly={mode === "hats"} poster={mode === "outfits"} fill thumbnail />
   </button>
 {/snippet}
@@ -204,7 +194,7 @@
   }
   .matrix strong :global(canvas) { min-width: 0; }
   .matrix button { background: var(--surface-manila-deep); overflow: hidden; }
-  .matrix button:is(:hover, :focus-visible) { background: var(--surface-manila); outline-offset: -2px; }
+  .matrix button:hover { background: var(--surface-manila); outline-offset: -2px; }
   .matrix button[aria-pressed="true"] { background: var(--surface-saffron); }
   aside { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3); }
   header { display: flex; align-items: center; justify-content: space-between; }

@@ -26,7 +26,7 @@
 
   const guide = getGuide();
   const buttons = [
-    { tool: "ping", label: "Ping", key: "G", path: "M12 2v5m0 10v5M2 12h5m10 0h5M12 4a8 8 0 1 0 .01 0M12 11v2" },
+    { tool: "ping", label: "Ping", key: "Tab", path: "M12 2v5m0 10v5M2 12h5m10 0h5M12 4a8 8 0 1 0 .01 0M12 11v2" },
     { tool: "pen", label: "Draw", key: "D", path: "M3 21l1-5L17 3a3 3 0 0 1 4 4L8 20zM14 6l4 4M4 16l4 4" },
     { tool: "eraser", label: "Erase mine", key: "E", path: "M7 20l-5-5L14 3l7 7-10 10H7zm0-10 7 7m-3 3h10" },
   ] as const;
@@ -264,7 +264,7 @@
     else {
       if (event.repeat || event.shiftKey || before) return;
       if (event.target !== document.body && !scope.parentElement?.contains(event.target as Node)) return;
-      if (event.key.toUpperCase() === "G") {
+      if (event.key === buttons[0].key) {
         if (pointer) pingAtPoint(pointer.x, pointer.y);
         ping = false;
       } else if (visible && !isModalOpen()) {
@@ -402,7 +402,7 @@
   button { display: grid; place-items: center; width: var(--tool-width); height: 2.5rem; position: relative; cursor: pointer; }
   button ~ button { border-left: 1px solid var(--border-strong); }
   button:disabled { opacity: 0.5; cursor: default; }
-  button:enabled:not([aria-pressed="true"]):is(:hover, :focus-visible) { color: var(--signal-attention); }
+  button:enabled:not([aria-pressed="true"]):hover { color: var(--signal-attention); }
   button[aria-pressed="true"] { background: var(--surface-saffron); color: var(--ink-paper); }
   button[aria-pressed="true"] svg { stroke-width: 2.5; }
   svg { width: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }

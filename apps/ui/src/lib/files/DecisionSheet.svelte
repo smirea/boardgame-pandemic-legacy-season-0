@@ -180,6 +180,5 @@
   .copy:not(:disabled):hover, .copy[aria-pressed=true] { outline: 0.2rem solid var(--signal-attention); }
   footer { background: var(--surface-desk); padding: var(--space-2) var(--space-3); box-shadow: var(--shadow-slip); }
   button:not(:disabled) { cursor: pointer; }
-  input:focus-visible { outline-color: var(--ink-stamp-soviet); }
   @keyframes mark { from { scale: 1.3; opacity: 0; } }
 </style>

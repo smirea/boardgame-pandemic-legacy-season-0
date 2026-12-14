@@ -184,11 +184,11 @@
         <div class="closeup" class:wide={item.face.kind === "reference"}>
           <PlayingCard {stock} card={item} marks={stateOf(item)} {reverse} />
           <div>
-            {@render printNotice(failures, ".tools button:enabled, p[tabindex]")}
+            {@render printNotice(failures, ".tools button:enabled, .closeup button.close")}
             {@render controls()}
             <h2>{item.title}</h2>
-            {#key text}<RuleLinks card={item} {reverse} /><p tabindex="0">{text}</p>{/key}
-            <button type="button" onclick={() => inspector?.close()}>Close</button>
+            {#key text}<RuleLinks card={item} {reverse} /><p>{text}</p>{/key}
+            <button class="close" type="button" onclick={() => inspector?.close()}>Close</button>
           </div>
         </div>
       </dialog>

@@ -489,7 +489,7 @@
   button:enabled, .file { cursor: pointer; }
   button:disabled { opacity: 0.55; }
   nav > button:first-child { background: var(--surface-saffron); }
-  nav > button:is(:hover, :focus-visible) { background: var(--signal-attention); }
+  nav > button:hover { background: var(--signal-attention); }
   .links { display: flex; align-items: center; justify-content: space-between; background: var(--surface-desk); padding: var(--space-2) var(--space-3); font-weight: 600; font-size: var(--font-size-card-title); }
   .links :is(a, button):hover { color: var(--surface-saffron); }
   aside { position: absolute; right: 8vw; width: 31rem; animation: open 380ms var(--ease-mechanical); }
@@ -497,7 +497,6 @@
   .folder { display: grid; padding: var(--space-8); gap: var(--space-3); font-family: var(--font-ui); font-variant-numeric: tabular-nums; }
   .joining { padding-block: var(--space-5); gap: var(--space-2); }
   .joining form { gap: var(--space-3); }
-  .folder :focus-visible { outline-color: var(--surface-lagoon); }
   .line { display: flex; justify-content: space-between; gap: var(--space-3); align-items: center; }
   h2, .close, .action { font-family: var(--font-display); font-size: var(--font-size-display); font-style: italic; font-weight: 800; line-height: 1.1; text-transform: uppercase; }
   .close { font-size: var(--font-size-hero); padding: 0 var(--space-1); }

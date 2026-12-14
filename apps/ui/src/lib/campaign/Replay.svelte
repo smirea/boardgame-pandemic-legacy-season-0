@@ -1,5 +1,6 @@
 <script lang="ts">
   import { formatReplayClock, REPLAY_SPEEDS } from "@stefan.inc/boardgame-engine";
+  import { isModalOpen, isTyping } from "@stefan.inc/boardgame-engine/browser";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { ReplayTransport } from "@stefan.inc/boardgame-engine/svelte";
   import { onDestroy, tick, untrack } from "svelte";
@@ -87,14 +88,19 @@
   }
 
   function key(event: KeyboardEvent) {
-    if (event.defaultPrevented || (guide.handbook && event.target === document.body)) return;
+    if (event.defaultPrevented || event.isComposing || isTyping(event) || (guide.handbook && event.target === document.body)) return;
+    if (event.key === " ") {
+      if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || isModalOpen()) return;
+      event.preventDefault();
+      toggle();
+      return;
+    }
     if (event.target instanceof HTMLElement) {
       if (event.target.closest("input, select, textarea, [data-replay-inspection]")) return;
       const button = event.target.closest("button");
-      if (button && (!button.closest(".bge-transport") || event.key === " ")) return;
+      if (button && !button.closest(".bge-transport")) return;
     }
     switch (event.key) {
-      case " ": toggle(); break;
       case "ArrowLeft": seek(frame - 1); break;
       case "ArrowRight": seek(frame + 1, "step"); break;
       case "ArrowUp": turn(-1); break;
@@ -142,7 +148,7 @@
   <Campaign bind:this={campaign} {session} {assets} />
 {/snippet}
 
-<svelte:window onkeydown={key} />
+<svelte:document onkeydown={key} />
 <div class="playback" {@attach feedback("Replay", () => ({ frame, total, playing }))}>
   {#key epoch}
     <div class="screen" {@attach mountCampaign}></div>

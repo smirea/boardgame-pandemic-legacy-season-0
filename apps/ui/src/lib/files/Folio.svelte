@@ -333,7 +333,6 @@
   button:not(:disabled, [aria-disabled=true]), a { cursor: pointer; }
   button:not(:disabled, [aria-disabled=true]):hover { background: var(--signal-attention); color: var(--ink-paper); }
   button:disabled, button[aria-disabled=true] { opacity: 0.35; }
-  :focus-visible { outline-color: var(--ink-stamp-soviet); }
   .fold { background-size: 100% 100%; mix-blend-mode: multiply; margin: calc(-1 * var(--space-4)) 0; }
   .leaf { padding-left: var(--space-3); min-height: 0; min-width: 0; display: grid; place-items: center; grid-template-rows: minmax(0, 1fr); }
   .leaf > :global(.paper-sheet) {

@@ -243,7 +243,7 @@
   .mark { width: min(92cqw, 117cqh, 57rem); }
   .mark .map { width: 73%; }
   .aim { position: absolute; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); }
-  .map:has(.sticker:is(:hover, :focus-visible, :active)) .aim {
+  .map:has(.sticker:is(:hover, :active)) .aim {
     outline: 0.18rem solid var(--signal-attention); outline-offset: 0.18rem;
   }
   .backing {
@@ -265,7 +265,7 @@
   .sticker canvas { border-radius: inherit; }
   .sticker[aria-disabled=false] { cursor: grab; }
   .sticker[aria-disabled=false]:active { cursor: grabbing; }
-  .sticker[aria-disabled=false]:is(:hover, :focus-visible) { outline: 0.18rem solid var(--signal-attention); outline-offset: 0.18rem; }
+  .sticker[aria-disabled=false]:hover { outline: 0.18rem solid var(--signal-attention); outline-offset: 0.18rem; }
   p { font-size: var(--font-size-sheet-title); }
   p button { text-decoration: underline; cursor: pointer; }
 </style>

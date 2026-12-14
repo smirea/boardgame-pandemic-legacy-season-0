@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { bindWindowActivity, blockAutofill } from "@stefan.inc/boardgame-engine/browser";
+  import { bindWindowActivity, blockAutofill, isTyping } from "@stefan.inc/boardgame-engine/browser";
   import { CrashScreen } from "@stefan.inc/boardgame-engine/svelte";
   import { QueryClient, QueryClientProvider } from "@tanstack/svelte-query";
   import { onMount } from "svelte";
@@ -18,10 +18,16 @@
     },
   });
 
+  // Table shortcuts run on document first. Never let an unclaimed key activate the focused control.
   function tableKey(event: KeyboardEvent) {
-    if (event.key !== "Tab" || event.metaKey || event.altKey || event.ctrlKey || event.isComposing) return;
-    event.preventDefault();
-    event.stopPropagation();
+    if (event.defaultPrevented || event.isComposing) return;
+    if (event.key === "Tab") {
+      if (!event.metaKey && !event.altKey && !event.ctrlKey) event.preventDefault();
+    } else if (event.key.startsWith("Arrow") && event.target instanceof HTMLInputElement && event.target.type === "radio") {
+      event.preventDefault();
+    } else if ((event.key === " " || event.key === "Enter") && (!isTyping(event) || event.target instanceof HTMLSelectElement)) {
+      event.preventDefault();
+    }
   }
 
   onMount(bindWindowActivity);
@@ -30,7 +36,7 @@
   onMount(() => soundscape.bindUnlock());
 </script>
 
-<svelte:window onkeydowncapture={tableKey} />
+<svelte:window onkeydown={tableKey} />
 
 <svelte:boundary>
   <QueryClientProvider client={queryClient}>

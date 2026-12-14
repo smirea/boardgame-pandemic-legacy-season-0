@@ -270,7 +270,7 @@
     background: transparent;
     cursor: zoom-in;
   }
-  .cells button:hover, .cells button:focus-visible { background: var(--wash-subtle); }
+  .cells button:hover { background: var(--wash-subtle); }
   .tokens { display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: var(--space-3); }
   figure { display: grid; justify-items: center; gap: var(--space-1); }
   h2 { font-size: var(--font-size-sheet-title); }
@@ -285,5 +285,5 @@
   .controls { background: var(--surface-chrome); padding: var(--space-3); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
   .markers { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-2); margin-bottom: var(--space-5); }
   .markers button { background: var(--surface-chrome); padding: 0 0 var(--space-2); cursor: zoom-in; }
-  .markers button:hover, button:focus-visible { outline: 1px solid var(--signal-attention); }
+  .markers button:hover { outline: 1px solid var(--signal-attention); }
 </style>

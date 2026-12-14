@@ -75,7 +75,6 @@
       {#snippet trigger()}
         <button type="button" data-objective={o.id} data-ping={`objective:${o.id}`} class:marked class:completed={o.status === "completed"} class:failed={o.status === "failed"}
           onpointerenter={() => onpreview(o.id)} onpointerleave={() => onpreview()}
-          onfocus={e => { if (e.currentTarget.matches(":focus-visible")) onpreview(o.id); }} onblur={() => onpreview()}
           onclick={() => { onpreview(); oninspect(o); }}>
           <PaperSheet {palette} stock="manila" tilt={i === 1 ? 1.5 : -1} seed={i + 3}>
             <div>
@@ -142,7 +141,7 @@
   nav { display: grid; gap: var(--space-2); width: 14.5rem; }
   nav :global(.inspect-anchor) { width: 100%; }
   button { cursor: pointer; text-align: left; width: 100%; transition: translate var(--duration-standard) var(--ease-mechanical); }
-  button:hover, button:focus-visible { translate: -0.625rem 0; }
+  button:hover { translate: -0.625rem 0; }
   div { padding: var(--space-2) var(--space-3); display: grid; gap: var(--space-1); line-height: 1.1; border-left: 0.25rem solid var(--ink-stamp-soviet); }
   strong { font-family: var(--font-display); font-weight: 700; font-size: var(--font-size-card-title); }
   span { display: flex; gap: var(--space-1-5); align-items: center; font-size: var(--font-size-label); text-transform: capitalize; }

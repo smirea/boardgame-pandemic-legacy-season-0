@@ -252,7 +252,7 @@
     text-transform: uppercase;
   }
 
-  .join:is(:hover, :focus-visible) {
+  .join:hover {
     background: var(--signal-attention);
     border-color: var(--signal-attention);
     color: var(--ink-paper);

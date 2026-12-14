@@ -212,7 +212,7 @@
   section button { font-size: var(--font-size-button); padding-inline: var(--space-1); }
   section label { display: flex; align-items: center; gap: var(--space-2); cursor: pointer; }
   output { min-height: 1.5em; color: var(--signal-attention); }
-  button:hover, button:focus-visible { background-color: var(--surface-saffron); }
+  button:hover { background-color: var(--surface-saffron); }
   aside { overflow-y: auto; scrollbar-width: thin; }
   h3 span { float: right; color: var(--signal-attention); }
   h3 { font-size: var(--font-size-card-title); margin-bottom: var(--space-2); }

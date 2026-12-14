@@ -462,7 +462,7 @@
   .blocked .row > :global(:not(.restriction)) { opacity: 0.7; }
   .blocked .restriction { font-style: normal; }
   .row.highlight { background: var(--surface-saffron); }
-  .row:hover, .row:focus-visible { background: var(--surface-sticker); translate: -0.25rem 0; }
+  .row:hover { background: var(--surface-sticker); translate: -0.25rem 0; }
   .loss { padding: var(--space-2) var(--space-3); line-height: 1.2; }
   .effect { display: block; font-size: var(--font-size-label); margin-top: var(--space-1); }
   .loss strong, .effect { color: var(--ink-stamp-soviet); }
@@ -471,7 +471,7 @@
   .task:has(.crisis) { border-top: 0.35rem solid var(--ink-stamp-soviet); }
   .task:has(.crisis) .go { background: var(--ink-stamp-soviet); }
   .print { width: 6rem; justify-self: center; box-shadow: var(--shadow-slip); transform: rotate(-2deg); transition: transform var(--duration-fast); }
-  .print:hover, .print:focus-visible { transform: rotate(0) scale(1.06); }
+  .print:hover { transform: rotate(0) scale(1.06); }
   .intercept { text-align: left; color: var(--ink-stamp-soviet); font-weight: 600; }
   .task { display: grid; gap: var(--space-3); padding: var(--space-3); }
   .go { background: var(--ink-stamp-allied); color: var(--surface-manila); padding: var(--space-1-5) var(--space-2); font-weight: 600; }

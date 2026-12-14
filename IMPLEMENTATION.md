@@ -33,7 +33,7 @@ The owner settled Q1–Q4 on December 11. The starting revision is `a25250d` on 
 
 | ID | Question | Resolved direction |
 | --- | --- | --- |
-| Q1 | Four people at 1440×932 minimum | Keep the viewer’s own hand and the active player’s actions visible. Teammates have miniature stacks that expand on hover and focus. Also verify a larger 1728×1117 viewport. |
+| Q1 | Four people at 1440×932 minimum | Keep the viewer’s own hand and the active player’s actions visible. Teammates have miniature stacks that expand on hover. Also verify a larger 1728×1117 viewport. |
 | Q2 | Who may advance a shared reading or change the campaign | Any seated person present can advance ordinary dialogue once per revision. The randomly chosen monthly Narration Master advances reveals, physical handling, handoffs to forms or choices, trials, tallies and annual reviews. Owners sign and scratch their own passports. Vote on major transitions such as entering play after Legacy, on collective commitments and on finishing upgrades. Follow Season 2 for one retractable vote per person. |
 | Q3 | Room for character reactions | Preserve facts and meaning. Adapt staging and sequence for digital play and allow restrained foreshadowing. Protect future revelations. |
 | Q4 | Design checkpoints | Proceed to the entire game. Consult Season 2 as needed. Convene Opus High, Neon XHigh and Grok High when principles warrant debate. The lead decides using the brief and play evidence. |

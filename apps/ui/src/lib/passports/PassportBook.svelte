@@ -216,8 +216,7 @@
     clip-path: polygon(0 0, 100% 0, 0 100%);
   }
   .corner.back { right: auto; left: 7.2%; scale: -1 1; }
-  .corner:hover, .corner:focus-visible { --peel: 3.5rem; }
-  .corner:focus-visible { outline: 0.15rem solid var(--ink-passport-foil); outline-offset: 0.2rem; }
+  .corner:hover { --peel: 3.5rem; }
   .exit {
     position: absolute;
     right: 4%;
@@ -232,5 +231,4 @@
     cursor: pointer;
   }
   .exit:hover { background-color: var(--surface-passport-allied); color: var(--surface-manila); }
-  .exit:focus-visible { outline-color: var(--ink-passport-foil); }
 </style>

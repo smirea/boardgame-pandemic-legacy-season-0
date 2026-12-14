@@ -60,7 +60,7 @@
       <TrialCities {cities} {assets} deal />
       <RuleLinks topics={["trial", "teams"]} />
       {#if step}
-        <button type="button" class="go" data-motion={actor("dialogue", "trial-continue")} data-briefing-step
+        <button type="button" class="go" data-motion={actor("dialogue", "trial-continue")} data-briefing-step aria-keyshortcuts="Space"
           onclick={step}>Continue →</button>
       {/if}
     </div>
@@ -93,7 +93,7 @@
       {/snippet}
       {#if mine && step}
         <button type="button" class="go stamp" data-present data-scratch-next
-          onkeydown={e => { if (e.repeat && (e.key === "Enter" || e.key === " ")) e.preventDefault(); }} onclick={step}>
+          aria-keyshortcuts="Space" onclick={step}>
           {@render result()}{pip === "burned" ? "" : " · "}Continue →
         </button>
       {:else}

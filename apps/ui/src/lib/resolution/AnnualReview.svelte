@@ -119,7 +119,7 @@
         </div>
       {/if}
       {#if onadvance}
-        <button type="button" class="go" data-briefing-step data-story-advance onclick={onadvance}>{final ? "Table menu" : "Continue"} →</button>
+        <button type="button" class="go" data-briefing-step data-story-advance aria-keyshortcuts={final ? undefined : "Space"} onclick={onadvance}>{final ? "Table menu" : "Continue"} →</button>
       {/if}
     </article>
   </PaperSheet>
@@ -154,7 +154,6 @@
   label span { display: block; padding: var(--space-1) var(--space-2); border: 1px solid transparent; }
   label:hover span { border-color: currentColor; }
   input:checked + span { background: var(--ink-paper); color: var(--ink-primary); }
-  input:focus-visible, button:focus-visible { outline: 2px solid var(--ink-paper); outline-offset: 2px; }
   .go { display: block; margin-left: auto; padding: var(--space-3) var(--space-5); background: var(--surface-desk); color: var(--ink-primary); }
   .go:hover { color: var(--surface-saffron); }
   .entry { display: grid; align-content: start; gap: var(--space-2); line-height: 1.32; min-height: 16rem; overflow-wrap: anywhere; }

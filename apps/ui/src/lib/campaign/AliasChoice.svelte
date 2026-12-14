@@ -165,7 +165,7 @@
   div { display: flex; align-items: start; gap: var(--space-6); }
   h2, strong { font-family: var(--font-display); font-size: var(--font-size-display); font-weight: 700; line-height: 1.15; text-transform: uppercase; }
   button { width: 21rem; line-height: 1.3; display: grid; justify-items: center; gap: var(--space-2); cursor: pointer; transition: transform 260ms var(--ease-mechanical); }
-  button:not(.return-card, .open-guide, [aria-disabled="true"]):is(:hover, :focus-visible) { transform: translateY(-0.75rem); }
+  button:not(.return-card, .open-guide, [aria-disabled="true"]):hover { transform: translateY(-0.75rem); }
   .guide-note { display: grid; gap: var(--space-2); justify-items: center; max-width: 56rem; text-align: center; }
   .guide-note p { font-size: var(--font-size-body); color: var(--ink-primary); line-height: 1.3; }
   .guide-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-3); }
@@ -180,7 +180,7 @@
     font-weight: 600;
     box-shadow: var(--shadow-slip);
   }
-  .open-guide:hover, .open-guide:focus-visible { color: var(--signal-attention); }
+  .open-guide:hover { color: var(--signal-attention); }
   .return-card {
     width: auto;
     display: inline-flex;
@@ -189,7 +189,7 @@
     min-height: 2.75rem;
     color: var(--surface-saffron);
   }
-  .return-card:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: 0.2em; }
+  .return-card:hover { text-decoration: underline; text-underline-offset: 0.2em; }
   h2 { max-width: 88vw; text-align: center; overflow-wrap: anywhere; }
   .heading {
     display: flex;
@@ -251,10 +251,10 @@
     border-radius: 0.2rem;
   }
   .temporary button.holder { background: var(--surface-saffron); }
-  .temporary button.holder:is(:hover, :focus-visible) { background: var(--signal-attention); transform: none; }
+  .temporary button.holder:hover { background: var(--signal-attention); transform: none; }
   .taken :global(.playing-card) { opacity: 0.84; }
   strong { width: 100%; font-size: var(--font-size-overlay-title); color: var(--ink-paper); background: var(--surface-manila); padding: var(--space-3); }
-  button:is(:hover, :focus-visible) strong { background: var(--surface-saffron); }
+  button:hover strong { background: var(--surface-saffron); }
   small { font-size: var(--font-size-label); font-family: var(--font-typewriter); color: var(--surface-saffron); font-variant-numeric: tabular-nums; }
   .assets, .liabilities, .special { font-size: var(--font-size-label); }
   .assets, .liabilities { font-weight: 600; }

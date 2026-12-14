@@ -51,7 +51,7 @@
   button { cursor: pointer; background: var(--surface-chrome); }
   button:not(.rail) { padding: var(--space-2) var(--space-3); }
   .rail { display: grid; place-items: center; width: var(--tool-width); height: 2.5rem; border-left: 1px solid var(--border-strong); }
-  button:is(:hover, :focus-visible) { color: var(--signal-attention); }
+  button:hover { color: var(--signal-attention); }
   svg { width: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
   [popover] { margin: auto; width: 21rem; box-shadow: var(--shadow-document); pointer-events: auto; }
 </style>

@@ -33,16 +33,18 @@
   import TableTalk from "#lib/communication/TableTalk.svelte";
   import FieldGuide from "#lib/tutorial/FieldGuide.svelte";
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
+  import { gameKeys } from "./gameKeys.ts";
   import GameTable from "./GameTable.svelte";
   import VoteStrip from "./VoteStrip.svelte";
   import { passportForSeat } from "./seatHelpers.ts";
   import { signingOrder } from "#lib/session/agreement.ts";
 
-  let { session, assets: shared, onmenu, paused = false }: {
+  let { session, assets: shared, onmenu, onshortcuts, paused = false }: {
     paused?: boolean;
     session: SessionView;
     assets: DeskAssetBundle;
     onmenu?: () => void;
+    onshortcuts?: () => void;
   } = $props();
 
   // The desk cache survives replay seeks. Only this mounted table owns its retry callbacks.
@@ -362,8 +364,12 @@
     event.stopPropagation();
   }
 
+  const hotkey = gameKeys(() => paused ? undefined : root, {
+    help: untrack(() => onshortcuts),
+    notify: hint => session.notify(hint),
+  });
+
   function key(e: KeyboardEvent) {
-    if (e.repeat && e.key === "Enter" && root?.querySelector(".votes :focus, [data-vote]:focus, [data-briefing-step]:focus")) e.preventDefault();
     if (paused || e.defaultPrevented || e.repeat || e.key !== "Escape") return;
     if (covers.closeTop() || desk?.dismissTop()) {
       e.preventDefault();
@@ -376,6 +382,7 @@
   }
 </script>
 
+<svelte:document onkeydown={session.readOnly ? undefined : hotkey} />
 <svelte:window onkeydown={key} onpointerupcapture={checkRelease} onpointercancelcapture={checkRelease} />
 
 <div class="campaign" data-running={moving() ? "" : undefined} data-choreography bind:this={root}

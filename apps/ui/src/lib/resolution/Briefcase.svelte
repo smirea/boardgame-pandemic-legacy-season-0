@@ -271,8 +271,6 @@
   label:has(:checked), label:has(:enabled):hover { color: var(--ink-stamp-allied); }
   input { appearance: none; width: 1.25rem; height: 1.25rem; border: thin solid var(--ink-paper); display: grid; place-items: center; cursor: inherit; }
   input:checked::after { content: ""; width: 0.8rem; height: 1.6rem; border: solid var(--ink-stamp-allied); border-width: 0 0.25rem 0.25rem 0; transform: translate(0.18rem, -0.65rem) rotate(38deg); }
-  label:has(:focus-visible), .sheet button:focus-visible { outline: 0.16rem solid var(--ink-stamp-allied); outline-offset: 0.125rem; }
-  input:focus-visible { outline: none; }
   .review { min-height: 6.5rem; padding-top: var(--space-4); }
   .close { width: 100%; padding-block: var(--space-1); font-size: var(--font-size-body); text-decoration: underline; }
   .return { background: var(--surface-desk); color: var(--ink-primary); display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1); font-weight: 600; font-size: var(--font-size-body); }

@@ -234,7 +234,7 @@
           <div aria-live="polite">
             {#if held && !dealing}
               {#key flipped}
-                <div class="copy" tabindex="0">
+                <div class="copy">
                   <h2>{held.title}{flipped ? " · Reverse" : ""}</h2>
                   <p>{inspectionCopy(held, flipped)}</p>
                 </div>
