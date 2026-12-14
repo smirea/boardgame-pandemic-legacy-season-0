@@ -1,4 +1,5 @@
 <script lang="ts">
+  import TracedIcon from "#lib/symbols/TracedIcon.svelte";
   import Beacon from "#lib/symbols/Beacon.svelte";
   import { eventRefusal, isFreeAction, pack, playerDrawLabel, type Command, type PlayerId, type SeatId, type OptionItem, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
@@ -22,7 +23,7 @@
   import { actionRows, decisionTitle, decisionTitles, destination, escalationStep, immediate, liabilityTarget, nameOf, readable } from "./orders.ts";
   import { compromisedSafehouses, turnSteps } from "./history.ts";
   import type { DeckPrompt } from "#lib/scene/cardMoves.ts";
-  import { restoreTrigger } from "@stefan.inc/boardgame-engine/svelte";
+  import { AnchoredPopover, restoreTrigger } from "@stefan.inc/boardgame-engine/svelte";
 
   let { view, cleanup, placement, drawingPair, resolvingDraw, localPlayers, stock, oncard, oninspect, passive, presenting, choosing, deckPrompt = null, firstToken, viewingTokens, onsecurity, onchoose, oncommand, reopen }: {
     view: PlayerView;
@@ -80,14 +81,24 @@
   const steps = $derived(turnSteps(view));
   const legal = $derived(rows.filter(row => !row.reason));
   const blocked = $derived(rows.filter(row => row.reason));
-  let expanded = $derived(blocked.some(row => row.kind === focus?.action));
-  const visible = $derived(blocked.length ? [...legal, null, ...(expanded ? blocked : [])] : legal);
+  const visible = $derived([...legal, ...blocked]);
   const crowded = $derived(visible.length > 17);
   const mine = $derived(!passive && view.viewerSeat === game.active);
   const undo = $derived(!passive && !drawingPair && !resolvingDraw && !placement && !cleanup && !finished &&
     !(presenting && (game.pendingTop || game.escalationsInPlay?.length)) && (mine ? view.options : view.observedActions)
     .find(o => o.command.type === "UNDO" && localPlayers.includes(o.command.player))?.command);
+  const compactTrack = $derived(game.actionsLeft > 4 || (undo && view.undoReveals));
   const end = $derived(view.options.find((item) => item.command.type === "END_ACTIONS"));
+  let doneButton = $state<HTMLButtonElement>();
+  let confirming = $state(false);
+  $effect(() => {
+    void game.actionsLeft;
+    void game.turn;
+    void game.active;
+    void view.phase;
+    void doneButton;
+    confirming = false;
+  });
   const next = $derived(view.options.find((item) => ["BEGIN_TURN", "DRAW_PLAYER_CARDS", "DRAW_THREAT", "FLIP_OPENING_THREAT"].includes(item.command.type)));
   const decisions = $derived(view.options.filter((item) => item.category === "decision"));
   let panel: HTMLElement;
@@ -114,7 +125,7 @@
   export function orderReturn(origin: Element | null) {
     if (!origin || origin === document.body) return;
     const index = [...panel.querySelectorAll(".row")].indexOf(origin);
-    const trigger = origin instanceof HTMLElement && (index >= 0 || origin.matches(".disclosure, [data-deck-action]")) ? origin : undefined;
+    const trigger = origin instanceof HTMLElement && (index >= 0 || origin.matches("[data-deck-action]")) ? origin : undefined;
     return () => focusOrder(index, trigger);
   }
 
@@ -123,10 +134,9 @@
     const rows = [...panel.querySelectorAll<HTMLButtonElement>(".row")];
     const position = Math.max(0, index);
     const nearby = [...rows.slice(position), ...rows.slice(0, position).reverse()];
-    const target = (trigger?.isConnected && trigger.matches(".disclosure") ? trigger : nearby.find(button => button.ariaDisabled !== "true"))
+    const target = nearby.find(button => button.ariaDisabled !== "true")
       ?? panel.querySelector<HTMLElement>(".go:enabled, [data-decision]:enabled")
       ?? panel.closest(".table")?.querySelector<HTMLElement>("[data-deck-action]:enabled")
-      ?? panel.querySelector<HTMLElement>(".disclosure")
       ?? panel.querySelector<HTMLElement>("[data-vote-return]");
     restoreTrigger(target, { returnButton: () => trigger ?? panel.querySelector<HTMLElement>("[data-vote-return]") ?? undefined });
   }
@@ -192,26 +202,20 @@
   ));
 </script>
 
-{#snippet disclosure()}
-  <button class="disclosure" type="button" aria-expanded={expanded} data-ping="hud:unavailable" onclick={() => expanded = !expanded}>
-    {expanded ? "−" : "+"}{blocked.length} unavailable {expanded ? "▴" : "▾"}
-  </button>
-{/snippet}
-
 {#snippet undoButton()}
   {@const ask = undo && view.undoReveals}
   {#if ask && showActions}
     <InspectSlip {palette} headline="Ask to undo" subtle align="right" disabled={choosing}>
       {#snippet trigger()}
         <button class="undo" type="button" data-ping="action:undo" aria-keyshortcuts="Z" aria-disabled={!undo}
-          aria-label="Ask to undo" onclick={() => { if (undo) oncommand(undo); }}>↶ Undo</button>
+          aria-label="Ask to undo" onclick={() => { if (undo) oncommand(undo); }}><TracedIcon id="undo" /> Ask to undo</button>
       {/snippet}
       Unanimous vote
     </InspectSlip>
   {:else}
     <button class="undo" type="button" data-ping="action:undo" aria-keyshortcuts="Z" aria-disabled={!undo}
       aria-label={ask ? "Ask to undo" : "Undo"} onclick={() => { if (undo) oncommand(undo); }}>
-      ↶ {ask ? "Ask to undo" : "Undo"}
+      <TracedIcon id="undo" /> {ask ? "Ask to undo" : "Undo"}
     </button>
   {/if}
 {/snippet}
@@ -225,8 +229,8 @@
         data-turn={phaseLabel === null ? game.turn : undefined}>
         {#if showActions}
           <SymbolTrack id="action" ping="hud:actions" filled={game.actionsLeft} total={Math.max(4, game.actionsLeft)}
-            rows={game.actionsLeft > 4 ? 2 : undefined}
-            label={`${game.actionsLeft} ${game.actionsLeft === 1 ? "action" : "actions"} left`} size={game.actionsLeft > 4 ? "base" : "lg"} />
+            rows={compactTrack ? 2 : undefined}
+            label={`${game.actionsLeft} ${game.actionsLeft === 1 ? "action" : "actions"} left`} size={compactTrack ? "base" : "lg"} />
         {:else}
           <h2 class:long={heading.length > 12}>{#key lead}<span data-ink>{heading}</span>{/key}</h2>
         {/if}
@@ -234,11 +238,20 @@
       {#if showActions}
         {#if mine || undo}{@render undoButton()}{/if}
         {#if end && mine}
-          <button class="go" data-ping="action:end-actions" type="button" aria-keyshortcuts={game.actionsLeft ? undefined : "Space"}
-            onclick={() => oncommand(end.command)}>
+          <button bind:this={doneButton} class="go" data-ping="action:end-actions" aria-expanded={game.actionsLeft ? confirming : undefined} type="button" aria-keyshortcuts={game.actionsLeft ? undefined : "Space"}
+            onclick={() => { if (game.actionsLeft) confirming = !confirming; else oncommand(end.command); }}>
             {#if !game.actionsLeft && !choosing}<Beacon tone="attention" />{/if}
             Done
           </button>
+          {#if confirming}
+            <AnchoredPopover anchor={doneButton} pinned interactive role="dialog" aria-label="End actions early" placement="left" ondismiss={() => confirming = false}>
+              <div class="confirm">
+                <strong>End turn with {game.actionsLeft} {game.actionsLeft === 1 ? "action" : "actions"} left?</strong>
+                <button type="button" data-ping="action:cancel-end" onclick={() => confirming = false}>Cancel</button>
+                <button type="button" class="go" data-ping="action:confirm-end" onclick={() => { confirming = false; oncommand(end.command); }}>Confirm</button>
+              </div>
+            </AnchoredPopover>
+          {/if}
         {/if}
       {:else if phaseLabel}
         <span>{phaseLabel}</span>
@@ -305,46 +318,42 @@
         </p>
       {/if}
       <div class="list" data-present class:dense={visible.length > 11}>
-        {#each visible as row (row?.kind ?? "disclosure")}
-          {#if !row}
-            {@render disclosure()}
-          {:else}
-            {@const first = row.choices[0]?.command}
-            {@const free = first?.type === "ACTION" && isFreeAction(first.action)}
-            {@const direct = mine && immediate(view, row.choices)}
-            {@const destinations = new Set(row.choices.flatMap(item => destination(view, item.command) ?? []))}
-            {@const payment = row.choices[0]?.payment}
-            {@const totalCards = payment ? payment.count + (first?.type === "ACTION" && first.action.a === "build-safehouse" && "card" in first.action && first.action.card ? 1 : 0) : 0}
-            <div class="order" class:blocked={!!row.reason}>
-              <InspectSlip {palette} headline={row.name} align="right" placement="left" disabled={choosing} compact tone={row.reason ? "refusal" : "legal"}>
-                {#snippet trigger()}
-                  <button
-                    type="button" class="row" class:highlight={focus?.action === row.kind} data-ping={`action:${row.kind}`} aria-disabled={!!row.reason || !mine}
-                    onclick={() => {
-                      if (!mine) return;
-                      if (row.choices.length) onchoose(row.name, row.choices);
-                      else if (row.reason) soundscape.playFoley("ui-reject", { intensity: 0.55 });
-                    }}
-                  >
-                    <InlineSymbol id={row.kind === "assemble-team" ? `van-${here.affiliation}` : row.symbol} />
-                    <span class="order-name">{row.name}</span>
-                    {#if row.restrictions.length}
-                      <small class="restriction" aria-label="Operations {row.restrictions.map(r => r.opsNumber).join(', ')}">{row.restrictions.map(r => r.opsNumber).join("·")}</small>
-                    {/if}
-                    {#if row.reason}<span aria-label="Unavailable">—</span>
-                    {:else if free}<small>Free</small>
-                    {:else if row.kind === "commercial-flight" && destinations.size}<small>{destinations.size} ›</small>
-                    {:else if totalCards}<small>{totalCards} <InlineSymbol id="player-card" /></small>
-                    {:else if direct}<small>Now</small>
-                    {:else if destinations.size}<small>{destinations.size} ›</small>
-                    {:else if mine}<span aria-hidden="true">›</span>{/if}
-                  </button>
-                {/snippet}
-                <p><RulesCopy text={row.description} rich /></p>
-                {#if row.status}<p class="status" class:refusal={!!row.reason}><RulesCopy text={row.status} rich /></p>{/if}
-              </InspectSlip>
-            </div>
-          {/if}
+        {#each visible as row (row.kind)}
+          {@const first = row.choices[0]?.command}
+          {@const free = first?.type === "ACTION" && isFreeAction(first.action)}
+          {@const direct = mine && immediate(view, row.choices)}
+          {@const destinations = new Set(row.choices.flatMap(item => destination(view, item.command) ?? []))}
+          {@const payment = row.choices[0]?.payment}
+          {@const totalCards = payment ? payment.count + (first?.type === "ACTION" && first.action.a === "build-safehouse" && "card" in first.action && first.action.card ? 1 : 0) : 0}
+          <div class="order" class:blocked={!!row.reason}>
+            <InspectSlip {palette} headline={row.name} align="right" placement="left" disabled={choosing} compact tone={row.reason ? "refusal" : "legal"}>
+              {#snippet trigger()}
+                <button
+                  type="button" class="row" class:highlight={focus?.action === row.kind} data-ping={`action:${row.kind}`} aria-disabled={!!row.reason || !mine}
+                  onclick={() => {
+                    if (!mine) return;
+                    if (row.choices.length) onchoose(row.name, row.choices);
+                    else if (row.reason) soundscape.playFoley("ui-reject", { intensity: 0.55 });
+                  }}
+                >
+                  <InlineSymbol id={row.kind === "assemble-team" ? `van-${here.affiliation}` : row.symbol} />
+                  <span class="order-name">{row.name}</span>
+                  {#if row.restrictions.length}
+                    <small class="restriction" aria-label="Operations {row.restrictions.map(r => r.opsNumber).join(', ')}">{row.restrictions.map(r => r.opsNumber).join("·")}</small>
+                  {/if}
+                  {#if row.reason}<span aria-label="Unavailable">—</span>
+                  {:else if free}<small>Free</small>
+                  {:else if row.kind === "commercial-flight" && destinations.size}<small>{destinations.size} ›</small>
+                  {:else if totalCards}<small>{totalCards} <InlineSymbol id="player-card" /></small>
+                  {:else if direct}<small>Now</small>
+                  {:else if destinations.size}<small>{destinations.size} ›</small>
+                  {:else if mine}<span aria-hidden="true">›</span>{/if}
+                </button>
+              {/snippet}
+              <p><RulesCopy text={row.description} rich /></p>
+              {#if row.status}<p class="status" class:refusal={!!row.reason}><RulesCopy text={row.status} rich /></p>{/if}
+            </InspectSlip>
+          </div>
         {/each}
       </div>
     {:else if game.pendingTop?.t === "escalation"}
@@ -484,13 +493,11 @@
   /* lint-design:allow-scroll */
   .list { overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--space-2); display: flex; flex-direction: column; min-height: 0; }
   .order + .order { border-top: 1px solid var(--border-paper); }
-  .order { flex: none; min-height: 2.125rem; }
-  .disclosure { flex: none; font-weight: 600; padding: var(--space-1); color: var(--ink-paper-muted); }
-  .disclosure:hover { background: var(--surface-sticker); }
-  .order :global(.inspect-anchor) { display: block; width: 100%; min-height: inherit; }
+  .order { flex: 0 1 2.125rem; min-height: min-content; display: flex; }
+  .order :global(.inspect-anchor) { display: block; width: 100%; height: 100%; }
   button { cursor: pointer; }
-  .row { width: 100%; min-height: inherit; text-align: left; gap: var(--space-2); padding-inline: var(--space-1); font-size: var(--font-size-body); line-height: 1.18; font-weight: 500; transition: background var(--duration-fast), translate var(--duration-fast); }
-  .dense .order { min-height: 1.625rem; }
+  .row { width: 100%; height: 100%; text-align: left; gap: var(--space-2); padding-inline: var(--space-1); font-size: var(--font-size-body); line-height: 1.18; font-weight: 500; transition: background var(--duration-fast), translate var(--duration-fast); }
+  .dense .order { flex-basis: 1.625rem; }
   .dense .row { font-size: var(--font-size-label); }
   .order-name { flex: 1; }
   .status { margin-top: var(--space-1); color: var(--ink-paper-muted); font-size: var(--font-size-label); }
@@ -516,9 +523,12 @@
   .task { display: grid; gap: var(--space-3); padding: var(--space-3); }
   .go { position: relative; background: var(--ink-stamp-allied); color: var(--surface-manila); padding: var(--space-1-5) var(--space-2); font-weight: 600; }
   .go:hover { background: var(--ink-paper); }
-  header .go { margin-left: auto; background: var(--surface-manila); color: var(--ink-paper); }
-  header .go:hover { background: var(--signal-attention); }
-  .undo { white-space: nowrap; }
+  header > .go { margin-left: auto; background: var(--surface-manila); color: var(--ink-paper); }
+  header > .go:hover { background: var(--signal-attention); }
+  .confirm { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); padding: var(--space-3); background: var(--surface-manila); color: var(--ink-paper); box-shadow: var(--shadow-slip); }
+  .confirm strong { grid-column: 1 / -1; }
+  .confirm button:hover { background: var(--signal-attention); color: var(--ink-paper); }
+  .undo { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
   header .undo { padding: var(--space-1-5) var(--space-1); color: var(--surface-manila); }
   header .undo[aria-disabled="false"]:hover { color: var(--signal-attention); }
   footer .go { text-align: right; text-wrap: balance; }

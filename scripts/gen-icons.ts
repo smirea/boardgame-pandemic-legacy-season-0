@@ -53,6 +53,7 @@ export const ICON_SPECS: readonly IconSpec[] = [
   { id: "visa", subject: "a circular airport customs travel visa ink stamp impression with airplane silhouette inside" },
   { id: "pawn", subject: "a sleek minimalist wooden board game player pawn piece silhouette with round sphere head, smooth tapered neck, flared conical body, and flat wide circular base" },
   { id: "shuffle", subject: "two crisp crossing curved mid-century arrows pointing right representing shuffle or randomize" },
+  { id: "undo", subject: "a single bold undo arrow curving counterclockwise from the lower right up and back to a large triangular arrowhead pointing horizontally left, simple solid silhouette readable at 16 pixels" },
 
   // Passport cover-track revealed icons
   { id: "cover-liability", subject: "a pair of heavy 1962 steel police handcuffs arranged diagonally at a 35-degree angle with thick chunky circular shackle rings, prominent notched locking bars with keyhole dots, and two stout chain links connecting them so it fills the square composition" },
