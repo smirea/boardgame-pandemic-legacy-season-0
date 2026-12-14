@@ -9,6 +9,7 @@
   import { pxToRem, remToPx } from "#lib/design/tokens.ts";
   import { cityContext, cityFacts, type PublicCities } from "#lib/board/cityInfo.ts";
   import type { HoverCardFact } from "#lib/cards/tally.ts";
+  import CityBadge from "#lib/symbols/CityBadge.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import type { BoardSatellite } from "./board.ts";
   import { PUCK_DROP, SHEET_SCALE } from "./layout.ts";
@@ -96,7 +97,7 @@
       {@const hint = cityHint?.(city) ?? (marked ? "Marked" : cityOnly ? "Unavailable" : "")}
       {@const facts = cities ? cityFacts(cities[city], satellites?.some(s => s.region === target.region)) : []}
       {@const cardFacts = cityTelemetry?.(city) ?? []}
-      <div class="title"><InlineSymbol id={target.affiliation} size="lg" />
+      <div class="title"><CityBadge {city} size="lg" />
         {[target.name, cityContext(city), hint].filter(Boolean).join(" · ")}
       </div>
       {#if facts.length}

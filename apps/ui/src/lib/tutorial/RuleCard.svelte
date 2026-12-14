@@ -3,7 +3,7 @@
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import type { Snippet } from "svelte";
   import CityMarker from "#lib/board/CityMarker.svelte";
-  import RegionSwatch from "#lib/design/RegionSwatch.svelte";
+  import CityBadge from "#lib/symbols/CityBadge.svelte";
   import { paintCoverPipCanvas, type CoverPip } from "#lib/passports/passportData.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
@@ -52,7 +52,7 @@
           </div>
           <div class="bands">
             {#each pack.regions as id (id)}
-              <span><RegionSwatch region={id} width="1.6rem" height="0.875rem" bordered />{pack.regionNames[id]}</span>
+              <span><CityBadge region={id} size="xl" />{pack.regionNames[id]}</span>
             {/each}
           </div>
         </div>

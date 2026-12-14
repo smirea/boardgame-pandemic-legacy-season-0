@@ -3,7 +3,7 @@
   import { pack, type CityId, type PlayerView } from "@repo/game";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { SYMBOL_BY_ID } from "#lib/symbols/symbols.ts";
-  import RegionSwatch from "#lib/design/RegionSwatch.svelte";
+  import CityBadge from "#lib/symbols/CityBadge.svelte";
   import type { InspectablePile } from "#lib/scene/cardMoves.ts";
   import { anchoredTopLayer } from "@stefan.inc/boardgame-engine/browser";
   import PlayingCard, { incidentNote } from "./PlayingCard.svelte";
@@ -114,23 +114,13 @@
   }
 </script>
 
-{#snippet band(region: typeof pack.regions[number])}
-  <RegionSwatch {region} width={9} height={16} radius={1} labeled />
-{/snippet}
-
-{#snippet marking(city: CityId, infection = false)}
-  {@const def = pack.cityById[city]}
-  {@render band(def.region)}
-  <InlineSymbol id={infection ? "medusa" : def.affiliation} labeled />
-{/snippet}
-
 {#snippet names(entries: readonly ThreatEntry[], ordered = false, taken = 0)}
   {#if !ordered && entries.length > 12 && crowded}
     <p class="names">
       {#each pack.regions as region (region)}
         {@const group = entries.filter(entry => pack.cityById[entry.city].region === region)}
         {#if group.length}
-          <span>{@render band(region)}{pack.regionNames[region]} <b>{group.length}</b></span>
+          <span><CityBadge {region} labeled />{pack.regionNames[region]} <b>{group.length}</b></span>
         {/if}
       {/each}
     </p>
@@ -139,7 +129,7 @@
       {#each threatPrints(entries, ordered) as { entry, count }, i (entry.key)}
         <span class:next={ordered && i < taken} onpointerenter={() => focus = i} onpointerleave={() => focus = undefined}>
           {#if ordered}<b>{i + 1}</b>{/if}
-          {@render marking(entry.city, entry.infection)}{entry.name}{count > 1 ? ` ×${count}` : ""}
+          <CityBadge city={entry.city} infection={entry.infection} labeled />{entry.name}{count > 1 ? ` ×${count}` : ""}
         </span>
       {/each}
     </p>
@@ -150,7 +140,7 @@
   <p class="names discarded" class:columns={entries.every(entry => entry.card.kind === "city")}>
     {#each entries as entry, i (entry.key)}
       <span onpointerenter={() => focus = i} onpointerleave={() => focus = undefined}>
-        {#if entry.card.kind === "city"}{@render marking(entry.card.city)}{:else}<InlineSymbol id={entry.icon} />{/if}
+        {#if entry.card.kind === "city"}<CityBadge city={entry.card.city} labeled />{:else}<InlineSymbol id={entry.icon} />{/if}
         {entry.label}{entry.count > 1 ? ` ×${entry.count}` : ""}
       </span>
     {/each}

@@ -30,7 +30,7 @@
   }: {
     palette: Palette;
     stamp?: string;
-    headline: string;
+    headline?: string;
     tone?: "normal" | "refusal" | "classified" | "legal";
     stock?: PaperStock;
     align?: TopLayerAlign;
@@ -72,18 +72,18 @@
     {@render children()}
   {:else if subtle}
     <div class="brief" data-tone={tone}>
-      <strong>{headline}</strong>
+      {#if headline}<strong>{headline}</strong>{/if}
       <span>{@render children()}</span>
     </div>
   {:else}
     <PaperSheet {palette} {stock} elevated tilt={align === "right" ? 0.5 : -0.6}>
       <div class="slip-body" data-tone={tone}>
-        <div class="slip-head">
-          {#if stamp}
-            <span class="slip-stamp" data-tone={tone}>{stamp}</span>
-          {/if}
-          <strong class="slip-title">{headline}</strong>
-        </div>
+        {#if stamp || headline}
+          <div class="slip-head">
+            {#if stamp}<span class="slip-stamp" data-tone={tone}>{stamp}</span>{/if}
+            {#if headline}<strong class="slip-title">{headline}</strong>{/if}
+          </div>
+        {/if}
         <div class="slip-content">
           {@render children()}
         </div>

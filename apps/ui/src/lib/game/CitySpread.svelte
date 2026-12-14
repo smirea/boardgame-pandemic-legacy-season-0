@@ -3,7 +3,7 @@
   import { pack, type CityId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { agentLabel, atAgentLimit, atCubeLimit, cityContext, cubeLabel, incidentWarning, outbreakWarning, surveillanceLabel, type PublicCities } from "#lib/board/cityInfo.ts";
-  import RegionSwatch from "#lib/design/RegionSwatch.svelte";
+  import CityBadge from "#lib/symbols/CityBadge.svelte";
   import SymbolTrack from "#lib/symbols/SymbolTrack.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
 
@@ -45,10 +45,9 @@
     <button type="button" data-ping={`city:${city.id}`} disabled={unavailable?.has(city.id)} aria-describedby={warnings || undefined}
       aria-label={travel && [city.name, cityContext(city.id), agentLabel(travel), state && surveillanceLabel(state), cubes && cubeLabel(state), state?.contaminated && "Contaminated", pursuit && "1 Pursuit token", blocked && "No Neutralize", step].filter(Boolean).join(" · ")}
       aria-pressed={typeof selected === "string" ? selected === city.id : !!selected?.includes(city.id)} onclick={() => onpick(city.id)}>
-      <RegionSwatch region={city.region} width={12} height={28} labeled />
       {#if travel}
         <span class="route">
-          <span class="city"><InlineSymbol id={city.affiliation} labeled />{city.name}{#if step}<strong>{step}</strong>{/if}</span>
+          <span class="city"><CityBadge city={city.id} labeled />{city.name}{#if step}<strong>{step}</strong>{/if}</span>
           <span class="counts">
             <span class:full>
               <SymbolTrack id="agent" filled={travel.agents} total={3} size="base" />
@@ -67,7 +66,7 @@
           </span>
         </span>
       {:else}
-        <InlineSymbol id={city.affiliation} labeled />{city.name}
+        <CityBadge city={city.id} labeled />{city.name}
         {@render marker?.(city.id)}
       {/if}
     </button>

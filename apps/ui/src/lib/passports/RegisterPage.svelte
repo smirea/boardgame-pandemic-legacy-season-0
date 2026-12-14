@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { EntryStamp } from "@repo/game";
-  import RegionSwatch from "#lib/design/RegionSwatch.svelte";
+  import CityBadge from "#lib/symbols/CityBadge.svelte";
   import type { Palette } from "#lib/scene/palette.ts";
   import { TALLY_COLUMNS, VISA_STAMPS_PER_PAGE, citiesByRegion } from "./passportData.ts";
   import Impression from "./travel/Impression.svelte";
@@ -27,7 +27,7 @@
       {@const group = groups[region]}
       <article>
         <h3>
-          <RegionSwatch {region} width={32} height={24} />
+          <CityBadge {region} size="xl" />
           {group.label}
         </h3>
         <ul>

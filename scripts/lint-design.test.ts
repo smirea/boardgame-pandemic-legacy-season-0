@@ -272,13 +272,13 @@ describe("design lint font-size, spacing, and zero-px rules", () => {
     ]);
   });
 
-  test("region color visuals require geometric pattern pairing and forbid hand-coded region token maps in script", () => {
+  test("region color visuals require a shaped badge and forbid hand-coded region token maps in script", () => {
     const ok = `
       <script>
-        import RegionPatternDefs from "#lib/design/RegionPatternDefs.svelte";
+        import CityBadge from "#lib/symbols/CityBadge.svelte";
         import { REGION_TOKENS } from "#lib/design/tokens.ts";
       </script>
-      <svg><RegionPatternDefs prefix="x" /><rect fill={\`url(#x-\${REGION_TOKENS.europe.patternId})\`} /></svg>
+      <CityBadge region="europe" />{REGION_TOKENS.europe.label}
     `;
     expect(lintSource("apps/ui/src/lib/stats/GoodRegion.svelte", ok, BASE_SCALES)).toEqual([]);
 

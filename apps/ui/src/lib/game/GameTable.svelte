@@ -1038,7 +1038,7 @@
                     <p>{nameOf(view, item.seat)}</p>
                     <h2>{item.card.title}</h2>
                     {#if item.card.face.kind === "city"}
-                      <p><RuleTerm topic="map" symbol={pack.cityById[item.card.face.city].affiliation} text={cityCardContext(item.card.face.city, keypads())} /></p>
+                      <p><RuleTerm topic="map" city={item.card.face.city} text={cityCardContext(item.card.face.city, keypads())} /></p>
                     {:else}<p><RulesCopy help text={item.card.text} /></p>{/if}
                     <RuleLinks card={item.card} />
                     {#if choices.length && choices.every(o => o.command.type === "ACTION")}

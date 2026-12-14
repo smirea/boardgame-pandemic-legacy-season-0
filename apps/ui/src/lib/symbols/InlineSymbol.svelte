@@ -4,7 +4,7 @@
   import { getEditions } from "#lib/cards/editions.ts";
   import { paintCardBack } from "#lib/cards/cityCard.ts";
   import { paintDeckBack } from "#lib/cards/deckCards.ts";
-  import RegionSwatch from "#lib/design/RegionSwatch.svelte";
+  import CityBadge from "#lib/symbols/CityBadge.svelte";
   import { ICON_SIZE_VARS, type IconSizeName } from "#lib/design/tokens.ts";
   import { readPalette, type Palette } from "#lib/scene/palette.ts";
   import { ALL_SYMBOL_BY_ID, type AnySymbolId, type FieldSymbolId, type SymbolId } from "./symbols.ts";
@@ -97,9 +97,7 @@
     {/each}
   </span>
 {:else if region}
-  <span class="region" class:outline>
-    <RegionSwatch {region} width="1.4em" height="0.9em" radius={2} />
-  </span>
+  <CityBadge {region} {size} {labeled} {outline} />
 {:else if id === "map"}
   <svg class="globe" class:outline width="1.15em" height="1.15em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
     <circle cx="12" cy="12" r="10" />
@@ -135,8 +133,7 @@
     border-radius: 0.08em;
   }
   canvas.landscape { width: 1.19em; height: 0.85em; }
-  .region { display: inline-flex; }
-  .region.outline, .cards.outline canvas { opacity: 0.3; outline: thin solid currentColor; }
+  .cards.outline canvas { opacity: 0.3; outline: thin solid currentColor; }
   canvas + canvas {
     margin-left: calc(-1 * var(--space-2));
     box-shadow: -1px 0 var(--surface-manila);

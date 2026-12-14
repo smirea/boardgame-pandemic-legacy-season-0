@@ -2,6 +2,7 @@
   import type { CityId } from "@repo/game";
   import { untrack } from "svelte";
   import { readPalette } from "#lib/scene/palette.ts";
+  import CityBadge from "#lib/symbols/CityBadge.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { anchoredTopLayer, claimTopLayer, releaseTopLayer } from "@stefan.inc/boardgame-engine/browser";
   import { getReading } from "./reading.svelte.ts";
@@ -59,13 +60,17 @@
   }
 </script>
 
+{#snippet term(icon?: FieldNote["symbol"])}
+  {#if topic === "map" && city}<CityBadge {city} labeled />&nbsp;{:else if icon}<InlineSymbol id={icon} {text} />&nbsp;{/if}{text}
+{/snippet}
+
 {#if topic && guide?.allows(topic)}
 <button type="button" class="term" class:active bind:this={trigger} id={reading ? id : undefined}
   aria-describedby={active ? reading?.description ?? id : undefined}
   onpointermove={point}
   onpointerleave={() => { if (!pinned) dismiss(); }}
   onblur={dismiss} onclick={activate}
-><InlineSymbol id={symbol ?? notes[topic].symbol} {text} />&nbsp;{text}</button>{#if open && !reading}
+>{@render term(symbol ?? notes[topic].symbol)}</button>{#if open && !reading}
   <div class="tip" role="tooltip" {id}
     {@attach anchoredTopLayer(() => beside ?? trigger, { placement: beside ? "left" : "top", align: "center" })}
     {@attach claim}
@@ -73,7 +78,7 @@
     <RuleCard {topic} {city} palette={readPalette()} />
   </div>
 {/if}
-{:else if symbol}<InlineSymbol id={symbol} {text} /> {text}{:else}{text}{/if}
+{:else}{@render term(symbol)}{/if}
 
 <style>
   .term { display: inline; background: transparent; color: inherit; font: inherit; letter-spacing: inherit;

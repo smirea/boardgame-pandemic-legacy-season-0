@@ -7,7 +7,7 @@
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import { getCard } from "#lib/cards/catalog.ts";
   import type { CardStock } from "#lib/cards/print.ts";
-  import RegionSwatch from "#lib/design/RegionSwatch.svelte";
+  import CityBadge from "#lib/symbols/CityBadge.svelte";
   import CitySpread from "#lib/game/CitySpread.svelte";
   import { arrivalSymptomText, nameOf, readable } from "#lib/game/orders.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
@@ -130,7 +130,7 @@
                   <button type="button" data-ping={choicePing(item)} aria-pressed={item.selected}
                     aria-disabled={!!reason} onclick={() => { if (!reason) selection.choose(item.next); }}>
                     {#if item.kind === "team"}<InlineSymbol id={`van-${item.team.affiliation}`} />
-                    {:else if item.kind === "satellite"}<RegionSwatch region={item.region} width={16} height={24} />{/if}
+                    {:else if item.kind === "satellite"}<CityBadge region={item.region} size="xl" />{/if}
                     {item.selected ? "✓ " : ""}{name}
                     {#if item.kind === "team" && item.to} → {pack.cityById[item.to].name}{/if}
                   </button>

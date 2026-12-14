@@ -17,6 +17,7 @@
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import CitySpread from "./CitySpread.svelte";
+  import CityBadge from "#lib/symbols/CityBadge.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import type { Mode } from "#lib/session/session.svelte.ts";
   import { actionDescription, arrivalSymptomText, contactChoice, changingIdentity, decisionTitles, destination, driveTeamHint, endMopUp, teamArrival, gogglesCandidate, immediate, liabilityTarget, nameOf, orderLabel, orders, routeHint, teamLabel, verb } from "./orders.ts";
@@ -321,14 +322,14 @@
     <span class="identity">Asset slots · {alias.assets.length} used · {ASSET_SLOTS - alias.assets.length} free</span>
   {:else if answer && (answer.t === "hand-limit" || answer.t === "discard-card")}
     {@const card = view.game!.players[view.decisionOwner!].hand.find(entry => entry.id === answer.card)!.card}
-    {#if card.kind === "city"}<InlineSymbol id={pack.cityById[card.city].affiliation} labeled /> {/if}{label}
+    {#if card.kind === "city"}<CityBadge city={card.city} labeled /> {/if}{label}
   {:else if item.command.type === "DECIDE" && item.command.answer.t === "pick-temp-alias"}
     {@const role = temporaryCard(item.command.answer.occupation)}
     <strong>{role.name}</strong>
     <span class="identity"><RulesCopy text={role.ability} /></span>
   {:else if item.command.type === "ACTION" && item.command.action.a === "commercial-flight"}
     {@const city = destination(view, item.command)!}
-    <strong><InlineSymbol id={pack.cityById[city].affiliation} /> {cityContext(city)}</strong>
+    <strong><CityBadge city={city} /> {cityContext(city)}</strong>
     <span class="identity">{label}</span>
   {:else if identity}
     <strong><InlineSymbol id={identity.alias.affiliation} /> {[label, identity.occupationStatus].filter(Boolean).join(" · ")}</strong>

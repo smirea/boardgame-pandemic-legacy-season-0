@@ -1,5 +1,5 @@
 import { pack } from "@repo/game";
-import type { CityId, RegionId } from "@repo/game";
+import type { CityId } from "@repo/game";
 import type { Palette } from "#lib/scene/palette.ts";
 import {
   CITY_HEAVY_STROKE,
@@ -19,7 +19,7 @@ import {
   SHEET_W,
 } from "./mapData.ts";
 import { badgeShapes, paintCityBadge } from "./cityBadge.ts";
-import { makeCanvas, paintTracedIcon, regionPattern, roundedRect, spaced } from "./paint.ts";
+import { makeCanvas, paintTracedIcon, roundedRect, spaced } from "./paint.ts";
 import type { Paint } from "./paint.ts";
 
 export const CITY_NAME_SIZE = 21;
@@ -141,19 +141,18 @@ export function paintCityMarker(
   paint: Paint,
   palette: Palette,
   id: CityId,
-  pattern: CanvasPattern,
   sticker?: CityStickerState,
   print = cityStickers(id, sticker),
 ) {
   paint.save();
   paint.translate(CITY_POS[id].x, CITY_POS[id].y);
-  paintFace(paint, palette, id, pattern, sticker, print);
+  paintFace(paint, palette, id, sticker, print);
   paint.restore();
   paintSurround(paint, palette, id, sticker, print);
 }
 
 function paintFace(
-  paint: Paint, palette: Palette, id: CityId, pattern: CanvasPattern,
+  paint: Paint, palette: Palette, id: CityId,
   sticker: CityStickerState | undefined, print: ReturnType<typeof cityStickers>, puck = false,
 ) {
   const def = pack.cityById[id];
@@ -186,11 +185,6 @@ function paintFace(
     paint.strokeStyle = tone === "yellow" && !redRim && !sticker?.contaminated ? palette.attention : rim;
     paint.stroke(outline);
   }
-  paint.clip(outline);
-  paint.globalAlpha = 0.14;
-  paint.lineWidth = 4;
-  paint.strokeStyle = pattern;
-  paint.stroke(outline);
   paint.restore();
   if (sticker?.eliminated) {
     paint.beginPath();
@@ -426,12 +420,6 @@ export function paintMap(
   regionNames(paint, palette);
   paintRoutes(paint, palette, 1);
 
-  const patterns = Object.fromEntries(
-    (Object.keys(palette.region) as RegionId[]).map((id) => {
-      const region = palette.region[id];
-      return [id, regionPattern(paint, region.pattern, region.color, region.tint)];
-    }),
-  ) as Record<RegionId, CanvasPattern>;
   const prints = mapPrints(stickers);
   pack.cities.forEach(({ id, region }, index) => {
     const at = CITY_POS[id];
@@ -444,7 +432,7 @@ export function paintMap(
     const center = puckAtlas.center(index);
     ink.save();
     ink.translate(center.x, center.y);
-    paintFace(ink, palette, id, patterns[region], stickers?.[id], prints[id], true);
+    paintFace(ink, palette, id, stickers?.[id], prints[id], true);
     ink.restore();
   });
   for (const { id } of pack.cities) paintSurround(paint, palette, id, stickers?.[id], prints[id]);

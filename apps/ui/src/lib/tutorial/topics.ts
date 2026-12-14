@@ -36,7 +36,7 @@ export const notes = {
     figure: { kind: "regions" },
     points: [
       "Every city has an affiliation badge: Allied (US, NATO, and allies), Neutral, or Soviet. Affiliations govern teams, flights, and other actions.",
-      "Each city’s colored pattern marks its region, used to track down unknown target cities.",
+      "Each city’s badge shape and color mark its region, used to track down unknown target cities.",
     ],
   },
   opening: {

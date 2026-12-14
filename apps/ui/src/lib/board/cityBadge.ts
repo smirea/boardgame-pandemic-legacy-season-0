@@ -1,6 +1,6 @@
 import type { Affiliation, RegionId } from "@repo/game";
 import type { Palette } from "#lib/scene/palette.ts";
-import { affiliationGlyph, type Paint } from "./paint.ts";
+import { paintTracedIcon, type Paint } from "./paint.ts";
 
 // Coordinates in a 56-unit square, centred at the origin. The label meets the widest chord.
 export const badgeShapes = {
@@ -12,7 +12,13 @@ export const badgeShapes = {
   "pacific-rim": { path: "M-13 -23 H13 L27 0 L13 23 H-13 L-27 0Z", chord: 0, offset: 0, scale: 0.98 },
 } satisfies Record<RegionId, { path: string; chord: number; offset: number; scale: number }>;
 
-const glyphInk = { allied: "#69d2ff", neutral: "#fffaeb", soviet: "#ff6448" };
+export const badgeInterior = "#101419";
+export const badgeInset = 0.76;
+const glyphInk = { medusa: "#fffaeb", allied: "#69d2ff", neutral: "#fffaeb", soviet: "#ff6448" };
+
+export function badgeGlyph(region: RegionId, mark: Affiliation | "medusa") {
+  return { size: 48 * badgeShapes[region].scale * (mark === "soviet" ? 0.91 : 1), color: glyphInk[mark] };
+}
 
 export function paintCityBadge(
   paint: Paint, palette: Palette, region: RegionId, faction: Affiliation,
@@ -27,12 +33,12 @@ export function paintCityBadge(
     paint.fillStyle = palette.region[region].color;
     paint.fill(path);
   }
-  const inset = onRegion ? 0.88 : 0.76;
+  const inset = onRegion ? 0.88 : badgeInset;
   paint.scale(inset, inset);
-  paint.fillStyle = "#101419";
+  paint.fillStyle = badgeInterior;
   paint.fill(path);
-  const radius = 20 * shape.scale * (faction === "soviet" ? 0.91 : 1);
-  affiliationGlyph(paint, palette.affiliation[faction].icon, 0, shape.offset, radius, glyphInk[faction]);
+  const glyph = badgeGlyph(region, faction);
+  paintTracedIcon(paint, faction, 0, shape.offset, glyph.size, glyph.color);
   paint.restore();
 }
 

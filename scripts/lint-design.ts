@@ -89,7 +89,7 @@ const RULES = {
   "ambient-animation-gate":
     "Infinite CSS animations must tag animated elements with data-ambient-animation so html[data-window-inactive] pauses them when unfocused.",
   "color-only-region":
-    "Region visuals must pair region hue with its geometric pattern via RegionPatternDefs (`patternId` / `region-pattern-*`), never bare region color tokens alone.",
+    "Pair region color with its canonical shape via CityBadge, badgeShapes or paintCityBadge.",
   "no-duplicate-region-tokens":
     "Do not hand-code --region-* token strings in script/TS. Import REGION_TOKENS from #lib/design/tokens.ts.",
   "missing-feedback-tag":
@@ -924,7 +924,7 @@ export function lintSource(
       /--region-[a-z0-9-]+|\bREGION_TOKENS\b/.exec(script) ??
       /--region-[a-z0-9-]+/.exec(style.replace(/\/\*[\s\S]*?\*\//g, blank)) ??
       /--region-[a-z0-9-]+|\bREGION_TOKENS\b/.exec(markup);
-    if (regionRef && !/\bRegion(?:PatternDefs|Swatch)\b|region-pattern-|\bpatternId\b/.test(source)) {
+    if (regionRef && !/\b(?:CityBadge|badgeShapes|paintCityBadge)\b/.test(source)) {
       report(regionRef.index, "color-only-region", regionRef[0]);
     }
     const lineCount = source.split("\n").length;

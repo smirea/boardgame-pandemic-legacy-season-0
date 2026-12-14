@@ -182,17 +182,11 @@ export const THEME = defineTokens({
 
   region: {
     "north-america": "#095aa2",
-    "north-america-tint": "#dceef5",
     "south-america": "#f46912",
-    "south-america-tint": "#f4dfd3",
     europe: "#08734a",
-    "europe-tint": "#d9ece0",
     africa: "#ffba13",
-    "africa-tint": "#f8efd2",
     asia: "#d02331",
-    "asia-tint": "#f6dce0",
     "pacific-rim": "#853a96",
-    "pacific-rim-tint": "#ebe5f6",
   },
 
   affiliation: {

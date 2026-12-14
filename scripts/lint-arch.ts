@@ -26,7 +26,7 @@ const RULES = {
   "no-orphaned-ui-component":
     "Every production .svelte component in apps/ui/src/lib/ (outside lib/debug/) and every .svelte re-export in components.ts must be reachable from a real non-debug route.",
   "no-raw-region-defs":
-    "Do not import or mount RegionPatternDefs directly; use <RegionSwatch> (#lib/design/RegionSwatch.svelte) so region swatches stay unified.",
+    "Use <CityBadge> for city and region marks. Only badge and board painters may read badgeShapes directly.",
   "no-raw-popover":
     "Do not wire raw popover=\"manual\", showPopover(), anchoredTopLayer(), or centeredTopLayer() outside canonical top-layer primitives; use InspectSlip, MechanicSlip, or @stefan.inc/boardgame-engine/svelte AnchoredPopover.",
   "no-raw-vote-button":
@@ -44,10 +44,13 @@ const CANONICAL_POPOVER_FILES = new Set([
   "apps/ui/src/lib/resolution/Briefcase.svelte",
 ]);
 
-const CANONICAL_REGION_DEFS_FILES = new Set([
-  "apps/ui/src/lib/design/RegionSwatch.svelte",
-  "apps/ui/src/lib/design/RegionPatternDefs.svelte",
-  "apps/ui/src/lib/components.ts",
+const BADGE_OWNERS = new Set([
+  "apps/ui/src/lib/symbols/CityBadge.svelte",
+  "apps/ui/src/lib/pieces/SecurityToken.svelte",
+  "apps/ui/src/lib/board/cityBadge.ts",
+  "apps/ui/src/lib/board/mapTexture.ts",
+  "apps/ui/src/lib/cards/cityCard.ts",
+  "apps/ui/src/lib/scene/parts/cityPucks.ts",
 ]);
 
 const CANONICAL_VOTE_BUTTON_FILES = new Set([
@@ -163,13 +166,8 @@ export function lintArchSource(file: string, source: string): ArchViolation[] {
     if (file.startsWith("apps/ui/src/lib/")) {
       const noComments = stripCommentsOnly(source);
 
-      if (!CANONICAL_REGION_DEFS_FILES.has(file)) {
-        for (const imp of imports) {
-          if (/(?:^|\/)RegionPatternDefs\.svelte$/.test(imp.specifier)) {
-            report(imp.index, "no-raw-region-defs", imp.raw);
-          }
-        }
-        for (const m of noComments.matchAll(/<RegionPatternDefs\b/g)) {
+      if (!BADGE_OWNERS.has(file)) {
+        for (const m of noComments.matchAll(/\bbadgeShapes\b/g)) {
           report(m.index, "no-raw-region-defs", m[0]);
         }
       }

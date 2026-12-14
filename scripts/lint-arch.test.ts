@@ -121,15 +121,15 @@ describe("architecture boundary lints", () => {
     ]);
   });
 
-  test("anti-duplication guards reject raw RegionPatternDefs, raw popovers, raw vote buttons, and cloned engine helpers", () => {
+  test("anti-duplication guards reject raw badge shapes, raw popovers, raw vote buttons, and cloned engine helpers", () => {
     const bad = `
       <script lang="ts">
-        import RegionPatternDefs from "#lib/design/RegionPatternDefs.svelte";
+        import { badgeShapes } from "#lib/board/cityBadge.ts";
         import { anchoredTopLayer } from "@stefan.inc/boardgame-engine/browser";
         function restoreTrigger() {}
         const attach = anchoredTopLayer(() => null);
       </script>
-      <svg><defs><RegionPatternDefs /></defs></svg>
+      <svg><path d={badgeShapes.europe.path} /></svg>
       <div popover="manual"></div>
       <button type="button" data-vote>Vote</button>
     `;
@@ -151,8 +151,8 @@ describe("architecture boundary lints", () => {
     ).toEqual([]);
     expect(
       lintArchSource(
-        "apps/ui/src/lib/design/RegionSwatch.svelte",
-        `<script>import RegionPatternDefs from "./RegionPatternDefs.svelte";</script><RegionPatternDefs />`,
+        "apps/ui/src/lib/symbols/CityBadge.svelte",
+        `<svg><path d={badgeShapes.europe.path} /></svg>`,
       ),
     ).toEqual([]);
   });

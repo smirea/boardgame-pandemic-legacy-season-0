@@ -1,7 +1,7 @@
 import { pack } from "@repo/game";
 import { CITY_POS, cityAt, cityObjectiveMarks, mapPrints, SHEET_H, SHEET_W } from "#lib/board/mapData.ts";
 import { paintCityMarker, paintRoutes, paintTerrain, type CityStickerState } from "#lib/board/mapTexture.ts";
-import { makeCanvas, regionPattern } from "#lib/board/paint.ts";
+import { makeCanvas } from "#lib/board/paint.ts";
 import type { GameBoxProps, PackageTask } from "#lib/game/surfaces.ts";
 import { boardOf } from "#lib/scene/board.ts";
 import type { Palette } from "#lib/scene/palette.ts";
@@ -31,7 +31,6 @@ export function stickerPrint(palette: Palette, base: HTMLImageElement, game: Gam
   const height = 200;
   const x = Math.max(0, Math.min(SHEET_W - width, point.x - width / 2));
   const y = Math.max(0, Math.min(SHEET_H - height, point.y - height / 2));
-  const region = palette.region[pack.cityById[city].region];
   const beforePrint = mapPrints({ ...allStickers, [city]: before })[city];
   const afterPrint = mapPrints({ ...allStickers, [city]: after })[city];
   function fragment(state: CityStickerState, print: typeof beforePrint) {
@@ -39,7 +38,7 @@ export function stickerPrint(palette: Palette, base: HTMLImageElement, game: Gam
     paint.translate(-x, -y);
     paintTerrain(paint, base);
     paintRoutes(paint, palette, 0.9, city);
-    paintCityMarker(paint, palette, city, regionPattern(paint, region.pattern, region.color, region.tint), state, print);
+    paintCityMarker(paint, palette, city, state, print);
     const def = pack.cityById[city];
     const labels = [`${def.name}, ${def.country}`, def.affiliation];
     for (const mark of cityObjectiveMarks(state)) labels.push(mark.label);
@@ -55,7 +54,7 @@ export function stickerPrint(palette: Palette, base: HTMLImageElement, game: Gam
   const h = slot.halfH * 2 + 2;
   const { canvas: sticker, context: ink } = makeCanvas(w, h, 8);
   ink.translate(w / 2 - slot.x, h / 2 - slot.y);
-  paintCityMarker(ink, palette, city, regionPattern(ink, region.pattern, region.color, region.tint), after, afterPrint);
+  paintCityMarker(ink, palette, city, after, afterPrint);
   return {
     map: fragment(before, beforePrint), filed: fragment(after, afterPrint), sticker, width: w / width * 100,
     left: (slot.x - x) / width * 100, top: (slot.y - y) / height * 100,

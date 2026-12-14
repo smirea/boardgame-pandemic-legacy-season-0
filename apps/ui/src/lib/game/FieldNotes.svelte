@@ -7,7 +7,7 @@
   import SymbolTrack from "#lib/symbols/SymbolTrack.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { SYMBOL_BY_ID } from "#lib/symbols/symbols.ts";
-  import RegionSwatch from "#lib/design/RegionSwatch.svelte";
+  import CityBadge from "#lib/symbols/CityBadge.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import { actionDescription, pursuitWarning, readyOrder } from "./orders.ts";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
@@ -112,7 +112,7 @@
               {@const city = pack.cityById[point.city]}
               <span>
                 <span data-ink>
-                  <InlineSymbol id={city.affiliation} />
+                  <CityBadge city={city.id} size="lg" />
                   {city.name} · {palette.affiliation[city.affiliation].label}
                 </span>
                 {#if point.required}
@@ -147,7 +147,7 @@
         </div>
       </PaperSheet>
     {/snippet}
-    <InspectSlip {palette} headline={o.title} stamp={o.status} align="right" placement="left" wide interactive delay={0}
+    <InspectSlip {palette} align="right" placement="left" wide interactive delay={0}
       tone={o.status === "failed" ? "refusal" : ready || o.status === "completed" ? "legal" : "normal"} disabled={choosing}>
       {#snippet trigger()}
         {#if blueprint}
@@ -182,12 +182,10 @@
           {#if warning}<p class="danger">{warning}</p>{/if}
         {/if}
         {#if o.remainingCandidates}<strong>{o.remainingCandidates.length} possible {o.remainingCandidates.length === 1 ? "city" : "cities"} remaining</strong>{/if}
-        {#if o.positions.some(p => p.required)}<p>Active teams / required</p>{/if}
         {#each o.positions.toSorted((a, b) => pack.cityById[a.city].name.localeCompare(pack.cityById[b.city].name)) as point (point.city)}
           {@const city = pack.cityById[point.city]}
           <span data-ping={`city:${city.id}`}>
-            <RegionSwatch region={city.region} width={12} height={28} labeled />
-            <InlineSymbol id={city.affiliation} labeled />{city.name}
+            <CityBadge city={city.id} size="xl" labeled />{city.name}
             {@render teams(point)}
           </span>
         {/each}

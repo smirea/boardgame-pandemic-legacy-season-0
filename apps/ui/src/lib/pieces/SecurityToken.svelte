@@ -21,7 +21,8 @@
 <script lang="ts">
   import Beacon from "#lib/symbols/Beacon.svelte";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { makeCanvas, medallion, paperGrain, regionPattern, roundedRect } from "#lib/board/paint.ts";
+  import { badgeShapes } from "#lib/board/cityBadge.ts";
+  import { makeCanvas, medallion, paperGrain, roundedRect } from "#lib/board/paint.ts";
   import { TOKEN_SIZE_VARS, type TokenSizeName } from "#lib/design/tokens.ts";
   import type { Palette } from "#lib/scene/palette.ts";
 
@@ -80,14 +81,20 @@
       paint.textBaseline = "middle";
       paint.fillText("?", cx, cy + 2);
     } else if (face.kind === "region") {
-      // Mandatory region hue + geometric pattern matching Box 0003 discs.
-      const reg = palette.region[face.region];
-      paint.fillStyle = regionPattern(paint, reg.pattern, reg.color, reg.tint);
+      paint.fillStyle = palette.margin;
       paint.fillRect(0, 0, dim, dim);
-
-      // High-contrast circular center chip so pattern + color + region code all read at small scale.
+      paint.save();
+      paint.translate(cx, cy);
+      paint.scale(r / 34, r / 34);
+      const shape = new Path2D(badgeShapes[face.region].path);
+      paint.fillStyle = palette.region[face.region].color;
+      paint.fill(shape);
+      paint.strokeStyle = palette.ink;
+      paint.lineWidth = 1.5;
+      paint.stroke(shape);
+      paint.restore();
       paint.beginPath();
-      paint.arc(cx, cy, r * 0.48, 0, Math.PI * 2);
+      paint.arc(cx, cy, r * 0.42, 0, Math.PI * 2);
       paint.fillStyle = palette.margin;
       paint.fill();
       paint.lineWidth = 2.4;

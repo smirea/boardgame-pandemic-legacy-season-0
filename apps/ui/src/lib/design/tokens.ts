@@ -68,58 +68,36 @@ export const MOTION_TOKENS = {
 
 export const THEME_TOKENS = THEME;
 
-export type RegionPatternKind = "stripes" | "chevrons" | "diamonds" | "crosses" | "scallops" | "waves";
 
 export type RegionVisualToken = {
   label: string;
   colorToken: `--region-${RegionId}`;
-  tintToken: `--region-${RegionId}-tint`;
-  patternId: `region-pattern-${RegionId}`;
-  patternKind: RegionPatternKind;
 };
 
 export const REGION_TOKENS: Record<RegionId, RegionVisualToken> = {
   "north-america": {
     label: "North America",
     colorToken: THEME.name.region["north-america"],
-    tintToken: THEME.name.region["north-america-tint"],
-    patternId: "region-pattern-north-america",
-    patternKind: "stripes",
   },
   "south-america": {
     label: "South America",
     colorToken: THEME.name.region["south-america"],
-    tintToken: THEME.name.region["south-america-tint"],
-    patternId: "region-pattern-south-america",
-    patternKind: "chevrons",
   },
   europe: {
     label: "Europe",
     colorToken: THEME.name.region.europe,
-    tintToken: THEME.name.region["europe-tint"],
-    patternId: "region-pattern-europe",
-    patternKind: "diamonds",
   },
   africa: {
     label: "Africa",
     colorToken: THEME.name.region.africa,
-    tintToken: THEME.name.region["africa-tint"],
-    patternId: "region-pattern-africa",
-    patternKind: "crosses",
   },
   asia: {
     label: "Asia",
     colorToken: THEME.name.region.asia,
-    tintToken: THEME.name.region["asia-tint"],
-    patternId: "region-pattern-asia",
-    patternKind: "scallops",
   },
   "pacific-rim": {
     label: "Pacific Rim",
     colorToken: THEME.name.region["pacific-rim"],
-    tintToken: THEME.name.region["pacific-rim-tint"],
-    patternId: "region-pattern-pacific-rim",
-    patternKind: "waves",
   },
 };
 

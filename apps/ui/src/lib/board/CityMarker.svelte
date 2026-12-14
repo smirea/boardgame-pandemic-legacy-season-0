@@ -3,7 +3,6 @@
   import type { Palette } from "#lib/scene/palette.ts";
   import { CITY_POS, cityStickers } from "./mapData.ts";
   import { paintCityMarker, type CityStickerState } from "./mapTexture.ts";
-  import { regionPattern } from "./paint.ts";
 
   let { palette, city, stickers }: {
     palette: Palette;
@@ -25,12 +24,10 @@
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Cannot paint city marker");
     const { x, y } = CITY_POS[city];
-    const region = palette.region[pack.cityById[city].region];
     ctx.reset();
     ctx.scale(2, 2);
     ctx.translate(canvas.width / 4 - x, canvas.height / 4 - y);
-    const pattern = regionPattern(ctx, region.pattern, region.color, region.tint);
-    paintCityMarker(ctx, palette, city, pattern, stickers, print);
+    paintCityMarker(ctx, palette, city, stickers, print);
   }
 </script>
 

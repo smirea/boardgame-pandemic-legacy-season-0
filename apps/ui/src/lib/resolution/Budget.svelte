@@ -22,6 +22,7 @@
   import { canAdvance, type SessionView } from "#lib/session/session.svelte.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import SymbolTrack from "#lib/symbols/SymbolTrack.svelte";
+  import CityBadge from "#lib/symbols/CityBadge.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import Briefcase from "./Briefcase.svelte";
@@ -536,7 +537,7 @@
 {#snippet locate(item: Article)}
   <button class="locate" type="button" data-passport-action onclick={() => { wanted = item.name; showCities(true); }}>
     {#if city}
-      <span><InlineSymbol id={pack.cityById[city].affiliation} labeled /> {pack.cityById[city].name}</span>
+      <span><CityBadge city={city} labeled /> {pack.cityById[city].name}</span>
       {@render surveillance(city, item.id === "counter-surveillance")}
       <span class="change">Change</span>
     {:else}Choose a city <span>→</span>{/if}

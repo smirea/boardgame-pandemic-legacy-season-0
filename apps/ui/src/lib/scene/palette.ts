@@ -70,8 +70,6 @@ export function readPalette() {
     medallion: readCssToken(AFFILIATION_TOKENS.allied.medallionToken),
     region: each(regions, (id) => ({
       color: readCssToken(REGION_TOKENS[id].colorToken),
-      tint: readCssToken(REGION_TOKENS[id].tintToken),
-      pattern: REGION_TOKENS[id].patternKind,
       label: REGION_TOKENS[id].label,
     })),
     affiliation: each(affiliations, (id) => ({

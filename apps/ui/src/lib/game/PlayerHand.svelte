@@ -17,6 +17,7 @@
   import { playerCard, sortHand, temporaryCard, type Card } from "#lib/cards/catalog.ts";
   import { NO_MARKS } from "#lib/cards/cityCard.ts";
   import type { CardStock } from "#lib/cards/print.ts";
+  import CityBadge from "#lib/symbols/CityBadge.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
   import { prefersReducedMotion } from "svelte/motion";
@@ -401,7 +402,7 @@
         {/if}
         <span class="count">
           {#if small}
-            <span class="where"><InlineSymbol id={location.affiliation} size="sm" />{location.name}</span>
+            <span class="where"><CityBadge city={location.id} size="sm" />{location.name}</span>
           {/if}
           {#if duty}{#key duty}<b data-ink class:next={turn === 1}>{duty}</b>{/key}{/if}
           {#key owner.hand.length}

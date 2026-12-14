@@ -1,7 +1,8 @@
 <script lang="ts">
   import { pack, type Affiliation, type RegionId } from "@repo/game";
   import { paintCityBadge } from "#lib/board/cityBadge.ts";
-  import type { IconSizeName } from "#lib/design/tokens.ts";
+  import CityBadge from "#lib/symbols/CityBadge.svelte";
+  import { ICON_SIZE_VARS, type IconSizeName } from "#lib/design/tokens.ts";
   import { pages } from "#lib/files/manual.ts";
   import { readPalette } from "#lib/scene/palette.ts";
   import SymbolTrack from "#lib/symbols/SymbolTrack.svelte";
@@ -42,17 +43,22 @@
   <p>Filled symbols show progress or remaining supply. Outlines show empty slots.</p>
   <section id="cities">
     <h2>City badges</h2>
-    <p>Shape and rim color identify the region. The center glyph identifies affiliation. Check each at resting map size.</p>
+    <p>Shape and rim color identify the region. The center glyph identifies affiliation. Compare the inline badge on the left with the map print on the right.</p>
     <table>
       <thead><tr><th>Affiliation</th>
         {#each pack.regions as region (region)}<th>{palette.region[region].label}</th>{/each}
       </tr></thead>
       <tbody>
+        <tr><th>Region</th>
+          {#each pack.regions as region (region)}
+            <td><CityBadge {region} {size} labeled /><CityBadge {region} {size} outline /></td>
+          {/each}
+        </tr>
         {#each pack.affiliations as affiliation (affiliation)}
           <tr>
             <th>{palette.affiliation[affiliation].label}</th>
             {#each pack.regions as region (region)}
-              <td><canvas width="168" height="168" class:large={size === "6xl"}
+              <td><CityBadge {region} {affiliation} {size} labeled /><canvas width="168" height="168" style:width={ICON_SIZE_VARS[size]}
                 aria-label={`${palette.region[region].label} · ${palette.affiliation[affiliation].label}`}
                 {@attach canvas => badge(canvas, region, affiliation)}></canvas></td>
             {/each}
@@ -116,8 +122,7 @@
   table { margin-top: var(--space-3); }
   th, td { padding: var(--space-1) var(--space-4); }
   td { background: var(--surface-map-land); }
-  canvas { display: block; margin: auto; width: 2.5rem; }
-  canvas.large { width: 5.25rem; }
+  canvas { display: inline-block; vertical-align: -0.22em; margin-left: var(--space-1); }
   main { padding: 0 var(--space-6) var(--space-5); }
   nav, label { display: flex; align-items: center; gap: var(--space-3); }
   nav { position: sticky; top: 0; z-index: 1; background: var(--surface-desk); padding: var(--space-2) 0; }
