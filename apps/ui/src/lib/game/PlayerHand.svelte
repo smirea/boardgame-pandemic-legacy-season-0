@@ -289,7 +289,7 @@
   data-ping-fallback={`seat:${seat}`}
   style:--color={stock.palette.seat[color].color}
   style:--count={Math.max(1, fanPlan.count)}
-  style:--anchor={`${browsing && !spreadUp ? 30 + position * 35 : Math.max(15, position * 50)}%`}
+  style:--anchor={`${Math.max(15, position * 50)}%`}
   aria-label={`${name}'s hand`}
   {@attach feedback("PlayerHand", () => ({ seat, small, color, count: owner.hand.length }))}
 >
@@ -382,8 +382,8 @@
     {/if}
   </div>
   {#if fanPlan.slots.length}
-    <div class="cards" inert={!row.length} {@attach small && row.length ? trackStack : undefined} onpointermove={browse}>
-      <div class="fan" class:holding={!!motion} class:separate={fanPlan.separate}
+    <div class="cards" style:anchor-name={browsing ? `--${handId}-stack` : undefined} inert={!row.length} {@attach small && row.length ? trackStack : undefined} onpointermove={browse}>
+      <div class="fan" style:position-anchor={browsing ? `--${handId}-stack` : undefined} class:holding={!!motion} class:separate={fanPlan.separate}
         data-ping-group={small && !browsing && row.length ? row.map((id) => `card:${id}`).join(" ") : undefined}>
         {#each fanPlan.slots as { id, item, passing, share }, i (id)}
           {@const d = i - (fanPlan.count - 1) / 2}
@@ -420,11 +420,8 @@
                 {#if item.card.face.kind === "city"}
                   <span hidden id={`${handId}-${i}`}>{cityCardContext(item.card.face.city)}</span>
                 {/if}
-                {#if browsing}
-                  <span class="title" aria-hidden="true">{item.card.title}</span>
-                {/if}
               </button>
-              {#if actions && !motion && item.card.face.kind === "city"}
+              {#if actions && (!small || browsing) && !motion && item.card.face.kind === "city"}
                 <div class="card-actions" style:position-anchor={`--${handId}-card-${i}`}>
                   {@render actions(item.id, seat)}
                 </div>
@@ -524,18 +521,6 @@
     font-size: var(--font-size-label); color: var(--ink-primary); overflow-wrap: anywhere;
   }
   .card:has(:global(canvas), :global(img)) .loading { display: none; }
-  .title {
-    position: absolute; pointer-events: none; background: var(--surface-map-margin); color: var(--ink-paper);
-    font-family: var(--font-display); font-weight: 700; font-size: var(--font-size-label); line-height: 1.1;
-    display: none; top: 0; left: 50%; translate: -50% 0; width: max-content; min-width: 100%; max-width: 8rem;
-    padding: var(--space-0-5) var(--space-1); box-shadow: var(--shadow-slip);
-  }
-  .browsing .card:hover {
-    z-index: var(--z-hover); outline: 2px solid var(--signal-attention);
-    .title { display: block; }
-    .loading { display: none; }
-  }
-  .held-card:last-child .title { left: auto; right: 0; translate: none; }
   .fan:not(.holding) .card.chosen { top: -0.6rem; }
   .held-card { display: contents; }
   .card-actions { display: none; }
@@ -544,11 +529,15 @@
       position: absolute; bottom: anchor(top); left: anchor(center); translate: -50% 0.0625rem;
       z-index: var(--z-hover); width: max-content;
     }
+    .small.browsing:not(.spreadUp) .card-actions {
+      top: anchor(bottom); bottom: auto; translate: -50% -0.0625rem;
+    }
     .held-card:not(.dismissed):hover .card-actions { display: block; }
   }
-  section:not(.small) .fan:not(.holding) .card:is(:hover, :has(+ .card-actions:hover)) { flex-grow: 1.5; max-width: 10.5rem; transform: none; }
-  .small { gap: var(--space-1); position: relative; }
+  section:is(:not(.small), .browsing) .fan:not(.holding) .card:is(:hover, :has(+ .card-actions:hover)) { flex-grow: 1.5; max-width: 10.5rem; transform: none; }
+  .small { gap: var(--space-1); }
   .browsing { z-index: var(--z-hover); }
+  .browsing .cards { position: static; }
   .small .portrait { width: 3.75rem; }
   .identity:has(.long) { gap: var(--space-0-5); }
   .small .identity { gap: 0; width: 9.25rem; font-size: var(--font-size-label); padding: 0 var(--space-1); line-height: 1; }
@@ -556,24 +545,29 @@
   .small strong { font-size: var(--font-size-body); }
   strong.long { font-size: var(--font-size-label); }
   .small .cards { width: 5.25rem; height: 4.5rem; }
-  .small .fan {
+  .small:where(:not(.browsing)) .fan {
     align-items: flex-start; gap: 0; padding-inline: var(--space-3-5);
     top: 0; bottom: auto; left: var(--anchor); translate: calc(0% - var(--anchor)) 0;
     width: min(100%, calc(var(--count) * 1.125rem + 1.75rem));
   }
-  .small .card { margin-inline: calc(-1 * var(--space-3-5)); transform: translateY(var(--rise)) rotate(var(--tilt)); transition: none; }
   .small:not(.browsing) .card {
+    margin-inline: calc(-1 * var(--space-3-5));
+    transform: translateY(var(--rise)) rotate(var(--tilt));
+    transition: none;
     /* Only divide the exposed strip. The overlapping edges must keep their full width. */
     flex-basis: calc(2 * var(--space-3-5));
     max-width: none;
   }
   .browsing .fan {
-    top: 100%; width: min(52.5rem, calc(var(--count) * 7.5rem - var(--space-1)));
-    gap: var(--space-1); padding: 0;
+    --width: min(55.75rem, calc(var(--count) * 7.5rem + 3.25rem));
+    width: var(--width);
+    left: clamp(0rem, calc(anchor(center, 50%) - var(--width) / 2), 100% - var(--width));
+    top: anchor(bottom, 100%); bottom: auto; align-items: flex-start;
   }
-  .browsing.spreadUp .fan { top: auto; bottom: 100%; --entry-shift: 0.5rem; }
+  .browsing.spreadUp .fan {
+    top: auto; bottom: anchor(top, 100%); align-items: flex-end; --entry-shift: 0.5rem;
+  }
   .browsing .card {
-    margin: 0; transform: none;
     @media (prefers-reduced-motion: no-preference) {
       animation: spread var(--duration-standard) var(--ease-mechanical);
     }

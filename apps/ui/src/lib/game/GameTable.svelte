@@ -896,7 +896,8 @@
       </div>
       <div class="team">
         {#each team as seat, i (seat)}
-          <PlayerHand {choosing} view={reported} cards={current.game!.players[seat].hand} motion={board?.handMotion(seat)} {seat} targeted={targets?.has(seat)} stock={assets} small position={team.length <= 1 ? 1 : i * 2 / (team.length - 1)} onportrait={person} oncard={card} />
+          <PlayerHand {choosing} {selected} actions={mapReady && !detail && viewer === game.active ? handActions : undefined}
+            view={reported} cards={current.game!.players[seat].hand} motion={board?.handMotion(seat)} {seat} targeted={targets?.has(seat)} stock={assets} small position={team.length <= 1 ? 1 : i * 2 / (team.length - 1)} onportrait={person} oncard={card} />
         {/each}
       </div>
     </div>
