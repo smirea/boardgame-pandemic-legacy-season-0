@@ -8,6 +8,7 @@
   import debriefIndex from "../../../../../../docs/game/records/debrief/index.json";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import { assetLabel, contactDeliveries, contactIds, contactReactions, contacts } from "#lib/audio/contacts.ts";
+  import { teamDeliveries, teamReactions, teams } from "#lib/audio/teams.ts";
   import { contactPhoto } from "#lib/passports/prints.ts";
   import { deliveries, operativeId, operativeText, profiles, reactions } from "#lib/audio/operatives.ts";
   import AudioMixer from "#lib/audio/AudioMixer.svelte";
@@ -29,7 +30,7 @@
   import { provideGuide } from "#lib/tutorial/guide.svelte.ts";
   import { catalog, extras, lines, readings } from "./readings.ts";
 
-  const sections = ["legacy", "operations", "debrief", "box", "door", "room", "system", "rule", "cast", "operatives", "contacts", "sound", "radio", "recordings"] as const;
+  const sections = ["legacy", "operations", "debrief", "box", "door", "room", "system", "rule", "cast", "operatives", "contacts", "teams", "sound", "radio", "recordings"] as const;
   const periods = Object.keys(PERIOD_SCORES) as AudioPeriod[];
   const milestones = Object.keys(MILESTONES) as Milestone[];
   const presets: Record<string, Partial<AudioStateSnapshot>> = {
@@ -128,7 +129,7 @@
 
   onMount(() => {
     soundscape.setPeriod("prologue");
-    if (location.hash === "#operatives" || location.hash === "#contacts") jump(location.hash.slice(1));
+    if (location.hash === "#operatives" || location.hash === "#contacts" || location.hash === "#teams") jump(location.hash.slice(1));
     return () => {
       soundscape.prefersReduced = prefersReducedMotion();
     };
@@ -202,6 +203,14 @@
       {/each}
       <h2 data-jump="operatives">Operatives · {peopleIds.length}</h2>
       <p>Compare a line across covers. Select it again to stop.</p>
+      <button class="take" type="button" disabled={!soundscape.canSpeak}
+        aria-pressed={soundscape.auditioningBeatId === "operatives/marcel-allied-early"}
+        onclick={() => soundscape.fieldVoice({
+          person: "marcel", affiliation: "allied", reaction: "early",
+          reply: { person: "helen", affiliation: "neutral", reaction: "reply" },
+        }, "audition")}>
+        <b>Early rendezvous · Jack and Helen</b>{profiles.marcel.lines.early} — {profiles.helen.lines.reply}
+      </button>
       <div class="tuning">
         <label>Jump to
           <select value="" onchange={event => {
@@ -255,6 +264,21 @@
               aria-pressed={soundscape.auditioningBeatId === "contacts/" + contact + "-" + reaction}
               onclick={() => soundscape.fieldVoice({ contact, reaction }, "audition")}>
               <b>{contactDeliveries[reaction][0]}</b>{contacts[contact].lines[reaction]}
+            </button>
+          {/each}
+        </section>
+      {/each}
+      <h2 data-jump="teams">Team radio · {AFFILIATIONS.length}</h2>
+      <p>Each team keeps its own call sign wherever it travels. Only one team reports a shared sweep.</p>
+      {#each AFFILIATIONS as team (team)}
+        <section>
+          <strong>{teams[team].name} · {team}</strong>
+          {#each teamReactions as reaction (reaction)}
+            <button class="take" type="button" disabled={!soundscape.canSpeak}
+              aria-label={teams[team].name + " · " + teamDeliveries[reaction][0]}
+              aria-pressed={soundscape.auditioningBeatId === "teams/" + team + "-" + reaction}
+              onclick={() => soundscape.fieldVoice({ team, reaction }, "audition")}>
+              <b>{teamDeliveries[reaction][0]}</b>{teams[team].lines[reaction]}
             </button>
           {/each}
         </section>

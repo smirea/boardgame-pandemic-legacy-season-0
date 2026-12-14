@@ -43,3 +43,11 @@ Give each face a recognizable voice and a personal way of speaking. Follow [Seas
 Give every human contact a name, a recognizable voice and a sense of how they know you. Hear their greeting when they join a passport. A familiar face gets a warm welcome on arrival. Under another alias, Nico Serra still recognizes your shoes. Another operative gets his best guess at their shoe size. Let contacts react in character when their ability works.
 
 **Working assumptions.** The contact knows the passport they joined. Other aliases on the same operative count as disguises. Use one speaker per arrival, favoring a contact who just helped, then a familiar face, then someone who sees through a disguise. Retire contacts with their crossed-out sticker or burned alias. Visas and equipment keep the operative’s existing reaction.
+
+### Voices at the table · December 13, 2026
+
+Let the person affected speak. A passenger can complain about the driving, a teammate can thank the person who just helped and an operative who spots new agents can warn the table. Keep illness and recovery personal. On a signature, try the new accent immediately. Save the souvenir line for completing a travel collection. Let the first operative on a second attempt acknowledge the setback.
+
+Give each team one voice and call sign across its vans. Bluebird is confident, Kestrel dry and Volna precise. Let a single team report a successful sweep. When teams are recalled, keep the Incident effects and give the radio to the returning crew.
+
+Rotate common lines per speaker and cover. Every fourth spoken reunion leaves room for the other operative to reply in their own accent. Drop the reply if play moves on. Give readings priority, keep ordinary draws and solo travel quiet, and never hold the next action for a line.

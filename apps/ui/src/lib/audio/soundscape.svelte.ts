@@ -1,6 +1,8 @@
 import { AFFILIATIONS, peopleIds } from "@repo/game";
 import { contactIds, contactReactions, type ContactLine } from "./contacts.ts";
-import { operativeId, reactions, type OperativeLine } from "./operatives.ts";
+import type { FieldLine } from "./fieldLines.ts";
+import { teamReactions, type TeamLine } from "./teams.ts";
+import { operativeId, reactions, type Reaction } from "./operatives.ts";
 import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
 import { CAST_ROSTER, type CharacterId } from "#lib/characters/cast.ts";
 import { voiceManifest } from "#lib/characters/voices.generated.ts";
@@ -44,7 +46,7 @@ export type VoiceOptions = { onEnd?: () => void; duck?: number };
 const VOICE_DUCK = 0.3;
 export const RADIO_GAP = 18;
 export const RADIO_REPEAT = 90;
-const fieldClips = import.meta.glob<string>(["./operatives/*.mp3", "./contacts/*.mp3"], { eager: true, query: "?url", import: "default" });
+const fieldClips = import.meta.glob<string>(["./operatives/*.mp3", "./contacts/*.mp3", "./teams/*.mp3"], { eager: true, query: "?url", import: "default" });
 for (const person of peopleIds) {
   for (const affiliation of AFFILIATIONS) {
     for (const reaction of reactions) {
@@ -61,6 +63,32 @@ for (const contact of contactIds) {
     contactTakes.set(id, { contact, reaction });
   }
 }
+const teamTakes = new Map<string, TeamLine>();
+for (const team of AFFILIATIONS) {
+  for (const reaction of teamReactions) {
+    const id = "teams/" + team + "-" + reaction;
+    if (!fieldClips[`./${id}.mp3`]) throw new Error("Missing team recording: " + id);
+    teamTakes.set(id, { team, reaction });
+  }
+}
+
+function variations(line: FieldLine): readonly (Reaction | ContactLine["reaction"] | TeamLine["reaction"])[] {
+  if ("contact" in line) {
+    if (line.reaction === "greet") return ["greet", "again"];
+    if (line.reaction === "use") return ["use", "encore"];
+  }
+  if ("person" in line) {
+    switch (line.reaction) {
+      case "turn": return ["turn", "lead", "ready"];
+      case "leave": return ["leave", "bye", "later"];
+      case "thanks": return ["thanks", "favor", "rescue"];
+      case "favor": return ["favor", "rescue"];
+      case "greet": return line.reply ? ["greet", "again", "welcome", "early"] : ["greet", "again"];
+    }
+  }
+  return [line.reaction];
+}
+
 const transmissions = import.meta.glob<string>("./radio/*.mp3", { eager: true, query: "?url", import: "default" });
 for (const [event, lines] of Object.entries(RADIO_LINES)) {
   for (const handler of Object.keys(lines)) {
@@ -98,7 +126,8 @@ class SoundscapeEngine {
   #pendingScore?: AudioStateSnapshot;
   #radioUntil = 0;
   #fieldUntil = 0;
-  #alternates = new Set<string>();
+  #alternates = new Map<string, number>();
+  #exchange = 0;
   #lineUntil = new Map<string, number>();
   #repeatUntil = new Map<Milestone, number>();
   #boardVoiceLoading?: ReturnType<typeof setTimeout>;
@@ -415,41 +444,59 @@ class SoundscapeEngine {
     return this.voiceLoading ? undefined : contactTakes.get(this.auditioningBeatId ?? "");
   }
 
+  get speakingTeam() {
+    return this.voiceLoading ? undefined : teamTakes.get(this.auditioningBeatId ?? "");
+  }
+
   get boardVoice() {
-    return contactTakes.has(this.auditioningBeatId ?? "") || this.auditioningBeatId?.startsWith("radio/") || this.auditioningBeatId?.startsWith("operatives/");
+    return teamTakes.has(this.auditioningBeatId ?? "") || contactTakes.has(this.auditioningBeatId ?? "") || this.auditioningBeatId?.startsWith("radio/") || this.auditioningBeatId?.startsWith("operatives/");
   }
 
   stopBoardVoice() {
     if (this.boardVoice) this.stopVoice();
   }
 
-  fieldVoice(line: OperativeLine | ContactLine, mode: "live" | "select" | "audition" = "live") {
+  cancelReply() {
+    this.#exchange++;
+  }
+
+  fieldVoice(line: FieldLine, mode: "live" | "select" | "audition" = "live") {
     const contact = "contact" in line;
-    const actor = contact ? "contacts/" + line.contact : "operatives/" + line.person + "-" + line.affiliation;
+    const team = "team" in line;
+    const actor = contact ? "contacts/" + line.contact : team ? "teams/" + line.team : "operatives/" + line.person + "-" + line.affiliation;
     const key = actor + "-" + line.reaction;
-    const alternate = line.reaction === "greet" ? "again" : line.reaction === "use" ? "encore" : null;
-    const id = mode === "live" && alternate && this.#alternates.has(key) ? actor + "-" + alternate : key;
+    const takes = mode === "live" ? variations(line) : [line.reaction];
+    const index = (this.#alternates.get(key) ?? 0) % takes.length;
+    const reaction = takes[index]!;
+    const id = actor + "-" + reaction;
     if (mode === "audition" && this.auditioningBeatId === id) {
       this.stopVoice();
       return;
     }
     if (!this.canSpeak || !this.unlocked || !isAudible()) return;
     if (mode !== "audition" && (this.#ducked || this.replaySpeed > 1)) return;
-    if (mode === "audition" || contact) this.stopBoardVoice();
-    if (mode === "select" && this.auditioningBeatId?.startsWith("operatives/")) this.stopVoice();
-    if (this.voicePlaying) return;
+    const personal = ["burned", "switch", "select", "signed", "sick", "well", "escaped", "target", "retry"].includes(reaction);
+    const interrupt = mode === "audition" || contact || personal;
+    if (this.voicePlaying && !(interrupt && this.boardVoice)) return;
     if (mode === "live") {
       const ctx = liveContext();
       if (!ctx) return;
       const now = ctx.currentTime;
-      const personal = line.reaction === "burned" || line.reaction === "switch" || line.reaction === "select";
-      if (!contact && ((!personal && now < this.#fieldUntil) || now < (this.#lineUntil.get(id) ?? 0))) return;
-      if (id !== key) this.#alternates.delete(key);
-      else if (alternate) this.#alternates.add(key);
+      const ambient = ["turn", "greet", "leave", "clear", "souvenir", "arrive"].includes(line.reaction);
+      if (!contact && ((ambient && now < this.#fieldUntil) || now < (this.#lineUntil.get(id) ?? 0))) return;
+      if (takes.length > 1) this.#alternates.set(key, index + 1);
       this.#fieldUntil = now + (line.reaction === "turn" ? 2 : 5);
       this.#lineUntil.set(id, now + (line.reaction === "turn" ? 180 : 55));
     }
-    this.playStoryVoice(null, id, fieldClips[`./${id}.mp3`]!);
+    if (team) this.playFoley("radio-static", { intensity: 0.4 });
+    const reply = reaction === "early" && "reply" in line ? line.reply : undefined;
+    const exchange = ++this.#exchange;
+    this.playStoryVoice(null, id, fieldClips[`./${id}.mp3`]!, () => {
+      if (!reply || this.voiceError || exchange !== this.#exchange || !isAudible()) return;
+      if (mode === "live" && (this.#ducked || this.replaySpeed > 1)) return;
+      const answer = "operatives/" + operativeId(reply);
+      this.playStoryVoice(null, answer, fieldClips[`./${answer}.mp3`]!);
+    });
   }
 
   react(event: Milestone, handler: Handler | null, audition = false) {

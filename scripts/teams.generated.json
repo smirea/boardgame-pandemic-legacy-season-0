@@ -1,0 +1,33 @@
+{
+  "voices": {
+    "allied": {
+      "voiceId": "voice_6emi611xu2wf",
+      "displayName": "Medusa Radio Bluebird",
+      "designHash": "bbc3a38de4aba023"
+    },
+    "neutral": {
+      "voiceId": "voice_wfkyy4om3jtg",
+      "displayName": "Medusa Radio Kestrel",
+      "designHash": "b69873b3cc441605"
+    },
+    "soviet": {
+      "voiceId": "voice_hngd7xyb3cd0",
+      "displayName": "Medusa Radio Volna",
+      "designHash": "a7fe4379cc8ef73d"
+    }
+  },
+  "hashes": {
+    "allied-arrive": "da7abe92186bfb03",
+    "allied-clear": "3519fbb335fa0f4e",
+    "allied-muster": "79b50a7f2454f094",
+    "allied-recall": "d39f1d368e5dfad4",
+    "neutral-arrive": "f57a5c89d802e449",
+    "neutral-clear": "3e2f496aac0b1ce9",
+    "neutral-muster": "c66c969687b2f25d",
+    "neutral-recall": "46239178b76d1ef6",
+    "soviet-arrive": "c761bd41fe92d5dc",
+    "soviet-clear": "d57b8590260b35f6",
+    "soviet-muster": "b7ddbb033e188ffd",
+    "soviet-recall": "45396514691ffa26"
+  }
+}

@@ -59,3 +59,41 @@ test("A familiar contact speaks before a stranger in the same city and lost cont
   stranger.burned = true;
   expect(arrive()).not.toHaveProperty("contact");
 });
+
+test("Each side of a rendezvous speaks in its own current cover", () => {
+  const view = structuredClone(viewFor(createMilestoneScenario("january-play").state.world, "p1"));
+  const visitor = view.game!.players["seat-1"];
+  const host = view.game!.players["seat-2"];
+  visitor.activeAlias = "neutral";
+  host.activeAlias = "soviet";
+  visitor.location = host.location = "atlanta";
+  const line = fieldLine(view, view, [{ cue: "pawn-move", seat: visitor.seat, from: "washington", to: "atlanta", by: "drive" }]);
+  expect(line).toEqual({
+    person: view.campaign.wardrobe.operatives[visitor.passport!].person, affiliation: "neutral", reaction: "greet",
+    reply: { person: view.campaign.wardrobe.operatives[host.passport!].person, affiliation: "soviet", reaction: "reply" },
+  });
+});
+
+test("Only the teammate who benefits from an Event thanks the player who played it", () => {
+  const view = structuredClone(viewFor(createMilestoneScenario("january-play").state.world, "p1"));
+  const recipient = view.game!.players["seat-2"];
+  recipient.activeAlias = "neutral";
+  const event = { cue: "event-played", seat: "seat-1", event: "extended-time", detail: "" } as const;
+  const tokens = { cue: "action-tokens-changed", seat: recipient.seat, from: 0, to: 2 } as const;
+  expect(fieldLine(view, view, [event, tokens])).toEqual({
+    person: view.campaign.wardrobe.operatives[recipient.passport!].person, affiliation: "neutral", reaction: "favor",
+  });
+  expect(fieldLine(view, view, [event, { ...tokens, seat: event.seat }])).toBeUndefined();
+  expect(fieldLine(view, view, [event])).toBeUndefined();
+});
+
+test("A team reports a sweep only when it cleared the city during Mop Up", () => {
+  const view = structuredClone(viewFor(createMilestoneScenario("january-play").state.world, "p1"));
+  const van = view.game!.teams.find(t => t.affiliation === "allied")!;
+  van.city = "washington";
+  const cleared = { cue: "agents-changed", city: van.city, from: 2, to: 0 } as const;
+  const draw = { ...view, phase: "playing.draw" } as const;
+  expect(fieldLine(view, draw, [cleared])).toEqual({ team: "allied", reaction: "clear" });
+  expect(fieldLine(view, view, [cleared])).not.toHaveProperty("team");
+  expect(fieldLine(view, draw, [])).toBeUndefined();
+});

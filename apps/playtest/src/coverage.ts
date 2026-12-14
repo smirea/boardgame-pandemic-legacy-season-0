@@ -83,6 +83,7 @@ export const ALL_CUE_IDS = idsFor<AnimationCue["cue"]>()([
   "control-center-changed", "control-center-bugged", "checkpoint-changed", "pursuit-changed",
   "pursuit-spread", "incident", "outbreak", "escalation", "satellite", "cover-scratch",
   "alias-burned", "alias-created", "alias-changed", "temp-alias-picked",
+  "passport-signed", "cover-saved", "gear-used",
   "chronic-infection-added", "contact-killed", "contact-used", "asset-acquired", "liability-added",
   "restriction-changed", "card-destroyed", "intel-filed", "personnel-filed",
   "security-token-revealed", "pearl-door-opened", "pearl-tunnel-unlocked", "pearl-door41-placed",

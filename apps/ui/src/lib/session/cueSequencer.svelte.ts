@@ -357,6 +357,18 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
     visual: "hud-state",
     run: (item, ctx) => ctx.pushLine(pack.assetById[item.asset].name, "routine"),
   },
+  "gear-used": {
+    visual: "hud-state",
+    run: (item, ctx) => ctx.pushLine(pack.assetById[item.asset].name, "routine"),
+  },
+  "passport-signed": {
+    visual: "hud-state",
+    run: () => soundscape.playFoley("paper-slide"),
+  },
+  "cover-saved": {
+    visual: "hud-state",
+    run: () => soundscape.playFoley("paper-slide"),
+  },
   "contact-killed": {
     visual: "overlay",
     run: () => soundscape.playFoley("contact-strike"),
@@ -573,8 +585,9 @@ export class LiveCueSequencer {
   }
 
   // Cover loss can interrupt a wave before its bottom-card cue exists.
-  incidentLanded(cities: readonly CityId[], table: Table, spectator: boolean, view: PlayerView) {
-    react({ view, spectator }, "incident");
+  incidentLanded(cities: readonly CityId[], table: Table, spectator: boolean, view: PlayerView, teamReporting: boolean) {
+    if (teamReporting) soundscape.react("incident", null);
+    else react({ view, spectator }, "incident");
     if (table.reduced) return;
     for (const city of cities) this.#triggerExplosion(city, "incident");
     this.#triggerShake(0.012, 340);

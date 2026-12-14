@@ -270,6 +270,9 @@ export type PlayerView = {
 };
 
 const assetOrders: Partial<Record<AssetId, CoreActionKind>> = {
+  "spy-camera": "spy-camera-draw",
+  "tracking-device": "tracking-device-peek",
+  "experimental-medicine": "experimental-medicine-treat",
   "shop-owner": "shop-owner-swap",
   "crime-boss": "crime-boss-remove",
   politician: "politician-give",

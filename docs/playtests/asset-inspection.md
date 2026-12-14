@@ -35,3 +35,14 @@ All six root checks passed, including 202 logic tests.
 On isolated copies in Table & Turns at 1440×932 and 1728×1117, used September with Sal Moretti on the Allied passport in New York. Drove from Washington as his own operative, the same operative on a Neutral passport and a teammate. Verified the distinct greeting, disguise remark and visitor line. Used Remove agent, undid it in silence and used it again for the second take. On a three-seat copy, Major Owen Price spoke when he prevented exposure in Atlanta. In Moscow, Dr. Robert spoke when the two Action tokens arrived after the surveillance check. The six explicit contact actions each selected their own voice in the engine. With one token left and a Plastics Technician, only the occupation received a token and Dr. Robert stayed silent.
 
 In January upkeep, previewed Arthur Bell on the passport, chose Atlanta and heard the greeting only after Place. Checked the named passport stickers and the contact audition controls in Story & Sound. All 48 final recordings decoded in FFmpeg. Gemini checked the scripts against the recordings. The listening pass with people at the table is still open.
+
+## Voices around the table · December 13, 2026
+
+Used isolated saves in the built Table & Turns at 1440×932 and 1728×1117. The document stayed at the viewport height. Checked actual clip requests, speaker captions and the Story & Sound output meter. In Story & Sound, Jack’s American question led into Helen’s Neutral reply. In live play, drove Helen between colleagues in Atlanta and Washington four times. Three different greetings played before the fourth visit led to Jack’s reply.
+
+- Coordinated Jack to Atlanta and got his passenger line. Undo returned him without another line. Drove into New York with a cube and saw the Symptom reserve drop from 12 to 11 with Jack’s illness line. Used Get Treatment in Washington and got his recovery line as the reserve refilled.
+- Drew a Threat in occupied Paris, built a safehouse in Toronto, completed North America, used Tracking Device, started a second attempt and played Extended Time from the other seat. Helen reacted to each result. The equipment preview stayed quiet.
+- Signed a Neutral passport, prevented a scratch with the suitcase and identified Rome. Jack used the signing accent, relief and discovery takes respectively. The suitcase preview stayed quiet until Confirm.
+- Assembled an Allied team with four cards, drove it to Atlanta and cleared an occupied Washington at Mop Up. Verified Bluebird’s three reports. Replayed Teams Compromised with a Neutral team in Atlanta and checked Kestrel’s recall on arrival in Washington. The general handler call now yields to the crew for this Incident.
+
+All 732 new MP3s decoded with FFmpeg. Gemini compared the speech against the scripts. Replaced an improvised passage and two distracting lead-ins, then checked their replacements. A human listening pass for accent and performance remains open.

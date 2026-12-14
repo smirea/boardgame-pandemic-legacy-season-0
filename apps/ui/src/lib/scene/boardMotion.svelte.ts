@@ -128,6 +128,7 @@ export class BoardMotion {
   }
 
   #cancel(keepTransfer = false) {
+    soundscape.cancelReply();
     this.#queue.cancel();
     this.#scheduled.clear();
     this.#running = undefined;
@@ -191,6 +192,7 @@ export class BoardMotion {
     const before = this.#last;
     const { overlay, sequenced } = partitionCues(cues);
     if (before === view) return;
+    if (cues.length || before?.game?.totalLogCount !== view.game?.totalLogCount) soundscape.cancelReply();
     this.introduction?.done();
     const prev = before?.game;
     const game = view.game;
@@ -228,6 +230,7 @@ export class BoardMotion {
     }
     const followingReturn = reversing && (this.#running?.reversing || [...this.#scheduled].some(batch => batch.reversing));
     if (reversing) {
+      soundscape.stopBoardVoice();
       if (!spectator && view.undoDepth < before.undoDepth) soundscape.playFoley("ui-undo");
       if (this.#retractQueued(view)) return;
       for (const entry of prev.recentLog) {
@@ -402,7 +405,7 @@ export class BoardMotion {
       }
       this.board = target;
       if (this.impact) {
-        if (this.impact.kind === "incident") this.effects.incidentLanded(this.impact.cities, table, spectator, view);
+        if (this.impact.kind === "incident") this.effects.incidentLanded(this.impact.cities, table, spectator, view, batch.line?.reaction === "recall");
         await this.#progress("beat", "Mark the spent tokens", reduced ? 100 : left! <= 2 ? 1650 : 1100);
         if (context.alive()) this.impact = undefined;
       }

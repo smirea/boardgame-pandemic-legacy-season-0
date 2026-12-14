@@ -5,11 +5,13 @@ import { resolve } from "node:path";
 import { AFFILIATIONS, people, peopleIds } from "@repo/game";
 import { deliveries, operativeId, operativeText, profiles, reactions } from "../apps/ui/src/lib/audio/operatives.ts";
 import { contactDeliveries, contactIds, contactReactions, contacts } from "../apps/ui/src/lib/audio/contacts.ts";
+import { teamDeliveries, teamReactions, teams } from "../apps/ui/src/lib/audio/teams.ts";
 import type { DesignedVoiceEntry } from "../apps/ui/src/lib/characters/voices.generated.ts";
 import { beatHash, ensureDesignedVoices, resolveGeminiKey, synthesizeJob, voiceDesignHash } from "./gemini-voice.ts";
 
 const args = process.argv.slice(2);
-const cast = args.includes("--contacts") ? "contacts" : "operatives";
+if (args.includes("--teams") && args.includes("--contacts")) throw new Error("Choose a single cast");
+const cast = args.includes("--teams") ? "teams" : args.includes("--contacts") ? "contacts" : "operatives";
 const dir = resolve(import.meta.dir, "../apps/ui/src/lib/audio", cast);
 const manifest = resolve(import.meta.dir, cast + ".generated.json");
 const only = args.indexOf("--only");
@@ -35,22 +37,28 @@ const dialectEdits: Record<string, string> = {
   "ken-neutral": "Change his English pronunciation to the strong, unmistakable Danish accent of a Dane from Copenhagen speaking English. Distinctive Danish vowels, soft d, gently glottal articulation, same soft tenor.",
   "june-neutral": "Change her accent to unmistakably Dutch-accented English. She grew up in Amsterdam speaking Dutch first. Distinctive Dutch vowels, Dutch g, final devoicing and Dutch intonation. Retain her bright alto.",
 };
-const jobs = (cast === "contacts" ? contactIds.flatMap(id => {
-  const { name, voice, accent, lines } = contacts[id];
+const ids = cast === "teams" ? AFFILIATIONS : cast === "contacts" ? contactIds : peopleIds;
+
+function supportingJobs<T extends string>(
+  id: string, profile: { name: string; voice: string; accent: string; gender?: "male" | "female"; lines: Record<T, string> },
+  takes: T[], directions: Record<T, readonly [string, string]>,
+) {
+  const { name, voice, accent, gender = "male" } = profile;
   const actor = {
     id,
     voiceBrief: {
-      label: name, displayName: "Medusa Contact " + name.replaceAll(".", ""),
-      gender: "male" as const, languageCode: "en-US", accent, tone: voice,
+      label: name, displayName: (cast === "teams" ? "Medusa Radio " : "Medusa Contact ") + name.replaceAll(".", ""),
+      gender, radioEffect: cast === "teams", languageCode: "en-US", accent, tone: voice,
       designPrompt: voice + " Native " + accent + " accent speaking English. Clean dry close microphone.",
       defaultDelivery: voice + " Speak English with a distinct " + accent + " accent. Use a full, clear speaking voice at normal volume, lively and conversational.",
     },
   };
-  return contactReactions.map(reaction => ({
+  return takes.map(reaction => ({
     base: actor, actor, conversational: true, id: id + "-" + reaction,
-    line: lines[reaction], direction: contactDeliveries[reaction][1] + ".",
+    line: profile.lines[reaction], direction: directions[reaction][1] + ".",
   }));
-}) : peopleIds.flatMap(person => {
+}
+function operativeJobs(person: typeof peopleIds[number]) {
   const profile = profiles[person];
   const { frame, name } = people[person];
   const base = {
@@ -95,7 +103,14 @@ const jobs = (cast === "contacts" ? contactIds.flatMap(id => {
       direction: `${direction} ${deliveries[reaction][1]}.`,
     }));
   });
-})).filter(job => job.id.startsWith(filter));
+}
+
+const recordings = cast === "teams"
+  ? AFFILIATIONS.flatMap(id => supportingJobs(id, teams[id], teamReactions, teamDeliveries))
+  : cast === "contacts"
+    ? contactIds.flatMap(id => supportingJobs(id, contacts[id], contactReactions, contactDeliveries))
+    : peopleIds.flatMap(operativeJobs);
+const jobs = recordings.filter(job => job.id.startsWith(filter));
 if (!jobs.length) throw new Error("No matching voice lines");
 const state: { voices: Record<string, DesignedVoiceEntry>; hashes: Record<string, string> } =
   existsSync(manifest) ? await Bun.file(manifest).json() : { voices: {}, hashes: {} };
@@ -114,7 +129,7 @@ async function parallel<T>(items: T[], limit: number, run: (item: T) => Promise<
 
 const dry = args.includes("--dry-run");
 const redesign = args.includes("--redesign");
-if (redesign && filter && !(cast === "contacts" ? contactIds : peopleIds).some(id => id === filter)) {
+if (redesign && filter && !ids.some(id => id === filter)) {
   throw new Error("Redesign a complete character at a time.");
 }
 const ai = dry ? null : new GoogleGenAI({ apiKey: await resolveGeminiKey(), apiVersion: "v1beta" });

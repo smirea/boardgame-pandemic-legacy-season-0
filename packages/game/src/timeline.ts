@@ -3,7 +3,7 @@ import { pack } from "./content/pack";
 import { roomCoverRisks, surveillanceRisk, turnTokenGrants } from "./flow";
 import { assetForAction } from "./view";
 import type { Command } from "./engine";
-import { briefcaseAward, cityOfCard, findAsset, symptomExposure, isCoverPip, keepsFlightCard, phaseOf, topDecision, unusedTrialCards, visibleIntelFile, visibleResult } from "./helpers";
+import { briefcaseAward, cityOfCard, currentSpecialization, findAsset, symptomExposure, isCoverPip, keepsFlightCard, phaseOf, topDecision, unusedTrialCards, visibleIntelFile, visibleResult } from "./helpers";
 import type {
   Affiliation,
   AssetId,
@@ -69,6 +69,9 @@ export type AnimationCue =
   | { cue: "temp-alias-picked"; seat: SeatId; occupation: OccupationId }
   | { cue: "chronic-infection-added"; passport: PassportColor; total: number }
   | { cue: "contact-used"; asset: AssetId }
+  | { cue: "gear-used"; seat: SeatId; asset: AssetId }
+  | { cue: "passport-signed"; passport: PassportColor; alias: Affiliation }
+  | { cue: "cover-saved"; seat: SeatId }
   | { cue: "contact-killed"; passport: PassportColor; alias: Affiliation; asset: AssetId }
   | { cue: "asset-acquired"; passport: PassportColor; alias: Affiliation; asset: AssetId; city: CityId | null }
   | { cue: "liability-added"; passport: PassportColor; alias: Affiliation; liability: LiabilityId }
@@ -145,6 +148,13 @@ export function buildAnimationCues(before: World, after: World, command?: Comman
   const cues: AnimationCue[] = [];
   const phaseBefore = phaseOf(before);
   const phaseAfter = phaseOf(after);
+  if (command?.type === "SIGN_PASSPORT") {
+    cues.push({ cue: "passport-signed", passport: command.color, alias: command.affiliation });
+  }
+  if (command?.type === "DECIDE" && command.answer.t === "cover-mitigation" && command.answer.choice !== "scratch") {
+    const decision = topDecision(before);
+    if (decision?.t === "cover-mitigation") cues.push({ cue: "cover-saved", seat: decision.seat });
+  }
 
   if (phaseBefore !== phaseAfter) {
     cues.push({ cue: "phase-change", from: phaseBefore, to: phaseAfter });
@@ -340,6 +350,16 @@ export function buildAnimationCues(before: World, after: World, command?: Comman
         const asset = assetForAction(action.a);
         if (asset?.category === "contact") cues.push({ cue: "contact-used", asset: asset.id });
         const { seat } = entry;
+        if (asset?.category === "gear") cues.push({ cue: "gear-used", seat, asset: asset.id });
+        const player = game.players[seat];
+        const next = after.game!.players[seat];
+        if (action.a === "neutralize-agent" && currentSpecialization(before, seat) !== "deep-cover" &&
+          game.locations[player.location].agents - after.game!.locations[player.location].agents === 2 && findAsset(before, seat, "gunbrella")) {
+          cues.push({ cue: "gear-used", seat, asset: "gunbrella" });
+        }
+        if (!player.usedThisTurn.includes("infrared-goggles") && next.usedThisTurn.includes("infrared-goggles") && next.actionTokens > player.actionTokens) {
+          cues.push({ cue: "gear-used", seat, asset: "infrared-goggles" });
+        }
         let shown: CardId[] = [];
         if (action.a === "commercial-flight") {
           const city = cityOfCard(game, action.card);

@@ -1,6 +1,8 @@
 <script lang="ts">
   import { assetLabel, contacts } from "#lib/audio/contacts.ts";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
+  import { teams } from "#lib/audio/teams.ts";
+  import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { contactPhoto } from "#lib/passports/prints.ts";
   import type { Point2D, Stroke } from "@stefan.inc/boardgame-engine";
   import { isModalOpen, isTyping, targetsAt } from "@stefan.inc/boardgame-engine/browser";
@@ -390,6 +392,12 @@
       <div class="speaker" role="status">
         <img src={contactPhoto(take.contact)} alt="" />
         <div><strong>{assetLabel(take.contact)}</strong>{contacts[take.contact].lines[take.reaction]}</div>
+      </div>
+    {:else if soundscape.speakingTeam}
+      {@const take = soundscape.speakingTeam}
+      <div class="speaker" role="status">
+        <InlineSymbol id={`van-${take.team}`} size="lg" {palette} />
+        <div><strong>{teams[take.team].name}</strong>{teams[take.team].lines[take.reaction]}</div>
       </div>
     {/if}
   </nav>

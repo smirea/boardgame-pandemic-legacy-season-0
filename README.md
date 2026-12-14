@@ -19,19 +19,21 @@ Open `/` for the poster home, `/character-builder` to build a sample operative o
 | [Wardrobe](apps/ui/src/routes/debug/wardrobe/+page.svelte) | Character builder with the whole collection available to try on |
 | [Travel Rewards](apps/ui/src/routes/debug/travel-rewards/+page.svelte) | Arrival stamps, regional unlocks and full completion sequences |
 | [Symbology](apps/ui/src/routes/debug/symbology/+page.svelte) | Rules symbols and traced icons |
-| [Story & Sound](apps/ui/src/routes/debug/story/+page.svelte) | Compare each operative’s three passport voices at `/debug/story#operatives` and hear all eight contacts at `/debug/story#contacts`. The surrounding story index contains campaign spoilers. |
+| [Story & Sound](apps/ui/src/routes/debug/story/+page.svelte) | Compare each operative’s three passport voices at `/debug/story#operatives`, hear all eight contacts at `/debug/story#contacts` and audition the three teams at `/debug/story#teams`. The surrounding story index contains campaign spoilers. |
 | [Tutorials](apps/ui/src/routes/debug/tutorials/+page.svelte) | Rehearse a voiced or silent briefing, both openings and the first turn. Browse every rule card and its references. |
 | [Renderer](apps/ui/src/routes/debug/renderer/+page.svelte) | Interactive 3D table, pawn movement and city draws |
 
 [AGENTS.md](AGENTS.md) contains the design and engineering rules. See the [design directives](docs/design/directives/README.md) for decisions and references, the [component library](apps/ui/src/lib/components.ts) for shared UI, and [the wardrobe guide](docs/wardrobe.md) for the travel house rule.
 
-## Operative and contact voices
+## Operative, contact and team voices
 
 Edit [the cast and their lines](apps/ui/src/lib/audio/operatives.ts), then run `./scripts/gen-operatives.ts --dry-run` to list how many recordings need updating. Run `./scripts/gen-operatives.ts` to record those lines with Gemini and encode them with FFmpeg. The generator reads `GEMINI_API_KEY` from the environment or the sibling Season 2 checkout via env-manager. Playing the game needs no key.
 
 Use `--only marcel-soviet-greet --force` for another take of Jack’s Soviet greeting. Use `--only marcel --redesign` to replace his base voice and regenerate all three covers. Commit the changed recordings and [voice manifest](scripts/operatives.generated.json) together.
 
 Edit [contact voices and dialogue](apps/ui/src/lib/audio/contacts.ts) and run `./scripts/gen-operatives.ts --contacts`. The same filters apply. For example, `./scripts/gen-operatives.ts --contacts --only cobbler-disguise --force` records a new take of Nico’s disguise remark. Keep the [contact manifest](scripts/contacts.generated.json) with the recordings.
+
+Edit the [team radio scripts](apps/ui/src/lib/audio/teams.ts) and run `./scripts/gen-operatives.ts --teams`. Keep the [team manifest](scripts/teams.generated.json) with the recordings. Each team has a distinct speaker and a radio filter. The Story & Sound index also has a two-person audition under Operatives.
 
 ## Commands
 

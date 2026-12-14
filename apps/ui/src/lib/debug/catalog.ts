@@ -65,7 +65,7 @@ export const DEBUG_ENDPOINTS = [
   },
   {
     slug: "story", kind: "subsystem", status: "ready", title: "Story & Sound",
-    principles: ["Show only the current evidence.", "Keep the same operative across accents. Let contacts recognize the person behind a new alias. Let dialogue take priority over table chatter.", "Match the voice and caption. Follow the line with the action.", "Anyone seated can advance dialogue. The Narration Master leads reveals and handoffs."],
+    principles: ["Show only the current evidence.", "Keep the same operative across accents. Let contacts recognize the person behind a new alias. Use one radio report per sweep. Leave room for a reply only while the table is still. Let dialogue take priority over table chatter.", "Match the voice and caption. Follow the line with the action.", "Anyone seated can advance dialogue. The Narration Master leads reveals and handoffs."],
   },
   {
     slug: "renderer", kind: "subsystem", status: "ready", title: "Renderer",
