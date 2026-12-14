@@ -27,7 +27,6 @@ type Treatment = {
 };
 const red = "var(--signal-espionage)";
 const green = "var(--signal-medusa)";
-const limit = { intent: "warning", intensity: 0.35 } as const;
 const risk = { intent: "warning", intensity: 0.85 } as const;
 export const citySignals = {
   legal: { intent: "highlight" },
@@ -40,9 +39,6 @@ export const citySignals = {
   "chance-low": { intent: "warning", tone: "muted", intensity: 0.1 },
   "chance-mid": { intent: "warning", tone: "warn", intensity: 0.35 },
   "chance-high": { intent: "warning", color: "var(--signal-espionage-deep)", intensity: 0.7 },
-  agents: { ...limit, color: red },
-  cubes: { ...limit, color: green },
-  primed: { ...limit, color: red, secondary: green },
   incident: { ...risk, color: red },
   outbreak: { ...risk, color: green },
   both: { ...risk, color: red, secondary: green },

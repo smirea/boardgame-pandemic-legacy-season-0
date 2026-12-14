@@ -17,15 +17,11 @@ export function cityMarks(
   function mark(city: CityId, signal: CitySignal, opacity = 1, progress = 1, intensity?: number) {
     marks.set(city, { signal, opacity, progress, intensity });
   }
-  const inspectingRisks = spots.some(({ kind }) => kind !== "card" && kind !== "target");
   for (const piece of pieces) {
+    if (!legal?.has(piece.city)) continue;
     const agents = (piece.agents ?? 0) >= 3;
     const cubes = (piece.cubes ?? 0) >= 3;
-    if (legal?.has(piece.city)) {
-      mark(piece.city, agents && cubes ? "legalBoth" : agents ? "legalAgents" : cubes ? "legalCubes" : "legal");
-    } else if (inspectingRisks && (agents || cubes)) {
-      mark(piece.city, agents && cubes ? "primed" : agents ? "agents" : "cubes");
-    }
+    mark(piece.city, agents && cubes ? "legalBoth" : agents ? "legalAgents" : cubes ? "legalCubes" : "legal");
   }
   for (const city of legal ?? []) if (!marks.has(city)) mark(city, "legal");
   for (const { city, kind, pct } of spots) {

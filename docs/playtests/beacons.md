@@ -26,3 +26,7 @@ The earlier Havana hover outline is retired. Hovering the surveillance eye showe
 Loaded the supplied Operation Medusa backup in the built Table & Turns page. At 1440×932 and 1728×1117 the only idle Beacon spanned the active portrait through the last card. Its light reversed at each end. Reduced motion kept the gold track still. Johannesburg, Khartoum, Pyongyang, the standee base and the Threat collar had no idle borders. Threat inspection restored the odds and primed cities. Drive or ferry showed four destinations and Escape cleared them.
 
 With the first seat fixed as viewer, replayed step 20 and pressed Space to draw the last Threat. The bar moved from the first player's large hand to the second player's compact hand. Both viewport sizes fit without document scroll.
+
+## Threat draw odds
+
+Loaded Operation Medusa in the built Table & Turns page at 1440×932 and 1728×1117. Hovering the Threat deck showed 37 probability labels and 37 city borders. Johannesburg, Khartoum and Pyongyang stayed unmarked with their cards in the discard pile. Moving off the deck cleared all city borders.
