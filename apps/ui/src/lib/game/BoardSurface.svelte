@@ -1,11 +1,11 @@
 <script lang="ts">
   import type { BoardRiskSpotlight } from "#lib/scene/citySignals.ts";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { AFFILIATIONS, pack, type AtRiskCity, type CityId, type PlayerView, type SeatId } from "@repo/game";
+  import { AFFILIATIONS, type AtRiskCity, type CityId, type PlayerView, type SeatId } from "@repo/game";
   import { onDestroy, onMount, untrack, type Snippet } from "svelte";
   import { attachStageRaf } from "#lib/motion/stage.svelte.ts";
   import type { DeckTally, HoverCardFact } from "#lib/cards/tally.ts";
-  import { satelliteEffect } from "./history.ts";
+  import { satelliteEffect } from "#lib/cards/catalog.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { passportForSeat, seatForPassport } from "#lib/game/seatHelpers.ts";
   import type { SessionView } from "#lib/session/session.svelte.ts";
@@ -326,8 +326,8 @@
   {#if motion.launches.length && motion.captions.poses.launch!.opacity}
     <div class="launch" style:opacity={motion.captions.poses.launch!.opacity}>
       {#each motion.launches as region (region)}
-        <strong><InlineSymbol id="satellite" /> Satellite launched · {pack.regionNames[region]}</strong>
-        {satelliteEffect}
+        <strong><InlineSymbol id="satellite" /> Satellite launched</strong>
+        {satelliteEffect(region)}
       {/each}
     </div>
   {/if}

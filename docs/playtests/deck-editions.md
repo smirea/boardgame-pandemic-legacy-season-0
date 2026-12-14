@@ -19,3 +19,9 @@ The travel setups seed earlier journeys. These checks did not cover a remote mul
 Reviewed the 48 City faces in each edition at thumbnail size with the final ink, name band and badge in place. Replaced 24 Riviera Post plates and 16 Double Agent plates. Compared all 18 region and affiliation combinations at resting and enlarged sizes. The new arch and pentagon also appeared on the raised map pieces.
 
 In built Chrome at 1440×932 and 1728×1117, flipped both backs in each edition and checked the centered plane and eye. Used an isolated three-seat January table at the highest Threat level. The small count above the left side of the Kremlin went from 18 to 14. All four Threats gathered into the discard, leaving 13 there. Clicking the Kremlin opened Reserve. No document scrolling at either size. At 1440×932 also staged four agents remaining and checked the red warning on both the number and the engraving.
+
+## Special cards · December 14, 2026
+
+In built Chrome at 1440×932 and 1728×1117, checked both editions in Cards with Hand size enabled. All 386 entries painted. Event and Symptom effects disappeared on the reverse. Checked full Event timing in the inspector, the Satellite antennas beside the name bands and the green Infection labels. The document fit at both sizes.
+
+In Actions, the crowded nine-card hand previously shrank both Events to 72 px wide at 1440×932. Both now stayed at 116 px with 14–16 px effect text. Selected Santiago by its exposed edge and confirmed the discard to reach eight cards. Played Cover of Darkness and opened the player choices for Encoded Messages. In Renderer, watched the North America Satellite launch, Relapse add two Symptoms and Paris reveal its Infection card.

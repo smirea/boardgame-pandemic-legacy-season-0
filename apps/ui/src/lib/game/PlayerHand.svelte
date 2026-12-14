@@ -140,13 +140,18 @@
     const share = end ? (end - start) / (end - start + extra.length) : 1;
     const order = separate ? extra : [...ids.slice(0, end), ...extra, ...ids.slice(end)];
     const count = separate ? extra.length : ids.length;
-    const slots = order.map((id, i) => ({
-      id,
-      item: row.includes(id) ? hand.find(item => item.id === id) : undefined,
-      passing: motion?.passing.find(move => move.id === id),
-      share: i >= start && i < end + extra.length ? share : 1,
-    }));
-    return { count, slots, separate };
+    const mixed = hand.some(item => row.includes(item.id) && "effect" in item.card.face);
+    const slots = order.map((id, i) => {
+      const item = row.includes(id) ? hand.find(item => item.id === id) : undefined;
+      const portion = i >= start && i < end + extra.length ? share : 1;
+      return {
+        id, item, share: portion,
+        passing: motion?.passing.find(move => move.id === id),
+        stackable: mixed && portion === 1 && i < order.length - 1 && item?.card.face.kind === "city" && !item.marks.counted,
+      };
+    });
+    const overlap = slots.filter(slot => slot.stackable).length;
+    return { count, slots, separate, overlap };
   });
 
   const groups = $derived(AFFILIATIONS.filter(id => owner.assembly.cards[id].length));
@@ -361,6 +366,7 @@
   data-ping-fallback={`seat:${seat}`}
   style:--color={stock.palette.seat[color].color}
   style:--count={Math.max(1, fanPlan.count)}
+  style:--overlap={fanPlan.overlap}
   style:--anchor={`${Math.max(15, position * 50)}%`}
   aria-label={`${name}'s hand`}
   {@attach feedback("PlayerHand", () => ({ seat, small, color, count: owner.hand.length }))}
@@ -460,7 +466,7 @@
     <div class="cards" style:anchor-name={browsing ? `--${handId}-stack` : undefined} inert={!row.length} {@attach small && row.length ? trackStack : undefined} onpointermove={browse}>
       <div class="fan" style:position-anchor={browsing ? `--${handId}-stack` : undefined} class:holding={!!motion} class:separate={fanPlan.separate}
         data-ping-group={small && !browsing && row.length ? row.map((id) => `card:${id}`).join(" ") : undefined}>
-        {#each fanPlan.slots as { id, item, passing, share }, i (id)}
+        {#each fanPlan.slots as { id, item, passing, share, stackable }, i (id)}
           {@const d = i - (fanPlan.count - 1) / 2}
           {@const arriving = motion?.arriving === id}
           {@const tilt = Math.max(-5, Math.min(5, d * 2)) + "deg"}
@@ -483,11 +489,12 @@
                 type="button" class="card" data-motion={actor("slot", seat + "/" + item.id)} data-hand-card={item.id}
                 data-ping={!small || browsing ? `card:${item.id}` : undefined}
                 class:chosen={selected.includes(item.id)}
+                class:stackable
                 aria-pressed={handPick ? selected.includes(item.id) : undefined}
                 aria-disabled={handPick ? !eligible : undefined}
                 data-hand-shared={share < 1 || fanPlan.separate ? "" : undefined} data-arriving={arriving ? "" : undefined} inert={arriving}
                 style:--share={share}
-                aria-label={`${item.card.title} · ${name}${item.marks.locked ? " · Cannot discard" : ""}`}
+                aria-label={`${item.card.title} · ${name}${"effect" in item.card.face ? " · " + item.card.face.effect : ""}`}
                 aria-describedby={cardCity ? `${handId}-${i}` : undefined}
                 style:--tilt={tilt} style:--rise={rise}
                 onpointerenter={cardCity ? () => enterCard(cardCity) : undefined}
@@ -594,6 +601,14 @@
     transition-duration: var(--duration-standard); transition-timing-function: var(--ease-mechanical);
   }
   .card[aria-disabled="true"]:not(.chosen) { opacity: 0.42; cursor: default; }
+  /* Preserve the exposed City edge while giving effects the full card width. */
+  section:is(:not(.small), .browsing) .card.stackable {
+    /* lint-design:allow-layout-math */
+    margin-right: clamp(-5.25rem, (100% + var(--space-1) - var(--count) * 7.5rem) / var(--overlap), 0rem);
+  }
+  section:is(:not(.small), .browsing) .fan:not(.holding) .stackable:is(:hover, :has(+ .card-actions:hover)) {
+    z-index: var(--z-hover);
+  }
   .holding .card { transition: none; }
   .vacancy { visibility: hidden; }
   /* The layout stage must measure a landing before the next arrival changes the fan. */

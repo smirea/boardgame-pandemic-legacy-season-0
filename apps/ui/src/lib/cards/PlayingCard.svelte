@@ -40,7 +40,8 @@
   import MechanicSlip from "#lib/tutorial/MechanicSlip.svelte";
   import { backingFor } from "./catalog.ts";
   import { getEditions, getKeypads, type Edition } from "./editions.ts";
-  import { NO_MARKS, type CardMarks } from "./cityCard.ts";
+  import { CARD, NO_MARKS, type CardMarks } from "./cityCard.ts";
+  import { INSERT_EDGE, insertArtHeight } from "./deckCards.ts";
   import { MissingArtwork, printCard, type CardStock } from "./print.ts";
 
   let {
@@ -62,12 +63,15 @@
     : []);
 
   const backing = $derived(backingFor(card, reverse));
+  const insert = $derived(!reverse && card && "effect" in card.face ? card.face : null);
+  const edition = $derived(sample ?? editions().player);
   const id = $derived(backing ? `back/${backing.toLowerCase().replace(" ", "-")}` : card!.id);
   const label = $derived.by(() => {
     if (backing) return `${backing} card · face down`;
     const { title, face } = card!;
     if (reverse) return `${title} · reverse`;
-    if (face.kind === "infection") return `${title} · Infection · Starting intensity ${face.intensity}`;
+    if (face.kind === "infection") return `${title} · Infection`;
+    if (insert) return `${title} · ${face.kind} · ${insert.effect}`;
     if (face.kind === "threat") return `${title} · Threat · If drawn from the bottom · ${card!.text}`;
     if (face.kind === "reference") return [title, ...face.stickers.map(s => s.title)].join(" · ");
     if (face.kind !== "city") return `${title} · ${face.kind}`;
@@ -95,6 +99,21 @@
     void id;
     return () => failures.delete(retry);
   });
+
+  // Measure the unscaled text so a moving hand can resize the print without changing its line breaks.
+  function fitEffect(copy: HTMLElement) {
+    const panel = copy.parentElement!;
+    const observer = new ResizeObserver(() => {
+      if (!copy.offsetWidth) return;
+      const width = panel.clientWidth * 0.93 / copy.scrollWidth;
+      const height = panel.clientHeight * 0.92 / copy.offsetHeight;
+      const scale = Math.min(width, height);
+      copy.style.scale = String(Math.abs(scale - 1) < 0.02 ? 1 : scale);
+    });
+    observer.observe(panel);
+    observer.observe(copy);
+    return () => observer.disconnect();
+  }
 
   function paint(element: HTMLElement) {
     let current = true;
@@ -162,7 +181,16 @@
       <span class="identity">{identity}</span>
     </span>
   {/if}
-  {#if !reverse && marks.locked}<span class="locked" aria-hidden="true">Locked</span>{/if}
+  {#if insert && !missing}
+    <span class="effect" class:covert={edition === "double-agent"}
+      class:compact={insert.effect.length > 52 || insert.kind === "satellite" || insert.kind === "relapse"}
+      class:long={insert.effect.length > 45}
+      style:left={INSERT_EDGE / CARD.width * 100 + "%"}
+      style:top={insertArtHeight(insert, edition) / CARD.height * 100 + "%"}>
+      <span {@attach fitEffect}>{insert.effect}</span>
+    </span>
+  {/if}
+  {#if !reverse && marks.locked && card?.face.kind !== "symptom"}<span class="locked" aria-hidden="true">Locked</span>{/if}
   {#if referenced.length}
     <MechanicSlip items={referenced} palette={stock.palette} />
   {/if}
@@ -244,6 +272,31 @@
   .landscape { aspect-ratio: 350 / 250; border-radius: 2.5% / 3.5%; }
   .wide { aspect-ratio: auto; }
   .wide.missing { aspect-ratio: 2000 / 1569; }
+  .effect {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: var(--ink-paper);
+    pointer-events: none;
+  }
+  .effect.covert { color: var(--ink-primary); }
+  .effect span {
+    flex: none;
+    width: 5.25rem;
+    text-align: left;
+    text-transform: none;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-body);
+    font-weight: 600;
+    letter-spacing: -0.018em;
+    line-height: 1.07;
+    padding-top: var(--space-1);
+  }
+  .effect.long span { font-size: var(--font-size-label); }
+  .effect.compact span { font-family: var(--font-display); }
   .print, .print :global(canvas) { display: block; width: 100%; height: 100%; }
   .wide .print, .wide :global(canvas) { height: auto; }
   .playing-card:not(.wide):global([data-distant]) > :global(*) { display: none; }

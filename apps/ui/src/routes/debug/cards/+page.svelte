@@ -13,6 +13,7 @@
   const decks = ["player", "threat"] as const;
   let prints = $state({ ...initialEditions });
   let issued = $state(false);
+  let handSize = $state(false);
   provideEditions(() => prints);
   provideKeypads(() => issued);
   provideGuide();
@@ -111,7 +112,7 @@
 <main>
   <div class="status">{@render printNotice(failures, ".focus")}</div>
   <nav aria-label="Card groups">
-    <p>Read the exposed edge in a fan. Match each badge to the map.</p>
+    <p>Read the edge in a fan and the effect at hand size. Inspect for full rules.</p>
     {#each decks as deck (deck)}
       <label>{deck === "player" ? "Player" : "Threat"}
         <select bind:value={prints[deck]}>
@@ -120,7 +121,8 @@
       </label>
     {/each}
     <label><input type="checkbox" bind:checked={issued} /> Keypad stickers</label>
-    <button type="button" onclick={() => { prints = { ...initialEditions }; issued = false; flags = []; reverse = false; }}>Reset prints</button>
+    <label><input type="checkbox" bind:checked={handSize} /> Hand size</label>
+    <button type="button" onclick={() => { prints = { ...initialEditions }; issued = handSize = false; flags = []; reverse = false; }}>Reset prints</button>
     <input type="search" autocomplete="off" aria-label="Search cards" placeholder="Search cards" bind:value={query} oninput={() => jump("")} />
     <button type="button" aria-pressed={!active && !needle} onclick={() => { query = ""; jump(""); }}>
       {needle ? "Clear search" : "All cards"} <span>{cards.length}</span>
@@ -139,7 +141,7 @@
       {#each visible as group (group.id)}
         <section data-group={group.id}>
           <h2>{group.name}</h2>
-          <div class="prints" class:wide={group.id === "references"}>
+          <div class="prints" class:handSize={handSize && group.id !== "references"} class:wide={group.id === "references"}>
             {#each group.cards as card (card.id)}
               <button
                 type="button"
@@ -245,6 +247,7 @@
     margin-top: var(--space-3);
   }
   .prints.wide { grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); }
+  .prints.handSize { grid-template-columns: repeat(auto-fill, 7.25rem); }
   .tile { min-width: 0; display: grid; align-content: start; gap: var(--space-2); line-height: 1.2; }
   .tile[aria-pressed="true"] { color: var(--signal-attention); }
   .tile[aria-pressed="true"] :global(.playing-card) { outline: 2px solid currentColor; outline-offset: 2px; }

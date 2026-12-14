@@ -15,7 +15,7 @@ import type { Paint } from "#lib/board/paint.ts";
 import type { Palette } from "#lib/scene/palette.ts";
 import type { Card, ReferenceSticker } from "./catalog.ts";
 import type { Edition } from "./editions.ts";
-import { CARD, THREAT, cardFrame, cityEdge, paintCardBack } from "./cityCard.ts";
+import { CARD, THREAT, cardFrame, cityEdge, infectionEdge, paintCardBack } from "./cityCard.ts";
 
 /** Draws the canonical Surveillance Eye glyph inline at `(cx, cy)` matching `player/1803`. */
 function drawSurveillanceEye(paint: Paint, palette: Palette, cx: number, cy: number, r: number, color: string) {
@@ -323,168 +323,175 @@ function threatMap(paint: Paint, palette: Palette, map: HTMLImageElement, id: Ci
 
 export function paintThreatCard(
   palette: Palette, map: HTMLImageElement | null, id: CityId | null, resolution: number,
-  edition: Edition, small: boolean, infection?: number,
+  edition: Edition, small: boolean, infection: boolean,
 ) {
   const { width, height } = THREAT;
   const { canvas, context: paint } = makeCanvas(width, height, resolution);
-  if (id && map) {
-    threatMap(paint, palette, map, id, edition === "double-agent");
-    cityEdge(paint, palette, id, edition, true, small, infection !== undefined);
+  const covert = edition === "double-agent";
+  if (id) {
+    if (!map) throw new Error(`Missing Threat map for ${id}`);
+    threatMap(paint, palette, map, id, covert);
+    cityEdge(paint, palette, id, edition, true, small, infection);
   } else {
-    paint.fillStyle = palette.manila;
+    if (!infection) throw new Error("Only Infection cards can be unnamed");
+    paint.fillStyle = covert ? "#101b1c" : palette.manila;
     paint.fillRect(0, 0, width, height);
-    paint.strokeStyle = palette.inkMuted;
+    paint.fillStyle = covert ? "#ffffff12" : "#73766220";
+    for (let x = 0; x < width; x += 14) paint.fillRect(x, 0, 0.6, height);
+    for (let y = 0; y < height; y += 14) paint.fillRect(0, y, width, 0.6);
+    paint.strokeStyle = covert ? palette.manila : palette.inkMuted;
     paint.lineWidth = 2;
     paint.beginPath();
-    paint.moveTo(25, 165);
+    paint.moveTo(75, 165);
     paint.lineTo(325, 165);
     paint.stroke();
-    paint.fillStyle = palette.inkMuted;
-    paint.font = `700 16px ${palette.font.typewriter}`;
-    paint.fillText("CITY NAME", 25, 187);
-  }
-  if (infection !== undefined) {
-    paint.fillStyle = palette.ink;
-    paint.fillRect(0, 0, 52, 32);
-    paint.fillRect(width - 158, 0, 158, 41);
-    paint.fillStyle = palette.medusa;
-    paint.font = `800 23px ${palette.font.display}`;
-    paint.textAlign = "center";
-    paint.fillText("INFECTION", width - 79, 28);
-    paintTracedIcon(paint, "medusa", infection ? 14 : 26, 16, 23, palette.medusa);
-    if (infection) paint.fillText(String(infection), 37, 24);
+    infectionEdge(paint, palette, edition, null);
   }
   paperGrain(paint, width, height, 87, 0.14);
   return canvas;
 }
 
-/** Splits trailing timing instructions ("Play any time..." / "Play during...") out of canonical event card text. */
-export function splitEventCopy(rawBody: string, explicitTiming?: string): { body: string; timing: string } {
-  const clean = rawBody.replace(/\s+/g, " ").trim();
-  const timingMatch = /(Play (?:any time|during [^.]+)\.(?:\s*You may play[^.]+\.)?(?:\s*Not an action\.)?)$/i.exec(clean);
-  if (!timingMatch) {
-    return { body: clean, timing: explicitTiming?.trim() || "Play any time. Not an action." };
-  }
-  let bodyPart = clean.slice(0, timingMatch.index).trim();
-  let timingPart = timingMatch[1]!.trim();
-  // Keep special mid-sentence rules (e.g., Counter-Intelligence escalation window) inside the card body, timing strictly in the crease
-  const midWindow = /(You may play[^.]+\.)/i.exec(timingPart);
-  if (midWindow) {
-    bodyPart = `${bodyPart} ${midWindow[1]!.trim()}`.trim();
-    timingPart = timingPart.replace(midWindow[1]!, "").replace(/\s+/g, " ").trim();
-  }
-  const compactTiming = timingPart.replace("during the Do Actions step of a turn", "during Do Actions");
-  return {
-    body: bodyPart,
-    timing: explicitTiming?.trim() || compactTiming,
-  };
-}
-
 type PlayerInsert = Extract<Card["face"], { art: string }>;
 
+export const INSERT_EDGE = 53;
+const insertInks = {
+  event: ["#087774", "#30c8bb"],
+  escalation: ["#bc331f", "#ff613f"],
+  symptom: ["#5b6d23", "#c7d844"],
+  relapse: ["#b34a20", "#ff9d32"],
+} as const;
+
+function panoramic(face: PlayerInsert) {
+  return face.kind === "satellite" || face.kind === "relapse";
+}
+
+export function insertArtHeight(face: PlayerInsert, edition: Edition) {
+  if (face.kind === "escalation") return CARD.height;
+  if (panoramic(face)) return edition === "riviera" ? 188 : 168;
+  return 148;
+}
+
 export function paintPlayerInsert(
-  palette: Palette, art: HTMLImageElement, face: PlayerInsert, title: string, text: string,
-  edition: Edition, resolution: number,
+  palette: Palette, art: HTMLImageElement, face: PlayerInsert, title: string, edition: Edition, resolution: number,
 ) {
   const { width, height } = CARD;
+  const edge = INSERT_EDGE;
   const { canvas, context: paint } = makeCanvas(width, height, resolution);
   const covert = edition === "double-agent";
-  const paper = "#fff2d3";
-  const ink = "#101419";
-  const region = face.kind === "satellite" ? palette.region[face.region] : null;
-  const medical = face.kind === "symptom" || face.kind === "relapse";
-  const accent = region?.color ?? (medical ? palette.medusa : face.kind === "event" ? "#116677" : palette.stamp);
-  const accentInk = inkOn(accent, { dark: ink, light: paper, threshold: 0.2 });
-  const titleInk = covert ? accentInk : ink;
-  const edge = 53;
-  const artHeight = face.kind === "escalation" ? 154 : 190;
-  const scale = Math.max((width - edge) / art.width, artHeight / art.height);
+  const paper = "#fff0cd";
+  const ink = "#101b1c";
+  const accent = face.kind === "satellite" ? palette.region[face.region].color : insertInks[face.kind][covert ? 1 : 0];
+  const contrast = inkOn(accent, { dark: ink, light: paper, threshold: 0.2 });
+  const artHeight = insertArtHeight(face, edition);
+  const full = !covert && panoramic(face);
+  const left = full ? 0 : edge;
+  const scale = Math.max((width - left) / art.width, artHeight / art.height);
   const w = art.width * scale;
   const h = art.height * scale;
+
   paint.fillStyle = covert ? ink : paper;
   paint.fillRect(0, 0, width, height);
+  paint.fillStyle = accent;
+  paint.fillRect(0, 0, edge, height);
+  if (!covert) {
+    paint.strokeStyle = "#fff0cd5c";
+    paint.lineWidth = 3;
+    for (let y = 0; y < height; y += 13) {
+      paint.beginPath();
+      paint.moveTo(0, y + 36);
+      paint.lineTo(edge, y);
+      paint.stroke();
+    }
+  }
+
   paint.save();
   paint.beginPath();
-  paint.rect(edge, 0, width - edge, artHeight);
+  paint.rect(left, 0, width - left, artHeight);
   paint.clip();
-  paint.drawImage(art, (width + edge - w) / 2, (artHeight - h) / 2, w, h);
+  paint.fillStyle = covert ? accent : paper;
+  paint.fillRect(left, 0, width - left, artHeight);
+  if (covert && face.kind === "satellite") {
+    paint.fillStyle = "#ffffff55";
+    paint.fillRect(left, 0, width - left, artHeight);
+  }
+  paint.globalCompositeOperation = "multiply";
   if (covert) {
+    paint.filter = face.kind === "relapse" ? "grayscale(1) contrast(1.12) brightness(1.36)" : "grayscale(1) contrast(1.34)";
+  }
+  // The handoff in Escalation is left of center. The other inserts keep the whole illustration beside the name.
+  const focus = face.kind === "escalation" ? 0.21 : 0.5;
+  paint.drawImage(art, left + (width - left - w) * focus, (artHeight - h) / 2, w, h);
+  paint.filter = "none";
+  if (!covert) {
+    const wash = paint.createLinearGradient(left, 0, width, artHeight);
+    wash.addColorStop(0, accent);
+    wash.addColorStop(0.78, "transparent");
     paint.globalCompositeOperation = "color";
-    paint.fillStyle = accent;
-    paint.fillRect(edge, 0, width - edge, artHeight);
-    paint.globalCompositeOperation = "overlay";
-    paint.fillStyle = ink;
-    paint.globalAlpha = 0.4;
-    paint.fillRect(edge, 0, width - edge, artHeight);
+    paint.globalAlpha = face.kind === "satellite" ? 0.42 : 0.8;
+    paint.fillStyle = wash;
+    paint.fillRect(left, 0, width - left, artHeight);
   }
   paint.restore();
 
   paint.fillStyle = accent;
-  paint.fillRect(0, 0, covert ? edge : 5, height);
-  paint.fillRect(edge, artHeight, width - edge, 5);
-  paint.fillRect(0, height - edge, edge, edge);
-  paint.fillStyle = accentInk;
-  paint.textAlign = "center";
-  paint.textBaseline = "middle";
-  if (medical || region) {
-    paintTracedIcon(paint, region ? "satellite" : "medusa", edge / 2, height - edge / 2, 37, paint.fillStyle);
+  if (covert) {
+    paint.fill(new Path2D(`M${edge} ${artHeight}H${width}L${edge} ${artHeight + 9}Z`));
+    paint.fillStyle = contrast;
+    paint.fill(new Path2D("M0 10L53 1V5L0 14ZM0 18L53 9V11L0 20Z"));
   } else {
-    paint.font = `800 ${face.kind === "event" ? 17 : 42}px ${palette.font.display}`;
-    paint.fillText(face.kind === "event" ? "EVENT" : "↑", edge / 2, height - edge / 2, edge - 7);
+    paint.fillRect(edge, artHeight, width - edge, 2.5);
+    paint.fillRect(edge, artHeight + 5, width - edge, 1);
+  }
+
+  const name = title.toUpperCase();
+  const limit = full ? (face.kind === "satellite" ? 200 : 130) : 267;
+  paint.font = `800 38px ${palette.font.display}`;
+  spaced(paint, 0.8);
+  const measured = paint.measureText(name).width;
+  if (measured > limit) paint.font = `800 ${Math.max(27, 38 * limit / measured)}px ${palette.font.display}`;
+  const length = Math.min(limit, paint.measureText(name).width);
+  if (!covert) {
+    const top = Math.min(height - length - 65, artHeight);
+    paint.fillStyle = paper;
+    paint.fillRect(4, top + 2, edge - 4, height - top);
   }
   paint.save();
-  paint.translate(edge / 2 + 2, height - edge - 11);
+  paint.translate(28, height - 56);
   paint.rotate(-Math.PI / 2);
+  paint.fillStyle = covert ? contrast : "#102d35";
   paint.textAlign = "left";
-  paint.fillStyle = titleInk;
-  paint.font = `800 36px ${palette.font.display}`;
-  spaced(paint, 1);
-  paint.fillText(title.toUpperCase(), 0, 0, height - edge - 22);
+  paint.textBaseline = "middle";
+  paint.fillText(name, 0, 0, limit);
   paint.restore();
 
-  const left = edge + 11;
-  const room = width - left - 11;
-  const center = left + room / 2;
-  const bodyInk = covert ? paper : ink;
-  paint.fillStyle = bodyInk;
-  paint.font = `800 19px ${palette.font.display}`;
-  spaced(paint, 1);
-  const event = face.kind === "event" ? splitEventCopy(text) : null;
-  const heading = region ? "SATELLITE LAUNCH" : medical ? (face.kind === "relapse" ? "RELAPSE" : "SYMPTOM") : "EVENT";
-  if (face.kind === "escalation") {
-    paint.textAlign = "left";
-    paint.textBaseline = "top";
-    const steps = [
-      ["Increase threat", "Advance the Threat Level marker one space."],
-      ["Add agents", "Draw the bottom Threat card. Add 3 agents there, then discard it."],
-      ["Intensify", "Shuffle the Threat discard pile onto the Threat deck."],
-    ] as const;
-    for (const [i, [name, rule]] of steps.entries()) {
-      const top = artHeight + 13 + i * 60;
-      paint.font = `800 16px ${palette.font.display}`;
-      spaced(paint, 0.8);
-      paint.fillText(`${i + 1}  ${name.toUpperCase()}`, left, top, room);
-      spaced(paint, 0);
-      fitCopy(paint, rule, `600 %px ${palette.font.ui}`, left, top + 18, room, 38, 12);
-    }
+  const cx = edge / 2;
+  const cy = height - 28;
+  if (covert) {
+    paint.fillStyle = ink;
+    paint.fillRect(4, cy - 22, 45, 45);
   } else {
-    if (!event) paint.fillText(heading, center, artHeight + 22, room);
-    spaced(paint, 0);
-    paint.textBaseline = "top";
-    const body = event?.body ?? (region ? `Add a Satellite token to ${region.label}. Every city in this region gains 1 surveillance.` : text);
-    const top = artHeight + (event ? 18 : 39);
-    fitCopy(paint, body, `600 %px ${palette.font.ui}`, center, top, room, height - top - 40, 15);
-    const timing = event?.timing ?? (face.kind === "symptom" ? "Counts toward hand limit" : "Resolve and discard");
-    paint.fillStyle = covert ? paper : ink;
-    paint.fillRect(edge, height - 33, width - edge, 33);
-    paint.fillStyle = covert ? ink : paper;
-    paint.font = `800 14px ${palette.font.display}`;
-    paint.textBaseline = "middle";
-    paint.fillText(timing, center, height - 16, room);
+    paint.fillStyle = accent;
+    paint.beginPath();
+    paint.arc(cx, cy, 23, 0, Math.PI * 2);
+    paint.fill();
+    paint.strokeStyle = paper;
+    paint.lineWidth = 1.6;
+    paint.beginPath();
+    paint.arc(cx, cy, 20, 0, Math.PI * 2);
+    paint.stroke();
   }
-  paperGrain(paint, width, height, 73, 0.16);
+  const glyph = covert ? accent : contrast;
+  if (face.kind === "escalation") {
+    paint.fillStyle = glyph;
+    paint.fill(new Path2D("M26 306L42 322H33V337H20V322H11Z"));
+  } else {
+    const icon = face.kind === "event" ? "briefcase" : face.kind === "symptom" ? "chronic-infection" : face.kind;
+    paintTracedIcon(paint, icon, cx, cy, covert ? 40 : 34, glyph);
+  }
+  paperGrain(paint, width, height, 73, 0.14);
   return canvas;
 }
+
 
 export function paintTemporaryAliasCard(
   palette: Palette,

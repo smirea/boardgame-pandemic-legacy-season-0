@@ -4,7 +4,7 @@ import type { Affiliation, CityId, PassportColor, RegionId } from "@repo/game";
 import { CITY_POS, MAP_FRAME } from "#lib/board/mapData.ts";
 import { badgeShapes, paintCityBadge } from "#lib/board/cityBadge.ts";
 import type { Edition } from "./editions.ts";
-import { makeCanvas, paperGrain, pencilLine, pencilLoop, roundedRect, spaced } from "#lib/board/paint.ts";
+import { makeCanvas, paintTracedIcon, paperGrain, pencilLine, pencilLoop, roundedRect, spaced } from "#lib/board/paint.ts";
 import type { Paint } from "#lib/board/paint.ts";
 import type { Palette } from "#lib/scene/palette.ts";
 
@@ -46,6 +46,29 @@ export function cardFrame(id: CityId) {
   return { area: { x, y, width, height }, scale, spot: { x: (at.x - x) * scale, y: (at.y - y) * scale } };
 }
 
+export function infectionEdge(paint: Paint, palette: Palette, edition: Edition, id: CityId | null) {
+  const covert = edition === "double-agent";
+  const green = "#9df560";
+  const dark = "#0c412b";
+  paint.save();
+  paint.fillStyle = covert ? "#087245" : "#8fe95d";
+  paint.fillRect(0, 0, 55, id ? 197 : THREAT.height);
+  paint.fillStyle = covert ? green : dark;
+  paint.fillRect(0, 0, 55, 51);
+  paintTracedIcon(paint, "medusa", 27.5, 26, 43, covert ? dark : green);
+  if (id) {
+    paint.translate(28, 121);
+    paint.rotate(-Math.PI / 2);
+    paint.fillStyle = covert ? "#fffad9" : dark;
+    paint.font = `800 36px ${palette.font.display}`;
+    paint.textBaseline = "middle";
+    paint.textAlign = "center";
+    spaced(paint, 0.8);
+    paint.fillText(pack.cityById[id].name.toUpperCase(), 0, 0, 133);
+  }
+  paint.restore();
+}
+
 export function cityEdge(paint: Paint, palette: Palette, id: CityId, edition: Edition, landscape: boolean, small: boolean, infected = false) {
   const city = pack.cityById[id];
   const { color, label } = palette.region[city.region];
@@ -63,7 +86,7 @@ export function cityEdge(paint: Paint, palette: Palette, id: CityId, edition: Ed
   paint.textBaseline = "middle";
   paint.font = font;
   spaced(paint, 0.8);
-  const length = Math.min(base - (infected ? 38 : landscape ? 9 : 56), paint.measureText(name).width + 24);
+  const length = Math.min(base - (landscape ? 9 : 56), paint.measureText(name).width + 24);
   const top = base - length;
   paint.font = `800 19px ${palette.font.display}`;
   const end = Math.min(width - 4, size + paint.measureText(region).width + 16);
@@ -92,21 +115,25 @@ export function cityEdge(paint: Paint, palette: Palette, id: CityId, edition: Ed
   paint.fillText(region, size + 1, cy + 2, end - size - 13);
   paint.restore();
 
-  paint.save();
-  paint.translate(small ? cx - 1 : cx - (covert ? 9 : 6), base - length / 2);
-  paint.rotate(-Math.PI / 2);
-  paint.textAlign = "center";
-  paint.textBaseline = "middle";
-  paint.fillStyle = ink;
-  paint.font = font;
-  spaced(paint, 0.8);
-  paint.fillText(name, 0, 0, length - 19);
-  if (!small) {
-    paint.font = `700 ${landscape ? 12 : 13}px ${palette.font.ui}`;
-    spaced(paint, 1.2);
-    paint.fillText(city.country.toUpperCase(), 0, landscape ? 21 : 23, length - 20);
+  if (infected) {
+    infectionEdge(paint, palette, edition, id);
+  } else {
+    paint.save();
+    paint.translate(small ? cx - 1 : cx - (covert ? 9 : 6), base - length / 2);
+    paint.rotate(-Math.PI / 2);
+    paint.textAlign = "center";
+    paint.textBaseline = "middle";
+    paint.fillStyle = ink;
+    paint.font = font;
+    spaced(paint, 0.8);
+    paint.fillText(name, 0, 0, length - 19);
+    if (!small) {
+      paint.font = `700 ${landscape ? 12 : 13}px ${palette.font.ui}`;
+      spaced(paint, 1.2);
+      paint.fillText(city.country.toUpperCase(), 0, landscape ? 21 : 23, length - 20);
+    }
+    paint.restore();
   }
-  paint.restore();
   paintCityBadge(paint, palette, city.region, city.affiliation, cx - 1, cy, size - 2, covert);
 }
 

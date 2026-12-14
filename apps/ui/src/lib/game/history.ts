@@ -2,7 +2,7 @@ import {
   isTeamActive, pack, readingFundingDelta, type Action, type Affiliation, type CityId, type EventId, type LogEntry, type PassportColor,
   type PlayerView, type RegionId, type SeatId, type TeamId,
 } from "@repo/game";
-import { getCard, infection, threatCard, threatResult } from "#lib/cards/catalog.ts";
+import { getCard, infection, satelliteEffect, threatCard, threatResult } from "#lib/cards/catalog.ts";
 import { needsReading, readingTitle } from "#lib/story/digital.ts";
 import { nameOf, orderName, readable, teamLabel, threatNames } from "./orders.ts";
 import { seatForPassport } from "./seatHelpers.ts";
@@ -136,8 +136,6 @@ export function visibleHistory(view: PlayerView) {
   }
   return lines.reverse();
 }
-
-export const satelliteEffect = "Each city in this region has +1 surveillance while the Satellite is active, up to 3.";
 
 export function drawName(id: string) {
   const [kind, value] = id.split(":");
@@ -339,7 +337,7 @@ export function entryText(view: PlayerView, entry: HistoryLine, detail = false):
     case "satellite": {
       const title = `Satellite ${entry.action} · ${pack.regionNames[entry.region]}`;
       if (entry.action !== "launched") return title;
-      return detail ? `${title} · ${satelliteEffect}` : `${title} · +1 surveillance per city (max 3) while active`;
+      return detail ? `Satellite launched · ${satelliteEffect(entry.region)}` : `${title} · +1 surveillance per city (max 3) while active`;
     }
     case "draw": return `${who} drew ${entry.cards.map(drawName).join(", ")}`;
     case "action": {

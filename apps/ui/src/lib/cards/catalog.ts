@@ -10,6 +10,7 @@ import {
   type BoxId,
   type CityId,
   type DoorId,
+  type EventId,
   type OccupationId,
   type PassportColor,
   type PlayerCard,
@@ -42,8 +43,9 @@ function record(id: string) {
 type Face =
   | { kind: "city" | "threat"; city: CityId }
   | { kind: "infection"; city: CityId | null; intensity: number }
-  | { kind: "event" | "symptom" | "relapse" | "escalation"; art: string }
-  | { kind: "satellite"; region: RegionId; art: string }
+  | { kind: "escalation"; art: string }
+  | { kind: "event" | "symptom" | "relapse"; art: string; effect: string }
+  | { kind: "satellite"; region: RegionId; art: string; effect: string }
   | { kind: "alias"; affiliation: Affiliation; ability: string; cover: string }
   | { kind: "reference"; seat: PassportColor; stickers: readonly ReferenceSticker[] }
   | { kind: "legacy" | "operations" | "extra" };
@@ -142,13 +144,33 @@ export function infection(city: CityId | null, intensity: number): Card {
   };
 }
 
+const eventEffects: Record<EventId, string> = {
+  "a-holdover-from-the-war": "Place a safehouse in any city.",
+  airlift: "Move a pawn or team to any city.",
+  "counter-intelligence": "Remove 1 discarded Threat for the rest of this game.",
+  "cover-of-darkness": "This turn, driving or ferrying removes 1 agent on arrival.",
+  forecast: "Look at the next 6 Threats and reorder them.",
+  "bureaucratic-entanglements": "Remove 1 or 2 agents from the board.",
+  "encoded-messages": "Choose 2 players. Each picks 1 card to swap.",
+  "weekend-rendezvous": "Gather any pawns in one city that already has a pawn.",
+  "scramble-teams": "Move each team up to 3 cities.",
+  diversion: "Move up to 3 incident tokens to a single city.",
+  "one-quiet-night": "Skip this turn’s Threat draw.",
+  "undocumented-actions": "Cancel one Restriction for the rest of this game.",
+  "extended-time": "Give the active player 2 action tokens.",
+  "border-security": "Each player may add up to 2 checkpoints next to their city.",
+  "trial-vaccine": "Remove 2 disease cubes from the board.",
+  "spectrum-interference": "Remove up to 2 satellites from play.",
+  "decryption-book": "Reveal 4 security tokens in the PEARL Compound.",
+};
+
 const events = pack.events.map(({ id, name, unlockedBy, text }) => {
   const entry = record(unlockedBy === "start" ? `event/${id}` : unlockedBy);
   return card(
     `event/${id}`,
     entry,
     name,
-    { kind: "event", art: getCardArtUrl("event", id) },
+    { kind: "event", art: getCardArtUrl("event", id), effect: eventEffects[id] },
     "player",
     text,
   );
@@ -161,12 +183,16 @@ const escalations = [
     art: getCardArtUrl("special", "escalation"),
   }),
 ];
+export function satelliteEffect(region: RegionId) {
+  return `Each city in ${pack.regionNames[region]} gains 1 surveillance (up to 3).`;
+}
+
 const satellites = pack.satellites.map(({ id, region, text }) =>
   card(
     id,
     record(id),
     pack.regionNames[region],
-    { kind: "satellite", region, art: getCardArtUrl("special", "satellite") },
+    { kind: "satellite", region, art: getCardArtUrl("special", "satellite"), effect: satelliteEffect(region) },
     "player",
     text,
   ),
@@ -183,7 +209,7 @@ const symptoms = pack.symptomNames.map((name) => {
     `symptom/${key}`,
     entry,
     name,
-    { kind: "symptom", art: getCardArtUrl("symptom", key) },
+    { kind: "symptom", art: getCardArtUrl("symptom", key), effect: "Counts towards your hand limit. Cannot be discarded." },
     print(entry, "back"),
     source.front.split("\n").slice(2).join("\n"),
   );
@@ -195,7 +221,7 @@ const relapse = legacyRecords
       "player/relapse",
       record(item.id),
       "Relapse",
-      { kind: "relapse", art: getCardArtUrl("symptom", "relapse") },
+      { kind: "relapse", art: getCardArtUrl("symptom", "relapse"), effect: "Players with chronic infections gain Symptoms." },
       "player",
       item.front.slice("RELAPSE\n".length),
     ),

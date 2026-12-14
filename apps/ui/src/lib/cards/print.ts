@@ -111,13 +111,13 @@ export async function printCard(
     case "threat":
     case "infection":
       return paintThreatCard(palette, face.city ? (mapBase ?? await map()) : null, face.city, resolution, editions.threat, small,
-        face.kind === "infection" ? face.intensity : undefined);
+        face.kind === "infection");
     case "event":
     case "escalation":
     case "satellite":
     case "symptom":
     case "relapse":
-      return paintPlayerInsert(palette, await artwork(face.art), face, title, text, editions.player, resolution);
+      return paintPlayerInsert(palette, await artwork(face.art), face, title, editions.player, resolution);
     case "alias":
       return paintTemporaryAliasCard(
         palette,
