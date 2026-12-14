@@ -10,9 +10,10 @@
   import type { GameSession, PeerFeedbackSnapshot } from "#lib/session/session.svelte.ts";
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
 
-  let { session, palette, onclose, onexit }: {
+  let { session, palette, covered = false, onclose, onexit }: {
     palette: Palette;
     session: GameSession;
+    covered?: boolean;
     onclose: () => void;
     onexit: (force?: boolean) => Promise<void>;
   } = $props();
@@ -52,7 +53,7 @@
 </script>
 
 <Scrim bind:element={inspection.element} label="Table menu" kind="top" onclose={back} clickaway rise>
-  <article inert={leaving} class:shared={!!session.attendance} {@attach feedback("SessionMenu")}>
+  <article inert={leaving || covered} class:shared={!!session.attendance} {@attach feedback("SessionMenu")}>
     {#if session.attendance && session.view}<Seats {session} {palette} />{/if}
     <section>
       {#if session.room}<p>{session.locked ? "Private room" : "Room"} · {session.room} · {session.connectionLabel}</p>{/if}

@@ -111,7 +111,7 @@
       <header>
         <span>New card edition</span>
         <h2 id="promotion-title">Double Agent</h2>
-        <p>Choose an edition for each deck. Change it any time in Settings.</p>
+        <p>Choose an edition for each deck.</p>
       </header>
       <DeckSettings samples={{ stock, city, dealt: frame.dealt! }} />
       {@render printNotice(failures)}

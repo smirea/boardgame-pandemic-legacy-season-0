@@ -256,7 +256,7 @@
       <Campaign {session} {assets} paused={menu || shortcuts} onshortcuts={toggleShortcuts} onmenu={() => menu = true} />
     </div>
     {#if menu}
-      <SessionMenu {session} palette={assets.palette}
+      <SessionMenu {session} palette={assets.palette} covered={shortcuts}
         onclose={() => menu = false} onexit={(force) => leave(force)} />
     {/if}
     {#if shortcuts}
