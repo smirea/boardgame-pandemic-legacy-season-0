@@ -17,7 +17,7 @@ export type SupplySlot = {
   rx: number; ry: number; rz: number; lift: number;
 };
 
-export const KREMLIN = { x: 970, y: 803 };
+export const KREMLIN = { x: 1100, y: 650 };
 export const KREMLIN_TOWERS = { x: KREMLIN.x, y: KREMLIN.y - 71, halfW: 35, halfH: 31 };
 export const CRITICAL_AGENTS = 4;
 

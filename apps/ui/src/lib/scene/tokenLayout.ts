@@ -62,8 +62,9 @@ print.push(
   { x: PILES.player.x, y: PILES.player.y, halfW: 46, halfH: 62, printed: true },
   { x: PILES.playerDiscard.x, y: PILES.playerDiscard.y, halfW: 46, halfH: 62, printed: true },
   { x: PILES.first.x, y: PILES.first.y, halfW: 51, halfH: 68, printed: true },
-  { x: PILES.threat.x, y: PILES.threat.y, halfW: 46, halfH: 62, printed: true },
-  { x: PILES.threatDiscard.x, y: PILES.threatDiscard.y, halfW: 46, halfH: 62, printed: true },
+  ...[PILES.threat, PILES.threatDiscard].map(({ x, y, width }) => ({
+    x, y, halfW: width / 2 + 4, halfH: width * 5 / 14 + 4, printed: true,
+  })),
   { ...monthTileCenter(months), halfW: (MONTH_TRACK.cellW + MONTH_TRACK.gap) * CAMPAIGN_MONTHS.length / 2, halfH: MONTH_TRACK.cellH / 2 },
   { x: THREAT_TRACK.firstSlotX + threatSpan / 2, y: THREAT_TRACK.slotY, halfW: threatSpan / 2 + THREAT_TRACK.radius, halfH: THREAT_TRACK.radius },
   { x: RESERVE.x, y: RESERVE.y, halfW: 88, halfH: 20, printed: true },

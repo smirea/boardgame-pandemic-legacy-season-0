@@ -328,26 +328,6 @@ export function paintRoutes(paint: Paint, palette: Palette, weight: number, only
   paint.restore();
 }
 
-/** Subtle lived-in flavor: the odd faint coffee cup ring left on open water where nobody should have set a mug. */
-function coffeeStains(paint: Paint, palette: Palette) {
-  paint.save();
-  paint.strokeStyle = palette.coffee;
-  paint.lineCap = "round";
-  const ring = { x: COFFEE_RING.x, y: COFFEE_RING.y, radius: 54 };
-  for (const [from, to, width, alpha] of [
-    [0.2, 5.4, 4.8, 0.2],
-    [0.9, 4.1, 8.5, 0.08],
-    [5.6, 6.1, 2.8, 0.14],
-  ] as const) {
-    paint.globalAlpha = alpha;
-    paint.lineWidth = width;
-    paint.beginPath();
-    paint.arc(ring.x, ring.y, ring.radius, from, to);
-    paint.stroke();
-  }
-  paint.restore();
-}
-
 /** Gentle crease reinforcement aligned to the 3D mesh's quarter-folds and center-fold over the base artwork. */
 function creases(paint: Paint, palette: Palette) {
   const fold = (x0: number, y0: number, x1: number, y1: number) => {
@@ -376,8 +356,6 @@ function creases(paint: Paint, palette: Palette) {
   for (const quarter of [0.25, 0.5, 0.75]) fold(SHEET_W * quarter, 0, SHEET_W * quarter, SHEET_H);
   fold(0, SHEET_H / 2, SHEET_W, SHEET_H / 2);
 }
-
-const COFFEE_RING = { x: 1130, y: 650 };
 
 /** The whole digital map sheet: Gemini-illustrated 1962 cartographic base + crisp token-driven gameplay layers. */
 export function paintMap(
@@ -424,7 +402,6 @@ export function paintMap(
   for (const entry of order) paintCityMarker(paint, palette, entry.id, patterns[entry.region], stickers?.[entry.id], prints[entry.id]);
   edgeSigns(paint, palette);
 
-  coffeeStains(paint, palette);
   creases(paint, palette);
   return canvas;
 }

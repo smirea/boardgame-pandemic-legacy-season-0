@@ -5,8 +5,6 @@ import { PILES, type Game } from "./board.ts";
 
 export { PILES };
 
-export const THREAT_READ = { x: 1030, y: 663, width: 245 };
-
 export type Pile = keyof typeof PILES;
 export type InspectablePile = Exclude<Pile, "first" | "reserve" | "end">;
 export type DeckPrompt = { pile: "player" | "threat"; label: string };
@@ -20,7 +18,7 @@ export type CardMove = {
   city?: CityId;
   objective?: { id: string; hidden: boolean };
   bottom?: boolean;
-  rowSize?: number;
+  row?: { count: number; opening: boolean };
   drawNumber?: string;
   bottomResult?: string;
   shuffleCount?: number;
@@ -185,7 +183,10 @@ export function cardMoves(before: PlayerView, after: PlayerView, cues: readonly 
       ? `${prev.threatsDrawnThisTurn + 1} of ${prev.threatsDrawnThisTurn + prev.threatsLeft}` : undefined;
     moves.push({
       id: card.id, print: threatCard(card), from: "threat", to: "threatDiscard", city: card.city, bottom,
-      rowSize: before.phase === "setup.threat" ? prev.openingThreatsLeft : bottom ? 1 : prev.threatsLeft, drawNumber, cue,
+      row: before.phase === "setup.threat"
+        ? { count: prev.openingThreatsLeft, opening: true }
+        : { count: bottom ? 1 : prev.threatsLeft, opening: false },
+      drawNumber, cue,
       bottomResult: report ? entryText(after, report) : undefined,
     });
   }

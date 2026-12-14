@@ -826,10 +826,10 @@
     const activeGame = reported.game;
     if (!activeGame || ordersPassive || presenting || report?.dealing === false || report?.placement || activeGame.pendingTop) return null;
     if (reported.phase === "setup.threat" && piles.threat > 0 && reported.options.some(o => o.command.type === "FLIP_OPENING_THREAT")) {
-      return { pile: "threat", label: `Reveal threat · ${activeGame.openingThreatsLeft} left` };
+      return { pile: "threat", label: `Reveal threat\n${activeGame.openingThreatsLeft} left` };
     }
     if (reported.phase === "playing.threat" && piles.threat > 0 && reported.options.some(o => o.command.type === "DRAW_THREAT")) {
-      return { pile: "threat", label: `Draw threat · ${activeGame.threatsLeft} left` };
+      return { pile: "threat", label: `Draw threat\n${activeGame.threatsLeft} left` };
     }
     if (reported.phase === "playing.draw" && activeGame.playerDeckCount >= (activeGame.firstDraw ? 1 : 2) && piles.player > 0 && reported.options.some(o => o.command.type === "DRAW_PLAYER_CARDS")) {
       return { pile: "player", label: playerDrawLabel(activeGame.playerDeckCount, !!activeGame.firstDraw) };
@@ -1093,7 +1093,7 @@
   .bottom { bottom: 0; height: 10.25rem; justify-content: space-between; z-index: var(--z-hud); }
   .right { z-index: var(--z-hud); right: var(--space-1); top: var(--space-1); width: 14.5rem; bottom: var(--space-1); gap: var(--space-2); flex-direction: column; }
   .team { display: flex; flex: 1; justify-content: space-evenly; align-items: center; min-width: 0; }
-  .team > :global(*), .bottom > :global(*), .right > :global(nav), .period button { pointer-events: auto; }
+  .team > :global(*), .right > :global(nav), .period button { pointer-events: auto; }
   .bottom > :global(section) { flex: 1; }
   .period { display: grid; justify-items: start; gap: var(--space-1); padding-top: var(--space-1); flex: none; }
   .corner { display: flex; align-items: center; gap: var(--space-1-5); }

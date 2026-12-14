@@ -55,7 +55,7 @@ export class BoardMotion {
   introduction = $state.raw<{ view: PlayerView; done: () => void }>();
   increase = $state.raw<{ from: number; to: number }>();
   spread = $state.raw<string[]>([]);
-  rowSize = $state(0);
+  row = $state.raw<CardMove["row"]>();
   gathering = $state(false);
   reserved = $state.raw<Flight[]>([]);
   showing = $state.raw<Kept[]>([]);
@@ -140,7 +140,7 @@ export class BoardMotion {
     this.introduction = undefined;
     this.increase = undefined;
     this.spread = [];
-    this.rowSize = 0;
+    this.row = undefined;
     this.gathering = false;
     this.flight = undefined;
     this.showing = [];
@@ -478,7 +478,7 @@ export class BoardMotion {
         this.gathering = false;
       }
       this.spread = [];
-      this.rowSize = 0;
+      this.row = undefined;
     };
     for (const item of cues) {
       if (item.cue === "event-played" || item.cue === "escalation") deliver(item);
@@ -501,7 +501,7 @@ export class BoardMotion {
     }
     for (const flight of flights) {
       const { from, to, cue, print } = flight;
-      if (this.spread.length && (from === "threatDiscard" || (to === "threatDiscard" && !flight.rowSize))) {
+      if (this.spread.length && (from === "threatDiscard" || (to === "threatDiscard" && !flight.row))) {
         await gather();
         if (!context.alive()) return;
       }
@@ -545,7 +545,7 @@ export class BoardMotion {
         if (slot) flight.source = cardAnchor(slot);
       }
       this.waiting = this.waiting.filter((move) => move !== flight);
-      if (flight.rowSize && !this.spread.length) this.rowSize = flight.rowSize;
+      if (flight.row && !this.spread.length) this.row = flight.row;
       this.flight = flight;
       if (from === "reserve" && to === "threatDiscard") this.stock = { ...this.stock, infections: view.campaign.reserve.infections };
       if (from === "reserve" && print.face.kind === "symptom") {
@@ -626,7 +626,7 @@ export class BoardMotion {
         pile.splice(at, 0, ...(flight.packet ?? [{ id: flight.id, print }]));
         this.stock = { ...this.stock, [to]: pile };
       }
-      if (flight.rowSize) {
+      if (flight.row) {
         this.spread = [...this.spread, flight.id];
       }
       this.flight = undefined;

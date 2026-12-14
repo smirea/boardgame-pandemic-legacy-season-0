@@ -21,7 +21,7 @@
   import EscalationSequence from "./EscalationSequence.svelte";
   import { cardAnchor, handSlot, type BoardMotion } from "./boardMotion.svelte.ts";
   import { deskToSheet, GAME_BOX, MONTH_TRACK, SHEET_SCALE } from "./layout.ts";
-  import { PILES, THREAT_READ, type DeckPrompt, type Destination, type InspectablePile, type Pile } from "./cardMoves.ts";
+  import { PILES, type DeckPrompt, type Destination, type InspectablePile, type Pile } from "./cardMoves.ts";
 
   let { view, onmonth, motion, assets, root, deckPrompt = null, tally, onreserve, risks, riskSpotlights = [], deckSheet, slipDisabled = false, onriskhover, ondeck, onthreat, oninspect, showBox }: {
     view: PlayerView;
@@ -164,9 +164,7 @@
   type Pose = { x: number; y: number; width: number; turn: number; flip: number };
   function pile(key: Pile): Pose {
     const spot = PILES[key];
-    const { x, y } = surface.toScreen(spot);
-    const width = surface.toScreen({ ...spot, x: spot.x + (key === "first" ? 94 : 84) }).x - x;
-    return { x, y, turn: spot.turn, width, flip: 0 };
+    return { ...sized(spot), turn: spot.turn };
   }
   function endpoint(place: Destination, id: string, source?: ReturnType<typeof cardAnchor>): Pose {
     if (typeof place === "string" && !source) {
@@ -206,18 +204,26 @@
     return { x, y, width: surface.toScreen({ ...spot, x: spot.x + spot.width }).x - x, turn: 0, flip: 0 };
   }
   // Keep every landing fixed as the stack grows, clear of the Threat prompt and Orders rail.
-  const perRow = 5;
   const slots = $derived.by(() => {
+    if (!motion.row) return [];
+    const { count, opening } = motion.row;
     const rem = rootFontSizePx();
-    const width = 10 * rem;
-    const step = width * 0.21;
-    const reach = width + (Math.min(perRow, motion.rowSize) - 1) * step;
+    const stride = 0.21;
+    const span = 1 + (count - 1) * stride;
+    const bottom = surface.height - (opening ? 0.75 : 11) * rem;
+    const deck = pile("threat");
+    const start = deck.x + deck.width / 2 + rem;
     const right = surface.width - 15.5 * rem;
-    const left = Math.min(right - reach, Math.max(7 * rem, pile("threatDiscard").x + 4 * rem, pile("threat").x + 9 * rem));
-    const bottom = surface.height - 11.25 * rem;
-    return Array.from({ length: motion.rowSize }, (_, index) => ({
-      x: left + width / 2 + (index % perRow) * step,
-      y: bottom - width * (5 / 14 + Math.floor(index / perRow) * 0.78),
+    const sydney = surface.toScreen(CITY_POS.sydney).x - 2.5 * rem;
+    const agents = shelf.find(group => group.item.miniature === "agent");
+    const top = agents ? surface.toScreen({ x: agents.x, y: agents.y + agents.halfH }).y + rem / 2 : 0;
+    const width = opening
+      ? Math.max(10 * rem, Math.min(15.5 * rem, (surface.width - 31 * rem) / span))
+      : Math.max(10 * rem, Math.min(14 * rem, (Math.min(right, sydney) - start) / span, (bottom - top) * 1.4));
+    const left = opening ? (surface.width - width * span) / 2 : Math.min(right - width * span, Math.max(rem, start));
+    return Array.from({ length: count }, (_, index) => ({
+      x: left + width * (0.5 + index * stride),
+      y: bottom - width * 5 / 14,
       width, turn: index % 2 ? 0.75 : -0.75, flip: 0,
     }));
   });
@@ -233,7 +239,7 @@
     const { from, to, id, source, bottom } = flight;
     const start = endpoint(from, id, source);
     const onward = motion.waiting.find(move => move.arrival === flight);
-    const end = flight.rowSize ? discardSlot(spread.length) : endpoint(to, id, onward?.throughHand ? undefined : onward?.source);
+    const end = flight.row ? discardSlot(spread.length) : endpoint(to, id, onward?.throughHand ? undefined : onward?.source);
     const p = Math.max(0, Math.min(1, progress));
     if (to === "threat") {
       end.flip = 180;
@@ -245,9 +251,11 @@
     if (from === "player" || from === "threat" || flight.objective?.hidden) start.flip = -180;
     else if (from !== "reserve" && !flight.packet) return between(start, end, p);
     if (flight.deal || (from === "player" && typeof to === "object" && !flight.turnDraw)) return between(start, end, p);
-    const read = from === "threat" ? sized(THREAT_READ) : {
+    const read = {
       x: surface.width * 0.43, y: surface.height * 0.46, turn: 0, flip: 0,
-      width: Math.min(surface.width * 0.18, surface.height * 0.235),
+      width: from === "threat"
+        ? Math.min(surface.width * 0.24, surface.height * 0.32)
+        : Math.min(surface.width * 0.18, surface.height * 0.235),
     };
     if (flight.turnDraw) {
       read.x = surface.width * 0.35;
@@ -357,7 +365,7 @@
 {/if}
 {#each spread as card, i (card.id)}
   {@const pose = discardSlot(i)}
-  <button type="button" class="laid" class:overlapped={i + 1 < spread.length && (i + 1) % perRow !== 0}
+  <button type="button" class="laid" class:overlapped={i + 1 < spread.length}
     style={position(pose)} style:--straighten={-pose.turn + "deg"}
     disabled={slipDisabled || motion.busy || !!inspecting} data-ping={`card:${card.id}`} data-ping-fallback="deck:threat-discard"
     aria-label={`Threat ${i + 1} · ${card.print.title}`} class:reduced={motion.table.reduced}
@@ -488,11 +496,12 @@
 
 {#if deckPrompt && !flight && stock[deckPrompt.pile] > 0 && hoveredPile !== deckPrompt.pile}
   {@const pose = pile(deckPrompt.pile)}
+  {@const beside = deckPrompt.pile === "threat"}
   <div
-    class="deck-prompt"
+    class="deck-prompt" class:beside
     aria-hidden="true"
-    style:left={pxToRem(pose.x)}
-    style:top={pxToRem(pose.y - pose.width * (deckPrompt.pile === "threat" ? 5 / 14 : 0.7))}
+    style:left={pxToRem(beside ? pose.x - pose.width / 2 : pose.x)}
+    style:top={pxToRem(beside ? pose.y : pose.y - pose.width * 0.7)}
   >
     {deckPrompt.label}
   </div>
@@ -694,12 +703,12 @@
   .laid.overlapped:enabled::before { content: ""; position: absolute; inset: 0 79% 0 0; pointer-events: auto; }
   .face { display: block; pointer-events: none; box-shadow: var(--shadow-lifted); transform-origin: bottom; }
   .consequence {
-    display: none; position: absolute; bottom: 192%; inset-inline: -40%; pointer-events: none;
+    display: none; position: absolute; bottom: 153%; inset-inline: -22.5%; pointer-events: none;
     background: var(--surface-chrome); color: var(--surface-manila); padding: var(--space-2); box-shadow: var(--shadow-slip);
   }
   .laid:enabled:is(:hover, :focus-visible) .consequence { display: block; }
   .laid:enabled:is(:hover, :focus-visible) { z-index: var(--z-hover); }
-  .laid:enabled:is(:hover, :focus-visible) .face { transform: translateY(-12%) rotate(var(--straighten)) scale(1.8); }
+  .laid:enabled:is(:hover, :focus-visible) .face { transform: translateY(-8%) rotate(var(--straighten)) scale(1.45); }
   @media (prefers-reduced-motion: no-preference) {
     .laid:not(.reduced) .face { transition: transform var(--duration-fast) var(--ease-mechanical); }
   }
@@ -775,6 +784,21 @@
     border-width: 0.375rem 0.375rem 0 0.375rem;
     border-style: solid;
     border-color: var(--ink-paper) transparent transparent transparent;
+  }
+  .deck-prompt.beside {
+    transform: translate(calc(-100% - var(--space-3)), -50%);
+    padding-inline: var(--space-1);
+    width: 4.5rem;
+    text-align: center;
+    white-space: pre-line;
+    font-size: var(--font-size-body);
+  }
+  .deck-prompt.beside::after {
+    left: 100%;
+    top: 50%;
+    translate: 0 -50%;
+    border-width: 0.375rem 0 0.375rem 0.375rem;
+    border-color: transparent transparent transparent var(--ink-paper);
   }
   .flight, .inspection { z-index: var(--z-draw); pointer-events: none; }
   .flight { transform-style: preserve-3d; }

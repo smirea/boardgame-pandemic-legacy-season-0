@@ -533,6 +533,7 @@
     align-self: flex-end; width: 8.25rem;
     filter: drop-shadow(0 0.25rem 0.25rem var(--signal-attention-halo));
   }
+  .profile-slot, .cards { pointer-events: auto; }
   .profile-slot { position: relative; flex: none; }
   .preview {
     position: fixed; inset: auto; padding: 0; margin: 0; border: none; overflow: visible;
