@@ -87,7 +87,7 @@
   const undo = $derived(!passive && !drawingPair && !resolvingDraw && !placement && !cleanup && !finished &&
     !(presenting && (game.pendingTop || game.escalationsInPlay?.length)) && (mine ? view.options : view.observedActions)
     .find(o => o.command.type === "UNDO" && localPlayers.includes(o.command.player))?.command);
-  const compactTrack = $derived(game.actionsLeft > 4 || (undo && view.undoReveals));
+  const compactTrack = $derived(game.actionsLeft > 4);
   const end = $derived(view.options.find((item) => item.command.type === "END_ACTIONS"));
   let doneButton = $state<HTMLButtonElement>();
   let confirming = $state(false);
@@ -96,6 +96,8 @@
     void game.turn;
     void game.active;
     void view.phase;
+    void end;
+    void choosing;
     void doneButton;
     confirming = false;
   });
@@ -208,7 +210,7 @@
     <InspectSlip {palette} headline="Ask to undo" subtle align="right" disabled={choosing}>
       {#snippet trigger()}
         <button class="undo" type="button" data-ping="action:undo" aria-keyshortcuts="Z" aria-disabled={!undo}
-          aria-label="Ask to undo" onclick={() => { if (undo) oncommand(undo); }}><TracedIcon id="undo" /> Ask to undo</button>
+          aria-label="Ask to undo" onclick={() => { if (undo) oncommand(undo); }}><TracedIcon id="undo" /> Undo</button>
       {/snippet}
       Unanimous vote
     </InspectSlip>
@@ -244,7 +246,7 @@
             Done
           </button>
           {#if confirming}
-            <AnchoredPopover anchor={doneButton} pinned interactive role="dialog" aria-label="End actions early" placement="left" ondismiss={() => confirming = false}>
+            <AnchoredPopover anchor={doneButton} pinned interactive disabled={choosing} role="dialog" aria-label="End actions early" placement="left" ondismiss={() => confirming = false}>
               <div class="confirm">
                 <strong>End turn with {game.actionsLeft} {game.actionsLeft === 1 ? "action" : "actions"} left?</strong>
                 <button type="button" data-ping="action:cancel-end" onclick={() => confirming = false}>Cancel</button>
