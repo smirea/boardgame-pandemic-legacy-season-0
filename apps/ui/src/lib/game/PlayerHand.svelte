@@ -243,19 +243,20 @@
     return true;
   }
 
-  function dismiss() {
+  function dismiss(resetPointer = false) {
     clearTimeout(closing);
+    if (resetPointer) pointerInside = false;
     if (preview === handId) preview = undefined;
   }
 
-  onDestroy(dismiss);
+  onDestroy(() => dismiss(true));
 
   function leaveProfile(event: PointerEvent | FocusEvent) {
     if (event.relatedTarget instanceof Node && slot.contains(event.relatedTarget)) return;
     if (event.type === "pointerleave") pointerInside = false;
     else if (!event.relatedTarget && slot.matches(":hover")) return;
     clearTimeout(closing);
-    if (expanded) closing = setTimeout(dismiss, 220);
+    if (expanded) closing = setTimeout(() => dismiss(), 220);
   }
 
   function followProfile() {
@@ -270,36 +271,37 @@
       inspect();
       return;
     }
-    dismiss();
+    dismiss(true);
     onportrait(seat);
   }
 
   $effect(() => {
     if (!expanded) return;
-    if (choosing || targeted || slot.closest("[inert]")) return dismiss();
+    if (choosing || targeted || slot.closest("[inert]")) return dismiss(true);
     function escape(event: KeyboardEvent) {
       if (event.key !== "Escape" || event.defaultPrevented || hasActiveTopLayer()) return;
       event.preventDefault();
       event.stopPropagation();
       if (slot.contains(document.activeElement)) person.focus({ preventScroll: true });
-      dismiss();
+      dismiss(!person.matches(":hover"));
     }
+    const onBlur = () => dismiss(true);
     const observer = new MutationObserver(() => {
-      if (slot.closest("[inert]") || document.querySelector("[data-turn-intro]")) dismiss();
+      if (slot.closest("[inert]") || document.querySelector("[data-turn-intro]")) dismiss(true);
     });
     observer.observe(document.body, { childList: true, subtree: true, attributeFilter: ["inert"] });
-    window.addEventListener("blur", dismiss);
+    window.addEventListener("blur", onBlur);
     window.addEventListener("keydown", escape, true);
     return () => {
       observer.disconnect();
-      window.removeEventListener("blur", dismiss);
+      window.removeEventListener("blur", onBlur);
       window.removeEventListener("keydown", escape, true);
       clearTimeout(closing);
     };
   });
 
   $effect(() => {
-    if (choosing) dismiss();
+    if (choosing) dismiss(true);
   });
 
   function browse(event: PointerEvent) {
@@ -363,7 +365,7 @@
 >
   <span hidden id={handId}>{description}</span>
   <div class="profile-slot" bind:this={slot} data-ping={`seat:${seat}`}
-    onpointerleave={leaveProfile} onpointermove={followProfile}
+    onpointerleave={leaveProfile} onpointercancel={() => dismiss(true)} onpointermove={followProfile}
     onfocusout={leaveProfile} onfocusin={() => clearTimeout(closing)}>
     <button bind:this={person} class="person" class:targeted type="button" {@attach !small ? guide?.mark("passport") : undefined}
       onpointerenter={enterSeat} onpointerleave={leaveSeat} onpointercancel={leaveSeat}
