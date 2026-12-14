@@ -3,7 +3,7 @@
   import { pack, type PlayerView } from "@repo/game";
   import { tablePlayers } from "@stefan.inc/boardgame-engine";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
+  import SeatAvatar from "#lib/agents/SeatAvatar.svelte";
   import type { Palette } from "#lib/scene/palette.ts";
   import { voterSeats } from "#lib/session/attendance.ts";
   import { sameProposal, type Proposal } from "#lib/session/agreement.ts";
@@ -77,14 +77,14 @@
           class:away={away && !ballot}
           class:black
           style:--color={palette.seat[person.color].color}
-          style:--ring={black ? "var(--seat-black-rim)" : palette.seat[person.color].color}
         >
-          <span class="avatar">
-            <span class="portrait"><AgentPortrait label={person.name} {palette} seat={person.color} fill /></span>
-            {#if ballot}
-              <span class="badge" aria-hidden="true">{differs ? "!" : "✓"}</span>
-            {/if}
-          </span>
+          <SeatAvatar {palette} seat={person.color} label={person.name} dimmed={!ballot}>
+            {#snippet badge()}
+              {#if ballot}
+                <span class="badge" aria-hidden="true">{differs ? "!" : "✓"}</span>
+              {/if}
+            {/snippet}
+          </SeatAvatar>
           <p class="meta" aria-live="polite" aria-atomic="true">
             {#key label}
               <span data-response>
@@ -161,43 +161,6 @@
 
   .entry.differs {
     background: color-mix(in srgb, var(--signal-warning) 13%, var(--surface-panel-solid));
-  }
-
-  .avatar {
-    position: relative;
-    flex: none;
-    width: 2.75rem;
-    height: 2.75rem;
-  }
-
-  .portrait {
-    display: flex;
-    justify-content: center;
-    align-items: flex-start;
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-    border-radius: 50%;
-    background: var(--surface-photo-backdrop-edge);
-    border: 2px solid var(--ring);
-    box-shadow: 0 0 0 1px var(--surface-desk);
-    opacity: 0.62;
-    filter: saturate(0.7);
-    transition:
-      opacity var(--duration-fast) var(--ease-mechanical),
-      filter var(--duration-fast) var(--ease-mechanical),
-      border-color var(--duration-fast) var(--ease-mechanical);
-  }
-
-  .portrait :global(canvas) {
-    flex: none;
-    transform: translateY(-0.3125rem) scale(1.18);
-    transform-origin: top center;
-  }
-
-  .voted .portrait {
-    opacity: 1;
-    filter: none;
   }
 
   .badge {

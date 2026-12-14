@@ -41,7 +41,7 @@ function record(id: string) {
 
 type Face =
   | { kind: "city" | "threat"; city: CityId }
-  | { kind: "infection"; city: CityId; intensity: number }
+  | { kind: "infection"; city: CityId | null; intensity: number }
   | { kind: "event" | "symptom" | "relapse" | "escalation"; art: string }
   | { kind: "satellite"; region: RegionId; art: string }
   | { kind: "alias"; affiliation: Affiliation; ability: string; cover: string }
@@ -126,19 +126,19 @@ export function infectionSource(intensity: number, trialMonth?: number) {
   return blank.id;
 }
 
-export function infection(city: CityId, intensity: number): Card {
-  const { name, region } = pack.cityById[city];
-  const trialMonth = intensity === 0 ? (region === "south-america" ? 4 : 2) : undefined;
+export function infection(city: CityId | null, intensity: number): Card {
+  const trialMonth = city && intensity === 0 ? (pack.cityById[city].region === "south-america" ? 4 : 2) : undefined;
   const blank = record(infectionSource(intensity, trialMonth));
+  const name = city ? pack.cityById[city].name : "Blank Infection card";
   return {
-    id: `infection/${city}`,
+    id: city ? `infection/${city}` : `infection/blank/${intensity}`,
     title: name,
     face: { kind: "infection", city, intensity },
     text: [intensity ? print(blank, "front").text.split("\n").at(-1) : "No starting intensity.",
-      `Add one disease cube to ${name} when drawn.`].join(" "),
+      city ? `Add one disease cube to ${name} when drawn.` : "Write in an exposed city name when issued."].join(" "),
     source: blank.id,
     copies: 1,
-    back: print(record(`threat/${city}`), "back"),
+    back: print(record(`threat/${city ?? "paris"}`), "back"),
   };
 }
 

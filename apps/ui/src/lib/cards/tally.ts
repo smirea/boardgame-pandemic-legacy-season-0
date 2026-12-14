@@ -277,7 +277,7 @@ export function supplyReserve(campaign: Campaign, game: Game): SupplyItem[] {
   if (campaign.rules.includes("N") || supplies.checkpointTokens > 0) {
     items.push({ key: "checkpoints", icon: "checkpoint", label: "Checkpoints", count: supplies.checkpointTokens, warn: false });
   }
-  if (campaign.rules.includes("D") || supplies.satellites > 0 || game.satellites.length > 0) {
+  if (campaign.rules.includes("D") || campaign.rules.includes("W") || supplies.satellites > 0 || game.satellites.length > 0) {
     items.push({ key: "satellites", icon: "satellite", label: "Satellites", count: supplies.satellites, warn: false });
   }
   if (campaign.rules.includes("H") || supplies.symptoms.length > 0) {
@@ -287,6 +287,13 @@ export function supplyReserve(campaign: Campaign, game: Game): SupplyItem[] {
 }
 
 export const percent = (odds: number) => odds > 0 && odds < 0.01 ? "<1%" : `${Math.round(odds * 100)}%`;
+
+export function riskDetail(risk: Game["insights"]["threat"]["atRisk"][number]) {
+  const chain = risk.chainCities.length
+    ? ` → ${risk.chainCities.map(id => pack.cityById[id].name).join(", ")}`
+    : "";
+  return `${percent(risk.odds)} ${risk.kind}${chain}`;
+}
 
 export const drawWindow = (draws: number) => draws === 1 ? "on the next draw" : `among the next ${draws} draws`;
 

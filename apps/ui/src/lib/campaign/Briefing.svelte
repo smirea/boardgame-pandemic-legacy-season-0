@@ -21,6 +21,7 @@
   import { voterSeats } from "#lib/session/attendance.ts";
   import { describe } from "#lib/game/history.ts";
   import { seatForPassport } from "#lib/game/seatHelpers.ts";
+  import TableVote from "#lib/game/TableVote.svelte";
 
   let { session, assets, moment, paused = false }: {
     paused?: boolean;
@@ -153,9 +154,9 @@
                 Field guide
               </button>
             {/if}
-            <button type="button" class="go" data-ping="briefing:ready" data-briefing-step data-vote disabled={!step || voted} onclick={step}>
-              {voted ? "Ready ✓" : setup ? "Set up the board →" : "Review the budget →"}
-            </button>
+            <TableVote {session} type="ADVANCE" ping="briefing:ready" variant="ready" step
+              disabled={!step} onclick={step}
+              label={setup ? "Set up the board →" : "Review the budget →"} voted="Ready" />
           </div>
         </div>
       </PaperSheet>

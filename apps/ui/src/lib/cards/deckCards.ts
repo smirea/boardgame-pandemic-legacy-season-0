@@ -421,33 +421,38 @@ export function paintThreatCard(
  */
 export function paintInfectionCard(
   palette: Palette,
-  mapBase: HTMLImageElement,
-  cityId: CityId,
+  mapBase: HTMLImageElement | null,
+  cityId: CityId | null,
   intensity: number,
   resolution = 3,
 ): HTMLCanvasElement {
   const { canvas, context: paint } = makeCanvas(CARD.width, CARD.height, resolution);
-  const city = pack.cities.find((c) => c.id === cityId)!;
+  const city = cityId ? pack.cityById[cityId] : null;
 
-  // Muted chartreuse-olive biohazard map wash
-  const at = CITY_POS[cityId];
-  const view = 310;
-  const scale = CARD.width / view;
-  const areaW = view;
-  const areaH = CARD.height / scale;
-  const ax = Math.max(MAP_FRAME.x + 4, Math.min(MAP_FRAME.x + MAP_FRAME.width - areaW - 4, at.x - 125 / scale));
-  const ay = Math.max(MAP_FRAME.y + 4, Math.min(MAP_FRAME.y + MAP_FRAME.height - areaH - 4, at.y - 150 / scale));
+  if (cityId && mapBase) {
+    // Muted chartreuse-olive biohazard map wash
+    const at = CITY_POS[cityId];
+    const view = 310;
+    const scale = CARD.width / view;
+    const areaW = view;
+    const areaH = CARD.height / scale;
+    const ax = Math.max(MAP_FRAME.x + 4, Math.min(MAP_FRAME.x + MAP_FRAME.width - areaW - 4, at.x - 125 / scale));
+    const ay = Math.max(MAP_FRAME.y + 4, Math.min(MAP_FRAME.y + MAP_FRAME.height - areaH - 4, at.y - 150 / scale));
 
-  paint.save();
-  paint.translate(-ax * scale, -ay * scale);
-  paint.scale(scale, scale);
-  paintTerrain(paint, palette, mapBase, { x: ax, y: ay, width: areaW, height: areaH }, { color: palette.medusa, strength: 0.78 });
-  paintRoutes(paint, palette, 0.35, cityId);
-  paint.restore();
+    paint.save();
+    paint.translate(-ax * scale, -ay * scale);
+    paint.scale(scale, scale);
+    paintTerrain(paint, palette, mapBase, { x: ax, y: ay, width: areaW, height: areaH }, { color: palette.medusa, strength: 0.78 });
+    paintRoutes(paint, palette, 0.35, cityId);
+    paint.restore();
+  } else {
+    paint.fillStyle = palette.deskWood;
+    paint.fillRect(0, 0, CARD.width, CARD.height);
+  }
 
   paint.save();
   paint.fillStyle = palette.medusa;
-  paint.globalAlpha = 0.5;
+  paint.globalAlpha = city ? 0.5 : 0.72;
   paint.fillRect(0, 0, CARD.width, CARD.height);
   paint.restore();
 
@@ -508,14 +513,27 @@ export function paintInfectionCard(
   paint.textAlign = "center";
   paint.textBaseline = "top";
   paint.fillText(subLabel, CARD.width / 2, 128);
-  paint.fillStyle = palette.ink;
-  paint.font = `800 28px ${palette.font.display}`;
-  spaced(paint, 1.5);
-  paint.fillText(city.name.toUpperCase(), CARD.width / 2, 145, CARD.width - 42);
-  paint.fillStyle = palette.inkMuted;
-  paint.font = `700 10.5px ${palette.font.typewriter}`;
-  spaced(paint, 0.5);
-  paint.fillText(city.country.toUpperCase(), CARD.width / 2, 177, CARD.width - 42);
+  if (city) {
+    paint.fillStyle = palette.ink;
+    paint.font = `800 28px ${palette.font.display}`;
+    spaced(paint, 1.5);
+    paint.fillText(city.name.toUpperCase(), CARD.width / 2, 145, CARD.width - 42);
+    paint.fillStyle = palette.inkMuted;
+    paint.font = `700 10.5px ${palette.font.typewriter}`;
+    spaced(paint, 0.5);
+    paint.fillText(city.country.toUpperCase(), CARD.width / 2, 177, CARD.width - 42);
+  } else {
+    paint.strokeStyle = palette.ink;
+    paint.lineWidth = 1.6;
+    paint.beginPath();
+    paint.moveTo(32, 170);
+    paint.lineTo(CARD.width - 32, 170);
+    paint.stroke();
+    paint.fillStyle = palette.inkMuted;
+    paint.font = `700 10px ${palette.font.typewriter}`;
+    spaced(paint, 1.2);
+    paint.fillText("CITY NAME", CARD.width / 2, 176);
+  }
 
   if (intensity > 0) {
     paint.fillStyle = palette.ink;

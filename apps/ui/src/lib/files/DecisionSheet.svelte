@@ -2,7 +2,8 @@
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
   import type { FieldFilesProps, FileAnswer } from "#lib/game/surfaces.ts";
-  import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
+  import SeatAvatar from "#lib/agents/SeatAvatar.svelte";
+  import TableVote from "#lib/game/TableVote.svelte";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import FieldReport from "./FieldReport.svelte";
   import { legacy, reports, type FileDecision } from "./documents.ts";
@@ -47,9 +48,7 @@
     <span id={id} hidden>Proposed by {peers.map(p => p.name).join(", ")}</span>
     <span class="proposers" aria-hidden="true">
       {#each peers as person (person.color)}
-        <span data-response style:--color={palette.seat[person.color].color}>
-          <AgentPortrait {palette} seat={person.color} label={person.name} headOnly transparent />
-        </span>
+        <SeatAvatar {palette} seat={person.color} label={person.name} size="xs" onLight response />
       {/each}
     </span>
   {/if}
@@ -131,7 +130,8 @@
     {:else if onanswer}
       <span>{decision.t === "file-report" ? "Keep one copy and destroy the other." :
         decision.t === "psych-questions" ? "Personnel file" : "Intelligence file"}</span>
-      <button type="button" class="send" data-vote disabled={!complete} onclick={() => draft && onanswer?.(draft)}>{solo ? (decision.t === "file-report" ? "File report" : "Vote") : "Propose to group"}</button>
+      <TableVote variant="send" disabled={!complete} onclick={() => draft && onanswer?.(draft)}
+        label={solo ? (decision.t === "file-report" ? "File report" : "Vote") : "Propose to group"} />
     {:else}
       <span>Read only</span>
     {/if}
@@ -156,8 +156,7 @@
   .row.shared { padding-bottom: var(--space-8); }
   .row label { position: relative; }
   .proposers { position: absolute; display: flex; top: calc(100% + var(--space-1)); left: 50%; transform: translateX(-50%); }
-  .proposers span { width: 1.5rem; background: var(--surface-sticker); border-radius: 50%; border-bottom: 0.2rem solid var(--color); }
-  .proposers span + span { margin-left: calc(-1 * var(--space-2)); }
+  .proposers > :global(* + *) { margin-left: calc(-1 * var(--space-2)); }
   label { font-weight: 600; cursor: pointer; gap: var(--space-1-5); }
   label:has(:disabled) { cursor: default; }
   .box { margin-top: var(--space-3); font-size: var(--font-size-card-title); }
@@ -180,10 +179,7 @@
   .copy + .copy { transform: rotate(1.25deg); }
   .copy:not(:disabled):hover, .copy[aria-pressed=true] { outline: 0.2rem solid var(--signal-attention); }
   footer { background: var(--surface-desk); padding: var(--space-2) var(--space-3); box-shadow: var(--shadow-slip); }
-  .send { background: var(--surface-saffron); color: var(--ink-paper); padding: var(--space-2) var(--space-4); font-weight: 600; }
-  .send:disabled { opacity: 0.55; }
   button:not(:disabled) { cursor: pointer; }
-  .send:hover:not(:disabled) { background: var(--signal-attention); }
   input:focus-visible { outline-color: var(--ink-stamp-soviet); }
   @keyframes mark { from { scale: 1.3; opacity: 0; } }
 </style>

@@ -6,7 +6,7 @@
   import { groups, threatResult, type Card } from "#lib/cards/catalog.ts";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import type { CardStock } from "#lib/cards/print.ts";
-  import { percent, type DeckTally, type SupplyItem } from "#lib/cards/tally.ts";
+  import { percent, riskDetail, type DeckTally, type SupplyItem } from "#lib/cards/tally.ts";
   import { pxToRem } from "#lib/design/tokens.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
@@ -440,7 +440,7 @@
           {#each risks as risk (risk.kind + risk.city)}
             <li data-ping={`risk:${risk.kind}:${risk.city}`} data-ping-fallback="deck:threat">
               <InlineSymbol id={risk.kind} />
-              <span><strong>{pack.cityById[risk.city].name}</strong> · {percent(risk.odds)} {risk.kind}{risk.chainCities.length ? ` → ${risk.chainCities.map(id => pack.cityById[id].name).join(", ")}` : ""}</span>
+              <span><strong>{pack.cityById[risk.city].name}</strong> · {riskDetail(risk)}</span>
             </li>
           {/each}
         </ul>

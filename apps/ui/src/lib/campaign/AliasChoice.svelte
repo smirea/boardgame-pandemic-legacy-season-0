@@ -8,6 +8,7 @@
   import type { PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
+  import SeatAvatar from "#lib/agents/SeatAvatar.svelte";
   import { nameOf } from "#lib/game/orders.ts";
   import { passportForSeat } from "#lib/game/seatHelpers.ts";
   import { temporaryAliases } from "#lib/cards/catalog.ts";
@@ -37,18 +38,10 @@
     return owner && command.temporary === null ? [{ owner, command }] : [];
   }));
 
-  function seatRing(seat: typeof game.seats[number], onLight = false) {
-    const c = passportForSeat(view, seat);
-    if (c === "black") return onLight ? "var(--seat-black)" : "var(--seat-black-rim)";
-    return palette.seat[c].color;
-  }
 </script>
 
 {#snippet avatar(seat: typeof game.seats[number], compact = false, onLight = false)}
-  {@const seatColor = passportForSeat(view, seat)}
-  <span class="seat-avatar" class:compact style:--ring={seatRing(seat, onLight)} aria-hidden="true">
-    <AgentPortrait label={nameOf(view, seat)} {palette} seat={seatColor} fill />
-  </span>
+  <SeatAvatar {palette} seat={passportForSeat(view, seat)} label={nameOf(view, seat)} size={compact ? "sm" : "md"} {onLight} shadow />
 {/snippet}
 
 <section {@attach feedback("AliasChoice", () => ({ color }))}>
@@ -217,28 +210,6 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
-  }
-  .seat-avatar {
-    flex: none;
-    display: flex;
-    justify-content: center;
-    align-items: flex-start;
-    width: 2.75rem;
-    height: 2.75rem;
-    overflow: hidden;
-    border-radius: 50%;
-    background: var(--surface-photo-backdrop-edge);
-    border: 2px solid var(--ring);
-    box-shadow: 0 0 0 1px var(--surface-desk), var(--shadow-slip);
-  }
-  .seat-avatar.compact {
-    width: 2.125rem;
-    height: 2.125rem;
-  }
-  .seat-avatar :global(canvas) {
-    flex: none;
-    transform: translateY(-0.25rem) scale(1.18);
-    transform-origin: top center;
   }
   .temporary { padding-bottom: var(--space-16); }
   .temporary article { position: relative; width: min(21.5vw, 38vh); }

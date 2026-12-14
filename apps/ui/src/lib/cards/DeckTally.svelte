@@ -17,6 +17,7 @@
     drawWindow,
     percent,
     playerDiscardGroups,
+    riskDetail,
     threatPrints,
     type ThreatEntry,
   } from "./tally.ts";
@@ -59,10 +60,7 @@
     if (!other) return;
     const { kind, label, count } = other;
     if (kind === "event") {
-      const visible = [...game.playerDiscard, ...game.seats.flatMap(seat => game.players[seat].hand)];
-      if (game.firstDraw) visible.push(game.firstDraw);
-      const out = new Set(visible.flatMap(({ card }) => card.kind === "event" ? [card.event] : []));
-      const cards = game.pickedEvents.filter(id => !out.has(id)).map(id => getCard(`event/${id}`)).sort(byTitle);
+      const cards = game.insights.playerDeck.remainingEvents.map(id => getCard(`event/${id}`)).sort(byTitle);
       if (cards.length === count) return { label, cards: cards.map(face => ({ face, count: 1 })) };
     }
     // The team knows how many Satellites remain, but not which regions were shuffled in.
@@ -154,7 +152,7 @@
         {#each risks as risk (risk.kind + risk.city)}
           <li data-ping={`risk:${risk.kind}:${risk.city}`}>
             <InlineSymbol id={risk.kind} />
-            <span><strong>{pack.cityById[risk.city].name}</strong> · {percent(risk.odds)} {risk.kind}</span>
+            <span><strong>{pack.cityById[risk.city].name}</strong> · {riskDetail(risk)}</span>
           </li>
         {/each}
       </ul>

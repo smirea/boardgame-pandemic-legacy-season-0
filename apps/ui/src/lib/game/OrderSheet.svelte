@@ -15,7 +15,7 @@
   import CitySpread from "./CitySpread.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import type { Mode } from "#lib/session/session.svelte.ts";
-  import { actionDescription, contactChoice, changingIdentity, decisionTitles, destination, driveTeamHint, endMopUp, teamArrival, gogglesCandidate, immediate, liabilityTarget, nameOf, orderLabel, orders, routeHint, teamLabel, verb } from "./orders.ts";
+  import { actionDescription, arrivalSymptomText, contactChoice, changingIdentity, decisionTitles, destination, driveTeamHint, endMopUp, teamArrival, gogglesCandidate, immediate, liabilityTarget, nameOf, orderLabel, orders, routeHint, teamLabel, verb } from "./orders.ts";
   import { pickCard, type Order } from "./orderPlan.ts";
 
   let { view, palette, mode = "solo", order, room, onchange, onchoose, oncommit, oncancel }: {
@@ -344,13 +344,8 @@
       {#if atAgentLimit(state)}<strong>{incidentWarning}</strong>{/if}
       {#if atCubeLimit(state)}<strong>{outbreakWarning}</strong>{/if}
     </p>
-    {#if arrival.symptomsReturned}
-      <p>Return {arrival.symptomsReturned} {arrival.symptomsReturned === 1 ? "Symptom" : "Symptoms"} on arrival.</p>
-    {:else if arrival.requested}
-      <p>Gain {arrival.symptomsGained} {arrival.symptomsGained === 1 ? "Symptom" : "Symptoms"} on arrival.
-        {#if arrival.symptomsGained < arrival.requested}Symptom supply exhausted · short {arrival.requested - arrival.symptomsGained}.{/if}
-      </p>
-    {/if}
+    {@const symptomNote = arrivalSymptomText(arrival)}
+    {#if symptomNote}<p>{symptomNote}</p>{/if}
   {/if}
   {#if item.blockedOnArrival}
     <p data-response role="status"><strong>{nameOf(view, item.blockedOnArrival.seat)}</strong> · {item.blockedOnArrival.reason}</p>

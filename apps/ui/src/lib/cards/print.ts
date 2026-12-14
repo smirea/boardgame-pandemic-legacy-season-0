@@ -113,7 +113,7 @@ export async function printCard(
       return paintThreatCard(palette, mapBase ?? await map(), face.city, incidentTitle, incidentText, resolution);
     }
     case "infection":
-      return paintInfectionCard(palette, mapBase ?? await map(), face.city, face.intensity, resolution);
+      return paintInfectionCard(palette, face.city ? (mapBase ?? await map()) : null, face.city, face.intensity, resolution);
     case "event":
       return paintEventCard(
         palette,

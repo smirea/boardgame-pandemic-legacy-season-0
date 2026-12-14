@@ -1,5 +1,6 @@
 import { isRestrictionActive, pack, type RestrictionId, type Decision, type PlayerView } from "@repo/game";
 import { getCard, infection, playerCard, type Card } from "#lib/cards/catalog.ts";
+import { supplyReserve } from "#lib/cards/tally.ts";
 import type { FileAnswer } from "#lib/game/surfaces.ts";
 import type { AnySymbolId } from "#lib/symbols/symbols.ts";
 import { filedDebrief, intelligenceClue, legacyMonth, replacementObjectives, retiredCardCopy } from "#lib/story/digital.ts";
@@ -221,23 +222,20 @@ export function reserve({ campaign: c, game, phase }: PlayerView, infections = c
     leaves.push({ title: "New Zealand briefcase", source: "Reserve", text: "Still sealed. Revisit it during upgrades or between missions." });
   }
   if (game) {
-    const s = game.supplies;
-    const tokens: typeof stock = [
-      { name: "Agents", count: s.agents, symbol: "agent" },
-      { name: "Safehouses", count: s.safehouses, symbol: "safehouse" },
-      { name: c.rules.includes("Y") ? "Incidents & outbreaks" : "Incidents", count: s.incidentOutbreakTokens, symbol: "incident" },
-    ];
-    if (c.rules.includes("Y")) tokens.push({ name: "Disease cubes", count: s.diseaseCubes, symbol: "medusa" });
-    if (c.rules.includes("E")) tokens.push({ name: "Action tokens", count: s.actionTokens, symbol: "action-token" });
-    if (c.rules.includes("K")) tokens.push({ name: "Pursuit", count: s.pursuitTokens, symbol: "pursuit" });
-    if (c.rules.includes("N")) tokens.push({ name: "Checkpoints", count: s.checkpointTokens, symbol: "checkpoint" });
-    if (c.rules.includes("W")) tokens.push({ name: "Satellites", count: s.satellites, symbol: "satellite" });
-    leaves.push({ title: "Pieces", source: "Supply", text: "", stock: tokens });
-    leaves.push({ title: "Teams", source: "Supply", text: "", stock: pack.affiliations.map(affiliation => ({
-      name: affiliation[0]!.toUpperCase() + affiliation.slice(1),
-      count: game.teams.filter(t => t.affiliation === affiliation && t.city === null).length,
-      symbol: `van-${affiliation}` as const,
-    })) });
+    const items = supplyReserve(c, game);
+    const toStock = (item: (typeof items)[number]) => ({ name: item.label, count: item.count, symbol: item.icon });
+    leaves.push({
+      title: "Pieces", source: "Supply", text: "",
+      stock: items.filter(i => !i.key.startsWith("team-") && i.key !== "symptoms").map(toStock),
+    });
+    leaves.push({
+      title: "Teams", source: "Supply", text: "",
+      stock: items.filter(i => i.key.startsWith("team-")).map(item => ({
+        name: item.label.replace(/ teams$/, ""),
+        count: item.count,
+        symbol: item.icon,
+      })),
+    });
   }
 
   if ((phase === "lobby" && c.attempt === 2) || ((phase === "postgame" || phase === "upkeep") && c.attempt === 1)) {

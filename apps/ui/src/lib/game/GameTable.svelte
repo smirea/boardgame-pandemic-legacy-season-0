@@ -16,6 +16,7 @@
   import { cityHoverFacts, deckTally, supplyReserve } from "#lib/cards/tally.ts";
   import type { MiniatureId } from "#lib/pieces/inventory.ts";
   import type { BoardRiskSpotlight } from "#lib/scene/parts/BoardPieces.svelte";
+  import HeldCard from "#lib/cards/HeldCard.svelte";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import { playerCard, sortHand, type Card } from "#lib/cards/catalog.ts";
   import type { Folder } from "./surfaces.ts";
@@ -238,6 +239,11 @@
   let pinned = $state.raw<{ id: string; city?: CityId }>();
   const tracking = $derived(notes.game?.objectives.find(o => o.status === "active" && o.id === (preview ?? pinned?.id)));
   let page = $state(0);
+  let printFlipped = $state(false);
+  $effect.pre(() => {
+    void detail;
+    printFlipped = false;
+  });
   const offers = $derived(view.options.filter((item) => item.command.type === "ACTION"));
   const orderTrigger = rememberTrigger(() => !!choice, {
     prefer: focusReveals,
@@ -958,7 +964,7 @@
             <div class="paper-body">
               <button type="button" class="close" aria-label="Close inspection"
                 data-table-focus={detail.kind === "calendar" && !reported.campaign.results.some(r => r.month !== reported.campaign.month) ? "" : undefined}
-                onclick={() => { detail = null; page = 0; }}>×</button>
+                onclick={() => { detail = null; page = 0; printFlipped = false; }}>×</button>
               {#if detail.kind === "card"}
                 {@const item = detail}
                 {@const choices = uses(item.id, item.seat)}
@@ -983,7 +989,9 @@
                 </div>
               {:else if detail.kind === "print"}
                 <h2>{detail.card.title}</h2>
-                <div class="public-print" data-preview data-ping={`card:${detail.card.id}`}><PlayingCard stock={assets} card={detail.card} /></div>
+                <div class="public-print" data-preview data-ping={`card:${detail.card.id}`}>
+                  <HeldCard stock={assets} card={detail.card} flipped={printFlipped} onturn={detail.card.back ? () => printFlipped = !printFlipped : undefined} />
+                </div>
                 <RuleLinks card={detail.card} />
               {:else if detail.kind === "person"}
                 {@const player = game.players[detail.seat]}

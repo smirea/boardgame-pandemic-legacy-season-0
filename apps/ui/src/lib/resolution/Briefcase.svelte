@@ -10,6 +10,7 @@
   import { readPalette, type Palette } from "#lib/scene/palette.ts";
   import { deskBackdropUrl } from "#lib/surfaces/materials.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
+  import TableVote from "#lib/game/TableVote.svelte";
   import { centeredTopLayer } from "@stefan.inc/boardgame-engine/browser";
   import { ownsRetryFocus } from "#lib/surfaces/retryFocus.ts";
 
@@ -202,9 +203,9 @@
             <div class="review" aria-live="polite">
               {#if selected && !accepted}
                 {#key selected.choice}<p data-response>{selected.choice === "ignore" ? "Keep it in reserve for later." : "This decision is permanent."}</p>{/key}
-                <button type="button" data-vote class="seal" class:danger={selected.choice === "blow-up"} onclick={submit} aria-disabled={!!sending} disabled={!oncommand}>
-                  {sending ? "Waiting for host…" : selected.choice === "open" ? "Confirm opening" : selected.choice === "blow-up" ? "Confirm destruction" : "Set aside"}
-                </button>
+                <TableVote variant="seal" tone={selected.choice === "blow-up" ? "danger" : "good"}
+                  disabled={!oncommand} busy={!!sending} onclick={submit}
+                  label={sending ? "Waiting for host…" : selected.choice === "open" ? "Confirm opening" : selected.choice === "blow-up" ? "Confirm destruction" : "Set aside"} />
               {/if}
             </div>
           {:else}
@@ -262,8 +263,7 @@
   .retry:hover { color: var(--signal-attention); }
   .slip { width: 24rem; margin-left: calc(-1 * var(--space-12)); }
   .sheet { padding: var(--space-6) var(--space-7); }
-  h1, .seal { font-family: var(--font-display); font-weight: 800; text-transform: uppercase; line-height: 1; }
-  h1 { font-size: var(--font-size-hero); padding-bottom: var(--space-3); border-bottom: 0.25rem double; }
+  h1 { font-family: var(--font-display); font-weight: 800; text-transform: uppercase; line-height: 1; font-size: var(--font-size-hero); padding-bottom: var(--space-3); border-bottom: 0.25rem double; }
   legend, p { font-family: var(--font-typewriter); line-height: 1.25; }
   legend { padding-block: var(--space-4); }
   label { display: flex; align-items: center; gap: var(--space-3); padding-block: var(--space-3); border-bottom: thin solid var(--border-paper); font-size: var(--font-size-card-title); font-weight: 600; }
@@ -274,11 +274,6 @@
   label:has(:focus-visible), .sheet button:focus-visible { outline: 0.16rem solid var(--ink-stamp-allied); outline-offset: 0.125rem; }
   input:focus-visible { outline: none; }
   .review { min-height: 6.5rem; padding-top: var(--space-4); }
-  .seal { width: 100%; margin-top: var(--space-3); background: var(--surface-desk); color: var(--ink-primary); padding: var(--space-3); font-size: var(--font-size-sheet-title); }
-  .seal.danger { background: var(--ink-stamp-soviet); }
-  .seal[aria-disabled="true"] { cursor: wait; background: var(--surface-desk); }
-  .seal:hover { box-shadow: var(--shadow-slip); }
-  .seal:active { transform: translateY(0.125rem); }
   .close { width: 100%; padding-block: var(--space-1); font-size: var(--font-size-body); text-decoration: underline; }
   .return { background: var(--surface-desk); color: var(--ink-primary); display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1); font-weight: 600; font-size: var(--font-size-body); }
   .reserve { display: flex; align-items: center; gap: var(--space-1); }

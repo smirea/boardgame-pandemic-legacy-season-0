@@ -35,7 +35,7 @@
       !needle || [card.id, card.source, card.title, inspectionCopy(card, false),
         card.face.kind === "reference" && referenceStickers.map(s => s.title).join(" "),
         typeof card.back === "object" && card.back?.text, group.name,
-        "city" in card.face && pack.regionNames[pack.cityById[card.face.city].region],
+        "city" in card.face && card.face.city && pack.regionNames[pack.cityById[card.face.city].region],
       ].some((field) => field && field.toLowerCase().includes(needle)),
     ),
   })));

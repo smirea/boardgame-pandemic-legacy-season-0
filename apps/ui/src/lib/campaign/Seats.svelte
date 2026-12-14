@@ -3,6 +3,7 @@
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { tick } from "svelte";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
+  import SeatAvatar from "#lib/agents/SeatAvatar.svelte";
   import { passportForSeat } from "#lib/game/seatHelpers.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import { canRequest, isPresent, voterSeats } from "#lib/session/attendance.ts";
@@ -74,8 +75,8 @@
         {#each request.voters as voter (voter)}
           {@const person = roomAuthor(session, voter)}
           {@const color = person.seat && passportForSeat(view, person.seat)}
-          <span class="voter" style:--color={color ? (color === "black" ? "var(--seat-black-rim)" : palette.seat[color].color) : undefined}>
-            {#if color}<span class="voter-avatar" aria-hidden="true"><AgentPortrait label={person.name} {palette} seat={color} fill /></span>{/if}
+          <span class="voter">
+            {#if color}<SeatAvatar {palette} seat={color} label={person.name} size="sm" onLight />{/if}
             {person.name}
             {#key request.vote.votes[voter]}<b data-response>{request.vote.votes[voter] === "yes" ? "✓" : "…"}</b>{/key}
           </span>
@@ -196,23 +197,6 @@
     align-items: center;
     gap: var(--space-1-5);
     font-weight: 600;
-  }
-  .voter-avatar {
-    flex: none;
-    display: flex;
-    justify-content: center;
-    align-items: flex-start;
-    width: 1.875rem;
-    height: 1.875rem;
-    overflow: hidden;
-    border-radius: 50%;
-    background: var(--surface-photo-backdrop-edge);
-    border: 2px solid var(--color, var(--border-strong));
-  }
-  .voter-avatar :global(canvas) {
-    flex: none;
-    transform: translateY(-0.2rem) scale(1.18);
-    transform-origin: top center;
   }
   .approval {
     padding: var(--space-3);

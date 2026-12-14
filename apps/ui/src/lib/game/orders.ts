@@ -762,6 +762,17 @@ export function endMopUp(view: PlayerView) {
   return total ? `Mop Up clears ${agentCount(total)}` : undefined;
 }
 
+export function arrivalSymptomText(arrival: { symptomsReturned: number; requested: number; symptomsGained: number }): string | null {
+  if (arrival.symptomsReturned) {
+    return `Return ${arrival.symptomsReturned} ${arrival.symptomsReturned === 1 ? "Symptom" : "Symptoms"} on arrival.`;
+  }
+  if (!arrival.requested) return null;
+  const gained = `Gain ${arrival.symptomsGained} ${arrival.symptomsGained === 1 ? "Symptom" : "Symptoms"} on arrival.`;
+  return arrival.symptomsGained < arrival.requested
+    ? `${gained} Symptom supply exhausted · short ${arrival.requested - arrival.symptomsGained}.`
+    : gained;
+}
+
 export function teamArrival(view: PlayerView, city: CityId, teams: TeamId[], removed = 0) {
   const game = view.game!;
   const active = teams.some(id => isTeamActive(teamOn(game, id)!, city));

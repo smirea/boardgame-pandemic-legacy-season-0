@@ -246,11 +246,12 @@
   const { wood, blinds, cardBack, cardFaces, monthFaces, monthCross, threatDiscs } = (() => {
     const wood = print(paintWood(palette));
     wood.wrapS = wood.wrapT = RepeatWrapping;
+    const has3dCards = !untrack(() => ondeckclick);
     return {
       wood,
       blinds: print(paintBlinds()),
-      cardBack: print(paintCardBack(palette)),
-      cardFaces: untrack(() => ondeckclick) ? [] : CITY_DECK.map((city) => print(paintCityCard(palette, mapBase, city, undefined, 2))),
+      cardBack: has3dCards ? print(paintCardBack(palette)) : undefined,
+      cardFaces: has3dCards ? CITY_DECK.map((city) => print(paintCityCard(palette, mapBase, city, undefined, 2))) : [],
       monthFaces: CAMPAIGN_MONTHS.map((month) => print(paintMonthTile(palette, month.short, month.stars))),
       monthCross: print(paintMonthCross(palette)),
       threatDiscs: THREAT_RATES.map((rate, index) => print(paintThreatDisc(palette, rate, index, THREAT_RATES.length))),
@@ -402,7 +403,7 @@
     scene.environment = null;
     room.dispose();
     sheet.dispose();
-    for (const texture of [wood, blinds, cardBack, ...cardFaces, ...monthFaces, monthCross, ...threatDiscs]) {
+    for (const texture of [wood, blinds, ...(cardBack ? [cardBack] : []), ...cardFaces, ...monthFaces, monthCross, ...threatDiscs]) {
       texture.dispose();
     }
   });
@@ -924,7 +925,7 @@
   <CardMesh
     pose={poses[`card-${index}`]!}
     {face}
-    back={cardBack}
+    back={cardBack!}
     edge={palette.margin}
     glow={palette.lamp}
     feedbackTag={cardFeedbackTag(index)}

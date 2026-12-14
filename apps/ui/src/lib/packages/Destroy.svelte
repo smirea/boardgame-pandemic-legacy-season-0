@@ -3,8 +3,11 @@
   import { ownsRetryFocus } from "#lib/surfaces/retryFocus.ts";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { printFace } from "#lib/board/paint.ts";
+  import { infection } from "#lib/cards/catalog.ts";
   import { paintDocumentCard } from "#lib/cards/deckCards.ts";
   import PencilMarks from "#lib/cards/PencilMarks.svelte";
+  import PlayingCard from "#lib/cards/PlayingCard.svelte";
+  import { PrintFailures } from "#lib/cards/print.ts";
   import FieldReport from "#lib/files/FieldReport.svelte";
   import { disclosedLoss } from "#lib/files/documents.ts";
   import type { GameBoxProps } from "#lib/game/surfaces.ts";
@@ -13,7 +16,6 @@
   import { packagePrint } from "#lib/story/inserts.ts";
   import { paperTextureUrl } from "#lib/surfaces/materials.ts";
   import DepositBox from "./DepositBox.svelte";
-  import InfectionSlip from "./InfectionSlip.svelte";
   import type { Destruction } from "./openings.ts";
 
   let { view, palette, task, done, oncomplete }: Pick<GameBoxProps, "view" | "palette" | "oncomplete"> & {
@@ -50,6 +52,8 @@
   const crush = $derived(task.item === "box-0005");
   const verb = $derived(crush ? "Crush" : "Tear");
   const stock = $derived(paperTextureUrl(palette, "manila", { crease: true, seed: 43 }));
+  const cardFailures = new PrintFailures();
+  const cardStock = $derived({ palette, failures: cardFailures });
   const warning = $derived({
     "box-0005": "The box will be crushed unopened.",
     "legacy-deck": "All remaining cards will be destroyed unread.",
@@ -147,10 +151,10 @@
         <span class={side} aria-hidden="true">
           {#if task.item === "blanks"}
             {#each Array(task.count) as _, i (i)}
-              <span class="blank" style:--depth={task.count - i - 1}><InfectionSlip {task} /></span>
+              <span class="blank" style:--depth={task.count - i - 1}><PlayingCard stock={cardStock} card={infection(null, task.intensity)} /></span>
             {/each}
           {:else if task.item === "infection"}
-            <span class="blank" style:--depth={0}><InfectionSlip {task} written /></span>
+            <span class="blank" style:--depth={0}><PlayingCard stock={cardStock} card={infection(task.city, task.intensity)} /></span>
           {:else if stack.length}
             {#each stack as card, i (card.id)}
               <span class="order" style:--tilt={i % 2 === 0 ? -1 : 1}>
@@ -232,7 +236,7 @@
   .print { width: min(24rem, 42cqh); aspect-ratio: 725 / 1022; }
   canvas { display: block; width: 100%; height: 100%; }
   .checks { position: absolute; left: 7%; bottom: 5%; width: 38%; }
-  .blanks { width: min(30rem, 58cqh); aspect-ratio: 1022 / 725; }
+  .blanks { width: min(20rem, 52cqh); aspect-ratio: 5 / 7; }
   .stack { width: min(29rem, 46cqh, 72cqw); aspect-ratio: auto; container-type: inline-size; }
   .stack > span:has(.order + .order) { grid-template-rows: repeat(var(--behind), 16cqw) auto; }
   .order {

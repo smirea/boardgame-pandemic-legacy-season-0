@@ -9,7 +9,7 @@
   import type { CardStock } from "#lib/cards/print.ts";
   import RegionSwatch from "#lib/design/RegionSwatch.svelte";
   import CitySpread from "#lib/game/CitySpread.svelte";
-  import { nameOf, readable } from "#lib/game/orders.ts";
+  import { arrivalSymptomText, nameOf, readable } from "#lib/game/orders.ts";
   import { passportForSeat } from "#lib/game/seatHelpers.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
@@ -265,16 +265,9 @@
           {@const warnings = [atAgentLimit(state) && incidentWarning, atCubeLimit(state) && outbreakWarning].filter(Boolean).join(" ")}
           <small>{[agentLabel(state), surveillanceLabel(state), state.diseaseCubes && cubeLabel(state), state.contaminated && "Contaminated", warnings].filter(Boolean).join(" · ")}</small>
           {#each aim.arrivals as arrival (arrival.seat)}
-            {#if arrival.symptomsReturned || arrival.requested}
-              <small>
-                {#if aim.play.e === "weekend-rendezvous"}{nameOf(view, arrival.seat)} · {/if}
-                {#if arrival.symptomsReturned}
-                  Return {arrival.symptomsReturned} {arrival.symptomsReturned === 1 ? "Symptom" : "Symptoms"} on arrival.
-                {:else}
-                  Gain {arrival.symptomsGained} {arrival.symptomsGained === 1 ? "Symptom" : "Symptoms"} on arrival.
-                  {#if arrival.symptomsGained < arrival.requested}Symptom supply exhausted · short {arrival.requested - arrival.symptomsGained}.{/if}
-                {/if}
-              </small>
+            {@const symptomNote = arrivalSymptomText(arrival)}
+            {#if symptomNote}
+              <small>{#if aim.play.e === "weekend-rendezvous"}{nameOf(view, arrival.seat)} · {/if}{symptomNote}</small>
             {/if}
           {/each}
         {/if}

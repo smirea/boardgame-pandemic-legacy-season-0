@@ -2,7 +2,7 @@ import { piledSpecialOdds } from "@stefan.inc/boardgame-engine";
 import { pack } from "./content/pack";
 import { resolveDiseaseInfection } from "./flow";
 import { cityOfCard, phaseOf } from "./helpers";
-import type { Affiliation, CardId, CityId, RegionId } from "./ids";
+import type { Affiliation, CardId, CityId, EventId, RegionId } from "./ids";
 import { PASSPORT_COLORS } from "./ids";
 import type { FinalScoreBreakdown } from "./legacy";
 import { computeFinalScoreBreakdown } from "./legacy";
@@ -47,6 +47,7 @@ export type GameInsights = {
     byRegion: Record<RegionId, number>;
     byAffiliation: Record<Affiliation, number>;
     cityCardLocations: Partial<Record<CityId, CityCardLocation>>;
+    remainingEvents: EventId[];
   };
   threat: {
     count: number;
@@ -344,6 +345,7 @@ export function computeGameInsights(world: World, audience: "team" | "spectator"
     soviet: 0,
   };
   const locations = new Map<CityId, CityCardLocation>();
+  const remainingEvents: EventId[] = [];
 
   for (const id of game.playerDeck) {
     const card = game.playerCards[id];
@@ -352,6 +354,7 @@ export function computeGameInsights(world: World, audience: "team" | "spectator"
       locations.set(card.city, "deck");
     } else if (card.kind === "event") {
       byKind.event += 1;
+      remainingEvents.push(card.event);
     } else if (card.kind === "escalation") {
       byKind.escalation += 1;
     } else if (card.kind === "satellite") {
@@ -471,6 +474,7 @@ export function computeGameInsights(world: World, audience: "team" | "spectator"
       byRegion,
       byAffiliation,
       cityCardLocations,
+      remainingEvents: remainingEvents.sort(),
     },
     threat: {
       count: game.threatDeck.length,

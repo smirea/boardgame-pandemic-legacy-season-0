@@ -26,6 +26,7 @@
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import { seatForPassport } from "#lib/game/seatHelpers.ts";
+  import TableVote from "#lib/game/TableVote.svelte";
   import { rememberVote } from "@stefan.inc/boardgame-engine/svelte";
   import type { Palette } from "#lib/scene/palette.ts";
   import type { LiveStage } from "#lib/session/protocol.ts";
@@ -107,7 +108,6 @@
   // The last seated signature files the set. Only a table saved while it was signing spares waits here.
   const review = $derived(!!live && stage !== "personal");
   const file = $derived(view?.options.find(o => o.command.type === "DECIDE" && o.command.answer.t === "create-aliases"));
-  const voted = $derived(session?.ballots.some(b => b.player === session.player));
   const drafts = $state<Record<string, { name: string; occupation: OccupationId }>>({});
   const turn = $derived(workbench ? undefined : nextPassport(participants, signed));
   let focus = $state<{ turn: PassportColor | undefined; color: PassportColor }>();
@@ -441,8 +441,9 @@
           {#if guide}<button type="button" class="inspect" data-ping="hud:guide" onclick={() => guide.showHandbook("characters")}>Field guide</button>{/if}
           <button type="button" class="inspect" onclick={live.onstepaside}>Inspect board</button>
           {#if file}
-            <button type="button" class="authorize" data-file data-vote data-briefing-step disabled={!canParticipate || voted}
-              onclick={() => session?.send(file!.command)}>{voted ? "Waiting for the table" : "File passports →"}</button>
+            <TableVote {session} type="DECIDE" variant="authorize" step file
+              disabled={!canParticipate} onclick={() => session?.send(file!.command)}
+              label="File passports →" voted="Waiting for the table" />
           {/if}
         </div>
       </section>
