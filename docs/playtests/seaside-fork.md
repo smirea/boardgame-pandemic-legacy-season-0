@@ -2,6 +2,8 @@
 
 Full spoilers. Read root [AGENTS.md](../../AGENTS.md) fully on entry, handoff and immediately after every compaction. Repeat that instruction in every assignment and handoff.
 
+**Complete · 345 points · Poor · Debrief 239.** The team declined the offer and lost both November attempts and the single December game. The [Pursuit forecast](#forecast-mistaken-for-failure) affected their strategy. The recordings preserve the decisions they made with the information they saw.
+
 ## First November
 
 The [first year](seaside.md) remains archived through the final 460. In three separate browser profiles, Jo imported a copy of the saved November offer using Continue and Host online. Kit and Morgan rejoined under their own names. The players had the visible table and their own notes. Their one assigned choice was to decline the offer. They made the remaining decisions together on the built `9d6521b2` table.
@@ -19,7 +21,7 @@ A single turn used the last four Incident tokens. Rome drew Los Angeles from the
 - Jo 51 and Morgan 59 expected to see Morris’s two points. Funding was already ten and Pocket 19 had been opened. Inspect board showed ten during 11-02. Once the group continued, inspection at the restriction tear and the later Event selection explained the +2 award and cap. Event selection still showed ten cards out of ten. Inspection kept the award hidden until the reading closed.
 - Jo 252–253 could not tell the identical votes apart. Repeated the two awards in Table & Turns at both widths, then in a three-person room with a 1440 host and two 1728 guests. The count stayed at two through the first two votes, then changed to one on all three clients after agreement. The second vote gave the same recipient two tokens total and returned Jo’s turn to Orders. A guest could open and dismiss chat during the ballot. No document scroll.
 - Morgan 113–121 used a build that preceded the [chat limit explanation](chat-finish.md). For 250–251, check the danger count against actual public three-agent cities. Keep detailed odds in Decks. The suggested contact portraits, carry-team button position, duplicate action labels and sticker scale need a separate look. Jo’s security choices also merit a check for equivalent reveals.
-- No player reported a hard stop. The refusal details, running keypad sum and team carry preview helped them plan. Continue this copy from the result, preserving the rotation. Keep the retry’s recording separate.
+- No player reported a hard stop. The refusal details, running keypad sum and team carry preview helped them plan. The next session resumed from this result and kept the screenshot rotation and a separate retry recording.
 
 ## First November debrief and upkeep
 
@@ -121,3 +123,11 @@ From the repository root, with `archive=~/.local/share/medusa/seaside-decline/ar
 All **555 commands** verified, including 14 Undos. The 217, 154 and 184 commands produced 282, 162 and 203 playback positions. All 647 passed invariants. Both handoffs matched exactly and the three endpoints matched the exported worlds. The final recording preserved the first 183 commands and added Continue. The combined coverage report in `archive/campaign.coverage` matches three of the sixteen saved results. The thirteen earlier results are inherited. The pre-debrief copies overlap their corresponding full recordings and are excluded from the total. See also `archive/reconstruction.txt` and the individual `.coverage` reports.
 
 I copied the finished download to `~/.local/share/medusa/decline-review/`, imported it through Continue on a fresh profile and opened One screen. It went straight to the final spread. I selected both November attempts and December at 1728×1117 and 1440×932. Mexico City, Novosibirsk and Jakarta matched, as did the alias changes, Elena’s burned page, the temporary identity, funding and grades. Reload returned to December at 345. Inspect board still showed zero Incident tokens, three cities at risk and the Novosibirsk safehouse. See Jo frames 12–14 and 16–20. The second UI export, `restored.json`, matched the entire world, all sixteen results and every recorded step. Only the recording ID and its save ID changed in the recording. Coverage verified 184/184 again. The original November result and its untouched input copy still shared SHA-256 `f2240fe86fd483f2acb9de6270d60a5cf339ad2b4a05e70242a3338995c6a6fb`.
+
+### Integrated build · December 14, 2026
+
+On `0e90882f` all six repository checks passed, including 309 tests. The three exports again verified 555 commands and 647 playback positions with both handoffs intact. I reopened the final download, inspected all three results and reloaded at 345. The board showed zero Incident tokens, three cities at risk and four of five temporary safehouses in reserve alongside three permanent buildings.
+
+At both laptop sizes the replay showed Capture Sabik as active at position 43, with the projected shortfall and Hanoi in the hover details. At 149 the warning still described the next spread. Stepping through the tape at 150 showed the failure at 151. In Table & Turns I opened the November retry at step 69. Share intel named London and Morgan before Kit took the card. I undid the transfer and repeated it at the other size.
+
+On a separate copy I played from the first November result through setup for the retry. I could inspect the last reserve passport for Prescription Pills, place the three stickers, refund Warsaw and place it again. The button stayed visible at both sizes. Closing Sasha’s and Felix’s books left all nine Threat draws untouched and the identities pending. These checks added no commands to the archived campaign.
