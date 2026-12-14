@@ -147,6 +147,8 @@
   const tokens = $derived(view.campaign.rules.includes("E")
     ? `${owner.actionTokens} Action token${owner.actionTokens === 1 ? "" : "s"}` : null);
   const description = $derived([
+    alias && `${stock.palette.affiliation[alias.affiliation].label} alias`,
+    small && `In ${location.name}`,
     ...groups.map(id => `${owner.assembly.cards[id].length} ${stock.palette.affiliation[id].label} City cards`),
     remaining !== null && `${remaining} ${remaining === 1 ? "action" : "actions"} left`, recentAction,
     tokens, duty && (active ? duty : `${duty} in turn order`),
@@ -375,7 +377,7 @@
       </span>
       <span class="identity">
         <strong class:long={title.length > 10}>
-          {#if alias}<InlineSymbol id={alias.affiliation} labeled />{/if}
+          {#if alias}<InlineSymbol id={alias.affiliation} />{/if}
           <span>{title}</span>
         </strong>
         {#if recentAction && last}
@@ -385,7 +387,7 @@
         {/if}
         <span class="count">
           {#if small}
-            <span class="where"><InlineSymbol id={location.affiliation} size="sm" labeled />{location.name}</span>
+            <span class="where"><InlineSymbol id={location.affiliation} size="sm" />{location.name}</span>
           {/if}
           {#if duty}{#key duty}<b data-ink class:next={turn === 1}>{duty}</b>{/key}{/if}
           {#key owner.hand.length}
@@ -514,7 +516,7 @@
   .portrait {
     display: block;
     position: relative;
-    align-self: flex-end; width: 8.5rem;
+    align-self: flex-end; width: 8.25rem;
     filter: drop-shadow(0 0.25rem 0.25rem var(--signal-attention-halo));
   }
   .profile-slot { position: relative; flex: none; }
@@ -544,11 +546,11 @@
   .coins.empty { color: var(--ink-primary); }
   .small .coins { font-size: var(--font-size-label); right: 0; }
   .identity {
-    display: grid; gap: var(--space-1); line-height: 1.05; width: 10.5rem;
+    display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); line-height: 1.05; width: 10.5rem;
     font-size: var(--font-size-body); text-shadow: var(--shadow-slip);
     padding: var(--space-1) var(--space-2);
   }
-  .identity strong { display: flex; gap: var(--space-1); align-items: center; overflow-wrap: break-word; }
+  .identity strong { display: flex; gap: var(--space-1); align-items: center; overflow-wrap: anywhere; }
   .identity strong > span:last-child { min-width: 0; }
   strong { font-family: var(--font-display); font-size: var(--font-size-overlay-title); text-transform: uppercase; }
   .role { font-size: var(--font-size-label); }
@@ -603,22 +605,21 @@
   section:is(:not(.small), .browsing) .fan:not(.holding) .card:is(:hover, :has(+ .card-actions:hover)) { flex-grow: 1.5; max-width: 10.5rem; transform: none; }
   .small { gap: var(--space-1); }
   .browsing { z-index: var(--z-hover); }
+  .small .person { border-bottom-width: 0.25rem; }
   .small .portrait { width: 3.25rem; }
   .small .identity {
-    grid-template-columns: 1fr auto; align-items: center; gap: 0 var(--space-1);
-    width: clamp(11.25rem, 12.5vw, 12.5rem); line-height: 1; padding: 0 var(--space-1); font-size: var(--font-size-label);
+    grid-template-columns: minmax(0, 1fr); align-items: center; gap: 0;
+    width: clamp(12rem, 13.25vw, 13.5rem); line-height: 1; padding: 0 var(--space-1); font-size: var(--font-size-label);
   }
-  .small strong { grid-column: 1 / -1; font-size: var(--font-size-body); }
-  .small .count { grid-area: 2 / 1 / 3 / -1; gap: var(--space-1); white-space: nowrap; }
-  .small .where { gap: var(--space-1); margin-right: auto; white-space: normal; }
-  .small .role { grid-column: 1 / -1; font-family: var(--font-display); font-weight: 600; }
-  .small .role:has(~ .groups) { grid-column: 1; }
+  .small strong { font-size: var(--font-size-body); }
+  .small .count { gap: var(--space-1); white-space: nowrap; min-width: 0; }
+  .small .where { gap: var(--space-0-5); margin-right: auto; white-space: nowrap; }
+  .small .role { font-family: var(--font-display); font-weight: 600; }
   .small .groups, .small .groups span { gap: var(--space-0-5); }
-  .small .groups { grid-area: 3 / 2; justify-self: end; }
   strong.long { font-size: var(--font-size-body); }
   .small strong.long { font-size: var(--font-size-label); }
-  .small .long, .small .long ~ .role { line-height: 0.88; }
-  .small .cards { width: 5rem; height: 4.125rem; }
+  .small .long, .small .long ~ .role { line-height: 0.9; }
+  .small .cards { width: 4.5rem; height: 4.125rem; }
   .small:where(:not(.browsing)) .fan {
     align-items: flex-start; gap: 0; padding-inline: var(--space-3-5);
     top: 0; bottom: auto; left: var(--anchor); translate: calc(0% - var(--anchor)) 0;
