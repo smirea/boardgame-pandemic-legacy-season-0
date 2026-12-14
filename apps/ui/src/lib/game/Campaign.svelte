@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { keypadsIssued, provideKeypads } from "#lib/cards/editions.ts";
   import type { PassportColor } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { Announcements, modalFocus, provideCovers, rememberTrigger, rememberVote, restoreTrigger, Scrim } from "@stefan.inc/boardgame-engine/svelte";
@@ -56,6 +57,8 @@
   const communication = $derived(desk?.communication());
   const covers = provideCovers();
   const view = $derived(session.view!);
+  const keypads = $derived(keypadsIssued(view.campaign));
+  provideKeypads(() => keypads);
   const palette = $derived(assets.palette);
   const report = $derived(desk?.pendingReport());
   const placingIncident = $derived(report?.dealing === false);

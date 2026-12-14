@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { keypadsIssued, provideKeypads } from "#lib/cards/editions.ts";
   import { tick } from "svelte";
   import { createMilestoneScenario, MILESTONES, type MilestoneId, viewFor, type World } from "@repo/game";
   import DeckTally from "#lib/cards/DeckTally.svelte";
@@ -26,7 +27,10 @@
   let pile = $state<DrawPile>();
   let dialog = $state<HTMLDialogElement>();
   let gallery = $state<HTMLElement>();
-  const campaign = $derived(drawPiles(createMilestoneScenario(milestone, { playerCount: players, seed }).state.world));
+  const selectedWorld = $derived(createMilestoneScenario(milestone, { playerCount: players, seed }).state.world);
+  const campaign = $derived(drawPiles(selectedWorld));
+  const issued = $derived(keypadsIssued(selectedWorld.campaign));
+  provideKeypads(() => issued);
   const lists = $derived([{ title: "Campaign", decks: campaign }, { title: "Physical decks", decks: stacks }]);
   const held = $derived(selected?.cards[count - 1]);
 
@@ -236,7 +240,7 @@
               {#key flipped}
                 <div class="copy">
                   <h2>{held.title}{flipped ? " · Reverse" : ""}</h2>
-                  <p>{inspectionCopy(held, flipped)}</p>
+                  <p>{inspectionCopy(held, flipped, issued)}</p>
                 </div>
               {/key}
             {:else if !held}

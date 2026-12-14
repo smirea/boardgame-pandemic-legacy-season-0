@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { getKeypads } from "#lib/cards/editions.ts";
   import { operations, pendingFile } from "#lib/files/documents.ts";
   import { pack, passageRoom, playerDrawLabel, playReveals, type CityId, type Command, type InfiltrationSiteId, type RoomId, type OptionItem, type SeatId, type TeamId } from "@repo/game";
   import { actor, liveMotion } from "#lib/motion/layout.svelte.ts";
@@ -105,6 +106,7 @@
     if (!site || boardAim) board?.fitMap();
   }
   const guide = getGuide();
+  const keypads = getKeypads();
   let board = $state<ReturnType<typeof BoardSurface>>();
   const campaign = liveMotion();
 
@@ -1035,7 +1037,7 @@
                     <p>{nameOf(view, item.seat)}</p>
                     <h2>{item.card.title}</h2>
                     {#if item.card.face.kind === "city"}
-                      <p><RuleTerm topic="map" symbol={pack.cityById[item.card.face.city].affiliation} text={cityCardContext(item.card.face.city)} /></p>
+                      <p><RuleTerm topic="map" symbol={pack.cityById[item.card.face.city].affiliation} text={cityCardContext(item.card.face.city, keypads())} /></p>
                     {:else}<p><RulesCopy help text={item.card.text} /></p>{/if}
                     <RuleLinks card={item.card} />
                     {#if choices.length && choices.every(o => o.command.type === "ACTION")}

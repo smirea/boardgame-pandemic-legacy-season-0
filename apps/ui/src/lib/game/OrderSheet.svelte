@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { keypadsIssued, provideKeypads } from "#lib/cards/editions.ts";
   import CardPick, { type CardOption } from "./CardPick.svelte";
   import type { CardStock } from "#lib/cards/print.ts";
   import Beacon from "#lib/symbols/Beacon.svelte";
@@ -49,6 +50,8 @@
     return box.x + box.w / 2 > layout.viewW / 2;
   });
   const plan = $derived(order.plan);
+  const keypads = $derived(keypadsIssued(view.campaign));
+  provideKeypads(() => keypads);
   const picked = $derived(order.picked);
   const first = $derived(order.choices[0]!.command);
   // The engine supplies an arrival preview, including zero symptoms, for every pawn move.
@@ -113,7 +116,7 @@
     const pool = payment;
     return pool.cards.map(({ city, id, card }) => ({
       card: playerCard(card), ping: "card:" + id, selected: picked.includes(id),
-      label: pack.cityById[city].name + (roomChoice || action === "infiltrate" || action === "unlock-hatchway" ? " · Keypad " + pack.cityById[city].keypad : ""),
+      label: pack.cityById[city].name + (keypads && (roomChoice || action === "infiltrate" || action === "unlock-hatchway") ? " · Keypad " + pack.cityById[city].keypad : ""),
       reason: pool.available.has(id) ? undefined : "Change the current selection first.",
       pick: () => {
         if (plan.kind === "cities") onchoose(pack.cityById[city].name, plan.cities.get(city)!);

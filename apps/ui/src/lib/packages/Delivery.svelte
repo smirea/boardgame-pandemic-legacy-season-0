@@ -1,6 +1,6 @@
 <script lang="ts">
   import { actor, liveMotion } from "#lib/motion/layout.svelte.ts";
-  import { onMount, untrack } from "svelte";
+  import { onMount, tick, untrack } from "svelte";
   import { BRIEFCASE_STICKERS, pack, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import Illustration from "#lib/Illustration.svelte";
@@ -8,9 +8,10 @@
   import { paintReferenceLabel } from "#lib/cards/deckCards.ts";
   import { PrintFailures } from "#lib/cards/print.ts";
   import { watchPrint } from "#lib/passports/prints.ts";
+  import KeypadStickers from "./KeypadStickers.svelte";
   import ParcelSample from "./ParcelSample.svelte";
   import StickerStrip from "./StickerStrip.svelte";
-  import { packageStage, type EntranceGrip } from "./motion.svelte.ts";
+  import { packageRate, packageStage, type EntranceGrip } from "./motion.svelte.ts";
   import { labelsFor } from "./pocketPrints.ts";
   import ReferenceCards from "./ReferenceCards.svelte";
   import type { Palette } from "#lib/scene/palette.ts";
@@ -49,7 +50,23 @@
     `translate(${turn.x}px, ${turn.y}px) scale(${turn.scale}) rotateY(${angle + (facedown ? 0 : 180)}deg)` : undefined);
   const captions = $derived(landed && (!done || labels.every(({ copies }, label) => arrived(copies.length - 1, label))));
   let sheet: HTMLElement;
+  const rate = packageRate();
+  let numbered = $state(untrack(() => !rate() || document.hidden));
+  const security = $derived(item.kind === "box" && item.id === "0006");
+  const numbering = $derived(security && !restored && !history && !done && !numbered && !inventory);
 
+  $effect(() => {
+    if (numbering && !rate()) numbered = true;
+  });
+
+  async function settleNumbers() {
+    const focused = sheet.closest("[data-tray]")?.contains(document.activeElement);
+    numbered = true;
+    await tick();
+    if (focused && onfinish && !done) finish?.focus({ preventScroll: true });
+  }
+
+  const advance = $derived(!inventory && onfinish && !done && (entrance || (security && !numbering)));
   const note = $derived.by(() => {
     if (item.kind === "box") {
       if (!history) return;
@@ -124,7 +141,7 @@
   });
 
   function file() {
-    if (!landed || done || !onfinish || submitted) return;
+    if (numbering || !landed || done || !onfinish || submitted) return;
     if (!inventory) submitted = true;
     onfinish();
   }
@@ -218,7 +235,10 @@
   });
 </script>
 
-<div class="delivery" class:transfer={labels.length > 0} bind:this={sheet} tabindex="-1" role="group" aria-label={origin(item)}
+{#if numbering}
+  <KeypadStickers {palette} ready={landed} onsettle={settleNumbers} />
+{/if}
+<div inert={numbering && landed} class="delivery" class:transfer={labels.length > 0} bind:this={sheet} tabindex="-1" role="group" aria-label={origin(item)}
   {@attach feedback("PackageContents", () => ({ source: item.id }))}>
   <PaperSheet {palette} stock="security" elevated crease>
     <div class="record">
@@ -302,7 +322,8 @@
         {/each}
       </ul>
       {#if note}<p>{note}</p>{/if}
-      <button type="button" bind:this={finish} data-briefing-step={entrance && onfinish && !done ? "" : undefined} data-finish class:concealed={!onfinish && !done}
+      <button type="button" bind:this={finish} data-briefing-step={advance ? "" : undefined} aria-keyshortcuts={advance && security ? "Space" : undefined}
+        data-finish class:concealed={!onfinish && !done}
         aria-disabled={!landed || done || !onfinish} onclick={() => { if (submitted) submitted = false; else file(); }}>
         {done ? "Filed" : submitted ? "Reset gesture" : inventory ? "Return to box" : needsPress ? "Press stickers into place" : "Put away"}
       </button>

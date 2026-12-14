@@ -15,6 +15,7 @@ export { default as CityMarker } from "./board/CityMarker.svelte";
 export { default as DeckSettings } from "./cards/DeckSettings.svelte";
 export { default as DeckTally } from "./cards/DeckTally.svelte";
 export { default as ThreatSpread } from "./cards/ThreatSpread.svelte";
+export { default as KeypadStickers } from "./packages/KeypadStickers.svelte";
 export { default as GameBox } from "./packages/GameBox.svelte";
 export { default as PencilMarks } from "./cards/PencilMarks.svelte";
 export { default as PlayingCard } from "./cards/PlayingCard.svelte";

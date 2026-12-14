@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { editions, initialEditions, provideEditions } from "#lib/cards/editions.ts";
+  import { gameKeys } from "#lib/game/gameKeys.ts";
   import { provideGuide } from "#lib/tutorial/guide.svelte.ts";
   import { setPackageRate } from "#lib/packages/motion.svelte.ts";
   import { labelsFor } from "#lib/packages/pocketPrints.ts";
@@ -14,9 +16,13 @@
   import Briefcase from "#lib/resolution/Briefcase.svelte";
   import { apply, debrief, finishBudget, fundingCases, nextBudget, type FundingCase } from "./briefcase.ts";
 
+  let prints = $state({ ...initialEditions });
+  provideEditions(() => prints);
   const palette = readPalette();
   const fonts = loadPaintFonts(palette);
   const desk = deskBackdropUrl(palette);
+  let surface: HTMLElement;
+  const hotkey = gameKeys(() => surface);
   const openings: Opening[] = [
     ...boxes.map((id) => ({ kind: "box" as const, id })),
     ...doors.map((id) => ({ kind: "door" as const, id })),
@@ -184,6 +190,8 @@
   }
 </script>
 
+<svelte:document onkeydown={hotkey} />
+
 <main>
   <div class="work">
     <header>
@@ -220,7 +228,7 @@
         {/if}
       {/if}
     </header>
-    <div class="desk" data-debug-stage class:rehearsal={!!scenario} style:background-image={`url(${desk})`}>
+    <div class="desk" bind:this={surface} data-debug-stage class:rehearsal={!!scenario} style:background-image={`url(${desk})`}>
       {#await fonts then}
         {#key revision}
           {#if scenario}
@@ -260,6 +268,12 @@
     </div>
   </div>
   <aside data-debug-fixture aria-label="Package registry">
+    <h2>Keypad stickers</h2>
+    <p>Open 0006 to number the City deck once. Restore delivery to skip the transfer.</p>
+    <select aria-label="City edition" bind:value={prints.player}>
+      {#each Object.entries(editions) as [value, title] (value)}<option {value}>{title}</option>{/each}
+    </select>
+    <button type="button" onclick={() => stage({ kind: "box", id: "0006" })}>Open 0006</button>
     <h2>City stickers</h2>
     <p>Keep earlier marks. A Bug goes on a Control Center. Quarantine retires the named card before its sticker.</p>
     <div class="cases">

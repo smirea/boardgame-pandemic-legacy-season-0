@@ -4,6 +4,7 @@
 </script>
 
 <script lang="ts">
+  import { getKeypads } from "#lib/cards/editions.ts";
   import Beacon from "#lib/symbols/Beacon.svelte";
   import { AFFILIATIONS, pack, type CityId, type Affiliation, type PlayerView, type SeatId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
@@ -55,6 +56,7 @@
   } = $props();
   const handId = $props.id();
   const guide = getGuide();
+  const keypads = getKeypads();
 
   let handRoot: HTMLElement;
 
@@ -503,7 +505,7 @@
                   <span class="loading" aria-hidden="true">{item.card.title}</span>
                 {/if}
                 {#if item.card.face.kind === "city"}
-                  <span hidden id={`${handId}-${i}`}>{cityCardContext(item.card.face.city)}</span>
+                  <span hidden id={`${handId}-${i}`}>{cityCardContext(item.card.face.city, keypads())}</span>
                 {/if}
               </button>
               {#if actions && (!small || browsing) && !motion && item.card.face.kind === "city"}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { keypadsIssued, provideKeypads } from "#lib/cards/editions.ts";
   import { pack, type SeatId } from "@repo/game";
   import { onMount, untrack } from "svelte";
   import { isEditableTarget, stepItem } from "#lib/debug/keys.ts";
@@ -17,6 +18,7 @@
   let scenario: HTMLSelectElement;
   const tableFocus = retryFocus();
   const session = new ReplaySessionView();
+  provideKeypads(() => !!session.view && keypadsIssued(session.view.campaign));
   let table = $state.raw(new Table());
   let ambient = $state<"auto" | "on" | "off">("auto");
   let fixture = $state<Case | "Free play">("Opening");

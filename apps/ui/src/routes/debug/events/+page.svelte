@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { keypadsIssued, provideKeypads } from "#lib/cards/editions.ts";
   import { provideGuide } from "#lib/tutorial/guide.svelte.ts";
   import { pack, viewFor, type EventId, type Play, type SeatId, type World } from "@repo/game";
   import { getCard } from "#lib/cards/catalog.ts";
@@ -29,6 +30,7 @@
     : world.table.seats.find(s => (s.seat === holder) === (mode === "Holder"))!.player);
   const view = $derived(viewFor(result ?? world, viewer));
   provideGuide(() => view.campaign);
+  provideKeypads(() => keypadsIssued(view.campaign));
   const game = $derived(view.game!);
   const cardId = $derived("event:" + event);
   const selection = $derived.by(() => {
