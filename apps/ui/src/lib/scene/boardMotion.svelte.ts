@@ -390,7 +390,7 @@ export class BoardMotion {
       this.board = target;
       if (this.impact) {
         if (this.impact.kind === "incident") this.effects.incidentLanded(this.impact.cities, table, spectator, view);
-        await this.#progress("beat", "Mark the spent tokens", reduced ? 750 : left! <= 2 ? 1650 : 1100);
+        await this.#progress("beat", "Mark the spent tokens", reduced ? 100 : left! <= 2 ? 1650 : 1100);
         if (context.alive()) this.impact = undefined;
       }
     };
@@ -472,7 +472,7 @@ export class BoardMotion {
       const { to } = this.increase;
       const marker = cues.find(item => item.cue === "threat-level-changed");
       await this.#play("beat", "Advance the Threat marker", [
-        { move: "beat", to: { p: 1 }, ms: reduced ? 950 : 2700, ease: "linear" },
+        { move: "beat", to: { p: 1 }, ms: reduced ? 100 : 2700, ease: "linear" },
       ], p => {
         if (!reduced && p >= 0.31 && table.threatSlot !== to) table.animateThreatMove(to);
         if (reduced || p >= 0.52) deliver(marker);
@@ -546,7 +546,7 @@ export class BoardMotion {
         this.stock = { ...this.stock, [from]: to === "threat" ? [] : this.stock[from].filter(c => !lifted.has(c.id)) };
       }
       const escalation = print.face.kind === "escalation" && from === "player";
-      const direct = from === "player" && typeof to === "object";
+      const direct = from === "player" && typeof to === "object" && !flight.turnDraw;
       const reveal = !flight.deal && !direct && (from === "player" || from === "threat" || from === "reserve" || !!flight.packet);
       let focused = false;
       const focus = () => {
@@ -561,27 +561,35 @@ export class BoardMotion {
         }
         if (cue?.cue === "threat-drawn") deliver(cue);
       };
-      const readingTime = escalation ? 2050 : cue?.cue === "incident" ? 1550
-        : from !== "threat" ? 325
-        : batch.before.phase === "setup.threat" ? 750
-        : flight.bottom || batch.hold === "incident" ? 1350
-        : cues.some(item => item.cue === "agents-changed" && item.city === flight.city && item.to < 3) ? 1050 : 1250;
+      const matchesCity = (city: CityId) => !flight.city || city === flight.city;
+      const burnRevealed = (from === "threat" || flight.bottom || flight === flights.at(-1)) &&
+        batch.deferred.some(item => item.cue === "alias-burned");
+      const dramatic = escalation || flight.bottom || batch.hold === "incident" || burnRevealed ||
+        (from === "threat" && print.face.kind === "infection" &&
+          cues.some(item => item.cue === "cubes-changed" && matchesCity(item.city) && item.to > item.from && item.to >= 3));
+      const warning = from === "threat" && cues.some(item =>
+        ((item.cue === "agents-changed" || item.cue === "cubes-changed") && matchesCity(item.city) && item.to === 3 && item.to > item.from) ||
+        (item.cue === "cubes-changed" && print.face.kind === "infection" && matchesCity(item.city) && item.to > item.from) ||
+        (item.cue === "surveillance-changed" && matchesCity(item.city) && item.to > item.from) ||
+        (item.cue === "pursuit-changed" && matchesCity(item.city) && item.present) || item.cue === "pursuit-spread");
+      const readingTime = dramatic ? 1250 : warning ? 800 : from === "threat" || from === "player" ? 500 : 325;
       if (reduced) {
         table.stage.poses.flight!.p = 0.5;
         focus();
         table.stage.tick(100_000);
-        if ((reveal || flight.placements?.length) && !catchingUp) await this.#progress("beat", "Read " + print.title, readingTime);
+        if ((reveal || flight.placements?.length) && !catchingUp) await this.#progress("beat", "Read " + print.title, 100);
       } else {
         const steps: Step[] = [];
         if (reveal) steps.push(
-          { move: "flight", to: { p: 0.5 }, ms: escalation ? 620 : 385, ease: "glide" },
+          { move: "flight", to: { p: 0.5 }, ms: 275, ease: "glide" },
           { wait: readingTime, why: "Read the face" },
         );
         if (to === "threat") steps.push(
           { move: "flight", to: { p: 0.42 }, ms: 395, ease: "glide" },
           { move: "flight", to: { p: 0.72 }, ms: 610, ease: "linear" },
         );
-        steps.push({ move: "flight", to: { p: 1 }, ms: escalation ? 510 : flight.deal ? 190 : direct ? 430 : 345, ease: "glide" });
+        const landing = flight.deal ? 190 : direct ? 430 : reveal && !dramatic ? 235 : 345;
+        steps.push({ move: "flight", to: { p: 1 }, ms: landing, ease: "glide" });
         await this.#play("flight", "Place " + print.title, steps, (p) => { if (p >= 0.5) focus(); });
       }
       if (!context.alive()) return;

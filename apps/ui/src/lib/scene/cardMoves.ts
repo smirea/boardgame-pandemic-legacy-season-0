@@ -6,7 +6,6 @@ import { PILES, type Game } from "./board.ts";
 export { PILES };
 
 export const THREAT_READ = { x: 1030, y: 682, width: 156 };
-export const THREAT_ROW = { right: 1470, width: 108 };
 
 export type Pile = keyof typeof PILES;
 export type InspectablePile = Exclude<Pile, "first" | "reserve" | "end">;
@@ -27,6 +26,7 @@ export type CardMove = {
   shuffleCount?: number;
   placements?: CityId[];
   deal?: boolean;
+  turnDraw?: boolean;
   packet?: FaceUp[];
   cue?: AnimationCue;
 };
@@ -147,7 +147,8 @@ export function cardMoves(before: PlayerView, after: PlayerView, cues: readonly 
         continue;
       }
     }
-    moves.push({ id, print, from, to, cue: draw, deal: dealing && typeof to === "object" });
+    const turnDraw = !!draw && before.phase === "playing.draw" && from === "player" && typeof to === "object";
+    moves.push({ id, print, from, to, cue: draw, turnDraw, deal: dealing && typeof to === "object" });
   }
 
   // Relapse resolves after everyone has their starting hand, before any hand-limit choice.

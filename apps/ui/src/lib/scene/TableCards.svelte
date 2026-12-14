@@ -8,7 +8,7 @@
   import type { CardStock } from "#lib/cards/print.ts";
   import type { BoardRiskSpotlight } from "./parts/BoardPieces.svelte";
   import { drawWindow, percent, riskDetail, type DeckTally } from "#lib/cards/tally.ts";
-  import { pxToRem } from "#lib/design/tokens.ts";
+  import { pxToRem, rootFontSizePx } from "#lib/design/tokens.ts";
   import Beacon from "#lib/symbols/Beacon.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { AnchoredPopover } from "@stefan.inc/boardgame-engine/svelte";
@@ -21,7 +21,7 @@
   import EscalationSequence from "./EscalationSequence.svelte";
   import { cardAnchor, handSlot, type BoardMotion } from "./boardMotion.svelte.ts";
   import { deskToSheet, GAME_BOX, MONTH_TRACK, SHEET_SCALE } from "./layout.ts";
-  import { PILES, THREAT_READ, THREAT_ROW, type DeckPrompt, type Destination, type InspectablePile, type Pile } from "./cardMoves.ts";
+  import { PILES, THREAT_READ, type DeckPrompt, type Destination, type InspectablePile, type Pile } from "./cardMoves.ts";
 
   let { view, onmonth, motion, assets, root, deckPrompt = null, tally, onreserve, risks, riskSpotlights = [], deckSheet, slipDisabled = false, onriskhover, ondeck, onthreat, oninspect, showBox }: {
     view: PlayerView;
@@ -46,10 +46,31 @@
   const heatmap = $derived(Map.groupBy(riskSpotlights.filter(r => r.kind !== "card" && r.kind !== "target"), r => r.city));
   const riskCityCount = $derived(risks ? new Set(risks.map(r => r.city)).size : 0);
 
-  let hoveredPile = $state<Pile | null>(null);
+  // Orders owns manual advances, including the delayed fallback when auto-begin stalls.
+  const nextStep = '[data-orders] button[data-ping="action:next"][aria-keyshortcuts="Space"]:enabled:not([inert] *)';
+  let manual = $state("");
   $effect(() => {
-    if (!deckPrompt) hoveredPile = null;
+    manual = "";
+    if (slipDisabled || deckPrompt || motion.busy || !(view.game?.pendingTop?.t === "escalation" ||
+      view.phase === "playing.surveillance" || view.phase === "playing.draw" || view.phase === "playing.threat")) return;
+    const orders = root.querySelector("[data-orders]");
+    if (!orders) return;
+    const sync = () => { manual = root.querySelector(nextStep)?.textContent?.trim() ?? ""; };
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(orders, { childList: true, subtree: true, characterData: true, attributeFilter: ["aria-keyshortcuts", "disabled", "inert"] });
+    for (let parent = orders.parentElement; parent; parent = parent.parentElement) {
+      observer.observe(parent, { attributeFilter: ["inert"] });
+    }
+    return () => observer.disconnect();
   });
+  function advance() {
+    spot(false);
+    pinned = undefined;
+    if (deckPrompt?.pile === "player") ondeck();
+    else if (deckPrompt?.pile === "threat") onthreat();
+    else if (manual) root.querySelector<HTMLButtonElement>(nextStep)?.click();
+  }
 
   const surface = $derived(motion.table.surface!);
   const stock = $derived(motion.stock);
@@ -205,12 +226,25 @@
     const { x, y } = surface.toScreen(spot);
     return { x, y, width: surface.toScreen({ ...spot, x: spot.x + spot.width }).x - x, turn: 0, flip: 0 };
   }
+  // Keep every landing fixed as the stack grows. The second opening column clears the dock.
+  const columnSize = 5;
+  const slots = $derived.by(() => {
+    const rem = rootFontSizePx();
+    const width = 3.75 * rem;
+    const left = Math.min(surface.width - 33.5 * rem, Math.max(7 * rem, pile("threatDiscard").x + rem));
+    return Array.from({ length: motion.rowSize }, (_, index) => {
+      const column = Math.floor(index / columnSize);
+      const rows = Math.min(columnSize, motion.rowSize - column * columnSize);
+      const bottom = surface.height - (column ? 14.75 : 11.25) * rem;
+      return {
+        x: left + column * 7.625 * rem,
+        y: bottom - width * 0.7 - (rows - 1 - index % columnSize) * 1.4375 * rem,
+        width, turn: index % 2 ? 1.5 : -1.5, flip: 0,
+      };
+    });
+  });
   function discardSlot(index: number) {
-    const { x, y } = PILES.threatDiscard;
-    const { right, width } = THREAT_ROW;
-    // Reserve all the slots on the first draw so earlier cards stay still.
-    const step = Math.min(width * 1.04, (right - x - width / 2) / Math.max(1, motion.rowSize - 1));
-    const open = sized({ x: x + index * step, y, width });
+    const open = slots[index]!;
     return motion.gathering ? between(open, pile("threatDiscard"), beat, 0) : open;
   }
 
@@ -230,11 +264,16 @@
     }
     if (from === "player" || from === "threat" || flight.objective?.hidden) start.flip = -180;
     else if (from !== "reserve" && !flight.packet) return between(start, end, p);
-    if (flight.deal || (from === "player" && typeof to === "object")) return between(start, end, p);
+    if (flight.deal || (from === "player" && typeof to === "object" && !flight.turnDraw)) return between(start, end, p);
     const read = from === "threat" ? sized(THREAT_READ) : {
       x: surface.width * 0.43, y: surface.height * 0.46, turn: 0, flip: 0,
       width: Math.min(surface.width * 0.18, surface.height * 0.235),
     };
+    if (flight.turnDraw) {
+      read.x = surface.width * 0.35;
+      read.y = surface.height * 0.57;
+      read.width = surface.height * 0.16;
+    }
     if (escalation) {
       read.x = surface.width * 0.29;
       read.y = surface.height * 0.49;
@@ -327,10 +366,23 @@
 {:else if escalation && progress > 0.29 && progress < 0.88}
   <EscalationSequence scene={{ kind: "draw", progress }} pursuit={motion.lastSettled?.game?.escalationIncludesPursuit} reduced={motion.table.reduced} />
 {/if}
-{#each spread.slice(0, -1) as card, i (card.id)}
-  <div class="laid" style={position(discardSlot(i))} aria-hidden="true">
-    <PlayingCard stock={assets} card={card.print} thumbnail />
-  </div>
+{#each spread as card, i (card.id)}
+  {@const face = card.print.face}
+  {@const pose = discardSlot(i)}
+  <button type="button" class="laid" class:exposed={i === spread.length - 1 || i === columnSize - 1}
+    style={position(pose)} style:--straighten={-pose.turn + "deg"}
+    disabled={slipDisabled || motion.busy || !!inspecting} data-ping={`card:${card.id}`} data-ping-fallback="deck:threat-discard"
+    aria-label={`Threat ${i + 1} · ${card.print.title}`} class:reduced={motion.table.reduced}
+    {@attach feedback("Flipped Threat", () => ({ card: card.id }))}>
+    <span class="face"><PlayingCard stock={assets} card={card.print} /></span>
+    {#if !motion.gathering}
+      <span class="tab">
+        {#if face.kind === "infection"}<InlineSymbol id="medusa" />
+        {:else if face.kind === "threat"}<InlineSymbol id={pack.cityById[face.city].affiliation} />{/if}
+        {card.print.title}
+      </span>
+    {/if}
+  </button>
 {/each}
 {#if stock.end.length}
   {@const pose = pile("end")}
@@ -342,17 +394,18 @@
   {@const top = stock[item.key].at(-1)}
   {@const count = stock[item.key].length}
   {#if top}
-    {@const pose = item.key === "threatDiscard" && spread.length ? discardSlot(spread.length - 1) : pile(item.key)}
+    {@const stacked = item.key === "threatDiscard" && spread.length > 0}
+    {@const pose = stacked ? discardSlot(spread.length - 1) : pile(item.key)}
     {@const listed = item.key === "playerDiscard" ? tally?.player.discard : tally?.threat.discard.length}
-    <div class="discard-pile" style={position(pose)}>
+    <div class="discard-pile" class:stacked style={position(pose)}>
       <InspectSlip palette={assets.palette} headline={`${item.label} · ${listed ?? count}`} placement="top" interactive wide
-        align={item.key === "playerDiscard" ? "right" : "left"} disabled={pileSlipDisabled || !deckSheet}>
+        align={item.key === "playerDiscard" ? "right" : "left"} disabled={pileSlipDisabled || !deckSheet || (stacked && motion.busy)}>
         {#snippet trigger()}
           <span class="pile" role="group" aria-label={item.label + " · " + top.print.title}
-            data-ping={item.ping} data-ping-group={`card:${top.id}`} style:--depth={Math.min(9, Math.ceil(count / 5)) + "px"}
+            data-ping={item.ping} data-ping-group={stacked ? undefined : `card:${top.id}`} style:--depth={Math.min(9, Math.ceil(count / 5)) + "px"}
             {@attach feedback("Table pile", () => ({ pile: item.key, count }))}>
-            <PlayingCard stock={assets} card={top.print} thumbnail />
-            {#if item.key !== "threatDiscard" || !spread.length}<span class="count">{count}</span>{/if}
+            {#if !stacked}<PlayingCard stock={assets} card={top.print} thumbnail />{/if}
+            <span class="count">{count}</span>
           </span>
         {/snippet}
         {@render deckSheet?.(item.key)}
@@ -392,8 +445,6 @@
           aria-keyshortcuts={activePrompt ? "Space" : undefined}
           aria-label={item.label + " · " + item.count + (activePrompt ? " · " + activePrompt.label : "")}
           style:--depth={Math.min(9, Math.ceil(item.count / 5)) + "px"}
-          onpointerenter={() => hoveredPile = item.key}
-          onpointerleave={() => { if (hoveredPile === item.key) hoveredPile = null; }}
           onclick={() => {
             if (activePrompt || !deckSheet) {
               spot(false);
@@ -406,9 +457,6 @@
             <span aria-hidden="true"><PlayingCard stock={assets} card={item.print} reverse thumbnail /></span>
           {/if}
           <span class="count" aria-hidden="true" class:low={item.key === "player" && !dealing && turnsLeft <= 2} class:critical={risk}>{item.count}</span>
-          {#if activePrompt && !flight && item.count > 0}
-            <Beacon turns={5} />
-          {/if}
         </button>
       {/snippet}
       {#if previewRisk && tally}
@@ -440,16 +488,21 @@
   {/each}
 {/if}
 
-{#if deckPrompt && !flight && stock[deckPrompt.pile] > 0 && hoveredPile !== deckPrompt.pile}
-  {@const pose = pile(deckPrompt.pile)}
-  <div
-    class="deck-prompt"
-    aria-hidden="true"
-    style:left={pxToRem(pose.x)}
-    style:top={pxToRem(pose.y - pose.width * 0.7)}
-  >
-    <span>{deckPrompt.label}</span>
-  </div>
+{#if !slipDisabled && (deckPrompt || manual)}
+  <button type="button" class="deck-prompt" data-ping="action:advance"
+    data-ping-fallback={deckPrompt ? `deck:${deckPrompt.pile} action:next hud:orders` : "action:next hud:orders"}
+    onclick={advance}
+    {@attach feedback("Advance turn", () => ({ phase: view.phase }))}>
+    {#if !flight}{#key deckPrompt?.label ?? manual}<Beacon tone="attention" turns={5} />{/key}{/if}
+    {#if deckPrompt}
+      {#if deckPrompt.pile === "player"}Player · {deckPrompt.label}
+      {:else if view.phase === "playing.threat" && view.game}
+        Threat · {view.game.threatsDrawnThisTurn + 1} of {view.game.threatsDrawnThisTurn + view.game.threatsLeft}
+      {:else}{deckPrompt.label}{/if} →
+    {:else}
+      {manual}
+    {/if}
+  </button>
 {/if}
 
 <div
@@ -636,7 +689,21 @@
   .shuffle strong {
     font-weight: 800; font-size: var(--font-size-display); line-height: 1.1; font-family: var(--font-display); text-transform: uppercase;
   }
-  .laid { pointer-events: none; box-shadow: var(--shadow-slip); }
+  .laid { cursor: zoom-in; pointer-events: none; z-index: var(--z-hud); }
+  .laid.exposed:enabled, .laid:enabled .tab { pointer-events: auto; }
+  .face { display: block; pointer-events: none; box-shadow: var(--shadow-lifted); transform-origin: bottom; }
+  .tab {
+    display: flex; align-items: center; justify-content: center; gap: var(--space-1);
+    position: absolute; top: 0; left: 50%; translate: -50% 0; width: 7.25rem; height: 1.375rem;
+    background: var(--surface-manila); color: var(--ink-paper); box-shadow: var(--shadow-slip);
+    font-size: var(--font-size-label); font-family: var(--font-display); font-weight: 700; line-height: 1; white-space: nowrap;
+  }
+  .laid:enabled:is(:hover, :focus-visible) { z-index: var(--z-hover); }
+  .laid:enabled:is(:hover, :focus-visible) .face { transform: translateY(-100%) rotate(var(--straighten)) scale(2.7); }
+  .laid:enabled:is(:hover, :focus-visible) .tab { background: var(--surface-saffron); }
+  @media (prefers-reduced-motion: no-preference) {
+    .laid:not(.reduced) .face { transition: transform var(--duration-fast) var(--ease-mechanical); }
+  }
   .pile, .flight, .laid, .inspection { position: absolute; aspect-ratio: 5 / 7; }
   .pile {
     cursor: pointer; border-radius: 4%; background: var(--surface-manila); box-shadow: 0 var(--depth) var(--surface-manila-deep), var(--shadow-lifted);
@@ -656,6 +723,9 @@
   .deck-pile, .discard-pile { position: absolute; display: grid; }
   .deck-pile .pile, .discard-pile .pile { position: relative; width: 100%; }
   .discard-pile { aspect-ratio: 5 / 7; }
+  .discard-pile.stacked { translate: 35% 0; align-items: end; justify-items: end; pointer-events: none; z-index: var(--z-hud); }
+  .discard-pile.stacked .pile { pointer-events: auto; aspect-ratio: auto; }
+  .discard-pile.stacked .count { position: static; display: block; }
   .count, .band {
     padding: 0 var(--space-1); background: var(--ink-paper); color: var(--surface-manila);
     font-size: var(--font-size-label); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.3;
@@ -683,8 +753,15 @@
   .deck-prompt {
     position: absolute;
     z-index: var(--z-hud);
-    pointer-events: none;
-    transform: translate(-50%, calc(-100% - var(--space-3)));
+    right: 16rem;
+    bottom: 11rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 12.5rem;
+    width: max-content;
+    height: 2.75rem;
+    cursor: pointer;
     white-space: nowrap;
     padding: var(--space-1) var(--space-2-5);
     background: var(--surface-saffron);
@@ -692,23 +769,14 @@
     border: 2px solid var(--ink-paper);
     box-shadow: var(--shadow-lifted);
     font-family: var(--font-display);
-    font-size: var(--font-size-card-title);
+    font-size: var(--font-size-body);
     font-weight: 700;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.02em;
     text-transform: uppercase;
     line-height: 1.1;
     font-variant-numeric: tabular-nums;
   }
-  .deck-prompt::after {
-    content: "";
-    position: absolute;
-    left: 50%;
-    top: 100%;
-    translate: -50% 0;
-    border-width: 0.375rem 0.375rem 0 0.375rem;
-    border-style: solid;
-    border-color: var(--ink-paper) transparent transparent transparent;
-  }
+  .deck-prompt:hover { background: var(--surface-manila); }
   .flight, .inspection { z-index: var(--z-draw); pointer-events: none; }
   .flight { transform-style: preserve-3d; }
   .flight.packet { box-shadow: 1px 2px var(--surface-manila), 2px 3px var(--ink-paper), 3px 5px var(--surface-manila), var(--shadow-slip); }
