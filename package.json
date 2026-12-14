@@ -14,6 +14,7 @@
     "lint:arch": "bun scripts/lint-arch.ts",
     "lint:ci": "oxlint",
     "lint:design": "bun scripts/lint-design.ts",
+    "lint:perf": "bun scripts/lint-perf.ts",
     "postinstall": "[ ! -d .git ] || lefthook install",
     "secrets:github": "env-manager sync github prod",
     "secrets:push": "env-manager sync cloudflare prod --cwd apps/signal",

@@ -190,15 +190,15 @@
   }
   .edit { justify-self: center; margin-inline: var(--space-10); rotate: -1.8deg; }
   .corner {
-    --peel: 2.9rem;
     position: absolute;
     right: 7.2%;
     bottom: 4.9%;
-    width: var(--peel);
+    width: 2.9rem;
     aspect-ratio: 1;
     cursor: pointer;
+    transform-origin: right bottom;
     filter: drop-shadow(-0.1rem -0.14rem 0.22rem color-mix(in srgb, var(--surface-coffee) 55%, transparent));
-    transition: width var(--duration-fast);
+    transition: transform var(--duration-fast);
   }
   /* The lifted corner shows the leaf beneath it, then its own reverse folded back over the page. */
   .corner::before, .corner::after {
@@ -215,8 +215,14 @@
     border-radius: 0.8rem 0 0;
     clip-path: polygon(0 0, 100% 0, 0 100%);
   }
-  .corner.back { right: auto; left: 7.2%; scale: -1 1; }
-  .corner:hover { --peel: 3.5rem; }
+  .corner:hover { transform: scale(1.207); }
+  .corner.back {
+    right: auto;
+    left: 7.2%;
+    transform-origin: left bottom;
+    transform: scaleX(-1) translateX(-100%);
+  }
+  .corner.back:hover { transform: scale(1.207) scaleX(-1) translateX(-100%); }
   .exit {
     position: absolute;
     right: 4%;

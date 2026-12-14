@@ -120,6 +120,7 @@
         if (!observer) {
           document.addEventListener("transitionend", afterTransition, true);
           observer = new MutationObserver(updateNotice);
+          /* lint-perf:allow-body-observer */
           observer.observe(document.body, {
             subtree: true, childList: true,
             attributeFilter: ["inert", "open", "class", "hidden", "aria-hidden"],

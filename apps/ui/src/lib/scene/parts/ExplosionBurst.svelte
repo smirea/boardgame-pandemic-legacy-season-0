@@ -1,9 +1,29 @@
+<script lang="ts" module>
+  import { OctahedronGeometry, PlaneGeometry, SphereGeometry } from "three";
+
+  const FLASH_GEO = new SphereGeometry(1, 20, 16);
+  const SPARK_GEO = new OctahedronGeometry(1, 0);
+  const SMOKE_GEO = new PlaneGeometry(1, 1);
+  const SPARK_COUNT = 22;
+</script>
+
 <script lang="ts">
   import PieceBeacon from "./PieceBeacon.svelte";
   import type { CityId } from "@repo/game";
   import { T, useTask, useThrelte } from "@threlte/core";
   import { onDestroy } from "svelte";
-  import { AdditiveBlending, Color, DoubleSide, ShaderMaterial, type Mesh } from "three";
+  import {
+    AdditiveBlending,
+    Color,
+    DoubleSide,
+    InstancedMesh,
+    Matrix4,
+    MeshBasicMaterial,
+    Quaternion,
+    ShaderMaterial,
+    Vector3,
+    type Mesh,
+  } from "three";
   import { CITY_POS } from "#lib/board/mapData.ts";
   import { sheetToDesk } from "../layout.ts";
   import type { Palette } from "../palette.ts";
@@ -122,13 +142,57 @@
     `,
   });
 
-  onDestroy(() => smokeMat.dispose());
+  const sparkMat = new MeshBasicMaterial({
+    transparent: true,
+    opacity: 1,
+    blending: AdditiveBlending,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  const sparkMesh = new InstancedMesh(SPARK_GEO, sparkMat, SPARK_COUNT);
+  sparkMesh.frustumCulled = false;
+  sparkMesh.raycast = () => {};
+  const sparkMatrix = new Matrix4();
+  const sparkPos = new Vector3();
+  const sparkScale = new Vector3();
+  const sparkQuat = new Quaternion();
+  const sparkColor = new Color();
+
+  onDestroy(() => {
+    smokeMat.dispose();
+    sparkMat.dispose();
+    sparkMesh.dispose();
+  });
 
   $effect(() => {
     smokeMat.uniforms.uProgress!.value = p;
     smokeMat.uniforms.uCoreColor!.value.set(primaryColor);
     smokeMat.uniforms.uSmokeColor!.value.set(spec.kind === "medusa" ? palette.room : palette.ink);
     smokeMat.uniforms.uSeed!.value = spec.seed ?? 3.1;
+
+    const showSparks = active && p < 0.85;
+    sparkMesh.visible = showSparks;
+    if (showSparks) {
+      const sparkFade = Math.max(0, 1 - p / 0.85);
+      sparkMat.opacity = sparkFade;
+      const t = p * 1.15;
+      for (let i = 0; i < sparks.length; i++) {
+        const spark = sparks[i]!;
+        const travel = spark.speed * (1 - Math.exp(-t * 3.1 * spark.drag));
+        const rawY = spark.up * t - 0.16 * t * t;
+        const sy = Math.max(0.003, rawY < 0 ? Math.abs(rawY) * 0.25 : rawY);
+        const s = spark.size * (0.45 + sparkFade * 0.75);
+        sparkPos.set(Math.cos(spark.angle) * travel, sy, Math.sin(spark.angle) * travel);
+        sparkScale.set(s, s, s);
+        sparkMatrix.compose(sparkPos, sparkQuat, sparkScale);
+        sparkMesh.setMatrixAt(i, sparkMatrix);
+        sparkColor.set(i % 3 === 0 ? palette.lamp : i % 2 === 0 ? primaryColor : rimColor);
+        sparkMesh.setColorAt(i, sparkColor);
+      }
+      sparkMesh.count = sparks.length;
+      sparkMesh.instanceMatrix.needsUpdate = true;
+      if (sparkMesh.instanceColor) sparkMesh.instanceColor.needsUpdate = true;
+    }
     invalidate();
   });
 
@@ -163,7 +227,7 @@
     <!-- Blinding incandescent blast core -->
     {#if flashOpacity > 0.01}
       <T.Mesh position={[0, 0.014, 0]} scale={flashScale}>
-        <T.SphereGeometry args={[1, 20, 16]} />
+        <T is={FLASH_GEO} dispose={false} />
         <T.MeshBasicMaterial
           color={palette.lamp}
           transparent
@@ -174,7 +238,7 @@
         />
       </T.Mesh>
       <T.Mesh position={[0, 0.014, 0]} scale={flashScale * 1.55}>
-        <T.SphereGeometry args={[1, 20, 16]} />
+        <T is={FLASH_GEO} dispose={false} />
         <T.MeshBasicMaterial
           color={primaryColor}
           transparent
@@ -194,33 +258,11 @@
     {/if}
 
     <!-- Ballistic glowing 3D embers/sparks -->
-    {#if p < 0.85}
-      {@const sparkFade = Math.max(0, 1 - p / 0.85)}
-      {#each sparks as spark, i (i)}
-        {@const t = p * 1.15}
-        {@const travel = spark.speed * (1 - Math.exp(-t * 3.1 * spark.drag))}
-        {@const rawY = spark.up * t - 0.16 * t * t}
-        {@const sy = Math.max(0.003, rawY < 0 ? Math.abs(rawY) * 0.25 : rawY)}
-        <T.Mesh
-          position={[Math.cos(spark.angle) * travel, sy, Math.sin(spark.angle) * travel]}
-          scale={spark.size * (0.45 + sparkFade * 0.75)}
-        >
-          <T.OctahedronGeometry args={[1, 0]} />
-          <T.MeshBasicMaterial
-            color={i % 3 === 0 ? palette.lamp : i % 2 === 0 ? primaryColor : rimColor}
-            transparent
-            opacity={sparkFade}
-            blending={AdditiveBlending}
-            depthWrite={false}
-            toneMapped={false}
-          />
-        </T.Mesh>
-      {/each}
-    {/if}
+    <T is={sparkMesh} dispose={false} />
 
     <!-- Billowing scorched / biohazard smoke cloud billboard -->
     <T.Mesh bind:ref={smokeMesh} position={[0, smokeY, 0]} scale={[smokeScale, smokeScale, 1]}>
-      <T.PlaneGeometry args={[1, 1]} />
+      <T is={SMOKE_GEO} dispose={false} />
       <T is={smokeMat} dispose={false} />
     </T.Mesh>
   </T.Group>

@@ -447,6 +447,7 @@
     background: url("../game/art/riviera.webp") center / cover;
     animation: establish 2.4s var(--ease-mechanical) both;
   }
+  /* lint-perf:allow-paint-animation */
   @keyframes establish { from { transform: scale(1.055); filter: brightness(0.62); } }
   @media (prefers-reduced-motion: reduce) { .poster, main aside { animation: none; } }
   section {

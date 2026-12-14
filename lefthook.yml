@@ -16,6 +16,9 @@ pre-commit:
           - name: arch
             glob: ["{apps,packages}/**/*.{ts,svelte}", "scripts/lint-arch.*"]
             run: bun run lint:arch --staged
+          - name: perf
+            glob: ["apps/ui/src/**/*.{svelte,css,ts}", "scripts/lint-perf.*"]
+            run: bun run lint:perf --staged
           - name: typecheck
             glob: "*.{js,mjs,mts,ts,tsx,svelte,json,jsonc}"
             run: bun run typecheck

@@ -66,26 +66,52 @@
     view?.game?.threatDiscard.at(-1)?.city : undefined);
   const goal = $derived(step?.example === "known-target" ?
     view?.game?.objectives.find(o => o.status === "active" && o.targetCities?.length === 1)?.positions[0] : undefined);
-  const belowTools = $derived.by(() => {
+  let belowTools = $state(0);
+  let landmarkRect = $state<{ x: number; y: number; width: number; height: number }>();
+
+  const landmarkKey = $derived(
+    !standalone && step && "landmark" in step.target ? step.target.landmark : undefined,
+  );
+
+  $effect(() => {
+    const host = frame;
     const tools = guide.landmarks.get("tools");
-    if (!frame || !tools || !surface) return 0;
-    return tools.getBoundingClientRect().bottom - frame.getBoundingClientRect().top + 12;
+    const el = landmarkKey ? guide.landmarks.get(landmarkKey) : undefined;
+    if (!host || !surface) {
+      belowTools = 0;
+      landmarkRect = undefined;
+      return;
+    }
+    const measure = () => {
+      const parent = host.getBoundingClientRect();
+      belowTools = tools ? tools.getBoundingClientRect().bottom - parent.top + 12 : 0;
+      if (el) {
+        const box = el.getBoundingClientRect();
+        const pad = 4;
+        landmarkRect = {
+          x: box.left - parent.left - 5,
+          y: box.top - parent.top - pad,
+          width: box.width + 10,
+          height: box.height + 2 * pad,
+        };
+      } else {
+        landmarkRect = undefined;
+      }
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(host);
+    if (tools) ro.observe(tools);
+    if (el && el !== tools) ro.observe(el);
+    return () => ro.disconnect();
   });
+
   const target = $derived.by(() => {
     if (standalone || !surface || !step || !view?.game) return;
     const place = step.target;
     if ("landmark" in place) {
-      const element = guide.landmarks.get(place.landmark);
-      if (!element || !frame) return;
-      const box = element.getBoundingClientRect();
-      const parent = frame.getBoundingClientRect();
-      const pad = 4;
-      const rect = {
-        x: box.left - parent.left - 5,
-        y: box.top - parent.top - pad,
-        width: box.width + 10,
-        height: box.height + 2 * pad,
-      };
+      const rect = landmarkRect;
+      if (!rect) return;
       const dockLeft = rect.x + rect.width / 2 < surface.width * 0.5;
       return {
         x: dockLeft ? rect.x + rect.width / 2 : rect.x,
