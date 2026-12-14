@@ -52,7 +52,7 @@
           <p data-ping={`objective:${o.id}`}>
             <span>{o.title}</span>
             <b class:good={completed} class:poor={failed}>
-              {completed ? "✓ Complete" : failed ? "× Failed" : "Unresolved"}{completed && retry ? " · carries over" : ""}
+              {completed ? "✓ Complete" : failed ? "× Failed" : "Pending debrief"}{completed && retry ? " · carries over" : ""}
             </b>
           </p>
         {/each}

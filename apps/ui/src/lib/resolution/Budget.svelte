@@ -106,6 +106,14 @@
 
   let catalogScroll = $state(false);
   let choicesScroll = $state(false);
+  let stickerOffset = 0;
+  function restoreStickerList(list: HTMLElement) {
+    if (untrack(() => selected?.id) !== "counter-surveillance") return;
+    void tick().then(() => {
+      if (list.isConnected) list.scrollTop = stickerOffset;
+    });
+  }
+
   function indicateOverflow(show: (overflow: boolean) => void) {
     return (list: HTMLElement) => {
       const observer = new ResizeObserver(() => show(list.scrollHeight > list.clientHeight));
@@ -347,7 +355,8 @@
                 <h3>Placed</h3>
                 <strong>{destinationLabel(view, placed)}</strong>
                 {#if placed.t === "counter-surveillance"}
-                  <span>Surveillance remaining <SymbolTrack id="surveillance" filled={view.game!.cities[placed.city].surveillance} total={3} /></span>
+                  {@const remaining = view.game!.cities[placed.city].surveillance}
+                  <span>{remaining ? `Surveillance remaining · ${remaining}` : "No surveillance stickers left"} <SymbolTrack id="surveillance" filled={remaining} total={3} /></span>
                 {/if}
                 {#if view.viewerSeat}
                   <p>{available ? "Choose another upgrade or finish." : "Finish upgrades or refund a purchase."}</p>
@@ -385,8 +394,9 @@
                   Choose on the map or below · {selected.cities.length} {selected.cities.length === 1 ? "city" : "cities"}
                   {#if choicesScroll}<small>↕ Scroll</small>{/if}
                 </h3>
-                <div class="targets" {@attach indicateOverflow(value => choicesScroll = value)}>
-                  <CitySpread cities={selected.cities} selected={city} onpick={pickCity} />
+                <div class="targets" {@attach indicateOverflow(value => choicesScroll = value)} {@attach restoreStickerList}
+                  onscroll={event => { if (selected?.id === "counter-surveillance") stickerOffset = event.currentTarget.scrollTop; }}>
+                  <CitySpread cities={selected.cities} selected={city} onpick={pickCity} marker={selected.id === "counter-surveillance" ? stickers : undefined} />
                 </div>
                 <div class="purchase" data-motion={actor("slot", "placement/" + selected.name)}>
                   {#if city}
@@ -422,7 +432,7 @@
                   {item.name}<small>{item.destination} →</small>
                 </button>
               {:else}
-                <p>{item.name}<small>{item.destination}</small></p>
+                <p>{item.name} · {item.destination}</p>
               {/if}
               <b>{item.cost ? `−${item.cost}` : "Free"}</b>
               {#if item.refund}
@@ -509,12 +519,16 @@
   <CitySpread cities={item.cities} selected={city} marker={surveillance} onpick={(id) => { location = id; showCities(false); }} />
 {/snippet}
 
+{#snippet stickers(id: CityId)}
+  <span class="count"><InlineSymbol id="surveillance" labeled /> {view.game!.cities[id].surveillance}</span>
+{/snippet}
+
 {#snippet surveillance(id: CityId, remove = false)}
   {@const count = view.game!.cities[id].surveillance}
   {#if count || remove}
     <span class="count">
-      <SymbolTrack id="surveillance" filled={count} total={3} />
-      {#if remove} → <SymbolTrack id="surveillance" filled={Math.max(0, count - 1)} total={3} />{/if}
+      {count} <SymbolTrack id="surveillance" filled={count} total={3} />
+      {#if remove} → {Math.max(0, count - 1)} <SymbolTrack id="surveillance" filled={Math.max(0, count - 1)} total={3} />{/if}
     </span>
   {/if}
 {/snippet}
@@ -621,6 +635,7 @@
   img { width: 6.5rem; height: 7rem; object-fit: cover; padding: var(--space-1); background: var(--surface-sticker); box-shadow: var(--shadow-slip); rotate: -3deg; }
   .symbol { font-size: var(--font-size-poster); }
   .targets, .recipients { flex: 1 1 3rem; min-height: 3rem; }
+  .targets { scroll-snap-type: y mandatory; }
   .place h3 { padding-top: var(--space-1); }
   .receipt .sheet { gap: var(--space-1); }
   @container (height < 19rem) {
