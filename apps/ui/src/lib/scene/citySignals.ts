@@ -41,6 +41,6 @@ export function cityMarks(
     else mark(city, kind, 1, 1, intensity);
   }
   const current = pack.cities[ring.index!];
-  if (current && ring.drawn! > 0) mark(current.id, "hover", 1, ring.drawn);
+  if (current && ring.drawn! > 0) mark(current.id, "resolved", 1, ring.drawn);
   return marks;
 }

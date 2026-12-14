@@ -394,7 +394,6 @@
           <span class="pile" role="group" aria-label={`${item.label} · ${listed ?? count} · ${top.print.title}`}
             data-ping={item.ping} data-ping-group={stacked ? undefined : `card:${top.id}`} style:--depth={Math.min(9, Math.ceil(depthCount / 5)) + "px"}
             {@attach feedback("Table pile", () => ({ pile: item.key, count }))}>
-            <Beacon shape="box" preset="inspect" onHover />
             <PlayingCard stock={assets} card={top.print} thumbnail />
           </span>
         {/snippet}
@@ -417,7 +416,6 @@
       } else inspecting = { card: card.print, id: card.id, trigger: event.currentTarget };
     }}
     {@attach feedback("Table pile", () => ({ pile: "first", count: stock.first.length }))}>
-    <Beacon shape="box" preset="inspect" onHover />
     <PlayingCard stock={assets} card={card.print} thumbnail />
   </button>
 {/if}
@@ -464,7 +462,8 @@
           {#if item.count}
             <span aria-hidden="true"><PlayingCard stock={assets} card={item.print} reverse thumbnail /></span>
           {/if}
-          {#if !flight}<Beacon shape="box" preset={activePrompt ? risk ? "urgentAction" : "nextAction" : risk ? "lowSupply" : "inspect"} onHover={!activePrompt && !risk} />{/if}
+          {#if !flight && activePrompt}<Beacon shape="box" preset={risk ? "urgentAction" : "nextAction"} />
+          {:else if !flight && risk}<Beacon shape="box" preset="lowSupply" />{/if}
         </button>
       {/snippet}
       {#if previewRisk && tally}
@@ -602,7 +601,6 @@
             {...riskEvents}
             onclick={oninspect ?? (() => toggle("risk"))}
           >
-            <Beacon shape="box" preset="inspect" onHover />
             <InlineSymbol id={risks.some(r => r.kind === "outbreak") ? "outbreak" : "incident"} />
             {riskCityCount} at risk
           </button>
@@ -821,7 +819,6 @@
     display: flex; align-items: center; justify-content: flex-end; background: transparent;
     padding: 0; border: 0; cursor: pointer; border-radius: var(--space-1);
   }
-  .supply:not(.kremlin):hover { box-shadow: inset 0 0 0 1px var(--ink-paper); }
   .supply:not(.kremlin) span {
     position: relative;
     background: var(--surface-manila); color: var(--ink-paper); box-shadow: var(--shadow-slip);

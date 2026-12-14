@@ -32,7 +32,7 @@ export const citySignals = {
   legalAgents: { intent: "highlight", secondary: red },
   legalCubes: { intent: "highlight", secondary: green },
   legalBoth: { intent: "highlight", color: red, secondary: green, dashed: true },
-  hover: { intent: "focus", color: "var(--surface-sticker)" },
+  resolved: { intent: "focus", color: "var(--surface-sticker)" },
   card: { intent: "highlight", tone: "info" },
   target: { intent: "highlight", dashed: true },
   "chance-low": { intent: "warning", tone: "muted", intensity: 0.1 },
@@ -49,7 +49,7 @@ export const citySignals = {
 export const beaconPresets = {
   ...citySignals,
   selected: { intent: "highlight", tone: "accent", intensity: 0.65 },
-  inspect: { intent: "focus", tone: "attention", intensity: 0.35 },
+  rehearsal: { intent: "focus", tone: "attention", intensity: 0.35 },
   nextAction: { intent: "action" },
   availableAction: { intent: "action", tone: "accent" },
   urgentAction: { intent: "action", tone: "danger", intensity: 0.85 },

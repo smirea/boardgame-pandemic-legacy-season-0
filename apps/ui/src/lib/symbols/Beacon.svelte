@@ -2,7 +2,6 @@
   import { beaconPresets, type BeaconPreset, beaconDefaults, beaconIntents, beaconOutline, targetElement, traceElements, type BeaconIntent, type BeaconMotion, type BeaconShape, type BeaconTarget, type BeaconTone } from "./beacon.ts";
   type Props = {
     preset?: BeaconPreset;
-    onHover?: boolean;
     shape?: BeaconShape;
     targets?: readonly BeaconTarget[];
     intent?: BeaconIntent;
@@ -20,7 +19,7 @@
     progress?: number;
     dashed?: boolean;
   };
-  let { preset, onHover = false, intensity: overrideIntensity, ...overrides }: Props = $props();
+  let { preset, intensity: overrideIntensity, ...overrides }: Props = $props();
   const treatment: Props = $derived(preset ? beaconPresets[preset] : {});
   const intensity = $derived(overrideIntensity ?? treatment.intensity ?? beaconDefaults.intensity);
   const { shape = "circle", targets, intent = "highlight", tone, color, secondary, motion, turns, speed = 1,
@@ -70,7 +69,7 @@
   });
 </script>
 
-<span bind:this={host} bind:clientWidth={w} bind:clientHeight={h} class:onHover data-beacon={preset ?? intent} data-intensity={intensity} data-ambient-animation aria-hidden="true"
+<span bind:this={host} bind:clientWidth={w} bind:clientHeight={h} data-beacon={preset ?? intent} data-intensity={intensity} data-ambient-animation aria-hidden="true"
   class={tone ?? base.tone} style:--bleed={targets ? "0px" : gap + stroke / 2 + "px"}
   style:--glint={color === "var(--surface-sticker)" ? "var(--ink-paper)" : undefined} style:--paint={color} style:--stroke={stroke + "px"} style:--blur={glow * strength + "px"}
   style:--duration={duration + "ms"} style:--cycles={cycles}>
@@ -96,7 +95,6 @@
 
 <style>
   span { position: absolute; inset: calc(-1 * var(--bleed)); z-index: 1; pointer-events: none; color: var(--paint, var(--tone)); }
-  :global(*:not(:hover)) > .onHover { display: none; }
   .attention { --tone: var(--signal-attention); }
   .info { --tone: var(--signal-blueprint); }
   .accent { --tone: var(--signal-accent); }

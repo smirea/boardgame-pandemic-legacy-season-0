@@ -134,8 +134,7 @@
               onclick={() => pickTokens ? focusBlueprint() : available && target && onroom?.(target)}
             >
               {#if chosen}<Beacon shape="box" preset="selected" />
-              {:else if !presenting && (target || pickTokens)}<Beacon shape="box" preset={available && !choice && !pickTokens ? "availableAction" : "nextAction"} />
-              {:else}<Beacon shape="box" preset="inspect" onHover />{/if}
+              {:else if !presenting && (target || pickTokens)}<Beacon shape="box" preset={available && !choice && !pickTokens ? "availableAction" : "nextAction"} />{/if}
               {#if area.open}
                 {#if area.replaced}
                   <span class="patch" style:--left={1 - overlay}>
@@ -236,7 +235,7 @@
                 data-ping={`passage:${path.edge.id}`}
                 aria-label={[path.marking, name, detail].filter(Boolean).join(" · ")}
                 aria-disabled={!ready} onclick={() => ready && onedge?.(path.edge.id)}>
-                <Beacon preset={ready ? "availableAction" : "inspect"} onHover={presenting || !path.route?.legal} />
+                {#if !presenting && path.route?.legal}<Beacon preset={ready ? "availableAction" : "legal"} />{/if}
                 ×
                 {#if path.tunnel}
                   <span class="tunnel" style:--left={1 - placed}><InlineSymbol id="tunnel" size="fill" /></span>
@@ -259,7 +258,8 @@
                     aria-pressed={pick ? selectedToken === token.id : undefined}
                     aria-disabled={!pick && !ready}
                     onclick={() => pick ? ontoken?.(token.id) : ready && onedge?.(path.edge.id)}>
-                    <Beacon preset={pick ? selectedToken === token.id ? "selected" : "nextAction" : ready ? "availableAction" : "inspect"} onHover={!pick && (presenting || !path.route?.legal)} />
+                    {#if pick}<Beacon preset={selectedToken === token.id ? "selected" : "nextAction"} />
+                    {:else if !presenting && path.route?.legal}<Beacon preset={ready ? "availableAction" : "legal"} />{/if}
                   </button>
                 </span>
               {/each}

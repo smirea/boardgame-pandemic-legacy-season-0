@@ -339,7 +339,7 @@
                     else if (row.reason) soundscape.playFoley("ui-reject", { intensity: 0.55 });
                   }}
                 >
-                  {#if focus?.action === row.kind}<Beacon shape="box" preset="inspect" />{/if}
+                  {#if focus?.action === row.kind}<Beacon shape="box" preset="rehearsal" />{/if}
                   <InlineSymbol id={row.kind === "assemble-team" ? `van-${here.affiliation}` : row.symbol} />
                   <span class="order-name">
                     {row.name}

@@ -616,7 +616,7 @@
         aria-disabled={reserved || !canEdit ? true : undefined}
         onclick={() => selectOccupation(job.id)}
       >
-        {#if job.id === occupation || (!reserved && canEdit)}<Beacon shape="box" preset={job.id === occupation ? "selected" : "inspect"} onHover={job.id !== occupation} />{/if}
+        {#if job.id === occupation}<Beacon shape="box" preset="selected" />{/if}
         <img src={occupationPrint(job.id)} alt="" {@attach watchPrint(illustrations, () => job.name)} />
         <strong>{job.name}{#if reserved}<em>Taken by {reserved}</em>{/if}</strong>
         <span><RulesCopy text={job.text} /></span>

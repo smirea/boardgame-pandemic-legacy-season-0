@@ -103,7 +103,7 @@
                   <button type="button" data-ping={`seat-color:${seat}:${choice}`} style:--chip={palette.seat[choice].color} aria-label={`${choice} passport for ${person.name}`}
                     aria-pressed={color === choice}
                     onclick={() => { if (color !== choice) session.send({ type: "ASSIGN_PASSPORT", player: view.viewer, seat, passport: choice }); }}>
-                    <Beacon preset={color === choice ? "selected" : "inspect"} onHover={color !== choice} />
+                    {#if color === choice}<Beacon preset="selected" />{/if}
                     {color === choice ? "✓" : ""}
                   </button>
                 {/each}

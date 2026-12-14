@@ -110,7 +110,7 @@
           {#snippet trigger()}
             <button type="button" data-ping={`asset:${item.id}`} class:dead={item.dead} aria-describedby={id + item.id} class:photo={asset.category === "contact"}
               aria-pressed={pinned === item.id} onclick={() => toggle(item.id)}>
-              <Beacon shape="box" preset={pinned === item.id ? "selected" : "inspect"} onHover={pinned !== item.id} />
+              {#if pinned === item.id}<Beacon shape="box" preset="selected" />{/if}
               {#if asset.category === "contact"}
                 <img src={contactPhoto(item.id)} alt="" {@attach watchPrint(failures, () => asset.name)} />
               {/if}
@@ -146,7 +146,7 @@
           {#snippet trigger()}
             <button type="button" data-ping={`liability:${item.id}`} class="liability" class:wide={wideLiability} aria-describedby={id + item.id}
               aria-pressed={pinned === item.id} onclick={() => toggle(item.id)}>
-              <Beacon shape="box" preset={pinned === item.id ? "selected" : "inspect"} onHover={pinned !== item.id} />
+              {#if pinned === item.id}<Beacon shape="box" preset="selected" />{/if}
               <strong>{liability.name}{#if region}{wideLiability ? " · " : " "}<em>{region}</em>{/if}</strong>
               <span id={id + item.id} hidden={!wideLiability}><RulesCopy text={liability.text} /></span>
             </button>

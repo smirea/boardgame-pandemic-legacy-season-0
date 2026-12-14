@@ -192,15 +192,15 @@ export function pawnPicked(actor: string, who: string, at: StandingPose): Sequen
   };
 }
 
-export function ringTo(index: number | null, city: string | null): Sequence {
-  const steps: Step[] = [{ move: "ring", to: { drawn: 0 }, ms: 90, ease: "linear", as: "is rubbed out" }];
-  if (index !== null && city) {
-    steps.push(
+export function ringTo(index: number, city: string): Sequence {
+  return {
+    name: `Highlight ${city}`,
+    steps: [
+      { move: "ring", to: { drawn: 0 }, ms: 90, ease: "linear", as: "is rubbed out" },
       { move: "ring", to: { index }, ms: 0, as: `is put down, undrawn, at ${city}` },
       { move: "ring", to: { drawn: 1 }, ms: 210, ease: "glide", as: `draws itself once round ${city}` },
-    );
-  }
-  return { name: city ? `Highlight ${city}` : "Highlight cleared", steps };
+    ],
+  };
 }
 
 export type CardMove = { actor: string; name: string };

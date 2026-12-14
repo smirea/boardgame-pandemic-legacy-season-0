@@ -208,7 +208,7 @@
                   }}
                   onclick={() => fit(choice)}
                 >
-                  <Beacon shape="box" preset={active ? "selected" : "inspect"} onHover={!active} />
+                  {#if active}<Beacon shape="box" preset="selected" />{/if}
                   <span class="print"><GearSwatch {palette} face={choice.face} {slot} {value} /></span>
                   {#if taken}
                     <span class="taken" data-ink aria-hidden="true">Taken</span>

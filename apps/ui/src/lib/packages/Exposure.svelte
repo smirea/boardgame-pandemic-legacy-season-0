@@ -191,7 +191,7 @@
     <div class="spread">
       <div class="map" bind:this={map}>
         <canvas role="img" aria-label={fragment.label} {@attach printFace(fragment.canvas)}></canvas>
-        {#if bug && active}
+        {#if bug && active && drag}
           <span class="aim" aria-hidden="true" style:width={print.width + "%"} style:left={print.left + "%"} style:top={print.top + "%"}><Beacon preset="nextAction" /></span>
         {/if}
         {#if task.kind !== "expose"}
@@ -205,7 +205,6 @@
           style:transform={`translate(-50%, -50%) scale(${at.scale}) rotate(${removing ? (at.scale - 1) * 9 : 0}deg)`}
           onpointerdown={start} onpointermove={move} onpointerup={release} onpointercancel={cancel}
           onlostpointercapture={cancel} onblur={cancel}>
-          {#if active}<Beacon preset="inspect" onHover />{/if}
           <canvas aria-hidden="true" {@attach printFace(print.sticker)}></canvas>
         </button>
       </div>
@@ -245,7 +244,6 @@
   .mark { width: min(92cqw, 117cqh, 57rem); }
   .mark .map { width: 73%; }
   .aim { position: absolute; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); }
-  .map:not(:has(.sticker:is(:hover, :active))) .aim { display: none; }
   .backing {
     position: absolute; width: 27%; aspect-ratio: 1; transform: translate(-50%, -50%) rotate(7deg);
     background-size: cover; box-shadow: var(--shadow-slip); pointer-events: none;

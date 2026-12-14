@@ -65,7 +65,7 @@
         <button type="button" class="copy" data-ping={`decision-report:${number}`} data-briefing-step disabled={!editable} aria-pressed={number === selected}
           aria-describedby={peers.length ? id : undefined}
           onclick={() => draft = { t: "file-report", chosen: number }}>
-          {#if number === selected || editable}<Beacon shape="box" preset={number === selected ? "selected" : "inspect"} onHover={number !== selected} />{/if}
+          {#if number === selected}<Beacon shape="box" preset="selected" />{/if}
           <FieldReport {palette} {number} stamp={selected ? number === selected ? "File" : "Destroy" : editable ? "Select" : undefined} />
           {#if peers.length}
             <span class="endorsement">

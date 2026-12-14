@@ -1,5 +1,4 @@
 <script lang="ts">
-  import Beacon from "#lib/symbols/Beacon.svelte";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { pack, type CityId, type PlayerView } from "@repo/game";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
@@ -275,7 +274,6 @@
             <div class="face"
               onpointerenter={() => focus = index} onpointerleave={() => focus = undefined}
               style:--shift={index >= (rows - 1) * cols ? (rows * cols - faces) / 2 : 0}>
-              {#if focus === index}<Beacon shape="box" preset="inspect" />{/if}
               {#if face}
                 <PlayingCard stock={assets} card={face} marks={face.face.kind === "city" ? marks(face.face.city) : NO_MARKS} thumbnail />
               {:else}

@@ -11,7 +11,7 @@ Place it inside a positioned element that allows overflow. The default is a circ
 ```svelte
 <Beacon />
 <Beacon shape="box" preset="nextAction" />
-<Beacon shape="box" preset="inspect" onHover />
+<Beacon shape="box" preset="selected" />
 <Beacon shape={cityOutline(region)} intent="focus" />
 <Beacon preset="interfacePing" color={seatColor} speed={1.5} />
 <Beacon shape={cityOutline(region)} preset="chance-high" intensity={odds} />
@@ -20,8 +20,8 @@ Place it inside a positioned element that allows overflow. The default is a circ
 <Beacon targets={[{ element: badge, shape: cityOutline(region) }, label, token]} />
 ```
 
-Use `beaconPresets` for live cues. Choose `nextAction` for a prompt, `availableAction` for optional moves, `selected` for chosen items and `inspect` for hover. Add new treatments to the registry and workbench together. The underlying intents are `highlight`, `focus`, `action`, `warning` and `ping`. Override `motion` with `sweep`, `draw`, `pulse` or `still`. Use `secondary` for split colors and `dashed` for objectives. For stage-driven drawing, supply `progress` from 0 to 1.
+Use `beaconPresets` for live cues. Choose `nextAction` for a prompt, `availableAction` for optional moves, `selected` for chosen items and `rehearsal` for a guided action. Add new treatments to the registry and workbench together. The underlying intents are `highlight`, `focus`, `action`, `warning` and `ping`. Override `motion` with `sweep`, `draw`, `pulse` or `still`. Use `secondary` for split colors and `dashed` for objectives. For stage-driven drawing, supply `progress` from 0 to 1.
 
 Group targets share a coordinate space with the overlay. A plain HTML element contributes its bounds and corner radius. For a canvas or illustration, supply its shape explicitly. SVG geometry contributes its transformed outline. Use one closed silhouette per target. A single target retains its contour. Multiple targets use a padded convex hull with no holes or inner borders. It updates on target attribute changes, resizing and scrolling. For changes driven solely by a parent transform, pass fresh targets when the layout changes.
 
-The table uses one border per city. Legal moves preserve primed colors. Objective and deck previews take priority while inspected. Direct focus wins until the pointer leaves. Draw probability sets intensity continuously within each color band. Primed incident and outbreak risks keep a stronger minimum. The physical Threat collar, moving pieces and sparks retain their models. Beacon draws the attention borders. The local Bun patch adds an optional border snippet to the engine’s UiPings while the engine still owns placement, attribution, clipping and expiry.
+The table uses one border per city. Mark destinations only after an action is selected. Keep primed colors visible. Hover shows details without marking the object under the pointer. A card, objective or deck may identify related cities elsewhere on the map. Resolved actions briefly mark the affected city. Draw probability sets intensity continuously within each color band. Primed incident and outbreak risks keep a stronger minimum. The physical Threat collar, moving pieces and sparks retain their models. Beacon draws the attention borders. The local Bun patch adds an optional border snippet to the engine’s UiPings while the engine still owns placement, attribution, clipping and expiry.

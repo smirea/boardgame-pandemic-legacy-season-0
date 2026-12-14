@@ -460,13 +460,7 @@ export class Table {
 
   hover(city: CityId | null) {
     this.hoveredPiece = null;
-    if (city === this.hovered) return;
     this.hovered = city;
-    if (this.reduced) {
-      Object.assign(this.stage.poses.ring!, { index: city ? CITY_DECK.indexOf(city) : -1, drawn: city ? 1 : 0 });
-      return;
-    }
-    this.stage.play(ringTo(city ? CITY_DECK.indexOf(city) : null, city && cityName(city)), "passing");
   }
 
   clickCity(city: CityId) {

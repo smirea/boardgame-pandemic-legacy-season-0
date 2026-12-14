@@ -367,12 +367,7 @@
     if (passive || session.readOnly) return new Set<CityId>();
     if (choice?.plan.kind === "cities") return new Set(choice.plan.map ? choice.plan.cities.keys() : []);
     if (choice) return new Set(choice.plan.kind === "groups" ? [] : choice.choices.flatMap(o => destination(view, o.command) ?? []));
-    const cities = new Set<CityId>();
-    for (const [id, items] of trips) {
-      if (items.some(({ command }) => command.type === "ACTION" &&
-        (command.action.a === "drive" || command.action.a === "commercial-flight"))) cities.add(id);
-    }
-    return cities;
+    return new Set<CityId>();
   });
   function stepCard(event: KeyboardEvent) {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || covered || obscured) return;

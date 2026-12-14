@@ -94,7 +94,6 @@
         {#snippet trigger()}
           <button type="button" class="temporary" data-ping={`temp-alias:${player.tempAlias}`} aria-describedby={temporaryRule} aria-pressed={temporaryPinned}
             onclick={() => temporaryPinned = !temporaryPinned} onfocusout={dismissTemporary}>
-            <Beacon shape="box" preset="inspect" onHover />
             Temporary alias
             <strong>{job.name}</strong>
             <span hidden id={temporaryRule}>{job.label} · {job.ability} {job.cover}</span>
@@ -114,7 +113,7 @@
           style:--delay={i * 125 + "ms"}
           style:background-image={'url("' + leatherTextureUrl(palette, affiliation) + '")'}
           onclick={() => choose(affiliation)}>
-          <Beacon shape="box" preset={affiliation === selected ? "selected" : "inspect"} onHover={affiliation !== selected} />
+          {#if affiliation === selected}<Beacon shape="box" preset="selected" />{/if}
           <span class="heading"><InlineSymbol id={affiliation} /> {affiliation}</span>
           <span class="surname"><strong {@attach fitLine}>{alias.name}</strong></span>
           <span class="type">{papers[affiliation].heading} <br />Passport</span>

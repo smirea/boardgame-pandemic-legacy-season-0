@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { CityId, RegionId, TeamId } from "@repo/game";
-  import { T, useTask, useThrelte } from "@threlte/core";
+  import { T, useThrelte } from "@threlte/core";
   import { onDestroy } from "svelte";
   import { DoubleSide, Vector3 } from "three";
   import { CITY_POS, CITY_RIM, labelOffset, type SheetPoint } from "#lib/board/mapData.ts";
@@ -47,7 +47,6 @@
 
   let hoveredKey = $state<string | null>(null);
   let hoveredSpot: { x: number; y: number; z: number } | null = null;
-  let hoverZoom = $state<Record<string, number>>({});
 
   function clearHovered(key: string) {
     if (hoveredKey === key) {
@@ -76,7 +75,6 @@
     if (over) {
       hoveredKey = key;
       hoveredSpot = { x: piece.spot.x, y: piece.spot.y, z: piece.spot.z };
-      if (hoverZoom[key] === undefined) hoverZoom = { ...hoverZoom, [key]: 1 };
       onhot?.(true);
       invalidate();
     } else {
@@ -105,36 +103,6 @@
     const key = hoveredKey ?? table.hoveredPiece?.key;
     if (key) clearHovered(key);
   });
-
-  function tokenZoom(key: string): number {
-    return hoverZoom[key] ?? 1;
-  }
-
-  function tokenLift(key: string): number {
-    return Math.max(0, (tokenZoom(key) - 1) / 0.38) * 0.0042;
-  }
-
-  useTask(
-    (delta) => {
-      const keys = Object.keys(hoverZoom);
-      if (keys.length === 0) return;
-      const step = table.reduced ? 1 : Math.min(1, delta * 18);
-      let changed = false;
-      const next: Record<string, number> = {};
-      for (const k of keys) {
-        const cur = hoverZoom[k] ?? 1;
-        const target = hoveredKey === k ? 1.38 : 1;
-        const updated = Math.abs(target - cur) < 0.004 ? target : cur + (target - cur) * step;
-        if (updated !== cur) changed = true;
-        if (updated > 1.001 || hoveredKey === k) next[k] = updated;
-      }
-      if (changed || Object.keys(next).length !== keys.length) {
-        hoverZoom = next;
-        invalidate();
-      }
-    },
-    { autoInvalidate: false },
-  );
 
   const { camera, invalidate } = useThrelte();
 
@@ -363,11 +331,11 @@
 </script>
 
 {#each visible as piece (piece.key)}
-  {@const { id, spot, key } = piece}
+  {@const { id, spot } = piece}
   <T.Group
-    position={[spot.x, spot.y + tokenLift(key), spot.z]}
+    position={[spot.x, spot.y, spot.z]}
     rotation={[piece.rx ?? 0, piece.rotation, piece.rz ?? 0]}
-    scale={tokenZoom(key) * (spot.size ?? 1) * (piece.scale ?? 1) * boardScale(id)}
+    scale={(spot.size ?? 1) * (piece.scale ?? 1) * boardScale(id)}
     userData={{ boardTarget: !!piece.city && piece.scale === undefined, ...tag3D(miniatures[id].label + " · " + piece.location, "src/lib/scene/parts/Miniature.svelte", () => ({
       id, location: piece.location,
       ...(piece.cubeCount ? { cubeCount: piece.cubeCount } : {}),
@@ -385,7 +353,7 @@
     }}
     onpointerleave={() => setHovered(piece, false)}
   >
-    <Miniature {kit} {id} cubeCount={piece.cubeCount} highlighted={hoveredKey === key} onhoverchange={(over) => setHovered(piece, over)} />
+    <Miniature {kit} {id} cubeCount={piece.cubeCount} onhoverchange={(over) => setHovered(piece, over)} />
     {#if id === "satellite" && piece.scale === undefined}
       <T.Mesh raycast={() => {}} position.y={-0.056} userData={IGNORE_3D_BOUNDS}>
         <T.ConeGeometry args={[0.044, 0.112, 28, 1, true]} />

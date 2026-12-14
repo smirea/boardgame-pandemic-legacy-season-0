@@ -14,3 +14,9 @@ Repeated the built Chrome pass at 1440×932 and 1728×1117 with no document scro
 - Switching Chrome visibility through DevTools paused the animation at 551 ms and held it there across two readings. Restoring visibility resumed the same animation. Reduced motion kept all seven workbench outlines with zero active animations.
 - Drove to Atlanta. Inspected the Los Angeles card, 11 objective targets, 39 Threat probabilities, and the combined Havana badge and surveillance eye. Tab produced a colored pulse on the map and another around Done. Verified local rendering only.
 - Inspected the paired-door scenario and pulled the lid and Box 0006 in the box workbench. The prompt changed to a selected outline at the release threshold and cleared on release.
+
+## Quiet inspection
+
+In the built Prologue at 1440×932 and 1728×1117, Drive or ferry showed destinations and Escape removed them. Before selection, only the three primed cities carried city marks. Clicking unmarked Atlanta still opened the action ring and the drive completed. The new location showed no travel marks.
+
+The earlier Havana hover outline is retired. Hovering the surveillance eye showed its explanation without a border or zoom. Safehouses, teams and decks gained no hover borders. The Threat deck still showed 39 map probabilities, and the Los Angeles hand card identified its city. Both sizes fit without document scroll.

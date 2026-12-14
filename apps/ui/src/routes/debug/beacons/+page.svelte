@@ -12,23 +12,23 @@
 
   const palette = readPalette();
   const labels: Record<CitySignal, string> = {
-    legal: "Legal destination", hover: "City hover", card: "Card hover", target: "Objective",
+    legal: "Legal destination", resolved: "Action resolved", card: "Card hover", target: "Objective",
     "chance-low": "Draw below 20%", "chance-mid": "Draw 20–49%", "chance-high": "Draw 50%+",
     legalAgents: "Legal + agents", legalCubes: "Legal + cubes", legalBoth: "Legal + both",
     agents: "Three agents", cubes: "Three cubes", primed: "Both at limit",
     incident: "Incident", outbreak: "Outbreak", both: "Both risks",
   };
   const examples = {
-    ...labels, resolved: "Action resolved", lesson: "Lesson", satellite: "Satellite",
+    ...labels, lesson: "Lesson", satellite: "Satellite",
     activeStand: "Active stand", pawn: "Select player", van: "Select team", eye: "Surveillance",
     threatRate: "Threat rate", payment: "Payment card", deck: "Draw pile", nextAction: "Action button",
     tablePing: "Table ping", interfacePing: "Interface ping", shockwave: "Shockwave", group: "City cluster",
     availableAction: "Optional action", urgentAction: "Urgent action", radialAction: "Radial action",
-    lowSupply: "Low supply", incidentAlarm: "Incident alarm", selected: "Selected", inspect: "Inspect", pieceFocus: "Piece focus",
-  } satisfies Record<BeaconPreset | "resolved" | "pawn" | "van" | "eye" | "payment" | "deck" | "group", string>;
+    lowSupply: "Low supply", incidentAlarm: "Incident alarm", selected: "Selected", rehearsal: "Rehearsal", pieceFocus: "Piece focus",
+  } satisfies Record<BeaconPreset | "pawn" | "van" | "eye" | "payment" | "deck" | "group", string>;
   type Example = keyof typeof examples;
   const extraPresets = {
-    resolved: "hover", pawn: "nextAction", van: "nextAction", eye: "hover", payment: "nextAction", deck: "nextAction", group: "legal",
+    pawn: "nextAction", van: "nextAction", eye: "resolved", payment: "nextAction", deck: "nextAction", group: "legal",
   } satisfies Record<Exclude<Example, BeaconPreset>, BeaconPreset>;
   const shapes = ["city", "circle", "ellipse", "box", "polygon", "path", "group"] as const;
   type Shape = typeof shapes[number];
@@ -60,7 +60,6 @@
   const surfaceName = $derived(backdrop === "Map" && kind !== "city" ? "Paper" : backdrop);
   const onMap = $derived(surfaceName === "Map");
   let visible = $state(true);
-  let inspecting = $state(false);
   const cities: Record<RegionId, CityId> = {
     "north-america": "atlanta", "south-america": "lima", europe: "paris",
     asia: "bangkok", africa: "lagos", "pacific-rim": "manila",
@@ -114,7 +113,6 @@
   const white = getComputedStyle(document.documentElement).getPropertyValue("--surface-sticker").trim();
   const settings = $derived({ intent, tone, color: custom ? color === white ? "var(--surface-sticker)" : color : undefined, secondary: split ? secondary : undefined,
     motion: still ? "still" as const : motion, intensity, turns: continuous ? undefined : turns, speed, gap, width, glow, dashed, radius });
-  const preview = $derived(inspecting && kind === "city" ? { ...citySignals.hover, motion: still ? "still" as const : undefined } : settings);
   function paint(canvas: HTMLCanvasElement, id: RegionId) {
     const ctx = canvas.getContext("2d")!;
     ctx.reset();
@@ -153,8 +151,8 @@
       across = key === "eye" ? 32 : 103;
     }
     else if (["satellite", "activeStand", "threatRate", "pieceFocus"].includes(key)) kind = "ellipse";
-    else if (["payment", "nextAction", "deck", "interfacePing", "selected", "inspect", "availableAction", "urgentAction", "radialAction", "lowSupply", "incidentAlarm"].includes(key)) kind = "box";
-    else if (key !== "resolved") kind = "circle";
+    else if (["payment", "nextAction", "deck", "interfacePing", "selected", "rehearsal", "availableAction", "urgentAction", "radialAction", "lowSupply", "incidentAlarm"].includes(key)) kind = "box";
+    else kind = "circle";
   }
 </script>
 
@@ -184,7 +182,7 @@
       {:else if kind === "path" && !customShape}
         <strong>Enter a closed SVG path in a 100 × 100 square.</strong>
       {:else}
-        <div class="subject" onpointerenter={() => inspecting = true} onpointerleave={() => inspecting = false} class:wide={kind === "ellipse" || (kind === "box" && !["payment","deck"].includes(selected))} class:tall={kind === "box" && ["payment","deck"].includes(selected)}>
+        <div class="subject" class:wide={kind === "ellipse" || (kind === "box" && !["payment","deck"].includes(selected))} class:tall={kind === "box" && ["payment","deck"].includes(selected)}>
           {#if kind === "city" && !onMap}
             <canvas width="224" height="224" {@attach node => paint(node, region)}></canvas>
           {:else if kind === "box" || kind === "circle" || kind === "ellipse"}
@@ -197,7 +195,7 @@
               {:else}<InlineSymbol id="action" size="xl" />{/if}
             </span>
           {/if}
-          {#if visible}{#key revision}<Beacon {shape} {...preview} />{/key}{/if}
+          {#if visible}{#key revision}<Beacon {shape} {...settings} />{/key}{/if}
         </div>
       {/if}
     </div>
@@ -210,7 +208,7 @@
         </button>
       {/each}
     </div>
-    <p aria-live="polite">{#if kind === "city"}Hover the center badge to try focus over the current border. Move away to restore it.
+    <p aria-live="polite">{#if kind === "city"}Choose a region below to compare the outline against its map badge.
       {:else if kind === "group"}Move the token or toggle parts to redraw the perimeter.
       {:else if kind === "path"}Use a closed SVG path in a 100 × 100 square.
       {:else}Choose an intent, then adjust its motion and ink. Replay restarts the animation.{/if}</p>
