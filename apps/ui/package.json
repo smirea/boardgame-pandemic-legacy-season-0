@@ -12,6 +12,7 @@
     "build": "bun --env-file=.env.local --bun vite build",
     "check": "bun --env-file=.env.local svelte-kit sync && bun --env-file=.env.local svelte-check-native --tsconfig ./tsconfig.json",
     "dev": "bun --env-file=.env.local --bun vite",
+    "dev:no-hmr": "VITE_NO_HMR=1 bun --env-file=.env.local --bun vite",
     "preview": "bun --env-file=.env.local --bun vite preview"
   },
   "dependencies": {

@@ -67,6 +67,7 @@ export default defineConfig({
     exclude: ["@tanstack/svelte-query", "@stefan.inc/boardgame-engine/svelte"],
   },
   server: {
+    hmr: process.env.VITE_NO_HMR === "1" ? false : undefined,
     watch: { ignored: ["**/build/**"] },
     allowedHosts: env.UI_HOST ? [env.UI_HOST] : undefined,
     port: env.UI_PORT,
