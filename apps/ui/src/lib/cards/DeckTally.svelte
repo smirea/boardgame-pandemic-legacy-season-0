@@ -68,7 +68,21 @@
     return { label, cards: [{ face, count }] };
   });
   const faces = $derived(preview?.cards.length ?? 0);
-  const cols = $derived(Math.min(faces, Math.ceil(Math.sqrt(faces * 1.5))));
+  const copies = $derived(preview?.cards.reduce((sum, card) => sum + card.count, 0) ?? 0);
+  const cols = $derived.by(() => {
+    let best = 1;
+    let score = Infinity;
+    for (let width = Math.max(1, Math.ceil(Math.sqrt(faces))); width <= faces; width++) {
+      const height = Math.ceil(faces / width);
+      const holes = width * height - faces;
+      const cost = holes + Math.abs(width / height - 1.5);
+      if (cost < score) {
+        best = width;
+        score = cost;
+      }
+    }
+    return best;
+  });
   const rows = $derived(faces ? Math.ceil(faces / cols) : 0);
   const risks = $derived(game.insights.threat.atRisk);
   const crowded = $derived(pile === "threat" && (risks.length > 0 || tally.threat.layers.length > 1 || tally.threat.count > 48));
@@ -245,19 +259,18 @@
     <p class="note">An Escalation returns these to the top.</p>
   {/if}
   {#if preview?.cards.length}
-    <div class="preview" data-preview {@attach anchoredTopLayer(() => sheet?.closest<HTMLElement>("[data-top-layer]"), { placement: "beside", gap: 0 })}>
-      <CardSpread label={preview.label} items={preview.cards} keyOf={(_, index) => index} {cols} from={0}>
+    <div class="preview" style:--rows={rows} style:--cols={cols} data-preview {@attach anchoredTopLayer(() => sheet?.closest<HTMLElement>("[data-top-layer]"), { placement: "beside", gap: 0 })}>
+      <h4>{preview.label} <b>{copies}</b></h4>
+      <CardSpread class="prints" label={preview.label} items={preview.cards} keyOf={(_, index) => index} {cols} from={0}>
         {#snippet card({ face, count }, index)}
-          <div class="face" class:focused={focus === index} style:--rows={rows} style:--cols={cols}
-            style:--origin={`${cols === 1 ? "var(--anchor-edge)" : index % cols / (cols - 1) * 100 + "%"} ${rows === 1 ? 75 : Math.floor(index / cols) / (rows - 1) * 100}%`}>
-            <div class="print">
-              {#if face}
-                <PlayingCard stock={assets} card={face} marks={face.face.kind === "city" ? marks(face.face.city) : NO_MARKS} thumbnail />
-              {:else}
-                <PlayingCard stock={assets} card={null} reverse thumbnail />
-              {/if}
-              {#if count > 1}<b class="copies" aria-label={`${count} copies`}>×{count}</b>{/if}
-            </div>
+          <div class="face" class:focused={focus === index}
+            style:--shift={index >= (rows - 1) * cols ? (rows * cols - faces) / 2 : 0}>
+            {#if face}
+              <PlayingCard stock={assets} card={face} marks={face.face.kind === "city" ? marks(face.face.city) : NO_MARKS} thumbnail />
+            {:else}
+              <PlayingCard stock={assets} card={null} reverse thumbnail />
+            {/if}
+            {#if count > 1}<b class="copies" aria-label={`${count} copies`}>×{count}</b>{/if}
           </div>
         {/snippet}
       </CardSpread>
@@ -267,19 +280,33 @@
 
 <style>
   .tally { white-space: normal; font-size: var(--font-size-label); font-variant-numeric: tabular-nums; }
-  .preview { position: fixed; inset: auto; margin: 0; padding: var(--space-2); overflow: visible; background: transparent; border: none; }
-  .preview :global(.bge-spread) { position: relative; }
-  .face { width: min(13rem, calc((var(--anchor-room) - 2rem) / var(--cols) - 0.4rem), calc((var(--anchor-bottom) - 3rem) / var(--rows) / 1.4 - 0.4rem)); }
-  .face:hover, .face.focused { position: relative; z-index: 1; }
-  .print { position: relative; pointer-events: none; }
+  .preview {
+    position: fixed; inset: auto; margin: 0; padding: var(--space-4);
+    background: var(--surface-chrome); color: var(--surface-manila);
+    border: 1px solid var(--ink-passport-foil); border-radius: var(--space-2);
+    box-shadow: var(--shadow-lifted); overflow: visible;
+  }
+  .preview h4 {
+    margin-bottom: var(--space-3); padding-bottom: var(--space-2);
+    border-bottom: 1px solid var(--ink-passport-foil); font-size: var(--font-size-card-title);
+  }
+  .preview h4 b { color: var(--ink-passport-foil); }
+  .preview :global(.prints) {
+    position: relative; gap: var(--space-3); padding: 0; background: transparent; box-shadow: none;
+  }
+  .face {
+    position: relative; left: calc(var(--shift) * (100% + var(--space-3)));
+    width: min(13rem,
+      calc((var(--anchor-room) - 2.25rem + var(--space-3)) / var(--cols) - var(--space-3)),
+      calc(((var(--anchor-bottom) - 6rem + var(--space-3)) / var(--rows) - var(--space-3)) / 1.4));
+    border-radius: 3.5% / 2.5%; box-shadow: var(--shadow-slip);
+  }
+  .face.focused, .face:hover { outline: 2px solid var(--signal-attention); outline-offset: 0.125rem; }
   .copies {
     position: absolute; bottom: var(--space-1); right: var(--space-1);
     padding: var(--space-0-5) var(--space-1-5); border: 1px solid var(--surface-manila); border-radius: var(--space-1);
     background: var(--ink-paper); color: var(--surface-manila); box-shadow: var(--shadow-slip);
     font-family: var(--font-ui); font-size: var(--font-size-body); line-height: 1.15; font-variant-numeric: tabular-nums;
-  }
-  .face:hover .print, .face.focused .print {
-    transform-origin: var(--origin); transform: scale(min(3, max(1.25, var(--rows)), max(1.6, var(--cols) / 2.5))); box-shadow: var(--shadow-lifted);
   }
   .group { padding: var(--space-1-5) var(--space-1); border-top: 1px solid var(--border-paper); }
   .selected { background: var(--surface-sticker); }
