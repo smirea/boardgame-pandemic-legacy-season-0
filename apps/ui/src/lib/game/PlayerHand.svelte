@@ -522,6 +522,7 @@
   }
   .card:has(:global(canvas), :global(img)) .loading { display: none; }
   .fan:not(.holding) .card.chosen { top: -0.6rem; }
+  .small:not(.spreadUp) .fan:not(.holding) .card.chosen { top: 0.6rem; }
   .held-card { display: contents; }
   .card-actions { display: none; }
   @supports (position-anchor: --card) {
@@ -537,7 +538,6 @@
   section:is(:not(.small), .browsing) .fan:not(.holding) .card:is(:hover, :has(+ .card-actions:hover)) { flex-grow: 1.5; max-width: 10.5rem; transform: none; }
   .small { gap: var(--space-1); }
   .browsing { z-index: var(--z-hover); }
-  .browsing .cards { position: static; }
   .small .portrait { width: 3.75rem; }
   .identity:has(.long) { gap: var(--space-0-5); }
   .small .identity { gap: 0; width: 9.25rem; font-size: var(--font-size-label); padding: 0 var(--space-1); line-height: 1; }
@@ -561,11 +561,25 @@
   .browsing .fan {
     --width: min(55.75rem, calc(var(--count) * 7.5rem + 3.25rem));
     width: var(--width);
-    left: clamp(0rem, calc(anchor(center, 50%) - var(--width) / 2), 100% - var(--width));
-    top: anchor(bottom, 100%); bottom: auto; align-items: flex-start;
+    left: var(--anchor); translate: calc(0% - var(--anchor)) 0;
+    top: 100%; bottom: auto; align-items: flex-start;
   }
   .browsing.spreadUp .fan {
-    top: auto; bottom: anchor(top, 100%); align-items: flex-end; --entry-shift: 0.5rem;
+    top: auto; bottom: 100%; align-items: flex-end; --entry-shift: 0.5rem;
+  }
+  @supports (position-anchor: --card) {
+    .browsing .cards { position: static; }
+    .browsing .fan {
+      left: clamp(0rem, calc(anchor(center, 50%) - var(--width) / 2), 100% - var(--width));
+      translate: none;
+      top: anchor(bottom, 100%);
+    }
+    .browsing.spreadUp .fan {
+      top: auto; bottom: anchor(top, 100%);
+    }
+    .browsing .fan.separate {
+      top: calc(anchor(bottom, 100%) + 6.25rem);
+    }
   }
   .browsing .card {
     @media (prefers-reduced-motion: no-preference) {
