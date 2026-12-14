@@ -372,25 +372,27 @@
   </div>
 {/if}
 {#each discards as item (item.key)}
-  {@const top = stock[item.key].at(-1)}
+  {@const stacked = item.key === "threatDiscard" && spread.length > 0}
+  {@const top = stacked ? stock.threatDiscard.at(-(spread.length + 1)) : stock[item.key].at(-1)}
   {@const count = stock[item.key].length}
   {#if top}
-    {@const stacked = item.key === "threatDiscard" && spread.length > 0}
-    {@const pose = stacked ? discardSlot(spread.length - 1) : pile(item.key)}
+    {@const depthCount = stacked ? count - spread.length : count}
     {@const listed = item.key === "playerDiscard" ? tally?.player.discard : tally?.threat.discard.length}
-    <div class="discard-pile" class:stacked style={position(pose)}>
+    <div class="discard-pile" style={position(pile(item.key))}>
       <InspectSlip palette={assets.palette} headline={`${item.label} · ${listed ?? count}`} placement="top" interactive wide
         align={item.key === "playerDiscard" ? "right" : "left"} disabled={pileSlipDisabled || !deckSheet || (stacked && motion.busy)}>
         {#snippet trigger()}
           <span class="pile" role="group" aria-label={`${item.label} · ${listed ?? count} · ${top.print.title}`}
-            data-ping={item.ping} data-ping-group={stacked ? undefined : `card:${top.id}`} style:--depth={Math.min(9, Math.ceil(count / 5)) + "px"}
+            data-ping={item.ping} data-ping-group={stacked ? undefined : `card:${top.id}`} style:--depth={Math.min(9, Math.ceil(depthCount / 5)) + "px"}
             {@attach feedback("Table pile", () => ({ pile: item.key, count }))}>
-            {#if !stacked}<PlayingCard stock={assets} card={top.print} thumbnail />{/if}
+            <PlayingCard stock={assets} card={top.print} thumbnail />
           </span>
         {/snippet}
         {@render deckSheet?.(item.key)}
       </InspectSlip>
     </div>
+  {:else if stacked}
+    <div class="ping-anchor" data-ping={item.ping} style={position(pile(item.key))}></div>
   {/if}
 {/each}
 {#if first}
@@ -719,8 +721,6 @@
   .deck-pile, .discard-pile { position: absolute; display: grid; }
   .deck-pile .pile, .discard-pile .pile { position: relative; width: 100%; }
   .discard-pile { aspect-ratio: 5 / 7; }
-  .discard-pile.stacked { align-items: end; justify-items: end; pointer-events: none; z-index: var(--z-hud); }
-  .discard-pile.stacked .pile { pointer-events: auto; width: 1.5rem; aspect-ratio: 1; background: transparent; box-shadow: none; }
   .band {
     padding: 0 var(--space-1); background: var(--ink-paper); color: var(--surface-manila);
     font-size: var(--font-size-label); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.3;
