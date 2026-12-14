@@ -3,7 +3,7 @@
   import { AFFILIATIONS, pack, type AtRiskCity, type CityId, type PlayerView, type SeatId } from "@repo/game";
   import { onDestroy, onMount, untrack, type Snippet } from "svelte";
   import { attachStageRaf } from "#lib/motion/stage.svelte.ts";
-  import type { DeckTally, HoverCardFact, SupplyItem } from "#lib/cards/tally.ts";
+  import type { DeckTally, HoverCardFact } from "#lib/cards/tally.ts";
   import { satelliteEffect } from "./history.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { passportForSeat, seatForPassport } from "#lib/game/seatHelpers.ts";
@@ -36,7 +36,7 @@
     cityHint,
     cityTelemetry,
     tally,
-    reserveItems,
+    onreserve,
     risks,
     riskSpotlights,
     deckSheet,
@@ -63,7 +63,7 @@
     cityHint?: (city: CityId) => string | undefined;
     cityTelemetry?: (city: CityId) => readonly HoverCardFact[];
     tally?: DeckTally | null;
-    reserveItems?: readonly SupplyItem[];
+    onreserve?: () => void;
     risks?: readonly AtRiskCity[];
     riskSpotlights?: readonly BoardRiskSpotlight[];
     deckSheet?: Snippet<[InspectablePile]>;
@@ -260,7 +260,7 @@
 <div bind:this={anchor} class="board" aria-busy={motion.busy} inert={covered}
   {@attach feedback("BoardSurface", () => ({ covered, cityOnly, targeting, busy: motion.busy }))}>
   <Desk
-    {table} {...assets} ambient="off" boardPieces={motion.board.pieces} mapStickers={motion.board.stickers}
+    {table} {...assets} ambient="off" boardPieces={motion.board.pieces} shelf={motion.board.shelf} mapStickers={motion.board.stickers}
     showGameBox={!!view.game} openedBoxesCount={view.campaign.openedBoxes.length}
     visibleSeats={seats} satellites={motion.board.satellites} checkpoints={motion.board.checkpoints}
     explosions={motion.effects.explosions} cameraShake={motion.effects.cameraShake}
@@ -276,7 +276,7 @@
   />
   {#if root && table.surface && view.game}
     <div style="display: contents" inert={cityOnly}>
-      <TableCards bind:this={cards} {root} {motion} {assets} deckPrompt={covered || cityOnly ? null : deckPrompt} {tally} {reserveItems} {risks} {deckSheet} slipDisabled={choosing || covered || cityOnly} {onriskhover} {ondeck} {onthreat} {oninspect} showBox={!!onbox} />
+      <TableCards bind:this={cards} {root} {motion} {assets} deckPrompt={covered || cityOnly ? null : deckPrompt} {tally} onreserve={onreserve ?? oninspect} {risks} {deckSheet} slipDisabled={choosing || covered || cityOnly} {onriskhover} {ondeck} {onthreat} {oninspect} showBox={!!onbox} />
     </div>
   {/if}
   {#if guide && !session.readOnly}

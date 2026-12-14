@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { SupplyGroup } from "./supplyShelf.ts";
   import type { BoardCityPieces, BoardSatellite } from "./board.ts";
   import type { CityId, PassportColor } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
@@ -31,6 +32,7 @@
     /** `auto` moves the smoke and steam only while this window is focused and visible, and never under reduced motion. */
     ambient: "auto" | "on" | "off";
     onambient?: (moving: boolean) => void;
+    shelf?: readonly SupplyGroup[];
     boardPieces?: readonly BoardCityPieces[];
     satellites?: readonly BoardSatellite[];
     inspectionSatellites?: readonly BoardSatellite[];
@@ -65,6 +67,7 @@
     mapBase,
     ambient,
     onambient,
+    shelf,
     boardPieces,
     satellites,
     inspectionSatellites,
@@ -192,6 +195,7 @@
         ambient={moving}
         onhot={(next) => (hot = next)}
         onhovercallout={(next) => (hoverCallout = next)}
+        {shelf}
         {boardPieces}
         {satellites}
         {checkpoints}

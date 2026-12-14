@@ -9,7 +9,6 @@ import {
 import objective from "../../../../../docs/game/records/token/objective.json";
 import tracker from "../../../../../docs/game/records/token/tracker.json";
 import threat from "../../../../../docs/game/records/token/threat-marker.json";
-import type { DeskModels, VehicleKey } from "#lib/scene/models.ts";
 
 const supply = pack.supplies;
 export const cubeBoxes = Object.entries(BOX_GRANTS).filter(([, grant]) => grant.cubes);
@@ -80,6 +79,7 @@ export const miniatures = {
     height: 0.0015,
     count: supply.actionTokens,
   },
+  symptom: { kind: "symptom", label: "Symptom card", span: 0.022, height: 0.001, count: supply.symptoms },
   threat: { kind: "threat", label: "Threat marker", span: 0.036, height: 0.002, count: threat.count },
 } as const;
 
@@ -93,10 +93,8 @@ export const securityBoxes = {
 
 export type SecurityBox = keyof typeof securityBoxes;
 
-const vehicles = { car: "Roadster", ferry: "Launch", plane: "Twin-prop" } satisfies Record<
-  VehicleKey,
-  string
->;
+const vehicles = { car: "Roadster", ferry: "Launch", plane: "Twin-prop" };
+export type VehicleKey = keyof typeof vehicles;
 
 export type TrayPiece =
   | { kind: "operative"; seat: PassportColor; label: string }
@@ -104,7 +102,7 @@ export type TrayPiece =
   | { kind: "stand"; seats: readonly PassportColor[]; label: string }
   | { kind: "miniature"; id: MiniatureId; label: string };
 
-export function inventory(models: DeskModels): TrayPiece[] {
+export function inventory(models: { vehicles: Record<VehicleKey, unknown> }): TrayPiece[] {
   const stands: PassportColor[][] = [[]];
   for (const seat of PASSPORT_COLORS) {
     stands.push(...stands.map((group) => [...group, seat]));

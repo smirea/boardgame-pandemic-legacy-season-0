@@ -1,15 +1,17 @@
 <script lang="ts">
+  import type { Group } from "three";
   import { T } from "@threlte/core";
   import { miniatures, type MiniatureId } from "#lib/pieces/inventory.ts";
   import SurveillanceEyeToken from "./SurveillanceEyeToken.svelte";
   import ThreatMarker from "./ThreatMarker.svelte";
   import { CUBE_BADGE_WIDTH, CUBE_FACE_WIDTH, type PieceKit } from "./pieceKit.ts";
 
-  let { kit, id, cubeCount = 0, highlighted = false, onhoverchange }: {
+  let { kit, id, cubeCount = 0, highlighted = false, ghost = false, onhoverchange }: {
     kit: PieceKit;
     id: MiniatureId;
     cubeCount?: number;
     highlighted?: boolean;
+    ghost?: boolean;
     onhoverchange?: (over: boolean) => void;
   } = $props();
 
@@ -25,7 +27,18 @@
       case "satellite": return templates.satellite.object.clone(true);
     }
   });
+  let source = $state<Group>();
+  let template = $state.raw<Group>();
+  $effect(() => {
+    if (source) template = kit.outlineTemplate(id, source);
+  });
+  const outline = $derived(ghost && template?.clone());
 </script>
+
+{#if outline}
+  <T is={outline} dispose={false} />
+{/if}
+<T.Group bind:ref={source} visible={!ghost}>
 
 {#if piece.kind === "agent"}
   <T.Group scale={0.85} rotation.y={-0.2}>
@@ -77,6 +90,15 @@
       <T.MeshStandardMaterial color={palette.foil} emissive={palette.attention} emissiveIntensity={0.38} metalness={0.82} roughness={0.2} />
     </T.Mesh>
   {/if}
+{:else if piece.kind === "symptom"}
+  <T.Mesh position.y={piece.height} castShadow receiveShadow>
+    <T.BoxGeometry args={[0.015, 0.002, 0.02]} />
+    <T.MeshStandardMaterial color={palette.margin} />
+  </T.Mesh>
+  <T.Mesh position.y={0.00205} rotation.x={-Math.PI / 2}>
+    <T.PlaneGeometry args={[0.014, 0.019]} />
+    <T.MeshBasicMaterial map={kit.symptomFace} toneMapped={false} />
+  </T.Mesh>
 {:else if piece.kind === "threat"}
   <ThreatMarker {palette} />
 {:else if piece.kind === "checkpoint"}
@@ -109,3 +131,4 @@
     {/if}
   </T.Mesh>
 {/if}
+</T.Group>

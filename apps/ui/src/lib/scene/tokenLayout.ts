@@ -1,6 +1,7 @@
 import { pack, type CityId } from "@repo/game";
 import { CITY_POS, CITY_RIM, REGION_LABELS, ROUTE_LINES, SIGN_FACE, cityLabel, cityStickers, EDGE_SIGNS, MAP_FRAME, type SheetPoint } from "#lib/board/mapData.ts";
 import type { MapStickerState } from "#lib/board/mapTexture.ts";
+import type { SupplyGroup } from "./supplyShelf.ts";
 import { RESERVE, type BoardCityPieces } from "./board.ts";
 import { CAMERA, deskToSheet, foldHeight, CAMPAIGN_MONTHS, MONTH_TRACK, monthTileCenter, standAnchor, THREAT_RATES, THREAT_TRACK } from "./layout.ts";
 
@@ -59,7 +60,7 @@ const threatSpan = (THREAT_RATES.length - 1) * THREAT_TRACK.pitch;
 print.push(
   { ...monthTileCenter(months), halfW: (MONTH_TRACK.cellW + MONTH_TRACK.gap) * CAMPAIGN_MONTHS.length / 2, halfH: MONTH_TRACK.cellH / 2 },
   { x: THREAT_TRACK.firstSlotX + threatSpan / 2, y: THREAT_TRACK.slotY, halfW: threatSpan / 2 + THREAT_TRACK.radius, halfH: THREAT_TRACK.radius },
-  { x: RESERVE.x, y: RESERVE.y, halfW: 96, halfH: 22, printed: true },
+  { x: RESERVE.x, y: RESERVE.y, halfW: 88, halfH: 20, printed: true },
 );
 
 const offsets: Offset[] = [
@@ -83,8 +84,8 @@ for (let x = -64; x <= 64; x += 4) {
 // The gaps beside the print in Rome, Istanbul and Paris fall between parking grid points.
 const houseSlots: Offset[] = [...parking, [-42, -19], [36, -12], [36, 6], [32, 6]];
 
-export function tokenLayout(pieces: readonly BoardCityPieces[], stickers?: MapStickerState) {
-  const taken: Footprint[] = [...print];
+export function tokenLayout(pieces: readonly BoardCityPieces[], stickers?: MapStickerState, shelf: readonly SupplyGroup[] = []) {
+  const taken: Footprint[] = [...print, ...shelf.map(group => ({ ...group, printed: true }))];
   for (const { id } of pack.cities) {
     const state = stickers?.[id];
     const { label, exposed, center, tags } = cityStickers(id, state);

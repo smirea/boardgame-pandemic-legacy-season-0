@@ -24,6 +24,7 @@
   const columns = 9;
   const supply = pack.supplies;
   let angle = $state(0);
+  let ghost = $state(false);
   let highlighted = $state(false);
   let matched = $state(false);
   let hidden = $state<Record<string, boolean>>({});
@@ -41,6 +42,7 @@
   function reset() {
     angle = 0;
     highlighted = false;
+    ghost = false;
     matched = false;
     hidden = {};
   }
@@ -90,6 +92,7 @@
 {#snippet viewControls()}
   <label>Rotate <input type="range" min="-180" max="180" step="1" bind:value={angle} /></label>
   <label><input type="checkbox" bind:checked={highlighted} /> Highlight</label>
+  <label><input type="checkbox" bind:checked={ghost} /> Outline</label>
   <button type="button" onclick={reset}>Reset tray</button>
 {/snippet}
 
@@ -111,8 +114,8 @@
         <span>{supply.agents} agents · {supply.safehouses} safehouses · {supply.incidentOutbreakTokens} shared Incident / Outbreak tokens</span>
         <span>Disease cubes · {cubeBoxes.map(([box, grant]) => `Box ${box} × ${grant.cubes}`).join(" · ")}</span>
       </header>
-      <div class="tray" style:height={`${Math.ceil(items.length / columns) * 10.5}rem`}>
-        <PieceTray {models} {palette} {items} {columns} pilot={PASSPORT_COLORS[0]} {angle} {highlighted} />
+      <div class="tray" class:ghost style:height={`${Math.ceil(items.length / columns) * 10.5}rem`}>
+        <PieceTray {models} {palette} {items} {columns} pilot={PASSPORT_COLORS[0]} {angle} {highlighted} {ghost} />
         <div class="cells" style:grid-template-columns={`repeat(${columns}, minmax(0, 1fr))`}>
           {#each items as item (item.label)}
             <button type="button" onclick={() => { selected = item; zoom?.showModal(); }}>
@@ -143,8 +146,8 @@
           <button type="button" onclick={() => zoom?.close()}>Close</button>
         </header>
         {#if selected}
-          <div class="model">
-            <PieceTray {models} {palette} items={[selected]} columns={1} pilot={PASSPORT_COLORS[0]} {angle} {highlighted} />
+          <div class="model" class:ghost>
+            <PieceTray {models} {palette} items={[selected]} columns={1} pilot={PASSPORT_COLORS[0]} {angle} {highlighted} {ghost} />
           </div>
           <footer>{@render viewControls()}</footer>
         {/if}
@@ -258,6 +261,7 @@
   a:hover { text-decoration: underline; }
   main :global(button), section, a { scroll-margin-top: 3.5rem; }
   main > section:not(#models) { padding: var(--space-4); }
+  .ghost { background: var(--surface-manila); color: var(--ink-paper); }
   .tray { position: relative; }
   .cells { position: absolute; inset: 0; display: grid; grid-auto-rows: 1fr; }
   .cells button {

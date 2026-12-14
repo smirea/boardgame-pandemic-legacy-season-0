@@ -1,7 +1,6 @@
 <script lang="ts">
   import type { CityId, RegionId, TeamId } from "@repo/game";
   import { T, useTask, useThrelte } from "@threlte/core";
-  import { untrack } from "svelte";
   import { DoubleSide } from "three";
   import { CITY_POS, CITY_RIM, labelOffset, type SheetPoint } from "#lib/board/mapData.ts";
   import type { MapStickerState } from "#lib/board/mapTexture.ts";
@@ -10,11 +9,11 @@
   import type { Table } from "../table.svelte.ts";
   import { IGNORE_3D_BOUNDS, tag3D } from "../feedback3d.ts";
   import { SHEET_SCALE, sheetToDesk } from "../layout.ts";
-  import type { DeskModels } from "../models.ts";
+  import { supplyAnchor, type SupplyGroup } from "../supplyShelf.ts";
   import type { Palette } from "../palette.ts";
   import { tokenLayout } from "../tokenLayout.ts";
   import Miniature from "./Miniature.svelte";
-  import { createPieceKit, CUBE_BADGE_WIDTH } from "./pieceKit.ts";
+  import { type PieceKit, CUBE_BADGE_WIDTH } from "./pieceKit.ts";
 
   export type CityPick = (city: CityId, team?: TeamId, piece?: MiniatureId) => void;
 
@@ -32,7 +31,8 @@
     checkpoints?: readonly [CityId, CityId][];
     legalCities?: ReadonlySet<CityId>;
     riskSpotlights?: readonly BoardRiskSpotlight[];
-    models: DeskModels;
+    kit: PieceKit;
+    shelf: readonly SupplyGroup[];
     palette: Palette;
     onhot?: (hot: boolean) => void;
     oncityclick: CityPick;
@@ -45,7 +45,8 @@
     checkpoints = [],
     legalCities,
     riskSpotlights = [],
-    models,
+    kit,
+    shelf,
     palette,
     onhot,
     oncityclick,
@@ -99,8 +100,7 @@
     { autoInvalidate: false },
   );
 
-  const { renderer, invalidate } = useThrelte();
-  const kit = untrack(() => createPieceKit(palette, models, renderer.capabilities.getMaxAnisotropy()));
+  const { invalidate } = useThrelte();
 
   // At this altitude the camera projects each satellite north of its footprint on the folded sheet.
   const satellitePositions: Record<RegionId, SheetPoint> = {
@@ -131,7 +131,7 @@
     team?: TeamId;
   };
 
-  function placements(pieces: Props["pieces"], stickers: Props["stickers"], satellites: NonNullable<Props["satellites"]>, checkpoints: NonNullable<Props["checkpoints"]>) {
+  function placements(pieces: Props["pieces"], stickers: Props["stickers"], satellites: NonNullable<Props["satellites"]>, checkpoints: NonNullable<Props["checkpoints"]>, groups: readonly SupplyGroup[]) {
     const result: Placement[] = [];
     function place(id: MiniatureId, location: string, at: SheetPoint & { size?: number }, rotation = 0, lift = 0, index = 0, identity?: { key?: string; team?: TeamId; cubeCount?: number }) {
       const key = identity?.key ?? [location, id, index].join(":");
@@ -140,7 +140,7 @@
       result.push({ id, location, city, ...identity, rotation, key, spot: { ...spot, size: at.size, y: spot.y + lift } });
     }
 
-    const { slot, reserve, placeEyes, placeAgents, parkVans, safehouse: houseSpot } = tokenLayout(pieces, stickers);
+    const { slot, reserve, placeEyes, placeAgents, parkVans, safehouse: houseSpot } = tokenLayout(pieces, stickers, groups);
     const byFleet = pieces.toSorted((a, b) => (b.vans?.length ?? 0) - (a.vans?.length ?? 0));
     for (const { city, vans, teamIds } of byFleet) {
       if (!vans?.length) continue;
@@ -202,32 +202,39 @@
     return result;
   }
 
-  const supply = sheetToDesk(RESERVE);
-  const placed = $derived(placements(pieces, stickers, satellites, checkpoints));
+  const tracker = sheetToDesk(RESERVE);
+  const boardScale = (id: MiniatureId) => miniatures[id].kind === "van" ? 0.9 : 1;
+  const placed = $derived(placements(pieces, stickers, satellites, checkpoints, shelf));
   const paths = $derived.by(() => {
     const previous = table.previousBoard;
     if (!previous) return [];
-    const old = new Map(placements(previous.pieces, previous.stickers, previous.satellites, previous.checkpoints).map((p) => [p.key, p]));
+    const old = new Map(placements(previous.pieces, previous.stickers, previous.satellites, previous.checkpoints, previous.shelf).map((p) => [p.key, p]));
     const destinations = new Set(placed.map(p => p.key));
     const transfers = [...old.values()].filter(p => !destinations.has(p.key) &&
       (p.id === "checkpoint" || p.id === "temporary" || p.id === "incident"));
-    const moves: { piece: Placement; from: Placement["spot"]; to: Placement["spot"]; returning: boolean }[] = [];
-    function travel(piece: Placement, from: Placement["spot"], to: Placement["spot"]) {
-      moves.push({ piece, from, to, returning: to === supply });
+    const moves: { piece: Placement; from: Placement["spot"]; to: Placement["spot"]; returning: boolean; angle: number }[] = [];
+    const sourceShelf = previous.shelf;
+    const departures = new Map<MiniatureId, number>();
+    const arrivals = new Map<MiniatureId, number>();
+    function transfer(piece: Placement, returning: boolean) {
+      const offsets = returning ? arrivals : departures;
+      const id = piece.id === "safehouse" ? "temporary" : piece.id;
+      const offset = offsets.get(id) ?? 0;
+      offsets.set(id, offset + 1);
+      const slot = supplyAnchor(returning ? shelf : sourceShelf, id, offset);
+      const anchor = slot ? { ...sheetToDesk(slot), size: slot.size / boardScale(id) } : tracker;
+      moves.push({ piece, from: returning ? piece.spot : anchor, to: returning ? anchor : piece.spot,
+        returning, angle: slot?.rotation ?? piece.rotation });
     }
     for (const piece of placed) {
       const before = old.get(piece.key) ?? transfers.find(p => p.id === piece.id && old.has(p.key));
-      if (before) old.delete(before.key);
-      if (piece.cubeCount) {
-        // Only count the cubes still together while the others travel.
-        travel({ ...piece, cubeCount: Math.min(before?.cubeCount ?? 0, piece.cubeCount) }, before?.spot ?? supply, piece.spot);
-      } else if (!before) {
-        travel(piece, supply, piece.spot);
-      } else {
-        travel(piece, before.spot, piece.spot);
-      }
+      const moving = piece.cubeCount ? { ...piece, cubeCount: Math.min(before?.cubeCount ?? 0, piece.cubeCount) } : piece;
+      if (before) {
+        old.delete(before.key);
+        moves.push({ piece: moving, from: before.spot, to: piece.spot, returning: false, angle: piece.rotation });
+      } else transfer(moving, false);
     }
-    for (const piece of old.values()) travel(piece.cubeCount ? { ...piece, cubeCount: 0 } : piece, piece.spot, supply);
+    for (const piece of old.values()) transfer(piece.cubeCount ? { ...piece, cubeCount: 0 } : piece, true);
     return moves;
   });
 
@@ -235,17 +242,18 @@
     if (!paths.length) return placed;
     const p = table.stage.poses.transfer!.p!;
     let stagger = 0;
-    return paths.map(({ piece, from, to, returning }) => {
+    return paths.map(({ piece, from, to, returning, angle }) => {
       const distance = Math.hypot(from.x - to.x, from.z - to.z);
       if (!distance) return piece;
       const delay = Math.min(0.24, stagger++ * 0.06);
       const u = Math.min(1, Math.max(0, (p - delay) / (1 - delay)));
       const t = u * u * (3 - 2 * u);
       const height = Math.sin(t * Math.PI) * Math.min(0.092, 0.012 + distance * 0.15);
-      const scale = returning ? Math.min(1, (1 - t) * 5) : from === supply ? Math.min(1, t * 5) : 1;
-      const size = from.size ?? to.size ?? 1;
-      return { ...piece, scale, spot: {
-        size: size + ((to.size ?? size) - size) * t,
+      const scale = to === tracker ? Math.min(1, (1 - t) * 5) : from === tracker ? Math.min(1, t * 5) : 1;
+      const size = from.size ?? 1;
+      const rotation = piece.rotation + (angle - piece.rotation) * (returning ? t : 1 - t);
+      return { ...piece, scale, rotation, spot: {
+        size: size + ((to.size ?? 1) - size) * t,
         x: from.x + (to.x - from.x) * t,
         y: from.y + (to.y - from.y) * t + height,
         z: from.z + (to.z - from.z) * t,
@@ -287,7 +295,7 @@
   <T.Group
     position={[spot.x, spot.y + tokenLift(key), spot.z]}
     rotation.y={piece.rotation}
-    scale={tokenZoom(key) * (spot.size ?? 1) * (piece.scale ?? 1) * (miniatures[id].kind === "van" ? 0.9 : 1)}
+    scale={tokenZoom(key) * (spot.size ?? 1) * (piece.scale ?? 1) * boardScale(id)}
     userData={{ boardTarget: !!piece.city && piece.scale === undefined, ...tag3D(miniatures[id].label + " · " + piece.location, "src/lib/scene/parts/Miniature.svelte", () => ({
       id, location: piece.location,
       ...(piece.cubeCount ? { cubeCount: piece.cubeCount } : {}),

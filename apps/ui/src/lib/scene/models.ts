@@ -1,3 +1,4 @@
+import type { VehicleKey } from "#lib/pieces/inventory.ts";
 import { Box3, Color, Group, Mesh, MeshStandardMaterial, Vector3 } from "three";
 import type { Material, Object3D } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -15,7 +16,7 @@ import vehiclePlaneUrl from "./models/vehicle-plane.glb?url";
 
 export type Point = [x: number, y: number, z: number];
 
-export type VehicleKey = "car" | "ferry" | "plane";
+export type { VehicleKey } from "#lib/pieces/inventory.ts";
 export type PieceModelKey = "van" | "agent" | "safehouse" | "satellite";
 
 /** Desk props, 3D travel vehicles, tabletop miniatures, and live agent portraits preloaded once per scene. */

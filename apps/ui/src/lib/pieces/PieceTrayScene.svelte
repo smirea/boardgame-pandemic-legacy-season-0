@@ -25,9 +25,10 @@
     pilot: PassportColor;
     angle: number;
     highlighted: boolean;
+    ghost?: boolean;
   };
 
-  let { palette, models, items, columns, pilot, angle, highlighted }: TrayProps = $props();
+  let { palette, models, items, columns, pilot, angle, highlighted, ghost = false }: TrayProps = $props();
   const { renderer, scene, camera, size } = useThrelte();
   onDestroy(restWhenStill(renderer));
   onDestroy(captureOnRead(renderer, scene, camera));
@@ -74,7 +75,7 @@
   <T.Group position={[x, y, 0]} rotation.x={spec.pitch} scale={diameter / spec.span}>
     <T.Group rotation.y={piece.kind === "vehicle" ? 0 : rad(angle)} position.y={-spec.height}>
       {#if piece.kind === "miniature"}
-        <Miniature {kit} id={piece.id} {highlighted} />
+        <Miniature {kit} id={piece.id} {highlighted} {ghost} />
       {:else if piece.kind === "stand"}
         <SharedStandBase {palette} seats={piece.seats} position={[0, 0, 0]} selected={highlighted} />
       {:else}

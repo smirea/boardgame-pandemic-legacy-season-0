@@ -6,24 +6,25 @@
   import { groups, threatResult, type Card } from "#lib/cards/catalog.ts";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import type { CardStock } from "#lib/cards/print.ts";
-  import { percent, riskDetail, type DeckTally, type SupplyItem } from "#lib/cards/tally.ts";
+  import { percent, riskDetail, type DeckTally } from "#lib/cards/tally.ts";
   import { pxToRem } from "#lib/design/tokens.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import GameEndPile, { gameEndPose } from "./GameEndPile.svelte";
+  import { visibleSupply } from "./supplyShelf.ts";
   import IncidentTrack from "./IncidentTrack.svelte";
   import EscalationSequence from "./EscalationSequence.svelte";
   import { cardAnchor, handSlot, type BoardMotion } from "./boardMotion.svelte.ts";
   import { deskToSheet, GAME_BOX, MONTH_TRACK, SHEET_SCALE } from "./layout.ts";
   import { PILES, THREAT_READ, THREAT_ROW, type DeckPrompt, type Destination, type InspectablePile, type Pile } from "./cardMoves.ts";
 
-  let { motion, assets, root, deckPrompt = null, tally, reserveItems, risks, deckSheet, slipDisabled = false, onriskhover, ondeck, onthreat, oninspect, showBox }: {
+  let { motion, assets, root, deckPrompt = null, tally, onreserve, risks, deckSheet, slipDisabled = false, onriskhover, ondeck, onthreat, oninspect, showBox }: {
     motion: BoardMotion;
     assets: CardStock;
     root: HTMLElement;
     deckPrompt?: DeckPrompt | null;
     tally?: DeckTally | null;
-    reserveItems?: readonly SupplyItem[];
+    onreserve?: () => void;
     risks?: readonly AtRiskCity[];
     deckSheet?: Snippet<[InspectablePile]>;
     slipDisabled?: boolean;
@@ -46,7 +47,9 @@
   const settled = $derived(motion.lastSettled?.game);
   const supplies = $derived(settled?.supplies ?? motion.board.supplies);
   const tokens = $derived((motion.table.previousBoard ?? motion.board).supplies?.incidentOutbreakTokens ?? supplies?.incidentOutbreakTokens);
-  const hasCubes = $derived(reserveItems?.some(item => item.key === "cubes") ?? motion.board.pieces.some(piece => piece.cubes));
+  const shelf = $derived(motion.board.shelf);
+  const previousShelf = $derived(motion.table.previousBoard?.shelf);
+  const shelfOrigin = $derived(surface.toScreen({ x: MONTH_TRACK.originX, y: MONTH_TRACK.originY + MONTH_TRACK.cellH }));
   const flight = $derived(motion.flight);
   let inspecting = $state.raw<{ card: Card; id: string; trigger: HTMLButtonElement }>();
   const pileSlipDisabled = $derived(slipDisabled || !!inspecting || !tally || !!flight);
@@ -123,6 +126,10 @@
   }
   function endpoint(place: Destination, id: string, source?: ReturnType<typeof cardAnchor>): Pose {
     if (typeof place === "string" && !source) {
+      if (place === "reserve" && flight?.print.face.kind === "symptom") {
+        const card = shelf.find(group => group.item.miniature === "symptom")?.slots[0];
+        if (card) return sized({ ...card, width: 18 });
+      }
       const spot = pile(place);
       if (place !== "end") return spot;
       const offset = gameEndPose(id, spot.width);
@@ -399,28 +406,42 @@
 {/if}
 
 {#if supplies}
+  {#if shelf.length}
+    {@const end = surface.toScreen({ x: Math.max(...shelf.map(g => g.x + g.halfW)), y: Math.max(...shelf.map(g => g.y + g.halfH)) })}
+    <div class="shelf" data-ping="hud:supplies" data-ping-group="supplies"
+      style:left={shelfOrigin.x + "px"} style:top={shelfOrigin.y + "px"}
+      style:width={end.x - shelfOrigin.x + "px"} style:height={end.y - shelfOrigin.y + "px"}>
+      {#each shelf as { item: current, x, y, halfW, halfH } (current.key)}
+        {@const item = visibleSupply(current, previousShelf)}
+        {@const start = surface.toScreen({ x: x - halfW, y: y - halfH })}
+        {@const finish = surface.toScreen({ x: x + halfW, y: y + halfH })}
+        {@const fact = item.display === "slots" ? `${item.count} of ${item.total} in reserve` : `${item.count} in reserve`}
+        <div class="group" style:left={start.x - shelfOrigin.x + "px"} style:top={start.y - shelfOrigin.y + "px"}>
+          <InspectSlip palette={assets.palette} headline={item.label} compact disabled={slipDisabled}>
+            {#snippet trigger()}
+              <button type="button" class="supply" data-ping={`supply:${item.key}`} data-ping-group="supplies" data-ping-fallback="hud:supplies"
+                aria-label={`${item.label} · ${fact}`} onclick={onreserve}
+                style:width={finish.x - start.x + "px"} style:height={finish.y - start.y + "px"}>
+                {#if item.display === "count"}
+                  {#key item.count}<span data-ink class:warn={item.warn}>{item.count}</span>{/key}
+                {/if}
+              </button>
+            {/snippet}
+            {fact}
+          </InspectSlip>
+        </div>
+      {/each}
+    </div>
+  {/if}
   {@const reserve = pile("reserve")}
   <div class="status-stack" style:left={reserve.x + "px"} style:top={reserve.y + "px"}>
-    <InspectSlip palette={assets.palette} headline="Pieces in reserve" pinned={pinned === "reserve"} ondismiss={() => pinned = undefined} interactive align="right" placement="bottom" disabled={slipDisabled || !reserveItems?.length}>
+    <InspectSlip palette={assets.palette} headline="Incident tracker" pinned={pinned === "reserve"} ondismiss={() => pinned = undefined} compact align="right" disabled={slipDisabled}>
       {#snippet trigger()}
-        <button class="reserve" type="button" data-ping="hud:supplies" aria-label="Inspect supplies" onclick={oninspect ?? (() => toggle("reserve"))}>
-          {#key supplies.agents}<span data-ink class:warn={supplies.agents < 4}><InlineSymbol id="agent" />{supplies.agents}</span>{/key}
+        <button class="reserve" type="button" data-ping="supply:incidents" data-ping-fallback="hud:supplies" aria-label="Inspect incident tracker" onclick={onreserve ?? (() => toggle("reserve"))}>
           <IncidentTrack {motion} left={tokens ?? supplies.incidentOutbreakTokens} />
-          {#if supplies.diseaseCubes || hasCubes}
-            {#key supplies.diseaseCubes}<span data-ink class:warn={supplies.diseaseCubes < 4}><InlineSymbol id="medusa" />{supplies.diseaseCubes}</span>{/key}
-          {/if}
         </button>
       {/snippet}
-      {#if reserveItems?.length}
-        <ul class="slip-list">
-          {#each reserveItems as item (item.key)}
-            {@const remaining = item.key === "incidents" ? tokens ?? item.count : item.count}
-            <li data-ping={`supply:${item.key}`} data-ping-fallback="hud:supplies" class:warn={item.key === "incidents" ? remaining <= 2 : item.warn}>
-              <InlineSymbol id={item.icon} /><span>{item.label}</span><b>{remaining}</b>
-            </li>
-          {/each}
-        </ul>
-      {/if}
+      {tokens ?? supplies.incidentOutbreakTokens} in reserve
     </InspectSlip>
     {#if risks?.length}
       <InspectSlip palette={assets.palette} headline="Primed flashpoints" pinned={pinned === "risk"} ondismiss={() => pinned = undefined} interactive tone="refusal" align="right" placement="bottom" compact disabled={slipDisabled}>
@@ -622,12 +643,26 @@
 
   .reverse { transform: rotateY(180deg); }
   .inspection { left: 41%; top: 45%; transform: translate(-50%, -50%); width: min(20rem, 32vh); }
+  .shelf { position: absolute; pointer-events: none; z-index: var(--z-hud); }
+  .group { position: absolute; pointer-events: auto; }
+  .supply {
+    display: flex; align-items: center; justify-content: flex-end; background: transparent;
+    padding: 0; border: 0; cursor: pointer; border-radius: var(--space-1);
+  }
+  .supply:hover { box-shadow: inset 0 0 0 1px var(--ink-paper); }
+  .supply span {
+    background: var(--surface-manila); color: var(--ink-paper); box-shadow: var(--shadow-slip);
+    font-size: var(--font-size-label); font-weight: 800; font-variant-numeric: tabular-nums;
+    line-height: 1.2; min-width: 1.5rem; border-radius: var(--space-1);
+  }
+  .supply .warn { background: var(--ink-stamp-soviet); color: var(--surface-manila); }
   .status-stack {
     position: absolute; transform: translate(-50%, -0.875rem);
     display: flex; flex-direction: column; align-items: center; gap: var(--space-1);
     z-index: var(--z-hud);
   }
   .reserve {
+    border-radius: 1rem;
     display: flex; gap: var(--space-2);
     background: var(--surface-manila); box-shadow: var(--shadow-slip); padding: var(--space-1) var(--space-2-5);
     border: 1px solid var(--border-paper);
@@ -635,8 +670,6 @@
     cursor: pointer; white-space: nowrap;
   }
   .reserve:hover, .risk-pill:hover { outline: 2px solid var(--signal-attention); outline-offset: 2px; }
-  .reserve span { display: inline-flex; align-items: center; gap: var(--space-1); }
-  .reserve .warn { color: var(--ink-stamp-soviet); font-weight: 700; }
   .risk-pill {
     display: inline-flex; align-items: center; gap: var(--space-1);
     background: var(--ink-stamp-soviet); color: var(--surface-manila);
@@ -645,10 +678,6 @@
     letter-spacing: 0.04em; text-transform: uppercase; font-variant-numeric: tabular-nums;
     cursor: pointer; white-space: nowrap;
   }
-  .slip-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-0-5) var(--space-3); font-size: var(--font-size-label); font-variant-numeric: tabular-nums; }
-  .slip-list li { display: flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
-  .slip-list li b { margin-left: auto; font-weight: 700; }
-  .slip-list li.warn { color: var(--ink-stamp-soviet); font-weight: 700; }
   .slip-risks { display: grid; gap: var(--space-0-5); font-size: var(--font-size-label); font-variant-numeric: tabular-nums; }
   .slip-risks li { display: flex; align-items: baseline; gap: var(--space-1); break-inside: avoid; }
   .slip-risks.columns { display: block; columns: 2; column-gap: var(--space-3); }

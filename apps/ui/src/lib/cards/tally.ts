@@ -9,6 +9,7 @@ import {
   type SeatId,
   type ThreatCard,
 } from "@repo/game";
+import type { MiniatureId } from "#lib/pieces/inventory.ts";
 import type { AnySymbolId } from "#lib/symbols/symbols.ts";
 
 type Campaign = PlayerView["campaign"];
@@ -53,7 +54,11 @@ export type DiscardEntry = {
   icon: AnySymbolId;
 };
 
-export type SupplyItem = {
+export type SupplyItem = (
+  | { display: "tracker"; miniature?: never }
+  | { display: "slots" | "count"; miniature: MiniatureId }
+) & {
+  total: number;
   key: string;
   icon: AnySymbolId;
   label: string;
@@ -248,10 +253,14 @@ export function supplyReserve(campaign: Campaign, game: Game): SupplyItem[] {
   const { supplies } = game;
   const outbreak = campaign.rules.includes("Y");
   const cubesUnlocked = outbreak || campaign.diseaseCubeSupplyMax > 0 || supplies.diseaseCubes > 0;
+  const permanent = pack.cities.filter(c => game.cities[c.id].permanentSafehouse).length;
   const items: SupplyItem[] = [
-    { key: "agents", icon: "agent", label: "Agents", count: supplies.agents, warn: supplies.agents < 4 },
     {
-      key: "incidents",
+      key: "agents", icon: "agent", label: "Agents", count: supplies.agents, warn: supplies.agents < 4,
+      display: "count", miniature: "agent", total: pack.supplies.agents,
+    },
+    {
+      key: "incidents", display: "tracker", total: pack.supplies.incidentOutbreakTokens,
       icon: "incident",
       label: outbreak ? "Incident / Outbreak" : "Incident tokens",
       count: supplies.incidentOutbreakTokens,
@@ -259,29 +268,53 @@ export function supplyReserve(campaign: Campaign, game: Game): SupplyItem[] {
     },
   ];
   if (cubesUnlocked) {
-    items.push({ key: "cubes", icon: "medusa", label: "Cubes", count: supplies.diseaseCubes, warn: supplies.diseaseCubes < 4 });
+    items.push({
+      key: "cubes", icon: "medusa", label: "Cubes", count: supplies.diseaseCubes, warn: supplies.diseaseCubes < 4,
+      display: "count", miniature: "cube", total: Math.max(campaign.diseaseCubeSupplyMax, supplies.diseaseCubes),
+    });
   }
-  items.push({ key: "safehouses", icon: "safehouse", label: "Safehouses", count: supplies.safehouses, warn: false });
+  items.push({
+    key: "safehouses", icon: "safehouse", label: "Safehouses", count: supplies.safehouses, warn: false,
+    display: "slots", miniature: "temporary", total: Math.max(pack.supplies.safehouses - permanent, supplies.safehouses),
+  });
   for (const aff of AFFILIATIONS) {
     const count = game.teams.filter(team => team.affiliation === aff && team.city === null).length;
     const name = aff[0]!.toUpperCase() + aff.slice(1);
-    items.push({ key: `team-${aff}`, icon: `van-${aff}`, label: `${name} teams`, count, warn: false });
+    items.push({
+      display: "slots", miniature: `van-${aff}`, total: pack.supplies.teamsPerAffiliation,
+      key: `team-${aff}`, icon: `van-${aff}`, label: `${name} teams`, count, warn: false,
+    });
   }
   if (campaign.rules.includes("E") || supplies.actionTokens > 0) {
-    items.push({ key: "action-tokens", icon: "action-token", label: "Action tokens", count: supplies.actionTokens, warn: false });
+    items.push({
+      key: "action-tokens", icon: "action-token", label: "Action tokens", count: supplies.actionTokens, warn: false,
+      display: "count", miniature: "action", total: pack.supplies.actionTokens,
+    });
   }
   if (campaign.rules.includes("K") || supplies.pursuitTokens > 0) {
     const pursuitShort = game.objectives.some(o => o.status === "active" && o.pursuit && o.pursuit.shortfall > 0);
-    items.push({ key: "pursuit", icon: "pursuit", label: "Pursuit", count: supplies.pursuitTokens, warn: Boolean(pursuitShort) || supplies.pursuitTokens <= 2 });
+    items.push({
+      key: "pursuit", icon: "pursuit", label: "Pursuit", count: supplies.pursuitTokens, warn: Boolean(pursuitShort) || supplies.pursuitTokens <= 2,
+      display: "count", miniature: "pursuit", total: pack.supplies.pursuitTokens,
+    });
   }
   if (campaign.rules.includes("N") || supplies.checkpointTokens > 0) {
-    items.push({ key: "checkpoints", icon: "checkpoint", label: "Checkpoints", count: supplies.checkpointTokens, warn: false });
+    items.push({
+      key: "checkpoints", icon: "checkpoint", label: "Checkpoints", count: supplies.checkpointTokens, warn: false,
+      display: "count", miniature: "checkpoint", total: pack.supplies.checkpointTokens,
+    });
   }
   if (campaign.rules.includes("D") || campaign.rules.includes("W") || supplies.satellites > 0 || game.satellites.length > 0) {
-    items.push({ key: "satellites", icon: "satellite", label: "Satellites", count: supplies.satellites, warn: false });
+    items.push({
+      key: "satellites", icon: "satellite", label: "Satellites", count: supplies.satellites, warn: false,
+      display: "slots", miniature: "satellite", total: supplies.satellites + game.satellites.length,
+    });
   }
   if (campaign.rules.includes("H") || supplies.symptoms.length > 0) {
-    items.push({ key: "symptoms", icon: "chronic-infection", label: "Symptoms", count: supplies.symptoms.length, warn: false });
+    items.push({
+      key: "symptoms", icon: "chronic-infection", label: "Symptoms", count: supplies.symptoms.length, warn: false,
+      display: "count", miniature: "symptom", total: pack.supplies.symptoms,
+    });
   }
   return items;
 }

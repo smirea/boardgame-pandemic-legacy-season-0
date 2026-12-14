@@ -1,4 +1,6 @@
 import { pack, type Affiliation, type AnimationCue, type CityId, type PlayerView, type RegionId, type TeamId } from "@repo/game";
+import { supplyReserve } from "#lib/cards/tally.ts";
+import { supplyShelfLayout, type SupplyGroup } from "./supplyShelf.ts";
 import { cityObjectiveMarks, classifyTravelMode, type TravelMode } from "#lib/board/mapData.ts";
 import type { MapStickerState } from "#lib/board/mapTexture.ts";
 
@@ -43,6 +45,7 @@ export type Board = {
   stickers: MapStickerState;
   satellites: BoardSatellite[];
   checkpoints: [CityId, CityId][];
+  shelf: SupplyGroup[];
   supplies: Game["supplies"] | null;
 };
 
@@ -63,7 +66,7 @@ export function samePieces(a: Board, b: Board) {
 
 export const RESERVE = { x: 1427, y: 112 };
 
-export function boardOf(game: Game | null): Board {
+export function boardOf(game: Game | null, campaign?: PlayerView["campaign"]): Board {
   const pieces: BoardCityPieces[] = [];
   const stickers: MapStickerState = {};
   if (game) {
@@ -95,6 +98,7 @@ export function boardOf(game: Game | null): Board {
     }
   }
   return {
+    shelf: game && campaign ? supplyShelfLayout(supplyReserve(campaign, game)) : [],
     pieces, stickers, supplies: game?.supplies ?? null,
     satellites: game?.satellites.map((region) => ({ region })) ?? [], checkpoints: game?.checkpoints ?? [],
   };

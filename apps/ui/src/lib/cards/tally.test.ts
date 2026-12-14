@@ -27,6 +27,39 @@ describe("deck and city tally rules", () => {
     expect(byKey.symptoms).toBeDefined();
   });
 
+  test("Permanent safehouses leave the deployable pool until destroyed buildings return to reserve", () => {
+    const world = structuredClone(createMilestoneScenario("prologue-play", { playerCount: 3, seed: 42 }).state.world);
+    const houses = () => {
+      const view = viewFor(world, "p1");
+      return supplyReserve(view.campaign, view.game!).find(item => item.key === "safehouses");
+    };
+    expect(houses()).toMatchObject({ total: 7, count: 7 });
+    for (const city of ["london", "paris"] as const) {
+      world.campaign.cities[city].permanentSafehouse = true;
+      world.game!.locations[city].safehouse = true;
+      world.game!.supplies.safehouses--;
+    }
+    expect(houses()).toMatchObject({ total: 5, count: 5 });
+    world.game!.locations.london.safehouse = false;
+    world.game!.supplies.safehouses++;
+    expect(houses()).toMatchObject({ total: 6, count: 6 });
+  });
+
+  test("Only reusable buildings, teams and satellites have individual slots, and incidents stay on their tracker", () => {
+    const world = structuredClone(createMilestoneScenario("prologue-play", { playerCount: 3, seed: 42 }).state.world);
+    world.campaign.rules.push("E", "K", "N", "D", "H", "Y");
+    world.game!.supplies.satellites = 3;
+    world.game!.satellites = ["europe"];
+    const view = viewFor(world, "p1");
+    const items = supplyReserve(view.campaign, view.game!);
+    expect(Object.fromEntries(items.map(item => [item.key, item.display]))).toEqual({
+      incidents: "tracker", agents: "count", cubes: "count", pursuit: "count", checkpoints: "count",
+      "action-tokens": "count", symptoms: "count", safehouses: "slots", satellites: "slots",
+      "team-allied": "slots", "team-neutral": "slots", "team-soviet": "slots",
+    });
+    expect(items.find(item => item.key === "satellites")).toMatchObject({ count: 3, total: 4 });
+  });
+
   test("deckTally tallies discarded Player cards, Game End area, Escalation turns, and hides strata from spectators", () => {
     const world = structuredClone(createMilestoneScenario("october-play", { playerCount: 3, seed: 42 }).state.world);
     const game = world.game!;

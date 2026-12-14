@@ -177,7 +177,7 @@ export class BoardMotion {
     this.table.resetMotion();
     for (const actor of ["transfer", "flight", "show", "beat"]) this.table.stage.poses[actor]!.p = 1;
     this.#last = this.#landed = view;
-    this.board = boardOf(view.game);
+    this.board = boardOf(view.game, view.campaign);
     this.stock = stockOf(view.game, view.campaign.reserve.infections);
     this.#sync(view, false);
     this.effects.syncAtmosphere(view, this.table);
@@ -368,7 +368,7 @@ export class BoardMotion {
     const deliver = (cue?: AnimationCue) => {
       if (cue && pending.delete(cue)) this.effects.ingest([cue], view, table, spectator, batch.before, cues);
     };
-    const board = boardOf(view.game);
+    const board = boardOf(view.game, view.campaign);
     const change = async (target: Board, duration = 480) => {
       const from = this.board.supplies?.incidentOutbreakTokens;
       const left = target.supplies?.incidentOutbreakTokens;

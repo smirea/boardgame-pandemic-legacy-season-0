@@ -13,7 +13,7 @@
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
   import DeckTally from "#lib/cards/DeckTally.svelte";
   import ThreatSpread from "#lib/cards/ThreatSpread.svelte";
-  import { cityHoverFacts, deckTally, supplyReserve } from "#lib/cards/tally.ts";
+  import { cityHoverFacts, deckTally } from "#lib/cards/tally.ts";
   import type { MiniatureId } from "#lib/pieces/inventory.ts";
   import type { BoardRiskSpotlight } from "#lib/scene/parts/BoardPieces.svelte";
   import HeldCard from "#lib/cards/HeldCard.svelte";
@@ -129,7 +129,6 @@
     ? settled : current);
   const supplies = $derived(knowledge.game);
   const quickTally = $derived(supplies ? deckTally(supplies) : null);
-  const reserveItems = $derived(supplies ? supplyReserve(knowledge.campaign, supplies) : []);
   const risks = $derived(supplies?.insights.threat.atRisk ?? []);
   const hoverTelemetry = $derived(
     supplies ? (id: CityId) => cityHoverFacts(supplies, id, seat => nameOf(knowledge, seat)) : undefined,
@@ -845,7 +844,7 @@
     deckPrompt={choosing ? null : deckPrompt}
     resumeOrders={!passive && !choosing && !site && !pinned ? () => panel?.focusOrder() : undefined}
     targeting={choice?.plan.kind === "cities"} {table} {assets} {session} view={current} legalCities={legal}
-    {cityHint} cityTelemetry={hoverTelemetry} tally={quickTally} {reserveItems} {risks} {riskSpotlights} deckSheet={supplies ? deckSheet : undefined} onriskhover={active => riskHover = active}
+    {cityHint} cityTelemetry={hoverTelemetry} tally={quickTally} onreserve={() => onfiles("reserve")} {risks} {riskSpotlights} deckSheet={supplies ? deckSheet : undefined} onriskhover={active => riskHover = active}
     oncity={city} onperson={person} ondeck={deck} onmonth={(month) => detail = { kind: "calendar", month }} onthreat={threat} {onbox} />
   {@render marks()}
   {#if game && viewer}

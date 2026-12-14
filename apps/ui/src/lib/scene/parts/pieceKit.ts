@@ -1,9 +1,9 @@
 import type { Affiliation } from "@repo/game";
 import { onDestroy } from "svelte";
-import type { CanvasTexture } from "three";
+import { EdgesGeometry, Group, LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshBasicMaterial, type CanvasTexture, type Object3D } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { makeCanvas, medallion, paintTracedIcon, paperGrain, roundedRect, spaced } from "#lib/board/paint.ts";
-import { miniatures } from "#lib/pieces/inventory.ts";
+import { miniatures, type MiniatureId } from "#lib/pieces/inventory.ts";
 import { cloneEnemyAgentModel, cloneTintedModel, type DeskModels } from "../models.ts";
 import type { Palette } from "../palette.ts";
 import { printed } from "../three.ts";
@@ -187,6 +187,48 @@ export function createPieceKit(palette: Palette, models: DeskModels, anisotropy:
     return print(canvas);
   };
 
+  const symptom = makeCanvas(96, 128, 2);
+  symptom.context.fillStyle = palette.medusa;
+  symptom.context.fillRect(0, 0, 96, 128);
+  paintTracedIcon(symptom.context, "chronic-infection", 48, 64, 84, palette.ink);
+  const symptomFace = print(symptom.canvas);
+
+  // Capture the assembled miniature once, including procedural meshes and model-local transforms.
+  const outlines = new Map<MiniatureId, Group>();
+  const depth = new MeshBasicMaterial({ colorWrite: false, transparent: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+  const materials = new Set<MeshBasicMaterial | LineBasicMaterial>([depth]);
+  function outlineTemplate(id: MiniatureId, source: Group) {
+    let template = outlines.get(id);
+    if (!template) {
+      const piece = miniatures[id];
+      const color = piece.kind === "van" ? palette.affiliation[piece.affiliation].color
+        : id === "symptom" || id === "cube" ? palette.medusa
+        : id === "temporary" || id === "satellite" ? palette.blueprint : palette.ink;
+      const fill = new MeshBasicMaterial({ color, transparent: true, opacity: 0.16, depthWrite: false });
+      const ink = new LineBasicMaterial({
+        color: piece.kind === "van" ? palette.stampInk[piece.affiliation] : palette.ink,
+        transparent: true, opacity: 0.46, depthWrite: false,
+      });
+      materials.add(ink).add(fill);
+      const group = new Group();
+      source.updateWorldMatrix(false, true);
+      source.traverse(mesh => {
+        if (!(mesh instanceof Mesh) || mesh.geometry.type === "RingGeometry") return;
+        const transform = new Matrix4();
+        for (let node: Object3D = mesh; node !== source; node = node.parent!) {
+          transform.premultiply(node.matrix);
+        }
+        const geometry = mesh.geometry.clone().applyMatrix4(transform);
+        const mask = new Mesh(geometry, depth);
+        mask.renderOrder = -1;
+        group.add(mask, new Mesh(geometry, fill), new LineSegments(new EdgesGeometry(geometry, 26), ink));
+      });
+      template = group;
+      outlines.set(id, group);
+    }
+    return template;
+  }
+
   const discs = {
     incident: paintTokenFace("incident"),
     outbreak: paintTokenFace("outbreak"),
@@ -212,8 +254,15 @@ export function createPieceKit(palette: Palette, models: DeskModels, anisotropy:
       ...Object.values(discs),
     ])
       texture.dispose();
+    symptomFace.dispose();
+    for (const material of materials) material.dispose();
+    for (const group of outlines.values()) {
+      for (const part of group.children) {
+        if (part instanceof LineSegments || (part instanceof Mesh && part.material !== depth)) part.geometry.dispose();
+      }
+    }
     medusaCubeGeo.dispose();
   });
 
-  return { palette, medusaCubeGeo, cubeFaces, templates, vanBadges, eyeFace, discs };
+  return { palette, outlineTemplate, symptomFace, medusaCubeGeo, cubeFaces, templates, vanBadges, eyeFace, discs };
 }

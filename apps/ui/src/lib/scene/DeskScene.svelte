@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { SupplyGroup } from "./supplyShelf.ts";
   import type { BoardCityPieces, BoardSatellite } from "./board.ts";
   import { restWhenStill } from "@stefan.inc/boardgame-engine/threlte";
   import { T, useTask, useThrelte } from "@threlte/core";
@@ -44,6 +45,8 @@
   import FoldedMap from "./parts/FoldedMap.svelte";
   import GameBox3D from "./parts/GameBox3D.svelte";
   import HoverRing from "./parts/HoverRing.svelte";
+  import SupplyShelf from "./parts/SupplyShelf.svelte";
+  import { createPieceKit } from "./parts/pieceKit.ts";
   import MonthTrack from "./parts/MonthTrack.svelte";
   import Pawn from "./parts/Pawn.svelte";
   import SharedStandBase from "./parts/SharedStandBase.svelte";
@@ -63,6 +66,7 @@
     ambient: boolean;
     onhot: (hot: boolean) => void;
     onhovercallout?: (callout: { seat: PassportColor; x: number; y: number } | null) => void;
+    shelf?: readonly SupplyGroup[];
     boardPieces?: readonly BoardCityPieces[];
     satellites?: readonly BoardSatellite[];
     checkpoints?: readonly [CityId, CityId][];
@@ -92,6 +96,7 @@
     ambient,
     onhot,
     onhovercallout,
+    shelf = [],
     boardPieces = [],
     satellites = [],
     checkpoints = [],
@@ -241,6 +246,7 @@
 
   // Painted once, when the desk is laid: static board, cards, and tracks.
   const anisotropy = renderer.capabilities.getMaxAnisotropy();
+  const kit = untrack(() => createPieceKit(palette, models, anisotropy));
   const print = (canvas: HTMLCanvasElement) => printed(canvas, anisotropy);
 
   const { wood, blinds, cardBack, cardFaces, monthFaces, monthCross, threatDiscs } = (() => {
@@ -828,7 +834,8 @@
     {checkpoints}
     {legalCities}
     {riskSpotlights}
-    {models}
+    {kit}
+    {shelf}
     {palette}
     {onhot}
     {oncityclick}
@@ -848,6 +855,7 @@
   <ExplosionBurst {spec} {palette} />
 {/each}
 
+<SupplyShelf {kit} groups={shelf} previous={table.previousBoard?.shelf} />
 <MonthTrack faces={monthFaces} cross={monthCross} {poses} edge={palette.manilaDeep} ontoggle={(index) => onmonth ? onmonth(index + 1) : table.toggleMonth(index)} {onhot} />
 <ThreatTrack discs={threatDiscs} marker={poses["threat-marker"]!} {palette} onselect={(index) => onthreat ? onthreat() : table.selectThreat(index)} {onhot} />
 

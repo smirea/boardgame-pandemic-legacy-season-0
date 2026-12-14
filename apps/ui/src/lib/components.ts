@@ -40,6 +40,7 @@ export { default as EscalationSequence } from "./scene/EscalationSequence.svelte
 export { default as GameTable } from "./game/GameTable.svelte";
 export { default as MissionCalendar } from "./game/MissionCalendar.svelte";
 export { default as Desk } from "./scene/Desk.svelte";
+export { default as SupplyShelf } from "./scene/parts/SupplyShelf.svelte";
 export { default as Miniature } from "./scene/parts/Miniature.svelte";
 export { default as PaperSheet } from "./surfaces/PaperSheet.svelte";
 export { default as InlineSymbol } from "./symbols/InlineSymbol.svelte";
