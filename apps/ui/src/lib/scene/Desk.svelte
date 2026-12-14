@@ -46,6 +46,7 @@
     riskSpotlights?: readonly BoardRiskSpotlight[];
     explosions?: readonly ExplosionSpec[];
     visibleSeats?: readonly PassportColor[];
+    highlightedSeat?: PassportColor | null;
     showGameBox?: boolean;
     openedBoxesCount?: number;
     oncityclick?: CityPick;
@@ -81,6 +82,7 @@
     riskSpotlights,
     explosions,
     visibleSeats,
+    highlightedSeat = null,
     showGameBox,
     openedBoxesCount,
     oncityclick,
@@ -204,6 +206,7 @@
         {riskSpotlights}
         {explosions}
         {visibleSeats}
+        {highlightedSeat}
         {showGameBox}
         {openedBoxesCount}
         oncityclick={selectCity}

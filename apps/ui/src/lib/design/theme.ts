@@ -224,6 +224,8 @@ export const THEME = defineTokens({
     warning: "#f0b23c",
     danger: "var(--signal-espionage)",
     dangerDeep: "var(--signal-espionage-deep)",
+    accent: "var(--signal-medusa)",
+    info: "var(--signal-blueprint)",
   },
 
   light: {

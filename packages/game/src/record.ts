@@ -145,7 +145,19 @@ export function recordedOverrides(steps: readonly RecordedStep[]) {
     }
     if (restoredSabik && command?.type === "ACTION" && command.action.a === "use-help-from-sabik") {
       changes.set(command, (before, after) => before.world.campaign.helpFromSabikBoxesLeft === 1
-        ? { ...after, undo: [...before.undo, before.world] } : after);
+        ? {
+            ...after,
+            undo: [
+              ...before.undo,
+              {
+                world: before.world,
+                seat: before.world.game?.active ?? "seat-1",
+                subject: { kind: "action", action: "use-help-from-sabik" },
+                reveals: false,
+              },
+            ],
+          }
+        : after);
     }
   }
   return changes;

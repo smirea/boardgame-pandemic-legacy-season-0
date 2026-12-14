@@ -20,7 +20,7 @@
   export type BoardRiskSpotlight = {
     city: CityId;
     pct: number;
-    kind: "incident" | "outbreak" | "target";
+    kind: "incident" | "outbreak" | "target" | "chance-high" | "chance-mid" | "chance-low" | "card";
   };
 
   type Props = {
@@ -375,11 +375,15 @@
     <T.MeshBasicMaterial
       color={sp.kind === "outbreak"
         ? palette.medusa
-        : sp.kind === "target"
+        : sp.kind === "target" || sp.kind === "card"
           ? palette.attention
-          : palette.stamp}
+          : sp.kind === "chance-mid"
+            ? palette.warning
+            : sp.kind === "chance-low"
+              ? palette.inkMuted
+              : palette.stamp}
       transparent
-      opacity={sp.kind === "target" ? sp.pct : 0.92}
+      opacity={sp.kind === "target" ? sp.pct : sp.kind === "chance-low" ? 0.7 : 0.92}
       side={DoubleSide}
       depthWrite={false}
       toneMapped={false}

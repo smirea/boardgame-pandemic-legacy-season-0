@@ -25,6 +25,7 @@ import {
   type PlayerView,
   type Save,
   type SeatId,
+  type UndoEntry,
   type World,
 } from "@repo/game";
 import { isEqual } from "es-toolkit";
@@ -107,7 +108,7 @@ export type GameSessionOptions = {
   title?: string;
   save?: CampaignSave | null;
   local?: LocalSave["local"];
-  undo?: World[];
+  undo?: readonly (UndoEntry | World)[];
   player?: string;
   persist?: boolean;
   name?: string;
@@ -140,6 +141,7 @@ export type DebugApi = {
 type HostEnvelope = Omit<TableSnapshot, "view"> & {
   world: World;
   undoDepth: number;
+  undoReveals: boolean;
 };
 
 export type TransitionListener = (cues: readonly AnimationCue[], view: PlayerView, previousRevision: string) => void;
@@ -790,7 +792,7 @@ export class GameSession extends SessionNotices implements SessionView {
     return save;
   }
 
-  exportUndo(): World[] {
+  exportUndo(): UndoEntry[] {
     if (!this.#engine || this.#presentation) return [];
     return this.#engine.state.undo.map((entry) => structuredClone(entry));
   }
@@ -1219,7 +1221,9 @@ export class GameSession extends SessionNotices implements SessionView {
     if (before.world.campaign.month !== after.world.campaign.month) this.narrationMaster = null;
     if (cmd.type === "LEAVE") this.#assignments = this.#assignments.filter((a) => a.player !== cmd.player);
     if (cmd.type === "LEAVE" || cmd.type === "JOIN" || cmd.type === "SEAT") this.#request = null;
-    this.#presentation = cmd.type === "UNDO" ? null : presentTransition(before.world, after.world, cues);
+    const rewound = cmd.type === "UNDO" && after.undo.length < before.undo.length ||
+      (cmd.type === "UNDO_VOTE" && after.undo.length < before.undo.length);
+    this.#presentation = rewound ? null : presentTransition(before.world, after.world, cues);
     const appearance = cmd.type === "SEEN_GEAR" || cmd.type === "FIT" || cmd.type === "TAKE_SEAT";
     const shown = this.#presentation ? this.#presentation.cues[0] ?? [] : cues.filter(c => c.cue !== "reading-modal");
     if (cmd.type === "PICK_EVENTS" && this.attendance) {
@@ -1233,10 +1237,10 @@ export class GameSession extends SessionNotices implements SessionView {
   }
 
   #snapshot(envelope: HostEnvelope, viewer: PlayerId): TableSnapshot {
-    const { world, undoDepth, ...progress } = envelope;
+    const { world, undoDepth, undoReveals, ...progress } = envelope;
     const id = operativeFor(world, viewer, envelope.attendance, viewer === this.player ? this.selectedLocalPlayer : viewer, envelope.moment);
     const seats = heldSeats(world.table.seats, envelope.attendance, viewer);
-    const view = viewFor(world, id, 60, undoDepth, wardrobeViewer(world, viewer, envelope.attendance));
+    const view = viewFor(world, id, 60, undoDepth, wardrobeViewer(world, viewer, envelope.attendance), undoReveals);
     if (view.phase === "setup.aliases" && !envelope.moment) {
       for (const { player, seat } of seats) {
         if (player === id || !world.game?.players[seat]?.tempAlias) continue;
@@ -1298,6 +1302,7 @@ export class GameSession extends SessionNotices implements SessionView {
       liveStage: this.#stages.publish(state.world, attendance, changed || !!pending),
       world: pending ? disclosedWorld(pending) : state.world,
       undoDepth: pending ? 0 : state.undo.length,
+      undoReveals: pending ? false : Boolean(state.undo.at(-1)?.reveals),
       moment: pending ? storyMoment(pending, !!topDecision(state.world) || phaseOf(state.world) === "setup.aliases") : null,
       revision: changed ? crypto.randomUUID() : this.revision,
       ...(update === "decision" && { previousRevision: this.revision }),

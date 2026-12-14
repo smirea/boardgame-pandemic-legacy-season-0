@@ -4,6 +4,7 @@ import {
   reject,
   signingStage,
   topDecision,
+  type UndoEntry,
   type World,
 } from "@repo/game";
 import { isEqual } from "es-toolkit";
@@ -107,25 +108,26 @@ export function storedName(): string {
   return name || "Agent";
 }
 
-export function storedUndo(raw: unknown, world: World): World[] {
+export function storedUndo(raw: unknown, world: World): UndoEntry[] {
   const phase = phaseOf(world);
   if (!world.game || !phase.startsWith("playing.")) return [];
   const entries = parseUndo(raw);
   const game = world.game;
   const valid = entries.every((entry, index) => {
-    const prior = entry.game;
-    const next = entries[index + 1] ?? world;
+    const priorWorld = entry.world;
+    const prior = priorWorld.game;
+    const next = entries[index + 1]?.world ?? world;
     return prior !== null &&
-      phaseOf(entry) === phase &&
-      entry.campaign.month === world.campaign.month &&
-      entry.campaign.attempt === world.campaign.attempt &&
-      entry.campaign.branch === world.campaign.branch &&
-      entry.campaign.results.length === world.campaign.results.length &&
-      isEqual(entry.table.seats, world.table.seats) &&
+      phaseOf(priorWorld) === phase &&
+      priorWorld.campaign.month === world.campaign.month &&
+      priorWorld.campaign.attempt === world.campaign.attempt &&
+      priorWorld.campaign.branch === world.campaign.branch &&
+      priorWorld.campaign.results.length === world.campaign.results.length &&
+      isEqual(priorWorld.table.seats, world.table.seats) &&
       prior.turn === game.turn &&
       prior.active === game.active &&
       !!next.game &&
-      (prior.log.length < next.game.log.length || (prior.log.length === next.game.log.length && !isEqual(entry, next))) &&
+      (prior.log.length < next.game.log.length || (prior.log.length === next.game.log.length && !isEqual(priorWorld, next))) &&
       prior.log.every((event, i) => isEqual(event, game.log[i]));
   });
   return valid ? entries : [];

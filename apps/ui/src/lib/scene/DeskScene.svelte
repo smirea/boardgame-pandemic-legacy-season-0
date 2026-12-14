@@ -75,6 +75,7 @@
     riskSpotlights?: readonly BoardRiskSpotlight[];
     explosions?: readonly ExplosionSpec[];
     visibleSeats?: readonly PassportColor[];
+    highlightedSeat?: PassportColor | null;
     showGameBox?: boolean;
     openedBoxesCount?: number;
     oncityclick: CityPick;
@@ -105,6 +106,7 @@
     riskSpotlights = [],
     explosions = [],
     visibleSeats,
+    highlightedSeat = null,
     showGameBox = false,
     openedBoxesCount = 0,
     oncityclick: pickCity,
@@ -525,6 +527,16 @@
 
   onDestroy(clearGroupTimer);
 
+  const activeHoveredSeat = $derived(hoveredSeat ?? highlightedSeat ?? null);
+  const activeGroupCity = $derived(
+    hoveredGroupCity ??
+      (highlightedSeat ? sharedCityStands.find((group) => group.seats.includes(highlightedSeat))?.city : undefined),
+  );
+  $effect(() => {
+    void highlightedSeat;
+    invalidate();
+  });
+
   useTask(
     (delta) => {
       const step = table.reduced ? 1 : Math.min(1, delta * 17);
@@ -538,8 +550,8 @@
         const morph = Math.max(pose?.car ?? 0, pose?.ferry ?? 0, pose?.plane ?? 0);
         const city = table.at[seat];
         const group = groupByCity.get(city);
-        const inActiveGroup = Boolean(group && hoveredGroupCity === city && morph < 0.08);
-        const isSelf = hoveredSeat === seat && morph < 0.08;
+        const inActiveGroup = Boolean(group && activeGroupCity === city && morph < 0.08);
+        const isSelf = activeHoveredSeat === seat && morph < 0.08;
 
         let tZoom = 1;
         let tDx = 0;
@@ -581,10 +593,10 @@
       const nextExpand: Record<string, number> = {};
       for (const g of sharedCityStands) {
         const cur = groupExpand[g.city] ?? 0;
-        const target = hoveredGroupCity === g.city ? 1 : 0;
+        const target = activeGroupCity === g.city ? 1 : 0;
         const val = Math.abs(target - cur) < 0.004 ? target : cur + (target - cur) * step;
         if (val !== cur) dirty = true;
-        if (val > 0.001 || hoveredGroupCity === g.city) nextExpand[g.city] = val;
+        if (val > 0.001 || activeGroupCity === g.city) nextExpand[g.city] = val;
       }
       if (Object.keys(nextExpand).length !== Object.keys(groupExpand).length) dirty = true;
 
@@ -920,7 +932,7 @@
     label={agentRoster[seat].surname}
     city={table.at[seat]}
     selected={table.inHand === seat}
-    hovered={hoveredSeat === seat}
+    hovered={activeHoveredSeat === seat}
     hideBase={seatsOnSharedStand.has(seat)}
     hoverScale={h.zoom}
     hoverOffset={[h.dx, h.dy, h.dz]}

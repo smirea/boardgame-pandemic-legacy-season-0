@@ -136,6 +136,7 @@ export type PlayerView = {
   viewerSeat: SeatId | null;
   canUndo: boolean;
   undoDepth: number;
+  undoReveals: boolean;
   decisionOwner: SeatId | null;
   options: OptionItem[];
   observedActions: OptionItem[];
@@ -643,6 +644,7 @@ export function viewFor(
   recentLogLimit = 30,
   undoDepth = 0,
   wardrobeViewer = viewer,
+  undoReveals = false,
 ): PlayerView {
   const c = world.campaign;
   const g = world.game;
@@ -689,8 +691,9 @@ export function viewFor(
     viewer,
     wardrobeViewer,
     viewerSeat,
-    canUndo: phase.startsWith("playing.") && undoDepth > 0 && viewerSeat !== null && g?.active === viewerSeat,
+    canUndo: phase.startsWith("playing.") && undoDepth > 0 && !world.table.undoVote && viewerSeat !== null && g?.active === viewerSeat,
     undoDepth,
+    undoReveals: undoDepth > 0 && undoReveals,
     decisionOwner: decisionOwner(world),
     options: acting && acting.player === viewer ? publicOrders : options,
     observedActions: acting && acting.player !== viewer ? publicOrders : observedActions,

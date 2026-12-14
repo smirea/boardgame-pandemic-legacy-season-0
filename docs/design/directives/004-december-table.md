@@ -8,7 +8,7 @@ Frame a map on a table in a spy office or back room. The player should feel they
 
 Judge the view from the active seat during December with four players, four full hands, three passports, trouble on the board and multiple live objectives. Give each operative a recognizable face at their seat and on the map, including when two people share a city. Make the routes distinct from coastlines and keep the controls clear of both the city names and the lines between them. Reduce the props first when space is tight.
 
-Show a turn with many legal actions and roughly as many unavailable ones. Keep each necessary choice visible with its cost or the specific reason it is blocked. No overflow menus, collapsed action counts or scrolling to discover a move. Apply this at both laptop sizes.
+Show a turn with many legal actions and roughly as many unavailable ones. Keep every legal choice visible with its cost; per [011 · Effortless table](011-effortless-table.md), tuck unavailable actions behind a single expandable `+N unavailable` disclosure with specific block reasons so the resting rail stays scannable at both laptop sizes.
 
 A visible choice can be a piece, card or route. When the operative can discard the local card and fly anywhere, let the player choose that card and show the legal destinations on the map. Keep the cost in view while aiming. When the player can share intel, mark the eligible cards in the relevant hand and show what will happen to both players. Reserve written orders for decisions that are hard to express on a component.
 

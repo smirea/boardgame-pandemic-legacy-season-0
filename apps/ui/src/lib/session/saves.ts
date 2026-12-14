@@ -1,4 +1,4 @@
-import { pack, phaseOf, type PlayerView, type World } from "@repo/game";
+import { pack, phaseOf, type PlayerView, type UndoEntry } from "@repo/game";
 import { createMemorySaveBackend, createSaveLibrary } from "@stefan.inc/boardgame-engine/browser";
 import { parseCampaignSave } from "./backup.ts";
 import type { Ballots } from "./agreement.ts";
@@ -80,7 +80,7 @@ function describeSave(save: CampaignSave) {
 
 type SessionExtras = {
   saveId: string;
-  undo: World[];
+  undo: UndoEntry[];
   ballots: Ballots;
 };
 

@@ -17,6 +17,7 @@ import {
   type RuleId,
   type Save,
   type SeatId,
+  type UndoEntry,
   type World,
 } from "@repo/game";
 import type { ConnectionStatus, PeerInfo } from "@stefan.inc/game-networking";
@@ -98,7 +99,7 @@ export type FeedbackGameSource = {
   replay?: () => { loaded: LoadedReplay; meta: ReplayFeedbackMeta } | null | undefined;
   save?: () => CampaignSave | Save | null | undefined;
   recording?: () => GameRecording | null | undefined;
-  undo?: () => World[] | null | undefined;
+  undo?: () => UndoEntry[] | null | undefined;
   requestMark?: () => Promise<PeerFeedbackMarkAck | null>;
   peerSnapshot?: () => PeerFeedbackSnapshot | null | undefined;
   extra?: () => Record<string, unknown> | null | undefined;
@@ -237,7 +238,7 @@ export type FeedbackBundle = {
   save: CampaignSave | Save | null;
   recording: GameRecording | null;
   history: FeedbackHistoryFile | null;
-  undo: World[] | null;
+  undo: UndoEntry[] | null;
 };
 
 /** Reconstructs a valid CampaignSave for an exact replay frame, including active presentation moments. */
@@ -461,7 +462,7 @@ export async function buildFeedbackBundle(
 
   let save: CampaignSave | Save | null = capturedSave;
   let recording: GameRecording | null = null;
-  let undo: World[] = [];
+  let undo: UndoEntry[] = [];
   let markAck: PeerFeedbackMarkAck | null = null;
 
   if (peerSnapshot) {

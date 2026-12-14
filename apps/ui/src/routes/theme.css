@@ -177,6 +177,8 @@ html[data-theme] {
   --signal-warning: #f0b23c;
   --signal-danger: var(--signal-espionage);
   --signal-danger-deep: var(--signal-espionage-deep);
+  --signal-accent: var(--signal-medusa);
+  --signal-info: var(--signal-blueprint);
   --light-lamp: #ffe3ba;
   --light-window: #8fb4d9;
   --light-room: #2a3340;

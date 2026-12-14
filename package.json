@@ -35,7 +35,7 @@
   ],
   "devDependencies": {
     "@google/genai": "^3.9.0",
-    "@stefan.inc/boardgame-engine": "^0.5.1",
+    "@stefan.inc/boardgame-engine": "^0.6.0",
     "@types/bun": "^1.4.5",
     "@types/node": "^26.6.6",
     "concurrently": "^10.0.7",

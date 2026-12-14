@@ -54,7 +54,7 @@ test("Tracking preserves Undo for known cards and clears it when an Infection re
   expect(first.dispatch(track).ok).toBe(true);
   expect(first.dispatch({ type: "ACTION", player: "p2", action: { a: "drive", to: "new-york" } }).ok).toBe(true);
   expect(first.dispatch(track).ok).toBe(false);
-  expect(first.state.undo).toHaveLength(1);
+  expect(first.state.undo.map((e) => e.reveals)).toEqual([true, false]);
   const save = toSave(first);
   const game = save.world.game!;
   expect(game.players[game.active].usedThisTurn).not.toContain("tracking-device");
@@ -65,7 +65,7 @@ test("Tracking preserves Undo for known cards and clears it when an Infection re
   expect(resumed.dispatch({ type: "ACTION", player: "p2", action: { a: "drive", to: "washington" } }).ok).toBe(true);
   expect(resumed.state.undo).toHaveLength(1);
   expect(resumed.dispatch(track).ok).toBe(true);
-  expect(resumed.state.undo).toHaveLength(0);
+  expect(resumed.state.undo.at(-1)?.reveals).toBe(true);
   expect(known(resumed.state.world)).toEqual([deck[0]!, deck[2]!]);
   expect(known(resumed.state.world, "observer")).toEqual([]);
 });
@@ -92,7 +92,7 @@ test("Tracking survives a bottom Incident and resurfaces after the Intensified c
   expect(session.state.undo.length).toBeGreaterThan(0);
   const result = session.dispatch({ type: "ACTION", player: "p2", action: { a: "tracking-device-peek" } });
   if (!result.ok) throw new Error(result.error);
-  expect(session.state.undo).toHaveLength(0);
+  expect(session.state.undo.at(-1)?.reveals).toBe(true);
   const world = structuredClone(session.state.world);
   const game = world.game!;
   const top = game.threatDeck.slice(0, 2);
@@ -124,7 +124,7 @@ test("Only the Forecast holder may order the shared cards and spectators cannot 
   for (const card of top) expect(JSON.stringify([observer, result.cues])).not.toContain(`"${card.id}"`);
   const ordered = session.dispatch({ type: "DECIDE", player: "p1", answer });
   if (!ordered.ok) throw new Error(ordered.error);
-  expect(session.state.undo).toHaveLength(0);
+  expect(session.state.undo.at(-1)?.reveals).toBe(true);
   const after = parseSave(toSave(session)).world;
   expect(known(after)).toEqual(reordered);
   const spectator = viewFor(after, "observer");

@@ -1,7 +1,7 @@
 <script lang="ts">
   import {
     buildAnimationCues, openDoor, pack, passageRoom, step, viewFor,
-    type AnimationCue, type Command, type InfiltrationSiteId, type PlayerView, type RoomId, type World,
+    type AnimationCue, type Command, type InfiltrationSiteId, type PlayerView, type RoomId, type UndoEntry, type World,
   } from "@repo/game";
   import { tick } from "svelte";
   import Blueprint from "#lib/infiltration/Blueprint.svelte";
@@ -103,7 +103,7 @@
     apply(i, result.state.world, result.cues, result.state.undo, option?.label ?? command.type);
   }
 
-  function apply(i: number, world: World, cues: readonly AnimationCue[], undo: World[] = [], fallback = "Door 41") {
+  function apply(i: number, world: World, cues: readonly AnimationCue[], undo: UndoEntry[] = [], fallback = "Door 41") {
     const next = project(world, boards[i]!.scene === "Observe", undo);
     const previous = boards[i]!.view.game!.recentLog.at(-1)?.seq ?? -1;
     const lines = visibleHistory(next.view).filter(line => line.seq > previous).reverse();

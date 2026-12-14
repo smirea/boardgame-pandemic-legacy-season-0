@@ -2,7 +2,7 @@ import {
   activeAliasOf, assignFreeAsset, canSatisfySecurityTokens, cityOfCard, createdUnburnedAliases, createMilestoneScenario, decisionOwner,
   edgesOfRoom, enterInfiltrationRoom, findInfiltrationEdge, giveActionTokens, openDoor, optionsFor, otherRoom, removePlayerDeckCard, violations,
   isWaitFrame, pack, phaseOf, readDebrief, resolveOneCoverScratch, resolveStack, revealAdjacentSecurityTokens, toSave, viewFor,
-  type Game, type InfiltrationEdgeDef, type InfiltrationSiteId, type MilestoneId, type RoomId, type SeatId, type SecuritySymbol, type World,
+  type Game, type InfiltrationEdgeDef, type InfiltrationSiteId, type MilestoneId, type RoomId, type SeatId, type SecuritySymbol, type UndoEntry, type World,
 } from "@repo/game";
 
 const milestones: Record<InfiltrationSiteId, MilestoneId> = {
@@ -30,13 +30,13 @@ function setup(id: MilestoneId, seed = 42) {
   return toSave(session).world;
 }
 
-export function project(world: World, observer = false, undo: World[] = []) {
+export function project(world: World, observer = false, undo: UndoEntry[] = []) {
   const problems = violations(world);
   if (problems.length) throw new Error(problems.join("\n"));
   const game = world.game!;
   const owner = decisionOwner(world) ?? game.active;
   const player = world.table.seats.find(s => (s.seat !== owner) === observer)!.player;
-  const view = viewFor(world, player, 30, undo.length);
+  const view = viewFor(world, player, 30, undo.length, player, Boolean(undo.at(-1)?.reveals));
   return { world, undo, view, corridors: view.game!.corridors };
 }
 

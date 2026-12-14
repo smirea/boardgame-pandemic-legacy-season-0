@@ -243,6 +243,27 @@ Follow [008](docs/design/directives/008-tutorials.md), [009](docs/design/directi
 - [ ] V08 Reconcile docs and debug principles with shipped behavior. Verify the intended entry points, stop only work started for the task, remove scratch, check the clean tree, push the integrated branch at each checkpoint, and verify the remote revision and checks. Report actual results and remaining limitations.
 
 
+## Q · Effortless table and direct play (Directive 011)
+
+Follow [011 · Effortless table](docs/design/directives/011-effortless-table.md). Build on the shared `@stefan.inc/boardgame-engine@0.6.0` primitives (`Beacon`, `UndoTribunal`, `requestUndo`/`castUndoVote`/`pruneUndoVote`, `radialArcLayout`, `chooseAnchorSide`, `measurePanels`, `TopTip`, `HoverTip`, `Scrim asideMode="dock-right"`).
+
+- [ ] Q01 **City hover telemetry** · Pointer/city-adjacent smart hover slip (`chooseAnchorSide`) clear of printed city labels, open rings and screen edges, with piece-level hover facts replacing fixed bottom-center `CityAim`.
+- [ ] Q02 **Draw-risk heatmap & deck counts at rest** · Show Player and Threat deck counts on their piles at rest; add "Could come up" probability tiers spotlighting all drawable cities alongside primed Incident/Outbreak flashpoints.
+- [ ] Q03 **Hand/seat ↔ map hover linking** · Hovering a City card in any hand lights its city on the 3D map; hovering a seat or portrait lifts and highlights its standee on the board with richer resting teammate seat context.
+- [ ] Q04 **Map pan, zoom & reset** · Bounded `OrbitControls` drag/wheel pan & zoom, `WASD`/Arrow pan, `R` fit/reset, and dynamic camera framing via `measurePanels`.
+- [ ] Q05 **City-click radial action ring & lean Orders** · Clicking a city performs an unambiguous move or opens a radial action ring (`radialArcLayout`) beside it, opposite the hover slip; `Orders` defaults to legal actions with inline cost/target summaries, collapsed `+N unavailable` disclosure, and instant `End actions` without a confirmation modal.
+- [ ] Q06 **Multi-step targeting & direct card payments** · Direct map aiming for cities/pawns/vans/seats, direct-in-hand card payment (`handPick`) lit by `Beacon`, and floating real-card `CardPick` over the live map for off-board piles.
+- [ ] Q07 **De-modalized Event cards** · Retire the `95vw × 90vh` `EventTable` wherever possible; aim map-targeted Events directly on cities/pawns/vans and use floating `CardPick` for discard/hand/threat-deck picks.
+- [ ] Q08 **Unified `Beacon` cue** · Standardize every "click me next" cue on `#lib/symbols/Beacon.svelte` with semantic tones across cities, standees, vans, hand cards, decks, chips, and buttons.
+- [ ] Q09 **Post-action turn flow** · Cohesive turn-end desk/flow avoiding pointer ping-pong across sidebar and decks, with stacked flipped Threat cards supporting hover-to-front focus and adaptive danger-scaled pacing.
+- [ ] Q10 **Calendar & campaign history** · Hover-first dropdown/slip on `MonthTrack` with month chronicle summaries and streamlined inspection without mandatory click modals.
+- [ ] Q11 **Objectives hover-first inspection** · Hovering an objective reveals full targets, team progress, completion state and board marks without requiring click-to-modal inspection.
+- [ ] Q12 **Box, Legacy Readings & Field Files** · Hover-to-preview + click-to-pin Game Box inventory with cross-box kind filter chips; month-grouped scrollable Legacy Readings grid; unpaginated scrollable `Folio` index and prose (`/* lint-design:allow-scroll */`).
+- [ ] Q13 **Between-game Spending / Upkeep** · Mount `Budget` in `Scrim asideMode="dock-right"`, remove passport/receipt pagination with clean scrollable lists, and allow direct map city selection for Permanent Safehouses and Counter-Surveillance.
+- [ ] Q14 **Multiplayer Undo Tribunal** · Wire `@stefan.inc/boardgame-engine`'s `requestUndo`/`castUndoVote`/`pruneUndoVote` and `UndoTribunal` into `@repo/game`, `session.svelte.ts`, `Campaign.svelte`, and `Orders.svelte` with player portraits, retraction, and debug rehearsal.
+- [ ] Q15 **Audio & live reactivity** · Adaptive score tension/motifs plus live contextual handler/radio voice lines reacting to gameplay milestones (escalations, outbreaks, burn warnings, objectives, infiltrations).
+- [ ] Q16 **Spacious board & zero idle repaints** · Reclaim resting chrome footprint, frame around active panels, remove `backdrop-filter` over WebGL, cap infinite pulse animations, and keep idle GPU rendering at zero.
+
 ## Open milestone follow-through
 
 - [ ] B05–07 G04 G09 V04. Keep the cast and set continuous across the entire reading. Animate speaker arrivals, changes of dialogue, departures, choices and the handoff to physical objects. Check interruptions, slow assets and rapid advancement.

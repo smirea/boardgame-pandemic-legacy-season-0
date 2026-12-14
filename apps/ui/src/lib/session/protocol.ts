@@ -1,5 +1,5 @@
 import type { FeedbackHistoryFile } from "#lib/feedbackState.ts";
-import { AFFILIATIONS, PASSPORT_COLORS, pack, type PassportColor, type Affiliation, type OccupationId, SEAT_IDS, type AgentAppearance, type AnimationCue, type Command, type GameRecording, type LogEntry, type PlayerId, type PlayerView, type SeatId, type World } from "@repo/game";
+import { AFFILIATIONS, PASSPORT_COLORS, pack, type PassportColor, type Affiliation, type OccupationId, SEAT_IDS, type AgentAppearance, type AnimationCue, type Command, type GameRecording, type LogEntry, type PlayerId, type PlayerView, type SeatId, type UndoEntry } from "@repo/game";
 import type { Attendance, SeatIntent } from "./attendance.ts";
 import type { Ballots } from "./agreement.ts";
 import type { CampaignSave, Moment } from "./presentation.ts";
@@ -17,7 +17,7 @@ export type PeerFeedbackSnapshot = {
   peerRevision: string;
   save: CampaignSave;
   recording: GameRecording | null;
-  undo: World[];
+  undo: UndoEntry[];
 };
 
 export type PeerFeedbackMarkAck = {

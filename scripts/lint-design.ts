@@ -58,7 +58,8 @@ const RULES = {
     "No native title tooltip (a title attribute, or a <title> inside an svg). Use a styled Top Layer hover surface only when non-obvious.",
   "no-autofill":
     "Text-entry <input> elements in table UI must set autocomplete=\"off\" or \"new-password\" so browser autofill never pops over the tabletop.",
-  scrollbox: "No inner scrollbox (overflow auto/scroll). Size the spread to fit on one laptop screen.",
+  scrollbox:
+    "Keep resting tabletop HUD unscrollable. For reference, archive, box, reading, or docked upkeep lists, opt in explicitly with /* lint-design:allow-scroll */ rather than adding pagination.",
   truncation: "No text-overflow ellipsis or line-clamp. Size content cleanly to fit.",
   "raw-color": "No raw color literal. Use a semantic token from apps/ui/src/lib/design/theme.ts (color-mix() over tokens is allowed).",
   "raw-font": "No font-family literal. Use --font-ui, --font-display, or --font-typewriter.",
@@ -169,6 +170,7 @@ const REM_LITERAL = /^(?:0?\.\d+|\d+(?:\.\d+)?)rem$/;
 const PX_VALUE = /(?:^|[^\w])-?(?:\d+(?:\.\d+)?|\.\d+)px\b|\}px\b/i;
 const DISPLAY_ALLOW_COMMENT = /\/\*\s*lint-design:allow-display-size\s*\*\//;
 const LAYOUT_MATH_ALLOW_COMMENT = /\/\*\s*lint-design:allow-layout-math\s*\*\//;
+const SCROLL_ALLOW_COMMENT = /\/\*\s*lint-design:allow-scroll\s*\*\//;
 const MIN_FONT_REM = 0.875;
 const MIN_BESPOKE_DISPLAY_REM = 3;
 const MAX_INSPECT_SLIPS_PER_COMPONENT = 6;
@@ -352,13 +354,19 @@ function validateSpacingValue(
 function declarationRules(
   prop: string,
   value: string,
-  options: { allowDisplaySize?: boolean; allowLayoutMath?: boolean } = {},
+  options: { allowDisplaySize?: boolean; allowLayoutMath?: boolean; allowScroll?: boolean } = {},
 ): { rules: Rule[]; spaceRefs: string[] } {
   const found = new Set<Rule>();
   const spaceRefs: string[] = [];
   const v = value.trim().replace(/\s*!important$/, "");
 
-  if (/^overflow(?:-[xy]|-inline|-block)?$/.test(prop) && /\b(?:auto|scroll|overlay)\b/.test(v)) found.add("scrollbox");
+  if (
+    !options.allowScroll &&
+    /^overflow(?:-[xy]|-inline|-block)?$/.test(prop) &&
+    /\b(?:auto|scroll|overlay)\b/.test(v)
+  ) {
+    found.add("scrollbox");
+  }
   if (prop === "text-overflow" && v.includes("ellipsis")) found.add("truncation");
   if ((prop === "-webkit-line-clamp" || prop === "line-clamp") && !CSS_WIDE.test(v)) found.add("truncation");
   if (prop === "z-index" && !CSS_WIDE.test(v) && !v.includes("var(--z-") && !/^-?[01]$/.test(v)) found.add("raw-z-index");
@@ -465,7 +473,9 @@ function scanCss(
     const allowDisplaySize = prop === "font-size" && hasInlineOrPrevComment(css, m.index, DISPLAY_ALLOW_COMMENT);
     const allowLayoutMath =
       prop.startsWith("margin") && hasInlineOrPrevComment(css, m.index, LAYOUT_MATH_ALLOW_COMMENT);
-    const { rules, spaceRefs } = declarationRules(prop, rawVal, { allowDisplaySize, allowLayoutMath });
+    const allowScroll =
+      /^overflow(?:-[xy]|-inline|-block)?$/.test(prop) && hasInlineOrPrevComment(css, m.index, SCROLL_ALLOW_COMMENT);
+    const { rules, spaceRefs } = declarationRules(prop, rawVal, { allowDisplaySize, allowLayoutMath, allowScroll });
     for (const rule of rules) report(offset + m.index, rule, m[0].trim());
 
     if (

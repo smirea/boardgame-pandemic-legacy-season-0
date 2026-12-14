@@ -373,4 +373,21 @@ describe("design lint font-size, spacing, and zero-px rules", () => {
     `;
     expect(lintSource("apps/ui/src/lib/hud/GoodTip.svelte", okHiddenDepth, BASE_SCALES)).toEqual([]);
   });
+
+  test("scrollbox blocks unplanned inner scrollbars in HUD while allowing explicit archive opt-in", () => {
+    const blocked = `<style>.rail { overflow-y: auto; }</style>`;
+    expect(lintSource("apps/ui/src/lib/game/Orders.svelte", blocked, BASE_SCALES).map((v) => v.rule)).toEqual([
+      "scrollbox",
+    ]);
+
+    const optedIn = `
+      <style>
+        .archive {
+          /* lint-design:allow-scroll */
+          overflow-y: auto;
+        }
+      </style>
+    `;
+    expect(lintSource("apps/ui/src/lib/files/Folio.svelte", optedIn, BASE_SCALES)).toEqual([]);
+  });
 });

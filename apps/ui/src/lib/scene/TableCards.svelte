@@ -8,6 +8,7 @@
   import type { CardStock } from "#lib/cards/print.ts";
   import { percent, riskDetail, type DeckTally } from "#lib/cards/tally.ts";
   import { pxToRem } from "#lib/design/tokens.ts";
+  import Beacon from "#lib/symbols/Beacon.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import GameEndPile, { gameEndPose } from "./GameEndPile.svelte";
@@ -358,6 +359,9 @@
           {#if item.count}
             <span aria-hidden="true"><PlayingCard stock={assets} card={item.print} reverse thumbnail /></span>
           {/if}
+          {#if activePrompt && !flight && item.count > 0}
+            <Beacon turns={5} />
+          {/if}
         </button>
       {/snippet}
       {@render deckSheet?.(item.key)}
@@ -378,7 +382,6 @@
   <div
     class="deck-prompt"
     aria-hidden="true"
-    data-ambient-animation
     style:left={pxToRem(pose.x)}
     style:top={pxToRem(pose.y - pose.width * 0.7)}
   >
@@ -613,15 +616,6 @@
     border-width: 0.375rem 0.375rem 0 0.375rem;
     border-style: solid;
     border-color: var(--ink-paper) transparent transparent transparent;
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .deck-prompt {
-      animation: deck-bounce 1.25s ease-in-out infinite;
-    }
-  }
-  @keyframes deck-bounce {
-    0%, 100% { translate: 0 0; }
-    50% { translate: 0 -0.5rem; }
   }
   .flight, .inspection { z-index: var(--z-draw); pointer-events: none; }
   .flight { transform-style: preserve-3d; }

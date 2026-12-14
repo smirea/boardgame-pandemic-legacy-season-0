@@ -1,3 +1,4 @@
+import type { UndoVote } from "@stefan.inc/boardgame-engine";
 import type { CoverPip } from "./content/archive.generated";
 import type {
   Affiliation,
@@ -667,8 +668,16 @@ export type TableSeat = {
   seat: SeatId;
 };
 
+export type UndoSubject =
+  | { kind: "action"; action: import("./actions").Action["a"] }
+  | { kind: "play"; play: import("./plays").Play["e"] }
+  | { kind: "decide"; decision: Decision["t"] };
+
+export type TableUndoVote = UndoVote<UndoSubject, PlayerId, SeatId>;
+
 export type Table = {
   seats: TableSeat[];
+  undoVote?: TableUndoVote | null;
 };
 
 export type World = {

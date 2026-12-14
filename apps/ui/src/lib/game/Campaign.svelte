@@ -508,7 +508,7 @@
   .campaign, .base, .cover, .surface { position: absolute; inset: 0; }
   .campaign { isolation: isolate; overflow: hidden; }
   .base { z-index: 0; }
-  .cover { z-index: var(--z-cover); background: color-mix(in srgb, var(--surface-desk) 85%, transparent); backdrop-filter: blur(0.4rem); visibility: visible; transition: opacity 260ms var(--ease-mechanical), visibility 0s; }
+  .cover { z-index: var(--z-cover); background: color-mix(in srgb, var(--surface-desk) 92%, transparent); visibility: visible; transition: opacity 260ms var(--ease-mechanical), visibility 0s; }
   .cover.aside { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity 260ms var(--ease-mechanical), visibility 0s linear 260ms; }
   .surface { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; }
   .replayForge :global(button.inspect) { display: none; }

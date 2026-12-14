@@ -1024,11 +1024,12 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     }
   });
 
-  test("Help from Sabik can be undone until its final use destroys the card", () => {
+  test("Help from Sabik undoes immediately until its final use destroys the card and requires a table undo vote", () => {
     const world = stagePhase(startPlayingGame(21).state.world, "playing.actions");
     world.campaign.helpFromSabikBoxesLeft = 2;
     world.game!.activeRestrictions = ["erratic", "evasive"];
     const player = world.table.seats.find((s) => s.seat === world.game!.active)!.player;
+    const others = world.table.seats.filter((s) => s.player !== player).map((s) => s.player);
     const session = createGameSession({ world });
     const first = { type: "ACTION", player, action: { a: "use-help-from-sabik", restriction: "erratic" } } as const;
     send(session, first);
@@ -1037,8 +1038,25 @@ describe("Pandemic Legacy: Season 0 rules", () => {
 
     send(session, first);
     send(session, { type: "ACTION", player, action: { a: "use-help-from-sabik", restriction: "evasive" } });
-    expect(session.dispatch({ type: "UNDO", player }).ok).toBe(false);
+    expect(session.state.undo.at(-1)?.reveals).toBe(true);
+    send(session, { type: "UNDO", player });
+    expect(session.state.world.table.undoVote).not.toBeNull();
     expect(session.state.world.campaign.helpFromSabikBoxesLeft).toBeNull();
+    // Refusing keeps the card destroyed; unanimous yes rewinds it.
+    send(session, { type: "UNDO_VOTE", player, vote: "yes" });
+    for (const [idx, peer] of others.entries()) {
+      send(session, { type: "UNDO_VOTE", player: peer, vote: idx === 0 ? "no" : "yes" });
+    }
+    expect(session.state.world.table.undoVote).toBeNull();
+    expect(session.state.world.campaign.helpFromSabikBoxesLeft).toBeNull();
+
+    send(session, { type: "UNDO", player });
+    send(session, { type: "UNDO_VOTE", player, vote: "yes" });
+    for (const peer of others) {
+      send(session, { type: "UNDO_VOTE", player: peer, vote: "yes" });
+    }
+    expect(session.state.world.table.undoVote).toBeNull();
+    expect(session.state.world.campaign.helpFromSabikBoxesLeft).toBe(1);
   });
 
   test("Active player can undo a teammate's Airlift and chain consecutive undos with their own actions", () => {
@@ -1082,7 +1100,7 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     expect(violations(session.state.world)).toEqual([]);
   });
 
-  test("Revealing teammate Events clear undo while Decryption Book stays undoable only until a token flips", () => {
+  test("Revealing teammate Events require unanimous undo vote while Decryption Book stays free to undo until a token flips", () => {
     const base = toSave(createMilestoneScenario("march-medusa", { playerCount: 2, seed: 42 })).world;
     const giveEvent = (w: typeof base, seat: NonNullable<typeof base.game>["seats"][number], event: "airlift" | "forecast" | "decryption-book") => {
       const g = w.game!;
@@ -1098,7 +1116,7 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     const activePlayer = base.table.seats.find((s) => s.seat === activeSeat)!.player;
     const otherPlayer = base.table.seats.find((s) => s.seat === otherSeat)!.player;
 
-    // Airlift into a contaminated city draws a hidden Symptom and clears undo.
+    // Airlift into a contaminated city draws a hidden Symptom and marks undo as revealing (requires tribunal).
     const contaminated = structuredClone(base);
     contaminated.campaign.rules.push("J");
     contaminated.campaign.cities.london.contaminated = true;
@@ -1111,18 +1129,25 @@ describe("Pandemic Legacy: Season 0 rules", () => {
       player: otherPlayer,
       play: { e: "airlift", target: { kind: "pawn", seat: activeSeat }, to: "london" },
     });
-    expect(symptomSession.state.undo).toHaveLength(0);
-    expect(symptomSession.dispatch({ type: "UNDO", player: activePlayer }).ok).toBe(false);
+    expect(symptomSession.state.undo.at(-1)?.reveals).toBe(true);
+    send(symptomSession, { type: "UNDO", player: activePlayer });
+    expect(symptomSession.state.world.table.undoVote).not.toBeNull();
+    expect(symptomSession.state.world.game!.players[activeSeat].location).toBe("london");
+    // Only the proposer can withdraw; withdrawing closes the vote without undoing.
+    expect(symptomSession.dispatch({ type: "CANCEL_UNDO_VOTE", player: otherPlayer }).ok).toBe(false);
+    send(symptomSession, { type: "CANCEL_UNDO_VOTE", player: activePlayer });
+    expect(symptomSession.state.world.table.undoVote).toBeNull();
+    expect(symptomSession.state.world.game!.players[activeSeat].location).toBe("london");
 
-    // Forecast peeks at the Threat deck and clears undo immediately.
+    // Forecast peeks at the Threat deck and requires unanimous tribunal approval to undo.
     const forecastWorld = structuredClone(base);
     giveEvent(forecastWorld, otherSeat, "forecast");
     const forecastSession = createGameSession({ world: forecastWorld });
     send(forecastSession, { type: "ACTION", player: activePlayer, action: { a: "drive", to: "new-york" } });
     send(forecastSession, { type: "PLAY", player: otherPlayer, play: { e: "forecast" } });
-    expect(forecastSession.state.undo).toHaveLength(0);
+    expect(forecastSession.state.undo.at(-1)?.reveals).toBe(true);
 
-    // Decryption Book can be undone before any token is flipped, then clears undo on the first reveal.
+    // Decryption Book undoes freely before any token is flipped, then requires tribunal on the first reveal.
     const pearl = toSave(createMilestoneScenario("october-play", { playerCount: 2, seed: 42 })).world;
     const pActiveSeat = pearl.game!.active;
     const pOtherSeat = pearl.game!.seats.find((s) => s !== pActiveSeat)!;
@@ -1132,13 +1157,14 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     const pearlSession = createGameSession({ world: pearl });
     send(pearlSession, { type: "PLAY", player: pOther, play: { e: "decryption-book" } });
     expect(pearlSession.state.undo).toHaveLength(1);
+    expect(pearlSession.state.undo.at(-1)?.reveals).toBe(false);
     send(pearlSession, { type: "UNDO", player: pActive });
     expect(pearlSession.state.world.game!.players[pOtherSeat].hand).toContain("event:decryption-book");
 
     send(pearlSession, { type: "PLAY", player: pOther, play: { e: "decryption-book" } });
     const token = pearlSession.state.world.game!.infiltrationSites.pearl!.tokens.find((t) => !t.revealed)!;
     send(pearlSession, { type: "DECIDE", player: pOther, answer: { t: "reveal-pearl-tokens", tokenId: token.id } });
-    expect(pearlSession.state.undo).toHaveLength(0);
+    expect(pearlSession.state.undo.at(-1)?.reveals).toBe(true);
   });
 
   test("Active player can undo teammate hand-limit discards and Border Security placements on their turn", () => {
@@ -1995,7 +2021,7 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     }
   });
 
-  test("clears undo history when an action draws a hidden Symptom card", () => {
+  test("marks undo entry as revealing and requires table vote when an action draws a hidden Symptom card", () => {
     const session = startPlayingGame(106, 3);
     const w = stagePhase(session.state.world, "playing.actions");
     const g = w.game!;
@@ -2009,7 +2035,10 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     const s2 = createGameSession({ world: w });
     send(s2, { type: "ACTION", player, action: { a: "drive", to: "new-york" } });
     expect(s2.state.world.game!.supplies.symptoms.length).toBe(1);
-    expect(s2.state.undo.length).toBe(0);
+    expect(s2.state.undo.at(-1)?.reveals).toBe(true);
+    send(s2, { type: "UNDO", player });
+    expect(s2.state.world.table.undoVote).not.toBeNull();
+    expect(s2.state.world.game!.supplies.symptoms.length).toBe(1);
   });
 
   test("exiting an infiltration site returns to the host city without firing city-entry occupation triggers", () => {

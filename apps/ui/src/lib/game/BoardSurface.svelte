@@ -39,6 +39,7 @@
     onreserve,
     risks,
     riskSpotlights,
+    highlightedSeat,
     deckSheet,
     onriskhover,
     oncity,
@@ -66,6 +67,7 @@
     onreserve?: () => void;
     risks?: readonly AtRiskCity[];
     riskSpotlights?: readonly BoardRiskSpotlight[];
+    highlightedSeat?: SeatId | null;
     deckSheet?: Snippet<[InspectablePile]>;
     onriskhover?: (active: boolean) => void;
     oncity: CityPick;
@@ -262,7 +264,7 @@
   <Desk
     {table} {...assets} ambient="off" boardPieces={motion.board.pieces} shelf={motion.board.shelf} mapStickers={motion.board.stickers}
     showGameBox={!!view.game} openedBoxesCount={view.campaign.openedBoxes.length}
-    visibleSeats={seats} satellites={motion.board.satellites} checkpoints={motion.board.checkpoints}
+    visibleSeats={seats} highlightedSeat={highlightedSeat ? passportForSeat(view, highlightedSeat) : null} satellites={motion.board.satellites} checkpoints={motion.board.checkpoints}
     explosions={motion.effects.explosions} cameraShake={motion.effects.cameraShake}
     {cityOnly} cities={inspected?.cities} inspectionSatellites={inspected?.satellites.map(region => ({ region }))} {cityHint} {cityTelemetry} {legalCities} riskSpotlights={activeSpotlights} onmonth={cityOnly ? ignore : onmonth} onthreat={inspect}
     oncityclick={selectCity} ondeckclick={cityOnly ? ignore : ondeck} ongameboxclick={cityOnly ? undefined : onbox}

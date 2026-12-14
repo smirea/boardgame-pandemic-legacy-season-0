@@ -8,6 +8,7 @@ import {
   replayRecording,
   toSave,
   viewFor,
+  type UndoEntry,
   type World,
 } from "@repo/game";
 import { describe, expect, test } from "bun:test";
@@ -54,7 +55,7 @@ function fakeSessionView(
 
 function advanceSteps(engine: ReturnType<typeof createMilestoneScenario>, count: number) {
   const recording = createRecording(toSave(engine), { id: "rec-test" });
-  const undoHistory: World[] = [];
+  const undoHistory: UndoEntry[] = [];
   for (let i = 0; i < count; i++) {
     const before = structuredClone(engine.state.world);
     const opts = before.table.seats
@@ -65,7 +66,14 @@ function advanceSteps(engine: ReturnType<typeof createMilestoneScenario>, count:
     const res = engine.dispatch(pick.command);
     if (!res.ok) break;
     recordGameStep(recording, before, engine.state.world, pick.command);
-    if (undoHistory.length < 2) undoHistory.push(before);
+    if (undoHistory.length < 2) {
+      undoHistory.push({
+        world: before,
+        seat: before.game?.active ?? "seat-1",
+        subject: { kind: "action", action: "drive" },
+        reveals: false,
+      });
+    }
   }
   return { recording, undoHistory };
 }
@@ -132,7 +140,7 @@ describe("feedbackState", () => {
       kind: "campaign",
       session: () => peerSession,
       save: () => saveCampaign(world, null),
-      undo: () => [world],
+      undo: () => [{ world, seat: world.game?.active ?? "seat-1", subject: { kind: "action", action: "drive" }, reveals: false }],
       requestMark: async () => ({
         id: "mark-1",
         snapshotId: "snap-1",

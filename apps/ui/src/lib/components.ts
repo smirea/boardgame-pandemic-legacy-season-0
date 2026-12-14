@@ -43,6 +43,7 @@ export { default as Desk } from "./scene/Desk.svelte";
 export { default as SupplyShelf } from "./scene/parts/SupplyShelf.svelte";
 export { default as Miniature } from "./scene/parts/Miniature.svelte";
 export { default as PaperSheet } from "./surfaces/PaperSheet.svelte";
+export { default as Beacon } from "./symbols/Beacon.svelte";
 export { default as InlineSymbol } from "./symbols/InlineSymbol.svelte";
 export { default as InspectSlip } from "./symbols/InspectSlip.svelte";
 export { default as RulesCopy } from "./symbols/RulesCopy.svelte";

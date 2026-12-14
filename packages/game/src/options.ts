@@ -1761,6 +1761,27 @@ function collectOffers(world: World, player: PlayerId, undoDepth: number, compac
   const out: OptionItem[] = [];
   const phase = phaseOf(world);
   const seat = seatOfPlayer(world, player);
+  if (world.table.undoVote) {
+    addIfLegal(out, world, undoDepth, {
+      key: "undo-vote:yes",
+      label: "Allow undo",
+      category: "turn",
+      command: { type: "UNDO_VOTE", player, vote: "yes" },
+    });
+    addIfLegal(out, world, undoDepth, {
+      key: "undo-vote:no",
+      label: "Refuse undo",
+      category: "turn",
+      command: { type: "UNDO_VOTE", player, vote: "no" },
+    });
+    addIfLegal(out, world, undoDepth, {
+      key: "undo-vote:cancel",
+      label: "Withdraw undo request",
+      category: "turn",
+      command: { type: "CANCEL_UNDO_VOTE", player },
+    });
+    return out;
+  }
   if (!seat) {
     if (phase === "lobby") {
       addIfLegal(out, world, undoDepth, {

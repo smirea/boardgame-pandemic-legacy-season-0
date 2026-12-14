@@ -14,8 +14,23 @@ import {
   unseenGear,
   type Fitting,
 } from "./wardrobe";
-import { createDebugController, entriesSince } from "@stefan.inc/boardgame-engine";
-import type { DebugController, DebugStorage } from "@stefan.inc/boardgame-engine";
+import {
+  canCancelUndoVote,
+  castUndoVote,
+  createDebugController,
+  entriesSince,
+  markTopUndoRevealed,
+  pruneUndoVote,
+  pushUndoEntry,
+  requestUndo,
+  tablePlayers,
+} from "@stefan.inc/boardgame-engine";
+import type {
+  DebugController,
+  DebugStorage,
+  UndoEntry as EngineUndoEntry,
+  VoteChoice,
+} from "@stefan.inc/boardgame-engine";
 import type { Action } from "./actions";
 import { actionReveals, applyAction, checkAction } from "./actions";
 import { pack } from "./content/pack";
@@ -92,7 +107,7 @@ import {
 } from "./plays";
 import type { StackSession, StackStepResult, StackTransition } from "./stack";
 import { createStackEngine, hasFrame, popFrame, pushSequence, stackFromSequence } from "./stack";
-import type { Decision, EffectFrame, LogEntry, Phase, Purchase, World } from "./state";
+import type { Decision, EffectFrame, LogEntry, Phase, Purchase, UndoSubject, World } from "./state";
 import type { AnimationCue } from "./timeline";
 import { buildAnimationCues } from "./timeline";
 
@@ -125,6 +140,8 @@ export type Command =
   | { type: "PLAY"; player: PlayerId; play: Play }
   | { type: "DECIDE"; player: PlayerId; answer: Answer }
   | { type: "UNDO"; player: PlayerId }
+  | { type: "UNDO_VOTE"; player: PlayerId; vote: VoteChoice | null }
+  | { type: "CANCEL_UNDO_VOTE"; player: PlayerId }
   | { type: "END_ACTIONS"; player: PlayerId }
   | { type: "DRAW_PLAYER_CARDS"; player: PlayerId; reveal?: 1 | 2 }
   | { type: "DRAW_THREAT"; player: PlayerId }
@@ -133,9 +150,11 @@ export type Command =
   | { type: "REFUND"; player: PlayerId; index: number }
   | { type: "FINISH_UPKEEP"; player: PlayerId };
 
+export type UndoEntry = EngineUndoEntry<World, UndoSubject, SeatId>;
+
 export type EngineState = {
   world: World;
-  undo: World[];
+  undo: UndoEntry[];
 };
 
 export type Save = {
@@ -196,7 +215,7 @@ export function createInitialWorld(seed = 1): World {
   return {
     campaign: newCampaign(seed),
     game: null,
-    table: { seats: [] },
+    table: { seats: [], undoVote: null },
     stack: [{ t: "lobby" }],
   };
 }
@@ -553,23 +572,27 @@ function refusal(world: World, cmd: Command, undoDepth: number, recorded?: Recor
     }
 
     case "ACTION": {
+      if (world.table.undoVote) return "Resolve the open undo vote first";
       if (phase !== "playing.actions") return "Actions can only be performed during Do Actions step";
       if (!seat) return "Must be seated";
       return checkAction(world, seat, cmd.action, recorded?.legacyTracking);
     }
 
     case "PLAY": {
+      if (world.table.undoVote) return "Resolve the open undo vote first";
       if (game?.firstDraw) return "Finish revealing the pair first";
       if (!seat) return "Must be seated";
       return checkPlay(world, seat, cmd.play);
     }
 
     case "DECIDE": {
+      if (world.table.undoVote) return "Resolve the open undo vote first";
       if (!seat) return "Must be seated";
       return checkDecide(world, seat, cmd.answer);
     }
 
     case "UNDO": {
+      if (world.table.undoVote) return "An undo vote is already open";
       if (!phase.startsWith("playing.")) return "Undo is only available during your turn";
       if (!seat || !game) return "Must be seated";
       if (seat !== game.active) return "Only the active player may undo";
@@ -577,7 +600,22 @@ function refusal(world: World, cmd: Command, undoDepth: number, recorded?: Recor
       return null;
     }
 
+    case "UNDO_VOTE": {
+      if (!world.table.undoVote) return "No undo vote is open";
+      if (!seat) return "Sit down first";
+      return null;
+    }
+
+    case "CANCEL_UNDO_VOTE": {
+      if (!world.table.undoVote) return "No undo vote is open";
+      if (!canCancelUndoVote(world.table.undoVote, cmd.player)) {
+        return "Only the player who asked to undo can withdraw it";
+      }
+      return null;
+    }
+
     case "END_ACTIONS": {
+      if (world.table.undoVote) return "Resolve the open undo vote first";
       if (phase !== "playing.actions") return "Not in Do Actions step";
       if (!seat || !game) return "Must be seated";
       if (seat !== game.active) return "Only the active player may end Do Actions";
@@ -586,6 +624,7 @@ function refusal(world: World, cmd: Command, undoDepth: number, recorded?: Recor
     }
 
     case "DRAW_PLAYER_CARDS": {
+      if (world.table.undoVote) return "Resolve the open undo vote first";
       if (phase !== "playing.draw") return "Not in Draw Player Cards step";
       if (!seat || !game) return "Must be seated";
       if (seat !== game.active) return "Only the active player may draw Player cards";
@@ -599,6 +638,7 @@ function refusal(world: World, cmd: Command, undoDepth: number, recorded?: Recor
     }
 
     case "DRAW_THREAT": {
+      if (world.table.undoVote) return "Resolve the open undo vote first";
       if (phase !== "playing.threat") return "Not in Draw Threat Cards step";
       if (!seat || !game) return "Must be seated";
       if (seat !== game.active) return "Only the active player may draw Threat cards";
@@ -812,7 +852,7 @@ function applyCommand(draft: EngineState, cmd: Command, rules?: RecordedRules): 
       applyFitting(world.campaign.wardrobe, cmd, mode, cmd.viewer);
       // An older snapshot may have a different wearer but still own the reward.
       for (const prev of draft.undo) {
-        const wardrobe = prev.campaign.wardrobe;
+        const wardrobe = prev.world.campaign.wardrobe;
         if (!fittingRefusal(wardrobe, cmd)) applyFitting(wardrobe, cmd, mode);
         if (cmd.viewer) markWornSeen(wardrobe, cmd.viewer, cmd);
       }
@@ -822,9 +862,9 @@ function applyCommand(draft: EngineState, cmd: Command, rules?: RecordedRules): 
       const viewer = cmd.viewer ?? cmd.player;
       markSeen(world.campaign.wardrobe, viewer, cmd.items);
       for (const prev of draft.undo) {
-        const fresh = unseenGear(prev.campaign.wardrobe, viewer);
+        const fresh = unseenGear(prev.world.campaign.wardrobe, viewer);
         const visible = cmd.items.filter((id) => fresh.includes(id));
-        if (visible.length) markSeen(prev.campaign.wardrobe, viewer, visible);
+        if (visible.length) markSeen(prev.world.campaign.wardrobe, viewer, visible);
       }
       break;
     }
@@ -841,9 +881,21 @@ function applyCommand(draft: EngineState, cmd: Command, rules?: RecordedRules): 
       break;
     }
 
-    case "LEAVE":
+    case "LEAVE": {
       world.table.seats = world.table.seats.filter((s) => s.player !== cmd.player);
+      if (world.table.undoVote) {
+        const { vote, outcome } = pruneUndoVote(world.table.undoVote, tablePlayers(world.table));
+        if (outcome === "approved" && draft.undo.length > 0) {
+          const prev = draft.undo.pop()!.world;
+          prev.table.seats = world.table.seats;
+          prev.table.undoVote = null;
+          draft.world = prev;
+        } else {
+          world.table.undoVote = vote;
+        }
+      }
       break;
+    }
 
     case "SEAT": {
       const entry = world.table.seats.find((s) => s.player === cmd.player);
@@ -867,6 +919,17 @@ function applyCommand(draft: EngineState, cmd: Command, rules?: RecordedRules): 
           world.game.upkeep.done = world.game.upkeep.done.map((id) =>
             id === prevPlayer ? cmd.player : id,
           );
+        }
+        if (world.table.undoVote) {
+          const { vote, outcome } = pruneUndoVote(world.table.undoVote, tablePlayers(world.table));
+          if (outcome === "approved" && draft.undo.length > 0) {
+            const prev = draft.undo.pop()!.world;
+            prev.table.seats = world.table.seats;
+            prev.table.undoVote = null;
+            draft.world = prev;
+          } else {
+            world.table.undoVote = vote;
+          }
         }
       }
       break;
@@ -974,13 +1037,38 @@ function applyCommand(draft: EngineState, cmd: Command, rules?: RecordedRules): 
       break;
 
     case "UNDO": {
-      const prev = draft.undo.pop();
-      if (prev) {
+      const result = requestUndo(draft.undo, tablePlayers(world.table), cmd.player, {
+        minVotersForVote: 1,
+      });
+      if (result.kind === "immediate") {
+        const prev = draft.undo.pop()!.world;
         if (!rules?.restoreUndoSeats) prev.table.seats = world.table.seats;
+        prev.table.undoVote = null;
         draft.world = prev;
+      } else if (result.kind === "vote") {
+        world.table.undoVote = result.vote;
       }
       break;
     }
+
+    case "UNDO_VOTE": {
+      const active = world.table.undoVote;
+      if (!active) break;
+      const { vote, outcome } = castUndoVote(active, tablePlayers(world.table), cmd.player, cmd.vote);
+      if (outcome === "approved" && draft.undo.length > 0) {
+        const prev = draft.undo.pop()!.world;
+        if (!rules?.restoreUndoSeats) prev.table.seats = world.table.seats;
+        prev.table.undoVote = null;
+        draft.world = prev;
+      } else {
+        world.table.undoVote = vote;
+      }
+      break;
+    }
+
+    case "CANCEL_UNDO_VOTE":
+      world.table.undoVote = null;
+      break;
 
     case "END_ACTIONS":
       popFrame(world.stack);
@@ -1029,7 +1117,9 @@ function seasonHandlers(history?: ReadonlyMap<Command, RecordedRules>) {
       if (rules?.codedLegacyText) codedLegacyDrafts.add(draft.world);
       if (rules?.resumeTrials) prepareTrialCities(draft.world);
       if (rules?.silentSymptomShortfall && draft.world.game) silentSymptomDrafts.add(draft.world.game);
-      if (!rules?.omitAliasStats && cmd.type !== "UNDO") recordAliasMissions(draft.world);
+      if (!rules?.omitAliasStats && cmd.type !== "UNDO" && cmd.type !== "UNDO_VOTE" && cmd.type !== "CANCEL_UNDO_VOTE") {
+        recordAliasMissions(draft.world);
+      }
       applyCommand(draft, cmd, rules);
       if (!rules?.omitAliasStats && (cmd.type === "CHOOSE_ALIAS" ||
         (cmd.type === "ACTION" && cmd.action.a === "change-alias"))) recordAliasMissions(draft.world);
@@ -1051,6 +1141,7 @@ export const createSeasonEngine = (history?: ReadonlyMap<Command, RecordedRules>
   isWait: isWaitFrame,
   interrupt: (draft) => {
     if (draft.world.game?.outcome && !hasPostEndFrame(draft.world.stack)) {
+      draft.world.table.undoVote = null;
       draft.world.stack = stackFromSequence(
         { t: "wait-continue" },
         { t: "resolve-postgame" },
@@ -1090,11 +1181,7 @@ export const createSeasonEngine = (history?: ReadonlyMap<Command, RecordedRules>
   ...seasonHandlers(history),
   check: (state, cmd) => refusal(state.world, cmd, state.undo.length, history?.get(cmd)),
   afterStep: (before, after, cmd) => {
-    const canUndoCommand =
-      cmd.type === "ACTION" ||
-      cmd.type === "PLAY" ||
-      (cmd.type === "DECIDE" && decisionUndoable(cmd.answer));
-    if (canUndoCommand) {
+    if (cmd.type === "ACTION" || cmd.type === "PLAY" || cmd.type === "DECIDE") {
       const beforePhase = phaseOf(before.world);
       const afterPhase = phaseOf(after.world);
       const sameTurnPhase =
@@ -1105,24 +1192,58 @@ export const createSeasonEngine = (history?: ReadonlyMap<Command, RecordedRules>
         !after.world.game.outcome &&
         before.world.game.turn === after.world.game.turn &&
         before.world.game.active === after.world.game.active;
-      const reveals =
-        (cmd.type === "ACTION" && actionReveals(before.world, cmd.action)) ||
-        (cmd.type === "PLAY" && playReveals(cmd.play));
+      if (!sameTurnPhase) {
+        return { world: after.world, undo: [] };
+      }
       const prevLogLen = before.world.game?.log.length ?? 0;
       const revealedByEffect =
         after.world.game?.log
           .slice(prevLogLen)
           .some((e) => (e.t === "symptom" && e.action === "gained") || e.t === "cover" || e.t === "reserve-cover" || e.t === "reading") ??
         false;
+      const seat = seatOfPlayer(before.world, cmd.player) ?? before.world.game!.active;
+      if (cmd.type === "DECIDE") {
+        if (decisionUndoable(cmd.answer)) {
+          return {
+            world: after.world,
+            undo: pushUndoEntry(before.undo, {
+              world: before.world,
+              seat,
+              subject: { kind: "decide", decision: cmd.answer.t },
+              reveals: revealedByEffect,
+            }),
+          };
+        }
+        // A non-undoable decision (e.g. Forecast reorder or PEARL token flip) belongs to the move that opened it.
+        return {
+          world: after.world,
+          undo: before.undo.length > 0 ? markTopUndoRevealed(before.undo) : [],
+        };
+      }
+      const reveals =
+        (cmd.type === "ACTION" && actionReveals(before.world, cmd.action)) ||
+        (cmd.type === "PLAY" && playReveals(cmd.play)) ||
+        revealedByEffect;
+      const subject: UndoSubject =
+        cmd.type === "ACTION"
+          ? { kind: "action", action: cmd.action.a }
+          : { kind: "play", play: cmd.play.e };
       return {
         world: after.world,
-        undo: !sameTurnPhase || reveals || revealedByEffect ? [] : [...before.undo, before.world],
+        undo: pushUndoEntry(before.undo, {
+          world: before.world,
+          seat,
+          subject,
+          reveals,
+        }),
       };
     }
     if (
       cmd.type === "FIT" ||
       cmd.type === "SEEN_GEAR" ||
       cmd.type === "UNDO" ||
+      cmd.type === "UNDO_VOTE" ||
+      cmd.type === "CANCEL_UNDO_VOTE" ||
       cmd.type === "JOIN" ||
       cmd.type === "LEAVE" ||
       cmd.type === "SEAT" ||
@@ -1152,10 +1273,26 @@ export function step(state: EngineState, cmd: Command): GameStepResult {
   return gameEngine.step(state, cmd);
 }
 
+function normalizeUndoEntries(entries: readonly (UndoEntry | World)[] | undefined): UndoEntry[] {
+  if (!entries?.length) return [];
+  return entries.map((entry) => {
+    if ("world" in entry && "subject" in entry) {
+      return { ...structuredClone(entry) };
+    }
+    const world = structuredClone(entry as World);
+    return {
+      world,
+      seat: world.game?.active ?? "seat-1",
+      subject: { kind: "action", action: "drive" },
+      reveals: false,
+    };
+  });
+}
+
 export function createEngineState(
-  options: { seed?: number; save?: Save; world?: World; undo?: World[] } = {},
+  options: { seed?: number; save?: Save; world?: World; undo?: readonly (UndoEntry | World)[] } = {},
 ): EngineState {
-  const undo = options.undo ? options.undo.map((entry) => structuredClone(entry)) : [];
+  const undo = normalizeUndoEntries(options.undo);
   if (options.save) {
     return { world: parseSave(options.save).world, undo };
   }
@@ -1168,12 +1305,12 @@ export function createEngineState(
 function liveState(options: Parameters<typeof createEngineState>[0]) {
   const state = createEngineState(options);
   prepareTrialCities(state.world);
-  for (const entry of state.undo) prepareTrialCities(entry);
+  for (const entry of state.undo) prepareTrialCities(entry.world);
   return state;
 }
 
 export function createGameSession(
-  options: { seed?: number; save?: Save; world?: World; undo?: World[] } = {},
+  options: { seed?: number; save?: Save; world?: World; undo?: readonly (UndoEntry | World)[] } = {},
 ): GameSession {
   return gameEngine.createSession(liveState(options));
 }
@@ -1228,6 +1365,7 @@ function normalizeSavedWorld(world: Record<string, unknown>): World {
     if (upgrade) recordSharedSections({ wardrobe: campaign.wardrobe, seating: campaign.seating });
   }
   const restored = restoreSavedWorld(result);
+  if (restored.table.undoVote === undefined) restored.table.undoVote = null;
   if (restored.game && knownThreats) peekThreatTop(restored.game, knownThreats);
   return restored;
 }
@@ -1301,13 +1439,29 @@ export function parseSave(raw: unknown): Save {
   throw new Error(`Unsupported save version: ${String(obj.version)}`);
 }
 
-export function parseUndo(raw: unknown): World[] {
+export function parseUndo(raw: unknown): UndoEntry[] {
   if (!Array.isArray(raw)) return [];
   try {
     return raw.map((entry) => {
+      if (entry && typeof entry === "object" && "world" in entry && "subject" in entry) {
+        const typed = entry as UndoEntry;
+        const world = parseSave({ version: 2, world: typed.world }).world;
+        prepareTrialCities(world);
+        return {
+          world,
+          seat: typed.seat ?? world.game?.active ?? "seat-1",
+          subject: typed.subject,
+          reveals: Boolean(typed.reveals),
+        };
+      }
       const world = parseSave({ version: 2, world: entry }).world;
       prepareTrialCities(world);
-      return world;
+      return {
+        world,
+        seat: world.game?.active ?? "seat-1",
+        subject: { kind: "action", action: "drive" },
+        reveals: false,
+      };
     });
   } catch {
     return [];

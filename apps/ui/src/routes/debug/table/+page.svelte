@@ -1,7 +1,7 @@
 <script lang="ts">
   import { provideSessionGuide } from "#lib/tutorial/guide.svelte.ts";
   import { downloadJson, readJsonFile } from "@stefan.inc/boardgame-engine/browser";
-  import { MILESTONES, parseUndo, phaseOf, recordingFrames, toSave, violations, type MilestoneId, type World } from "@repo/game";
+  import { MILESTONES, parseUndo, phaseOf, recordingFrames, toSave, violations, type MilestoneId, type UndoEntry, type World } from "@repo/game";
   import { listScenarios, type PlaytestScenario } from "@repo/game/playtest";
   import { getContext, onMount, untrack } from "svelte";
   import { coverFixture, endFixture, tableFixture } from "#lib/debug/table.ts";
@@ -89,7 +89,7 @@
     }
   }
 
-  function restoreStoredTable(): { save: CampaignSave; undo: World[]; selectedLocalPlayer: string } | null {
+  function restoreStoredTable(): { save: CampaignSave; undo: UndoEntry[]; selectedLocalPlayer: string } | null {
     if (typeof window === "undefined") return null;
     try {
       const raw = sessionStorage.getItem(DEBUG_TABLE_KEY);
