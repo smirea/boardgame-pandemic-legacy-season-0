@@ -4,7 +4,7 @@
   import DeckTally from "#lib/cards/DeckTally.svelte";
   import ThreatSpread from "#lib/cards/ThreatSpread.svelte";
   import { draw, intensify, send, spreadScenario, tallyScenario, type TallyScenarioKind } from "./threat.ts";
-  import DrawPile from "#lib/cards/DrawPile.svelte";
+  import DrawPile from "#lib/debug/DrawPile.svelte";
   import PlayingCard, { printNotice } from "#lib/cards/PlayingCard.svelte";
   import { drawPiles, inspectionCopy, stacks, type CardGroup } from "#lib/cards/catalog.ts";
   import { loadCardStock, PrintFailures } from "#lib/cards/print.ts";

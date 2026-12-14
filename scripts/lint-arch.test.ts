@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { computeLiveProductionGraph, lintArchSource, lintDebugCatalogParity } from "./lint-arch";
+import { computeLiveProductionGraph, lintArchSource, lintDebugCatalogParity, lintOrphanedUiComponents } from "./lint-arch";
 
 describe("architecture boundary lints", () => {
   test("@repo/game rejects Math.random, wall-clock Date/performance calls, and framework/runtime imports", () => {
@@ -100,5 +100,60 @@ describe("architecture boundary lints", () => {
       `debug-catalog-parity:apps/ui/src/routes/debug/unlisted/+page.svelte:/debug/unlisted has a built page but no entry in catalog.ts`,
       `debug-catalog-parity:apps/ui/src/lib/debug/catalog.ts:/debug/missing-page is marked "in-progress" in catalog.ts without a +page.svelte route`,
     ]);
+  });
+
+  test("components.ts does not mask dead UI components from live route reachability, while lib/debug helpers remain allowed", () => {
+    const uiFiles = new Map<string, string>([
+      ["apps/ui/src/routes/+page.svelte", `<script>import Live from "#lib/game/Live.svelte";</script>`],
+      ["apps/ui/src/lib/game/Live.svelte", `<div />`],
+      ["apps/ui/src/lib/game/Dead.svelte", `<div />`],
+      ["apps/ui/src/lib/debug/Workbench.svelte", `<div />`],
+      ["apps/ui/src/lib/components.ts", `export { default as Live } from "./game/Live.svelte";\nexport { default as Dead } from "./game/Dead.svelte";`],
+    ]);
+    const liveGraph = computeLiveProductionGraph(uiFiles);
+    expect(liveGraph.has("apps/ui/src/lib/game/Live.svelte")).toBe(true);
+    expect(liveGraph.has("apps/ui/src/lib/game/Dead.svelte")).toBe(false);
+
+    const orphans = lintOrphanedUiComponents(uiFiles, liveGraph);
+    expect(orphans.map((v) => `${v.rule}:${v.file}:${v.line}`)).toEqual([
+      "no-orphaned-ui-component:apps/ui/src/lib/game/Dead.svelte:1",
+      "no-orphaned-ui-component:apps/ui/src/lib/components.ts:2",
+    ]);
+  });
+
+  test("anti-duplication guards reject raw RegionPatternDefs, raw popovers, raw vote buttons, and cloned engine helpers", () => {
+    const bad = `
+      <script lang="ts">
+        import RegionPatternDefs from "#lib/design/RegionPatternDefs.svelte";
+        import { anchoredTopLayer } from "@stefan.inc/boardgame-engine/browser";
+        function restoreTrigger() {}
+        const attach = anchoredTopLayer(() => null);
+      </script>
+      <svg><defs><RegionPatternDefs /></defs></svg>
+      <div popover="manual"></div>
+      <button type="button" data-vote>Vote</button>
+    `;
+    expect(lintArchSource("apps/ui/src/lib/game/Feature.svelte", bad).map((v) => v.rule)).toEqual([
+      "no-raw-region-defs",
+      "no-duplicate-engine-primitive",
+      "no-raw-popover",
+      "no-raw-region-defs",
+      "no-raw-popover",
+      "no-raw-vote-button",
+    ]);
+
+    // data-vote-return focus anchors and canonical owners remain clean
+    expect(
+      lintArchSource(
+        "apps/ui/src/lib/game/Feature.svelte",
+        `<button type="button" data-vote-return>Back</button>`,
+      ),
+    ).toEqual([]);
+    expect(
+      lintArchSource(
+        "apps/ui/src/lib/design/RegionSwatch.svelte",
+        `<script>import RegionPatternDefs from "./RegionPatternDefs.svelte";</script><RegionPatternDefs />`,
+      ),
+    ).toEqual([]);
   });
 });

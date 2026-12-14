@@ -22,8 +22,42 @@ const RULES = {
   "debug-catalog-parity":
     "Every built /debug/<slug>/+page.svelte must match a non-stub entry in apps/ui/src/lib/debug/catalog.ts, every non-stub entry must have a page, and built pages must import production modules from #lib/.",
   "debug-isolation-parity":
-    "Every kind:\"subsystem\" /debug/<slug> page must directly mount production .svelte components that are reachable from the component library or non-debug routes and must never mount dead debug-only doppelgänger components.",
+    "Every kind:\"subsystem\" /debug/<slug> page must directly mount production .svelte components reachable from real non-debug routes and must never mount dead debug-only doppelgänger components outside apps/ui/src/lib/debug/.",
+  "no-orphaned-ui-component":
+    "Every production .svelte component in apps/ui/src/lib/ (outside lib/debug/) and every .svelte re-export in components.ts must be reachable from a real non-debug route.",
+  "no-raw-region-defs":
+    "Do not import or mount RegionPatternDefs directly; use <RegionSwatch> (#lib/design/RegionSwatch.svelte) so region swatches stay unified.",
+  "no-raw-popover":
+    "Do not wire raw popover=\"manual\", showPopover(), anchoredTopLayer(), or centeredTopLayer() outside canonical top-layer primitives; use InspectSlip, MechanicSlip, or @stefan.inc/boardgame-engine/svelte AnchoredPopover.",
+  "no-raw-vote-button":
+    "Do not render raw <button data-vote> elements; use <TableVote> (#lib/game/TableVote.svelte) so voting UX and tokens stay unified.",
+  "no-duplicate-engine-primitive":
+    "Do not re-implement shared focus, top-layer, or sketch-storage helpers locally; import them from @stefan.inc/boardgame-engine/browser or @stefan.inc/boardgame-engine/svelte.",
 } as const;
+
+const CANONICAL_POPOVER_FILES = new Set([
+  "apps/ui/src/lib/scene/Desk.svelte",
+  "apps/ui/src/lib/cards/DeckTally.svelte",
+  "apps/ui/src/lib/game/PlayerHand.svelte",
+  "apps/ui/src/lib/passports/GearTag.svelte",
+  "apps/ui/src/lib/tutorial/RuleTerm.svelte",
+  "apps/ui/src/lib/resolution/Briefcase.svelte",
+]);
+
+const CANONICAL_REGION_DEFS_FILES = new Set([
+  "apps/ui/src/lib/design/RegionSwatch.svelte",
+  "apps/ui/src/lib/design/RegionPatternDefs.svelte",
+  "apps/ui/src/lib/components.ts",
+]);
+
+const CANONICAL_VOTE_BUTTON_FILES = new Set([
+  "apps/ui/src/lib/game/TableVote.svelte",
+  // Budget keeps two local review/cancel toggles alongside its <TableVote> submit button.
+  "apps/ui/src/lib/resolution/Budget.svelte",
+]);
+
+const ENGINE_PRIMITIVE_DECL =
+  /\bfunction\s+(?:createFocusTrap|restoreTrigger|rememberTrigger|rememberVote|modalFocus|parseStoredDrawings|cleanStoredDrawings|anchoredTopLayer|centeredTopLayer|claimTopLayer|releaseTopLayer|hasActiveTopLayer)\b/g;
 
 export type ArchRule = keyof typeof RULES;
 export type ArchViolation = { file: string; line: number; rule: ArchRule; text: string };
@@ -125,6 +159,40 @@ export function lintArchSource(file: string, source: string): ArchViolation[] {
     for (const m of code.matchAll(/\bprocess\.env\b/g)) {
       report(m.index, "ui-no-node-env", m[0]);
     }
+
+    if (file.startsWith("apps/ui/src/lib/")) {
+      const noComments = stripCommentsOnly(source);
+
+      if (!CANONICAL_REGION_DEFS_FILES.has(file)) {
+        for (const imp of imports) {
+          if (/(?:^|\/)RegionPatternDefs\.svelte$/.test(imp.specifier)) {
+            report(imp.index, "no-raw-region-defs", imp.raw);
+          }
+        }
+        for (const m of noComments.matchAll(/<RegionPatternDefs\b/g)) {
+          report(m.index, "no-raw-region-defs", m[0]);
+        }
+      }
+
+      if (!CANONICAL_POPOVER_FILES.has(file)) {
+        for (const m of noComments.matchAll(/\bpopover\s*=\s*["']manual["']/g)) {
+          report(m.index, "no-raw-popover", m[0]);
+        }
+        for (const m of code.matchAll(/\.showPopover\s*\(|\b(?:anchoredTopLayer|centeredTopLayer)\s*\(/g)) {
+          report(m.index, "no-raw-popover", m[0]);
+        }
+      }
+
+      if (!CANONICAL_VOTE_BUTTON_FILES.has(file)) {
+        for (const m of noComments.matchAll(/<button\b[^>]*\bdata-vote(?![=-])/g)) {
+          report(m.index, "no-raw-vote-button", m[0]);
+        }
+      }
+
+      for (const m of code.matchAll(ENGINE_PRIMITIVE_DECL)) {
+        report(m.index, "no-duplicate-engine-primitive", m[0]);
+      }
+    }
   }
 
   return violations.sort((a, b) => a.line - b.line);
@@ -143,10 +211,9 @@ function resolveUiImport(fromFile: string, specifier: string): string | null {
 
 export function computeLiveProductionGraph(
   files: ReadonlyMap<string, string>,
-  entryPoints: readonly string[] = [
-    "apps/ui/src/lib/components.ts",
-    ...[...files.keys()].filter((file) => /^apps\/ui\/src\/routes\/(?!debug\/)(?:[^/]+\/)*\+(?:page|layout)\.svelte$/.test(file)),
-  ],
+  entryPoints: readonly string[] = [...files.keys()].filter((file) =>
+    /^apps\/ui\/src\/routes\/(?!debug\/)(?:[^/]+\/)*\+(?:page|layout)(?:\.svelte|\.ts)$/.test(file),
+  ),
 ): Set<string> {
   const visited = new Set<string>();
   const queue: string[] = [];
@@ -248,7 +315,7 @@ export function lintDebugCatalogParity(
         });
       }
       for (const target of svelteTargets) {
-        if (!liveGraph.has(target.resolved)) {
+        if (!liveGraph.has(target.resolved) && !target.resolved.startsWith("apps/ui/src/lib/debug/")) {
           const line = pageSource.slice(0, target.imp.index).split("\n").length;
           violations.push({
             file: pageFile,
@@ -269,6 +336,45 @@ export function lintDebugCatalogParity(
         rule: "debug-catalog-parity",
         text: `/debug/${slug} is marked "${entry.status}" in catalog.ts without a +page.svelte route`,
       });
+    }
+  }
+
+  return violations;
+}
+
+export function lintOrphanedUiComponents(
+  uiSources: ReadonlyMap<string, string>,
+  liveGraph: ReadonlySet<string>,
+): ArchViolation[] {
+  const violations: ArchViolation[] = [];
+  for (const file of [...uiSources.keys()].sort()) {
+    if (!file.startsWith("apps/ui/src/lib/") || file.startsWith("apps/ui/src/lib/debug/") || !file.endsWith(".svelte")) {
+      continue;
+    }
+    if (!liveGraph.has(file)) {
+      violations.push({
+        file,
+        line: 1,
+        rule: "no-orphaned-ui-component",
+        text: `${file} has 0 live production callers; wire it into live routes, move debug-only helpers under apps/ui/src/lib/debug/, or delete it`,
+      });
+    }
+  }
+
+  const componentsFile = "apps/ui/src/lib/components.ts";
+  const componentsSource = uiSources.get(componentsFile);
+  if (componentsSource) {
+    for (const imp of extractImports(componentsSource)) {
+      const target = resolveUiImport(componentsFile, imp.specifier);
+      if (target && target.endsWith(".svelte") && !liveGraph.has(target)) {
+        const line = componentsSource.slice(0, imp.index).split("\n").length;
+        violations.push({
+          file: componentsFile,
+          line,
+          rule: "no-orphaned-ui-component",
+          text: `${imp.specifier} is exported in components.ts but has 0 live production callers`,
+        });
+      }
     }
   }
 
@@ -304,6 +410,7 @@ export async function lintArchTree(root = ROOT): Promise<ArchViolation[]> {
     routePages.set(slug, await Bun.file(resolve(root, file)).text());
   }
   const liveGraph = computeLiveProductionGraph(uiSources);
+  violations.push(...lintOrphanedUiComponents(uiSources, liveGraph));
   violations.push(...lintDebugCatalogParity(catalogSource, routePages, liveGraph));
 
   return violations;

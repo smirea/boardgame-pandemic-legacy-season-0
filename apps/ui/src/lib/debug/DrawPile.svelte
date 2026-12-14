@@ -1,10 +1,10 @@
 <script lang="ts">
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
-  import type { Card } from "./catalog.ts";
-  import type { CardStock } from "./print.ts";
-  import HeldCard from "./HeldCard.svelte";
-  import PlayingCard from "./PlayingCard.svelte";
+  import type { Card } from "#lib/cards/catalog.ts";
+  import type { CardStock } from "#lib/cards/print.ts";
+  import HeldCard from "#lib/cards/HeldCard.svelte";
+  import PlayingCard from "#lib/cards/PlayingCard.svelte";
 
   let {
     cards, stock, count = $bindable(0), flipped = $bindable(false), dealing = $bindable(false),
