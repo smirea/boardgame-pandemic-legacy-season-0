@@ -60,3 +60,4 @@ export { default as StoryScene } from "./story/StoryScene.svelte";
 export { default as CastPortrait } from "./characters/CastPortrait.svelte";
 export { default as AudioMixer } from "./audio/AudioMixer.svelte";
 export { default as TracedIcon } from "./symbols/TracedIcon.svelte";
+export { default as UndoVote } from "./game/UndoVote.svelte";

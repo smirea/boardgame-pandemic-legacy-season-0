@@ -75,3 +75,14 @@ export function endFixture(save: Save, completed: "none" | "some" | "all") {
   if (errors.length) throw new Error(errors.join("\n"));
   return toSave({ world, undo: [] });
 }
+
+export function undoFixture(playerCount: 2 | 3 | 4) {
+  const save = tableFixture("march-medusa", playerCount, 42, false);
+  const { campaign, game, table } = save.world;
+  const active = table.seats.find(s => s.seat === game?.active);
+  if (!game || !active) throw new Error("Undo rehearsal needs an active operative.");
+  campaign.rules.push("J");
+  campaign.cities["new-york"].contaminated = true;
+  game.supplies.symptoms = ["Lack of Coordination", "Memory Loss"];
+  return { save, player: active.player };
+}

@@ -1,8 +1,8 @@
-import { SEAT_IDS, type Command, type PlayerId, type SeatId, type TableSeat } from "@repo/game";
+import { SEAT_IDS, type Command, type PlayerId, type SeatId, type TableSeat, type TableUndoVote } from "@repo/game";
 import { briefingCopy } from "#lib/story/digital.ts";
 import { isStoryReading, isWrittenReading } from "#lib/story/dispositions.ts";
 import type { Moment, Presentation } from "./presentation.ts";
-import { castVote, createTableState, startVote, tablePlayers, type TableVote, voteOutcome } from "@stefan.inc/boardgame-engine";
+import { castVote, createTableState, startVote, tablePlayers, type TableVote, type VoteChoice, voteOutcome } from "@stefan.inc/boardgame-engine";
 
 // The game and recordings keep the operative's identity. Only the room changes who can act for it.
 export type Assignment = { player: PlayerId; by: PlayerId; name: string };
@@ -182,4 +182,35 @@ export function requestSeatChange(
     assignments.push({ player, by: pending.candidate.id, name: pending.candidate.name });
   }
   return { ...attendance, assignments, request: null };
+}
+
+export function reconcileUndoVote(
+  seats: TableSeat[],
+  previous: Attendance,
+  next: Attendance,
+  vote: TableUndoVote | null,
+): TableUndoVote | null {
+  if (!vote) return null;
+  const gained = new Set<PlayerId>();
+  for (const entry of seats) {
+    const prevCtrl = controller(previous, entry.player);
+    const nextCtrl = controller(next, entry.player);
+    if (prevCtrl !== nextCtrl) gained.add(nextCtrl);
+  }
+  const votes: Record<string, VoteChoice> = {};
+  for (const entry of seats) {
+    const prevCtrl = controller(previous, entry.player);
+    const nextCtrl = controller(next, entry.player);
+    if (prevCtrl !== nextCtrl || gained.has(nextCtrl)) continue;
+    const choice = vote.votes[entry.player];
+    if (choice) votes[entry.player] = choice;
+  }
+  let by = vote.by;
+  if (by !== null) {
+    const proposer = controller(previous, by);
+    if (controller(next, by) !== proposer) {
+      by = heldSeats(seats, next, proposer)[0]?.player ?? null;
+    }
+  }
+  return { ...vote, by, votes };
 }

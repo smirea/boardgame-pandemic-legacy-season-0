@@ -406,7 +406,9 @@
     {/if}
     {#if undo || (mine && view.phase === "playing.actions" && !game.pendingTop)}
       <footer>
-        <button type="button" data-ping="action:undo" aria-keyshortcuts="Z" aria-disabled={!undo} onclick={() => { if (undo) oncommand(undo); }}>↶ Undo</button>
+        <button type="button" data-ping="action:undo" aria-keyshortcuts="Z" aria-disabled={!undo} onclick={() => { if (undo) oncommand(undo); }}>
+          ↶ {undo && view.undoReveals ? "Ask to undo" : "Undo"}
+        </button>
         {#if end && mine && !game.pendingTop}
           <button class="go" data-ping="action:end-actions" class:leaving={active.infiltration !== null} type="button" aria-keyshortcuts={game.actionsLeft ? undefined : "Space"} onclick={() => game.actionsLeft ? onchoose("End actions", [end]) : oncommand(end.command)}>
             End actions →

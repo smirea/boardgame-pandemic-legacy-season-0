@@ -4,7 +4,7 @@
   import { MILESTONES, parseUndo, phaseOf, recordingFrames, toSave, violations, type MilestoneId, type UndoEntry, type World } from "@repo/game";
   import { listScenarios, type PlaytestScenario } from "@repo/game/playtest";
   import { getContext, onMount, untrack } from "svelte";
-  import { coverFixture, endFixture, tableFixture } from "#lib/debug/table.ts";
+  import { coverFixture, endFixture, tableFixture, undoFixture } from "#lib/debug/table.ts";
   import { fixture } from "#lib/debug/infiltration.ts";
   import { registerSessionFeedback } from "#lib/feedback.ts";
   import { rememberTrigger } from "@stefan.inc/boardgame-engine/svelte";
@@ -226,6 +226,23 @@
     }
   }
 
+  function stageUndo() {
+    if (!instance) return;
+    try {
+      const { save, player } = undoFixture(players);
+      loadTable(save);
+      const reason = instance.send({ type: "ACTION", player, action: { a: "drive", to: "new-york" } })
+        ?? instance.send({ type: "UNDO", player });
+      if (reason || !instance.view?.table.undoVote) throw new Error(reason ?? "Expected an undo vote.");
+      revision++;
+      staged = "Undo tribunal";
+      open = false;
+      error = "";
+    } catch (cause) {
+      error = String(cause);
+    }
+  }
+
   function load(start: MilestoneId | PlaytestScenario) {
     try {
       const save = tableFixture(start, players, seed, full);
@@ -353,6 +370,10 @@
           <span>A new branch here leaves the recording and your saves intact.</span>
         </div>
       {/if}
+      <div class="events">
+        <button type="button" onclick={stageUndo}>Undo tribunal</button>
+        <span>March · seed 42 · A hidden Symptom needs unanimous approval to rewind.</span>
+      </div>
       <div class="events">
         <span>Turn sequence</span>
         <button type="button" onclick={() => { seed = 4; full = false; load("prologue-play"); }}>Escalation on first draw pair</button>

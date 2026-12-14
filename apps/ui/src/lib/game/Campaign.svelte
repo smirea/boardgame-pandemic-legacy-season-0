@@ -35,6 +35,7 @@
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
   import { gameKeys } from "./gameKeys.ts";
   import GameTable from "./GameTable.svelte";
+  import UndoVote from "./UndoVote.svelte";
   import VoteStrip from "./VoteStrip.svelte";
   import { passportForSeat } from "./seatHelpers.ts";
   import { signingOrder } from "#lib/session/agreement.ts";
@@ -122,8 +123,12 @@
       return;
     }
     void tick().then(() => {
-      if (paused || inspecting || !root?.isConnected) return;
+      if (paused || (inspecting && !undoVote) || !root?.isConnected) return;
       if (origin.isConnected && !origin.closest("[inert]")) return restoreTrigger(origin);
+      if (undoVote) {
+        restoreTrigger(root.querySelector<HTMLElement>('[data-testid="undo-vote"] button:enabled, .undo-menu button'));
+        return;
+      }
       if (!covered && !upkeep) {
         restoreTrigger(null, { prefer: () => {
           desk?.focusMenu();
@@ -137,6 +142,7 @@
   let inventory = $state(false);
   let folder = $state<Folder>();
   const guide = getGuide();
+  const undoVote = $derived(!session.readOnly && view.table.undoVote);
   const files = modalFocus(() => !!folder);
   const handbook = modalFocus(() => !!guide?.handbook, undefined, {
     fallback: () => {
@@ -239,7 +245,7 @@
     },
   });
   $effect(() => {
-    if (!briefing || !(covered || !!upkeep) || !root || paused || inspecting) return;
+    if (!briefing || !(covered || !!upkeep) || !root || paused || inspecting || undoVote) return;
     if (beforeBriefing.current?.matches("[data-orders] [data-vote-return]")) beforeBriefing.current = null;
     void moment;
     void session.revision;
@@ -372,7 +378,7 @@
   });
 
   function key(e: KeyboardEvent) {
-    if (paused || e.defaultPrevented || e.repeat || e.key !== "Escape") return;
+    if (undoVote || paused || e.defaultPrevented || e.repeat || e.key !== "Escape") return;
     if (covers.closeTop() || desk?.dismissTop()) {
       e.preventDefault();
       return;
@@ -384,7 +390,7 @@
   }
 </script>
 
-<svelte:document onkeydown={session.readOnly ? undefined : hotkey} />
+<svelte:document onkeydown={session.readOnly || undoVote ? undefined : hotkey} />
 <svelte:window onkeydown={key} onpointerupcapture={checkRelease} onpointercancelcapture={checkRelease} />
 
 <div class="campaign" data-running={moving() ? "" : undefined} data-choreography bind:this={root}
@@ -392,7 +398,7 @@
   {@attach feedback("Campaign", () => ({ stage, month: view.campaign.month, phase: view.phase }))}>
   {#if replayFiles || (inspect && stage !== "passports" && (stage !== "forge" || aside))}
     {@const reader = narration(session)}
-    <div class="peek" class:docked={!!upkeep} class:aside class:signing={stage === "forge" && !aside} inert={inspecting}>
+    <div class="peek" class:docked={!!upkeep} class:aside class:signing={stage === "forge" && !aside} inert={inspecting || !!undoVote}>
       {#if reader && !aside && moment?.kind !== "reading"}
         <span class="reader" role="status" data-ping="story:narrator">Narration Master · {reader.label}</span>
       {/if}
@@ -417,13 +423,13 @@
   <TableTalk {session} {palette} surface={communication?.surface} hidden={inspecting}
     writing={!covered && !!communication?.writing} sequence={covered}>
     {#snippet children(marks)}
-      <div class="base" class:docked={!!upkeep} data-ping-fallback="hud:board" data-ping-no-feedback inert={covered || !!folder || !!guide?.handbook}>
-        <GameTable bind:this={desk} {upkeep} {marks} {session} assets={tableAssets} {covered} obscured={paused || !!folder || !!guide?.handbook} onmenu={onmenu && openSeats} {onfiles} {seatStatus} onbox={stage && !inventory ? undefined : () => inventory = true} onpassport={stage ? undefined : (seat) => booklets = passportForSeat(view, seat)} passive={settling || stage !== null || session.readOnly} />
+      <div class="base" class:docked={!!upkeep} data-ping-fallback="hud:board" data-ping-no-feedback inert={!!undoVote || covered || !!folder || !!guide?.handbook}>
+        <GameTable bind:this={desk} {upkeep} {marks} {session} assets={tableAssets} {covered} obscured={!!undoVote || paused || !!folder || !!guide?.handbook} onmenu={onmenu && openSeats} {onfiles} {seatStatus} onbox={stage && !inventory ? undefined : () => inventory = true} onpassport={stage ? undefined : (seat) => booklets = passportForSeat(view, seat)} passive={settling || stage !== null || session.readOnly} />
       </div>
     {/snippet}
   </TableTalk>
   {#if stage}
-    <div class="cover" class:docked={!!upkeep} data-motion-hidden={aside ? "" : undefined} class:aside inert={aside || !!folder || !!guide?.handbook}>
+    <div class="cover" class:docked={!!upkeep} data-motion-hidden={aside ? "" : undefined} class:aside inert={!!undoVote || aside || !!folder || !!guide?.handbook}>
       {#key stage}
         <div class="surface" class:replayForge={replayFiles && stage === "forge"} inert={replayCover} data-replay-cover={replayCover ? "" : undefined}>
           {#if stage === "tally" || stage === "annual" || stage === "over" || stage === "finished" || stage === "upkeep"}
@@ -468,7 +474,7 @@
     </div>
   {/if}
   {#if folder}
-    <div class="records" data-replay-inspection>
+    <div class="records" data-replay-inspection inert={!!undoVote}>
       <Scrim bind:element={files.element} label="Field files" onclose={() => folder = undefined} rise>
         <div class="files" data-ping-fallback="hud:files" data-ping-no-feedback>
           <FieldFiles view={desk?.visibleView() ?? view} infections={desk?.visibleStock()?.infections} {palette} section={folder} onnavigate={onfiles} onclose={() => folder = undefined} />
@@ -477,7 +483,7 @@
     </div>
   {/if}
   {#if guide?.handbook}
-    <div class="records" data-replay-inspection>
+    <div class="records" data-replay-inspection inert={!!undoVote}>
       <Scrim bind:element={handbook.element} label="Field guide" onclose={() => guide.closeHandbook()} rise>
         <div class="handbook" data-ping-fallback="hud:guide" data-ping-no-feedback onfocusout={keepGuideFocus}>
           <FieldGuide {palette} initial={guide.handbook} onclose={() => guide.closeHandbook()} />
@@ -486,15 +492,25 @@
     </div>
   {/if}
   {#if vote && !settling && !aside && !folder && !guide?.handbook && session.mode !== "solo"}
-    <div class="votes" class:inplay={!stage} inert={inspecting}><VoteStrip {session} {view} {palette} onagree={agree} /></div>
+    <div class="votes" class:inplay={!stage} inert={inspecting || !!undoVote}><VoteStrip {session} {view} {palette} onagree={agree} /></div>
   {/if}
-  {#if onmenu && seatStatus && (covered || !!upkeep)}
-    <button type="button" class="attendance" hidden={!!folder || !!guide?.handbook} inert={inspecting} data-preview data-seat-menu onclick={openSeats}>{seatStatus}</button>
+  {#if onmenu && seatStatus && (covered || !!upkeep || !!undoVote)}
+    <button type="button" class="attendance" class:over-top={!!undoVote} hidden={!undoVote && (!!folder || !!guide?.handbook)} inert={inspecting && !undoVote} data-preview data-seat-menu onclick={openSeats}>{seatStatus}</button>
+  {/if}
+  {#if undoVote && onmenu}
+    <div class="undo-menu" data-preview>
+      <button type="button" onclick={openSeats} aria-label="Table menu" data-seat-menu>☰</button>
+    </div>
   {/if}
   {#if travel.current}
     {#key travel.current}
-      <TravelNotice visit={travel.current} {palette} paused={paused || revealing || stage !== null || inspecting} busy={travel.busy} focusMenu={() => desk?.focusMenu()} onfinish={travel.advance} />
+      <TravelNotice visit={travel.current} {palette} paused={paused || revealing || stage !== null || inspecting || !!undoVote} busy={travel.busy} focusMenu={() => desk?.focusMenu()} onfinish={travel.advance} />
     {/key}
+  {/if}
+  {#if undoVote}
+    <Scrim kind="top" label="Undo vote" modal restoreFocus>
+      <UndoVote {session} {view} {palette} vote={undoVote} />
+    </Scrim>
   {/if}
   {#if showRetry}
     {@const raised = covered || inspecting || (replayCover && !!upkeep)}
@@ -539,6 +555,8 @@
   .votes { position: absolute; bottom: var(--space-4); left: 50%; width: max-content; max-width: 95%; transform: translateX(-50%); z-index: var(--z-menu); }
   .votes.inplay { bottom: 12.5rem; max-width: calc(100% - 36rem); animation: uncover 200ms ease-out; }
   .attendance { position: absolute; left: var(--space-4); top: 4.5rem; z-index: var(--z-menu); color: var(--ink-paper); background: var(--surface-saffron); box-shadow: var(--shadow-slip); }
+  .attendance.over-top { z-index: var(--z-host); }
+  .undo-menu { position: absolute; top: var(--space-3); right: var(--space-4); z-index: var(--z-host); display: flex; gap: var(--space-1); }
   .attendance:hover { color: var(--ink-paper); background: var(--surface-manila); }
   .print-retry { position: absolute; top: 8.5rem; left: var(--space-3); z-index: var(--z-hud); box-shadow: var(--shadow-slip); }
   .campaign:not(:has(:global(section.aim))) .print-retry.raised { top: var(--space-1); left: 50%; translate: -50% 0; z-index: var(--z-host); }

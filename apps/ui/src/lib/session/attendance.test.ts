@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { createGameSession, createInitialWorld, markSeen, viewFor, type Command, type TableSeat } from "@repo/game";
 import { peerId } from "@stefan.inc/game-networking";
 import { requiresAgreement, signingOrder, vote } from "./agreement";
-import { heldSeats, permission, requestSeatChange, storyLeader, storyMoment, voterSeats, type Attendance } from "./attendance";
+import { heldSeats, permission, reconcileUndoVote, requestSeatChange, storyLeader, storyMoment, voterSeats, type Attendance } from "./attendance";
 import { readingMoments, type Moment } from "./presentation";
 import { preserveSoloReceipts, wardrobeViewer } from "./wardrobeViewer";
 
@@ -127,4 +127,73 @@ test("Share Intel and Encoded Messages never require a table vote", () => {
     type: "PLAY", player: "a",
     play: { e: "encoded-messages", seatA: "seat-2", cardA: "city:cairo", seatB: "seat-3", cardB: "city:rome" },
   })).toBe(false);
+});
+
+test("A seated peer can retract an undo ballot without a second agreement vote or voting for another player", () => {
+  const world = createInitialWorld();
+  world.table.seats = seats;
+  world.table.undoVote = { seat: "seat-1", by: "a", subject: { kind: "play", play: "forecast" }, votes: {} };
+  const session = createGameSession({ world });
+  for (const answer of ["no", null] as const) {
+    const command: Command = { type: "UNDO_VOTE", player: "b", vote: answer };
+    expect(permission(seats, room, "d", command)).not.toBeNull();
+    expect(permission(seats, room, "b", command)).toBeNull();
+    expect(requiresAgreement(session.state.world, command)).toBe(false);
+    expect(session.dispatch(command).ok).toBe(true);
+    expect(session.state.world.table.undoVote?.votes.b ?? null).toBe(answer);
+  }
+  const cancel: Command = { type: "CANCEL_UNDO_VOTE", player: "a" };
+  expect(requiresAgreement(session.state.world, cancel)).toBe(false);
+  expect(session.dispatch(cancel).ok).toBe(true);
+  expect(session.state.world.table.undoVote).toBeNull();
+});
+
+test("Leaving the lobby removes the proposer's ballot and lets a remaining voter withdraw the request", () => {
+  const world = createInitialWorld();
+  world.table.seats = seats;
+  world.table.undoVote = { seat: "seat-1", by: "a", subject: { kind: "play", play: "forecast" }, votes: { a: "yes", b: "no" } };
+  const session = createGameSession({ world });
+  expect(session.dispatch({ type: "LEAVE", player: "a" }).ok).toBe(true);
+  expect(session.state.world.table.undoVote?.votes).toEqual({ b: "no" });
+  expect(session.dispatch({ type: "CANCEL_UNDO_VOTE", player: "b" }).ok).toBe(true);
+  expect(session.state.world.table.undoVote).toBeNull();
+});
+
+test("Seat handovers during an undo vote prune transferred ballots and keep proposer authority with the human who proposed", () => {
+  const open = {
+    seat: "seat-3" as const,
+    by: "c",
+    subject: { kind: "play" as const, play: "forecast" as const },
+    votes: { a: "yes" as const, b: "yes" as const, c: "no" as const },
+  };
+  const spectatorTakesOver: Attendance = { ...room, assignments: [{ player: "c", by: "d", name: "Dara" }] };
+  expect(reconcileUndoVote(seats, room, spectatorTakesOver, open)).toEqual({
+    ...open,
+    by: null,
+    votes: { a: "yes", b: "yes" },
+  });
+
+  const teammateTakesOver: Attendance = { ...room, assignments: [{ player: "c", by: "a", name: "Anna" }] };
+  expect(reconcileUndoVote(seats, room, teammateTakesOver, open)).toEqual({
+    ...open,
+    by: null,
+    votes: { b: "yes" },
+  });
+
+  const coveredOpen = {
+    seat: "seat-3" as const,
+    by: "c",
+    subject: { kind: "play" as const, play: "forecast" as const },
+    votes: { a: "yes" as const, c: "yes" as const },
+  };
+  const returning: Attendance = {
+    ...room,
+    present: [...room.present, { id: "c", name: "Claire" }],
+    assignments: [],
+  };
+  expect(reconcileUndoVote(seats, teammateTakesOver, returning, coveredOpen)).toEqual({
+    ...coveredOpen,
+    by: "a",
+    votes: { a: "yes" },
+  });
 });

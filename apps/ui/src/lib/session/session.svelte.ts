@@ -74,7 +74,7 @@ import {
   type Presentation,
 } from "./presentation.ts";
 import {
-  controller, currentRequest, drawNarrationMaster, heldSeats, isCoverCheck, isPresent, permission, requestSeatChange, storyLeader, storyMoment, voterSeats,
+  controller, currentRequest, drawNarrationMaster, heldSeats, isCoverCheck, isPresent, permission, reconcileUndoVote, requestSeatChange, storyLeader, storyMoment, voterSeats,
   type Assignment, type Attendance, type SeatIntent,
 } from "./attendance.ts";
 import { preserveSoloReceipts, wardrobeViewer } from "./wardrobeViewer.ts";
@@ -752,11 +752,20 @@ export class GameSession extends SessionNotices implements SessionView {
       return;
     }
     if (!room) return;
+    const previous = room;
     const result = requestSeatChange(seats, room, actor, intent, () => crypto.randomUUID());
     if (typeof result === "string") return this.#refuse(actor, result);
     const changed = result.assignments !== this.#assignments;
     this.#assignments = result.assignments;
     this.#request = result.request;
+    if (changed && world.table.undoVote) {
+      const next = this.#attendance(world);
+      if (next) {
+        const updated = structuredClone(world);
+        updated.table.undoVote = reconcileUndoVote(seats, previous, next, world.table.undoVote);
+        this.#engine.replaceState({ world: updated, undo: this.#engine.state.undo });
+      }
+    }
     this.#publishEngineState(this.#engine.state, [], changed ? "decision" : "room");
   }
 
@@ -1169,6 +1178,10 @@ export class GameSession extends SessionNotices implements SessionView {
       cmd = { ...cmd, viewer };
     }
     if (cmd.type === "TAKE_SEAT" && this.view?.phase !== "lobby") return this.#refuse(actor, "Rename an operative in the lobby");
+    if (cmd.type === "CANCEL_UNDO_VOTE" && this.attendance && world.table.undoVote?.by &&
+        controller(this.attendance, world.table.undoVote.by) === actor) {
+      cmd = { type: "CANCEL_UNDO_VOTE", player: world.table.undoVote.by };
+    }
     const signing = topDecision(world);
     const reason = this.#presentation
       ? "Finish the current reading first"
@@ -1192,6 +1205,16 @@ export class GameSession extends SessionNotices implements SessionView {
     if (cmd.type === "FINISH_UPKEEP") {
       for (const player of new Set(world.table.seats.map((s) => s.player))) {
         if (!this.#engine.state.world.game?.upkeep?.done.includes(player)) this.#engine.dispatch({ type: "FINISH_UPKEEP", player });
+      }
+    } else if (cmd.type === "UNDO_VOTE" && this.attendance) {
+      const active = world.table.undoVote;
+      const owned = heldSeats(world.table.seats, this.attendance, actor)
+        .toSorted((a, b) => Number(!!active?.votes[b.player]) - Number(!!active?.votes[a.player]));
+      for (const { player } of owned) {
+        const current = this.#engine.state.world.table.undoVote;
+        if (!current) break;
+        if ((current.votes[player] ?? null) === cmd.vote) continue;
+        this.#engine.dispatch({ type: "UNDO_VOTE", player, vote: cmd.vote });
       }
     } else {
       const revision = this.revision;
@@ -1233,7 +1256,9 @@ export class GameSession extends SessionNotices implements SessionView {
         reset: this.ballots.length > 0 || !!this.fundingEdit?.reset,
       };
     } else if (!appearance) this.fundingEdit = undefined;
-    this.#publishEngineState(after, shown, appearance ? "appearance" : "decision");
+    // Concurrent answers share a revision until this particular request closes.
+    const pendingVote = cmd.type === "UNDO_VOTE" && after.world.table.undoVote;
+    this.#publishEngineState(after, shown, appearance || pendingVote ? "appearance" : "decision");
   }
 
   #snapshot(envelope: HostEnvelope, viewer: PlayerId): TableSnapshot {
