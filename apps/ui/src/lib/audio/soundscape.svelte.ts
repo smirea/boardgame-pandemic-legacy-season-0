@@ -1,4 +1,5 @@
 import { AFFILIATIONS, peopleIds } from "@repo/game";
+import { contactIds, contactReactions, type ContactLine } from "./contacts.ts";
 import { operativeId, reactions, type OperativeLine } from "./operatives.ts";
 import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
 import { CAST_ROSTER, type CharacterId } from "#lib/characters/cast.ts";
@@ -43,13 +44,21 @@ export type VoiceOptions = { onEnd?: () => void; duck?: number };
 const VOICE_DUCK = 0.3;
 export const RADIO_GAP = 18;
 export const RADIO_REPEAT = 90;
-const operatives = import.meta.glob<string>("./operatives/*.mp3", { eager: true, query: "?url", import: "default" });
+const fieldClips = import.meta.glob<string>(["./operatives/*.mp3", "./contacts/*.mp3"], { eager: true, query: "?url", import: "default" });
 for (const person of peopleIds) {
   for (const affiliation of AFFILIATIONS) {
     for (const reaction of reactions) {
       const id = operativeId({ person, affiliation, reaction });
-      if (!operatives[`./operatives/${id}.mp3`]) throw new Error(`Missing operative recording: ${id}`);
+      if (!fieldClips[`./operatives/${id}.mp3`]) throw new Error(`Missing operative recording: ${id}`);
     }
+  }
+}
+const contactTakes = new Map<string, ContactLine>();
+for (const contact of contactIds) {
+  for (const reaction of contactReactions) {
+    const id = "contacts/" + contact + "-" + reaction;
+    if (!fieldClips[`./${id}.mp3`]) throw new Error("Missing contact recording: " + id);
+    contactTakes.set(id, { contact, reaction });
   }
 }
 const transmissions = import.meta.glob<string>("./radio/*.mp3", { eager: true, query: "?url", import: "default" });
@@ -88,8 +97,8 @@ class SoundscapeEngine {
   #holdingScore = false;
   #pendingScore?: AudioStateSnapshot;
   #radioUntil = 0;
-  #operativeUntil = 0;
-  #reunions = new Set<string>();
+  #fieldUntil = 0;
+  #alternates = new Set<string>();
   #lineUntil = new Map<string, number>();
   #repeatUntil = new Map<Milestone, number>();
   #boardVoiceLoading?: ReturnType<typeof setTimeout>;
@@ -357,9 +366,9 @@ class SoundscapeEngine {
     this.#holdingScore = false;
     this.#pendingScore = undefined;
     this.stopBoardVoice();
-    this.#radioUntil = this.#operativeUntil = 0;
+    this.#radioUntil = this.#fieldUntil = 0;
     this.#lineUntil.clear();
-    this.#reunions.clear();
+    this.#alternates.clear();
     this.#repeatUntil.clear();
     this.#lastAccent = -Infinity;
     this.#stingerUntil = this.#breathUntil = this.#meterUntil = 0;
@@ -402,26 +411,31 @@ class SoundscapeEngine {
     this.#runMeter();
   }
 
+  get speakingContact() {
+    return this.voiceLoading ? undefined : contactTakes.get(this.auditioningBeatId ?? "");
+  }
+
   get boardVoice() {
-    return this.auditioningBeatId?.startsWith("radio/") || this.auditioningBeatId?.startsWith("operatives/");
+    return contactTakes.has(this.auditioningBeatId ?? "") || this.auditioningBeatId?.startsWith("radio/") || this.auditioningBeatId?.startsWith("operatives/");
   }
 
   stopBoardVoice() {
     if (this.boardVoice) this.stopVoice();
   }
 
-  operative(line: OperativeLine, mode: "live" | "select" | "audition" = "live") {
-    const cover = `${line.person}-${line.affiliation}`;
-    const reunion = mode === "live" && line.reaction === "greet" && this.#reunions.has(cover);
-    const id = "operatives/" + operativeId(reunion ? { ...line, reaction: "again" } : line);
-    const url = operatives[`./${id}.mp3`]!;
+  fieldVoice(line: OperativeLine | ContactLine, mode: "live" | "select" | "audition" = "live") {
+    const contact = "contact" in line;
+    const actor = contact ? "contacts/" + line.contact : "operatives/" + line.person + "-" + line.affiliation;
+    const key = actor + "-" + line.reaction;
+    const alternate = line.reaction === "greet" ? "again" : line.reaction === "use" ? "encore" : null;
+    const id = mode === "live" && alternate && this.#alternates.has(key) ? actor + "-" + alternate : key;
     if (mode === "audition" && this.auditioningBeatId === id) {
       this.stopVoice();
       return;
     }
     if (!this.canSpeak || !this.unlocked || !isAudible()) return;
     if (mode !== "audition" && (this.#ducked || this.replaySpeed > 1)) return;
-    if (mode === "audition") this.stopBoardVoice();
+    if (mode === "audition" || contact) this.stopBoardVoice();
     if (mode === "select" && this.auditioningBeatId?.startsWith("operatives/")) this.stopVoice();
     if (this.voicePlaying) return;
     if (mode === "live") {
@@ -429,13 +443,13 @@ class SoundscapeEngine {
       if (!ctx) return;
       const now = ctx.currentTime;
       const personal = line.reaction === "burned" || line.reaction === "switch" || line.reaction === "select";
-      if ((!personal && now < this.#operativeUntil) || now < (this.#lineUntil.get(id) ?? 0)) return;
-      if (reunion) this.#reunions.delete(cover);
-      else if (line.reaction === "greet") this.#reunions.add(cover);
-      this.#operativeUntil = now + (line.reaction === "turn" ? 2 : 5);
+      if (!contact && ((!personal && now < this.#fieldUntil) || now < (this.#lineUntil.get(id) ?? 0))) return;
+      if (id !== key) this.#alternates.delete(key);
+      else if (alternate) this.#alternates.add(key);
+      this.#fieldUntil = now + (line.reaction === "turn" ? 2 : 5);
       this.#lineUntil.set(id, now + (line.reaction === "turn" ? 180 : 55));
     }
-    this.playStoryVoice(null, id, url);
+    this.playStoryVoice(null, id, fieldClips[`./${id}.mp3`]!);
   }
 
   react(event: Milestone, handler: Handler | null, audition = false) {

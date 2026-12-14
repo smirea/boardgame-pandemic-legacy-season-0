@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { contacts, isContact } from "#lib/audio/contacts.ts";
   import { pack, type AliasView, type AssetId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import type { Palette } from "#lib/scene/palette.ts";
@@ -34,9 +35,9 @@
     "politician": "Here, give a City card anywhere once per turn.",
     "dr-robert": "Start your turn here for 2 Action tokens.",
     "army-doctor": "Return all Symptom cards on arrival.",
-    "field-medic": "Remove 1 Disease cube here or in an adjacent city.",
-    "cobbler": "Change a local team’s affiliation with 3 City cards.",
-    "test-pilot": "Spend 1 action here to remove a Satellite.",
+    "field-medic": "Treat 1 cube here or next door.",
+    "cobbler": "3 City cards to convert a local team.",
+    "test-pilot": "Here, remove a Satellite for 1 action.",
   };
 
   function isVisa(id: AssetId): id is VisaId {
@@ -76,7 +77,7 @@
   }
 </script>
 
-<section class:threeAcross aria-label="Credentials" bind:this={credentials} tabindex="-1" {@attach feedback("PassportCredentials", () => ({ occupation: alias.occupation }))}>
+<section class:crowded class:threeAcross aria-label="Credentials" bind:this={credentials} tabindex="-1" {@attach feedback("PassportCredentials", () => ({ occupation: alias.occupation }))}>
   {#if plate && job}
     {#key job.id}
     <article data-response data-ping={`occupation:${job.id}`}>
@@ -101,9 +102,9 @@
   {#if alias.assets.length || alias.liabilities.length}
     <div class="records" onfocusout={dismiss}>
       {#each alias.assets as item (item.id)}
-        {@const { asset, city, status } = assetDetails(item, used)}
+        {@const { asset, label, city, status } = assetDetails(item, used)}
         {@const hint = isVisa(item.id) ? "Move here for 1 action." : reminders[item.id]}
-        <InspectSlip {palette} headline={city ? asset.name + " · " + city : asset.name} stamp={status || undefined} align="right" placement="top" compact
+        <InspectSlip {palette} headline={city ? label + " · " + city : label} stamp={status || undefined} align="right" placement="top" compact
           retainOnActivation pinned={pinned === item.id} disabled={!!pinned && pinned !== item.id} ondismiss={dismiss}>
           {#snippet trigger()}
             <button type="button" data-ping={`asset:${item.id}`} class:dead={item.dead} aria-describedby={id + item.id} class:photo={asset.category === "contact"}
@@ -114,6 +115,9 @@
               <span>
                 <span hidden id={id + item.id}>{asset.text}</span>
                 <strong>{asset.name}</strong>
+                {#if isContact(item.id) && contacts[item.id].name !== asset.name}
+                  <span class="name">{contacts[item.id].name}</span>
+                {/if}
                 {#if city}<em>{city}</em>{/if}
                 {#if status}
                   <em class="status" data-ink>{status}</em>
@@ -255,7 +259,11 @@
   .photo { flex-direction: row; }
   .photo > span { min-width: 0; overflow-wrap: anywhere; }
   .photo img { width: 40%; height: 100%; min-height: 0; object-fit: cover; object-position: 50% 32%; }
-  .threeAcross .photo img { width: 31%; }
+  .crowded .photo img { width: 31%; }
+  .crowded .photo { padding-block: var(--space-1); }
+  .crowded .records:has(.photo):has(.wide) { grid-template-rows: 2fr 1fr; }
+  .records:has(.photo) .wide { padding-block: 0; gap: 0; font-size: var(--font-size-label); line-height: 1; }
+  .name { display: block; font-size: var(--font-size-label); }
   .threeAcross .photo em { font-size: var(--font-size-label); }
   .dead canvas { position: absolute; inset: 0 auto 0 0; height: 100%; width: 49%; }
   .dead strong { text-decoration: line-through; }

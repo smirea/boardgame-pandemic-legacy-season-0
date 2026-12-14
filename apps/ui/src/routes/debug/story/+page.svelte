@@ -7,6 +7,8 @@
   import { printedSide } from "#lib/archive.ts";
   import debriefIndex from "../../../../../../docs/game/records/debrief/index.json";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
+  import { assetLabel, contactDeliveries, contactIds, contactReactions, contacts } from "#lib/audio/contacts.ts";
+  import { contactPhoto } from "#lib/passports/prints.ts";
   import { deliveries, operativeId, operativeText, profiles, reactions } from "#lib/audio/operatives.ts";
   import AudioMixer from "#lib/audio/AudioMixer.svelte";
   import { DEFAULT_AUDIO_SNAPSHOT, type AudioPeriod, type AudioStateSnapshot } from "#lib/audio/contract.ts";
@@ -27,7 +29,7 @@
   import { provideGuide } from "#lib/tutorial/guide.svelte.ts";
   import { catalog, extras, lines, readings } from "./readings.ts";
 
-  const sections = ["legacy", "operations", "debrief", "box", "door", "room", "system", "rule", "cast", "operatives", "sound", "radio", "recordings"] as const;
+  const sections = ["legacy", "operations", "debrief", "box", "door", "room", "system", "rule", "cast", "operatives", "contacts", "sound", "radio", "recordings"] as const;
   const periods = Object.keys(PERIOD_SCORES) as AudioPeriod[];
   const milestones = Object.keys(MILESTONES) as Milestone[];
   const presets: Record<string, Partial<AudioStateSnapshot>> = {
@@ -126,7 +128,7 @@
 
   onMount(() => {
     soundscape.setPeriod("prologue");
-    if (location.hash === "#operatives") jump("operatives");
+    if (location.hash === "#operatives" || location.hash === "#contacts") jump(location.hash.slice(1));
     return () => {
       soundscape.prefersReduced = prefersReducedMotion();
     };
@@ -232,10 +234,28 @@
                   <button type="button" disabled={!soundscape.canSpeak}
                     aria-label={`${name} · ${affiliation} · ${deliveries[reaction][0]}`}
                     aria-pressed={soundscape.auditioningBeatId === "operatives/" + operativeId(take)}
-                    onclick={() => { accents[row] = affiliation; soundscape.operative(take, "audition"); }}>{affiliation}</button>
+                    onclick={() => { accents[row] = affiliation; soundscape.fieldVoice(take, "audition"); }}>{affiliation}</button>
                 {/each}
               </div>
             </div>
+          {/each}
+        </section>
+      {/each}
+      <h2 data-jump="contacts">Contacts · {contactIds.length}</h2>
+      <p>Hear the greeting used on recruitment, visits under different identities and both takes of each ability.</p>
+      {#each contactIds as contact (contact)}
+        <section>
+          <div class="performer">
+            <img src={contactPhoto(contact)} alt="" />
+            <strong>{assetLabel(contact)}</strong>
+          </div>
+          {#each contactReactions as reaction (reaction)}
+            <button class="take" type="button" disabled={!soundscape.canSpeak}
+              aria-label={contacts[contact].name + " · " + contactDeliveries[reaction][0]}
+              aria-pressed={soundscape.auditioningBeatId === "contacts/" + contact + "-" + reaction}
+              onclick={() => soundscape.fieldVoice({ contact, reaction }, "audition")}>
+              <b>{contactDeliveries[reaction][0]}</b>{contacts[contact].lines[reaction]}
+            </button>
           {/each}
         </section>
       {/each}
@@ -391,7 +411,9 @@
   .browser > button, .browser > div > button { font-size: var(--font-size-label); border-bottom: 1px solid var(--border-subtle); overflow-wrap: anywhere; }
   h2 { text-transform: capitalize; font-size: var(--font-size-sheet-title); background: var(--surface-chrome); }
   b { margin-right: var(--space-2); }
-  .performer, .takes { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border-subtle); font-size: var(--font-size-label); }
+  .performer img { width: 3rem; height: 3rem; object-fit: cover; }
+  .take { display: block; width: 100%; text-align: left; }
+  .take, .performer, .takes { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border-subtle); font-size: var(--font-size-label); }
   .performer { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: var(--space-3); background: var(--surface-chrome); }
   .takes div { display: flex; gap: var(--space-1); margin-top: var(--space-1); }
   .takes button { border: 1px solid var(--border-subtle); flex: 1; text-transform: capitalize; }

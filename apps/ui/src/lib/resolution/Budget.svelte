@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { assetLabel } from "#lib/audio/contacts.ts";
   import Beacon from "#lib/symbols/Beacon.svelte";
   import TableVote from "#lib/game/TableVote.svelte";
   import { ASSET_SLOTS, briefcaseAward, pack, type BoughtEntry, type CityId, type Command, type PlayerView, type Purchase } from "@repo/game";
@@ -328,7 +329,7 @@
               {:else if !asset}
                 <span class="symbol"><InlineSymbol id={selected.id === "permanent-safehouse" ? "safehouse" : "surveillance"} /></span>
               {/if}
-              <div><h2>{selected.name}</h2><p><RulesCopy help text={selected.text} /></p></div>
+              <div><h2>{asset ? assetLabel(asset.id) : selected.name}</h2><p><RulesCopy help text={selected.text} /></p></div>
             </div>
             {#if failures.local}{@render printNotice(failures, '.catalog nav [aria-pressed="true"]')}{/if}
             {#if placed}
@@ -564,8 +565,8 @@
     flex-direction: column;
     max-height: calc(100cqh - 0.25rem);
   }
-  .order .place > :not(.targets, .recipients) { flex-shrink: 0; }
-  .order .place, nav, .bought, .city-picker, .targets, .recipients {
+  .order .place > :not(.targets) { flex-shrink: 0; }
+  .order .place, nav, .bought, .city-picker, .targets {
     /* lint-design:allow-scroll */
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -604,7 +605,7 @@
   .product p { font-size: var(--font-size-body); }
   img { width: 6.5rem; height: 7rem; object-fit: cover; padding: var(--space-1); background: var(--surface-sticker); box-shadow: var(--shadow-slip); rotate: -3deg; }
   .symbol { font-size: var(--font-size-poster); }
-  .targets, .recipients { flex: 1 1 3rem; min-height: 3rem; }
+  .targets { flex: 1 1 3rem; min-height: 3rem; }
   .place:has(.recipients) h3 { padding-top: var(--space-1); }
   .recipients { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-1); }
   .recipients button { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; text-align: left; column-gap: var(--space-2); line-height: 1.12; padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2); border-left: 0.3rem solid var(--seat); }

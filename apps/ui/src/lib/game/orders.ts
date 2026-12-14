@@ -544,7 +544,7 @@ export function contactChoice(view: PlayerView, answer: Answer) {
   const { passport, affiliation, assetIndex } = answer;
   const alias = view.campaign.passports[passport].aliases[affiliation];
   const item = alias.assets[assetIndex]!;
-  const { asset, city } = assetDetails(item, []);
+  const { asset, label, city } = assetDetails(item, []);
   if (!city || asset.category !== "contact") throw new Error("Missing contact or city for cross-out");
   const holder = passportHolder(view, passport);
   const duplicate = Object.values(view.campaign.passports).some(book =>
@@ -552,7 +552,7 @@ export function contactChoice(view: PlayerView, answer: Answer) {
     book.aliases[affiliation].assets.some(other => other.id === item.id && other.city === item.city && !other.dead));
   const slot = alias.assets.filter(other => other.id === item.id && other.city === item.city && !other.dead).length > 1;
   const owner = [holder, alias.name, SYMBOL_BY_ID[affiliation].label, duplicate && `${passport} passport`, slot && `Slot ${assetIndex + 1}`].filter(Boolean).join(" · ");
-  return { title: `${asset.name} · ${city}`, owner, ability: asset.text };
+  return { title: `${label} · ${city}`, owner, ability: asset.text };
 }
 
 export function decisionLabel(view: PlayerView, answer: Answer) {

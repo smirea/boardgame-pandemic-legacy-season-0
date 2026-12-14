@@ -4,12 +4,14 @@ import { existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { AFFILIATIONS, people, peopleIds } from "@repo/game";
 import { deliveries, operativeId, operativeText, profiles, reactions } from "../apps/ui/src/lib/audio/operatives.ts";
+import { contactDeliveries, contactIds, contactReactions, contacts } from "../apps/ui/src/lib/audio/contacts.ts";
 import type { DesignedVoiceEntry } from "../apps/ui/src/lib/characters/voices.generated.ts";
 import { beatHash, ensureDesignedVoices, resolveGeminiKey, synthesizeJob, voiceDesignHash } from "./gemini-voice.ts";
 
-const dir = resolve(import.meta.dir, "../apps/ui/src/lib/audio/operatives");
-const manifest = resolve(import.meta.dir, "operatives.generated.json");
 const args = process.argv.slice(2);
+const cast = args.includes("--contacts") ? "contacts" : "operatives";
+const dir = resolve(import.meta.dir, "../apps/ui/src/lib/audio", cast);
+const manifest = resolve(import.meta.dir, cast + ".generated.json");
 const only = args.indexOf("--only");
 const filter = only < 0 ? "" : args[only + 1];
 if (filter === undefined || filter.startsWith("-")) throw new Error("--only needs a clip name or prefix");
@@ -33,7 +35,22 @@ const dialectEdits: Record<string, string> = {
   "ken-neutral": "Change his English pronunciation to the strong, unmistakable Danish accent of a Dane from Copenhagen speaking English. Distinctive Danish vowels, soft d, gently glottal articulation, same soft tenor.",
   "june-neutral": "Change her accent to unmistakably Dutch-accented English. She grew up in Amsterdam speaking Dutch first. Distinctive Dutch vowels, Dutch g, final devoicing and Dutch intonation. Retain her bright alto.",
 };
-const jobs = peopleIds.flatMap(person => {
+const jobs = (cast === "contacts" ? contactIds.flatMap(id => {
+  const { name, voice, accent, lines } = contacts[id];
+  const actor = {
+    id,
+    voiceBrief: {
+      label: name, displayName: "Medusa Contact " + name.replaceAll(".", ""),
+      gender: "male" as const, languageCode: "en-US", accent, tone: voice,
+      designPrompt: voice + " Native " + accent + " accent speaking English. Clean dry close microphone.",
+      defaultDelivery: voice + " Speak English with a distinct " + accent + " accent. Use a full, clear speaking voice at normal volume, lively and conversational.",
+    },
+  };
+  return contactReactions.map(reaction => ({
+    base: actor, actor, conversational: true, id: id + "-" + reaction,
+    line: lines[reaction], direction: contactDeliveries[reaction][1] + ".",
+  }));
+}) : peopleIds.flatMap(person => {
   const profile = profiles[person];
   const { frame, name } = people[person];
   const base = {
@@ -78,8 +95,8 @@ const jobs = peopleIds.flatMap(person => {
       direction: `${direction} ${deliveries[reaction][1]}.`,
     }));
   });
-}).filter(job => job.id.startsWith(filter));
-if (!jobs.length) throw new Error("No matching operative lines");
+})).filter(job => job.id.startsWith(filter));
+if (!jobs.length) throw new Error("No matching voice lines");
 const state: { voices: Record<string, DesignedVoiceEntry>; hashes: Record<string, string> } =
   existsSync(manifest) ? await Bun.file(manifest).json() : { voices: {}, hashes: {} };
 function save() {
@@ -97,8 +114,8 @@ async function parallel<T>(items: T[], limit: number, run: (item: T) => Promise<
 
 const dry = args.includes("--dry-run");
 const redesign = args.includes("--redesign");
-if (redesign && filter && !peopleIds.some(person => person === filter)) {
-  throw new Error("Redesign a complete operative so all three covers share a voice.");
+if (redesign && filter && !(cast === "contacts" ? contactIds : peopleIds).some(id => id === filter)) {
+  throw new Error("Redesign a complete character at a time.");
 }
 const ai = dry ? null : new GoogleGenAI({ apiKey: await resolveGeminiKey(), apiVersion: "v1beta" });
 const bases = [...new Set(jobs.map(job => job.base))];
@@ -125,7 +142,7 @@ const pending = jobs.filter(job => {
     || !voice || state.hashes[job.id] !== beatHash(voice.voiceId, job.actor, job)
     || !existsSync(file) || statSync(file).size < 512;
 });
-console.log(`${pending.length} of ${jobs.length} operative lines need recording`);
+console.log(`${pending.length} of ${jobs.length} ${cast} lines need recording`);
 if (ai) {
   mkdirSync(dir, { recursive: true });
   let completed = 0;

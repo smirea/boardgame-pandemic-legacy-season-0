@@ -353,6 +353,10 @@ export const CUE_BINDINGS: { readonly [K in CueKind]: CueBinding<K> } = {
     visual: "overlay",
     run: () => soundscape.playFoley("sticker-press"),
   },
+  "contact-used": {
+    visual: "hud-state",
+    run: (item, ctx) => ctx.pushLine(pack.assetById[item.asset].name, "routine"),
+  },
   "contact-killed": {
     visual: "overlay",
     run: () => soundscape.playFoley("contact-strike"),

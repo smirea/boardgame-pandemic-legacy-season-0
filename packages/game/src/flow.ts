@@ -1006,6 +1006,14 @@ export function surveillanceRisk(world: World): [number, string] {
   return [surveillanceAtTurnStart(world), `Surveillance in ${cityDef(location).name}`];
 }
 
+export function turnTokenGrants(world: World, seat: SeatId, available: number) {
+  const player = world.game!.players[seat];
+  const technician = currentOccupation(world, seat) === "plastics-technician" ? Math.min(1, available) : 0;
+  const doctor = findAsset(world, seat, "dr-robert");
+  const robert = doctor?.city === player.location && !player.infiltration ? Math.min(2, available - technician) : 0;
+  return { technician, robert };
+}
+
 /** Step 1 of Player Turn: Check Surveillance (+ start-of-turn Plastics Technician / Dr. Robert / burned Temp Alias). */
 export function runCheckSurveillance(world: World): void {
   const game = world.game!;
@@ -1019,16 +1027,14 @@ export function runCheckSurveillance(world: World): void {
 
   log(game, { t: "turn", turn: game.turn, seat });
 
-  // Plastics Technician: if you begin your turn with this alias, take 1 Action token
-  if (currentOccupation(world, seat) === "plastics-technician") {
-    const got = giveActionTokens(game, seat, 1);
-    if (got > 0) log(game, { t: "note", text: `Plastics Technician gained ${got} Action token` });
+  const { technician, robert } = turnTokenGrants(world, seat, game.supplies.actionTokens);
+  if (technician) {
+    giveActionTokens(game, seat, technician);
+    log(game, { t: "note", text: `Plastics Technician gained ${technician} Action token` });
   }
-  // Dr. Robert contact: if you start your turn in Dr. Robert's city, take 2 Action tokens
-  const drRobert = findAsset(world, seat, "dr-robert");
-  if (drRobert && drRobert.city === player.location && !player.infiltration) {
-    const got = giveActionTokens(game, seat, 2);
-    if (got > 0) log(game, { t: "note", text: `Dr. Robert granted ${got} Action token(s)` });
+  if (robert) {
+    giveActionTokens(game, seat, robert);
+    log(game, { t: "note", text: `Dr. Robert granted ${robert} Action token(s)` });
   }
 
   queueCoverLoss(world, seat, ...surveillanceRisk(world));

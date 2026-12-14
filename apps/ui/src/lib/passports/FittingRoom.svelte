@@ -121,7 +121,7 @@
     if (fittingRefusal(wardrobe, change, access)) return;
     tile = undefined;
     onfit(change);
-    if (slot === "baseId") soundscape.operative({ person: choice.face, affiliation: book.affiliation, reaction: "select" }, "select");
+    if (slot === "baseId") soundscape.fieldVoice({ person: choice.face, affiliation: book.affiliation, reaction: "select" }, "select");
   }
 
   let focused = $state(false);

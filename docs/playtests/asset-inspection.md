@@ -29,3 +29,9 @@ On `ba63269b` I reproduced two blocked clicks on Passports → Used this turn. T
 The asset and liability buttons each add one click binding. Their container adds one focusout binding. That adds three DOM bindings in one previously uncounted passport component. InspectSlip reuses its existing handlers. The existing sticker lift stays while pressed. The same paper rises into the anchored top layer above the sticker and stays there until dismissed or replaced. Escape leaves focus on the trigger. Outside input, page turns and covered or removed pages release the inspection. A separate inspection such as the outfit can still claim the shared layer. No new cue, order or saved state.
 
 All six root checks passed, including 202 logic tests.
+
+## Contact voices · December 13, 2026
+
+On isolated copies in Table & Turns at 1440×932 and 1728×1117, used September with Sal Moretti on the Allied passport in New York. Drove from Washington as his own operative, the same operative on a Neutral passport and a teammate. Verified the distinct greeting, disguise remark and visitor line. Used Remove agent, undid it in silence and used it again for the second take. On a three-seat copy, Major Owen Price spoke when he prevented exposure in Atlanta. In Moscow, Dr. Robert spoke when the two Action tokens arrived after the surveillance check. The six explicit contact actions each selected their own voice in the engine. With one token left and a Plastics Technician, only the occupation received a token and Dr. Robert stayed silent.
+
+In January upkeep, previewed Arthur Bell on the passport, chose Atlanta and heard the greeting only after Place. Checked the named passport stickers and the contact audition controls in Story & Sound. All 48 final recordings decoded in FFmpeg. Gemini checked the scripts against the recordings. The listening pass with people at the table is still open.

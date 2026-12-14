@@ -1,0 +1,94 @@
+{
+  "voices": {
+    "army-doctor": {
+      "voiceId": "voice_j4lbh39s2e5t",
+      "displayName": "Medusa Contact Major Owen Price",
+      "designHash": "16c265ecee9acf50"
+    },
+    "cobbler": {
+      "voiceId": "voice_e2efevdgvo0w",
+      "displayName": "Medusa Contact Nico Serra",
+      "designHash": "5c736e5877f1bf9e"
+    },
+    "crime-boss": {
+      "voiceId": "voice_js899hzsujer",
+      "displayName": "Medusa Contact Sal Moretti",
+      "designHash": "e15d9fcfb2e94f69"
+    },
+    "dr-robert": {
+      "voiceId": "voice_tupm0gdz71dv",
+      "displayName": "Medusa Contact Dr Robert",
+      "designHash": "99ce0ff0836da0c7"
+    },
+    "field-medic": {
+      "voiceId": "voice_qvzv2qa73bht",
+      "displayName": "Medusa Contact Luc Bernard",
+      "designHash": "71cf699b5376926a"
+    },
+    "politician": {
+      "voiceId": "voice_098b7nmmqzf5",
+      "displayName": "Medusa Contact Arthur Bell",
+      "designHash": "2e9f2f792bda4762"
+    },
+    "shop-owner": {
+      "voiceId": "voice_d8m0ahcxu1yq",
+      "displayName": "Medusa Contact Elias Voss",
+      "designHash": "69bd1077165e9413"
+    },
+    "test-pilot": {
+      "voiceId": "voice_prl08lm50x5t",
+      "displayName": "Medusa Contact Kit Mercer",
+      "designHash": "2a39e5ade61b73e0"
+    }
+  },
+  "hashes": {
+    "army-doctor-again": "65652b2c900da8d7",
+    "army-doctor-disguise": "ef1e4e4a08cb2ca6",
+    "army-doctor-encore": "f6906600e578258e",
+    "army-doctor-greet": "ee74fc96c2ea6b5b",
+    "army-doctor-use": "f37f78a1c346d29b",
+    "army-doctor-visitor": "d3c89c86ee49d6e1",
+    "cobbler-again": "1124741ac008dd8c",
+    "cobbler-disguise": "336b204db7c73217",
+    "cobbler-encore": "92039f3fff2f5618",
+    "cobbler-greet": "4d6169250aa65359",
+    "cobbler-use": "5eb92b038ed288a7",
+    "cobbler-visitor": "3cdf56832c83f43d",
+    "crime-boss-again": "c428a9a3e24b1252",
+    "crime-boss-disguise": "fbf78dc2bf67ea5b",
+    "crime-boss-encore": "04d78206bd503bc5",
+    "crime-boss-greet": "7e806657ee8b171f",
+    "crime-boss-use": "de8b6db16b75b1ed",
+    "crime-boss-visitor": "9ed1baa76d9b129f",
+    "dr-robert-again": "fe5f2a7293852c32",
+    "dr-robert-disguise": "04d2463bab4e2a36",
+    "dr-robert-encore": "1aee250b319f7481",
+    "dr-robert-greet": "5a25214e408739da",
+    "dr-robert-use": "c6f30665ceab9e48",
+    "dr-robert-visitor": "401fe7ecee56c2c6",
+    "field-medic-again": "27973e6ab0792eef",
+    "field-medic-disguise": "404f85fc0bd371d0",
+    "field-medic-encore": "7c37da9821849451",
+    "field-medic-greet": "1899beb92947b580",
+    "field-medic-use": "b4f50e2ecb5f5434",
+    "field-medic-visitor": "3c2b91c32e9f9465",
+    "politician-again": "61b82d6462b2f5e3",
+    "politician-disguise": "153f05b37f838964",
+    "politician-encore": "390b7c105f2b7be5",
+    "politician-greet": "fa2cfeae9c8adfe6",
+    "politician-use": "3f932e26dfe1af96",
+    "politician-visitor": "15a867d548eb11ce",
+    "shop-owner-again": "9792ba7ffca36286",
+    "shop-owner-disguise": "25d4292485c65044",
+    "shop-owner-encore": "7cc894be8c0aac54",
+    "shop-owner-greet": "c76af7763b0a321e",
+    "shop-owner-use": "e437f170f0a64196",
+    "shop-owner-visitor": "b76089895191b5a4",
+    "test-pilot-again": "5b3fcda344aedab3",
+    "test-pilot-disguise": "b855417dddd5d384",
+    "test-pilot-encore": "928b8031a2fdc86f",
+    "test-pilot-greet": "8255ac7590a6def0",
+    "test-pilot-use": "077d49d615479508",
+    "test-pilot-visitor": "4ca03aacf242648e"
+  }
+}

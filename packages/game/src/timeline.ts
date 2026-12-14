@@ -1,8 +1,9 @@
 import { entriesSince } from "@stefan.inc/boardgame-engine";
 import { pack } from "./content/pack";
-import { roomCoverRisks, surveillanceRisk } from "./flow";
+import { roomCoverRisks, surveillanceRisk, turnTokenGrants } from "./flow";
+import { assetForAction } from "./view";
 import type { Command } from "./engine";
-import { briefcaseAward, cityOfCard, isCoverPip, keepsFlightCard, phaseOf, topDecision, unusedTrialCards, visibleIntelFile, visibleResult } from "./helpers";
+import { briefcaseAward, cityOfCard, findAsset, symptomExposure, isCoverPip, keepsFlightCard, phaseOf, topDecision, unusedTrialCards, visibleIntelFile, visibleResult } from "./helpers";
 import type {
   Affiliation,
   AssetId,
@@ -67,6 +68,7 @@ export type AnimationCue =
   | { cue: "alias-changed"; seat: SeatId; from: Affiliation | null; to: Affiliation | null }
   | { cue: "temp-alias-picked"; seat: SeatId; occupation: OccupationId }
   | { cue: "chronic-infection-added"; passport: PassportColor; total: number }
+  | { cue: "contact-used"; asset: AssetId }
   | { cue: "contact-killed"; passport: PassportColor; alias: Affiliation; asset: AssetId }
   | { cue: "asset-acquired"; passport: PassportColor; alias: Affiliation; asset: AssetId; city: CityId | null }
   | { cue: "liability-added"; passport: PassportColor; alias: Affiliation; liability: LiabilityId }
@@ -335,6 +337,8 @@ export function buildAnimationCues(before: World, after: World, command?: Comman
         const game = before.game;
         if (!game || command?.type !== "ACTION" || command.action.a !== entry.action) break;
         const { action } = command;
+        const asset = assetForAction(action.a);
+        if (asset?.category === "contact") cues.push({ cue: "contact-used", asset: asset.id });
         const { seat } = entry;
         let shown: CardId[] = [];
         if (action.a === "commercial-flight") {
@@ -351,10 +355,19 @@ export function buildAnimationCues(before: World, after: World, command?: Comman
         if (cards.length) cues.unshift({ cue: "cards-revealed", seat, cards });
         break;
       }
-      case "turn":
+      case "turn": {
         cues.push({ cue: "turn-changed", turn: entry.turn, seat: entry.seat });
+        const gained = after.game!.players[entry.seat].actionTokens - (before.game?.players[entry.seat]?.actionTokens ?? 0);
+        if (gained > 0 && turnTokenGrants(after, entry.seat, gained).robert) {
+          cues.push({ cue: "contact-used", asset: "dr-robert" });
+        }
         break;
+      }
       case "move":
+        if (entry.by !== "burned" && entry.from !== entry.to && findAsset(before, entry.seat, "army-doctor")?.city === entry.to &&
+          (symptomExposure(before, entry.to) || before.game?.players[entry.seat].hand.some(id => before.game!.playerCards[id]?.kind === "symptom"))) {
+          cues.push({ cue: "contact-used", asset: "army-doctor" });
+        }
         cues.push({
           cue: "pawn-move",
           seat: entry.seat,

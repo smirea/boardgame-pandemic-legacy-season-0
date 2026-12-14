@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { assetLabel, contacts } from "#lib/audio/contacts.ts";
+  import { soundscape } from "#lib/audio/soundscape.svelte.ts";
+  import { contactPhoto } from "#lib/passports/prints.ts";
   import type { Point2D, Stroke } from "@stefan.inc/boardgame-engine";
   import { isModalOpen, isTyping, targetsAt } from "@stefan.inc/boardgame-engine/browser";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
@@ -382,6 +385,13 @@
       <span aria-hidden="true">Undo mark</span>
     {/if}
     <SoundControl rail onopen={cancel} />
+    {#if soundscape.speakingContact}
+      {@const take = soundscape.speakingContact}
+      <div class="speaker" role="status">
+        <img src={contactPhoto(take.contact)} alt="" />
+        <div><strong>{assetLabel(take.contact)}</strong>{contacts[take.contact].lines[take.reaction]}</div>
+      </div>
+    {/if}
   </nav>
 {/if}
 </div>
@@ -393,6 +403,13 @@
     border: none; padding: 0; background: transparent; pointer-events: none;
   }
   .signals:popover-open nav { pointer-events: auto; }
+  .speaker {
+    position: absolute; top: calc(100% + var(--space-2)); left: 0; pointer-events: none;
+    display: flex; align-items: center; gap: var(--space-2); width: 19rem; padding: var(--space-2);
+    font-size: var(--font-size-label); background: var(--surface-chrome); box-shadow: var(--shadow-slip);
+  }
+  .speaker img { width: 3rem; height: 3rem; object-fit: cover; }
+  .speaker strong { display: block; color: var(--signal-attention); }
   nav.sequence { --tool-width: 2.75rem; }
   :global(.campaign:has(> .cover :is([data-lobby-menu], .paperwork))) nav.sequence:not(.inspection) { top: var(--space-16); }
   :global(.campaign:has(> .cover :is([data-lobby-menu], .paperwork)):has(> .attendance)) nav.sequence:not(.inspection) { top: 7rem; }

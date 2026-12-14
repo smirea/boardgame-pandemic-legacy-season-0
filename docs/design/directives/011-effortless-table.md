@@ -37,3 +37,9 @@ Owner direction, December 13, 2026. This builds on [007](007-rebuild.md) and ref
 Give each face a recognizable voice and a personal way of speaking. Follow [Season 2’s example](https://github.com/smirea/boardgame-pandemic-legacy-season-2) for brief, varied encounters. Jack might offer to get you a table, then ask you to save his seat as he leaves. Keep that same charm when he changes passports. His Allied accent is American, his Neutral one European and his Soviet one Russian. Let the accent come through naturally and keep the dialogue easy to follow.
 
 **Working assumptions.** The active passport determines the accent wherever the operative travels. Temporary identities use the American voice. Give each operative a specific European accent for their Neutral passport. Let the recipient answer a handoff and the outgoing identity respond when a cover burns.
+
+### Contacts in the city · December 13, 2026
+
+Give every human contact a name, a recognizable voice and a sense of how they know you. Hear their greeting when they join a passport. A familiar face gets a warm welcome on arrival. Under another alias, Nico Serra still recognizes your shoes. Another operative gets his best guess at their shoe size. Let contacts react in character when their ability works.
+
+**Working assumptions.** The contact knows the passport they joined. Other aliases on the same operative count as disguises. Use one speaker per arrival, favoring a contact who just helped, then a familiar face, then someone who sees through a disguise. Retire contacts with their crossed-out sticker or burned alias. Visas and equipment keep the operative’s existing reaction.

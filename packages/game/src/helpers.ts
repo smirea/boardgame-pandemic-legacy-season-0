@@ -675,6 +675,14 @@ export function checkPursuitComplete(world: World | PlayerView, removing?: Reado
   return !Object.entries(cities).some(([city, loc]) => loc.pursuit && !removing?.has(city as CityId));
 }
 
+export function symptomExposure(world: World | PlayerView, to: CityId) {
+  if (!world.game) return 0;
+  const { diseaseCubes, contaminated } = "viewer" in world
+    ? world.game.cities[to]
+    : { diseaseCubes: world.game.locations[to].diseaseCubes, contaminated: world.campaign.cities[to].contaminated };
+  return Number(hasRule(world.campaign, "H") && diseaseCubes > 0) + Number(hasRule(world.campaign, "J") && contaminated);
+}
+
 export function cityEntrySymptomEffect(
   world: World | PlayerView,
   seat: SeatId,
@@ -693,12 +701,7 @@ export function cityEntrySymptomEffect(
     return { clearsSymptoms: true, symptomsGained: 0, requested: 0 };
   }
 
-  const { diseaseCubes, contaminated } = "viewer" in world
-    ? world.game.cities[to]
-    : { diseaseCubes: world.game.locations[to].diseaseCubes, contaminated: world.campaign.cities[to].contaminated };
-  let requested = 0;
-  if (hasRule(world.campaign, "H") && diseaseCubes > 0) requested += 1;
-  if (hasRule(world.campaign, "J") && contaminated) requested += 1;
+  const requested = symptomExposure(world, to);
   return { clearsSymptoms: false, requested, symptomsGained: Math.min(requested, available) };
 }
 
@@ -1205,7 +1208,7 @@ export function createdUnburnedAliases(campaign: Campaign, passport: PassportCol
 }
 
 export function activeContactsList(
-  campaign: Campaign,
+  campaign: Campaign | PlayerView["campaign"],
 ): { passport: PassportColor; affiliation: Affiliation; assetIndex: number; asset: AttachedAsset }[] {
   const out: {
     passport: PassportColor;

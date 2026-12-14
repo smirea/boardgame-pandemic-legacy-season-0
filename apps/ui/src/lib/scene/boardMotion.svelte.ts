@@ -199,7 +199,7 @@ export class BoardMotion {
       this.restore(view);
       this.effects.ingest(cues, view, this.table, spectator);
       const line = !spectator && fieldLine(before, view, cues);
-      if (line) soundscape.operative(line);
+      if (line) soundscape.fieldVoice(line);
       return;
     }
     if (!before || !prev || !game || document.hidden || !!before.viewerSeat !== !!view.viewerSeat ||
@@ -310,7 +310,7 @@ export class BoardMotion {
     let line = spectator || reversing ? undefined : fieldLine(before, view, cues, typeof gift?.to === "object" ? gift.to.seat : undefined);
     if (!defer && overlay.length) {
       if (line?.reaction === "burned") {
-        soundscape.operative(line);
+        soundscape.fieldVoice(line);
         line = undefined;
       }
       this.effects.ingest(overlay, view, this.table, spectator, before);
@@ -673,7 +673,7 @@ export class BoardMotion {
       if (!context.alive()) return;
     }
     for (const cue of pending) deliver(cue);
-    if (batch.line && !catchingUp && !this.#scheduled.size) soundscape.operative(batch.line);
+    if (batch.line && !catchingUp && !this.#scheduled.size) soundscape.fieldVoice(batch.line);
     if (reduced) {
       table.stage.tick(100_000);
       announce();
