@@ -104,6 +104,16 @@
     refund: view.options.find(o => o.command.type === "REFUND" && o.command.index === index)?.command,
   })));
 
+  let catalogScroll = $state(false);
+  let choicesScroll = $state(false);
+  function indicateOverflow(show: (overflow: boolean) => void) {
+    return (list: HTMLElement) => {
+      const observer = new ResizeObserver(() => show(list.scrollHeight > list.clientHeight));
+      observer.observe(list);
+      return () => observer.disconnect();
+    };
+  }
+
   let receiptCount = 0;
   $effect(() => {
     if (entries.length > receiptCount) {
@@ -299,8 +309,8 @@
   <div class="catalog">
     <PaperSheet {palette} stock="manila" elevated seed={6}>
       <div class="sheet">
-        <header><h1>Upgrades</h1><span>Cost</span></header>
-        <nav aria-label="Available upgrades">
+        <header><h1>Upgrades · {stock.length}</h1>{#if catalogScroll}<small>↕ Scroll</small>{/if}<span>Cost</span></header>
+        <nav aria-label="Available upgrades" {@attach indicateOverflow(value => catalogScroll = value)}>
           {#each stock as item (item.name)}
             <button type="button" data-ping={`upgrade:${item.id}`} data-motion={actor("slot", "upgrade/" + item.name)}
               aria-pressed={selected?.name === item.name} class:unavailable={!item.count || (view.viewerSeat && !item.orders.length)}
@@ -348,8 +358,8 @@
               </div>
             {:else if selected.orders.length}
               {#if recipients.length}
-                <h3>Choose a passport</h3>
-                <div class="recipients" data-present>
+                <h3>Choose a passport · {booklets.length} {#if choicesScroll}<small>↕ Scroll</small>{/if}</h3>
+                <div class="recipients" data-present {@attach indicateOverflow(value => choicesScroll = value)}>
                   {#each booklets as { target, alias, holder, cover, assets, free } (key(target))}
                     <button type="button" data-ping={`upgrade-recipient:${target.passport}:${target.affiliation}`} data-motion={actor("slot", target.passport + "-" + target.affiliation)}
                       onclick={event => {
@@ -371,8 +381,11 @@
                   {/each}
                 </div>
               {:else}
-                <h3>Choose on the map or below</h3>
-                <div class="targets">
+                <h3>
+                  Choose on the map or below · {selected.cities.length} {selected.cities.length === 1 ? "city" : "cities"}
+                  {#if choicesScroll}<small>↕ Scroll</small>{/if}
+                </h3>
+                <div class="targets" {@attach indicateOverflow(value => choicesScroll = value)}>
                   <CitySpread cities={selected.cities} selected={city} onpick={pickCity} />
                 </div>
                 <div class="purchase" data-motion={actor("slot", "placement/" + selected.name)}>
@@ -565,17 +578,19 @@
     flex-direction: column;
     max-height: calc(100cqh - 0.25rem);
   }
-  .order .place > :not(.targets) { flex-shrink: 0; }
-  .order .place, nav, .bought, .city-picker, .targets {
+  .order .place > :not(.targets, .recipients) { flex-shrink: 0; }
+  .order .place:has(.targets, .recipients) { height: calc(100cqh - 0.25rem); }
+  .order .place, nav, .bought, .city-picker, .targets, .recipients {
     /* lint-design:allow-scroll */
     overflow-y: auto;
     overscroll-behavior: contain;
   }
   nav { max-height: 18vh; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-2); }
-  .bought { max-height: 12vh; }
+  h3 small { font-family: var(--font-ui); font-weight: 500; text-transform: none; }
+  .bought { max-height: 10vh; }
   .bought:empty { display: none; }
   .city-picker { max-height: 100%; }
-  .purchase { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+  .purchase { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 2.5rem; }
   .purchase .count { display: block; }
   .finish-wrap, .commit { position: relative; }
   .finish-wrap { display: inline-flex; justify-self: start; }
@@ -591,7 +606,7 @@
   header b, h3 b { font-size: var(--font-size-overlay-title); }
   button { cursor: pointer; }
   button:disabled { opacity: 0.55; cursor: default; }
-  nav button { display: flex; gap: var(--space-1); padding: var(--space-1-5) var(--space-1); align-items: center; font-size: var(--font-size-body); text-align: left; border-bottom: thin solid var(--border-paper); }
+  nav button { display: flex; gap: var(--space-1); padding: var(--space-1); align-items: center; font-size: var(--font-size-body); line-height: 1.15; text-align: left; border-bottom: thin solid var(--border-paper); }
   nav b { margin-left: auto; }
   small { font-size: var(--font-size-label); }
   button.unavailable { color: var(--ink-paper-muted); }
@@ -605,8 +620,17 @@
   .product p { font-size: var(--font-size-body); }
   img { width: 6.5rem; height: 7rem; object-fit: cover; padding: var(--space-1); background: var(--surface-sticker); box-shadow: var(--shadow-slip); rotate: -3deg; }
   .symbol { font-size: var(--font-size-poster); }
-  .targets { flex: 1 1 3rem; min-height: 3rem; }
-  .place:has(.recipients) h3 { padding-top: var(--space-1); }
+  .targets, .recipients { flex: 1 1 3rem; min-height: 3rem; }
+  .place h3 { padding-top: var(--space-1); }
+  .receipt .sheet { gap: var(--space-1); }
+  @container (height < 19rem) {
+    .place { gap: var(--space-1); padding-block: var(--space-2); }
+    .product { gap: var(--space-2); }
+    .product h2 { font-size: var(--font-size-sheet-title); margin-bottom: var(--space-1); }
+    .symbol { font-size: var(--font-size-display); }
+    .product img { width: 4rem; height: 4.5rem; }
+    .purchase .commit { padding-block: var(--space-2); }
+  }
   .recipients { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-1); }
   .recipients button { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; text-align: left; column-gap: var(--space-2); line-height: 1.12; padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2); border-left: 0.3rem solid var(--seat); }
   .recipients .white { position: relative; }
