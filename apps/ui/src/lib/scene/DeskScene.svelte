@@ -280,7 +280,7 @@
     const edition = editions().player;
     const issued = keypads();
     const signal = getAbortSignal();
-    const back = print(paintCardBack(palette, 2, edition));
+    const back = print(paintCardBack(2, edition));
     const faces: CanvasTexture[] = [];
     void Promise.all(CITY_DECK.map(city => loadImageAsset(cityArt(edition, city)))).then(images => {
       if (signal.aborted) return;

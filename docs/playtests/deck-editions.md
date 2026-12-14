@@ -13,3 +13,9 @@ Used built Chrome on isolated tables at 1440×932 and 1728×1117. The document s
 - **Threat deal.** In the full table view, started a four-seat game with seed 42 and flipped all nine opening Threats. They stayed in a single row below the map, with 248 px faces at the smaller size and about 298 px at the larger one. Hovering London's exposed edge showed its effect. The nine gathered into the discard and the Kremlin had 18 agents left. In a three-seat January game at the highest Threat level, drew the Player pair and then four Threats. Paris, Saigon, Manila and San Francisco fit between the deck and Sydney, clear of the agent count and hand. Inspected Saigon, watched the discard reach 13 and opened Reserve from the relocated Kremlin.
 
 The travel setups seed earlier journeys. These checks did not cover a remote multiplayer campaign, every possible stack of map pieces or listening through physical speakers.
+
+## City artwork and map marks · December 14, 2026
+
+Reviewed the 48 City faces in each edition at thumbnail size with the final ink, name band and badge in place. Replaced 24 Riviera Post plates and 16 Double Agent plates. Compared all 18 region and affiliation combinations at resting and enlarged sizes. The new arch and pentagon also appeared on the raised map pieces.
+
+In built Chrome at 1440×932 and 1728×1117, flipped both backs in each edition and checked the centered plane and eye. Used an isolated three-seat January table at the highest Threat level. The small count above the left side of the Kremlin went from 18 to 14. All four Threats gathered into the discard, leaving 13 there. Clicking the Kremlin opened Reserve. No document scrolling at either size. At 1440×932 also staged four agents remaining and checked the red warning on both the number and the engraving.

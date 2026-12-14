@@ -90,7 +90,7 @@
 
 {#if isCard}
   {@const stock = palette ?? readPalette()}
-  {@const back = id === "player-card" ? paintCardBack(stock, 1, editions().player) : paintDeckBack(stock, "Threat", 1, editions().threat)}
+  {@const back = id === "player-card" ? paintCardBack(1, editions().player) : paintDeckBack(stock, "Threat", 1, editions().threat)}
   <span class="cards" class:outline aria-hidden="true">
     {#each Array(copies) as _, i (i)}
       <canvas class:landscape={id === "threat-card"} {@attach printFace(back)}></canvas>

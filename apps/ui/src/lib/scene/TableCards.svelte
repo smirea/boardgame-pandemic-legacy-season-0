@@ -562,7 +562,7 @@
               aria-label={`${item.label} · ${fact}`} onclick={onreserve}
               style:width={finish.x - start.x + "px"} style:height={finish.y - start.y + "px"}>
               {#if item.miniature === "agent"}
-                <span class:warn={item.warn} class:critical={item.count <= CRITICAL_AGENTS} data-ambient-animation>{item.count} left</span>
+                <span class:warn={item.warn} class:critical={item.count <= CRITICAL_AGENTS} data-ambient-animation>{item.count}</span>
               {:else if item.display === "count"}
                 {#key item.count}<span data-ink class:warn={item.warn}>{item.count}</span>{/key}
               {/if}
@@ -834,14 +834,15 @@
     line-height: 1.2; min-width: 1.5rem; border-radius: var(--space-1);
   }
   .supply:not(.kremlin) .warn { background: var(--ink-stamp-soviet); color: var(--surface-manila); }
-  .kremlin { position: relative; align-items: flex-end; justify-content: center; box-shadow: none; }
-  .kremlin::before { content: ""; position: absolute; bottom: 100%; width: 42%; height: 50%; }
+  .kremlin { position: relative; justify-content: center; box-shadow: none; }
+  .kremlin::before { content: ""; position: absolute; bottom: 100%; width: 42%; height: 32%; }
   .kremlin span {
-    color: var(--surface-map-margin); font-family: var(--font-display); font-size: var(--font-size-sheet-title);
-    font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: 0.05em;
-    text-transform: uppercase; white-space: nowrap; -webkit-text-stroke: 0.15rem var(--ink-paper); paint-order: stroke fill;
+    position: absolute; left: 1%; bottom: 80%;
+    color: var(--surface-map-margin); opacity: 0.64;
+    font-family: var(--font-display); font-size: var(--font-size-body);
+    font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums;
   }
-  .kremlin .warn { color: var(--signal-espionage); }
+  .kremlin .warn { color: var(--signal-espionage); opacity: 1; }
   .kremlin .critical {
     filter: drop-shadow(0 0 0.16rem var(--signal-danger)) drop-shadow(0 0 0.4rem var(--signal-danger-deep));
   }

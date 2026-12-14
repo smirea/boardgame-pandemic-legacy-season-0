@@ -158,7 +158,7 @@ function fitCopy(
 export function paintDeckBack(
   palette: Palette, kind: "Threat" | "Temporary alias" | "Legacy", resolution: number, edition: Edition = "riviera",
 ) {
-  if (kind === "Threat") return paintCardBack(palette, resolution, edition, true);
+  if (kind === "Threat") return paintCardBack(resolution, edition, true);
   const { width, height } = CARD;
   const { canvas, context: paint } = makeCanvas(width, height, resolution);
   const ink = kind === "Legacy" ? palette.ink : palette.classifiedDeep;

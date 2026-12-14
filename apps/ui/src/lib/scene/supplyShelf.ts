@@ -17,7 +17,7 @@ export type SupplySlot = {
   rx: number; ry: number; rz: number; lift: number;
 };
 
-export const KREMLIN = { x: 1100, y: 650 };
+export const KREMLIN = { x: 1100, y: 672 };
 export const KREMLIN_TOWERS = { x: KREMLIN.x, y: KREMLIN.y - 71, halfW: 35, halfH: 31 };
 export const CRITICAL_AGENTS = 4;
 
@@ -75,7 +75,7 @@ export function supplyShelfLayout(items: readonly SupplyItem[]): SupplyGroup[] {
     if (item.display === "tracker" || (item.display === "slots" && !item.total)) continue;
     const id = item.miniature;
     if (id === "agent") {
-      groups.push({ item, x: KREMLIN.x, y: KREMLIN.y + 14, halfW: 82, halfH: 57, slots: agentSlots(item.count) });
+      groups.push({ item, x: KREMLIN.x, y: KREMLIN.y - 12, halfW: 82, halfH: 55, slots: agentSlots(item.count) });
       continue;
     }
     const house = id === "temporary";

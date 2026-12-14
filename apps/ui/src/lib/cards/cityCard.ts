@@ -379,7 +379,7 @@ function regionalArt(image: HTMLImageElement, region: RegionId, color: string, e
   const source = plateInk[region];
   const covert = edition === "double-agent";
   const peak = covert ? source.peak : (source.peak + Math.max(...ink)) / 2;
-  const threshold = covert ? 50 : 32;
+  const threshold = covert ? 50 : 24;
   for (let i = 0; i < data.length; i += 4) {
     const r = data[i]!, g = data[i + 1]!, b = data[i + 2]!;
     const high = Math.max(r, g, b);
@@ -388,9 +388,10 @@ function regionalArt(image: HTMLImageElement, region: RegionId, color: string, e
     if (chroma < threshold) continue;
     const hue = 60 * (high === r ? (g - b) / chroma : high === g ? 2 + (b - r) / chroma : 4 + (r - g) / chroma);
     const distance = Math.abs((hue - source.hue + 540) % 360 - 180);
+    // Double Agent uses flat ink throughout. Fade Riviera's sky wash before it reaches faces and street detail.
     const amount = covert
       ? Math.min(1, (chroma - threshold) / 48, (60 - distance) / 20)
-      : Math.min(1, (chroma - threshold) / 100, (38 - distance) / 22);
+      : Math.min(1, (chroma - threshold) / 70, (38 - distance) / 22) * Math.min(1, (0.6 - i / data.length) / 0.35);
     if (amount <= 0) continue;
     const strength = chroma / peak;
     for (let c = 0; c < 3; c++) {
@@ -428,7 +429,7 @@ export function paintCityCard(
   return canvas;
 }
 
-export function paintCardBack(palette: Palette, resolution = 3, edition: Edition = "riviera", threat = false) {
+export function paintCardBack(resolution = 3, edition: Edition = "riviera", threat = false) {
   const { width, height } = threat ? THREAT : CARD;
   const { canvas, context: paint } = makeCanvas(width, height, resolution);
   const covert = edition === "double-agent";
@@ -446,7 +447,7 @@ export function paintCardBack(palette: Palette, resolution = 3, edition: Edition
     roundedRect(paint, d, d, width - d * 2, height - d * 2, 5);
     paint.stroke();
   }
-  paint.translate(width / 2, height / 2 - 20);
+  paint.translate(width / 2, height / 2);
   paint.fillStyle = paper;
   if (threat) {
     paint.fill(new Path2D("M-97 0 Q0 -101 97 0 Q0 101 -97 0Z"));
@@ -469,10 +470,6 @@ export function paintCardBack(palette: Palette, resolution = 3, edition: Edition
     paint.fill(new Path2D("M64 0 Q60 -6 47 -6 L15 -6 -26 -53 -40 -53 -15 -6 -43 -4 -58 -19 -65 -19 -59 0 -65 19 -58 19 -43 4 -15 6 -40 53 -26 53 15 6 47 6 Q60 6 64 0"));
     paint.restore();
   }
-  paint.font = `800 32px ${palette.font.display}`;
-  spaced(paint, 3);
-  paint.textAlign = "center";
-  paint.fillText(threat ? "THREAT" : "PLAYER", 0, threat ? 91 : 123);
   paint.resetTransform();
   paint.scale(resolution, resolution);
   paperGrain(paint, width, height, 4, 0.17);

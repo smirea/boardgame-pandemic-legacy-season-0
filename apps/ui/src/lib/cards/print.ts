@@ -93,7 +93,7 @@ export async function printCard(
   small: boolean,
 ) {
   const backing = backingFor(card, reverse);
-  if (backing === "Player") return paintCardBack(palette, resolution, editions.player);
+  if (backing === "Player") return paintCardBack(resolution, editions.player);
   if (backing) return paintDeckBack(palette, backing, resolution, editions.threat);
   if (!card) throw new Error("Cannot print the face of a hidden card");
   const { face, title, text } = card;
