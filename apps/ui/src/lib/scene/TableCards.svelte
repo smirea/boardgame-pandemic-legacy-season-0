@@ -206,23 +206,20 @@
     return { x, y, width: surface.toScreen({ ...spot, x: spot.x + spot.width }).x - x, turn: 0, flip: 0 };
   }
   // Keep every landing fixed as the stack grows, clear of the Threat prompt and Orders rail.
-  const columnSize = 5;
   const slots = $derived.by(() => {
     const rem = rootFontSizePx();
-    const width = 3.75 * rem;
-    const columns = Math.max(1, Math.ceil(motion.rowSize / columnSize));
-    const maxLeft = surface.width - (15.5 + (columns - 1) * 7.625 + 3.625) * rem;
-    const left = Math.min(maxLeft, Math.max(7 * rem, pile("threatDiscard").x + rem, pile("threat").x + 11.5 * rem));
+    const width = 10 * rem;
+    const step = width * 0.21;
+    const perRow = 5;
+    const reach = width + (Math.min(perRow, motion.rowSize) - 1) * step;
+    const right = surface.width - 15.5 * rem;
+    const left = Math.min(right - reach, Math.max(7 * rem, pile("threatDiscard").x + 4 * rem, pile("threat").x + 9 * rem));
     const bottom = surface.height - 11.25 * rem;
-    return Array.from({ length: motion.rowSize }, (_, index) => {
-      const column = Math.floor(index / columnSize);
-      const rows = Math.min(columnSize, motion.rowSize - column * columnSize);
-      return {
-        x: left + column * 7.625 * rem,
-        y: bottom - width * 0.7 - (rows - 1 - index % columnSize) * 1.4375 * rem,
-        width, turn: index % 2 ? 1.5 : -1.5, flip: 0,
-      };
-    });
+    return Array.from({ length: motion.rowSize }, (_, index) => ({
+      x: left + width / 2 + (index % perRow) * step,
+      y: bottom - width * (5 / 14 + Math.floor(index / perRow) * 0.78),
+      width, turn: index % 2 ? 0.75 : -0.75, flip: 0,
+    }));
   });
   function discardSlot(index: number) {
     const open = slots[index]!;
@@ -348,21 +345,13 @@
   <EscalationSequence scene={{ kind: "draw", progress }} pursuit={motion.lastSettled?.game?.escalationIncludesPursuit} reduced={motion.table.reduced} />
 {/if}
 {#each spread as card, i (card.id)}
-  {@const face = card.print.face}
   {@const pose = discardSlot(i)}
-  <button type="button" class="laid" class:exposed={i === spread.length - 1 || i === columnSize - 1}
+  <button type="button" class="laid"
     style={position(pose)} style:--straighten={-pose.turn + "deg"}
     disabled={slipDisabled || motion.busy || !!inspecting} data-ping={`card:${card.id}`} data-ping-fallback="deck:threat-discard"
     aria-label={`Threat ${i + 1} · ${card.print.title}`} class:reduced={motion.table.reduced}
     {@attach feedback("Flipped Threat", () => ({ card: card.id }))}>
     <span class="face"><PlayingCard stock={assets} card={card.print} /></span>
-    {#if !motion.gathering}
-      <span class="tab">
-        {#if face.kind === "infection"}<InlineSymbol id="medusa" />
-        {:else if face.kind === "threat"}<InlineSymbol id={pack.cityById[face.city].affiliation} />{/if}
-        {card.print.title}
-      </span>
-    {/if}
   </button>
 {/each}
 {#if stock.end.length}
@@ -378,7 +367,7 @@
   {#if top}
     {@const depthCount = stacked ? count - spread.length : count}
     {@const listed = item.key === "playerDiscard" ? tally?.player.discard : tally?.threat.discard.length}
-    <div class="discard-pile" style={position(pile(item.key))}>
+    <div class="discard-pile" class:landscape={item.key === "threatDiscard"} style={position(pile(item.key))}>
       <InspectSlip palette={assets.palette} headline={`${item.label} · ${listed ?? count}`} placement="top" interactive wide
         align={item.key === "playerDiscard" ? "right" : "left"} disabled={pileSlipDisabled || !deckSheet || (stacked && motion.busy)}>
         {#snippet trigger()}
@@ -417,7 +406,7 @@
   {@const risk = item.key === "threat" ? (risks?.length ?? 0) > 0 : !dealing && turnsLeft === 0}
   {@const previewRisk = item.key === "threat" && pinned !== "threat" && !!heatmap.size}
   <div
-    class="deck-pile"
+    class="deck-pile" class:landscape={item.key === "threat"}
     style={position(pile(item.key))}
     onpointerenter={() => {
       hoveredPile = item.key;
@@ -491,7 +480,7 @@
     class="deck-prompt"
     aria-hidden="true"
     style:left={pxToRem(pose.x)}
-    style:top={pxToRem(pose.y - pose.width * 0.7)}
+    style:top={pxToRem(pose.y - pose.width * (deckPrompt.pile === "threat" ? 5 / 14 : 0.7))}
   >
     {deckPrompt.label}
   </div>
@@ -688,17 +677,10 @@
     font-weight: 800; font-size: var(--font-size-display); line-height: 1.1; font-family: var(--font-display); text-transform: uppercase;
   }
   .laid { cursor: zoom-in; pointer-events: none; z-index: var(--z-hud); }
-  .laid.exposed:enabled, .laid:enabled .tab { pointer-events: auto; }
+  .laid:enabled { pointer-events: auto; }
   .face { display: block; pointer-events: none; box-shadow: var(--shadow-lifted); transform-origin: bottom; }
-  .tab {
-    display: flex; align-items: center; justify-content: center; gap: var(--space-1);
-    position: absolute; top: 0; left: 50%; translate: -50% 0; width: 7.25rem; height: 1.375rem;
-    background: var(--surface-manila); color: var(--ink-paper); box-shadow: var(--shadow-slip);
-    font-size: var(--font-size-label); font-family: var(--font-display); font-weight: 700; line-height: 1; white-space: nowrap;
-  }
   .laid:enabled:is(:hover, :focus-visible) { z-index: var(--z-hover); }
-  .laid:enabled:is(:hover, :focus-visible) .face { transform: translateY(-100%) rotate(var(--straighten)) scale(2.7); }
-  .laid:enabled:is(:hover, :focus-visible) .tab { background: var(--surface-saffron); }
+  .laid:enabled:is(:hover, :focus-visible) .face { transform: translateY(-12%) rotate(var(--straighten)) scale(1.8); }
   @media (prefers-reduced-motion: no-preference) {
     .laid:not(.reduced) .face { transition: transform var(--duration-fast) var(--ease-mechanical); }
   }
@@ -721,6 +703,9 @@
   .deck-pile, .discard-pile { position: absolute; display: grid; }
   .deck-pile .pile, .discard-pile .pile { position: relative; width: 100%; }
   .discard-pile { aspect-ratio: 5 / 7; }
+  .landscape, .landscape .pile, .laid, .flight:has(:global(.playing-card.landscape)), .inspection:has(:global(.playing-card.landscape)) {
+    aspect-ratio: 7 / 5;
+  }
   .band {
     padding: 0 var(--space-1); background: var(--ink-paper); color: var(--surface-manila);
     font-size: var(--font-size-label); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.3;
@@ -736,7 +721,7 @@
   .incident, .outbreak { box-shadow: inset 0 0 0 1px currentColor, var(--shadow-slip); }
   .legend { display: grid; gap: var(--space-1); font-size: var(--font-size-label); }
   .legend button { text-align: left; text-decoration: underline; cursor: pointer; }
-  .end-stack { position: absolute; aspect-ratio: 5 / 7; z-index: var(--z-hud); }
+  .end-stack { position: absolute; aspect-ratio: 7 / 5; z-index: var(--z-hud); }
   .discard-pile .pile { display: block; cursor: default; }
   .pile { transition: box-shadow var(--duration-fast), translate var(--duration-fast); }
   .deck-pile { z-index: 1; }

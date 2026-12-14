@@ -1,4 +1,5 @@
-import { pack } from "@repo/game";
+import { cityArt } from "./cityArt.ts";
+import type { DeckEditions } from "./editions.ts";
 import { getContext, setContext } from "svelte";
 import { SvelteMap } from "svelte/reactivity";
 import { loadImageAsset } from "#lib/agents/identity.svelte.ts";
@@ -11,7 +12,6 @@ import {
   paintDocumentCard,
   paintEscalationCard,
   paintEventCard,
-  paintInfectionCard,
   paintReferenceCard,
   paintSatelliteCard,
   paintSymptomCard,
@@ -91,10 +91,13 @@ export async function printCard(
   reverse: boolean,
   marks: CardMarks,
   resolution: number,
+  editions: DeckEditions,
+  issued: boolean,
+  small: boolean,
 ) {
   const backing = backingFor(card, reverse);
-  if (backing === "Player") return paintCardBack(palette, resolution);
-  if (backing) return paintDeckBack(palette, backing, resolution);
+  if (backing === "Player") return paintCardBack(palette, resolution, editions.player);
+  if (backing) return paintDeckBack(palette, backing, resolution, editions.threat);
   if (!card) throw new Error("Cannot print the face of a hidden card");
   const { face, title, text } = card;
 
@@ -107,13 +110,11 @@ export async function printCard(
   const artwork = (url: string) => image(loadImageAsset(url), `${face.kind} artwork`);
   switch (face.kind) {
     case "city":
-      return paintCityCard(palette, mapBase ?? await map(), face.city, marks, resolution);
-    case "threat": {
-      const { incidentTitle, incidentText } = pack.cityById[face.city];
-      return paintThreatCard(palette, mapBase ?? await map(), face.city, incidentTitle, incidentText, resolution);
-    }
+      return paintCityCard(palette, await artwork(cityArt(editions.player, face.city)), face.city, marks, resolution, editions.player, issued, small);
+    case "threat":
     case "infection":
-      return paintInfectionCard(palette, face.city ? (mapBase ?? await map()) : null, face.city, face.intensity, resolution);
+      return paintThreatCard(palette, face.city ? (mapBase ?? await map()) : null, face.city, resolution, editions.threat, small,
+        face.kind === "infection" ? face.intensity : undefined);
     case "event":
       return paintEventCard(
         palette,

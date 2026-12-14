@@ -49,6 +49,9 @@
     mechanics?: boolean;
   } & ({ card: Card; reverse?: boolean } | { card: null; reverse: true }) = $props();
 
+  import { getEditions, getKeypads } from "./editions.ts";
+  const editions = getEditions();
+  const keypads = getKeypads();
   const guide = getGuide();
   const showMechanics = $derived(mechanics ?? (!thumbnail && !reverse));
   const referenced = $derived(showMechanics
@@ -65,7 +68,7 @@
     if (face.kind === "reference") return [title, ...face.stickers.map(s => s.title)].join(" · ");
     if (face.kind !== "city") return `${title} · ${face.kind}`;
     const { here, shown, counted, ruledOut, target, report, locked } = marks;
-    return [title, "city", cityCardContext(face.city), here && `Here · ${here}`, shown && "Shown", counted && `${counted.place} of ${counted.of}`,
+    return [title, "city", cityCardContext(face.city, keypads()), here && `Here · ${here}`, shown && "Shown", counted && `${counted.place} of ${counted.of}`,
       ruledOut && "Ruled out", target && "Target", locked && "Locked", report && `${report.agents} agents`,
       report?.safehouse && "Safehouse", report?.incident && "Incident", report?.team && `${report.team} team`,
       report?.surveillance && `Surveillance ${report.surveillance}`].filter(Boolean).join(" · ");
@@ -92,7 +95,7 @@
   function paint(element: HTMLElement) {
     let current = true;
     const { failures } = stock;
-    const print = printCard(stock, card, reverse, marks, thumbnail ? 1 : 3);
+    const print = printCard(stock, card, reverse, marks, thumbnail ? 1 : 3, { ...editions() }, keypads(), thumbnail === true);
     void print.then((canvas) => {
       if (!current) return;
       failures?.delete(retry);
@@ -118,6 +121,7 @@
 <span
   class="playing-card"
   class:missing
+  class:landscape={backing === "Threat" || card?.face.kind === "threat" || card?.face.kind === "infection"}
   class:wide={card?.face.kind === "reference"}
   data-card={id}
   role="img"
@@ -204,7 +208,7 @@
     }
   }
   .locked {
-    position: absolute; bottom: 6%; inset-inline: 0; text-align: center;
+    position: absolute; top: 15%; right: 0; padding-inline: var(--space-2); text-align: center;
     background: var(--surface-chrome); color: var(--signal-attention);
     font-weight: 700; font-size: var(--font-size-label); font-family: var(--font-display); text-transform: uppercase;
   }
@@ -221,6 +225,7 @@
     box-shadow: var(--shadow-slip);
     background: var(--surface-chrome);
   }
+  .landscape { aspect-ratio: 350 / 250; border-radius: 2.5% / 3.5%; }
   .wide { aspect-ratio: auto; }
   .wide.missing { aspect-ratio: 2000 / 1569; }
   .print, .print :global(canvas) { display: block; width: 100%; height: 100%; }

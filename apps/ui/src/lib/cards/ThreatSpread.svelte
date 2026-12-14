@@ -144,7 +144,7 @@
   section > p { place-self: center; }
   .tray { container-type: size; display: grid; place-items: center; }
   ol {
-    --width: min(var(--card-width-2xl), (100cqh / var(--rows) - var(--space-14)) * 5 / 7);
+    --width: min(var(--card-width-2xl), (100cqh / var(--rows) - var(--space-14)) * 7 / 5);
     display: grid; grid-template-columns: repeat(var(--columns), minmax(0, var(--width)));
     gap: var(--space-4); width: 100%; justify-content: center;
   }

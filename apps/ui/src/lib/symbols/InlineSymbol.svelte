@@ -1,6 +1,7 @@
 <script lang="ts">
   import { pack } from "@repo/game";
   import { printFace } from "#lib/board/paint.ts";
+  import { getEditions } from "#lib/cards/editions.ts";
   import { paintCardBack } from "#lib/cards/cityCard.ts";
   import { paintDeckBack } from "#lib/cards/deckCards.ts";
   import RegionSwatch from "#lib/design/RegionSwatch.svelte";
@@ -29,6 +30,7 @@
     copies?: number;
   } = $props();
 
+  const editions = getEditions();
   const isCard = $derived(id === "player-card" || id === "threat-card");
   const region = $derived(
     id === "map"
@@ -88,10 +90,10 @@
 
 {#if isCard}
   {@const stock = palette ?? readPalette()}
-  {@const back = id === "player-card" ? paintCardBack(stock, 1) : paintDeckBack(stock, "Threat", 1)}
+  {@const back = id === "player-card" ? paintCardBack(stock, 1, editions().player) : paintDeckBack(stock, "Threat", 1, editions().threat)}
   <span class="cards" class:outline aria-hidden="true">
     {#each Array(copies) as _, i (i)}
-      <canvas {@attach printFace(back)}></canvas>
+      <canvas class:landscape={id === "threat-card"} {@attach printFace(back)}></canvas>
     {/each}
   </span>
 {:else if region}
@@ -132,6 +134,7 @@
     height: 1.19em;
     border-radius: 0.08em;
   }
+  canvas.landscape { width: 1.19em; height: 0.85em; }
   .region { display: inline-flex; }
   .region.outline, .cards.outline canvas { opacity: 0.3; outline: thin solid currentColor; }
   canvas + canvas {

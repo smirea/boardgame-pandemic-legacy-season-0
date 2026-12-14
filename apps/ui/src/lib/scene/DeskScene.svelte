@@ -12,7 +12,9 @@
   import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
   import { pack } from "@repo/game";
   import type { CityId, PassportColor, RegionId } from "@repo/game";
-  import { agentRoster } from "#lib/agents/identity.svelte.ts";
+  import { cityArt } from "#lib/cards/cityArt.ts";
+  import { getEditions, getKeypads } from "#lib/cards/editions.ts";
+  import { agentRoster, loadImageAsset } from "#lib/agents/identity.svelte.ts";
   import { cityAt, mapPrints, CITY_POS, CITY_RIM, SHEET_H, SHEET_W, type SheetPoint } from "#lib/board/mapData.ts";
   import {
     mapStickerKey,
@@ -257,22 +259,42 @@
   const kit = untrack(() => createPieceKit(palette, models, anisotropy));
   const print = (canvas: HTMLCanvasElement) => printed(canvas, anisotropy);
 
-  const { wood, blinds, cardBack, cardFaces, monthFaces, monthCross, threatDiscs } = (() => {
+  const { wood, blinds, monthFaces, monthCross, threatDiscs } = (() => {
     const wood = print(paintWood(palette));
     wood.wrapS = wood.wrapT = RepeatWrapping;
-    const has3dCards = !untrack(() => ondeckclick);
     return {
       wood,
       blinds: print(paintBlinds()),
-      cardBack: has3dCards ? print(paintCardBack(palette)) : undefined,
-      cardFaces: has3dCards ? CITY_DECK.map((city) => print(paintCityCard(palette, mapBase, city, undefined, 2))) : [],
       monthFaces: CAMPAIGN_MONTHS.map((month) => print(paintMonthTile(palette, month.short, month.stars))),
       monthCross: print(paintMonthCross(palette)),
       threatDiscs: THREAT_RATES.map((rate, index) => print(paintThreatDisc(palette, rate, index, THREAT_RATES.length))),
     };
   })();
 
-  // Dynamic map sheet texture: repainted only when campaign stickers actually change.
+  const editions = getEditions();
+  const keypads = getKeypads();
+  let cardFaces = $state.raw<CanvasTexture[]>([]);
+  let cardBack = $state.raw<CanvasTexture>();
+  $effect(() => {
+    if (ondeckclick) return;
+    const edition = editions().player;
+    const issued = keypads();
+    const signal = getAbortSignal();
+    const back = print(paintCardBack(palette, 2, edition));
+    const faces: CanvasTexture[] = [];
+    void Promise.all(CITY_DECK.map(city => loadImageAsset(cityArt(edition, city)))).then(images => {
+      if (signal.aborted) return;
+      images.forEach((image, i) => faces.push(print(paintCityCard(palette, image, CITY_DECK[i]!, undefined, 2, edition, issued))));
+      cardBack = back;
+      cardFaces = faces;
+      moved();
+    });
+    return () => {
+      back.dispose();
+      for (const face of faces) face.dispose();
+    };
+  });
+
   const stickerKey = $derived(mapStickerKey(mapStickers));
   let sheet = $state.raw<CanvasTexture>(
     untrack(() => print(paintMap(palette, mapBase, MAP_RESOLUTION))),
@@ -423,7 +445,7 @@
     scene.environment = null;
     room.dispose();
     sheet.dispose();
-    for (const texture of [wood, blinds, ...(cardBack ? [cardBack] : []), ...cardFaces, ...monthFaces, monthCross, ...threatDiscs]) {
+    for (const texture of [wood, blinds, ...monthFaces, monthCross, ...threatDiscs]) {
       texture.dispose();
     }
   });

@@ -222,31 +222,9 @@ export function affiliationGlyph(paint: Paint, icon: AffiliationIconKind, cx: nu
   } else if (icon === "hammer-sickle") {
     paint.save();
     paint.translate(cx, cy);
-    const s = radius / 10;
-    paint.scale(s, s);
-    paint.lineCap = "round";
-    paint.lineJoin = "round";
-    // Sickle crescent blade & grip
-    paint.beginPath();
-    paint.arc(0.4, -0.4, 6.2, -Math.PI * 0.42, Math.PI * 0.82);
-    paint.lineWidth = 2.05;
-    paint.stroke();
-    paint.beginPath();
-    paint.moveTo(-4.1, 3.8);
-    paint.lineTo(-6.8, 6.5);
-    paint.lineWidth = 2.5;
-    paint.stroke();
-    // Diagonal hammer handle & rectangular head
-    paint.beginPath();
-    paint.moveTo(5.8, 6.2);
-    paint.lineTo(-2.6, -2.2);
-    paint.lineWidth = 2.1;
-    paint.stroke();
-    paint.save();
-    paint.translate(-3.4, -3.0);
-    paint.rotate(-Math.PI / 4);
-    paint.fillRect(-3.2, -2.0, 6.4, 3.8);
-    paint.restore();
+    paint.scale(radius / 12, radius / 12);
+    paint.fill(new Path2D("M-2 -11 C7 -9 12 1 5 6 C2 8 -2 8 -6 4 L-9 7 L-7 10 L-4 7 C2 11 8 8 10 3 C12 -4 5 -11 -2 -11Z"));
+    paint.fill(new Path2D("M-10 -3 L-4 -9 L0 -8 L-3 -5 L8 6 L6 9 L-5 -3 L-8 0Z"));
     paint.restore();
   } else {
     paint.lineWidth = radius * 0.22;

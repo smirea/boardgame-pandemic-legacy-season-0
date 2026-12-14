@@ -1,10 +1,11 @@
 import { pack } from "@repo/game";
 import type { CityId, PassportColor, RegionId } from "@repo/game";
-import { CITY_POS, MAP_FRAME } from "#lib/board/mapData.ts";
+import { CITY_POS, drawLand } from "#lib/board/mapData.ts";
 import { paintRoutes, paintTerrain } from "#lib/board/mapTexture.ts";
 import {
   affiliationGlyph,
   makeCanvas,
+  paintTracedIcon,
   paperGrain,
   regionPattern,
   roundedRect,
@@ -13,7 +14,8 @@ import {
 import type { Paint } from "#lib/board/paint.ts";
 import type { Palette } from "#lib/scene/palette.ts";
 import type { ReferenceSticker } from "./catalog.ts";
-import { CARD } from "./cityCard.ts";
+import type { Edition } from "./editions.ts";
+import { CARD, THREAT, cardFrame, cityEdge, paintCardBack } from "./cityCard.ts";
 
 /** Draws the canonical Surveillance Eye glyph inline at `(cx, cy)` matching `player/1803`. */
 function drawSurveillanceEye(paint: Paint, palette: Palette, cx: number, cy: number, r: number, color: string) {
@@ -154,11 +156,12 @@ function fitCopy(
 }
 
 export function paintDeckBack(
-  palette: Palette, kind: "Threat" | "Temporary alias" | "Legacy", resolution: number,
+  palette: Palette, kind: "Threat" | "Temporary alias" | "Legacy", resolution: number, edition: Edition = "riviera",
 ) {
+  if (kind === "Threat") return paintCardBack(palette, resolution, edition, true);
   const { width, height } = CARD;
   const { canvas, context: paint } = makeCanvas(width, height, resolution);
-  const ink = kind === "Threat" ? palette.stampDeep : kind === "Legacy" ? palette.ink : palette.classifiedDeep;
+  const ink = kind === "Legacy" ? palette.ink : palette.classifiedDeep;
   paint.fillStyle = ink;
   paint.fillRect(0, 0, width, height);
   paint.strokeStyle = palette.margin;
@@ -183,8 +186,7 @@ export function paintDeckBack(
     paint.arc(0, 0, r, 0, Math.PI * 2);
     paint.stroke();
   }
-  if (kind === "Threat") drawAgentBadge(paint, palette, 0, 0, 66);
-  else if (kind === "Temporary alias") drawSurveillanceEye(paint, palette, 0, 0, 52, palette.margin);
+  if (kind === "Temporary alias") drawSurveillanceEye(paint, palette, 0, 0, 52, palette.margin);
   else affiliationGlyph(paint, "compass-star", 0, 0, 60, palette.margin);
   paint.textAlign = "center";
   paint.textBaseline = "middle";
@@ -230,344 +232,129 @@ export function paintDocumentCard(
   return canvas;
 }
 
-function drawAgentBadge(paint: Paint, palette: Palette, cx: number, cy: number, radius: number) {
+function threatMap(paint: Paint, palette: Palette, map: HTMLImageElement, id: CityId, covert: boolean) {
+  const { area, scale, spot } = cardFrame(id);
+  const { color } = palette.region[pack.cityById[id].region];
+  const paper = "#fff2d3";
   paint.save();
-  paint.beginPath();
-  paint.arc(cx, cy, radius, 0, Math.PI * 2);
-  paint.fillStyle = palette.margin;
-  paint.fill();
-  paint.lineWidth = 2.4;
-  paint.strokeStyle = palette.ink;
-  paint.stroke();
-
-  // Fedora + sunglasses silhouette matching threat/moscow scan.
-  paint.fillStyle = palette.ink;
-  paint.beginPath();
-  paint.ellipse(cx, cy - 2, radius * 0.64, radius * 0.14, 0, 0, Math.PI * 2);
-  paint.fill();
-  paint.beginPath();
-  paint.moveTo(cx - radius * 0.42, cy - 2);
-  paint.lineTo(cx - radius * 0.28, cy - radius * 0.56);
-  paint.lineTo(cx, cy - radius * 0.42);
-  paint.lineTo(cx + radius * 0.28, cy - radius * 0.56);
-  paint.lineTo(cx + radius * 0.42, cy - 2);
-  paint.closePath();
-  paint.fill();
-  paint.fillRect(cx - radius * 0.42, cy + radius * 0.12, radius * 0.34, radius * 0.24);
-  paint.fillRect(cx + radius * 0.08, cy + radius * 0.12, radius * 0.34, radius * 0.24);
-  paint.fillRect(cx - radius * 0.1, cy + radius * 0.18, radius * 0.2, radius * 0.07);
-  paint.restore();
-}
-
-/**
- * Threat Deck City Card matching `threat/moscow` scan (`f50a156f5be0-20.webp`):
- * region pattern banner, vertical city tab, Enemy Agent badge, radar reticle map crop, and black INCIDENT bar.
- */
-export function paintThreatCard(
-  palette: Palette,
-  mapBase: HTMLImageElement,
-  cityId: CityId,
-  incidentTitle: string,
-  incidentText: string,
-  resolution = 3,
-): HTMLCanvasElement {
-  const { canvas, context: paint } = makeCanvas(CARD.width, CARD.height, resolution);
-  const city = pack.cities.find((c) => c.id === cityId)!;
-  const region = palette.region[city.region];
-
-  // Muted surveillance map crop background.
-  const at = CITY_POS[cityId];
-  const view = 310;
-  const scale = CARD.width / view;
-  const areaW = view;
-  const areaH = CARD.height / scale;
-  const ax = Math.max(MAP_FRAME.x + 4, Math.min(MAP_FRAME.x + MAP_FRAME.width - areaW - 4, at.x - 146 / scale));
-  const ay = Math.max(MAP_FRAME.y + 4, Math.min(MAP_FRAME.y + MAP_FRAME.height - areaH - 4, at.y - 165 / scale));
-
-  paint.save();
-  paint.translate(-ax * scale, -ay * scale);
   paint.scale(scale, scale);
-  paintTerrain(paint, palette, mapBase, { x: ax, y: ay, width: areaW, height: areaH }, { color: palette.inkMuted, strength: 0.72 });
-  paintRoutes(paint, palette, 0.45, cityId);
-  paint.restore();
-
-  // Surveillance wash to match taupe archival print.
+  paint.translate(-area.x, -area.y);
+  paintTerrain(paint, palette, map, area);
   paint.save();
-  paint.fillStyle = palette.inkMuted;
-  paint.globalAlpha = 0.56;
-  paint.fillRect(0, 0, CARD.width, CARD.height);
-  paint.restore();
-
-  // Concentric radar rings centered on the city.
-  const cx = 148;
-  const cy = 152;
-  paint.save();
-  paint.strokeStyle = palette.ink;
-  paint.globalAlpha = 0.45;
-  paint.lineWidth = 1.1;
-  for (const r of [16, 32, 50, 70]) {
-    paint.beginPath();
-    paint.arc(cx, cy, r, 0, Math.PI * 2);
-    paint.stroke();
-  }
-  paint.fillStyle = palette.ink;
-  paint.globalAlpha = 0.85;
+  paint.globalCompositeOperation = "color";
+  paint.fillStyle = covert ? color : "#27acc2";
+  paint.fillRect(area.x, area.y, area.width, area.height);
   paint.beginPath();
-  paint.arc(cx, cy, 4.2, 0, Math.PI * 2);
+  drawLand(paint);
+  paint.fillStyle = color;
   paint.fill();
   paint.restore();
-
-  // Top region geometric pattern bar.
-  paint.fillStyle = regionPattern(paint, region.pattern, region.color, region.tint);
-  paint.fillRect(0, 0, CARD.width, 38);
-  paint.fillStyle = palette.ink;
-  paint.fillRect(0, 38, CARD.width, 2);
-
-  // Left vertical rounded city plate (auto-fitted so long country names like GERMAN DEMOCRATIC REPUBLIC never clip).
   paint.save();
-  roundedRect(paint, 12, -10, 56, 224, 24);
-  paint.fillStyle = palette.margin;
+  paint.globalAlpha = covert ? 0.85 : 0.3;
+  paint.fillStyle = covert ? "#132634" : "#12667b";
+  paint.fillRect(area.x, area.y, area.width, area.height);
+  paint.fillStyle = color;
   paint.fill();
-  paint.lineWidth = 2;
+  paint.globalAlpha = covert ? 0.07 : 0.23;
+  paint.fillStyle = paper;
+  paint.fill();
+  paint.restore();
+  paint.lineWidth = covert ? 1.4 : 2.7;
+  paint.strokeStyle = paper;
+  paint.stroke();
+  paint.lineWidth = 0.65;
   paint.strokeStyle = palette.ink;
   paint.stroke();
-  paint.clip();
-  paint.translate(42, 16);
-  paint.rotate(Math.PI / 2);
-  paint.fillStyle = palette.ink;
-  const upperCity = city.name.toUpperCase();
-  const maxPlateSpan = 172;
-  let cityFontSize = 26;
-  spaced(paint, 1.2);
-  do {
-    paint.font = `800 ${cityFontSize}px ${palette.font.display}`;
-    if (paint.measureText(upperCity).width <= maxPlateSpan) break;
-    cityFontSize -= 1.5;
-  } while (cityFontSize > 16);
-  paint.textAlign = "left";
-  paint.textBaseline = "middle";
-  paint.fillText(upperCity, 0, -5, maxPlateSpan);
-
-  paint.fillStyle = palette.inkMuted;
-  const upperCountry = city.country.toUpperCase();
-  let countryFontSize = 11.5;
-  spaced(paint, 0.25);
-  do {
-    paint.font = `700 ${countryFontSize}px ${palette.font.typewriter}`;
-    if (paint.measureText(upperCountry).width <= maxPlateSpan) break;
-    countryFontSize -= 0.75;
-    if (countryFontSize < 9.5) spaced(paint, 0);
-  } while (countryFontSize > 7.5);
-  paint.fillText(upperCountry, 0, 16, maxPlateSpan);
-  paint.restore();
-
-  // Top-right Enemy Agent medallion.
-  drawAgentBadge(paint, palette, CARD.width - 42, 42, 29);
-
-  // Bottom dark INCIDENT bar.
-  const barY = CARD.height - 98;
-  paint.fillStyle = palette.ink;
-  paint.fillRect(0, barY, CARD.width, 98);
-  paint.fillStyle = palette.stamp;
-  paint.fillRect(0, barY, CARD.width, 3);
-
-  // Vertical "INCIDENT" side label.
   paint.save();
-  paint.translate(18, barY + 50);
-  paint.rotate(-Math.PI / 2);
-  paint.fillStyle = palette.manilaDeep;
-  paint.font = `800 12px ${palette.font.display}`;
-  spaced(paint, 3);
-  paint.textAlign = "center";
-  paint.textBaseline = "middle";
-  paint.fillText("INCIDENT", 0, 0);
+  paint.globalAlpha = 0.22;
+  paint.fillStyle = covert ? palette.ink : paper;
+  if (covert) {
+    for (let x = area.x; x < area.x + area.width; x += 4) {
+      for (let y = area.y; y < area.y + area.height; y += 4) paint.fillRect(x, y, 1.5, 1.5);
+    }
+  } else {
+    for (let x = area.x; x < area.x + area.width; x += 36) paint.fillRect(x, area.y, 1, area.height);
+    for (let y = area.y; y < area.y + area.height; y += 36) paint.fillRect(area.x, y, area.width, 1);
+  }
+  paint.restore();
+  paint.setLineDash([3, 5]);
+  paintRoutes(paint, palette, 0.34);
+  paint.setLineDash([]);
+  paintRoutes(paint, palette, 0.82, id);
+  for (const city of pack.cities) {
+    if (city.id === id) continue;
+    const { x, y } = CITY_POS[city.id];
+    paint.beginPath();
+    paint.arc(x, y, 3.4, 0, 2 * Math.PI);
+    paint.fillStyle = paper;
+    paint.fill();
+    paint.lineWidth = 1.5;
+    paint.stroke();
+  }
   paint.restore();
 
-  paint.fillStyle = palette.margin;
-  const upperInc = incidentTitle.toUpperCase();
-  let incTitleSize = 17;
-  spaced(paint, 1.0);
-  do {
-    paint.font = `800 ${incTitleSize}px ${palette.font.display}`;
-    if (paint.measureText(upperInc).width <= CARD.width - 44) break;
-    incTitleSize -= 1;
-  } while (incTitleSize > 12);
-  paint.textAlign = "left";
-  paint.textBaseline = "top";
-  paint.fillText(upperInc, 34, barY + 10, CARD.width - 44);
-
-  paint.fillStyle = palette.manila;
-  spaced(paint, 0);
-  let incBodySize = 12;
-  let incLines: string[] = [];
-  do {
-    paint.font = `500 ${incBodySize}px ${palette.font.ui}`;
-    incLines = wrapLines(paint, incidentText, CARD.width - 46);
-    if (incLines.length <= 4 && incLines.length * (incBodySize + 3) <= 64) break;
-    incBodySize -= 0.8;
-  } while (incBodySize > 9.2);
-  const incStep = incBodySize + 3;
-  incLines.forEach((line, idx) => {
-    paint.fillText(line, 34, barY + 32 + idx * incStep);
-  });
-
-  paperGrain(paint, CARD.width, CARD.height, 44, 0.16);
-  return canvas;
+  paint.save();
+  paint.translate(spot.x, spot.y);
+  paint.beginPath();
+  for (const r of [21, 40, 59]) {
+    paint.moveTo(r, 0);
+    paint.arc(0, 0, r, 0, Math.PI * 2);
+  }
+  for (let i = 0; i < 4; i++) {
+    paint.rotate(Math.PI / 2);
+    paint.moveTo(0, 46);
+    paint.lineTo(0, 70);
+  }
+  paint.lineWidth = 3.5;
+  paint.strokeStyle = "#fff5dfce";
+  paint.stroke();
+  paint.lineWidth = 1.6;
+  paint.strokeStyle = covert ? palette.ink : "#a51c12";
+  paint.stroke();
+  paint.beginPath();
+  paint.arc(0, 0, 9, 0, Math.PI * 2);
+  paint.fillStyle = palette.stamp;
+  paint.fill();
+  paint.lineWidth = 3;
+  paint.strokeStyle = paper;
+  paint.stroke();
+  paint.restore();
 }
 
-/**
- * MEDUSA Infection Card (Box 0001 / Rules B, Y, Z):
- * chartreuse-olive biohazard archival card with written-in exposed city name, biohazard emblem, and Outbreak rule band.
- */
-export function paintInfectionCard(
-  palette: Palette,
-  mapBase: HTMLImageElement | null,
-  cityId: CityId | null,
-  intensity: number,
-  resolution = 3,
-): HTMLCanvasElement {
-  const { canvas, context: paint } = makeCanvas(CARD.width, CARD.height, resolution);
-  const city = cityId ? pack.cityById[cityId] : null;
-
-  if (cityId && mapBase) {
-    // Muted chartreuse-olive biohazard map wash
-    const at = CITY_POS[cityId];
-    const view = 310;
-    const scale = CARD.width / view;
-    const areaW = view;
-    const areaH = CARD.height / scale;
-    const ax = Math.max(MAP_FRAME.x + 4, Math.min(MAP_FRAME.x + MAP_FRAME.width - areaW - 4, at.x - 125 / scale));
-    const ay = Math.max(MAP_FRAME.y + 4, Math.min(MAP_FRAME.y + MAP_FRAME.height - areaH - 4, at.y - 150 / scale));
-
-    paint.save();
-    paint.translate(-ax * scale, -ay * scale);
-    paint.scale(scale, scale);
-    paintTerrain(paint, palette, mapBase, { x: ax, y: ay, width: areaW, height: areaH }, { color: palette.medusa, strength: 0.78 });
-    paintRoutes(paint, palette, 0.35, cityId);
-    paint.restore();
+export function paintThreatCard(
+  palette: Palette, map: HTMLImageElement | null, id: CityId | null, resolution: number,
+  edition: Edition, small: boolean, infection?: number,
+) {
+  const { width, height } = THREAT;
+  const { canvas, context: paint } = makeCanvas(width, height, resolution);
+  if (id && map) {
+    threatMap(paint, palette, map, id, edition === "double-agent");
+    cityEdge(paint, palette, id, edition, true, small, infection !== undefined);
   } else {
-    paint.fillStyle = palette.deskWood;
-    paint.fillRect(0, 0, CARD.width, CARD.height);
-  }
-
-  paint.save();
-  paint.fillStyle = palette.medusa;
-  paint.globalAlpha = city ? 0.5 : 0.72;
-  paint.fillRect(0, 0, CARD.width, CARD.height);
-  paint.restore();
-
-  // Top biohazard header strip
-  paint.fillStyle = palette.ink;
-  paint.fillRect(0, 0, CARD.width, 46);
-  paint.fillStyle = palette.medusa;
-  paint.fillRect(0, 44, CARD.width, 4);
-  paint.fillStyle = palette.medusa;
-  paint.font = `800 18px ${palette.font.display}`;
-  spaced(paint, 2.2);
-  paint.textAlign = "left";
-  paint.textBaseline = "middle";
-  paint.fillText("MEDUSA INFECTION", 16, 23);
-
-  // Biohazard medallion top-right
-  const bx = CARD.width - 34;
-  const by = 48;
-  paint.save();
-  paint.fillStyle = palette.medusa;
-  paint.strokeStyle = palette.ink;
-  paint.lineWidth = 2.4;
-  paint.beginPath();
-  paint.arc(bx, by, 23, 0, Math.PI * 2);
-  paint.fill();
-  paint.stroke();
-  paint.strokeStyle = palette.ink;
-  paint.lineWidth = 3.2;
-  for (let i = 0; i < 3; i++) {
-    const a = (i * Math.PI * 2) / 3 - Math.PI / 2;
+    paint.fillStyle = palette.manila;
+    paint.fillRect(0, 0, width, height);
+    paint.strokeStyle = palette.inkMuted;
+    paint.lineWidth = 2;
     paint.beginPath();
-    paint.arc(bx + Math.cos(a) * 7.5, by + Math.sin(a) * 7.5, 6.8, 0, Math.PI * 2);
-    paint.stroke();
-  }
-  paint.fillStyle = palette.medusa;
-  paint.beginPath();
-  paint.arc(bx, by, 3.6, 0, Math.PI * 2);
-  paint.fill();
-  paint.restore();
-
-  // Write-in exposed city plate (authentic Season 0 write-in Infection card band)
-  roundedRect(paint, 16, 118, CARD.width - 32, 76, 4);
-  paint.fillStyle = palette.margin;
-  paint.fill();
-  paint.strokeStyle = palette.ink;
-  paint.lineWidth = 2;
-  paint.stroke();
-  paint.fillStyle = palette.inkMuted;
-  const subLabel = "EXPOSED CITY · ADD 1 DISEASE CUBE";
-  let subSize = 9.5;
-  spaced(paint, 0.8);
-  do {
-    paint.font = `700 ${subSize}px ${palette.font.typewriter}`;
-    if (paint.measureText(subLabel).width <= CARD.width - 44) break;
-    subSize -= 0.5;
-    if (subSize < 8.5) spaced(paint, 0.2);
-  } while (subSize > 6.5);
-  paint.textAlign = "center";
-  paint.textBaseline = "top";
-  paint.fillText(subLabel, CARD.width / 2, 128);
-  if (city) {
-    paint.fillStyle = palette.ink;
-    paint.font = `800 28px ${palette.font.display}`;
-    spaced(paint, 1.5);
-    paint.fillText(city.name.toUpperCase(), CARD.width / 2, 145, CARD.width - 42);
-    paint.fillStyle = palette.inkMuted;
-    paint.font = `700 10.5px ${palette.font.typewriter}`;
-    spaced(paint, 0.5);
-    paint.fillText(city.country.toUpperCase(), CARD.width / 2, 177, CARD.width - 42);
-  } else {
-    paint.strokeStyle = palette.ink;
-    paint.lineWidth = 1.6;
-    paint.beginPath();
-    paint.moveTo(32, 170);
-    paint.lineTo(CARD.width - 32, 170);
+    paint.moveTo(25, 165);
+    paint.lineTo(325, 165);
     paint.stroke();
     paint.fillStyle = palette.inkMuted;
-    paint.font = `700 10px ${palette.font.typewriter}`;
-    spaced(paint, 1.2);
-    paint.fillText("CITY NAME", CARD.width / 2, 176);
+    paint.font = `700 16px ${palette.font.typewriter}`;
+    paint.fillText("CITY NAME", 25, 187);
   }
-
-  if (intensity > 0) {
+  if (infection !== undefined) {
     paint.fillStyle = palette.ink;
-    paint.fillRect(16, 200, CARD.width - 32, 30);
-    paint.fillStyle = palette.margin;
-    paint.font = `800 14px ${palette.font.display}`;
-    paint.fillText(`SETUP · ${intensity} DISEASE ${intensity === 1 ? "CUBE" : "CUBES"}`, CARD.width / 2, 206);
+    paint.fillRect(0, 0, 52, 32);
+    paint.fillRect(width - 158, 0, 158, 41);
+    paint.fillStyle = palette.medusa;
+    paint.font = `800 23px ${palette.font.display}`;
+    paint.textAlign = "center";
+    paint.fillText("INFECTION", width - 79, 28);
+    paintTracedIcon(paint, "medusa", infection ? 14 : 26, 16, 23, palette.medusa);
+    if (infection) paint.fillText(String(infection), 37, 24);
   }
-
-  // Bottom dark OUTBREAK band (Rules Y & Z)
-  const barY = CARD.height - 96;
-  paint.fillStyle = palette.ink;
-  paint.fillRect(0, barY, CARD.width, 96);
-  paint.fillStyle = palette.medusa;
-  paint.fillRect(0, barY, CARD.width, 3);
-  paint.fillStyle = palette.medusa;
-  paint.font = `800 15px ${palette.font.display}`;
-  spaced(paint, 1.4);
-  paint.textAlign = "left";
-  paint.textBaseline = "top";
-  paint.fillText("OUTBREAK · RULES Y & Z", 16, barY + 11);
-  paint.fillStyle = palette.manila;
-  paint.font = `500 11.5px ${palette.font.ui}`;
-  spaced(paint, 0);
-  const outLines = wrapLines(
-    paint,
-    "At 3 cubes, place an Outbreak token here and add 1 cube to each connected city. Each city can outbreak once per card.",
-    CARD.width - 32,
-  );
-  outLines.forEach((line, idx) => {
-    paint.fillText(line, 16, barY + 32 + idx * 14.5);
-  });
-
-  paperGrain(paint, CARD.width, CARD.height, 87, 0.18);
+  paperGrain(paint, width, height, 87, 0.14);
   return canvas;
 }
 

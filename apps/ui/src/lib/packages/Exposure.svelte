@@ -256,7 +256,7 @@
   }
   canvas { display: block; width: 100%; }
   .map > canvas { box-shadow: 0 0 0 var(--space-2) var(--surface-map-margin), var(--shadow-document); }
-  .card { aspect-ratio: 5 / 7; width: 32%; transform: rotate(3deg); pointer-events: none; user-select: none; }
+  .card { aspect-ratio: 7 / 5; width: 40%; transform: rotate(3deg); pointer-events: none; user-select: none; }
   .sticker {
     position: absolute; z-index: 1; border-radius: 999px; touch-action: none; user-select: none;
     box-shadow: 0 0 0 0.125rem var(--surface-sticker), var(--shadow-slip);

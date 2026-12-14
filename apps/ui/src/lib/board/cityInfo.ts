@@ -3,7 +3,8 @@ import { SYMBOL_BY_ID, type AnySymbolId } from "#lib/symbols/symbols.ts";
 
 export type PublicCities = NonNullable<PlayerView["game"]>["cities"];
 
-export function cityCardContext(id: CityId) {
+export function cityCardContext(id: CityId, issued = false) {
+  if (!issued) return cityContext(id);
   return `${cityContext(id)} · Keypad ${pack.cityById[id].keypad}`;
 }
 

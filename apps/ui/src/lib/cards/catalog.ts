@@ -72,8 +72,9 @@ export function backingFor(card: Card | null, reverse: boolean) {
   return "Legacy";
 }
 
-export function inspectionCopy(card: Card, reverse: boolean) {
+export function inspectionCopy(card: Card, reverse: boolean, issued = false) {
   if (reverse) return card.back && card.back !== "player" ? card.back.text : "";
+  if (card.face.kind === "city" && !issued) return card.text.replace(/\n\d+\s*$/, "");
   if (card.face.kind === "operations") {
     const number = record(card.source).printedCode;
     if (number) return intelligencePrint(`operations/${number}`, card.text);

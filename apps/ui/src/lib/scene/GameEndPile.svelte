@@ -62,7 +62,7 @@
 </div>
 
 <style>
-  .stack { position: relative; width: 100%; aspect-ratio: 5 / 7; }
+  .stack { position: relative; width: 100%; aspect-ratio: 7 / 5; }
   .open::before { content: ""; position: absolute; inset: -140% calc(-145% - var(--reach)) -15% -15%; }
   .slot { position: absolute; inset: 0; }
   .paper { pointer-events: none; box-shadow: var(--shadow-lifted); border-radius: 4%; }

@@ -5,7 +5,7 @@ import { PILES, type Game } from "./board.ts";
 
 export { PILES };
 
-export const THREAT_READ = { x: 1030, y: 682, width: 156 };
+export const THREAT_READ = { x: 1030, y: 663, width: 245 };
 
 export type Pile = keyof typeof PILES;
 export type InspectablePile = Exclude<Pile, "first" | "reserve" | "end">;

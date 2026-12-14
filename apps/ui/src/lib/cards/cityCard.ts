@@ -1,8 +1,9 @@
 import { pack } from "@repo/game";
 import type { Affiliation, CityId, PassportColor } from "@repo/game";
 import { CITY_POS, MAP_FRAME } from "#lib/board/mapData.ts";
-import { paintRoutes, paintTerrain } from "#lib/board/mapTexture.ts";
-import { makeCanvas, medallion, paperGrain, pencilLine, pencilLoop, regionPattern, roundedRect, spaced } from "#lib/board/paint.ts";
+import { badgeShapes, paintCityBadge } from "#lib/board/cityBadge.ts";
+import type { Edition } from "./editions.ts";
+import { makeCanvas, paperGrain, pencilLine, pencilLoop, roundedRect, spaced } from "#lib/board/paint.ts";
 import type { Paint } from "#lib/board/paint.ts";
 import type { Palette } from "#lib/scene/palette.ts";
 
@@ -11,10 +12,6 @@ export const CARD = { width: 250, height: 350 };
 /** What the city on a card holds right now, typed up and stapled to it. */
 export type CityReport = { agents: number; surveillance: number; safehouse: boolean; incident: boolean; team: Affiliation | null };
 
-/**
- * Nothing in the printed game is ever stuck to a Player card, so everything a card can carry here is the state
- * of play: each mark is a thing someone at the desk would do to a card to say the same.
- */
 export type CardMarks = {
   /** The holder's pawn stands in this city: a pin in their colour. */
   here: PassportColor | null;
@@ -33,200 +30,108 @@ export type CardMarks = {
 
 export const NO_MARKS: CardMarks = { here: null, shown: false, counted: null, ruledOut: false, target: false, report: null, locked: false };
 
-const SPINE = 25;
-const PLATE = 66;
-const FOOTER = CARD.height - 78;
-export const MAP_WINDOW = { left: SPINE, top: PLATE, right: CARD.width, bottom: FOOTER };
-/** Sheet units across the card: wide enough to show the neighbours, close enough that the coast still has a shape. */
-const VIEW = 310;
-const CITY_AT = { x: 142, y: 206 };
-/** Keeps every card crop strictly inside the map's inner ocean/land area, clear of the outer degree neatline. */
-const CROP_INSET = 5;
-const INNER = {
-  left: MAP_FRAME.x + CROP_INSET,
-  top: MAP_FRAME.y + CROP_INSET,
-  right: MAP_FRAME.x + MAP_FRAME.width - CROP_INSET,
-  bottom: MAP_FRAME.y + MAP_FRAME.height - CROP_INSET,
-};
+export const THREAT = { width: CARD.height, height: CARD.width };
+const SPINE = 66;
+const PLATE = 0;
+const FOOTER = CARD.height - 64;
+export const MAP_WINDOW = { left: 58, top: 0, right: THREAT.width, bottom: THREAT.height };
 
 export function cardFrame(id: CityId) {
   const at = CITY_POS[id];
-  const scale = CARD.width / VIEW;
-  const width = VIEW;
-  const height = CARD.height / scale;
-  // Only the exposed map needs to stay inside the neatline. The spine and both plates hide the bleed.
-  const x = Math.max(INNER.left - SPINE / scale, Math.min(INNER.right - width, at.x - CITY_AT.x / scale));
-  const y = Math.max(INNER.top - PLATE / scale, Math.min(INNER.bottom - FOOTER / scale, at.y - CITY_AT.y / scale));
-  return {
-    area: { x, y, width, height },
-    scale,
-    spot: { x: (at.x - x) * scale, y: (at.y - y) * scale },
-  };
+  const scale = Math.max(1.15, 128 / (at.x - MAP_FRAME.x - 5));
+  const width = THREAT.width / scale;
+  const height = THREAT.height / scale;
+  const x = Math.max(MAP_FRAME.x + 5, Math.min(MAP_FRAME.x + MAP_FRAME.width - width - 5, at.x - 198 / scale));
+  const y = Math.max(MAP_FRAME.y + 5, Math.min(MAP_FRAME.y + MAP_FRAME.height - height - 5, at.y - 117 / scale));
+  return { area: { x, y, width, height }, scale, spot: { x: (at.x - x) * scale, y: (at.y - y) * scale } };
 }
 
-/**
- * Each territory changes the water and the rule round the map, never the layout, so a hand reads as one deck
- * and still sorts by allegiance at a glance.
- */
-const TERRITORY: Record<Affiliation, { tint: number; rule: "double" | "dashed" | "heavy" }> = {
-  allied: { tint: 0.5, rule: "double" },
-  neutral: { tint: 0.8, rule: "dashed" },
-  soviet: { tint: 0.6, rule: "heavy" },
-};
-
-function mapCrop(paint: Paint, palette: Palette, mapBase: HTMLImageElement, id: CityId) {
-  const city = pack.cities.find((entry) => entry.id === id)!;
-  const { area, scale, spot: target } = cardFrame(id);
-
+export function cityEdge(paint: Paint, palette: Palette, id: CityId, edition: Edition, landscape: boolean, small: boolean, infected = false) {
+  const city = pack.cityById[id];
+  const { color, label } = palette.region[city.region];
+  const region = label.toUpperCase();
+  const name = city.name.toUpperCase();
+  const covert = edition === "double-agent";
+  const ink = covert ? (city.region === "asia" || city.region === "europe" ? "#101419" : "#fffaf0") : "#152f42";
+  const { width, height } = landscape ? THREAT : CARD;
+  const size = landscape ? 59 : 67;
+  const cx = size / 2;
+  const cy = height - cx;
+  const base = height - size;
+  const font = `800 ${small ? 47 : landscape ? 36 : 40}px ${palette.font.display}`;
   paint.save();
-  paint.translate(-area.x * scale, -area.y * scale);
-  paint.scale(scale, scale);
-  paintTerrain(paint, palette, mapBase, area, { color: palette.affiliation[city.affiliation].color, strength: TERRITORY[city.affiliation].tint });
-  paintRoutes(paint, palette, 0.55);
-  paintRoutes(paint, palette, 1.3, id);
-
-  for (const other of pack.cities) {
-    if (other.id === id) continue;
-    const spot = CITY_POS[other.id];
-    paint.beginPath();
-    paint.arc(spot.x, spot.y, 7, 0, Math.PI * 2);
-    paint.fillStyle = palette.margin;
-    paint.fill();
-    paint.lineWidth = 2.6;
-    paint.strokeStyle = palette.ink;
-    paint.stroke();
-  }
-  paint.restore();
-
-  const { x, y } = target;
-  paint.save();
-  paint.beginPath();
-  paint.arc(x, y, 17, 0, Math.PI * 2);
-  paint.fillStyle = palette.margin;
-  paint.fill();
-  paint.lineWidth = 3.4;
-  paint.strokeStyle = palette.ink;
-  paint.stroke();
-  paint.beginPath();
-  paint.arc(x, y, 8.5, 0, Math.PI * 2);
-  paint.fillStyle = palette.stamp;
-  paint.fill();
-  paint.lineWidth = 2.4;
-  for (const [dx, dy] of [
-    [1, 0],
-    [-1, 0],
-    [0, 1],
-    [0, -1],
-  ] as const) {
-    paint.beginPath();
-    paint.moveTo(x + dx * 20, y + dy * 20);
-    paint.lineTo(x + dx * 28, y + dy * 28);
-    paint.stroke();
-  }
-  paint.restore();
-}
-
-function territoryRule(paint: Paint, palette: Palette, affiliation: Affiliation) {
-  const left = SPINE + 7;
-  const top = PLATE + 7;
-  const width = CARD.width - left - 7;
-  const height = FOOTER - top - 7;
-  paint.save();
-  paint.strokeStyle = palette.margin;
-  paint.globalAlpha = 0.78;
-  const rule = TERRITORY[affiliation].rule;
-  if (rule === "double") {
-    paint.lineWidth = 1.2;
-    paint.strokeRect(left, top, width, height);
-    paint.strokeRect(left + 4, top + 4, width - 8, height - 8);
-  } else if (rule === "dashed") {
-    paint.lineWidth = 1.8;
-    paint.setLineDash([9, 6]);
-    paint.strokeRect(left + 1, top + 1, width - 2, height - 2);
+  paint.textBaseline = "middle";
+  paint.font = font;
+  spaced(paint, 0.8);
+  const length = Math.min(base - (infected ? 38 : landscape ? 9 : 56), paint.measureText(name).width + 24);
+  const top = base - length;
+  paint.font = `800 19px ${palette.font.display}`;
+  const end = Math.min(width - 4, size + paint.measureText(region).width + 16);
+  paint.textAlign = "left";
+  if (covert) {
+    paint.fillStyle = color;
+    paint.fill(new Path2D(`M0 ${top - 5} L${size - 4} ${top + 4} V${cy - 15} H${end} l-7 32 H${size - 4} V${height} H0Z`));
+    paint.fillStyle = ink;
   } else {
-    paint.lineWidth = 4.5;
-    paint.strokeRect(left + 2, top + 2, width - 4, height - 4);
+    const wash = paint.createLinearGradient(0, height - 75, 0, height);
+    wash.addColorStop(0, "#05152400");
+    wash.addColorStop(0.55, "#071724a8");
+    wash.addColorStop(1, "#071524cd");
+    paint.fillStyle = wash;
+    paint.fillRect(0, height - 75, width, 75);
+    const bottom = cy + badgeShapes[city.region].chord * (size - 2) / 56;
+    paint.fillStyle = "#fff2d3";
+    paint.fillRect(0, top, size - 5, bottom - top);
+    paint.fillStyle = color;
+    paint.fillRect(0, top, 5, bottom - top);
+    paint.fillStyle = "#fff6db";
+    paint.shadowColor = "#061a26";
+    paint.shadowBlur = 4;
+    paint.shadowOffsetY = 1;
   }
+  paint.fillText(region, size + 1, cy + 2, end - size - 13);
   paint.restore();
-}
 
-function furniture(paint: Paint, palette: Palette, id: CityId) {
-  const city = pack.cities.find((entry) => entry.id === id)!;
-  const region = palette.region[city.region];
-  const affiliation = palette.affiliation[city.affiliation];
-
-  paint.fillStyle = regionPattern(paint, region.pattern, region.color, region.tint);
-  paint.fillRect(0, 0, SPINE, CARD.height);
-  paint.fillStyle = palette.ink;
-  paint.fillRect(SPINE - 1, 0, 2, CARD.height);
-
-  paint.fillStyle = palette.margin;
-  paint.fillRect(SPINE + 1, 0, CARD.width - SPINE - 1, PLATE);
-  paint.fillStyle = affiliation.color;
-  paint.fillRect(SPINE + 1, PLATE - 5, CARD.width - SPINE - 1, 5);
-  paint.fillStyle = palette.ink;
-  paint.fillRect(SPINE + 1, PLATE - 7, CARD.width - SPINE - 1, 2);
-  paint.fillRect(SPINE + 1, PLATE, CARD.width - SPINE - 1, 2);
-
-  const key = { x: CARD.width - 46, y: 11, width: 34, height: 38 };
-  roundedRect(paint, key.x, key.y, key.width, key.height, 6);
-  paint.lineWidth = 2.2;
-  paint.strokeStyle = palette.ink;
-  paint.stroke();
+  paint.save();
+  paint.translate(small ? cx - 1 : cx - (covert ? 9 : 6), base - length / 2);
+  paint.rotate(-Math.PI / 2);
   paint.textAlign = "center";
   paint.textBaseline = "middle";
+  paint.fillStyle = ink;
+  paint.font = font;
+  spaced(paint, 0.8);
+  paint.fillText(name, 0, 0, length - 19);
+  if (!small) {
+    paint.font = `700 ${landscape ? 12 : 13}px ${palette.font.ui}`;
+    spaced(paint, 1.2);
+    paint.fillText(city.country.toUpperCase(), 0, landscape ? 21 : 23, length - 20);
+  }
+  paint.restore();
+  paintCityBadge(paint, palette, city.region, city.affiliation, cx - 1, cy, size - 2, covert);
+}
+
+export function paintKeypad(paint: Paint, palette: Palette, id: CityId) {
+  const digit = pack.cityById[id].keypad;
+  paint.save();
+  paint.translate(31, 30);
+  paint.rotate(digit % 2 ? -0.065 : 0.055);
+  paint.fillStyle = "#ffefca";
+  paint.shadowColor = "#16090084";
+  paint.shadowBlur = 3;
+  paint.shadowOffsetY = 2;
+  roundedRect(paint, -19, -19, 38, 38, 5);
+  paint.fill();
+  paint.shadowColor = "transparent";
+  roundedRect(paint, -16, -16, 32, 32, 3);
+  paint.strokeStyle = "#152f42";
+  paint.lineWidth = 1.5;
+  paint.stroke();
   paint.font = `800 30px ${palette.font.display}`;
-  spaced(paint, 0);
-  paint.fillText(String(city.keypad), key.x + key.width / 2, key.y + key.height / 2 + 2);
-
-  const name = city.name.toUpperCase();
-  const room = key.x - (SPINE + 12) - 8;
-  let size = 40;
-  paint.textAlign = "left";
-  paint.textBaseline = "alphabetic";
-  do {
-    size -= 1;
-    paint.font = `800 ${size}px ${palette.font.display}`;
-    spaced(paint, 1);
-  } while (paint.measureText(name).width > room && size > 22);
-  paint.fillText(name, SPINE + 12, 36, room);
-  let small = 16;
-  do {
-    small -= 1;
-    paint.font = `700 ${small}px ${palette.font.typewriter}`;
-    spaced(paint, 0.3);
-  } while (paint.measureText(city.country).width > room && small > 11);
-  paint.fillStyle = palette.inkMuted;
-  paint.fillText(city.country, SPINE + 12, 54, room);
-
-  const badgeRadius = 30;
-  const badgeOuter = badgeRadius * 1.08 + 1.8;
-  const badgeX = SPINE + 40;
-  const badgeY = (FOOTER + CARD.height) / 2;
-  const textX = SPINE + 81;
-  const roomForLabel = CARD.width - textX - 8;
-  paint.fillStyle = palette.margin;
-  paint.fillRect(SPINE + 1, FOOTER, CARD.width - SPINE - 1, CARD.height - FOOTER);
-  paint.fillStyle = palette.ink;
-  paint.fillRect(SPINE + 1, FOOTER, CARD.width - SPINE - 1, 3);
+  paint.fillStyle = "#101419";
+  paint.textAlign = "center";
   paint.textBaseline = "middle";
-  spaced(paint, 0.7);
-  paint.font = `800 34px ${palette.font.display}`;
-  paint.fillText(affiliation.label.toUpperCase(), textX, FOOTER + 26, roomForLabel);
-  paint.font = `800 26px ${palette.font.display}`;
-  paint.fillText(region.label.toUpperCase(), textX, FOOTER + 56, roomForLabel);
-
-  shadowed(paint, palette, () => {
-    paint.beginPath();
-    paint.arc(badgeX, badgeY, badgeOuter, 0, Math.PI * 2);
-    paint.fillStyle = palette.ink;
-    paint.fill();
-  });
-  medallion(paint, affiliation.icon, badgeX, badgeY, badgeRadius, {
-    disc: palette.medallion,
-    glyph: affiliation.color,
-    rim: palette.margin,
-  });
+  paint.fillText(String(digit), 0, 1, 24);
+  paint.restore();
 }
 
 function shadowed(paint: Paint, palette: Palette, draw: () => void) {
@@ -335,7 +240,7 @@ function reportSlip(paint: Paint, palette: Palette, report: CityReport) {
   const width = 112;
   const height = lines.length * pitch + 14;
   paint.save();
-  paint.translate(SPINE + 9, PLATE + 16);
+  paint.translate(SPINE + 9, 66);
   paint.rotate(-0.035);
   shadowed(paint, palette, () => {
     paint.fillStyle = palette.securityPaper;
@@ -443,22 +348,23 @@ function marksOver(paint: Paint, palette: Palette, marks: CardMarks, targetSpot:
   paint.restore();
   const stampY = targetSpot.y > 175 ? 132 : FOOTER - 42;
   const paired = marks.target && marks.shown;
-  if (marks.target) stamp(paint, palette, "TARGET", palette.stamp, paired ? 80 : 122, stampY, -0.13, paired ? 0.68 : 1);
-  if (marks.shown) stamp(paint, palette, "SHOWN", palette.stampBlue, paired ? 188 : 126, stampY, 0.09, paired ? 0.68 : 1);
+  if (marks.target) stamp(paint, palette, "TARGET", palette.stamp, paired ? 109 : 155, stampY, -0.13, paired ? 0.54 : 0.88);
+  if (marks.shown) stamp(paint, palette, "SHOWN", palette.stampBlue, paired ? 199 : 156, stampY, 0.09, paired ? 0.54 : 0.88);
   if (marks.report) reportSlip(paint, palette, marks.report);
   if (marks.here) herePin(paint, palette, marks.here, targetSpot);
   if (marks.counted) countedTag(paint, palette, marks.counted);
 }
 
-/** A city card: the map itself, cut round the city, with the name on a label and the allegiance medallion beside the region. */
-export function paintCityCard(palette: Palette, mapBase: HTMLImageElement, id: CityId, marks: CardMarks = NO_MARKS, resolution = 4): HTMLCanvasElement {
+export function paintCityCard(
+  palette: Palette, artwork: HTMLImageElement, id: CityId, marks: CardMarks = NO_MARKS, resolution = 4,
+  edition: Edition = "riviera", issued = false, small = false,
+) {
   const { canvas, context: paint } = makeCanvas(CARD.width, CARD.height, resolution);
-  const city = pack.cities.find((entry) => entry.id === id)!;
-  mapCrop(paint, palette, mapBase, id);
-  territoryRule(paint, palette, city.affiliation);
-  furniture(paint, palette, id);
-  paperGrain(paint, CARD.width, CARD.height, 21, 0.12);
-  marksOver(paint, palette, marks, cardFrame(id).spot);
+  paint.drawImage(artwork, 0, 0, CARD.width, CARD.height);
+  cityEdge(paint, palette, id, edition, false, small);
+  paperGrain(paint, CARD.width, CARD.height, 21, 0.1);
+  marksOver(paint, palette, marks, { x: 157, y: 175 });
+  if (issued) paintKeypad(paint, palette, id);
   if (marks.locked) {
     paint.save();
     paint.globalCompositeOperation = "saturation";
@@ -473,40 +379,53 @@ export function paintCityCard(palette: Palette, mapBase: HTMLImageElement, id: C
   return canvas;
 }
 
-export function paintCardBack(palette: Palette, resolution = 3): HTMLCanvasElement {
-  const { canvas, context: paint } = makeCanvas(CARD.width, CARD.height, resolution);
-  paint.fillStyle = palette.affiliation.neutral.cover;
-  paint.fillRect(0, 0, CARD.width, CARD.height);
-  paint.strokeStyle = palette.margin;
-  paint.lineWidth = 5;
-  roundedRect(paint, 10, 10, CARD.width - 20, CARD.height - 20, 12);
-  paint.stroke();
-  paint.save();
-  paint.beginPath();
-  paint.rect(15, 15, 220, 320);
-  paint.clip();
-  paint.fillStyle=palette.stamp;
-  paint.beginPath();
-  paint.arc(168,90,47,0,Math.PI*2);
-  paint.fill();
-  paint.lineWidth=3;
-  for(const rx of [37,77,100]) {
-    paint.beginPath();
-    paint.ellipse(125,300,rx,100,0,0,Math.PI*2);
+export function paintCardBack(palette: Palette, resolution = 3, edition: Edition = "riviera", threat = false) {
+  const { width, height } = threat ? THREAT : CARD;
+  const { canvas, context: paint } = makeCanvas(width, height, resolution);
+  const covert = edition === "double-agent";
+  const ink = threat ? "#a42b1d" : "#152f42";
+  const paper = "#fff2d3";
+  paint.fillStyle = ink;
+  paint.fillRect(0, 0, width, height);
+  paint.strokeStyle = paper;
+  paint.lineWidth = 1.3;
+  if (covert) {
+    paint.fillStyle = "#101419";
+    paint.fill(new Path2D(`M0 ${height * 0.7} L${width} ${height * 0.18} V${height} H0Z`));
+  }
+  for (let d = 10; d < 32; d += 4) {
+    roundedRect(paint, d, d, width - d * 2, height - d * 2, 5);
     paint.stroke();
   }
-  for(const y of [219,239,267,300]){
-    const dx=Math.sqrt(10000-(300-y)**2);
-    paint.beginPath();paint.moveTo(125-dx,y);paint.lineTo(125+dx,y);paint.stroke();
+  paint.translate(width / 2, height / 2 - 20);
+  paint.fillStyle = paper;
+  if (threat) {
+    paint.fill(new Path2D("M-97 0 Q0 -101 97 0 Q0 101 -97 0Z"));
+    paint.beginPath();
+    paint.arc(0, 0, 42, 0, 2 * Math.PI);
+    paint.fillStyle = "#101419";
+    paint.fill();
+    paint.beginPath();
+    paint.arc(14, -14, 10, 0, 2 * Math.PI);
+    paint.fillStyle = paper;
+    paint.fill();
+  } else {
+    for (const radius of [51, 63, 75]) {
+      paint.beginPath();
+      paint.arc(0, 0, radius, 0, Math.PI * 2);
+      paint.stroke();
+    }
+    paint.save();
+    paint.rotate(-0.63);
+    paint.fill(new Path2D("M64 0 Q60 -6 47 -6 L15 -6 -26 -53 -40 -53 -15 -6 -43 -4 -58 -19 -65 -19 -59 0 -65 19 -58 19 -43 4 -15 6 -40 53 -26 53 15 6 47 6 Q60 6 64 0"));
+    paint.restore();
   }
-  paint.beginPath();paint.moveTo(125,200);paint.lineTo(125,335);paint.stroke();
-  for(const d of [0,9,18]){
-    paint.beginPath();paint.moveTo(0,204+d);paint.lineTo(140,109+d);paint.stroke();
-  }
-  paint.translate(162,96);paint.rotate(-0.63);
-  paint.fillStyle=palette.margin;
-  paint.fill(new Path2D("M64 0 Q60 -6 47 -6 L15 -6 -26 -53 -40 -53 -15 -6 -43 -4 -58 -19 -65 -19 -59 0 -65 19 -58 19 -43 4 -15 6 -40 53 -26 53 15 6 47 6 Q60 6 64 0"));
-  paint.restore();
-  paperGrain(paint,CARD.width,CARD.height,4,0.2);
+  paint.font = `800 32px ${palette.font.display}`;
+  spaced(paint, 3);
+  paint.textAlign = "center";
+  paint.fillText(threat ? "THREAT" : "PLAYER", 0, threat ? 91 : 123);
+  paint.resetTransform();
+  paint.scale(resolution, resolution);
+  paperGrain(paint, width, height, 4, 0.17);
   return canvas;
 }

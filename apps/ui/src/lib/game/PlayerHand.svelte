@@ -495,7 +495,7 @@
                 onblur={cardCity ? () => leaveCard(cardCity) : undefined}
                 onclick={() => { if (!handPick || eligible) oncard(item.card, item.id, seat); }}
               >
-                <PlayingCard {stock} card={item.card} marks={item.marks} />
+                <PlayingCard {stock} card={item.card} thumbnail={small && !browsing} marks={item.marks} />
                 {#if eligible || discarding && !passive && !choosing && seat === view.viewerSeat && view.decisionOwner === seat && cardOrders(view, item.id).some(o => o.command.type === "DECIDE")}
                   <Beacon tone="attention" />
                 {/if}

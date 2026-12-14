@@ -8,6 +8,13 @@
   import { provideGuide } from "#lib/tutorial/guide.svelte.ts";
   import RuleLinks from "#lib/tutorial/RuleLinks.svelte";
 
+  import { editions, initialEditions, provideEditions, provideKeypads } from "#lib/cards/editions.ts";
+
+  const decks = ["player", "threat"] as const;
+  let prints = $state({ ...initialEditions });
+  let issued = $state(false);
+  provideEditions(() => prints);
+  provideKeypads(() => issued);
   provideGuide();
   const failures = new PrintFailures();
   const assets = loadCardStock(failures);
@@ -32,7 +39,7 @@
   const matches = $derived(groups.map((group) => ({
     ...group,
     cards: group.cards.filter((card) =>
-      !needle || [card.id, card.source, card.title, inspectionCopy(card, false),
+      !needle || [card.id, card.source, card.title, inspectionCopy(card, false, issued),
         card.face.kind === "reference" && referenceStickers.map(s => s.title).join(" "),
         typeof card.back === "object" && card.back?.text, group.name,
         "city" in card.face && card.face.city && pack.regionNames[pack.cityById[card.face.city].region],
@@ -44,7 +51,7 @@
   const selected = $derived(cards.find((item) => item.id === picked) ?? cards[0]);
   const active = $derived(picked && visible.find((group) => group.cards.includes(selected!))?.id);
   const item = $derived(selected && updated(selected));
-  const text = $derived(item && inspectionCopy(item, reverse));
+  const text = $derived(item && inspectionCopy(item, reverse, issued));
 
   function updated(card: Card) {
     if (card.face.kind === "reference") return markReference(card, referenceStickers.filter(s => stickers.includes(s.title)));
@@ -104,6 +111,16 @@
 <main>
   <div class="status">{@render printNotice(failures, ".focus")}</div>
   <nav aria-label="Card groups">
+    <p>Read the exposed edge in a fan. Match each badge to the map.</p>
+    {#each decks as deck (deck)}
+      <label>{deck === "player" ? "Player" : "Threat"}
+        <select bind:value={prints[deck]}>
+          {#each Object.entries(editions) as [value, title] (value)}<option {value}>{title}</option>{/each}
+        </select>
+      </label>
+    {/each}
+    <label><input type="checkbox" bind:checked={issued} /> Keypad stickers</label>
+    <button type="button" onclick={() => { prints = { ...initialEditions }; issued = false; flags = []; reverse = false; }}>Reset prints</button>
     <input type="search" autocomplete="off" aria-label="Search cards" placeholder="Search cards" bind:value={query} oninput={() => jump("")} />
     <button type="button" aria-pressed={!active && !needle} onclick={() => { query = ""; jump(""); }}>
       {needle ? "Clear search" : "All cards"} <span>{cards.length}</span>
@@ -216,6 +233,8 @@
   button:disabled { opacity: 0.45; }
   a, button:enabled:hover { color: var(--signal-attention); }
   h2 { font-size: var(--font-size-sheet-title); font-weight: 600; }
+  nav p, nav label { margin-bottom: var(--space-2); font-size: var(--font-size-label); }
+  nav select { min-width: 0; }
   .gallery { padding: var(--space-4) var(--space-5) var(--space-10); }
   section { scroll-margin-top: var(--space-3); }
   section + section { margin-top: var(--space-5); }

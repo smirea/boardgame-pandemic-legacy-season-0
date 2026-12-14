@@ -43,7 +43,7 @@
   }
 </script>
 
-<div class="piles" {@attach feedback("DrawPile", () => ({ count, remaining, id: held?.id }))}>
+<div class="piles" class:landscape={cards[0]?.face.kind === "threat" || cards[0]?.face.kind === "infection"} {@attach feedback("DrawPile", () => ({ count, remaining, id: held?.id }))}>
   <div class="slot">
     {#if top}
       <button
@@ -82,6 +82,7 @@
     margin: auto;
     perspective: 80rem;
   }
+  .landscape .slot { aspect-ratio: 350 / 250; }
   .slot {
     display: grid;
     place-items: center;

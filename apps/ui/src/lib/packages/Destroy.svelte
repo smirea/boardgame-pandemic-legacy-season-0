@@ -236,7 +236,7 @@
   .print { width: min(24rem, 42cqh); aspect-ratio: 725 / 1022; }
   canvas { display: block; width: 100%; height: 100%; }
   .checks { position: absolute; left: 7%; bottom: 5%; width: 38%; }
-  .blanks { width: min(20rem, 52cqh); aspect-ratio: 5 / 7; }
+  .blanks { width: min(28rem, 75cqh); aspect-ratio: 7 / 5; }
   .stack { width: min(29rem, 46cqh, 72cqw); aspect-ratio: auto; container-type: inline-size; }
   .stack > span:has(.order + .order) { grid-template-rows: repeat(var(--behind), 16cqw) auto; }
   .order {
