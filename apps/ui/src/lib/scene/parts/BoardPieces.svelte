@@ -211,16 +211,23 @@
     const old = new Map(placements(previous.pieces, previous.stickers, previous.satellites, previous.checkpoints, previous.shelf).map((p) => [p.key, p]));
     const destinations = new Set(placed.map(p => p.key));
     const transfers = [...old.values()].filter(p => !destinations.has(p.key) &&
-      (p.id === "checkpoint" || p.id === "temporary" || p.id === "incident"));
-    const moves: { piece: Placement; from: Placement["spot"]; to: Placement["spot"]; returning: boolean; angle: number }[] = [];
+      (p.id === "checkpoint" || p.id === "temporary" || p.id === "safehouse" || p.id === "incident"));
+    const moves: { piece: Placement; from: Placement["spot"]; to: Placement["spot"]; returning: boolean; angle: number; fade?: boolean }[] = [];
     const sourceShelf = previous.shelf;
     const departures = new Map<MiniatureId, number>();
     const arrivals = new Map<MiniatureId, number>();
+    const shelfCount = (groups: readonly SupplyGroup[], id: MiniatureId) =>
+      groups.find(g => g.item.miniature === id)?.item.count ?? 0;
     function transfer(piece: Placement, returning: boolean) {
       const offsets = returning ? arrivals : departures;
       const id = piece.id === "safehouse" ? "temporary" : piece.id;
       const offset = offsets.get(id) ?? 0;
       offsets.set(id, offset + 1);
+      const tracked = sourceShelf.some(g => g.item.miniature === id) || shelf.some(g => g.item.miniature === id);
+      if (returning && tracked && offset >= Math.max(0, shelfCount(shelf, id) - shelfCount(sourceShelf, id))) {
+        moves.push({ piece, from: piece.spot, to: piece.spot, returning: true, angle: piece.rotation, fade: true });
+        return;
+      }
       const slot = supplyAnchor(returning ? shelf : sourceShelf, id, offset);
       const anchor = slot ? { ...sheetToDesk(slot), size: slot.size / boardScale(id) } : tracker;
       moves.push({ piece, from: returning ? piece.spot : anchor, to: returning ? anchor : piece.spot,
@@ -242,14 +249,14 @@
     if (!paths.length) return placed;
     const p = table.stage.poses.transfer!.p!;
     let stagger = 0;
-    return paths.map(({ piece, from, to, returning, angle }) => {
+    return paths.map(({ piece, from, to, returning, angle, fade }) => {
       const distance = Math.hypot(from.x - to.x, from.z - to.z);
-      if (!distance) return piece;
+      if (!distance && !fade) return piece;
       const delay = Math.min(0.24, stagger++ * 0.06);
       const u = Math.min(1, Math.max(0, (p - delay) / (1 - delay)));
       const t = u * u * (3 - 2 * u);
-      const height = Math.sin(t * Math.PI) * Math.min(0.092, 0.012 + distance * 0.15);
-      const scale = to === tracker ? Math.min(1, (1 - t) * 5) : from === tracker ? Math.min(1, t * 5) : 1;
+      const height = fade ? t * 0.02 : Math.sin(t * Math.PI) * Math.min(0.092, 0.012 + distance * 0.15);
+      const scale = fade ? Math.max(0, 1 - t) : to === tracker ? Math.min(1, (1 - t) * 5) : from === tracker ? Math.min(1, t * 5) : 1;
       const size = from.size ?? 1;
       const rotation = piece.rotation + (angle - piece.rotation) * (returning ? t : 1 - t);
       return { ...piece, scale, rotation, spot: {

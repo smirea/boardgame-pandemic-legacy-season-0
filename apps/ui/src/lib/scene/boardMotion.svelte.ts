@@ -491,9 +491,13 @@ export class BoardMotion {
           if (delta.cue !== "agents-changed" || !cities.includes(delta.city) || delta.to <= delta.from) continue;
           deliver(delta);
           const supplies = this.board.supplies!;
+          const agents = supplies.agents - (delta.to - delta.from);
           await change({
             ...this.board,
-            supplies: { ...supplies, agents: supplies.agents - (delta.to - delta.from) },
+            supplies: { ...supplies, agents },
+            shelf: this.board.shelf.map((group) => group.item.key === "agents"
+              ? { ...group, item: { ...group.item, count: agents, warn: agents < 4 } }
+              : group),
             pieces: this.board.pieces.map((p) => p.city === delta.city ? { ...p, agents: delta.to } : p),
           });
           if (!context.alive()) return;
@@ -523,6 +527,14 @@ export class BoardMotion {
       if (flight.rowSize && !this.spread.length) this.rowSize = flight.rowSize;
       this.flight = flight;
       if (from === "reserve" && to === "threatDiscard") this.stock = { ...this.stock, infections: view.campaign.reserve.infections };
+      if (from === "reserve" && print.face.kind === "symptom") {
+        this.board = {
+          ...this.board,
+          shelf: this.board.shelf.map((group) => group.item.key === "symptoms"
+            ? { ...group, item: { ...group.item, count: Math.max(0, group.item.count - 1) } }
+            : group),
+        };
+      }
       if (from === "player" || from === "threat") this.stock = { ...this.stock, [from]: Math.max(0, this.stock[from] - 1) };
       if (!flight.source && (from === "first" || from === "end" || from === "playerDiscard" || from === "threatDiscard")) {
         const lifted = new Set(flight.packet?.map(card => card.id) ?? [flight.id]);

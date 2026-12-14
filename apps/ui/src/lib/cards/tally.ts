@@ -253,7 +253,7 @@ export function supplyReserve(campaign: Campaign, game: Game): SupplyItem[] {
   const { supplies } = game;
   const outbreak = campaign.rules.includes("Y");
   const cubesUnlocked = outbreak || campaign.diseaseCubeSupplyMax > 0 || supplies.diseaseCubes > 0;
-  const permanent = pack.cities.filter(c => game.cities[c.id].permanentSafehouse).length;
+  const permanent = pack.cities.filter(c => game.cities[c.id].permanentSafehouse && game.cities[c.id].safehouse).length;
   const items: SupplyItem[] = [
     {
       key: "agents", icon: "agent", label: "Agents", count: supplies.agents, warn: supplies.agents < 4,

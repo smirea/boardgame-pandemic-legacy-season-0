@@ -43,6 +43,12 @@ describe("deck and city tally rules", () => {
     world.game!.locations.london.safehouse = false;
     world.game!.supplies.safehouses++;
     expect(houses()).toMatchObject({ total: 6, count: 6 });
+    world.game!.locations.madrid.safehouse = true;
+    world.game!.supplies.safehouses--;
+    expect(houses()).toMatchObject({ total: 6, count: 5 });
+    world.game!.locations.paris.safehouse = false;
+    world.game!.supplies.safehouses++;
+    expect(houses()).toMatchObject({ total: 7, count: 6 });
   });
 
   test("Only reusable buildings, teams and satellites have individual slots, and incidents stay on their tracker", () => {

@@ -30,7 +30,7 @@
   let source = $state<Group>();
   let template = $state.raw<Group>();
   $effect(() => {
-    if (source) template = kit.outlineTemplate(id, source);
+    if (ghost && source) template = kit.outlineTemplate(id, source);
   });
   const outline = $derived(ghost && template?.clone());
 </script>

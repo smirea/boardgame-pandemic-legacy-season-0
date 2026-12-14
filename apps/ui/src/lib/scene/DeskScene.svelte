@@ -396,6 +396,8 @@
   }
   $effect(() => {
     void activeSeats;
+    void shelf;
+    void table.previousBoard?.shelf;
     moved();
   });
 
