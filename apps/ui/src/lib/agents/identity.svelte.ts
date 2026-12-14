@@ -100,7 +100,7 @@ export function syncRosterFromView(view: PlayerView): void {
     Object.assign(current, active, {
       affiliation,
       trade: player?.needsTempAlias ? "Cover blown"
-        : player && !player.activeAlias && !player.tempAlias ? "Choose an identity"
+        : player && !player.activeAlias && !player.tempAlias ? "Identity pending"
         : pack.occupationById[player?.tempAlias ?? active.occupationId].name,
     });
   }

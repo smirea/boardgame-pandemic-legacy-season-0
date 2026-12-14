@@ -136,7 +136,18 @@
         </div>
       {/key}
     {:else}
-      <p class="empty" data-preview>{issued.length ? "Choose a passport" : "No passport issued"}</p>
+      <p class="empty" data-preview>
+        {#if issued.length}
+          Open a passport from the stack to inspect it.
+          {#if view.phase === "setup.threat" || view.phase === "setup.events" || view.phase === "setup.legacy"}
+            <br />Choose your starting identity after the deal.
+          {:else}
+            <br />Browsing leaves your identity unchanged.
+          {/if}
+        {:else}
+          No passport issued
+        {/if}
+      </p>
     {/if}
   </div>
 </section>
@@ -203,7 +214,14 @@
   strong { width: max-content; white-space: nowrap; }
   .type { font-size: var(--font-size-body); text-transform: uppercase; line-height: 1; margin-top: var(--space-3); }
   em { color: var(--surface-manila); font-size: var(--font-size-body); }
-  .temporary, .close, .empty {
+  .empty {
+    font-size: var(--font-size-sheet-title);
+    line-height: 1.4;
+    color: var(--surface-manila);
+    text-align: center;
+    text-shadow: 0 1px var(--surface-coffee);
+  }
+  .temporary, .close {
     background: var(--surface-manila) url("../game/art/grain.svg");
     padding: var(--space-2) var(--space-4);
     color: var(--surface-coffee);
