@@ -53,21 +53,23 @@ export function assetArt(id: AssetId): string {
 const missing = new Set<HTMLImageElement>();
 
 export function watchPrint(failures: PrintFailures, label: () => string) {
-  return (image: HTMLImageElement) => {
+  return (node: HTMLElement) => {
+    const image = node instanceof HTMLImageElement ? node : node.querySelector("img");
+    if (!image) throw new Error("watchPrint requires an img element");
     const source = image.src;
     // Each print is keyed. A new projection of the same page must keep its focused retry.
     const name = untrack(label);
     function retry() {
-      if (missing.delete(image)) image.src = source;
+      if (missing.delete(image!)) image!.src = source;
     }
     function settle() {
-      if (!image.naturalWidth) {
-        image.style.visibility = "hidden";
-        missing.add(image);
+      if (!image!.naturalWidth) {
+        image!.style.visibility = "hidden";
+        missing.add(image!);
         failures.set(retry, name);
         return;
       }
-      image.style.visibility = "";
+      image!.style.visibility = "";
       failures.delete(retry);
       // The picker and the budget can stay mounted beneath a second copy of the same print.
       for (const other of missing) {

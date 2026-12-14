@@ -12,7 +12,7 @@
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import type { CardStock } from "#lib/cards/print.ts";
-  import { claimActiveSlip, releaseActiveSlip } from "#lib/surfaces/portal.ts";
+  import { claimTopLayer, releaseTopLayer } from "@stefan.inc/boardgame-engine/browser";
   import type { Stock } from "./cardMoves.ts";
 
   let { cards, assets, width, disabled, reduced }: {
@@ -34,8 +34,8 @@
   $effect(() => {
     if (!open || !stack) return;
     if (disabled) return close();
-    claimActiveSlip(close, stack);
-    return () => releaseActiveSlip(close);
+    claimTopLayer(close, stack);
+    return () => releaseTopLayer(close);
   });
 </script>
 

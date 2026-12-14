@@ -1,12 +1,11 @@
 <script lang="ts">
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { HotkeysModal, Scrim, type HotkeySection } from "@stefan.inc/boardgame-engine/svelte";
+  import { HotkeysModal, modalFocus, Scrim, type HotkeySection } from "@stefan.inc/boardgame-engine/svelte";
   import { tick } from "svelte";
-  import { tableInspection } from "#lib/game/tableFocus.svelte.ts";
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
 
   let { onclose }: { onclose: () => void } = $props();
-  const inspection = tableInspection(() => true);
+  const inspection = modalFocus(() => true);
 
   export function refocus() {
     void tick().then(() => inspection.element?.focus({ preventScroll: true }));
@@ -57,9 +56,5 @@
     display: contents;
     --bge-hotkeys-width: 40rem;
     --bge-hotkeys-max-height: 52rem;
-    --bge-hotkeys-title-size: var(--font-size-overlay-title);
-    --bge-hotkeys-heading-size: var(--font-size-label);
-    --bge-hotkeys-key-size: var(--font-size-control);
-    --bge-hotkeys-label-size: var(--font-size-body);
   }
 </style>

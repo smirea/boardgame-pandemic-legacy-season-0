@@ -3,9 +3,8 @@
   import { pack, passageRoom, playerDrawLabel, playReveals, type CityId, type Command, type InfiltrationSiteId, type RoomId, type ObjectiveView, type OptionItem, type SeatId, type TeamId } from "@repo/game";
   import { actor, liveMotion } from "#lib/motion/layout.svelte.ts";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { Scrim } from "@stefan.inc/boardgame-engine/svelte";
+  import { modalFocus, rememberTrigger, restoreTrigger, Scrim } from "@stefan.inc/boardgame-engine/svelte";
   import { tick, untrack, type Snippet } from "svelte";
-  import { rememberTrigger, restoreTrigger, tableInspection } from "./tableFocus.svelte.ts";
   import { fly } from "svelte/transition";
   import { EventSelection } from "#lib/events/selection.svelte.ts";
   import EventTable from "#lib/events/EventTable.svelte";
@@ -246,7 +245,7 @@
       if (!covered && !obscured) panel?.focusOrder();
     },
   });
-  const inspection = tableInspection(() => detail?.kind, () => !!aiming, { prefer: focusOrderSheet });
+  const inspection = modalFocus(() => detail?.kind, () => !!aiming, { prefer: focusOrderSheet });
   const choosing = $derived(!!choice || !!detail);
   let panel = $state<ReturnType<typeof Orders>>();
   let picker = $state<ReturnType<typeof OrderSheet>>();

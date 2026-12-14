@@ -19,7 +19,7 @@
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
   import { prefersReducedMotion } from "svelte/motion";
   import { scale } from "svelte/transition";
-  import { anchoredTopLayer, hasActiveSlip } from "#lib/surfaces/portal.ts";
+  import { anchoredTopLayer, hasActiveTopLayer } from "@stefan.inc/boardgame-engine/browser";
   import PassportBook from "#lib/passports/PassportBook.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import { turnActions } from "./history.ts";
@@ -210,7 +210,7 @@
     if (!expanded) return;
     if (choosing || targeted || slot.closest("[inert]")) return dismiss();
     function escape(event: KeyboardEvent) {
-      if (event.key !== "Escape" || event.defaultPrevented || hasActiveSlip()) return;
+      if (event.key !== "Escape" || event.defaultPrevented || hasActiveTopLayer()) return;
       event.preventDefault();
       event.stopPropagation();
       if (slot.contains(document.activeElement)) person.focus({ preventScroll: true });
@@ -342,7 +342,7 @@
     </button>
     {#if expanded}
       <div class="preview" id={handId + "-profile"} class:up={!small || spreadUp}
-        {@attach anchoredTopLayer(() => person, { placement: !small || spreadUp ? "top" : "bottom", align: "center", gap: "0" })}>
+        {@attach anchoredTopLayer(() => person, { placement: !small || spreadUp ? "top" : "bottom", align: "center", gap: 0 })}>
         <div class="sheet" in:scale={{ start: 0.94, duration: prefersReducedMotion.current ? 0 : 150 }}>
           {#if showTabs}
             <div class="tabs">

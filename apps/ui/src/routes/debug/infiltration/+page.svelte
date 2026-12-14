@@ -7,7 +7,7 @@
   import Blueprint from "#lib/infiltration/Blueprint.svelte";
   import { drawName, entryText, visibleHistory } from "#lib/game/history.ts";
   import { decisionTitles } from "#lib/game/orders.ts";
-  import { rememberTrigger } from "#lib/game/tableFocus.svelte.ts";
+  import { rememberTrigger } from "@stefan.inc/boardgame-engine/svelte";
   import OrderSheet from "#lib/game/OrderSheet.svelte";
   import { orderFor, selectedOrder, type Order } from "#lib/game/orderPlan.ts";
   import { roomLabel, roomOrders, securityReveals, selectedRoomFor, selectToken } from "#lib/infiltration/plan.ts";

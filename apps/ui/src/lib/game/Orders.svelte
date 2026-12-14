@@ -20,7 +20,7 @@
   import { actionRows, decisionTitle, decisionTitles, escalationStep, immediate, liabilityTarget, nameOf, readable } from "./orders.ts";
   import { compromisedSafehouses, turnSteps } from "./history.ts";
   import type { DeckPrompt } from "#lib/scene/cardMoves.ts";
-  import { restoreTrigger } from "./tableFocus.svelte.ts";
+  import { restoreTrigger } from "@stefan.inc/boardgame-engine/svelte";
 
   let { view, cleanup, placement, drawingPair, resolvingDraw, localPlayers, stock, oncard, oninspect, passive, presenting, choosing, deckPrompt = null, firstToken, viewingTokens, onsecurity, onchoose, oncommand, reopen }: {
     view: PlayerView;

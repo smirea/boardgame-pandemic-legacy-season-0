@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { PassportColor } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { Announcements, provideCovers, Scrim } from "@stefan.inc/boardgame-engine/svelte";
+  import { Announcements, modalFocus, provideCovers, rememberTrigger, rememberVote, restoreTrigger, Scrim } from "@stefan.inc/boardgame-engine/svelte";
   import { tick, untrack } from "svelte";
   import { deriveAudioSnapshot, evaluationMusic } from "#lib/audio/contract.ts";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
@@ -34,7 +34,6 @@
   import FieldGuide from "#lib/tutorial/FieldGuide.svelte";
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
   import GameTable from "./GameTable.svelte";
-  import { rememberTrigger, rememberVote, restoreTrigger, tableInspection } from "./tableFocus.svelte.ts";
   import VoteStrip from "./VoteStrip.svelte";
   import { passportForSeat } from "./seatHelpers.ts";
   import { signingOrder } from "#lib/session/agreement.ts";
@@ -136,8 +135,8 @@
   let inventory = $state(false);
   let folder = $state<Folder>();
   const guide = getGuide();
-  const files = tableInspection(() => !!folder);
-  const handbook = tableInspection(() => !!guide?.handbook, undefined, {
+  const files = modalFocus(() => !!folder);
+  const handbook = modalFocus(() => !!guide?.handbook, undefined, {
     fallback: () => {
       if (!root?.isConnected || paused || inspecting) return;
       const target = root.querySelector<HTMLElement>("[data-tip-guide]:not([inert] *)") ??

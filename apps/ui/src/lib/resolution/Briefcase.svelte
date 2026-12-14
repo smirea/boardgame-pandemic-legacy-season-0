@@ -10,7 +10,7 @@
   import { readPalette, type Palette } from "#lib/scene/palette.ts";
   import { deskBackdropUrl } from "#lib/surfaces/materials.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
-  import { centeredTopLayer } from "#lib/surfaces/portal.ts";
+  import { centeredTopLayer } from "@stefan.inc/boardgame-engine/browser";
   import { ownsRetryFocus } from "#lib/surfaces/retryFocus.ts";
 
   let { view, session, palette, initial = false, oncommand }: {

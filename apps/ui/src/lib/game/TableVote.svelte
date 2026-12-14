@@ -33,7 +33,6 @@
   data-withdraw={on ? "" : undefined}
   data-briefing-step={step ? "" : undefined}
   data-story-advance={story ? "" : undefined}
-  title={on ? "Press again to withdraw" : undefined}
 />
 
 <style>

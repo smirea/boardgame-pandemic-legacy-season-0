@@ -5,7 +5,7 @@
   import AgentPortrait, { retryDrawings } from "#lib/agents/AgentPortrait.svelte";
   import { loosePiece } from "#lib/agents/builderCatalog.ts";
   import { ImageAssetError, loadImageAsset, preloadAppearanceAssets } from "#lib/agents/identity.svelte.ts";
-  import { rememberTrigger, restoreTrigger } from "#lib/game/tableFocus.svelte.ts";
+  import { rememberTrigger, restoreTrigger } from "@stefan.inc/boardgame-engine/svelte";
   import type { Palette } from "#lib/scene/palette.ts";
   import { paintWoodenStampHandle } from "./passportData.ts";
   import book from "./art/book.webp";

@@ -1,11 +1,10 @@
 <script lang="ts">
   import { downloadJson, readJsonFile } from "@stefan.inc/boardgame-engine/browser";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { Scrim } from "@stefan.inc/boardgame-engine/svelte";
+  import { modalFocus, Scrim } from "@stefan.inc/boardgame-engine/svelte";
   import { onDestroy, tick } from "svelte";
   import { buildPeerSnapshotBundle, presentFeedback, presentFeedbackForPeerSnapshot } from "#lib/feedback.ts";
   import type { Palette } from "#lib/scene/palette.ts";
-  import { tableInspection } from "#lib/game/tableFocus.svelte.ts";
   import Seats from "./Seats.svelte";
   import AudioMixer from "#lib/audio/AudioMixer.svelte";
   import { describePhase, type saveLibrary } from "#lib/session/saves.ts";
@@ -21,7 +20,7 @@
     onclose: () => void;
     onexit: (force?: boolean) => Promise<void>;
   } = $props();
-  const inspection = tableInspection(() => true);
+  const inspection = modalFocus(() => true);
   const guide = getGuide();
   let status = $state("");
   let importError = $state("");

@@ -1,10 +1,11 @@
 <script lang="ts">
-  import { onDestroy, untrack, type Snippet } from "svelte";
+  import type { Snippet } from "svelte";
+  import type { TopLayerAlign, TopLayerPlacement } from "@stefan.inc/boardgame-engine/browser";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { AnchoredPopover } from "@stefan.inc/boardgame-engine/svelte";
   import type { Palette } from "#lib/scene/palette.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import type { PaperStock } from "#lib/surfaces/materials.ts";
-  import { anchoredTopLayer, claimActiveSlip, releaseActiveSlip, type TopLayerPlacement } from "#lib/surfaces/portal.ts";
 
   let {
     palette,
@@ -31,7 +32,7 @@
     headline: string;
     tone?: "normal" | "refusal" | "classified" | "legal";
     stock?: PaperStock;
-    align?: "left" | "right" | "center";
+    align?: TopLayerAlign;
     placement?: TopLayerPlacement;
     pinned?: boolean;
     retainOnActivation?: boolean;
@@ -46,198 +47,66 @@
     children: Snippet;
   } = $props();
 
-  let anchorEl = $state<HTMLElement | null>(null);
-  let popoverEl = $state<HTMLElement | null>(null);
-  let open = $state(false);
-  let suppressPreview = false;
-  let openTimer: ReturnType<typeof setTimeout> | null = null;
-  let closeTimer: ReturnType<typeof setTimeout> | null = null;
-
-  function cancelTimers() {
-    if (openTimer) {
-      clearTimeout(openTimer);
-      openTimer = null;
-    }
-    if (closeTimer) {
-      clearTimeout(closeTimer);
-      closeTimer = null;
-    }
-  }
-  onDestroy(cancelTimers);
-
-  function clearPreview() {
-    cancelTimers();
-    open = false;
-  }
-
-  function dismissAll() {
-    clearPreview();
-    if (pinned) ondismiss?.();
-  }
-
-  function dismissInspection() {
-    suppressPreview = true;
-    dismissAll();
-  }
-
-  function show() {
-    if (disabled || pinned) return;
-    if (closeTimer) {
-      clearTimeout(closeTimer);
-      closeTimer = null;
-    }
-    if (open || (interactive && !delay)) {
-      open = true;
-      return;
-    }
-    if (openTimer) return;
-    openTimer = setTimeout(() => {
-      openTimer = null;
-      if (!anchorEl?.closest("[inert]")) open = true;
-    }, delay ?? 110);
-  }
-
-  function scheduleClose() {
-    cancelTimers();
-    if (!interactive) {
-      open = false;
-      return;
-    }
-    closeTimer = setTimeout(() => {
-      open = false;
-      closeTimer = null;
-    }, 140);
-  }
-
-  // A sheet that settles out from under a still pointer leaves it on the trigger, which keeps the sheet open.
-  function leaveSheet(event: PointerEvent) {
-    const next = event.relatedTarget;
-    if (!(next instanceof Node && anchorEl?.contains(next))) scheduleClose();
-  }
-
-  const visible = $derived(!disabled && (pinned || open));
-
-  $effect(() => {
-    if (disabled) untrack(dismissAll);
-    else if (pinned) {
-      suppressPreview = true;
-      clearPreview();
-    }
-  });
-
-  $effect(() => {
-    const popover = popoverEl;
-    if (!popover) return;
-    untrack(() => claimActiveSlip(dismissInspection, popover));
-    return () => releaseActiveSlip(dismissInspection);
-  });
-
-  function handleWindowKeydown(event: KeyboardEvent) {
-    if ((open || openTimer) && !interactive && !pinned && (event.key === "Enter" || event.key === " ")) {
-      if (isDisabledTrigger(event.target) || (retainOnActivation && event.target instanceof Node && anchorEl?.contains(event.target))) return;
-      dismissAll();
-      return;
-    }
-    if (openTimer && event.key === "Escape") dismissInspection();
-  }
-
-  function isDisabledTrigger(target: EventTarget | null) {
-    return target instanceof Element && anchorEl?.contains(target) && target.closest('[aria-disabled="true"]');
-  }
-
-  function handleWindowPointerDown(event: PointerEvent) {
-    if (!visible && !openTimer) return;
-    const target = event.target as Element | null;
-    if (target && popoverEl?.contains(target)) return;
-    if (isDisabledTrigger(target) || (target && anchorEl?.contains(target) && (interactive || pinned || retainOnActivation))) return;
-    dismissAll();
-  }
+  const popoverClass = $derived(
+    ["slip-popover", compact && "compact", wide && "wide", unframed && "unframed"].filter(Boolean).join(" "),
+  );
 </script>
 
-<svelte:window onkeydown={handleWindowKeydown} onpointerdown={handleWindowPointerDown} onblur={dismissAll} />
-
-<span
-  bind:this={anchorEl}
-  class="inspect-anchor"
-  onpointerenter={() => suppressPreview = pinned}
-  onpointermove={event => {
-    // A moving cover can uncover a trigger under a stationary pointer.
-    if (!suppressPreview && event.pointerType !== "touch") show();
-  }}
-  onpointerleave={scheduleClose}
-  onclick={event => { if (isDisabledTrigger(event.target)) show(); }}
+<AnchoredPopover
+  {trigger}
+  {align}
+  {placement}
+  {pinned}
+  {retainOnActivation}
+  {interactive}
+  {delay}
+  {disabled}
+  {ondismiss}
+  anchorClass="inspect-anchor"
+  class={popoverClass}
+  {@attach feedback("InspectSlip", () => ({ headline, tone }))}
 >
-  {@render trigger()}
-
-  {#if visible}
-    <div
-      bind:this={popoverEl}
-      class="slip-popover"
-      class:passthrough={!interactive}
-      class:compact
-      class:wide
-      class:unframed
-      role="tooltip"
-      onpointerenter={interactive ? show : undefined}
-      onpointerleave={interactive ? leaveSheet : undefined}
-      {@attach anchoredTopLayer(() => anchorEl, { align, placement })}
-      {@attach feedback("InspectSlip", () => ({ headline, tone }))}
-    >
-      {#if unframed}
-        {@render children()}
-      {:else}
-        <PaperSheet {palette} {stock} elevated tilt={align === "right" ? 0.5 : -0.6}>
-          <div class="slip-body" data-tone={tone}>
-            <div class="slip-head">
-              {#if stamp}
-                <span class="slip-stamp" data-tone={tone}>{stamp}</span>
-              {/if}
-              <strong class="slip-title">{headline}</strong>
-            </div>
-            <div class="slip-content">
-              {@render children()}
-            </div>
-          </div>
-        </PaperSheet>
-      {/if}
-    </div>
+  {#if unframed}
+    {@render children()}
+  {:else}
+    <PaperSheet {palette} {stock} elevated tilt={align === "right" ? 0.5 : -0.6}>
+      <div class="slip-body" data-tone={tone}>
+        <div class="slip-head">
+          {#if stamp}
+            <span class="slip-stamp" data-tone={tone}>{stamp}</span>
+          {/if}
+          <strong class="slip-title">{headline}</strong>
+        </div>
+        <div class="slip-content">
+          {@render children()}
+        </div>
+      </div>
+    </PaperSheet>
   {/if}
-</span>
+</AnchoredPopover>
 
 <style>
-  .inspect-anchor {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-  }
-
-  .slip-popover {
-    position: fixed;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    overflow: visible;
-    z-index: var(--z-tooltip);
+  :global(.slip-popover) {
     width: max-content;
     min-width: 17.5rem;
     max-width: 24rem;
-    animation: slip-in var(--duration-fast) var(--ease-mechanical);
   }
 
-  .slip-popover.passthrough {
-    pointer-events: none;
+  :global(.slip-popover.unframed) {
+    max-width: none;
   }
 
-  .slip-popover.unframed { max-width: none; }
-  .slip-popover.wide { width: 27rem; max-width: 27rem; }
+  :global(.slip-popover.wide) {
+    width: 27rem;
+    max-width: 27rem;
+  }
 
-  .slip-popover.compact {
+  :global(.slip-popover.compact) {
     min-width: 0;
     max-width: 19rem;
   }
 
-  .slip-popover.compact .slip-body {
+  :global(.slip-popover.compact) .slip-body {
     padding: var(--space-2) var(--space-2-5) var(--space-2);
     gap: var(--space-1);
   }
@@ -308,16 +177,5 @@
     font-size: var(--font-size-body);
     line-height: 1.42;
     color: var(--ink-paper);
-  }
-
-  @keyframes slip-in {
-    from {
-      opacity: 0;
-      transform: translateY(4px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
   }
 </style>

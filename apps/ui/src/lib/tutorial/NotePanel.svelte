@@ -1,6 +1,5 @@
 <script lang="ts">
-  import { isModalOpen } from "@stefan.inc/boardgame-engine/browser";
-  import { hasActiveSlip } from "#lib/surfaces/portal.ts";
+  import { hasActiveTopLayer, isModalOpen } from "@stefan.inc/boardgame-engine/browser";
   import type { Palette } from "#lib/scene/palette.ts";
   import { getReading } from "./reading.svelte.ts";
   import RuleCard from "./RuleCard.svelte";
@@ -10,7 +9,7 @@
   if (!reader) throw new Error("A field note needs a reading or a printed face");
 
   function dismiss(event: KeyboardEvent) {
-    if (event.key !== "Escape" || !reader?.active || event.defaultPrevented || hasActiveSlip()) return;
+    if (event.key !== "Escape" || !reader?.active || event.defaultPrevented || hasActiveTopLayer()) return;
     if (isModalOpen("[data-table-modal]:popover-open")) return;
     event.preventDefault();
     reader.dismiss();

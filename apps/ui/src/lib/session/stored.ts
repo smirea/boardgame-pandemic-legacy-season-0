@@ -9,7 +9,8 @@ import {
 import { isEqual } from "es-toolkit";
 import type { PeerId } from "@stefan.inc/game-networking";
 import { createPeerId, peerId } from "@stefan.inc/game-networking";
-import { parseSketchMsg, type Stroke } from "@stefan.inc/boardgame-engine";
+import type { Stroke } from "@stefan.inc/boardgame-engine";
+import { cleanStoredDrawings, parseStoredDrawings } from "@stefan.inc/boardgame-engine/browser";
 import { DEBUG_ID, LS } from "#lib/storage.ts";
 import {
   requiresAgreement,
@@ -195,27 +196,12 @@ function restoreBallots(
 
 export function storedDrawings(saveId: string | null): Record<string, Stroke[]> {
   if (!saveId) return {};
-  const all = LS.get("drawings", {});
-  const table = all[saveId];
-  if (!table || typeof table !== "object") return {};
-  const kept: Record<string, Stroke[]> = {};
-  for (const [player, strokes] of Object.entries(table)) {
-    try {
-      const msg = parseSketchMsg({ t: "strokes", player, strokes });
-      if (msg.t === "strokes" && msg.strokes.length) kept[player] = msg.strokes;
-    } catch {
-      // Drop malformed persisted strokes rather than failing session load.
-    }
-  }
-  return kept;
+  return parseStoredDrawings(LS.get("drawings", {})[saveId]);
 }
 
 export function saveStoredDrawings(saveId: string | null, byPlayer: Record<string, Stroke[]>): void {
   if (!saveId) return;
-  const cleaned: Record<string, Stroke[]> = {};
-  for (const [player, strokes] of Object.entries(byPlayer)) {
-    if (strokes.length > 0) cleaned[player] = [...strokes];
-  }
+  const cleaned = cleanStoredDrawings(byPlayer);
   const current = LS.get("drawings", {});
   if (Object.keys(cleaned).length === 0) {
     if (!(saveId in current)) return;

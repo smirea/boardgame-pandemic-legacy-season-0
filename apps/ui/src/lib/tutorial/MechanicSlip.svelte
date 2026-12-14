@@ -1,9 +1,10 @@
 <script lang="ts">
   import { onDestroy, untrack } from "svelte";
+  import type { TopLayerAlign, TopLayerPlacement } from "@stefan.inc/boardgame-engine/browser";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { AnchoredPopover } from "@stefan.inc/boardgame-engine/svelte";
   import type { Palette } from "#lib/scene/palette.ts";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
-  import { anchoredTopLayer, claimActiveSlip, releaseActiveSlip, type TopLayerAlign, type TopLayerPlacement } from "#lib/surfaces/portal.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import type { MechanicRef } from "./mechanics.ts";
 
@@ -26,7 +27,6 @@
   let marker = $state<HTMLSpanElement>();
   const resolvedAnchor = $derived(anchor ?? marker?.parentElement ?? null);
   let open = $state(false);
-  let popoverEl = $state<HTMLDivElement | null>(null);
   let openTimer: ReturnType<typeof setTimeout> | null = null;
   let suppressed = false;
 
@@ -62,10 +62,7 @@
 
   function scheduleOpen() {
     const el = resolvedAnchor;
-    if (disabled || !items.length || !el) return;
-    if (hidden(el)) return;
-    if (open) return;
-    if (openTimer) return;
+    if (disabled || !items.length || !el || hidden(el) || open || openTimer) return;
     openTimer = setTimeout(() => {
       openTimer = null;
       if (!disabled && el.isConnected && !hidden(el)) open = true;
@@ -79,56 +76,50 @@
   $effect(() => {
     const el = resolvedAnchor;
     if (!el || disabled || !items.length) return;
-    const trigger = el.closest<HTMLElement>('button, a[href]') ?? el;
+    const trigger = el.closest<HTMLElement>("button, a[href]") ?? el;
     const controller = new AbortController();
     const { signal } = controller;
 
-    trigger.addEventListener("pointerenter", () => {
-      suppressed = false;
-    }, { signal });
+    trigger.addEventListener("pointerenter", () => { suppressed = false; }, { signal });
     trigger.addEventListener("pointermove", (event) => {
       if (!suppressed && event.pointerType !== "touch") scheduleOpen();
     }, { signal });
     trigger.addEventListener("pointerleave", close, { signal });
     trigger.addEventListener("pointerdown", dismiss, { signal });
-    window.addEventListener("keydown", (event) => {
-      if (openTimer && event.key === "Escape") dismiss();
+    trigger.addEventListener("focusin", () => {
+      if (trigger.matches(":focus-visible")) {
+        suppressed = false;
+        scheduleOpen();
+      }
     }, { signal });
-    window.addEventListener("blur", close, { signal });
+    trigger.addEventListener("focusout", close, { signal });
 
-    return () => {
-      controller.abort();
-      untrack(close);
-    };
-  });
-
-  $effect(() => {
-    const popover = popoverEl;
-    const el = resolvedAnchor;
-    if (!popover || !el) return;
-    untrack(() => claimActiveSlip(dismiss, popover));
     const observer = new MutationObserver(() => {
       if (hidden(el)) dismiss();
     });
     for (let parent = el.parentElement; parent; parent = parent.parentElement) {
       observer.observe(parent, { attributeFilter: ["inert", "aria-hidden"] });
     }
+
     return () => {
+      controller.abort();
       observer.disconnect();
-      releaseActiveSlip(dismiss);
+      untrack(close);
     };
   });
 </script>
 
 {#if !anchor}<span bind:this={marker} class="mechanic-anchor" hidden aria-hidden="true"></span>{/if}
 
-{#if open && !disabled && items.length && resolvedAnchor}
-  <div
-    bind:this={popoverEl}
+{#if !disabled && items.length && resolvedAnchor}
+  <AnchoredPopover
+    anchor={resolvedAnchor}
+    bind:open
+    {placement}
+    {align}
+    {disabled}
     class="mechanic-tip slip-popover"
-    role="tooltip"
     {@attach portalOut}
-    {@attach anchoredTopLayer(() => resolvedAnchor, { placement, align })}
     {@attach feedback("MechanicSlip", () => ({ items: items.map((item) => item.id) }))}
   >
     <PaperSheet {palette} stock="reference" elevated>
@@ -149,7 +140,7 @@
         {/each}
       </div>
     </PaperSheet>
-  </div>
+  </AnchoredPopover>
 {/if}
 
 <style>
@@ -157,20 +148,11 @@
     display: none;
   }
 
-  .mechanic-tip {
-    position: fixed;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    overflow: visible;
-    pointer-events: none;
-    z-index: var(--z-tooltip);
+  :global(.mechanic-tip) {
     width: min(23.5rem, 88vw);
-    animation: slip-in var(--duration-fast) var(--ease-mechanical);
   }
 
-  .mechanic-tip :global(.paper-sheet) {
+  :global(.mechanic-tip .paper-sheet) {
     border-radius: 0.5rem;
     border-color: color-mix(in srgb, var(--surface-map-margin) 30%, transparent);
     overflow: hidden;
@@ -262,16 +244,5 @@
     font-weight: 400;
     line-height: 1.35;
     color: var(--surface-manila);
-  }
-
-  @keyframes slip-in {
-    from {
-      opacity: 0;
-      transform: translateY(4px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
   }
 </style>

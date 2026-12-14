@@ -26,7 +26,7 @@
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import { seatForPassport } from "#lib/game/seatHelpers.ts";
-  import { rememberVote } from "#lib/game/tableFocus.svelte.ts";
+  import { rememberVote } from "@stefan.inc/boardgame-engine/svelte";
   import type { Palette } from "#lib/scene/palette.ts";
   import type { LiveStage } from "#lib/session/protocol.ts";
   import { nextPassport } from "#lib/session/agreement.ts";

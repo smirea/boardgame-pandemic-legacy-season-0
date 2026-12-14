@@ -7,7 +7,7 @@
   import { coverFixture, endFixture, tableFixture } from "#lib/debug/table.ts";
   import { fixture } from "#lib/debug/infiltration.ts";
   import { registerSessionFeedback } from "#lib/feedback.ts";
-  import { rememberTrigger } from "#lib/game/tableFocus.svelte.ts";
+  import { rememberTrigger } from "@stefan.inc/boardgame-engine/svelte";
   import Campaign from "#lib/game/Campaign.svelte";
   import { loadDeskAssets } from "#lib/scene/deskAssets.svelte.ts";
   import { parseCampaignSave } from "#lib/session/backup.ts";

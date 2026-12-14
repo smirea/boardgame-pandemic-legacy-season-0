@@ -6,7 +6,7 @@
   import { SYMBOL_BY_ID } from "#lib/symbols/symbols.ts";
   import RegionSwatch from "#lib/design/RegionSwatch.svelte";
   import type { InspectablePile } from "#lib/scene/cardMoves.ts";
-  import { anchoredTopLayer } from "#lib/surfaces/portal.ts";
+  import { anchoredTopLayer } from "@stefan.inc/boardgame-engine/browser";
   import PlayingCard from "./PlayingCard.svelte";
   import type { CardStock } from "./print.ts";
   import { NO_MARKS } from "./cityCard.ts";
@@ -247,7 +247,7 @@
     <p class="note">An Escalation returns these to the top.</p>
   {/if}
   {#if preview?.cards.length}
-    <div class="preview" data-preview {@attach anchoredTopLayer(() => sheet?.closest<HTMLElement>("[data-top-layer]"), { placement: "beside", gap: "0" })}>
+    <div class="preview" data-preview {@attach anchoredTopLayer(() => sheet?.closest<HTMLElement>("[data-top-layer]"), { placement: "beside", gap: 0 })}>
       <CardSpread label={preview.label} items={preview.cards} keyOf={(_, index) => index} {cols} from={0}>
         {#snippet card({ face, count }, index)}
           <div class="face" class:focused={focus === index} style:--rows={rows} style:--cols={cols}

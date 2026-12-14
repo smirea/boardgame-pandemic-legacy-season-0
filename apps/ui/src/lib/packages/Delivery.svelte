@@ -7,6 +7,7 @@
   import { printFace } from "#lib/board/paint.ts";
   import { paintReferenceLabel } from "#lib/cards/deckCards.ts";
   import { PrintFailures } from "#lib/cards/print.ts";
+  import { watchPrint } from "#lib/passports/prints.ts";
   import ParcelSample from "./ParcelSample.svelte";
   import StickerStrip from "./StickerStrip.svelte";
   import { packageStage, type EntranceGrip } from "./motion.svelte.ts";
@@ -107,21 +108,7 @@
   let submitted = $state(false);
   let finish: HTMLButtonElement;
 
-  // A failed picture joins the sheet's Retry with the other package images instead of ending the delivery.
-  function art(node: HTMLElement) {
-    const image = node.querySelector("img")!;
-    const reload = () => image.setAttribute("src", image.getAttribute("src")!);
-    const loaded = () => failures.delete(reload);
-    const missing = () => failures.set(reload, "package prints");
-    image.addEventListener("load", loaded);
-    image.addEventListener("error", missing);
-    if (image.complete && !image.naturalWidth) missing();
-    return () => {
-      image.removeEventListener("load", loaded);
-      image.removeEventListener("error", missing);
-      failures.delete(reload);
-    };
-  }
+  const art = watchPrint(failures, () => "package prints");
 
   function retry(button: HTMLButtonElement) {
     failures.retry(() => {

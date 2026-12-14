@@ -1,6 +1,6 @@
 <script lang="ts">
   import { awardById, pack, unlockedBy, type Booklet, type Wardrobe } from "@repo/game";
-  import { anchoredTopLayer, claimActiveSlip, releaseActiveSlip } from "#lib/surfaces/portal.ts";
+  import { anchoredTopLayer, claimTopLayer, releaseTopLayer } from "@stefan.inc/boardgame-engine/browser";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { assignmentLabel, type Choice } from "./cabinet.ts";
 
@@ -19,8 +19,8 @@
 
   function ownHint(node: HTMLElement) {
     const dismiss = ondismiss;
-    claimActiveSlip(dismiss, node);
-    return () => releaseActiveSlip(dismiss);
+    claimTopLayer(dismiss, node);
+    return () => releaseTopLayer(dismiss);
   }
 </script>
 

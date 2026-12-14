@@ -3,7 +3,7 @@
   import { untrack } from "svelte";
   import { readPalette } from "#lib/scene/palette.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
-  import { anchoredTopLayer, claimActiveSlip, releaseActiveSlip } from "#lib/surfaces/portal.ts";
+  import { anchoredTopLayer, claimTopLayer, releaseTopLayer } from "@stefan.inc/boardgame-engine/browser";
   import { getReading } from "./reading.svelte.ts";
   import type { Mention } from "./dialogue.ts";
   import { getGuide } from "./guide.svelte.ts";
@@ -54,8 +54,8 @@
   }
 
   function claim(node: HTMLElement) {
-    untrack(() => claimActiveSlip(dismiss, node));
-    return () => releaseActiveSlip(dismiss);
+    untrack(() => claimTopLayer(dismiss, node));
+    return () => releaseTopLayer(dismiss);
   }
 </script>
 

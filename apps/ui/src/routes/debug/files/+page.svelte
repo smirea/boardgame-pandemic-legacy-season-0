@@ -2,7 +2,7 @@
   import { provideGuide } from "#lib/tutorial/guide.svelte.ts";
   import { assessmentScore, createMilestoneScenario, MILESTONES, pack, viewFor, type MilestoneId, type PlayerView } from "@repo/game";
   import { referenceForSeat, referenceStickers } from "#lib/cards/catalog.ts";
-  import { rememberVote } from "#lib/game/tableFocus.svelte.ts";
+  import { rememberVote } from "@stefan.inc/boardgame-engine/svelte";
   import { passportForSeat } from "#lib/game/seatHelpers.ts";
   import PlayingCard, { printNotice } from "#lib/cards/PlayingCard.svelte";
   import { loadCardStock, PrintFailures } from "#lib/cards/print.ts";
