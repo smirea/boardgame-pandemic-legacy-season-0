@@ -72,7 +72,6 @@
   });
   const faces = $derived(preview?.cards.length ?? 0);
   const inspected = $derived(focus === undefined ? undefined : preview?.cards[focus]?.face);
-  const copies = $derived(preview?.cards.reduce((sum, card) => sum + card.count, 0) ?? 0);
   const cols = $derived.by(() => {
     if (faces <= 3) return Math.max(1, faces);
     const maxWidth = Math.min(faces, 9);
@@ -258,7 +257,6 @@
   {#if preview?.cards.length}
     <div class="preview" style:--rows={rows} style:--cols={cols} data-preview {@attach anchoredTopLayer(() => sheet?.closest<HTMLElement>("[data-top-layer]"), { placement: "beside", gap: 0 })}>
       <div class="tray">
-        <h4>{preview.label} <b>{copies}</b></h4>
         <div class="prints" role="group" aria-label={preview.label}>
           {#each preview.cards as { face, count }, index (index)}
             <div class="face"
@@ -273,12 +271,10 @@
             </div>
           {/each}
         </div>
-        {#if pile === "threat" || pile === "threatDiscard"}
-          <div class="consequence">
-            {#if inspected}{@render incidentNote(inspected)}{:else}Hover a city to see its bottom-card effect.{/if}
-          </div>
-        {/if}
       </div>
+      {#if (pile === "threat" || pile === "threatDiscard") && inspected}
+        <div class="consequence">{@render incidentNote(inspected)}</div>
+      {/if}
     </div>
   {/if}
 </div>
@@ -289,29 +285,25 @@
     position: fixed; inset: auto; margin: 0; padding: var(--space-2);
     background: transparent; border: none; overflow: visible;
   }
-  .tray {
-    padding: var(--space-4);
+  .tray, .consequence {
     background: var(--surface-chrome); color: var(--surface-manila);
     border: 1px solid var(--ink-passport-foil); border-radius: var(--space-2);
     box-shadow: var(--shadow-lifted);
   }
+  .tray { padding: var(--space-4); }
   .consequence {
-    display: grid; align-items: center; text-align: center; contain: inline-size; min-height: 4.75rem;
-    margin-top: var(--space-3); border-top: 1px solid var(--ink-passport-foil); padding-top: var(--space-2);
+    position: absolute; top: calc(100% - var(--space-1)); inset-inline: var(--space-2);
+    padding: var(--space-2); pointer-events: none;
   }
-  .tray h4 {
-    margin-bottom: var(--space-3); padding-bottom: var(--space-2);
-    border-bottom: 1px solid var(--ink-passport-foil); font-size: var(--font-size-card-title);
-  }
-  .tray h4 b { color: var(--ink-passport-foil); }
   .prints {
     display: grid; grid-template-columns: repeat(var(--cols), max-content); gap: var(--space-3);
   }
   .face {
-    position: relative; left: calc(var(--shift) * (100% + var(--space-3)));
+    position: relative; transform: translateX(calc(var(--shift) * (100% + var(--space-3))));
+    --frame: 3.25rem;
     width: min(13rem,
-      calc((var(--anchor-room) - 3.25rem + var(--space-3)) / var(--cols) - var(--space-3)),
-      calc(((var(--anchor-bottom) - 7rem + var(--space-3)) / var(--rows) - var(--space-3)) / 1.4));
+      calc((var(--anchor-room) - var(--frame) + var(--space-3)) / var(--cols) - var(--space-3)),
+      calc(((var(--anchor-bottom) - var(--frame) + var(--space-3)) / var(--rows) - var(--space-3)) / 1.4));
     border-radius: 3.5% / 2.5%; box-shadow: var(--shadow-slip);
   }
   .copies {
