@@ -254,6 +254,12 @@
   const aiming = $derived(eventHolder ? eventSelection?.map : undefined);
   const eventPieces = $derived(eventHolder ? eventSelection?.pieces : undefined);
   let ringChoice = $state.raw<{ id: CityId; groups: ReturnType<typeof groupActions>; source: OrderSource }>();
+  let touch = false;
+  function press(event: PointerEvent) {
+    if (!event.isPrimary) return;
+    if (touch) table.hover(null);
+    touch = event.pointerType === "touch";
+  }
   let choice = $state.raw<Order | null>(null);
   let menuButton = $state<HTMLButtonElement>();
   export function focusMenu() {
@@ -504,6 +510,7 @@
   $effect.pre(() => {
     void session.revision;
     ringChoice = undefined;
+    if (touch) untrack(() => table.hover(null));
     const player = perspective;
     const hidden = covered || !!upkeep;
     // A held City must not tell the guest that the next card forces a decision.
@@ -605,6 +612,7 @@
       else if (aiming) eventSelection.pickCity(id);
       return;
     }
+    if (touch && !choice) table.hover(id);
     if (van && game?.teams.some(t => t.id === van && t.city === id)) {
       const matches = targets?.get(van);
       if (matches) return choose(teamLabel(van), matches);
@@ -618,6 +626,10 @@
       const source: OrderSource = next => localOptions(next).filter(({ command }) =>
         command.type === "ACTION" && pieceActions[piece].includes(command.action.a));
       const options = mapReady ? source(view) : [];
+      if (touch && !choice && canOpenRing && options.length) {
+        ringChoice = { id, groups: groupActions(options), source };
+        return;
+      }
       if (options.length) return begin(piece === "agent" ? "Remove agent" : "Treat", options, undefined, source);
     }
     const routesTo: OrderSource = next => next.options.filter(o => o.command.type === "ACTION" && destination(next, o.command) === id);
@@ -630,7 +642,8 @@
     const source = id === here ? localOptions : routesTo;
     const routes = source(view);
     const groups = groupActions(routes);
-    if (groups.size > 1) ringChoice = { id, groups, source };
+    // A finger covers the cost and can straddle two discs. Confirm an unaimed tap on the ring.
+    if (groups.size > 1 || (touch && groups.size)) ringChoice = { id, groups, source };
     else if (routes.length) begin(pack.cityById[id].name, routes, undefined, source, true);
   }
 
@@ -653,8 +666,12 @@
     if (!selection.aim.groups.length) playDirectly(selection);
   }
 
-  function card(item: Card, id: string, seat: SeatId) {
+  function card(item: Card, id: string, seat: SeatId, inspect = false) {
     if (eventSelection) return;
+    if (inspect) {
+      detail = { kind: "print", card: item };
+      return;
+    }
     campaign?.prepare(true);
     if (choice?.plan.kind === "cards") {
       const changed = handPick && pickCard(choice, id);
@@ -847,6 +864,10 @@
   }
 
   function cancelOrder(event: MouseEvent) {
+    if (touch) {
+      event.preventDefault();
+      return;
+    }
     if (event.defaultPrevented || event.shiftKey || covered || obscured ||
         (event.target instanceof Element && event.target.closest("a, input, textarea, [contenteditable]"))) return;
     if ((ringChoice || choice || eventSelection) && dismissTop()) event.preventDefault();
@@ -888,7 +909,7 @@
   <DeckTally {assets} game={supplies!} live={game!} tally={quickTally!} {pile} onknown={() => detail = { kind: "known" }} />
 {/snippet}
 
-<div bind:this={stage} data-game-table class="table" onkeydown={stepCard} oncontextmenu={cancelOrder} {@attach feedback("GameTable", () => ({ phase: view.phase, turn: game?.turn }))}>
+<div bind:this={stage} data-game-table class="table" onpointerdowncapture={press} onkeydown={stepCard} oncontextmenu={cancelOrder} {@attach feedback("GameTable", () => ({ phase: view.phase, turn: game?.turn }))}>
   {#if game && viewer && choice && !eventSelection}
     <div style="display: contents" inert={!!detail}>
       {#key choice.choices}

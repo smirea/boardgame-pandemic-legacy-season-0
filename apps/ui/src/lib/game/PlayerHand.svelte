@@ -22,7 +22,7 @@
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
   import { prefersReducedMotion } from "svelte/motion";
   import { scale } from "svelte/transition";
-  import { anchoredTopLayer, hasActiveTopLayer } from "@stefan.inc/boardgame-engine/browser";
+  import { anchoredTopLayer, hasActiveTopLayer, holdToInspect } from "@stefan.inc/boardgame-engine/browser";
   import PassportBook from "#lib/passports/PassportBook.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import { turnActions } from "./history.ts";
@@ -53,7 +53,7 @@
     onseathover?: (seat: SeatId, active: boolean) => void;
     oncardhover?: (city: CityId, active: boolean) => void;
     onportrait: (id: SeatId) => void;
-    oncard: (card: Card, id: string, owner: SeatId) => void;
+    oncard: (card: Card, id: string, owner: SeatId, inspect?: boolean) => void;
   } = $props();
   const handId = $props.id();
   const guide = getGuide();
@@ -170,6 +170,7 @@
 
   const browsing = $derived(small && hand.length > 0 && (lastStack === handId || hand.some(item => handPick?.has(item.id))));
   let dismissed = $state<string>();
+  let held = $state<string>();
   let litCard = $state<CityId | null>(null);
   let litSeat = false;
 
@@ -185,6 +186,40 @@
     litCard = null;
     oncardhover?.(city, false);
   }
+
+  function previewCard(id: string, card: Card) {
+    if (small && !browsing) {
+      lastStack = handId;
+    } else if (card.face.kind === "city" && !choosing) {
+      held = id;
+      dismissed = undefined;
+      enterCard(card.face.city);
+    } else {
+      oncard(card, id, seat, true);
+    }
+  }
+
+  function clearHeld() {
+    if (!held) return;
+    held = undefined;
+    if (litCard) leaveCard(litCard);
+  }
+
+  $effect(() => {
+    if (!held) return;
+    if (choosing || !row.includes(held) || (small && !browsing)) return clearHeld();
+    const outside = (event: PointerEvent) => {
+      if (!(event.target instanceof Element && handRoot.contains(event.target) && event.target.closest(".card-actions"))) clearHeld();
+    };
+    window.addEventListener("pointerdown", outside, true);
+    window.addEventListener("click", clearHeld);
+    window.addEventListener("blur", clearHeld);
+    return () => {
+      window.removeEventListener("pointerdown", outside, true);
+      window.removeEventListener("click", clearHeld);
+      window.removeEventListener("blur", clearHeld);
+    };
+  });
 
   function enterSeat() {
     if (litSeat) return;
@@ -235,6 +270,7 @@
     const card = menu?.previousElementSibling;
     if (!(card instanceof HTMLElement)) return;
     event.preventDefault();
+    clearHeld();
     dismissed = card.dataset.handCard;
   }
 
@@ -265,6 +301,7 @@
   onDestroy(() => dismiss(true));
 
   function leaveProfile(event: PointerEvent | FocusEvent) {
+    if (event instanceof PointerEvent && event.pointerType === "touch") return;
     if (event.relatedTarget instanceof Node && slot.contains(event.relatedTarget)) return;
     if (event.type === "pointerleave") pointerInside = false;
     else if (!event.relatedTarget && slot.matches(":hover")) return;
@@ -272,7 +309,8 @@
     if (expanded) closing = setTimeout(() => dismiss(), 220);
   }
 
-  function followProfile() {
+  function followProfile(event: PointerEvent) {
+    if (event.pointerType === "touch") return;
     clearTimeout(closing);
     // Removing a cover can fire pointerenter without pointer movement.
     if (!pointerInside && inspect()) pointerInside = true;
@@ -299,6 +337,9 @@
       dismiss(!person.matches(":hover"));
     }
     const onBlur = () => dismiss(true);
+    const outside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !slot.contains(event.target)) dismiss(true);
+    };
     const observer = new MutationObserver(() => {
       if (slot.closest("[inert]") || document.querySelector("[data-turn-intro]")) dismiss(true);
     });
@@ -308,10 +349,12 @@
     const tableHost = slot.closest(".table");
     if (tableHost) observer.observe(tableHost, { childList: true });
     window.addEventListener("blur", onBlur);
+    window.addEventListener("pointerdown", outside, true);
     window.addEventListener("keydown", escape, true);
     return () => {
       observer.disconnect();
       window.removeEventListener("blur", onBlur);
+      window.removeEventListener("pointerdown", outside, true);
       window.removeEventListener("keydown", escape, true);
       clearTimeout(closing);
     };
@@ -322,6 +365,7 @@
   });
 
   function browse(event: PointerEvent) {
+    if (event.pointerType === "touch") return;
     pointerInside = false;
     preview = undefined;
     if (!small) return;
@@ -361,7 +405,9 @@
       const options = { signal: controller.signal, capture: true };
       window.addEventListener("pointermove", followPointer, options);
       window.addEventListener("pointerdown", followPointer, options);
-      document.documentElement.addEventListener("pointerleave", leave, { signal: controller.signal });
+      document.documentElement.addEventListener("pointerleave", event => {
+        if (event.pointerType !== "touch") leave();
+      }, { signal: controller.signal });
       window.addEventListener("blur", leave, { signal: controller.signal });
       return () => controller.abort();
     });
@@ -387,6 +433,7 @@
     onpointerleave={leaveProfile} onpointercancel={() => dismiss(true)} onpointermove={followProfile}
     onfocusout={leaveProfile} onfocusin={() => clearTimeout(closing)}>
     <button bind:this={person} class="person" class:targeted type="button" {@attach !small ? guide?.mark("passport") : undefined}
+      {@attach holdToInspect(inspect)}
       onpointerenter={enterSeat} onpointerleave={leaveSeat} onpointercancel={leaveSeat}
       onfocus={event => { if (event.currentTarget.matches(":focus-visible")) enterSeat(); }} onblur={leaveSeat}
       onclick={activate} aria-expanded={expanded} aria-controls={expanded ? handId + "-profile" : undefined}
@@ -494,7 +541,7 @@
           {:else}
             {@const cardCity = item.card.face.kind === "city" ? item.card.face.city : undefined}
             {@const eligible = !passive && handPick?.has(item.id)}
-            <div class="held-card" class:dismissed={item.id === dismissed}>
+            <div class="held-card" class:dismissed={item.id === dismissed} class:inspecting={held === item.id}>
               <button
                 style:anchor-name={actions || active ? `--${handId}-card-${i}` : undefined}
                 type="button" class="card" data-motion={actor("slot", seat + "/" + item.id)} data-hand-card={item.id}
@@ -508,12 +555,16 @@
                 aria-label={`${item.card.title} · ${name}${"effect" in item.card.face ? " · " + item.card.face.effect : ""}`}
                 aria-describedby={cardCity ? `${handId}-${i}` : undefined}
                 style:--tilt={tilt} style:--rise={rise}
-                onpointerenter={cardCity ? () => enterCard(cardCity) : undefined}
-                onpointerleave={cardCity ? () => leaveCard(cardCity) : undefined}
+                {@attach holdToInspect(() => previewCard(item.id, item.card))}
+                onpointerenter={cardCity ? e => { if (e.pointerType !== "touch") enterCard(cardCity); } : undefined}
+                onpointerleave={cardCity ? e => { if (e.pointerType !== "touch") leaveCard(cardCity); } : undefined}
                 onpointercancel={cardCity ? () => leaveCard(cardCity) : undefined}
                 onfocus={cardCity ? event => { if (event.currentTarget.matches(":focus-visible")) enterCard(cardCity); } : undefined}
                 onblur={cardCity ? () => leaveCard(cardCity) : undefined}
-                onclick={() => { if (!handPick || eligible) oncard(item.card, item.id, seat); }}
+                onclick={() => {
+                  if (small && !browsing) lastStack = handId;
+                  else if (!handPick || eligible) oncard(item.card, item.id, seat);
+                }}
               >
                 <PlayingCard {stock} card={item.card} thumbnail={small && !browsing} marks={item.marks} />
                 {#if handPick && selected.includes(item.id)}
@@ -633,9 +684,6 @@
     /* lint-design:allow-layout-math */
     margin-right: clamp(-5.25rem, (100% + var(--space-1) - var(--count) * 7.5rem) / var(--overlap), 0rem);
   }
-  section:is(:not(.small), .browsing) .fan:not(.holding) .stackable:is(:hover, :has(+ .card-actions:hover)) {
-    z-index: var(--z-hover);
-  }
   .holding .card { transition: none; }
   .vacancy { visibility: hidden; }
   /* The layout stage must measure a landing before the next arrival changes the fan. */
@@ -663,14 +711,21 @@
       padding-bottom: 0; margin-bottom: 0;
       padding-top: var(--space-5); margin-top: calc(-1 * var(--space-5));
     }
-    .held-card:not(.dismissed):hover .card-actions { display: block; }
+    .held-card.inspecting .card-actions { display: block; }
+    @media (hover: hover) {
+      .held-card:not(.dismissed):hover .card-actions { display: block; }
+    }
   }
-  section:is(:not(.small), .browsing) .fan:not(.holding) .card:is(:hover, :has(+ .card-actions:hover)) {
-    z-index: var(--z-hover);
-    transform: translateY(calc(var(--chosen-lift, 0rem) - 0.5rem)) scale(1.16);
-  }
-  section.small.browsing:not(.spreadUp) .fan:not(.holding) .card:is(:hover, :has(+ .card-actions:hover)) {
-    transform: translateY(calc(var(--chosen-lift, 0rem) + 0.5rem)) scale(1.16);
+  .inspecting .card { z-index: var(--z-hover); transform: translateY(-12%) scale(1.35); }
+  .small .inspecting .card { transform: translateY(12%) scale(1.35); }
+  @media (hover: hover) {
+    section:is(:not(.small), .browsing) .fan:not(.holding) .card:is(:hover, :has(+ .card-actions:hover)) {
+      z-index: var(--z-hover);
+      transform: translateY(calc(var(--chosen-lift, 0rem) - 0.5rem)) scale(1.16);
+    }
+    section.small.browsing:not(.spreadUp) .fan:not(.holding) .card:is(:hover, :has(+ .card-actions:hover)) {
+      transform: translateY(calc(var(--chosen-lift, 0rem) + 0.5rem)) scale(1.16);
+    }
   }
   .small { gap: var(--space-1); }
   .browsing { z-index: var(--z-hover); }

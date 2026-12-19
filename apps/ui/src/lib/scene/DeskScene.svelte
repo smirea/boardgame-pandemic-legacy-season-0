@@ -4,6 +4,7 @@
   import type { SupplyGroup } from "./supplyShelf.ts";
   import type { BoardCityPieces, BoardSatellite } from "./board.ts";
   import { restWhenStill } from "@stefan.inc/boardgame-engine/threlte";
+  import { holdToInspect } from "@stefan.inc/boardgame-engine/browser";
   import { T, useTask, useThrelte } from "@threlte/core";
   import { interactivity } from "@threlte/extras";
   import { getAbortSignal, onDestroy, onMount, untrack } from "svelte";
@@ -119,6 +120,28 @@
   const MAP_RESOLUTION = 2.5;
 
   const { renderer, scene, camera, size, dpr } = useThrelte();
+  onMount(() => {
+    const canvas = renderer.domElement;
+    // Threlte runs its hover raycast only on movement. A stationary hold needs one
+    // sample of the very same hit stack, including standee masks and shared stands.
+    const detach = holdToInspect(press => {
+      if (navigation?.dragging) return false;
+      canvas.dispatchEvent(new PointerEvent("pointermove", {
+        bubbles: true, pointerType: "touch", pointerId: press.pointerId, isPrimary: true,
+        clientX: press.clientX, clientY: press.clientY, buttons: 1,
+      }));
+      return true;
+    })(canvas);
+    // Native finger motion belongs to the camera, never to a hover preview.
+    function motion(event: PointerEvent) {
+      if (event.isTrusted && event.pointerType === "touch") event.stopPropagation();
+    }
+    canvas.addEventListener("pointermove", motion);
+    return () => {
+      canvas.removeEventListener("pointermove", motion);
+      detach();
+    };
+  });
   onDestroy(restWhenStill(renderer));
   onDestroy(captureOnRead(renderer, scene, camera));
   onDestroy(

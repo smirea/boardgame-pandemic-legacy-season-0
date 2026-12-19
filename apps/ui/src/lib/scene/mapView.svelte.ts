@@ -4,6 +4,7 @@ import { attachStageRaf, Stage } from "#lib/motion/stage.svelte.ts";
 import type { frameBoard } from "./framing.ts";
 
 const home = { x: 0, y: 0, zoom: 1 };
+type Point = { x: number; y: number };
 const directions: Record<string, [number, number]> = {
   a: [1, 0], arrowleft: [1, 0], d: [-1, 0], arrowright: [-1, 0],
   w: [0, 1], arrowup: [0, 1], s: [0, -1], arrowdown: [0, -1],
@@ -21,8 +22,10 @@ export class MapView {
   #pendingDx = 0;
   #pendingDy = 0;
   #pendingScale = 1;
+  #focus?: Point;
   #last = 0;
-  #drag?: { id: number; x: number; y: number };
+  #contacts = new Map<number, Point>();
+  #origin: Point = { x: 0, y: 0 };
   #board?: HTMLElement;
   dragging = $state(false);
   #suppress = false;
@@ -46,9 +49,9 @@ export class MapView {
     ] }, "passing");
   };
 
-  #move(dx: number, dy: number, scale = 1) {
+  #move(dx: number, dy: number, scale = 1, focus?: Point) {
     const frame = this.frame;
-    if (!frame || !this.enabled()) return;
+    if (!frame || frame.spanX <= 0 || frame.spanY <= 0 || !this.enabled()) return;
     const camera = this.#camera;
     const controls = this.#controls;
     const pose = this.pose;
@@ -62,7 +65,13 @@ export class MapView {
     controls.target.set(pose.x!, pose.y!, 0);
     camera.position.set(pose.x!, pose.y!, 1);
     if (scale !== 1) controls.dollyIn(scale);
-    else controls.pan(dx, dy);
+    if (focus) {
+      // Keep the same patch of paper between the fingers, even at the zoom limits.
+      const correction = 1 - camera.zoom / pose.zoom!;
+      dx += (focus.x - frame.midX) * correction;
+      dy += (focus.y - frame.midY) * correction;
+    }
+    if (dx || dy) controls.pan(dx, dy);
     const limit = (1 - 1 / camera.zoom) / 2;
     pose.x = MathUtils.clamp(controls.target.x, -limit, limit);
     pose.y = MathUtils.clamp(controls.target.y, -limit, limit);
@@ -95,21 +104,23 @@ export class MapView {
     this.#raf = requestAnimationFrame(this.#step);
   };
 
-  #queueInput(dx: number, dy: number, scale = 1) {
+  #queueInput(dx: number, dy: number, scale = 1, focus?: Point) {
     this.#pendingDx += dx;
     this.#pendingDy += dy;
     this.#pendingScale *= scale;
+    this.#focus ??= focus;
     if (this.#inputRaf) return;
     this.#inputRaf = requestAnimationFrame(() => {
       this.#inputRaf = 0;
       const moveX = this.#pendingDx;
       const moveY = this.#pendingDy;
       const dolly = this.#pendingScale;
+      const anchor = this.#focus;
+      this.#focus = undefined;
       this.#pendingDx = 0;
       this.#pendingDy = 0;
       this.#pendingScale = 1;
-      if (dolly !== 1) this.#move(0, 0, dolly);
-      if (moveX || moveY) this.#move(moveX, moveY);
+      this.#move(moveX, moveY, dolly, anchor);
     });
   }
 
@@ -121,11 +132,12 @@ export class MapView {
     this.#pendingDx = 0;
     this.#pendingDy = 0;
     this.#pendingScale = 1;
+    this.#focus = undefined;
     this.#held.clear();
-    if (this.#drag && this.#board?.hasPointerCapture(this.#drag.id)) {
-      this.#board.releasePointerCapture(this.#drag.id);
+    for (const id of this.#contacts.keys()) {
+      if (this.#board?.hasPointerCapture(id)) this.#board.releasePointerCapture(id);
     }
-    this.#drag = undefined;
+    this.#contacts.clear();
     this.dragging = false;
     this.#suppress = false;
   };
@@ -140,6 +152,7 @@ export class MapView {
     const overUi = (target: EventTarget | null) =>
       target instanceof Element && !!target.closest("[popover], [data-top-layer], [data-map-reset], aside");
     window.addEventListener("blur", this.stop, { signal: abort.signal });
+    window.addEventListener("resize", this.stop, { signal: abort.signal });
     window.addEventListener("keyup", event => this.#held.delete(event.key.toLowerCase()), options);
     board.addEventListener("wheel", event => {
       if (!this.enabled() || !event.deltaY || overUi(event.target)) return;
@@ -148,28 +161,45 @@ export class MapView {
       this.#queueInput(0, 0, Math.exp(pixels * (event.ctrlKey ? 0.01 : 0.0015)));
     }, { ...options, passive: false });
     board.addEventListener("pointerdown", event => {
-      if (!event.isPrimary || event.button !== 0) return;
-      this.#suppress = false;
-      if (!this.enabled() || !this.away || overUi(event.target)) return;
-      this.#drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
+      if (event.button !== 0) return;
+      if (event.isPrimary) this.#suppress = false;
+      if (!this.enabled() || overUi(event.target)) return;
+      const touch = event.pointerType === "touch";
+      if (!touch && (!event.isPrimary || !this.away)) return;
+      if ((!event.isPrimary && !this.#contacts.size) || this.#contacts.size >= 2) return;
+      this.#contacts.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (this.#contacts.size === 2) {
+        const { left, top } = board.getBoundingClientRect();
+        this.#origin = { x: left, y: top };
+        this.#suppress = this.dragging = true;
+        for (const id of this.#contacts.keys()) board.setPointerCapture(id);
+      }
     }, options);
     window.addEventListener("pointermove", event => {
-      const drag = this.#drag;
-      if (!drag || event.pointerId !== drag.id) return;
-      if (!this.enabled() || !this.away || !(event.buttons & 1)) return this.stop();
+      const drag = this.#contacts.get(event.pointerId);
+      if (!drag) return;
+      if (!this.enabled() || !(event.buttons & 1)) return this.stop();
       const dx = event.clientX - drag.x;
       const dy = event.clientY - drag.y;
-      if (!this.dragging && Math.hypot(dx, dy) < 5) return;
-      if (!this.dragging) board.setPointerCapture(drag.id);
-      this.#suppress = this.dragging = true;
+      if (this.#contacts.size === 2) {
+        const [a, b] = this.#contacts.values();
+        const other = a === drag ? b! : a!;
+        const distance = (x: number, y: number) => Math.max(1, Math.hypot(x - other.x, y - other.y));
+        this.#queueInput(dx / 2, dy / 2, distance(drag.x, drag.y) / distance(event.clientX, event.clientY), {
+          x: (drag.x + other.x) / 2 - this.#origin.x,
+          y: (drag.y + other.y) / 2 - this.#origin.y,
+        });
+      } else {
+        if (!this.dragging && Math.hypot(dx, dy) < (event.pointerType === "touch" ? 8 : 5)) return;
+        if (!this.dragging) board.setPointerCapture(event.pointerId);
+        this.#suppress = this.dragging = true;
+        this.#queueInput(dx, dy);
+      }
       drag.x = event.clientX;
       drag.y = event.clientY;
-      this.#queueInput(dx, dy);
     }, options);
     const end = (event: PointerEvent) => {
-      if (event.pointerId !== this.#drag?.id) return;
-      this.#drag = undefined;
-      this.dragging = false;
+      if (this.#contacts.delete(event.pointerId) && !this.#contacts.size) this.dragging = false;
     };
     window.addEventListener("pointerup", end, options);
     window.addEventListener("pointercancel", end, options);
@@ -177,7 +207,6 @@ export class MapView {
       if (!this.#suppress || !event.detail) return;
       event.preventDefault();
       event.stopImmediatePropagation();
-      this.#suppress = false;
     }, options);
     return () => {
       abort.abort();

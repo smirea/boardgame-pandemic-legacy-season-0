@@ -4,6 +4,7 @@ A design directive records a player experience the project owner has chosen. Rea
 
 | ID | Scope | Reference |
 | --- | --- | --- |
+| [014 · The unfolded table](014-touch.md) | Desktop-first touch gestures, panels and framing on the unfolded iPhone Duo | [Table & turns](../../../apps/ui/src/routes/debug/table/+page.svelte) |
 | [013 · 120 FPS performance](013-performance.md) | 8.33 ms frame budget, GPU instancing, 2D/3D motion decoupling, cached painters, off-thread audio, and `lint:perf` guardrails | [Performance linter](../../../scripts/lint-perf.ts) |
 | [012 · Card editions](012-decks.md) | Player and Threat prints, raised city badges, shared travel reward and keypad stickers | [Table checks](../../playtests/deck-editions.md) |
 | [011 · Effortless table](011-effortless-table.md) | Information at rest & on hover, direct-on-table play over modals, standardized `Beacon`, pannable zero-idle map, engine undo tribunal, living audio | [Implementation brief](../../../AGENTS.md) |

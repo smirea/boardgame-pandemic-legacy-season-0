@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onDestroy, untrack } from "svelte";
-  import type { TopLayerAlign, TopLayerPlacement } from "@stefan.inc/boardgame-engine/browser";
+  import { holdToInspect, type TopLayerAlign, type TopLayerPlacement } from "@stefan.inc/boardgame-engine/browser";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { AnchoredPopover } from "@stefan.inc/boardgame-engine/svelte";
   import type { Palette } from "#lib/scene/palette.ts";
@@ -84,8 +84,13 @@
     trigger.addEventListener("pointermove", (event) => {
       if (!suppressed && event.pointerType !== "touch") scheduleOpen();
     }, { signal });
-    trigger.addEventListener("pointerleave", close, { signal });
+    trigger.addEventListener("pointerleave", event => { if (event.pointerType !== "touch") close(); }, { signal });
     trigger.addEventListener("pointerdown", dismiss, { signal });
+    const detach = holdToInspect(() => {
+      if (hidden(el) || trigger.closest("[data-hand-card], .inspect-anchor")) return false;
+      open = true;
+      return true;
+    })(trigger);
     const observer = new MutationObserver(() => {
       if (hidden(el)) dismiss();
     });
@@ -94,6 +99,7 @@
     }
 
     return () => {
+      detach();
       controller.abort();
       observer.disconnect();
       untrack(close);

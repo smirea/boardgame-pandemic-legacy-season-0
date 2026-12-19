@@ -36,15 +36,12 @@
   ],
   "devDependencies": {
     "@google/genai": "^3.9.0",
-    "@stefan.inc/boardgame-engine": "^0.6.0",
+    "@stefan.inc/boardgame-engine": "^0.6.1",
     "@types/bun": "^1.4.5",
     "@types/node": "^26.6.6",
     "concurrently": "^10.0.7",
     "lefthook": "^2.2.2",
     "oxlint": "^1.95.0",
     "typescript": "^7.0.2"
-  },
-  "patchedDependencies": {
-    "@stefan.inc/boardgame-engine@0.6.0": "patches/@stefan.inc%2Fboardgame-engine@0.6.0.patch"
   }
 }

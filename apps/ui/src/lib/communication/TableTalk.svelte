@@ -42,6 +42,7 @@
   let layerRect: { left: number; top: number; width: number; height: number } | null = null;
   let scope: HTMLDivElement;
   let rail = $state<HTMLElement>();
+  let pinging = $state(false);
   let point = $state.raw<Point2D | null>(null);
   let pointer: { x: number; y: number } | null = null;
   let capture: number | null = null;
@@ -143,6 +144,7 @@
   }
 
   function release() {
+    pinging = false;
     finish();
     tools.letGo();
     tools.dropEraser();
@@ -165,6 +167,31 @@
     if (tool === "pen") tools.holdPen();
     else tools.toggleEraser();
   }
+
+  function togglePing() {
+    const activate = !pinging;
+    cancel();
+    pinging = activate;
+  }
+
+  // An armed ping owns the next tap, including taps on a live card or a story control.
+  $effect(() => {
+    if (!pinging) return;
+    const controller = new AbortController();
+    const options = { capture: true, signal: controller.signal };
+    window.addEventListener("pointerdown", event => {
+      if (event.target instanceof Node && rail?.contains(event.target)) return;
+      event.stopImmediatePropagation();
+    }, options);
+    window.addEventListener("click", event => {
+      if (!event.detail || (event.target instanceof Node && rail?.contains(event.target))) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      pinging = false;
+      pingAtPoint(event.clientX, event.clientY);
+    }, options);
+    return () => controller.abort();
+  });
 
   function down(event: PointerEvent) {
     if (!enabled || !tools.tool || event.button !== 0 || !event.isPrimary || capture !== null) return;
@@ -205,7 +232,7 @@
 
   function key(event: KeyboardEvent) {
     if (!canPing || event.defaultPrevented || event.isComposing || event.metaKey || event.ctrlKey || event.altKey) return;
-    if (event.key === "Escape" && (tools.tool || capture !== null)) {
+    if (event.key === "Escape" && (pinging || tools.tool || capture !== null)) {
       release();
     } else if (isTyping(event)) return;
     else {
@@ -293,8 +320,13 @@
         aria-pressed={clearing} onclick={() => clearing ? tools.clear() : select("eraser")}>{clearing ? "Clear" : "Erase"}</button>
     {/if}
     <SoundControl rail onopen={cancel} />
+    <button class="touch" type="button" data-tool="ping" aria-pressed={pinging} aria-keyshortcuts="Tab" onclick={togglePing}>Ping</button>
+    {#if enabled}
+      <button class="touch" type="button" data-tool="pen" aria-pressed={tools.tool === "pen"} aria-keyshortcuts="F"
+        onclick={() => tools.tool ? cancel() : select("pen")}>{tools.tool ? "Done" : "Draw"}</button>
+    {/if}
     {#if visible && onreset}
-      <button type="button" data-map-reset aria-keyshortcuts="R" data-ping="hud:fit" onclick={onreset}>Reset view · R</button>
+      <button type="button" data-map-reset aria-keyshortcuts="R" data-ping="hud:fit" onclick={() => { pinging = false; onreset?.(); }}>Reset view<span> · R</span></button>
     {/if}
     {#if soundscape.speakingContact}
       {@const take = soundscape.speakingContact}
@@ -350,6 +382,13 @@
     font-size: var(--font-size-label); cursor: pointer;
   }
   [data-map-reset] { border-left: 1px solid var(--border-strong); }
+  .touch { display: none; }
+  @media (any-pointer: coarse) {
+    nav:not(.sequence) { --tool-width: 2.75rem; }
+    .touch { display: block; }
+    button { min-width: 2.75rem; }
+    [data-map-reset] span { display: none; }
+  }
   button:enabled:not([aria-pressed="true"]):hover { color: var(--signal-attention); }
   button[aria-pressed="true"] { background: var(--surface-saffron); color: var(--ink-paper); }
 </style>

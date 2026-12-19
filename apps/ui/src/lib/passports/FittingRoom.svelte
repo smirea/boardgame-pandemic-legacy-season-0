@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { holdToInspect } from "@stefan.inc/boardgame-engine/browser";
   import Beacon from "#lib/symbols/Beacon.svelte";
   import "@fontsource/eb-garamond/latin-600.css";
   import "@fontsource/eb-garamond/latin-600-italic.css";
@@ -152,6 +153,8 @@
   });
 </script>
 
+<svelte:window onpointerdowncapture={event => { if (tile && event.pointerType === "touch") endPreview(); }} />
+
 <section
   class="fitting"
   style:--paper={`url("${paper}")`}
@@ -199,10 +202,14 @@
                   aria-pressed={active}
                   aria-label={(removable ? "Remove " : "") + choice.label + (isNew ? " · New" : "") + (taken ? " · " + assignmentLabel(choice) + " " + wearerName(taken) : "")}
                   aria-describedby={inspecting ? hintId : undefined}
+                  {@attach holdToInspect(event => {
+                    if (event.target instanceof Element) tile = event.target.closest("button") ?? undefined;
+                  })}
                   onpointermove={(e) => {
                     if (e.currentTarget !== pointed && !e.buttons) tile = pointed = e.currentTarget;
                   }}
                   onpointerleave={(e) => {
+                    if (e.pointerType === "touch") return;
                     if (pointed === e.currentTarget) pointed = undefined;
                     if (tile === e.currentTarget) tile = undefined;
                   }}

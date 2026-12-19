@@ -359,7 +359,7 @@
         <button type="button" disabled={!checkpoint} onclick={() => { loadTable(checkpoint!); staged = "Checkpoint"; open = false; }}>Restore</button>
         <button type="button" onclick={() => { open = false; markDirty(); }}>Return to table</button>
       </header>
-      <p>Rehearse on an isolated copy. Restage repeats the selected start with the current seed and people. Click a city to act or compare orders. Hover unavailable orders to inspect restrictions. Done confirms only while actions remain.</p>
+      <p>Rehearse on an isolated copy. Restage repeats the selected start with the current seed and people. Click a city to act or tap it to compare orders. Hover or hold to inspect. Pinch to zoom, drag to pan and reset to fit. Check four full hands in both orientations and rotate mid-order. Done confirms only while actions remain.</p>
       <div class="events">
         <DeckSettings />
         <button type="button" onclick={() => stageEditions(false, true)}>Regional promotion</button>
@@ -455,7 +455,7 @@
   button:hover, [aria-pressed="true"] { color: var(--signal-attention); }
   button:disabled { opacity: 0.45; cursor: default; }
   input[type="number"] { width: 6rem; }
-  .inventory { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
+  .inventory { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); gap: var(--space-2); }
   .inventory button { padding: var(--space-3); text-align: left; display: grid; align-content: start; gap: var(--space-1); }
   .inventory button:disabled { opacity: 1; color: var(--ink-muted); cursor: not-allowed; }
   .inventory button:disabled span:first-of-type { color: var(--signal-attention); }

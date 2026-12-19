@@ -4,6 +4,7 @@
   import { matchesForecast } from "#lib/session/liveStage.ts";
   import type { LiveStage } from "#lib/session/protocol.ts";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { holdToInspect } from "@stefan.inc/boardgame-engine/browser";
   import { pack, TRACKING_DEVICE_LIMIT, type PlayerView, type ThreatCard } from "@repo/game";
   import { threatCard } from "./catalog.ts";
   import type { CardStock } from "./print.ts";
@@ -80,7 +81,9 @@
       <ol style:--columns={Math.ceil(cards.length / rows)} style:--rows={rows}>
         {#each cards as card, i (card.id)}
           <!-- A local reorder keeps the original slot. Observers receive the ping too. -->
-          <li onpointerenter={() => inspected = card} onpointerleave={() => inspected = undefined}
+          <li onpointerenter={e => { if (e.pointerType !== "touch") inspected = card; }}
+            onpointerleave={e => { if (e.pointerType !== "touch") inspected = undefined; }}
+            {@attach holdToInspect(() => { inspected = card; })}
             data-motion={actor("slot", card.id)} data-ping={`${forecast ? "forecast" : "known"}-slot:${source.indexOf(card) + 1}`}>
             <strong>{i === 0 ? "1 · Top" : i + 1}</strong>
             {#if editable && cards.length > 1}

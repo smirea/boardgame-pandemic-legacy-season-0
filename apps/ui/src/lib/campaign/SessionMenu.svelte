@@ -58,6 +58,7 @@
     <section>
       {#if session.room}<p>{session.locked ? "Private room" : "Room"} · {session.room} · {session.connectionLabel}</p>{/if}
       <AudioMixer />
+      <p class="gestures">Hold to inspect. Pinch to zoom, then drag the map. Tap a city to see its orders. For a ping, tap Ping and then your target.</p>
       {#if guide}
         <div class="tutorials">
           <button type="button" aria-pressed={guide.enabled} onclick={() => guide.toggle()}>Tutorials {guide.enabled ? "on" : "off"}</button>
@@ -113,6 +114,10 @@
   article { /* lint-design:allow-scroll */ overflow-y: auto; max-height: calc(100dvh - 2rem); width: 32rem; padding: var(--space-5); background: var(--surface-desk); color: var(--ink-primary); box-shadow: var(--shadow-document); }
   .shared { display: grid; width: 62rem; grid-template-columns: 1fr 1fr; gap: var(--space-8); align-items: center; }
   p { margin-bottom: var(--space-1); }
+  .gestures { display: none; }
+  @media (any-pointer: coarse) {
+    .gestures { display: block; margin-top: var(--space-3); color: var(--ink-muted); }
+  }
   p[role="alert"] { margin-block: var(--space-3); color: var(--signal-warning); }
   div { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); margin-top: var(--space-3); border-top: 1px solid var(--border-strong); padding-top: var(--space-3); }
   button { cursor: pointer; padding: var(--space-2); background: var(--surface-chrome); }

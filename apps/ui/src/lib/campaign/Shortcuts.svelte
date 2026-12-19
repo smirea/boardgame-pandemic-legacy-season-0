@@ -29,7 +29,8 @@
         { keys: ["Click piece"], label: guide?.campaign() && guide.disclosed("treat")
           ? "Neutralize a local agent, treat a cube or select a van"
           : "Neutralize a local agent or select a van" },
-        { keys: ["Hover"], label: "See City card orders or inspect a portrait" },
+        { keys: ["Hover", "Hold"], label: "Inspect cards, portraits, orders and piles" },
+        { keys: ["Tap city"], label: "Choose an order, or finish an order already aimed" },
         { keys: ["Tab"], label: "Ping the map or element at your pointer" },
         { keys: ["Wheel", "Pinch"], label: "Zoom the map" },
         { keys: ["Drag", "WASD", "Arrows"], label: "Pan the zoomed map" },

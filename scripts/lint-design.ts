@@ -83,7 +83,7 @@ const RULES = {
   "trapped-tooltip":
     "Tooltips (role=\"tooltip\") must mount in the browser Top Layer (popover=\"manual\" or anchoredTopLayer/centeredTopLayer from #lib/surfaces/portal.ts), use position: fixed (never position: absolute), and declare pointer-events: none for non-interactive states.",
   "no-phone-breakpoint":
-    "Laptop viewports only (minimum 1440x932). Remove phone/tablet breakpoints (< 1024px / 64rem, orientation: portrait, sm:/md:).",
+    "Keep the desktop baseline. Adapt unfolded layouts with container queries instead of phone viewport breakpoints (< 1024px / 64rem, orientation: portrait, sm:/md:).",
   "no-css-gradient":
     "No CSS gradient material fakes in table UI. Render real textures via canvas painters (#lib/surfaces/materials.ts, PaperSheet) or 3D materials.",
   "ambient-animation-gate":

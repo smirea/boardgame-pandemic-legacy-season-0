@@ -15,6 +15,7 @@
     stock = "security",
     align = "left",
     placement = "bottom",
+    open = $bindable(false),
     pinned = false,
     retainOnActivation = false,
     interactive = false,
@@ -35,6 +36,7 @@
     stock?: PaperStock;
     align?: TopLayerAlign;
     placement?: TopLayerPlacement;
+    open?: boolean;
     pinned?: boolean;
     retainOnActivation?: boolean;
     interactive?: boolean;
@@ -56,6 +58,7 @@
 
 <AnchoredPopover
   {trigger}
+  bind:open
   {align}
   {placement}
   {pinned}

@@ -60,31 +60,14 @@
   const flight = $derived(motion.flight);
   let inspecting = $state.raw<{ card: Card; id: string; trigger: HTMLButtonElement }>();
   const pileSlipDisabled = $derived(slipDisabled || !!inspecting || !tally || !!flight);
-  let spotting = $state(false);
-  let unspot: ReturnType<typeof setTimeout> | undefined;
-  function spot(active: boolean) {
-    clearTimeout(unspot);
-    if (spotting === active) return;
-    spotting = active;
-    onriskhover?.(active);
-  }
-  $effect(() => {
-    if (pileSlipDisabled) spot(false);
-  });
+  // The heatmap follows the actual slip, including the gap crossed by a mouse
+  // and the interval after a finger releases a held deck.
+  const previews = $state({ player: false, threat: false, risk: false });
+  const spotting = $derived(!pileSlipDisabled && (previews.threat || (previews.risk && !!risks?.length)));
+  $effect(() => { onriskhover?.(spotting); });
   $effect(() => {
     if (!deckPrompt || slipDisabled) hoveredPile = null;
   });
-  onDestroy(() => clearTimeout(unspot));
-  const riskEvents = {
-    onpointerenter: () => { if (!pileSlipDisabled) spot(true); },
-    // A flight can end under a resting pointer, so the next movement counts as entering.
-    onpointermove: () => { if (!pileSlipDisabled) spot(true); },
-    // The pointer has the same 140 ms as the sheet to cross the gap into it.
-    onpointerleave: () => {
-      clearTimeout(unspot);
-      unspot = setTimeout(() => spot(false), 140);
-    },
-  };
 
   let calendarAnchor = $state<HTMLElement>();
   let calendarOpen = $state(false);
@@ -383,7 +366,7 @@
   }
 </script>
 
-<svelte:window onblur={() => { spot(false); hoveredPile = null; }} />
+<svelte:window onblur={() => hoveredPile = null} />
 
 {#if motion.increase}
   <EscalationSequence scene={{ kind: "increase", progress: beat, ...motion.increase }} reduced={motion.table.reduced} />
@@ -455,21 +438,16 @@
   <div
     class="deck-pile" class:landscape={item.key === "threat"}
     style={position(pile(item.key))}
-    onpointerenter={() => {
-      hoveredPile = item.key;
-      if (item.key === "threat") riskEvents.onpointerenter();
-    }}
-    onpointermove={item.key === "threat" ? riskEvents.onpointermove : undefined}
+    onpointerenter={() => hoveredPile = item.key}
     onpointerleave={() => {
       if (hoveredPile === item.key) hoveredPile = null;
-      if (item.key === "threat") riskEvents.onpointerleave();
     }}
     onpointercancel={() => {
       if (hoveredPile === item.key) hoveredPile = null;
     }}
   >
     <InspectSlip palette={assets.palette} headline={`${item.label} · ${item.count}`} placement={previewRisk ? "bottom" : "top"} interactive wide={!previewRisk} compact={previewRisk} delay={activePrompt ? 300 : undefined}
-      align={item.key === "player" ? "right" : "left"} pinned={pinned === item.key} ondismiss={() => { if (item.key === "threat") spot(false); pinned = undefined; }}
+      align={item.key === "player" ? "right" : "left"} bind:open={previews[item.key]} pinned={pinned === item.key} ondismiss={() => pinned = undefined}
       disabled={pileSlipDisabled || !deckSheet}>
       {#snippet trigger()}
         <button type="button" class="pile" class:empty={!item.count}
@@ -480,7 +458,7 @@
           style:--depth={Math.min(9, Math.ceil(item.count / 5)) + "px"}
           onclick={() => {
             if (activePrompt || !deckSheet) {
-              spot(false);
+              previews[item.key] = false;
               pinned = undefined;
               item.click();
             } else toggle(item.key);
@@ -502,7 +480,7 @@
               {#if risks?.some(r => r.kind === "outbreak")}<span class="band outbreak">Outbreak</span>{/if}
             </div>
           {/if}
-          <button type="button" onclick={() => { spot(false); pinned = "threat"; }}>Inspect Threat deck →</button>
+          <button type="button" onclick={() => pinned = "threat"}>Inspect Threat deck →</button>
         </div>
       {:else}
         {@render deckSheet?.(item.key)}
@@ -618,13 +596,12 @@
       {left} in reserve
     </InspectSlip>
     {#if risks?.length}
-      <InspectSlip palette={assets.palette} headline="Primed flashpoints" pinned={pinned === "risk"} ondismiss={() => pinned = undefined} interactive tone="refusal" align="right" placement="bottom" compact disabled={slipDisabled}>
+      <InspectSlip palette={assets.palette} headline="Primed flashpoints" bind:open={previews.risk} pinned={pinned === "risk"} ondismiss={() => pinned = undefined} interactive tone="refusal" align="right" placement="bottom" compact disabled={slipDisabled}>
         {#snippet trigger()}
           <button
             class="risk-pill"
             type="button"
             aria-label={`${riskCityCount} ${riskCityCount === 1 ? "city" : "cities"} at risk`}
-            {...riskEvents}
             onclick={oninspect ?? (() => toggle("risk"))}
           >
             <InlineSymbol id={risks.some(r => r.kind === "outbreak") ? "outbreak" : "incident"} />
@@ -734,9 +711,14 @@
     display: none; position: absolute; bottom: 153%; inset-inline: -22.5%; pointer-events: none;
     background: var(--surface-chrome); color: var(--surface-manila); padding: var(--space-2); box-shadow: var(--shadow-slip);
   }
-  .laid:enabled:is(:hover, :focus-visible) .consequence { display: block; }
-  .laid:enabled:is(:hover, :focus-visible) { z-index: var(--z-hover); }
-  .laid:enabled:is(:hover, :focus-visible) .face { transform: translateY(-8%) rotate(var(--straighten)) scale(1.45); }
+  .laid:enabled:is(:active, :focus-visible) .consequence { display: block; }
+  .laid:enabled:is(:active, :focus-visible) { z-index: var(--z-hover); }
+  .laid:enabled:is(:active, :focus-visible) .face { transform: translateY(-8%) rotate(var(--straighten)) scale(1.45); }
+  @media (hover: hover) {
+    .laid:enabled:hover .consequence { display: block; }
+    .laid:enabled:hover { z-index: var(--z-hover); }
+    .laid:enabled:hover .face { transform: translateY(-8%) rotate(var(--straighten)) scale(1.45); }
+  }
   @media (prefers-reduced-motion: no-preference) {
     .laid:not(.reduced) .face { transition: transform var(--duration-fast) var(--ease-mechanical); }
   }

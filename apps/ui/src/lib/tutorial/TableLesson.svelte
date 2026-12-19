@@ -149,6 +149,9 @@
 <svelte:window onkeydown={key} />
 
 {#snippet stepper(topic: Topic)}
+  {#if topic === "overview" || topic === "turn"}
+    <p class="gestures">Hold to inspect. Pinch to zoom, drag to pan. Tap a city for orders.</p>
+  {/if}
   <button type="button" data-tip-guide data-ping={standalone ? "hud:guide" : undefined}
     onclick={() => guide.showHandbook(handbookSection ?? handbookSectionFor(topic))}>Field guide</button>
   {#if totalSteps > 1}
@@ -202,6 +205,10 @@
     filter: drop-shadow(0 0 0.11rem var(--ink-paper)); pointer-events: none; }
   .instruction { width: 31rem; }
   .standalone { width: 100%; }
+  .gestures { display: none; }
+  @media (any-pointer: coarse) {
+    .gestures { display: block; flex-basis: 100%; font-size: var(--font-size-label); }
+  }
   span { margin-left: auto; font-size: var(--font-size-label); font-variant-numeric: tabular-nums; }
   button { cursor: pointer; padding: var(--space-1) var(--space-2-5); font-size: var(--font-size-label); font-weight: 600; }
   button[aria-disabled="true"] { opacity: 0.4; cursor: default; }

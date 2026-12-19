@@ -19,6 +19,8 @@
 
 html {
   font-size: clamp(16px, min(100vw / 90, 100vh / 56.25), 32px);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 html,
@@ -32,6 +34,15 @@ body {
 
 button {
   font: inherit;
+}
+
+@media (any-pointer: coarse) {
+  :where(button, a, summary, [role="button"]) { touch-action: manipulation; }
+  :where(button, [role="button"], .inspect-anchor, canvas, [data-game-table] img) {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
 }
 
 :focus {
