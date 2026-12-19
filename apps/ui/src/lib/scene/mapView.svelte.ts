@@ -4,6 +4,7 @@ import { attachStageRaf, Stage } from "#lib/motion/stage.svelte.ts";
 import type { frameBoard } from "./framing.ts";
 
 const home = { x: 0, y: 0, zoom: 1 };
+const wheelLimit = 2.4;
 type Point = { x: number; y: number };
 const directions: Record<string, [number, number]> = {
   a: [1, 0], arrowleft: [1, 0], d: [-1, 0], arrowright: [-1, 0],
@@ -35,7 +36,6 @@ export class MapView {
     this.#camera.position.z = 1;
     this.#controls = new OrbitControls(this.#camera);
     this.#controls.minZoom = 1;
-    this.#controls.maxZoom = 2.4;
   }
 
   get pose() { return this.#stage.poses.map!; }
@@ -64,7 +64,12 @@ export class MapView {
     camera.zoom = pose.zoom!;
     controls.target.set(pose.x!, pose.y!, 0);
     camera.position.set(pose.x!, pose.y!, 1);
-    if (scale !== 1) controls.dollyIn(scale);
+    if (scale !== 1) {
+      // Switching from pinch to wheel must not snap an already closer view back out.
+      const pinch = focus && "pinchZoom" in frame ? frame.pinchZoom : 0;
+      controls.maxZoom = Math.max(wheelLimit, camera.zoom, pinch);
+      controls.dollyIn(scale);
+    }
     if (focus) {
       // Keep the same patch of paper between the fingers, even at the zoom limits.
       const correction = 1 - camera.zoom / pose.zoom!;

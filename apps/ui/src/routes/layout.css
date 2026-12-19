@@ -47,7 +47,7 @@ button {
 }
 
 @media (any-pointer: coarse) {
-  html { --touch-target: 2.75rem; }
+  html { --touch-target: var(--token-size-lg); }
   :where(button, a, summary, [role="button"]) { touch-action: manipulation; }
   :where(button, [role="button"], .inspect-anchor, canvas, [data-game-table] img) {
     -webkit-touch-callout: none;

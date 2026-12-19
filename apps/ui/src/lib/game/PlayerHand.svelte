@@ -209,13 +209,16 @@
     if (!held) return;
     if (choosing || !row.includes(held) || (small && !browsing)) return clearHeld();
     const outside = (event: PointerEvent) => {
-      if (!(event.target instanceof Element && handRoot.contains(event.target) && event.target.closest(".card-actions"))) clearHeld();
+      if (event.type === "pointermove" && event.pointerType === "touch") return;
+      if (!(event.target instanceof Element && handRoot.contains(event.target) && event.target.closest(".inspecting"))) clearHeld();
     };
     window.addEventListener("pointerdown", outside, true);
+    window.addEventListener("pointermove", outside, true);
     window.addEventListener("click", clearHeld);
     window.addEventListener("blur", clearHeld);
     return () => {
       window.removeEventListener("pointerdown", outside, true);
+      window.removeEventListener("pointermove", outside, true);
       window.removeEventListener("click", clearHeld);
       window.removeEventListener("blur", clearHeld);
     };

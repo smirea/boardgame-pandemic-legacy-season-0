@@ -46,6 +46,10 @@
   const activeKey = $derived(standalone ? sequenceId : sequence ? `sequence/${sequence.id}` : undefined);
   const activeTopic = $derived(standalone ? steps![page] : step?.topic);
   const totalSteps = $derived(standalone ? steps!.length : sequence?.steps.length ?? 0);
+  $effect(() => {
+    void page;
+    if (lesson) lesson.scrollTop = 0;
+  });
 
   $effect.pre(() => {
     void guide.generation;
@@ -194,7 +198,7 @@
   <svg class="pointer" width={surface.width} height={surface.height} aria-hidden="true">
     <line x1={target.x + radius * Math.cos(angle)} y1={target.y + radius * Math.sin(angle)} x2={endX} y2={endY} />
   </svg>
-  <div class="instruction" bind:this={lesson} bind:clientWidth={width} bind:clientHeight={height} style:transform={`translate(${x}px, ${y}px) translateY(-50%)`}
+  <div class="instruction" class:opening={view?.phase === "setup.threat"} bind:this={lesson} bind:clientWidth={width} bind:clientHeight={height} style:transform={`translate(${x}px, ${y}px) translateY(-50%)`}
     aria-live="polite">
     <RuleCard {palette} topic={step.topic} prompt={step.prompt} group={Math.floor(draws / 3)} {goal}
       city={lastCity} agents={lastCity && view?.game ? view.game.cities[lastCity].agents : undefined}>
@@ -214,6 +218,7 @@
       overflow-y: auto; /* lint-design:allow-scroll */
       overscroll-behavior: contain;
     }
+    .instruction.opening { width: 35rem; max-height: calc(var(--map-height) - 4.75rem); }
   }
   .standalone { width: 100%; }
   .gestures { display: none; }

@@ -384,6 +384,8 @@
   [data-map-reset] { border-left: 1px solid var(--border-strong); }
   .touch { display: none; }
   @media (any-pointer: coarse) {
+    /* Start a stroke on a deck or supply as well as on the map. The hand and rails still sit above it. */
+    .working { z-index: var(--z-hud); }
     nav:not(.sequence, .inspection) { left: calc(var(--touch-target) + 1.125rem); }
     .touch { display: block; }
     button { min-width: var(--touch-target); height: var(--touch-target); }

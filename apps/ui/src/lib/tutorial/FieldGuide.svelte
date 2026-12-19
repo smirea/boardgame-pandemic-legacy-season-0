@@ -79,15 +79,15 @@
     </div>
   </header>
   {#key active.id}
-  <div class="spread">
-    {#each active.rows as row, r (active.id + "-" + r)}
-      <div class="row" class:three={row.length === 3} data-ping-fallback={`guide-tab:${active.id}`} data-ping-no-feedback>
-        {#each row as topic (topic)}
-          <RuleCard {topic} {palette} />
-        {/each}
-      </div>
-    {/each}
-  </div>
+    <div class="spread">
+      {#each active.rows as row, r (active.id + "-" + r)}
+        <div class="row" class:three={row.length === 3} data-ping-fallback={`guide-tab:${active.id}`} data-ping-no-feedback>
+          {#each row as topic (topic)}
+            <RuleCard {topic} {palette} />
+          {/each}
+        </div>
+      {/each}
+    </div>
   {/key}
   <footer>
     <button type="button" disabled={activeIndex === 0} onclick={() => section = sections[activeIndex - 1]!.id}>

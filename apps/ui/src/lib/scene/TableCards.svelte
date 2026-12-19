@@ -191,24 +191,29 @@
     return { x, y, width: surface.toScreen({ ...spot, x: spot.x + spot.width }).x - x, turn: 0, flip: 0 };
   }
   // Keep every landing fixed as the stack grows, clear of the Threat prompt and Orders rail.
+  const stride = $derived(room && !motion.row?.opening ? 0.32 : 0.21);
   const slots = $derived.by(() => {
     if (!motion.row) return [];
     const { count, opening } = motion.row;
     const rem = rootFontSizePx();
-    const stride = room && !opening ? 0.32 : 0.21;
     const span = 1 + (count - 1) * stride;
-    const bottom = room ? room.bottom - rem * 0.5 : surface.height - (opening ? 0.75 : 11) * rem;
+    const bottom = opening ? surface.height - rem * 0.75 : room ? room.bottom - rem * 0.5 : surface.height - 11 * rem;
     const deck = pile("threat");
-    const start = deck.x + deck.width / 2 + rem;
+    // Before the deal, the empty hand rail has space for all nine cards and leaves the red pile free.
+    const start = opening && room ? 14.5 * rem : deck.x + deck.width / 2 + rem;
     const right = room ? room.right - rem * 0.5 : surface.width - 15.5 * rem;
-    const sydney = surface.toScreen(CITY_POS.sydney).x - 2.5 * rem;
-    const agents = shelf.find(group => group.item.miniature === "agent");
-    const top = agents ? surface.toScreen({ x: agents.x, y: agents.y + agents.halfH }).y + rem / 2 : 0;
-    const width = room
-      ? Math.min(14 * rem, room.height * 0.64, Math.max(7 * rem, (right - start) / span))
-      : opening
-      ? Math.max(10 * rem, Math.min(15.5 * rem, (surface.width - 31 * rem) / span))
-      : Math.max(10 * rem, Math.min(14 * rem, (Math.min(right, sydney) - start) / span, (bottom - top) * 1.4));
+    let width: number;
+    if (room) {
+      const maxWidth = opening ? (bottom - room.bottom - rem * 0.5) * 1.4 : 14 * rem;
+      width = Math.min(maxWidth, room.height * 0.64, Math.max(7 * rem, (right - start) / span));
+    } else if (opening) {
+      width = Math.max(10 * rem, Math.min(15.5 * rem, (surface.width - 31 * rem) / span));
+    } else {
+      const sydney = surface.toScreen(CITY_POS.sydney).x - 2.5 * rem;
+      const agents = shelf.find(group => group.item.miniature === "agent");
+      const top = agents ? surface.toScreen({ x: agents.x, y: agents.y + agents.halfH }).y + rem / 2 : 0;
+      width = Math.max(10 * rem, Math.min(14 * rem, (Math.min(right, sydney) - start) / span, (bottom - top) * 1.4));
+    }
     const left = opening && !room ? (surface.width - width * span) / 2 : Math.min(right - width * span, Math.max(rem, start));
     return Array.from({ length: count }, (_, index) => ({
       x: left + width * (0.5 + index * stride),
@@ -392,7 +397,7 @@
 {#each spread as card, i (card.id)}
   {@const pose = discardSlot(i)}
   <button type="button" class="laid" class:overlapped={i + 1 < spread.length}
-    style={position(pose)} style:--straighten={-pose.turn + "deg"}
+    style={position(pose)} style:--straighten={-pose.turn + "deg"} style:--exposed={stride * 100 + "%"}
     disabled={slipDisabled || motion.busy || !!inspecting} data-ping={`card:${card.id}`} data-ping-fallback="deck:threat-discard"
     aria-label={`Threat ${i + 1} · ${card.print.title}`} class:reduced={motion.table.reduced}
     {@attach feedback("Flipped Threat", () => ({ card: card.id }))}>
@@ -721,7 +726,7 @@
   }
   .laid { cursor: zoom-in; pointer-events: none; z-index: var(--z-hud); }
   .laid:enabled:not(.overlapped) { pointer-events: auto; }
-  .laid.overlapped:enabled::before { content: ""; position: absolute; inset: 0 79% 0 0; pointer-events: auto; }
+  .laid.overlapped:enabled::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--exposed); pointer-events: auto; }
   .face { display: block; pointer-events: none; box-shadow: var(--shadow-lifted); transform-origin: bottom; }
   .consequence {
     display: none; position: absolute; bottom: 153%; inset-inline: -22.5%; pointer-events: none;
@@ -772,6 +777,9 @@
   .discard-pile .pile { display: block; cursor: default; }
   .pile { transition: box-shadow var(--duration-fast), translate var(--duration-fast); }
   .deck-pile { z-index: 1; }
+  @media (any-pointer: coarse) {
+    .deck-pile .pile::after { content: ""; position: absolute; inset: min(0rem, 50% - var(--touch-target) / 2); }
+  }
   .ping-anchor { position: absolute; pointer-events: none; }
   .deck-prompt {
     position: absolute;

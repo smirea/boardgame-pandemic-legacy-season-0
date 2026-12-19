@@ -1,6 +1,7 @@
 <script lang="ts">
   import { identityDetails } from "#lib/passports/identityDetails.ts";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
+  import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import RuleLinks from "#lib/tutorial/RuleLinks.svelte";
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
   import { referencedMechanics } from "#lib/tutorial/mechanics.ts";
@@ -80,11 +81,16 @@
         {@const available = take && canAdvance(session)}
         {@const label = holder ? card.title + " · " + nameOf(view, holder) : "Take " + card.title}
         <article class:taken={!!holder} data-ping={`temp-alias:${occupation}`}>
-          <button type="button" data-briefing-step={available ? "" : undefined} aria-disabled={!available} aria-label={label}
-            aria-describedby={`${id}-${occupation}`} onclick={() => available && session.send(take!)}>
-            <PlayingCard stock={assets} {card} />
-            <span hidden id={`${id}-${occupation}`}>{card.text}</span>
-          </button>
+          <InspectSlip {palette} headline={card.title} compact>
+            {#snippet trigger()}
+              <button type="button" data-briefing-step={available ? "" : undefined} aria-disabled={!available} aria-label={label}
+                aria-describedby={`${id}-${occupation}`} onclick={() => available && session.send(take!)}>
+                <PlayingCard stock={assets} {card} />
+                <span hidden id={`${id}-${occupation}`}>{card.text}</span>
+              </button>
+            {/snippet}
+            {#if card.face.kind === "alias"}<RulesCopy text={card.face.ability + " " + card.face.cover} />{/if}
+          </InspectSlip>
           {#if holder}
             {#if release && canAdvance(session)}
               <button type="button" class="holder" data-ink aria-label={`Return ${card.title} for ${nameOf(view, holder)}`}
@@ -118,13 +124,13 @@
         {#if guide}<button type="button" class="open-guide" data-ping="hud:guide" onclick={() => guide.showHandbook("characters")}>Field guide</button>{/if}
       </div>
     {/if}
-    <div>
+    <div class="identities">
       {#each choices as command (command.affiliation)}
         {@const alias = view.campaign.passports[color].aliases[command.affiliation]}
         {@const { occupation, specialty, cover, assets, liabilities } = identityDetails(alias)}
         {@const mechanics = referencedMechanics([occupation?.text, specialty?.text].filter(Boolean).join(" "), topic => guide?.allows(topic) ?? true)}
         <button data-present type="button" data-ping={`alias:${color}:${command.affiliation}`} data-briefing-step disabled={!canAdvance(session)} onclick={() => session.send(command)}>
-          <AgentPortrait label={alias.name} {palette} seat={color} affiliation={command.affiliation} transparent size="xl" />
+          <div class="portrait"><AgentPortrait label={alias.name} {palette} seat={color} affiliation={command.affiliation} transparent fill size="xl" /></div>
           <strong><InlineSymbol id={command.affiliation} /> {alias.name}</strong>
           <small>{specialty ? specialty.name + " · " : ""}Cover {cover}</small>
           {#if occupation}<b>{occupation.name}</b><span><RulesCopy text={occupation.text} /></span>{/if}
@@ -165,7 +171,10 @@
   div { display: flex; align-items: start; gap: var(--space-6); }
   h2, strong { font-family: var(--font-display); font-size: var(--font-size-display); font-weight: 700; line-height: 1.15; text-transform: uppercase; }
   button { width: 21rem; line-height: 1.3; display: grid; justify-items: center; gap: var(--space-2); cursor: pointer; transition: transform 260ms var(--ease-mechanical); }
-  button:not(.return-card, .open-guide, [aria-disabled="true"]):hover { transform: translateY(-0.75rem); }
+  @media (hover: hover) {
+    button:not(.return-card, .open-guide, [aria-disabled="true"]):hover { transform: translateY(-0.75rem); }
+  }
+  .portrait { width: var(--portrait-width-xl); }
   .guide-note { display: grid; gap: var(--space-2); justify-items: center; max-width: 56rem; text-align: center; }
   .guide-note p { font-size: var(--font-size-body); color: var(--ink-primary); line-height: 1.3; }
   .guide-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-3); }
@@ -260,4 +269,19 @@
   .assets, .liabilities { font-weight: 600; }
   .assets { border-top: 1px solid currentColor; padding-top: var(--space-2); }
   .liabilities { color: var(--surface-saffron); }
+  @container campaign (width < 84rem) or (height < 49rem) {
+    section {
+      width: 100%; max-height: 100cqh; padding: var(--space-3);
+      overflow-y: auto; /* lint-design:allow-scroll */
+      overscroll-behavior: contain;
+    }
+    section, div { gap: var(--space-3); }
+    .heading { max-width: calc(100% - 23rem); font-size: var(--font-size-overlay-title); }
+    .guide-note p { font-size: var(--font-size-label); }
+    .open-guide { min-height: var(--touch-target, 0rem); }
+    .temporary article { width: min(21.5cqw, 37cqh); }
+    .identities button { width: min(29cqw, 21rem); }
+    .portrait { width: min(15rem, 28cqh); }
+    strong { font-size: var(--font-size-sheet-title); padding: var(--space-2); }
+  }
 </style>

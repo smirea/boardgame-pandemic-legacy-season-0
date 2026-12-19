@@ -125,7 +125,9 @@
   .briefed .pool button { width: 11.5rem; }
   .briefed .pool.medium button { width: 9rem; }
   .briefed .pool.large button { width: 8rem; }
-  .pool button:hover { transform: translateY(-0.6rem) rotate(-2deg); z-index: 1; }
+  @media (hover: hover) {
+    .pool button:hover { transform: translateY(-0.6rem) rotate(-2deg); z-index: 1; }
+  }
   button[aria-pressed="true"] { position: relative; border-radius: 0.4rem; }
   button[aria-disabled="true"] { cursor: default; opacity: 0.68; }
   .pool span {
@@ -152,4 +154,20 @@
   footer button { padding: var(--space-2) var(--space-4); background: var(--surface-chrome); }
   footer button:enabled:hover { background: var(--signal-attention); color: var(--ink-paper); }
   footer button:disabled { cursor: default; background: var(--surface-chrome); color: var(--ink-primary); }
+  @container campaign (width < 84rem) or (height < 49rem) {
+    section, section.briefed {
+      max-height: 100cqh; grid-template-rows: auto minmax(0, 1fr) auto;
+      gap: var(--space-2); padding: var(--space-4);
+    }
+    header { max-width: 55cqw; }
+    h1 { font-size: var(--font-size-overlay-title); }
+    .cards {
+      overflow-y: auto; /* lint-design:allow-scroll */
+      overscroll-behavior: contain; padding: var(--space-4) var(--space-3);
+    }
+    .pool, .pool.medium, .pool.large { gap: var(--space-3); }
+    section .cards .pool button { width: min(13rem, (100cqw - 7rem) / 5); }
+    footer { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); }
+    footer button { min-height: var(--touch-target, 0rem); min-width: var(--touch-target, 0rem); }
+  }
 </style>

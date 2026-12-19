@@ -208,4 +208,18 @@
   button:disabled, button[aria-disabled="true"] { opacity: 0.55; cursor: default; }
   button[aria-pressed="true"], .play:enabled { background: var(--signal-attention); color: var(--ink-paper); font-weight: 600; }
   .cities { max-height: 40vh; overflow: auto; } /* lint-design:allow-scroll */
+  @media (any-pointer: coarse) {
+    button { min-height: var(--touch-target); min-width: var(--touch-target); }
+  }
+  @container table (width < 84rem) or (height < 49rem) {
+    section { padding: var(--space-1) var(--space-2); gap: var(--space-1); }
+    header { flex-wrap: nowrap; gap: var(--space-1-5); }
+    header > div, header > strong { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .turn { padding-left: var(--space-1-5); }
+    .mini { width: 2rem; }
+    h2 { font-size: var(--font-size-card-title); }
+    button { padding-inline: var(--space-1-5); }
+    .cities { max-height: none; overflow: visible; }
+    footer { position: sticky; bottom: 0; background: var(--surface-chrome); }
+  }
 </style>

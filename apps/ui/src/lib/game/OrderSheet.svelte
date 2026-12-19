@@ -501,8 +501,9 @@
     .spread.routes .slip { grid-template-columns: 1fr auto; column-gap: var(--space-2); }
     .spread.routes header button { grid-column: 2; }
     .spread.routes :is(.cancel, p) { grid-column: 1 / -1; }
-    .compact .slip { column-gap: var(--space-3); row-gap: 0; }
-    .compact .slip > p { max-width: 18rem; }
+    .compact .slip { column-gap: var(--space-2); row-gap: 0; }
+    .compact header h2 { font-size: var(--font-size-card-title); }
+    .compact .slip > p { flex: 1 1 10rem; max-width: 24rem; font-size: var(--font-size-label); }
     footer { gap: var(--space-3); flex-wrap: wrap; }
   }
 </style>

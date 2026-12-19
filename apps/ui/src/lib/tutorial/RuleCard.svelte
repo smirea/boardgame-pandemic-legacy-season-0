@@ -181,7 +181,14 @@
   li::before { content: ""; background: var(--ink-stamp-soviet); height: 0.4rem; margin-top: var(--space-2); }
   footer { border-top: 1px solid var(--border-paper); padding-top: var(--space-2); display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
   @container table (width < 84rem) or (height < 49rem) {
-    .note { padding: var(--space-2); gap: var(--space-1); }
-    footer { position: sticky; bottom: 0; padding-block: var(--space-1); background: var(--surface-manila); }
+    .note { padding: var(--space-2); gap: var(--space-1) var(--space-3); }
+    .note:has(footer) { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); }
+    h3 { font-size: var(--font-size-sheet-title); }
+    .note:has(footer) > div { grid-column: 1; align-self: center; }
+    .note:has(footer) ul { grid-column: 2; grid-row: 1 / 3; align-self: center; font-size: var(--font-size-label); }
+    .badges, .bands { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .city, .stop .city { width: min(7.5rem, 14cqw); }
+    .steps, .triples > div { padding-block: var(--space-1); }
+    footer { grid-column: 1 / -1; position: sticky; bottom: 0; padding-block: var(--space-1); background: var(--surface-manila); }
   }
 </style>

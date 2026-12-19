@@ -570,7 +570,7 @@
   .votes.inplay { bottom: 12.5rem; max-width: calc(100% - 36rem); animation: uncover 200ms ease-out; }
   @container campaign (width < 84rem) or (height < 49rem) {
     .peek.aside { top: calc(var(--table-top) + var(--space-2)); right: var(--table-side); }
-    .peek button { min-height: var(--touch-target, 0rem); padding-inline: var(--space-2); }
+    .peek button { min-width: var(--touch-target, 0rem); min-height: var(--touch-target, 0rem); padding-inline: var(--space-2); }
     .peek:not(.aside) { max-width: calc(100% - 9rem); flex-wrap: wrap; justify-content: end; }
     .peek .reader { font-size: var(--font-size-label); }
     .votes.inplay {

@@ -179,6 +179,7 @@
   .empty span { font-family: var(--font-display); font-size: var(--font-size-hero); font-weight: 600; line-height: 1; }
   footer { display: flex; justify-content: center; align-items: center; gap: var(--space-6); min-height: 3.5rem; }
   @container campaign (width < 84rem) or (height < 49rem) {
+    section, main { grid-template-columns: minmax(0, 1fr); }
     section { grid-template-rows: auto 1fr; align-items: stretch; overflow-y: auto; /* lint-design:allow-scroll */ }
     header, header.shared {
       position: relative; inset: auto; margin: var(--space-3); gap: var(--space-2);

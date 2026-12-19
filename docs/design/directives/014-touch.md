@@ -9,3 +9,5 @@ Owner direction, December 18, 2026. Extend [the desktop table](011-effortless-ta
 - Prefer shared triggers, camera inputs and container sizing to per-device checks. Keep the screen edges clear and controls reachable without a keyboard.
 
 **Working assumptions.** Rehearse at 951×669 CSS pixels in landscape and allow for less space with browser controls. Test the existing desktop composition at 1440×932 and 1728×1117. Folded phone layouts are outside this direction.
+
+See the [landscape and desktop rehearsal](../../playtests/unfolded-table.md) for input, layout and idle rendering checks.

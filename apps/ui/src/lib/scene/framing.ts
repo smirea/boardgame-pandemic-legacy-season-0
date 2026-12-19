@@ -1,6 +1,7 @@
 import type { CityId } from "@repo/game";
 import { PerspectiveCamera, Vector3 } from "three";
-import { CITY_POS, cityLabel, EDGE_SIGNS, ROUTE_LINES } from "#lib/board/mapData.ts";
+import { CITY_POS, CITY_RADIUS, cityLabel, EDGE_SIGNS, ROUTE_LINES } from "#lib/board/mapData.ts";
+import { TOKEN_SIZE_REM } from "#lib/design/theme.ts";
 import { PILES } from "./cardMoves.ts";
 import { CAMERA, GAME_BOX, MONTH_TRACK, monthTileCenter, sheetToDesk, THREAT_TRACK, threatSlotCenter } from "./layout.ts";
 
@@ -98,5 +99,9 @@ export function frameBoard(lens: PerspectiveCamera, width: number, height: numbe
   const cyMin = Math.max(yTopTeam - topTeam * zoom, yTopTools - topEdge * zoom);
   const cyMax = Math.min(yBottomCards - bottomCards * zoom, yBottomEdge - bottomEdge * zoom);
   const cy = (cyMin + cyMax) / 2;
-  return { ...bounds, zoom, cx, cy };
+  // An aim bar can leave a much smaller map. Size the far edge's discs for a fingertip at full pinch.
+  const north = CITY_POS.leningrad;
+  const diameter = project(sheetToDesk({ ...north, x: north.x + 2 * CITY_RADIUS })).x - project(sheetToDesk(north)).x;
+  const pinchZoom = Math.min(5, TOKEN_SIZE_REM.lg * rem / (diameter * zoom));
+  return { ...bounds, zoom, cx, cy, pinchZoom };
 }
