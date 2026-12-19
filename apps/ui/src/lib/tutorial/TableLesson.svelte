@@ -178,17 +178,20 @@
   </div>
 {:else if visible && sequence && step && target && surface}
   {@const dockLeft = "dockLeft" in target && target.dockLeft}
-  {@const left = dockLeft || (!("rect" in target) && target.x > surface.width * 0.405)}
   {@const room = panels?.fullRows && panels}
-  {@const x = room ? left ? 8 : room.right - width - 8 : left ? surface.width * 0.025 : surface.width * 0.785 - width}
+  {@const inset = 8}
+  {@const left = dockLeft || (!("rect" in target) && target.x > (room ? room.right / 2 : surface.width * 0.405))}
+  {@const x = room ? left ? inset : room.right - width - inset : left ? surface.width * 0.025 : surface.width * 0.785 - width}
   {@const aboveDeck = surface.toScreen(PILES.threat).y - surface.height * 0.1 - height / 2}
   {@const aboveDock = "rect" in target && target.rect && dockLeft ? target.rect.y - height / 2 - 40 : surface.height * 0.45}
-  {@const y = room ? Math.max(room.top + 8 + height / 2, Math.min((room.top + room.bottom) / 2, dockLeft ? aboveDock : aboveDeck))
+  {@const y = room ? Math.max(room.top + inset + height / 2, Math.min((room.top + room.bottom) / 2, dockLeft ? aboveDock : aboveDeck))
     : dockLeft ? Math.max(belowTools + height / 2, Math.min(surface.height * 0.48, aboveDock))
     : left ? Math.max(belowTools + height / 2, Math.min(surface.height * 0.45, aboveDeck)) : surface.height * 0.45}
   {@const endX = dockLeft ? x + Math.min(width * 0.45, Math.max(48, target.x - x)) : left || "rect" in target ? x + width : x}
   {@const endY = dockLeft ? y + height / 2 : y}
   {@const radius = target.radius * surface.width / 1440}
+  {@const besideCity = room && "city" in step.target && view?.phase !== "setup.threat"
+    ? (left ? target.x : room.right - target.x) - radius - 2 * inset : undefined}
   {@const angle = Math.atan2(endY - target.y, endX - target.x)}
   {@const rect = "rect" in target && target.rect}
   <div class="pointer" style:left={pxToRem(rect ? rect.x : target.x - radius)} style:top={pxToRem(rect ? rect.y : target.y - radius)}
@@ -198,7 +201,8 @@
   <svg class="pointer" width={surface.width} height={surface.height} aria-hidden="true">
     <line x1={target.x + radius * Math.cos(angle)} y1={target.y + radius * Math.sin(angle)} x2={endX} y2={endY} />
   </svg>
-  <div class="instruction" class:opening={view?.phase === "setup.threat"} bind:this={lesson} bind:clientWidth={width} bind:clientHeight={height} style:transform={`translate(${x}px, ${y}px) translateY(-50%)`}
+  <div class="instruction" class:opening={view?.phase === "setup.threat"} style:--beside-city={besideCity === undefined ? undefined : pxToRem(besideCity)}
+    bind:this={lesson} bind:clientWidth={width} bind:clientHeight={height} style:transform={`translate(${x}px, ${y}px) translateY(-50%)`}
     aria-live="polite">
     <RuleCard {palette} topic={step.topic} prompt={step.prompt} group={Math.floor(draws / 3)} {goal}
       city={lastCity} agents={lastCity && view?.game ? view.game.cities[lastCity].agents : undefined}>
@@ -214,11 +218,12 @@
   .instruction { width: 31rem; }
   @container campaign (width < 84rem) or (height < 49rem) {
     .instruction {
+      width: clamp(26.5rem, var(--beside-city, 38rem), 38rem);
       max-width: calc(100% - var(--table-side) - var(--space-4)); max-height: var(--map-height);
       overflow-y: auto; /* lint-design:allow-scroll */
       overscroll-behavior: contain;
     }
-    .instruction.opening { width: 35rem; max-height: calc(var(--map-height) - 4.75rem); }
+    .instruction.opening { width: 44rem; max-height: calc(var(--map-height) - 3.75rem); }
   }
   .standalone { width: 100%; }
   .gestures { display: none; }

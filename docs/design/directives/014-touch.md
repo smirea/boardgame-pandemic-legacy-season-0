@@ -8,6 +8,6 @@ Owner direction, December 18, 2026. Extend [the desktop table](011-effortless-ta
 - Keep the same physical map and camera. Zoom toward the fingers, let go with either finger and continue panning. Fit the map back around measured panels. In portrait, ask the player to rotate and keep the session mounted.
 - Prefer shared triggers, camera inputs and container sizing to per-device checks. Keep the screen edges clear and controls reachable without a keyboard.
 
-**Working assumptions.** Rehearse at 951×669 CSS pixels in landscape and allow for less space with browser controls. Test the existing desktop composition at 1440×932 and 1728×1117. Folded phone layouts are outside this direction.
+**Verification.** Rehearse the 951×669 landscape display and Safari’s smaller content areas of 951×551 with a single tab and 951×503 with the tab bar visible. Test the existing desktop composition at 1440×932 and 1728×1117. Folded phone layouts are outside this direction.
 
 See the [landscape and desktop rehearsal](../../playtests/unfolded-table.md) for input, layout and idle rendering checks.

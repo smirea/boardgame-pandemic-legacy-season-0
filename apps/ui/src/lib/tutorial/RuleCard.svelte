@@ -183,12 +183,18 @@
   @container campaign (width < 84rem) or (height < 49rem) {
     .note { padding: var(--space-2); gap: var(--space-1) var(--space-3); }
     .note:has(footer) { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); }
+    .note:has(footer):has(.map-key) { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); }
+    .note:has(footer):has(.teams-key) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     h3 { font-size: var(--font-size-sheet-title); }
     .note:has(footer) > div { grid-column: 1; align-self: center; }
     .note:has(footer) ul { grid-column: 2; grid-row: 1 / 3; align-self: center; font-size: var(--font-size-label); }
-    .badges, .bands { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .map-key { padding-block: var(--space-1); }
+    .badges, .bands { grid-template-columns: repeat(auto-fit, minmax(max(30%, 6rem), 1fr)); }
+    .badges { padding-bottom: var(--space-1); }
+    .bands { margin-top: var(--space-1); }
+    .teams-key { font-size: var(--font-size-label); }
     .city, .stop .city { width: min(7.5rem, 14cqw); }
     .steps, .triples > div { padding-block: var(--space-1); }
-    footer { grid-column: 1 / -1; position: sticky; bottom: 0; padding-block: var(--space-1); background: var(--surface-manila); }
+    footer { grid-column: 1 / -1; position: sticky; bottom: 0; padding-top: var(--space-1); row-gap: var(--space-1); background: var(--surface-manila); }
   }
 </style>

@@ -915,7 +915,8 @@
   <DeckTally {assets} game={supplies!} live={game!} tally={quickTally!} {pile} onknown={() => detail = { kind: "known" }} />
 {/snippet}
 
-<div bind:this={stage} data-game-table class="table" class:zoomed={mapMoved()} style:--map-top={clearances?.fullRows ? panels.covered[0]!.height + "px" : undefined}
+<div bind:this={stage} data-game-table class="table" class:zoomed={mapMoved()} class:opening={view.phase === "setup.threat"}
+  style:--map-top={clearances?.fullRows ? panels.covered[0]!.height + "px" : undefined}
   onpointerdowncapture={press} onkeydown={stepCard} oncontextmenu={cancelOrder} {@attach feedback("GameTable", () => ({ phase: view.phase, turn: game?.turn }))}>
   {#if game && viewer && choice && !eventSelection}
     <div style="display: contents" inert={!!detail}>
@@ -1196,6 +1197,10 @@
   }
   @container campaign (width < 84rem) or (height < 49rem) {
     .top { flex-direction: column; align-items: stretch; height: auto; min-height: var(--table-top); gap: var(--space-1); }
+    /* Before the deal, the empty hands can share a row with the tools above the lesson. */
+    .opening { --table-hand: clamp(6.5rem, 100cqh - 25rem, 7.5rem); }
+    .opening .top { flex-flow: row wrap; align-items: flex-start; align-content: flex-start; min-height: 5.25rem; }
+    .opening .team { flex-basis: 30rem; }
     .period { display: flex; align-items: center; justify-content: space-between; }
     .period:has(.attention) .operations { margin-left: 0; }
     .menu.attention span { left: 100%; top: 0; z-index: var(--z-menu); }

@@ -218,8 +218,9 @@
     crossedMonths: table.crossedMonths,
   }))}
 >
-  <!-- Threlte's own default shadow map is one three no longer has, which it says in the console on every load. -->
-  <Canvas dpr={touchDisplay.current ? [1, 2] : undefined} toneMapping={NeutralToneMapping} shadows={software ? BasicShadowMap : PCFShadowMap} {createRenderer}>
+  <!-- On the unfolded Duo, Safari's filtered shadows darken the entire map. -->
+  <Canvas dpr={touchDisplay.current ? [1, 2] : undefined} toneMapping={NeutralToneMapping}
+    shadows={software || touchDisplay.current ? BasicShadowMap : PCFShadowMap} {createRenderer}>
     <!-- Svelte's marker nodes for the scene are far cheaper to add and remove inside an element than straight under the canvas. -->
     <div hidden>
       <DeskScene

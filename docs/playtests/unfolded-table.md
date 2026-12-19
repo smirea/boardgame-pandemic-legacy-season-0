@@ -1,8 +1,21 @@
 # The unfolded table · December 18, 2026
 
-Rehearsed the built game with the repo's isolated Chromium harness. Used touch input at 951×669 and also 852×555 to allow for browser controls. Ran separate safe-area checks with 72px on either side and 20px along the bottom. The table and the two desktop sizes below had zero document scroll. These are CSS viewport and input checks. Safari, physical handling on the Duo and sustained hardware frame rate remain unmeasured.
+Rehearsed the built game in the repo's isolated Chromium harness and in Safari on the iPhone Duo simulator. Hardware performance and physical handling on a real Duo remain unmeasured.
+
+## Safari on the unfolded Duo
+
+With an iPhone Duo assigned to the checkout, run `agent-simulator udid` before refreshing T3’s device list. Open the booted Duo, unfold it fully and turn it to landscape. On iOS 27.2 the inner display measured 951×669 points. Safari left 951×551 for the game with one tab and 951×503 with the tab bar visible.
+
+- Started a four-person campaign, advanced the briefing, drew nine Threat cards, dealt the five funded Events into the deck and chose four temporary aliases. Holding the Threat deck showed the odds with nine draws still available. Tapping drew one card.
+- Pinched into Europe, dragged the map, held Istanbul for its details and reset the view. All four actions remained. A tap on Atlanta opened the ring. Portrait showed the rotation reminder. Returning to landscape restored Atlanta’s orders. Drive spent one action and Undo restored it. Holding a City card showed its flight and highlighted the destination.
+- Confirmed Done with three actions left. Holding the Player deck left all 49 cards there. A tap drew two cards and two Threat draws took the red deck from 39 to 37. The next seat had four actions.
+- The briefing photograph covered its heading and pushed the caption below the paper. Let the caption take its own row and fit the photograph inside the remaining space. Rechecked the paper and white photo border in Safari with the tab bar visible.
+- The lesson footer covered text and parts of diagrams. Let the empty hands share the tools row before dealing and use the extra width for the lesson. Drew through all nine tips in Safari with the deck still in reach. The hands returned to their own row after the deal. Replayed the four first-turn tips and checked that the paper cleared Washington’s highlight.
+- Filtered shadows left the entire board dark in the simulator. Reopened the same saved turn with basic shadows on a coarse primary pointer and verified the lit map, labels and pieces at fit and under pinch zoom.
 
 ## Landscape touch
+
+In isolated Chromium, checked touch at 951×669 and 852×555, plus safe-area insets of 72px on either side and 20px along the bottom. Repeated the briefing, nine setup tips and four first-turn tips at both landscape sizes, both Safari content sizes and both laptop sizes. The caption stayed on the paper, the lessons fit above their controls, the deck remained tappable and the document did not scroll.
 
 Use `/debug/table`, four players, seed 42, full view. Start at Prologue, Turn 1 with filled hands.
 

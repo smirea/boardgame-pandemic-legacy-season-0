@@ -330,8 +330,10 @@
   .dossier { width: min(92cqw, 31rem); }
   .archived .dossier { width: min(94cqw, 54rem); grid-template-columns: 18rem minmax(0, 1fr); column-gap: var(--space-6); }
   .archived .dossier h2 { grid-column: 1 / -1; }
-  .file-photo { display: grid; justify-items: center; align-content: center; gap: var(--space-4); padding-block: var(--space-2); }
-  .snapshot { position: relative; width: min(100%, 19rem); aspect-ratio: 3 / 4; padding: var(--space-2); background: var(--surface-sticker); box-shadow: var(--shadow-document); transform: rotate(-1.5deg); }
+  .file-photo { display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; gap: var(--space-4); padding-block: var(--space-2); }
+  .snapshot { position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    max-width: min(100%, 19rem); max-height: 100%; aspect-ratio: 3 / 4;
+    padding: var(--space-2); background: var(--surface-sticker); box-shadow: var(--shadow-document); transform: rotate(-1.5deg); }
   .snapshot img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .clip { position: absolute; top: -1.1rem; right: 1.25rem; width: 1.65rem; height: 3.8rem; color: var(--ink-paper-muted); transform: rotate(12deg); pointer-events: none; z-index: 1; }
   .file-photo figcaption { font-family: var(--font-typewriter); font-style: italic; font-size: var(--font-size-body); color: var(--ink-paper); text-align: center; }
