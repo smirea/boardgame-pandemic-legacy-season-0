@@ -359,7 +359,7 @@
         <button type="button" disabled={!checkpoint} onclick={() => { loadTable(checkpoint!); staged = "Checkpoint"; open = false; }}>Restore</button>
         <button type="button" onclick={() => { open = false; markDirty(); }}>Return to table</button>
       </header>
-      <p>Rehearse on an isolated copy. Restage repeats the selected start with the current seed and people. Click a city to act or tap it to compare orders. Hover or hold to inspect. Pinch to zoom, drag to pan and reset to fit. Check four full hands in both orientations and rotate mid-order. Done confirms only while actions remain.</p>
+      <p>Rehearse on an isolated copy. Restage repeats the selected start with the current seed and people. Click a city to act or tap it to compare orders. Hover or hold to inspect. Pinch to zoom, drag to pan and reset to fit. Check four full hands at 951×669 in landscape and with the browser controls visible. Done confirms only while actions remain.</p>
       <div class="events">
         <DeckSettings />
         <button type="button" onclick={() => stageEditions(false, true)}>Regional promotion</button>

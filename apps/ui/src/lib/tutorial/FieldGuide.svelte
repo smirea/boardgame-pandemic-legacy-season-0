@@ -78,6 +78,7 @@
       {/if}
     </div>
   </header>
+  {#key active.id}
   <div class="spread">
     {#each active.rows as row, r (active.id + "-" + r)}
       <div class="row" class:three={row.length === 3} data-ping-fallback={`guide-tab:${active.id}`} data-ping-no-feedback>
@@ -87,6 +88,7 @@
       </div>
     {/each}
   </div>
+  {/key}
   <footer>
     <button type="button" disabled={activeIndex === 0} onclick={() => section = sections[activeIndex - 1]!.id}>
       ← {activeIndex > 0 ? sections[activeIndex - 1]!.label : "Previous"}
@@ -130,4 +132,15 @@
   .row > :global(aside) { display: flex; }
   .row > :global(aside > .paper-sheet) { flex: 1; display: grid; }
   footer span { font-size: var(--font-size-label); color: var(--surface-manila); }
+  @container campaign (width < 84rem) or (height < 49rem) {
+    .guide { padding: var(--space-1); gap: var(--space-2); background: var(--surface-desk); }
+    .spread {
+      align-content: start; grid-template-columns: repeat(2, minmax(0, 1fr));
+      overflow-y: auto; /* lint-design:allow-scroll */
+      overscroll-behavior: contain;
+    }
+    button { font-size: var(--font-size-label); padding: var(--space-1) var(--space-2); min-height: var(--touch-target, 0rem); }
+    header, nav, .actions { gap: var(--space-1); }
+    .row, .row.three { display: contents; }
+  }
 </style>

@@ -20,8 +20,10 @@
   } = $props();
 
   let menu: HTMLElement;
+  const available = $derived(frame.bottom - frame.top);
+  const stacked = $derived(available < groups.size * remToPx(3));
   const layout = $derived.by(() => {
-    const gap = Math.min(remToPx(3.25), (frame.bottom - frame.top) / groups.size);
+    const gap = Math.min(remToPx(3.25), available / groups.size);
     const half = (groups.size - 1) * gap / 2;
     const arc = radialArcLayout(groups.size, { left, gap, reach: half + remToPx(3) });
     const y = Math.max(frame.top + half + gap / 2, Math.min(frame.bottom - half - gap / 2, anchor.y));
@@ -62,7 +64,7 @@
       event.stopImmediatePropagation();
       if (event.key === "Escape") return onclose();
       const index = buttons.findIndex(button => button === document.activeElement);
-      buttons[(index + (back ? -1 : 1) + buttons.length) % buttons.length]?.focus({ preventScroll: true });
+      buttons[(index + (back ? -1 : 1) + buttons.length) % buttons.length]?.focus({ preventScroll: !stacked });
     }
     window.addEventListener("keydown", key, true);
     return () => window.removeEventListener("keydown", key, true);
@@ -71,7 +73,9 @@
 
 <svelte:window onclickcapture={outside} />
 
-<nav bind:this={menu} aria-label={pack.cityById[city].name} data-ping-group={`city:${city}`} data-city-ring={city}>
+<nav bind:this={menu} aria-label={pack.cityById[city].name} data-ping-group={`city:${city}`} data-city-ring={city}
+  class:stacked style:top={stacked ? pxToRem(frame.top) : undefined} style:height={stacked ? pxToRem(available) : undefined}
+  style:left={stacked ? pxToRem(layout[0]!.x - remToPx(0.5)) : undefined}>
   {#each groups as [kind, items], index (kind)}
     {@const command = items[0]!.command}
     {@const free = command.type === "ACTION" && isFreeAction(command.action)}
@@ -80,7 +84,7 @@
     {@const totalCards = payment ? payment.count + (command.type === "ACTION" && command.action.a === "build-safehouse" && "card" in command.action && command.action.card ? 1 : 0) : 0}
     {@const cost = kind === "commercial-flight" ? routeHint(view, city, items)
       : kind === "unrecorded-flight" ? "Discard card" : totalCards ? `${totalCards} ${totalCards === 1 ? "card" : "cards"}` : now ? "Now" : "Choose"}
-    <button type="button" data-ping={`action:${kind}`} style:left={pxToRem(layout[index]!.x)} style:top={pxToRem(layout[index]!.y)}
+    <button type="button" data-ping={`action:${kind}`} style:left={stacked ? undefined : pxToRem(layout[index]!.x)} style:top={stacked ? undefined : pxToRem(layout[index]!.y)}
       onclick={() => onpick(kind, items)}>
       <Beacon shape="box" preset="radialAction" />
       <InlineSymbol id={kind === "assemble-team" ? `van-${pack.cityById[city].affiliation}` : orders[kind][1]} size="lg" />
@@ -91,6 +95,12 @@
 
 <style>
   nav { position: absolute; inset: 0; z-index: var(--z-hud); pointer-events: none; }
+  .stacked {
+    width: 14rem; padding: var(--space-2); display: grid; gap: var(--space-2);
+    overflow-y: auto; /* lint-design:allow-scroll */
+    overscroll-behavior: contain; pointer-events: auto;
+  }
+  .stacked button { position: relative; translate: none; height: auto; min-height: 2.875rem; }
   button {
     position: absolute; pointer-events: auto; translate: 0 -50%; cursor: pointer;
     display: flex; align-items: center; gap: var(--space-2); text-align: left;

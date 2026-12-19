@@ -363,7 +363,7 @@
   :global(.campaign:has(> .cover :is([data-lobby-menu], .paperwork))) nav.sequence:not(.inspection) { top: var(--space-16); }
   :global(.campaign:has(> .cover :is([data-lobby-menu], .paperwork)):has(> .attendance)) nav.sequence:not(.inspection) { top: 7rem; }
   .scope:has(:global(section.aim)) + .signals nav.inspection { display: none; }
-  nav:not(.sequence) { --tool-width: 2rem; }
+  nav:not(.sequence) { --tool-width: var(--touch-target, 2rem); }
   .map-ink { position: absolute; inset: 0; pointer-events: none; isolation: isolate; }
   .working { pointer-events: auto; touch-action: none; cursor: crosshair; }
   .erase { cursor: none; }
@@ -384,9 +384,9 @@
   [data-map-reset] { border-left: 1px solid var(--border-strong); }
   .touch { display: none; }
   @media (any-pointer: coarse) {
-    nav:not(.sequence) { --tool-width: 2.75rem; }
+    nav:not(.sequence, .inspection) { left: calc(var(--touch-target) + 1.125rem); }
     .touch { display: block; }
-    button { min-width: 2.75rem; }
+    button { min-width: var(--touch-target); height: var(--touch-target); }
     [data-map-reset] span { display: none; }
   }
   button:enabled:not([aria-pressed="true"]):hover { color: var(--signal-attention); }

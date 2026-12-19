@@ -20,15 +20,17 @@
   import IncidentTrack from "./IncidentTrack.svelte";
   import EscalationSequence from "./EscalationSequence.svelte";
   import { cardAnchor, handSlot, type BoardMotion } from "./boardMotion.svelte.ts";
+  import type { Clearances } from "./framing.ts";
   import { deskToSheet, GAME_BOX, MONTH_TRACK, SHEET_SCALE } from "./layout.ts";
   import { PILES, type DeckPrompt, type Destination, type InspectablePile, type Pile } from "./cardMoves.ts";
 
-  let { view, onmonth, motion, assets, root, deckPrompt = null, tally, onreserve, risks, riskSpotlights = [], deckSheet, slipDisabled = false, onriskhover, ondeck, onthreat, oninspect, showBox }: {
+  let { view, onmonth, motion, assets, root, panels, deckPrompt = null, tally, onreserve, risks, riskSpotlights = [], deckSheet, slipDisabled = false, onriskhover, ondeck, onthreat, oninspect, showBox }: {
     view: PlayerView;
     onmonth: (month: number) => void;
     motion: BoardMotion;
     assets: CardStock;
     root: HTMLElement;
+    panels?: Clearances;
     deckPrompt?: DeckPrompt | null;
     tally?: DeckTally | null;
     onreserve?: () => void;
@@ -49,6 +51,8 @@
   let hoveredPile = $state<Pile | null>(null);
 
   const surface = $derived(motion.table.surface!);
+  // On a two-row table the hands and Orders can occupy more than half the height.
+  const room = $derived(panels?.fullRows ? { ...panels, height: panels.bottom - panels.top } : undefined);
   const stock = $derived(motion.stock);
   const settled = $derived(motion.lastSettled?.game);
   const supplies = $derived(settled?.supplies ?? motion.board.supplies);
@@ -191,19 +195,21 @@
     if (!motion.row) return [];
     const { count, opening } = motion.row;
     const rem = rootFontSizePx();
-    const stride = 0.21;
+    const stride = room && !opening ? 0.32 : 0.21;
     const span = 1 + (count - 1) * stride;
-    const bottom = surface.height - (opening ? 0.75 : 11) * rem;
+    const bottom = room ? room.bottom - rem * 0.5 : surface.height - (opening ? 0.75 : 11) * rem;
     const deck = pile("threat");
     const start = deck.x + deck.width / 2 + rem;
-    const right = surface.width - 15.5 * rem;
+    const right = room ? room.right - rem * 0.5 : surface.width - 15.5 * rem;
     const sydney = surface.toScreen(CITY_POS.sydney).x - 2.5 * rem;
     const agents = shelf.find(group => group.item.miniature === "agent");
     const top = agents ? surface.toScreen({ x: agents.x, y: agents.y + agents.halfH }).y + rem / 2 : 0;
-    const width = opening
+    const width = room
+      ? Math.min(14 * rem, room.height * 0.64, Math.max(7 * rem, (right - start) / span))
+      : opening
       ? Math.max(10 * rem, Math.min(15.5 * rem, (surface.width - 31 * rem) / span))
       : Math.max(10 * rem, Math.min(14 * rem, (Math.min(right, sydney) - start) / span, (bottom - top) * 1.4));
-    const left = opening ? (surface.width - width * span) / 2 : Math.min(right - width * span, Math.max(rem, start));
+    const left = opening && !room ? (surface.width - width * span) / 2 : Math.min(right - width * span, Math.max(rem, start));
     return Array.from({ length: count }, (_, index) => ({
       x: left + width * (0.5 + index * stride),
       y: bottom - width * 5 / 14,
@@ -242,6 +248,14 @@
       read.y = surface.height * 0.49;
       read.width = Math.min(surface.width * 0.24, surface.height * 0.39);
       read.turn = -4;
+    }
+    if (room) {
+      shuffle.x = room.right * 0.4;
+      shuffle.y = room.top + room.height * 0.5;
+      shuffle.width = Math.min(shuffle.width, room.height * 0.48);
+      read.x = room.right * (escalation ? 0.22 : 0.45);
+      read.y = room.top + room.height * (from === "threat" ? 0.38 : 0.5);
+      read.width = Math.min(read.width, room.height * (from === "threat" ? 0.6 : 0.46), room.right * (escalation ? 0.35 : 0.45));
     }
     const refWidth = Math.max(start.width, end.width, to === "threat" ? shuffle.width : read.width);
     return { start, end, shuffle, read, refWidth };
@@ -283,7 +297,8 @@
   const shownEndpoints = $derived.by(() => {
     const count = motion.showing.length;
     if (!count) return [];
-    const width = Math.min(surface.height * 0.193, surface.width * 0.6 / count);
+    const width = room ? Math.min(room.height * 0.4, room.right * 0.8 / count)
+      : Math.min(surface.height * 0.193, surface.width * 0.6 / count);
     return motion.showing.map((card, index) => {
       const payment = motion.waiting.find(move => move.id === card.id && typeof move.from === "object" && move.from.seat === card.hand.seat);
       const returning = showReturning || card.reverseAt !== undefined;
@@ -293,8 +308,9 @@
       const sourceSlot = card.reverseAt && card.source ? endpoint(card.hand, card.id, card.source) : undefined;
       const read = {
         width, turn: 0, flip: 0,
-        x: surface.width * 0.45 + (index - (count - 1) / 2) * width * 1.07,
-        y: surface.height * (slot.y < surface.height / 2 ? 0.33 : 0.64),
+        x: (room ? room.right / 2 : surface.width * 0.45) + (index - (count - 1) / 2) * width * 1.07,
+        y: room ? room.top + room.height * (slot.y < room.top ? 0.36 : 0.64)
+          : surface.height * (slot.y < surface.height / 2 ? 0.33 : 0.64),
       };
       const refWidth = Math.max(slot.width, read.width, sourceSlot?.width ?? 0);
       return { card, slot, sourceSlot, read, refWidth };
@@ -849,6 +865,9 @@
     z-index: var(--z-hud);
   }
   .status-stack.impact { z-index: var(--z-hover); }
+  @container table (width < 84rem) or (height < 49rem) {
+    .status-stack { transform: translate(-62%, -0.875rem); }
+  }
   .reserve {
     display: flex; padding: 0; border: 0; border-radius: var(--space-1-5); background: transparent;
     cursor: pointer; font-variant-numeric: tabular-nums;

@@ -72,7 +72,13 @@
     position: relative; width: 6rem; cursor: pointer; display: grid; gap: var(--space-1);
     font-size: var(--font-size-label); line-height: 1.1; transition: transform var(--duration-fast);
   }
-  button:hover, button[aria-pressed="true"] { transform: translateY(-0.4rem); }
+  button[aria-pressed="true"] { transform: translateY(-0.4rem); }
+  @media (hover: hover) {
+    button:hover { transform: translateY(-0.4rem); }
+  }
+  @container table (width < 84rem) or (height < 49rem) {
+    .spread { max-height: none; overflow: visible; }
+  }
   button[aria-disabled="true"] { opacity: 0.55; cursor: default; }
   button b { position: absolute; right: 0; top: 0; padding: var(--space-1) var(--space-2); background: var(--signal-attention); color: var(--ink-paper); }
 </style>

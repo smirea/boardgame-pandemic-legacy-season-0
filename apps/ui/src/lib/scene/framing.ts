@@ -40,7 +40,7 @@ const bottomEdgeLimits = [
   sheetToDesk({ x: CITY_POS.sydney.x, y: cityLabel("sydney").y + 26 }),
 ];
 
-export type Clearances = { top: number; bottom: number; right: number };
+export type Clearances = { top: number; bottom: number; right: number; fullRows?: boolean };
 
 export function frameBoard(lens: PerspectiveCamera, width: number, height: number, rem: number, city?: CityId, panels?: Clearances) {
   // Fit the resting shot even when a resize catches the live camera mid-move.
@@ -70,9 +70,10 @@ export function frameBoard(lens: PerspectiveCamera, width: number, height: numbe
   const x0 = 0.25 * rem;
   const x1 = (panels?.right ?? width - 15.125 * rem) - x0;
   const yTopTeam = (panels?.top ?? 4.5 * rem) + 0.125 * rem;
-  const yTopTools = Math.min(yTopTeam, 3.25 * rem);
+  // A second row of seats reaches both corners, including the printed tracks.
+  const yTopTools = panels?.fullRows ? yTopTeam : Math.min(yTopTeam, 3.25 * rem);
   const yBottomCards = (panels?.bottom ?? height - 10.125 * rem) - 0.125 * rem;
-  const yBottomEdge = Math.min(height - x0, yBottomCards + 1.75 * rem);
+  const yBottomEdge = panels?.fullRows ? yBottomCards : Math.min(height - x0, yBottomCards + 1.75 * rem);
   const bounds = { width, height, spanX: x1 - x0, spanY: yBottomCards - yTopTeam, midX: (x0 + x1) / 2, midY: (yTopTeam + yBottomCards) / 2 };
 
   if (city) {

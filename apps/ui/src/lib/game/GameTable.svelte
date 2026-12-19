@@ -31,7 +31,7 @@
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import type { UpkeepMap } from "#lib/resolution/budget.ts";
   import Beacon from "#lib/symbols/Beacon.svelte";
-  import { pxToRem } from "#lib/design/tokens.ts";
+  import { pxToRem, remToPx } from "#lib/design/tokens.ts";
   import CityRing from "./CityRing.svelte";
   import { CITY_POS } from "#lib/board/mapData.ts";
   import BoardSurface from "./BoardSurface.svelte";
@@ -94,8 +94,14 @@
       const talkBottom = second ? second.y + second.height : 0;
       return { top: talkBottom, bottom: stage.clientHeight, right: first.x };
     }
-    if (!first || !second || !third) return;
-    return { top: bar && stage && bar.height < stage.clientHeight / 3 ? bar.y + bar.height : first.y + first.height, bottom: second.y, right: third.x };
+    if (!first || !second || !third || !stage) return;
+    const header = first.y + first.height;
+    return {
+      top: bar && bar.height < stage.clientHeight / 3 ? Math.max(header, bar.y + bar.height) : header,
+      bottom: second.y,
+      right: third.x,
+      fullRows: first.height > remToPx(5),
+    };
   });
 
   export function pan(key: string) {
@@ -909,7 +915,8 @@
   <DeckTally {assets} game={supplies!} live={game!} tally={quickTally!} {pile} onknown={() => detail = { kind: "known" }} />
 {/snippet}
 
-<div bind:this={stage} data-game-table class="table" onpointerdowncapture={press} onkeydown={stepCard} oncontextmenu={cancelOrder} {@attach feedback("GameTable", () => ({ phase: view.phase, turn: game?.turn }))}>
+<div bind:this={stage} data-game-table class="table" class:zoomed={mapMoved()} style:--map-top={clearances?.fullRows ? panels.covered[0]!.height + "px" : undefined}
+  onpointerdowncapture={press} onkeydown={stepCard} oncontextmenu={cancelOrder} {@attach feedback("GameTable", () => ({ phase: view.phase, turn: game?.turn }))}>
   {#if game && viewer && choice && !eventSelection}
     <div style="display: contents" inert={!!detail}>
       {#key choice.choices}
@@ -1107,13 +1114,18 @@
 <style>
   .piece-cue { position: absolute; width: 2rem; aspect-ratio: 1; translate: -50% -50%; pointer-events: none; }
   .piece-cue.pawn { translate: -50% -85%; }
-  .table { container-type: inline-size; display: block; width: 100%; height: 100%; position: relative; isolation: isolate; overflow: hidden; font-variant-numeric: tabular-nums; }
+  .table {
+    container: table / size; display: block; width: 100%; height: 100%; position: relative;
+    isolation: isolate; overflow: hidden; font-variant-numeric: tabular-nums;
+    --map-top: var(--table-top);
+    --map-height: calc(100cqh - var(--map-top) - var(--table-hand) - var(--space-4));
+  }
   .blueprint { --z-departure: 1; position: absolute; z-index: 1; inset: 5rem 15.5rem 11rem var(--space-3); }
   .top, .bottom, .right { position: absolute; display: flex; pointer-events: none; }
-  .top, .bottom { left: var(--space-3); right: 15.25rem; align-items: center; gap: var(--space-2); }
-  .top { top: 0; height: 4.5rem; align-items: flex-start; padding-top: var(--space-1); z-index: var(--z-dock); }
-  .bottom { bottom: 0; height: 10.25rem; justify-content: space-between; z-index: var(--z-hud); }
-  .right { z-index: var(--z-hud); right: var(--space-1); top: var(--space-1); width: 14.5rem; bottom: var(--space-1); gap: var(--space-2); flex-direction: column; }
+  .top, .bottom { left: var(--space-3); right: var(--table-side); align-items: center; gap: var(--space-2); }
+  .top { top: 0; height: var(--table-top); align-items: flex-start; padding-top: var(--space-1); z-index: var(--z-dock); }
+  .bottom { bottom: 0; height: var(--table-hand); justify-content: space-between; z-index: var(--z-hud); }
+  .right { z-index: var(--z-hud); right: var(--space-1); top: var(--space-1); width: calc(var(--table-side) - var(--space-3)); bottom: var(--space-1); gap: var(--space-2); flex-direction: column; }
   .team { display: flex; flex: 1; justify-content: space-evenly; align-items: center; min-width: 0; }
   .team > :global(*), .right > :global(nav), .period button { pointer-events: auto; }
   .bottom > :global(section) { flex: 1; }
@@ -1121,7 +1133,7 @@
   .corner { display: flex; align-items: center; gap: var(--space-1-5); }
   .menu {
     display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1-5);
-    position: relative; width: 2.5rem; height: 2.5rem;
+    position: relative; width: var(--touch-target, 2.5rem); height: var(--touch-target, 2.5rem);
     background: var(--surface-chrome); color: var(--surface-manila); box-shadow: var(--shadow-slip);
     font-size: var(--font-size-body); line-height: 1;
   }
@@ -1161,8 +1173,8 @@
     width: min(62rem, 100% - 18rem); max-height: calc(100% - 16rem);
     overflow: auto; /* lint-design:allow-scroll */
   }
-  .known { width: min(95cqw, 104rem); height: min(72vh, 44rem); }
-  .public-print { margin: 0 auto; width: 37vh; }
+  .known { width: min(95cqw, 104rem); height: min(72cqh, 44rem); }
+  .public-print { margin: 0 auto; width: 37cqh; }
   :global(.bge-scrim[inert]) .print { visibility: hidden; }
   .print { width: 19rem; flex: none; }
   .close { position: absolute; right: var(--space-4); top: var(--space-2); font-size: var(--font-size-display); }
@@ -1175,4 +1187,36 @@
   .floating .primary { padding: var(--space-2); background: var(--surface-chrome); font-size: var(--font-size-label); }
   .floating .primary:hover { background: var(--surface-saffron); color: var(--ink-paper); }
   .primary { padding: var(--space-2) var(--space-4); margin-top: var(--space-4); color: var(--ink-primary); background: var(--ink-stamp-allied); }
+  @media (any-pointer: coarse) {
+    .tools-gap { padding-right: var(--space-32); box-sizing: content-box; }
+    .right > nav button, .operations, .primary, .close { min-height: var(--touch-target); }
+    .close { min-width: var(--touch-target); }
+  }
+  @container table (width < 84rem) or (height < 49rem) {
+    .top { flex-direction: column; align-items: stretch; height: auto; min-height: var(--table-top); gap: var(--space-1); }
+    .period { display: flex; align-items: center; justify-content: space-between; }
+    .period:has(.attention) .operations { margin-left: 0; }
+    .menu.attention span { left: 100%; top: 0; z-index: var(--z-menu); }
+    .team { gap: var(--space-2); }
+    .zoomed .team, .zoomed .bottom { background: color-mix(in srgb, var(--surface-chrome) 82%, transparent); }
+    .right > nav button { padding-inline: var(--space-1-5); }
+    .blueprint {
+      top: var(--map-top); right: var(--table-side); bottom: var(--table-hand);
+    }
+    .event {
+      top: calc(var(--map-top) + var(--space-2)); left: calc((100% - var(--table-side)) / 2);
+      width: min(62rem, 100% - var(--table-side) - var(--space-4)); max-height: var(--map-height);
+    }
+    article, article.archive { width: min(48rem, 100cqw - var(--space-10)); }
+    .paper-body {
+      padding: var(--space-4); max-height: calc(100cqh - var(--space-10)); overscroll-behavior: contain;
+      overflow-y: auto; /* lint-design:allow-scroll */
+    }
+    .pair { gap: var(--space-3); }
+    .print { width: min(19rem, 33cqw); }
+    .shortcuts.floating {
+      max-height: min(16rem, var(--map-height)); max-width: 14rem;
+      overflow-y: auto; /* lint-design:allow-scroll */
+    }
+  }
 </style>

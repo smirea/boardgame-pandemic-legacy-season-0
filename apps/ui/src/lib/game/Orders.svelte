@@ -481,7 +481,7 @@
 <style>
   aside {
     flex: 1; min-height: 0; gap: var(--space-2);
-    width: 14.5rem; display: flex; flex-direction: column;
+    width: 100%; min-width: 0; display: flex; flex-direction: column;
     font-size: var(--font-size-label); font-variant-numeric: tabular-nums; pointer-events: none;
   }
   aside > :global(*) { pointer-events: auto; }
@@ -519,7 +519,9 @@
   .blocked .row > :global(:not(.restriction)) { opacity: 0.7; }
   .blocked .restriction { font-style: normal; }
   .row { position: relative; }
-  .row:hover { background: var(--surface-sticker); translate: -0.25rem 0; }
+  @media (hover: hover) {
+    .row:hover { background: var(--surface-sticker); translate: -0.25rem 0; }
+  }
   .loss { padding: var(--space-2) var(--space-3); line-height: 1.2; }
   .effect { display: block; font-size: var(--font-size-label); margin-top: var(--space-1); }
   .loss strong, .effect { color: var(--ink-stamp-soviet); }
@@ -543,4 +545,26 @@
   header .undo[aria-disabled="false"]:hover { color: var(--signal-attention); }
   footer .go { text-align: right; text-wrap: balance; }
   .undo[aria-disabled="true"] { opacity: 0.45; cursor: default; }
+  @media (any-pointer: coarse) {
+    .list .order { flex-shrink: 0; min-height: var(--touch-target); }
+    .row, .undo, .go, .confirm button { min-height: var(--touch-target); }
+  }
+  @container table (width < 84rem) or (height < 49rem) {
+    aside > :global(.paper-sheet) {
+      overflow-y: auto; /* lint-design:allow-scroll */
+      overscroll-behavior: contain; scroll-padding-block: 3.5rem;
+    }
+    header, footer {
+      position: sticky; z-index: 1; flex-wrap: wrap; padding: var(--space-1) var(--space-2);
+    }
+    header { top: 0; }
+    header:has(.actions) { padding: var(--space-1); gap: var(--space-0-5); }
+    header > .go { padding-inline: var(--space-1-5); }
+    footer { bottom: 0; background: var(--surface-manila); }
+    .task { gap: var(--space-2); padding: var(--space-2); }
+    .task, .loss, .list { flex-shrink: 0; }
+    .list { padding-inline: var(--space-1); overflow: visible; }
+    .order { min-height: 2.125rem; }
+    .row { gap: var(--space-1); }
+  }
 </style>

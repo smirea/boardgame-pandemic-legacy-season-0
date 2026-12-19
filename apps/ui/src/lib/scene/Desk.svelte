@@ -11,6 +11,7 @@
   import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
   import { Canvas } from "@threlte/core";
   import { onMount } from "svelte";
+  import { MediaQuery } from "svelte/reactivity";
   import { BasicShadowMap, NeutralToneMapping, PCFShadowMap, WebGLRenderer } from "three";
   import { agentRoster } from "#lib/agents/identity.svelte.ts";
   import type { PublicCities } from "#lib/board/cityInfo.ts";
@@ -188,6 +189,7 @@
     };
   });
   let software = $state(false);
+  const touchDisplay = new MediaQuery("(pointer: coarse)");
   const moving = $derived(ambient === "on" || (ambient === "auto" && attended && !software));
   $effect(() => onambient?.(moving));
 
@@ -217,7 +219,7 @@
   }))}
 >
   <!-- Threlte's own default shadow map is one three no longer has, which it says in the console on every load. -->
-  <Canvas toneMapping={NeutralToneMapping} shadows={software ? BasicShadowMap : PCFShadowMap} {createRenderer}>
+  <Canvas dpr={touchDisplay.current ? [1, 2] : undefined} toneMapping={NeutralToneMapping} shadows={software ? BasicShadowMap : PCFShadowMap} {createRenderer}>
     <!-- Svelte's marker nodes for the scene are far cheaper to add and remove inside an element than straight under the canvas. -->
     <div hidden>
       <DeskScene

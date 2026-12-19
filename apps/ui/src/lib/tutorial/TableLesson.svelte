@@ -7,13 +7,15 @@
   import { PILES } from "#lib/scene/cardMoves.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import type { Table } from "#lib/scene/table.svelte.ts";
+  import type { Clearances } from "#lib/scene/framing.ts";
   import type { FieldGuideSection, Guide } from "./guide.svelte.ts";
   import RuleCard from "./RuleCard.svelte";
   import { handbookSectionFor, sequenceFor } from "./sequences.ts";
   import type { Topic } from "./topics.ts";
 
-  let { view, palette, table, hidden, guide, frame, resumeOrders, sequenceId, steps, handbookSection, onclose }: {
+  let { view, palette, table, hidden, guide, frame, panels, resumeOrders, sequenceId, steps, handbookSection, onclose }: {
     frame?: HTMLElement;
+    panels?: Clearances;
     guide: Guide;
     view?: PlayerView;
     palette: Palette;
@@ -173,10 +175,12 @@
 {:else if visible && sequence && step && target && surface}
   {@const dockLeft = "dockLeft" in target && target.dockLeft}
   {@const left = dockLeft || (!("rect" in target) && target.x > surface.width * 0.405)}
-  {@const x = left ? surface.width * 0.025 : surface.width * 0.785 - width}
+  {@const room = panels?.fullRows && panels}
+  {@const x = room ? left ? 8 : room.right - width - 8 : left ? surface.width * 0.025 : surface.width * 0.785 - width}
   {@const aboveDeck = surface.toScreen(PILES.threat).y - surface.height * 0.1 - height / 2}
   {@const aboveDock = "rect" in target && target.rect && dockLeft ? target.rect.y - height / 2 - 40 : surface.height * 0.45}
-  {@const y = dockLeft ? Math.max(belowTools + height / 2, Math.min(surface.height * 0.48, aboveDock))
+  {@const y = room ? Math.max(room.top + 8 + height / 2, Math.min((room.top + room.bottom) / 2, dockLeft ? aboveDock : aboveDeck))
+    : dockLeft ? Math.max(belowTools + height / 2, Math.min(surface.height * 0.48, aboveDock))
     : left ? Math.max(belowTools + height / 2, Math.min(surface.height * 0.45, aboveDeck)) : surface.height * 0.45}
   {@const endX = dockLeft ? x + Math.min(width * 0.45, Math.max(48, target.x - x)) : left || "rect" in target ? x + width : x}
   {@const endY = dockLeft ? y + height / 2 : y}
@@ -204,10 +208,18 @@
   .pointer { fill: none; stroke: var(--surface-saffron); stroke-width: 0.21rem;
     filter: drop-shadow(0 0 0.11rem var(--ink-paper)); pointer-events: none; }
   .instruction { width: 31rem; }
+  @container table (width < 84rem) or (height < 49rem) {
+    .instruction {
+      max-width: calc(100% - var(--table-side) - var(--space-4)); max-height: var(--map-height);
+      overflow-y: auto; /* lint-design:allow-scroll */
+      overscroll-behavior: contain;
+    }
+  }
   .standalone { width: 100%; }
   .gestures { display: none; }
   @media (any-pointer: coarse) {
     .gestures { display: block; flex-basis: 100%; font-size: var(--font-size-label); }
+    button { min-height: var(--touch-target); min-width: var(--touch-target); }
   }
   span { margin-left: auto; font-size: var(--font-size-label); font-variant-numeric: tabular-nums; }
   button { cursor: pointer; padding: var(--space-1) var(--space-2-5); font-size: var(--font-size-label); font-weight: 600; }

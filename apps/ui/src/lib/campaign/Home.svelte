@@ -436,6 +436,7 @@
     position: absolute;
     inset: 0;
     display: grid;
+    container: home / size;
     align-items: center;
     overflow: hidden;
     font-family: var(--font-display);
@@ -473,7 +474,7 @@
     text-shadow: 0.05em 0.07em var(--surface-desk);
   }
   em { color: var(--surface-saffron); }
-  nav { width: min(24vw, 22rem); display: grid; gap: var(--space-3); }
+  nav { width: clamp(16.5rem, 24cqw, 22rem); display: grid; gap: var(--space-3); }
   nav > button {
     display: flex;
     justify-content: space-between;
@@ -527,4 +528,30 @@
   strong, small { display: block; overflow-wrap: anywhere; }
   small { font-size: var(--font-size-label); color: var(--ink-paper-muted); }
   .file { margin-top: var(--space-2); font-size: var(--font-size-label); }
+  @container home (width < 76rem) or (height < 42rem) {
+    section { left: 5cqw; gap: var(--space-6); }
+    nav { gap: var(--space-2); }
+    aside { right: 4cqw; width: min(31rem, 100cqw - 23rem); }
+    .folder {
+      max-height: calc(100cqh - var(--space-10)); padding: var(--space-5);
+      overflow-y: auto; /* lint-design:allow-scroll */
+      overscroll-behavior: contain;
+    }
+    .line { flex-wrap: wrap; }
+    .line.item { flex-wrap: nowrap; }
+    .close, .tools button { min-width: var(--touch-target, 0rem); min-height: var(--touch-target, 0rem); }
+  }
+  @container home (height < 40rem) {
+    h1 { font-size: 5.25rem; /* lint-design:allow-display-size */ }
+  }
+  @container home (height < 34rem) {
+    h1 { font-size: 4rem; /* lint-design:allow-display-size */ }
+    section { gap: var(--space-4); }
+    nav > button { padding-block: var(--space-1); }
+  }
+  @media (any-pointer: coarse) {
+    .links { padding-block: 0; }
+    .links > * { display: flex; align-items: center; min-height: var(--touch-target); }
+    .guide { min-height: var(--touch-target); }
+  }
 </style>

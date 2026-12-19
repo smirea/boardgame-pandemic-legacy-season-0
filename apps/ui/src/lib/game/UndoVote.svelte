@@ -211,7 +211,10 @@
 <style>
   .tribunal {
     position: relative;
-    width: min(40rem, 92vw);
+    width: min(40rem, 92cqw);
+    max-height: calc(100cqh - var(--space-6));
+    overflow-y: auto; /* lint-design:allow-scroll */
+    overscroll-behavior: contain;
     --signal-danger: var(--signal-espionage-deep);
     --bge-tribunal-width: 100%;
     --bge-tribunal-bg: var(--surface-manila);
@@ -232,6 +235,7 @@
   }
   button {
     min-width: 0;
+    min-height: var(--touch-target, 0rem);
     background: var(--surface-chrome);
     padding: var(--space-1) var(--space-2);
     cursor: pointer;

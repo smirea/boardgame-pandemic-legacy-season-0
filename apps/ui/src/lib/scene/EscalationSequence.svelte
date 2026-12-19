@@ -121,4 +121,13 @@
   .track i { position: absolute; left: 0; border: 0.32rem solid var(--signal-attention); box-shadow: var(--shadow-slip); }
   strong { display: block; padding: var(--space-2); background: var(--ink-stamp-soviet); font-size: var(--font-size-display); }
   .raised { background: var(--signal-attention); color: var(--ink-paper); }
+  @container table (width < 84rem) or (height < 49rem) {
+    .alarm { inset: var(--map-top) var(--table-side) var(--table-hand) 0; }
+    .dispatch { width: 54%; left: 42%; }
+    .rise .dispatch { width: 74%; left: 13%; }
+    h2, .track b { font-size: var(--font-size-display); }
+    h2, li { padding: var(--space-2); }
+    li, strong { font-size: var(--font-size-sheet-title); }
+    .track { margin: var(--space-2); }
+  }
 </style>

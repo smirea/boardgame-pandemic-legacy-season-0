@@ -180,4 +180,8 @@
   li { display: grid; grid-template-columns: 0.4rem 1fr; gap: var(--space-2); }
   li::before { content: ""; background: var(--ink-stamp-soviet); height: 0.4rem; margin-top: var(--space-2); }
   footer { border-top: 1px solid var(--border-paper); padding-top: var(--space-2); display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
+  @container table (width < 84rem) or (height < 49rem) {
+    .note { padding: var(--space-2); gap: var(--space-1); }
+    footer { position: sticky; bottom: 0; padding-block: var(--space-1); background: var(--surface-manila); }
+  }
 </style>

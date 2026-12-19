@@ -193,12 +193,12 @@
 </nav>
 
 <style>
-  nav { display: grid; gap: var(--space-2); width: 14.5rem; }
+  nav { display: grid; gap: var(--space-2); width: 100%; min-width: 0; }
   nav :global(.inspect-anchor) { width: 100%; }
   .note { position: relative; cursor: default; text-align: left; width: 100%; }
   .briefing {
     display: grid; gap: var(--space-2);
-    max-height: 75vh; overflow-y: auto; /* lint-design:allow-scroll */
+    max-height: calc(var(--screen-height) * 0.75); overflow-y: auto; /* lint-design:allow-scroll */
     font-variant-numeric: tabular-nums;
   }
   .briefing em { display: flex; align-items: center; gap: var(--space-2); }
@@ -215,5 +215,14 @@
   .completed span { font-weight: 700; }
   .completed .copy { border-color: var(--ink-stamp-neutral); color: var(--ink-stamp-neutral); }
   .completed strong, .failed strong { text-decoration: line-through; }
+  @container table (width < 84rem) or (height < 49rem) {
+    nav {
+      align-content: start; flex: none; gap: var(--space-1); min-height: 0; max-height: 34cqh;
+      overflow-y: auto; /* lint-design:allow-scroll */
+      overscroll-behavior: contain;
+    }
+    .copy { padding: var(--space-1-5) var(--space-2); min-height: var(--touch-target, 0rem); align-content: center; }
+    .copy span { flex-wrap: wrap; gap: var(--space-1); }
+  }
   .failed .copy { color: var(--ink-stamp-soviet); }
 </style>

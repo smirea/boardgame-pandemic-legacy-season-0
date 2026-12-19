@@ -79,7 +79,7 @@
           {@const mine = session.localPlayers.includes(person.player)}
           {@const holder = controller(session.attendance, person.player)}
           <article data-motion={actor("slot", person.player)} data-ping={`seat:${seat}`} style:--color={palette.seat[color].color}>
-            {#key color}<div data-present class="portrait"><AgentPortrait label={person.name} {palette} seat={color} transparent size="xl" /></div>{/key}
+            {#key color}<div data-present class="portrait"><AgentPortrait label={person.name} {palette} seat={color} transparent fill size="xl" /></div>{/key}
             <div class="plate">
               {#if mine}
                 <input autocomplete="off" disabled={!canAdvance(session)} aria-label={`Name for ${seat}`} value={person.name} maxlength="28"
@@ -165,7 +165,7 @@
   h1 { font-family: var(--font-display); font-size: var(--font-size-poster); font-style: italic; font-weight: 800; line-height: 1; text-transform: uppercase; background: var(--surface-manila); color: var(--ink-paper); padding: var(--space-1) var(--space-4) var(--space-2); }
   .lineup { display: flex; align-items: flex-start; justify-content: center; gap: var(--space-10); min-height: 23.5rem; }
   article, .empty { width: 16.25rem; text-align: center; }
-  .portrait { display: flex; justify-content: center; align-items: flex-end; height: 17.5rem; filter: drop-shadow(0.15rem 0.25rem 0 var(--surface-desk)); }
+  .portrait { display: flex; justify-content: center; align-items: flex-end; margin-inline: auto; width: var(--portrait-width-xl); height: 17.5rem; filter: drop-shadow(0.15rem 0.25rem 0 var(--surface-desk)); }
   .plate { position: relative; display: flex; justify-content: center; align-items: center; min-height: 3.25rem; background: var(--surface-manila); color: var(--ink-paper); border-top: 0.5rem solid var(--color); }
   input, strong { padding: var(--space-1) var(--space-3); width: 100%; min-width: 0; text-align: center; font-family: var(--font-display); font-size: var(--font-size-sheet-title); font-weight: 700; overflow-wrap: anywhere; }
   input:hover { text-decoration: underline; text-decoration-style: dotted; }
@@ -178,4 +178,32 @@
   .empty button:hover { color: var(--signal-attention); }
   .empty span { font-family: var(--font-display); font-size: var(--font-size-hero); font-weight: 600; line-height: 1; }
   footer { display: flex; justify-content: center; align-items: center; gap: var(--space-6); min-height: 3.5rem; }
+  @container campaign (width < 84rem) or (height < 49rem) {
+    section { grid-template-rows: auto 1fr; align-items: stretch; overflow-y: auto; /* lint-design:allow-scroll */ }
+    header, header.shared {
+      position: relative; inset: auto; margin: var(--space-3); gap: var(--space-2);
+      flex-wrap: wrap; font-size: var(--font-size-label);
+    }
+    header button, .back { padding-inline: var(--space-2); min-height: var(--touch-target, 0rem); max-width: 32cqw; }
+    main { width: calc(100% - var(--space-6)); gap: var(--space-3); padding-bottom: var(--space-5); grid-template-rows: auto 1fr auto; }
+    .slate { position: relative; bottom: auto; left: 7rem; margin: var(--space-1) 0; }
+    .slate p { font-size: var(--font-size-label); }
+    h1 { font-size: var(--font-size-hero); }
+    .lineup { gap: var(--space-3); min-height: 0; align-self: center; }
+    article, .empty { flex: 1; min-width: 0; max-width: 16.25rem; }
+    .portrait { width: min(100%, var(--portrait-width-xl), 23cqh); height: min(17.5rem, 28cqh); }
+    .empty { transform: translateY(2rem); }
+    .empty button { padding-inline: var(--space-2); }
+    input, strong { padding-inline: var(--space-1); }
+    .remove { min-width: var(--touch-target, 0rem); }
+    .colors { margin-block: var(--space-2) var(--space-1); gap: var(--space-1); }
+    .colors button { width: min(2.5rem, (100% - var(--space-3)) / 4); height: auto; aspect-ratio: 1; }
+    footer { gap: var(--space-2); flex-wrap: wrap; }
+  }
+  @container campaign (height < 38rem) {
+    .slate { display: grid; grid-template-columns: auto auto; align-items: center; }
+    h1 { grid-column: 1; grid-row: 1 / 3; }
+    .slate p { padding-inline: var(--space-2); }
+    main { gap: var(--space-2); padding-bottom: var(--space-2); }
+  }
 </style>

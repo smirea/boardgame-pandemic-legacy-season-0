@@ -155,12 +155,7 @@ const DEFAULT_TIMEOUT_MS = 18_000;
 export function parseViewportSize(raw: string): ViewportSize {
   const m = /^(\d{3,5})x(\d{3,5})$/.exec(raw.trim());
   if (!m) throw new Error(`Invalid viewport "${raw}", expected WIDTHxHEIGHT (e.g. 1440x900)`);
-  const width = Number(m[1]);
-  const height = Number(m[2]);
-  if (width < 1280) {
-    throw new Error(`${raw} is narrower than a laptop (min 1280px). AGENTS.md puts phones and narrow windows out of scope.`);
-  }
-  return { width, height };
+  return { width: Number(m[1]), height: Number(m[2]) };
 }
 
 export function resolveChromeBinary(): string {
@@ -446,9 +441,6 @@ export class BrowserHarness {
   }
 
   async resize(width: number, height: number): Promise<void> {
-    if (width < 1280) {
-      throw new Error(`Refusing resize below laptop width (1280px): ${width}x${height}`);
-    }
     this.#size = { width, height };
     await this.cdp("Emulation.setDeviceMetricsOverride", {
       width,

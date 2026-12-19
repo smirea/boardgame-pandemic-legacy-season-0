@@ -299,11 +299,11 @@
   />
   {#if root && table.surface && view.game}
     <div style="display: contents" inert={cityOnly}>
-      <TableCards bind:this={cards} {view} {onmonth} {root} {motion} {assets} deckPrompt={covered || cityOnly ? null : deckPrompt} {tally} onreserve={onreserve ?? oninspect} {risks} {riskSpotlights} {deckSheet} slipDisabled={choosing || covered || cityOnly} {onriskhover} {ondeck} {onthreat} {oninspect} showBox={!!onbox} />
+      <TableCards bind:this={cards} {view} {onmonth} {root} {motion} {assets} {panels} deckPrompt={covered || cityOnly ? null : deckPrompt} {tally} onreserve={onreserve ?? oninspect} {risks} {riskSpotlights} {deckSheet} slipDisabled={choosing || covered || cityOnly} {onriskhover} {ondeck} {onthreat} {oninspect} showBox={!!onbox} />
     </div>
   {/if}
   {#if guide && !session.readOnly}
-    <TableLesson {view} {guide} frame={anchor} palette={assets.palette} {table} {resumeOrders} hidden={covered || motion.busy} />
+    <TableLesson {view} {guide} frame={anchor} palette={assets.palette} {table} {panels} {resumeOrders} hidden={covered || motion.busy} />
   {/if}
 </div>
 

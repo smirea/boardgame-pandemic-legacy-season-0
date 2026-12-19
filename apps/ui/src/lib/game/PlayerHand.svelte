@@ -461,14 +461,16 @@
           {#if small}
             <span class="where"><CityBadge city={location.id} size="sm" />{location.name}</span>
           {/if}
-          {#if duty}{#key duty}<b data-ink class:next={turn === 1}>{duty}</b>{/key}{/if}
-          {#key owner.hand.length}
-            <span data-ink class:over={owner.hand.length > owner.handLimit}>
-              <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8">
-                <path d="M6 16 2 5l8-3 1 3" /><rect x="8" y="5" width="10" height="13" rx="1.5" />
-              </svg>{owner.hand.length}
-            </span>
-          {/key}
+          <span class="numbers">
+            {#if duty}{#key duty}<b data-ink class:next={turn === 1}>{duty}</b>{/key}{/if}
+            {#key owner.hand.length}
+              <span data-ink class:over={owner.hand.length > owner.handLimit}>
+                <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M6 16 2 5l8-3 1 3" /><rect x="8" y="5" width="10" height="13" rx="1.5" />
+                </svg>{owner.hand.length}
+              </span>
+            {/key}
+          </span>
         </span>
         {#if groups.length}
           <span class="groups" aria-hidden="true">
@@ -626,7 +628,7 @@
   }
   .sheet { transform-origin: top center; }
   .up .sheet { transform-origin: bottom center; }
-  .booklet { width: min(60rem, 86vw, calc((100vh - 19rem) * 96 / 65)); aspect-ratio: 96 / 65; }
+  .booklet { width: min(60rem, 86vw, calc((var(--screen-height) - 19rem) * 96 / 65)); aspect-ratio: 96 / 65; }
   .tabs, .temporary {
     display: flex; align-items: center; gap: var(--space-3); width: fit-content; margin-inline: auto;
     background: var(--surface-chrome); box-shadow: var(--shadow-slip); padding: var(--space-2);
@@ -659,19 +661,20 @@
   .active b, b.next { font-weight: 700; }
   .active .person:not(.targeted) { border-color: transparent; }
   .count span { display: inline-flex; align-items: center; gap: var(--space-0-5); }
+  .count .numbers { gap: inherit; white-space: nowrap; }
   .count svg { width: 1em; height: 1em; }
   .over { color: var(--signal-attention); font-weight: 700; }
   .groups, .groups span { display: flex; align-items: center; gap: var(--space-1); }
   .groups { font-size: var(--font-size-label); font-weight: 700; font-variant-numeric: tabular-nums; }
   .groups span { gap: var(--space-0-5); }
-  .cards { flex: 1; min-width: 0; position: relative; height: 10.25rem; }
+  .cards { flex: 1; min-width: 0; position: relative; height: var(--table-hand, 10.25rem); }
   .fan {
     display: flex; justify-content: center; align-items: flex-end; gap: var(--space-1);
     position: absolute; width: 100%; bottom: var(--space-1);
   }
   .card {
     flex: var(--share, 1) 1 0; min-width: 0; cursor: pointer; position: relative; container-type: inline-size;
-    max-width: calc((7.25rem + var(--space-1)) * var(--share, 1) - var(--space-1));
+    max-width: calc((var(--card-limit, 7.25rem) + var(--space-1)) * var(--share, 1) - var(--space-1));
     transform-origin: bottom center;
     transform: translateY(calc(var(--rise) + var(--chosen-lift, 0rem))) rotate(calc(var(--tilt) * 0.2));
     transition-property: transform, opacity;
@@ -784,6 +787,39 @@
     @media (prefers-reduced-motion: no-preference) {
       animation: spread var(--duration-standard) var(--ease-mechanical);
     }
+  }
+  @container table (width < 84rem) or (height < 49rem) {
+    section { gap: var(--space-1); --card-limit: calc((var(--table-hand) - var(--space-2)) * 5 / 7); }
+    .portrait { flex: none; width: clamp(3.5rem, 8cqw, 5.75rem); }
+    .identity { width: clamp(8.25rem, 13cqw, 10rem); padding-inline: var(--space-1); }
+    .identity strong { display: block; }
+    .identity strong > :global(.sym) { margin-right: var(--space-1); vertical-align: middle; }
+    strong { font-size: var(--font-size-card-title); }
+    .count { flex-wrap: wrap; row-gap: 0; }
+    .small { flex: 1 1 0; max-width: 21rem; }
+    .small .profile-slot { flex: 1; min-width: 0; }
+    .small .person { width: 100%; }
+    .small .portrait { width: 2.75rem; }
+    .small .identity { flex: 1; min-width: 0; width: auto; }
+    .small .where { white-space: normal; }
+    .small .count { row-gap: 0; }
+    .small .cards { flex: none; width: 2.75rem; height: 3.25rem; }
+    .small.browsing { position: static; --card-limit: 6rem; }
+    .small.browsing .cards { position: static; }
+    .small.browsing .fan {
+      --width: min(100% - var(--space-4), var(--count) * 6.25rem);
+      left: 50%; translate: -50% 0; top: 100%; bottom: auto;
+    }
+    section:is(:not(.small), .browsing) .card.stackable { margin-right: 0; }
+    .card-actions { left: clamp(7rem, anchor(center, 50%), 100% - 7rem); }
+    .booklet { width: min(92cqw, calc((var(--screen-height) - 12rem) * 96 / 65)); }
+    .tabs { gap: var(--space-1); flex-wrap: wrap; }
+    .tabs button { min-height: var(--touch-target, 0rem); }
+    .sheet { max-height: calc(var(--screen-height) - 2rem); overflow-y: auto; /* lint-design:allow-scroll */ }
+  }
+  @supports not (position-anchor: --card) {
+    .inspecting .card-actions { display: block; position: absolute; bottom: 100%; z-index: var(--z-hover); }
+    .small .inspecting .card-actions { top: 100%; bottom: auto; }
   }
   @keyframes spread { from { transform: translateY(var(--entry-shift, -0.5rem)) rotate(var(--tilt)); } }
 </style>

@@ -126,7 +126,7 @@
 </div>
 
 <style>
-  .shell { height: 100dvh; display: grid; grid-template: auto minmax(0, 1fr) / 11.5rem minmax(0, 1fr); }
+  .shell { height: 100%; display: grid; grid-template: auto minmax(0, 1fr) / 11.5rem minmax(0, 1fr); }
   .full { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
   .full > header, .full > aside { display: none; }
   aside { grid-row: 1 / -1; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--surface-chrome); border-right: 1px solid var(--border-strong); }

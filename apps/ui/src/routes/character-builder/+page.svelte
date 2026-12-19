@@ -64,7 +64,7 @@
 </div>
 
 <style>
-  .page { display: grid; height: 100dvh; grid-template-rows: auto minmax(0, 1fr); }
+  .page { display: grid; height: 100%; grid-template-rows: auto minmax(0, 1fr); }
   nav, nav div, button, a { display: flex; align-items: stretch; }
   nav {
     padding-inline: var(--space-4);

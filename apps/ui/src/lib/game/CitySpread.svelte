@@ -88,6 +88,9 @@
   .counts > span { gap: var(--space-0-5); white-space: nowrap; }
   .warnings { display: flex; flex-wrap: wrap; column-gap: var(--space-3); font-family: var(--font-display); font-size: var(--font-size-body); }
   .dense { grid-column: 1 / -1; }
+  @media (any-pointer: coarse) {
+    button { min-height: var(--touch-target); }
+  }
   .dense .route { padding-block: 0 var(--space-0-5); }
   .full { background: var(--signal-espionage-deep); color: var(--ink-primary); font-weight: 700; padding: var(--space-0-5) var(--space-1); border-radius: 3px; }
 </style>

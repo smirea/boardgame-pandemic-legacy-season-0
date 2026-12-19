@@ -531,7 +531,15 @@
 
 <style>
   .campaign, .base, .cover, .surface { position: absolute; inset: 0; }
-  .campaign { isolation: isolate; overflow: hidden; --budget-width: 30rem; }
+  .campaign {
+    isolation: isolate; overflow: hidden; container: campaign / size;
+    --budget-width: clamp(20rem, calc(var(--screen-width) * 0.45), 30rem);
+    --table-side: 15.25rem; --table-top: 4.5rem; --table-hand: 10.25rem;
+  }
+  @container campaign (width < 84rem) or (height < 49rem) {
+    .base, .votes, .peek { --table-side: 13.75rem; --table-top: 7.25rem; --table-hand: 7.5rem; }
+    .handbook { height: calc(100cqh - var(--space-6)); padding-top: var(--space-10); }
+  }
   .base { z-index: 0; }
   .base.docked { right: calc(var(--budget-width) - 14rem); }
   .peek.docked { right: calc(var(--budget-width) + var(--space-6)); }
@@ -546,9 +554,9 @@
   .surface { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; }
   .replayForge :global(button.inspect) { display: none; }
   .records { position: absolute; inset: 0; z-index: var(--z-menu); }
-  .forecast { width: min(95%, 104rem); height: min(72vh, 44rem); }
-  .files { width: min(88rem, 96vw); height: min(52rem, 88vh); }
-  .handbook { width: min(86rem, 96vw); }
+  .forecast { width: min(95%, 104rem); height: min(72cqh, 44rem); }
+  .files { width: min(88rem, 100cqw - 2rem); height: min(52rem, 88cqh); }
+  .handbook { width: min(86rem, 100cqw - 2rem); }
   .paperwork { position: absolute; inset: 0 0 var(--space-3); }
   .paperwork.group { bottom: 6.25rem; }
   .peek { position: absolute; top: var(--space-3); right: var(--space-4); z-index: var(--z-menu); display: flex; gap: var(--space-1); }
@@ -560,6 +568,16 @@
   button:hover { color: var(--signal-attention); }
   .votes { position: absolute; bottom: var(--space-4); left: 50%; width: max-content; max-width: 95%; transform: translateX(-50%); z-index: var(--z-menu); }
   .votes.inplay { bottom: 12.5rem; max-width: calc(100% - 36rem); animation: uncover 200ms ease-out; }
+  @container campaign (width < 84rem) or (height < 49rem) {
+    .peek.aside { top: calc(var(--table-top) + var(--space-2)); right: var(--table-side); }
+    .peek button { min-height: var(--touch-target, 0rem); padding-inline: var(--space-2); }
+    .peek:not(.aside) { max-width: calc(100% - 9rem); flex-wrap: wrap; justify-content: end; }
+    .peek .reader { font-size: var(--font-size-label); }
+    .votes.inplay {
+      bottom: calc(var(--table-hand) + var(--space-2));
+      left: calc((100% - var(--table-side)) / 2); max-width: calc(100% - var(--table-side) - 1rem);
+    }
+  }
   .attendance { position: absolute; left: var(--space-4); top: 4.5rem; z-index: var(--z-menu); color: var(--ink-paper); background: var(--surface-saffron); box-shadow: var(--shadow-slip); }
   .attendance.over-top { z-index: var(--z-host); }
   .undo-menu { position: absolute; top: var(--space-3); right: var(--space-4); z-index: var(--z-host); display: flex; gap: var(--space-1); }

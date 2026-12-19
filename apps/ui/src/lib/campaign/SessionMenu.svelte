@@ -111,8 +111,8 @@
 </Scrim>
 
 <style>
-  article { /* lint-design:allow-scroll */ overflow-y: auto; max-height: calc(100dvh - 2rem); width: 32rem; padding: var(--space-5); background: var(--surface-desk); color: var(--ink-primary); box-shadow: var(--shadow-document); }
-  .shared { display: grid; width: 62rem; grid-template-columns: 1fr 1fr; gap: var(--space-8); align-items: center; }
+  article { /* lint-design:allow-scroll */ overflow-y: auto; max-height: calc(var(--screen-height) - 2rem); width: 32rem; padding: var(--space-5); background: var(--surface-desk); color: var(--ink-primary); box-shadow: var(--shadow-document); }
+  .shared { display: grid; width: min(62rem, var(--screen-width) - 2rem); grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr)); gap: var(--space-8); align-items: center; }
   p { margin-bottom: var(--space-1); }
   .gestures { display: none; }
   @media (any-pointer: coarse) {

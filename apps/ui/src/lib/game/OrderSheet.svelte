@@ -477,4 +477,32 @@
   .passengers .choice { display: flex; align-items: center; gap: var(--space-1); font-size: var(--font-size-label); padding: var(--space-1); }
   .passengers .choice[aria-pressed="true"] { color: var(--ink-primary); background: var(--surface-desk); }
   .cancel { text-decoration: underline; font-size: var(--font-size-label); justify-self: center; }
+  @media (any-pointer: coarse) {
+    button { min-height: var(--touch-target); }
+    header button { min-width: var(--touch-target); }
+  }
+  @container table (width < 84rem) or (height < 49rem) {
+    section, section:is(.compact, .spread, .payment.spread, .contacts.spread, .left) {
+      --room: calc(100% - var(--table-side) - var(--space-4));
+      top: calc(var(--map-top) + var(--space-2)); right: calc(var(--table-side) + var(--space-2));
+      max-width: var(--room);
+    }
+    section.spread, section.contacts.spread { width: var(--room); }
+    section.left { left: var(--space-2); right: auto; }
+    section.center, section.compact, section.payment.spread {
+      left: calc((100% - var(--table-side)) / 2); right: auto;
+    }
+    section.compact.teammate { top: auto; bottom: calc(var(--table-hand) + var(--space-2)); }
+    .slip {
+      gap: var(--space-2); max-height: var(--map-height); overscroll-behavior: contain;
+      overflow-y: auto; /* lint-design:allow-scroll */
+    }
+    .spread .choices, .goggles.spread .choices { grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr)); }
+    .spread.routes .slip { grid-template-columns: 1fr auto; column-gap: var(--space-2); }
+    .spread.routes header button { grid-column: 2; }
+    .spread.routes :is(.cancel, p) { grid-column: 1 / -1; }
+    .compact .slip { column-gap: var(--space-3); row-gap: 0; }
+    .compact .slip > p { max-width: 18rem; }
+    footer { gap: var(--space-3); flex-wrap: wrap; }
+  }
 </style>
