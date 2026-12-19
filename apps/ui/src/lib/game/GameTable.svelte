@@ -1115,7 +1115,7 @@
   .piece-cue { position: absolute; width: 2rem; aspect-ratio: 1; translate: -50% -50%; pointer-events: none; }
   .piece-cue.pawn { translate: -50% -85%; }
   .table {
-    container: table / size; display: block; width: 100%; height: 100%; position: relative;
+    container-type: size; display: block; width: 100%; height: 100%; position: relative;
     isolation: isolate; overflow: hidden; font-variant-numeric: tabular-nums;
     --map-top: var(--table-top);
     --map-height: calc(100cqh - var(--map-top) - var(--table-hand) - var(--space-4));
@@ -1188,11 +1188,13 @@
   .floating .primary:hover { background: var(--surface-saffron); color: var(--ink-paper); }
   .primary { padding: var(--space-2) var(--space-4); margin-top: var(--space-4); color: var(--ink-primary); background: var(--ink-stamp-allied); }
   @media (any-pointer: coarse) {
+    /* A second finger can land on a rail. Keep list scrolling without zooming the whole page. */
+    .table { touch-action: pan-x pan-y; }
     .tools-gap { padding-right: var(--space-32); box-sizing: content-box; }
     .right > nav button, .operations, .primary, .close { min-height: var(--touch-target); }
     .close { min-width: var(--touch-target); }
   }
-  @container table (width < 84rem) or (height < 49rem) {
+  @container campaign (width < 84rem) or (height < 49rem) {
     .top { flex-direction: column; align-items: stretch; height: auto; min-height: var(--table-top); gap: var(--space-1); }
     .period { display: flex; align-items: center; justify-content: space-between; }
     .period:has(.attention) .operations { margin-left: 0; }

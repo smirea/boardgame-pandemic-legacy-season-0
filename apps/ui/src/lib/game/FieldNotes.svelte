@@ -215,7 +215,7 @@
   .completed span { font-weight: 700; }
   .completed .copy { border-color: var(--ink-stamp-neutral); color: var(--ink-stamp-neutral); }
   .completed strong, .failed strong { text-decoration: line-through; }
-  @container table (width < 84rem) or (height < 49rem) {
+  @container campaign (width < 84rem) or (height < 49rem) {
     nav {
       align-content: start; flex: none; gap: var(--space-1); min-height: 0; max-height: 34cqh;
       overflow-y: auto; /* lint-design:allow-scroll */

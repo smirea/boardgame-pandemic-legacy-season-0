@@ -46,8 +46,9 @@
                 aria-disabled={!!option.reason || passive} onclick={() => { if (!option.reason && !passive) option.pick(); }}>
                 <PlayingCard {stock} card={option.card} thumbnail />
                 <span>{option.label}</span>
-                {#if option.selected}<b data-response>✓</b>
-                {:else if option.selected}<Beacon shape="box" preset="selected" />
+                {#if option.selected}
+                  <b data-response>✓</b>
+                  <Beacon shape="box" preset="selected" />
                 {:else if !option.reason && !passive}<Beacon shape="box" preset="nextAction" />{/if}
               </button>
             {/snippet}
@@ -76,8 +77,12 @@
   @media (hover: hover) {
     button:hover { transform: translateY(-0.4rem); }
   }
-  @container table (width < 84rem) or (height < 49rem) {
-    .spread { max-height: none; overflow: visible; }
+  @container campaign (width < 84rem) or (height < 49rem) {
+    [data-card-pick] {
+      grid-column: 1; grid-row: 1 / -1; display: grid; grid-template-rows: auto minmax(0, 1fr);
+    }
+    .row { gap: var(--space-4); }
+    .spread { max-height: none; overscroll-behavior: contain; }
   }
   button[aria-disabled="true"] { opacity: 0.55; cursor: default; }
   button b { position: absolute; right: 0; top: 0; padding: var(--space-1) var(--space-2); background: var(--signal-attention); color: var(--ink-paper); }

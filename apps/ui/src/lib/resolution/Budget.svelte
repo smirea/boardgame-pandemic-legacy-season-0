@@ -680,5 +680,32 @@
   .entry b, nav small { white-space: nowrap; }
   .briefcase { display: flex; gap: var(--space-1); }
   .briefcase:empty { display: none; }
+  @container campaign (width < 84rem) or (height < 49rem) {
+    section { gap: var(--space-1); }
+    .catalog .sheet, .receipt .sheet { padding-block: var(--space-2); gap: var(--space-1); }
+    header { padding-bottom: var(--space-1); }
+    nav { max-height: min(16cqh, 8.25rem); }
+    section.group nav { max-height: 2.875rem; }
+    .receipt .sheet {
+      grid-template-columns: 1fr 1fr; column-gap: var(--space-3); align-items: center;
+      max-height: 30cqh; overscroll-behavior: contain;
+      overflow-y: auto; /* lint-design:allow-scroll */
+    }
+    .receipt .sheet > * { grid-column: 1 / -1; }
+    .receipt .sheet header, .receipt .sheet h3 {
+      grid-row: 1; border: 0; padding: 0; gap: var(--space-1);
+    }
+    .receipt .sheet header { grid-column: 1; }
+    .receipt .sheet h3 { grid-column: 2; border-left: thin solid var(--border-paper); padding-left: var(--space-3); }
+    header h1, header b, .receipt h2, .receipt h3, .receipt h3 b { font-size: var(--font-size-sheet-title); }
+    .bought { max-height: var(--space-12); }
+    .placed { grid-template-columns: auto 1fr; align-items: center; gap: var(--space-1) var(--space-2); }
+    .placed h3 { border: 0; padding: 0; }
+    .placed > :is(span, p, button) { grid-column: 1 / -1; }
+    .purchase .count { display: inline-flex; margin-left: var(--space-2); }
+  }
+  @media (any-pointer: coarse) {
+    nav button, .commit, .entry button, .another, .back, .decision button { min-height: var(--touch-target); }
+  }
   @keyframes arrive { from { opacity: 0; transform: translateY(2rem) rotate(-3deg); } }
 </style>

@@ -22,7 +22,7 @@
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
   import { prefersReducedMotion } from "svelte/motion";
   import { scale } from "svelte/transition";
-  import { anchoredTopLayer, hasActiveTopLayer, holdToInspect } from "@stefan.inc/boardgame-engine/browser";
+  import { anchoredTopLayer, hasActiveTopLayer, holdToInspect, previewRegion } from "@stefan.inc/boardgame-engine/browser";
   import PassportBook from "#lib/passports/PassportBook.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import { turnActions } from "./history.ts";
@@ -172,7 +172,6 @@
   let dismissed = $state<string>();
   let held = $state<string>();
   let litCard = $state<CityId | null>(null);
-  let litSeat = false;
 
   function enterCard(city: CityId) {
     if (small && !browsing) return;
@@ -224,18 +223,6 @@
     };
   });
 
-  function enterSeat() {
-    if (litSeat) return;
-    litSeat = true;
-    onseathover?.(seat, true);
-  }
-
-  function leaveSeat() {
-    if (!litSeat) return;
-    litSeat = false;
-    onseathover?.(seat, false);
-  }
-
   $effect(() => {
     const activeCity = litCard;
     if (!activeCity) return;
@@ -252,7 +239,6 @@
       oncardhover?.(litCard, false);
       litCard = null;
     }
-    leaveSeat();
   });
 
   $effect(() => {
@@ -283,6 +269,13 @@
   let person: HTMLButtonElement;
   let slot: HTMLElement;
   const expanded = $derived(preview === handId);
+  let overPortrait = $state(false);
+  $effect(() => {
+    if (!overPortrait && !expanded) return;
+    const who = seat;
+    untrack(() => onseathover?.(who, true));
+    return () => onseathover?.(who, false);
+  });
   let closing: ReturnType<typeof setTimeout> | undefined;
   let pointerInside = false;
 
@@ -437,8 +430,7 @@
     onfocusout={leaveProfile} onfocusin={() => clearTimeout(closing)}>
     <button bind:this={person} class="person" class:targeted type="button" {@attach !small ? guide?.mark("passport") : undefined}
       {@attach holdToInspect(inspect)}
-      onpointerenter={enterSeat} onpointerleave={leaveSeat} onpointercancel={leaveSeat}
-      onfocus={event => { if (event.currentTarget.matches(":focus-visible")) enterSeat(); }} onblur={leaveSeat}
+      {@attach previewRegion(null, node => { overPortrait = !!node; })}
       onclick={activate} aria-expanded={expanded} aria-controls={expanded ? handId + "-profile" : undefined}
       aria-label={`${targeted ? "Choose" : "Inspect"} ${alias ? `${title} (${name})` : name}`} aria-describedby={handId}>
       {#if targeted && !passive}<Beacon shape="box" preset="nextAction" />{/if}
@@ -561,13 +553,9 @@
                 aria-describedby={cardCity ? `${handId}-${i}` : undefined}
                 style:--tilt={tilt} style:--rise={rise}
                 {@attach holdToInspect(() => previewCard(item.id, item.card))}
-                onpointerenter={cardCity ? e => { if (e.pointerType !== "touch") enterCard(cardCity); } : undefined}
-                onpointerleave={cardCity ? e => { if (e.pointerType !== "touch") leaveCard(cardCity); } : undefined}
-                onpointercancel={cardCity ? () => leaveCard(cardCity) : undefined}
-                onfocus={cardCity ? event => { if (event.currentTarget.matches(":focus-visible")) enterCard(cardCity); } : undefined}
-                onblur={cardCity ? () => leaveCard(cardCity) : undefined}
-                onclick={() => {
-                  if (small && !browsing) lastStack = handId;
+                {@attach cardCity ? previewRegion(null, node => node ? enterCard(cardCity) : leaveCard(cardCity)) : undefined}
+                onclick={event => {
+                  if (small && !browsing && event.detail && (!(event instanceof PointerEvent) || event.pointerType === "touch")) lastStack = handId;
                   else if (!handPick || eligible) oncard(item.card, item.id, seat);
                 }}
               >
@@ -791,7 +779,7 @@
       animation: spread var(--duration-standard) var(--ease-mechanical);
     }
   }
-  @container table (width < 84rem) or (height < 49rem) {
+  @container campaign (width < 84rem) or (height < 49rem) {
     section { gap: var(--space-1); --card-limit: calc((var(--table-hand) - var(--space-2)) * 5 / 7); }
     .portrait { flex: none; width: clamp(3.5rem, 8cqw, 5.75rem); }
     .identity { width: clamp(8.25rem, 13cqw, 10rem); padding-inline: var(--space-1); }

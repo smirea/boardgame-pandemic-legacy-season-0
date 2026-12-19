@@ -2,6 +2,7 @@
   import type { BoardRiskSpotlight } from "#lib/scene/citySignals.ts";
   import { onDestroy, type Snippet } from "svelte";
   import { pack, type PlayerView, type AtRiskCity } from "@repo/game";
+  import { hoverOrHold } from "@stefan.inc/boardgame-engine/browser";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { CITY_POS } from "#lib/board/mapData.ts";
   import { groups, threatResult, type Card } from "#lib/cards/catalog.ts";
@@ -64,10 +65,10 @@
   const flight = $derived(motion.flight);
   let inspecting = $state.raw<{ card: Card; id: string; trigger: HTMLButtonElement }>();
   const pileSlipDisabled = $derived(slipDisabled || !!inspecting || !tally || !!flight);
-  // The heatmap follows the actual slip, including the gap crossed by a mouse
-  // and the interval after a finger releases a held deck.
+  // Show odds as soon as the mouse arrives, even during the live draw prompt's
+  // preview delay. The open slip keeps them visible across the gap or after a hold.
   const previews = $state({ player: false, threat: false, risk: false });
-  const spotting = $derived(!pileSlipDisabled && (previews.threat || (previews.risk && !!risks?.length)));
+  const spotting = $derived(!pileSlipDisabled && (hoveredPile === "threat" || previews.threat || (previews.risk && !!risks?.length)));
   $effect(() => { onriskhover?.(spotting); });
   $effect(() => {
     if (!deckPrompt || slipDisabled) hoveredPile = null;
@@ -186,6 +187,7 @@
   const progress = $derived(motion.table.overlay.poses.flight!.p!);
   const beat = $derived(motion.table.overlay.poses.beat!.p!);
   const spread = $derived(stock.threatDiscard.filter(card => motion.spread.includes(card.id)));
+  let revealed = $state<string>();
   function sized(spot: { x: number; y: number; width: number }): Pose {
     const { x, y } = surface.toScreen(spot);
     return { x, y, width: surface.toScreen({ ...spot, x: spot.x + spot.width }).x - x, turn: 0, flip: 0 };
@@ -396,7 +398,8 @@
 {/if}
 {#each spread as card, i (card.id)}
   {@const pose = discardSlot(i)}
-  <button type="button" class="laid" class:overlapped={i + 1 < spread.length}
+  <button type="button" class="laid" class:overlapped={i + 1 < spread.length} class:revealed={revealed === card.id}
+    {@attach hoverOrHold(() => { revealed = card.id; }, () => { revealed = undefined; })}
     style={position(pose)} style:--straighten={-pose.turn + "deg"} style:--exposed={stride * 100 + "%"}
     disabled={slipDisabled || motion.busy || !!inspecting} data-ping={`card:${card.id}`} data-ping-fallback="deck:threat-discard"
     aria-label={`Threat ${i + 1} · ${card.print.title}`} class:reduced={motion.table.reduced}
@@ -459,7 +462,7 @@
   <div
     class="deck-pile" class:landscape={item.key === "threat"}
     style={position(pile(item.key))}
-    onpointerenter={() => hoveredPile = item.key}
+    onpointerenter={event => { if (event.pointerType !== "touch") hoveredPile = item.key; }}
     onpointerleave={() => {
       if (hoveredPile === item.key) hoveredPile = null;
     }}
@@ -732,14 +735,9 @@
     display: none; position: absolute; bottom: 153%; inset-inline: -22.5%; pointer-events: none;
     background: var(--surface-chrome); color: var(--surface-manila); padding: var(--space-2); box-shadow: var(--shadow-slip);
   }
-  .laid:enabled:is(:active, :focus-visible) .consequence { display: block; }
-  .laid:enabled:is(:active, :focus-visible) { z-index: var(--z-hover); }
-  .laid:enabled:is(:active, :focus-visible) .face { transform: translateY(-8%) rotate(var(--straighten)) scale(1.45); }
-  @media (hover: hover) {
-    .laid:enabled:hover .consequence { display: block; }
-    .laid:enabled:hover { z-index: var(--z-hover); }
-    .laid:enabled:hover .face { transform: translateY(-8%) rotate(var(--straighten)) scale(1.45); }
-  }
+  .laid:enabled:is(.revealed, :focus-visible) .consequence { display: block; }
+  .laid:enabled:is(.revealed, :focus-visible) { z-index: var(--z-hover); }
+  .laid:enabled:is(.revealed, :focus-visible) .face { transform: translateY(-8%) rotate(var(--straighten)) scale(1.45); }
   @media (prefers-reduced-motion: no-preference) {
     .laid:not(.reduced) .face { transition: transform var(--duration-fast) var(--ease-mechanical); }
   }
@@ -873,7 +871,7 @@
     z-index: var(--z-hud);
   }
   .status-stack.impact { z-index: var(--z-hover); }
-  @container table (width < 84rem) or (height < 49rem) {
+  @container campaign (width < 84rem) or (height < 49rem) {
     .status-stack { transform: translate(-62%, -0.875rem); }
   }
   .reserve {

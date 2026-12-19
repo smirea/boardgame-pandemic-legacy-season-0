@@ -212,7 +212,7 @@
   .pointer { fill: none; stroke: var(--surface-saffron); stroke-width: 0.21rem;
     filter: drop-shadow(0 0 0.11rem var(--ink-paper)); pointer-events: none; }
   .instruction { width: 31rem; }
-  @container table (width < 84rem) or (height < 49rem) {
+  @container campaign (width < 84rem) or (height < 49rem) {
     .instruction {
       max-width: calc(100% - var(--table-side) - var(--space-4)); max-height: var(--map-height);
       overflow-y: auto; /* lint-design:allow-scroll */

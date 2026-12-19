@@ -211,7 +211,7 @@
   @media (any-pointer: coarse) {
     button { min-height: var(--touch-target); min-width: var(--touch-target); }
   }
-  @container table (width < 84rem) or (height < 49rem) {
+  @container campaign (width < 84rem) or (height < 49rem) {
     section { padding: var(--space-1) var(--space-2); gap: var(--space-1); }
     header { flex-wrap: nowrap; gap: var(--space-1-5); }
     header > div, header > strong { flex: 1; min-width: 0; overflow-wrap: anywhere; }

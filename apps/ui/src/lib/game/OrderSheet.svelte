@@ -54,6 +54,7 @@
   const keypads = $derived(keypadsIssued(view.campaign));
   provideKeypads(() => keypads);
   const picked = $derived(order.picked);
+  const match = $derived(plan.kind === "cards" ? plan.match(picked) : undefined);
   const first = $derived(order.choices[0]!.command);
   // The engine supplies an arrival preview, including zero symptoms, for every pawn move.
   const destinations = $derived(order.choices.every(item => item.symptomsOnArrival !== undefined) ? view.game!.cities : undefined);
@@ -222,14 +223,14 @@
       {:else if reserve}
         <CardPick {stock} {options} prompt="Scratch 2 cover to take an Event" {passive} />
       {:else if plan.kind === "cards"}
-        {@const { item, keypad } = plan.match(picked)}
+        {@const { item, keypad } = match!}
         {@const prompt = plan.prompt + (keypad ? ` · ${keypad.target} · Keypad ${keypad.total}/${keypad.minimum}` : "")}
         {#if inHand}
           <p aria-live="polite">{prompt} · {picked.length} selected</p>
         {:else}
           <CardPick {stock} {options} {prompt} {passive} />
         {/if}
-        {#if item}
+        {#if inHand && item}
           {@render confirm(item)}
         {/if}
       {:else if plan.kind === "cities"}
@@ -296,17 +297,22 @@
           {/each}
         </div>
       {/if}
-      {#if order.decline}
-        {@const decline = order.decline}
-        <button class="choice decline" type="button" data-decision data-ping="order:decline" onclick={() => onchoose(order.label, [decline])}>{decline.label}</button>
-      {/if}
-      <footer>
-        {#if order.previous}
-          {@const previous = order.previous}
-          <button class="cancel" type="button" onclick={() => onchange(previous)}>← Back</button>
+      <div class="review">
+        {#if !inHand && match?.item}
+          {@render confirm(match.item)}
         {/if}
-        <button class="cancel" type="button" onclick={oncancel} data-ping="order:cancel">Cancel · Esc</button>
-      </footer>
+        {#if order.decline}
+          {@const decline = order.decline}
+          <button class="choice decline" type="button" data-decision data-ping="order:decline" onclick={() => onchoose(order.label, [decline])}>{decline.label}</button>
+        {/if}
+        <footer>
+          {#if order.previous}
+            {@const previous = order.previous}
+            <button class="cancel" type="button" onclick={() => onchange(previous)}>← Back</button>
+          {/if}
+          <button class="cancel" type="button" onclick={oncancel} data-ping="order:cancel">Cancel · Esc</button>
+        </footer>
+      </div>
     </div>
   </PaperSheet>
 </section>
@@ -439,6 +445,7 @@
   section.teammate { top: auto; bottom: 12rem; }
   section.payment.spread { top: 6rem; left: calc(50% - 8rem); right: auto; translate: -50%; width: fit-content; min-width: 21rem; max-width: min(50rem, 100% - 19rem); }
   .payment.spread .slip { gap: var(--space-1); }
+  .review { display: contents; }
   .commit { position: relative; }
   section.spread { right: 17rem; top: 9rem; width: calc(100% - 19rem); }
   section { animation: open-order var(--duration-fast) var(--ease-mechanical); }
@@ -481,7 +488,7 @@
     button { min-height: var(--touch-target); }
     header button { min-width: var(--touch-target); }
   }
-  @container table (width < 84rem) or (height < 49rem) {
+  @container campaign (width < 84rem) or (height < 49rem) {
     section, section:is(.compact, .spread, .payment.spread, .contacts.spread, .left) {
       --room: calc(100% - var(--table-side) - var(--space-4));
       top: calc(var(--map-top) + var(--space-2)); right: calc(var(--table-side) + var(--space-2));
@@ -497,6 +504,19 @@
       gap: var(--space-2); max-height: var(--map-height); overscroll-behavior: contain;
       overflow-y: auto; /* lint-design:allow-scroll */
     }
+    /* Keep the cost and decision beside the pool, regardless of how many cards it holds. */
+    section.payment.spread { width: min(50rem, var(--room)); }
+    .payment.spread .slip {
+      height: var(--map-height); grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 13.5rem;
+      padding-block: var(--space-2); column-gap: var(--space-3);
+    }
+    .payment.spread header { grid-column: 2; }
+    .payment.spread h2 { font-size: var(--font-size-sheet-title); }
+    .payment.spread .review {
+      display: grid; align-content: start; gap: var(--space-1-5); padding: var(--space-2);
+      overflow-y: auto; /* lint-design:allow-scroll */
+    }
+    .payment.spread .review p { line-height: 1.15; }
     .spread .choices, .goggles.spread .choices { grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr)); }
     .spread.routes .slip { grid-template-columns: 1fr auto; column-gap: var(--space-2); }
     .spread.routes header button { grid-column: 2; }

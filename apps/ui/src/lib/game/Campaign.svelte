@@ -531,6 +531,7 @@
 
 <style>
   .campaign, .base, .cover, .surface { position: absolute; inset: 0; }
+  /* The dock can narrow the map without changing the layout of the whole campaign. */
   .campaign {
     isolation: isolate; overflow: hidden; container: campaign / size;
     --budget-width: clamp(20rem, calc(var(--screen-width) * 0.45), 30rem);

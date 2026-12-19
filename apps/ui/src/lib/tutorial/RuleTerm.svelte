@@ -4,7 +4,7 @@
   import { readPalette } from "#lib/scene/palette.ts";
   import CityBadge from "#lib/symbols/CityBadge.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
-  import { anchoredTopLayer, claimTopLayer, releaseTopLayer } from "@stefan.inc/boardgame-engine/browser";
+  import { anchoredTopLayer, claimTopLayer, hoverOrHold, releaseTopLayer } from "@stefan.inc/boardgame-engine/browser";
   import { getReading } from "./reading.svelte.ts";
   import type { Mention } from "./dialogue.ts";
   import { getGuide } from "./guide.svelte.ts";
@@ -31,10 +31,6 @@
     return () => { if (term) untrack(() => source?.leave(id)); };
   });
 
-  // New lines and moving paper can pass under a stationary pointer during an entrance.
-  function point(event: PointerEvent) {
-    if (event.pointerType !== "touch") show();
-  }
   function show() {
     if (!topic) return;
     if (reading) reading.preview(topic, id);
@@ -67,8 +63,7 @@
 {#if topic && guide?.allows(topic)}
 <button type="button" class="term" class:active bind:this={trigger} id={reading ? id : undefined}
   aria-describedby={active ? reading?.description ?? id : undefined}
-  onpointermove={point}
-  onpointerleave={() => { if (!pinned) dismiss(); }}
+  {@attach hoverOrHold(show, () => { if (!pinned) dismiss(); })}
   onblur={dismiss} onclick={activate}
 >{@render term(symbol ?? notes[topic].symbol)}</button>{#if open && !reading}
   <div class="tip" role="tooltip" {id}

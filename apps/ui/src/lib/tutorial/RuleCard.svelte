@@ -180,7 +180,7 @@
   li { display: grid; grid-template-columns: 0.4rem 1fr; gap: var(--space-2); }
   li::before { content: ""; background: var(--ink-stamp-soviet); height: 0.4rem; margin-top: var(--space-2); }
   footer { border-top: 1px solid var(--border-paper); padding-top: var(--space-2); display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
-  @container table (width < 84rem) or (height < 49rem) {
+  @container campaign (width < 84rem) or (height < 49rem) {
     .note { padding: var(--space-2); gap: var(--space-1) var(--space-3); }
     .note:has(footer) { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); }
     h3 { font-size: var(--font-size-sheet-title); }

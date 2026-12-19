@@ -549,7 +549,7 @@
     .list .order { flex-shrink: 0; min-height: var(--touch-target); }
     .row, .undo, .go, .confirm button { min-height: var(--touch-target); }
   }
-  @container table (width < 84rem) or (height < 49rem) {
+  @container campaign (width < 84rem) or (height < 49rem) {
     aside > :global(.paper-sheet) {
       overflow-y: auto; /* lint-design:allow-scroll */
       overscroll-behavior: contain; scroll-padding-block: 3.5rem;

@@ -12,7 +12,7 @@
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import PlayingCard from "#lib/cards/PlayingCard.svelte";
   import type { CardStock } from "#lib/cards/print.ts";
-  import { claimTopLayer, holdToInspect, releaseTopLayer } from "@stefan.inc/boardgame-engine/browser";
+  import { claimTopLayer, hoverOrHold, releaseTopLayer } from "@stefan.inc/boardgame-engine/browser";
   import type { Stock } from "./cardMoves.ts";
 
   let { cards, assets, width, disabled, reduced }: {
@@ -25,11 +25,9 @@
 
   let stack = $state<HTMLElement>();
   let open = $state(false);
-  let dismissed = false;
   const step = $derived(Math.min(width * 2.4, width * 11 / Math.max(1, cards.length - 1)));
   function close() {
     open = false;
-    dismissed = true;
   }
   function inspect() {
     if (disabled) return false;
@@ -44,16 +42,9 @@
   });
 </script>
 
-<svelte:window onblur={close} onpointerdowncapture={event => {
-  if (open && event.target instanceof Node && !stack?.contains(event.target)) close();
-}} />
-
 <div class="stack" class:open class:reduced bind:this={stack} role="group" aria-label="Game end"
   data-ping="deck:game-end" data-ping-fallback="deck:threat"
-  onpointerenter={() => dismissed = false}
-  onpointermove={event => { if (event.pointerType !== "touch" && !dismissed) inspect(); }}
-  onpointerleave={event => { if (event.pointerType !== "touch") close(); }}
-  {@attach holdToInspect(inspect)}
+  {@attach hoverOrHold(inspect, close)}
   style:--reach={step * (cards.length - 1) + "px"}
   {@attach feedback("GameEndPile", () => ({ cards: cards.length, open }))}>
   {#each cards as item, i (item.id)}
