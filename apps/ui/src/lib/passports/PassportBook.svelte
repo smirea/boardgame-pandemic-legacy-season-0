@@ -237,4 +237,10 @@
     cursor: pointer;
   }
   .exit:hover { background-color: var(--surface-passport-allied); color: var(--surface-manila); }
+  @container booklet (width < 62rem) {
+    .editing { gap: var(--space-2); }
+    .edit { margin-inline: var(--space-6); }
+    .exit { min-height: var(--touch-target, 0rem); font-size: var(--font-size-body); }
+    .corner { width: 2.75rem; }
+  }
 </style>

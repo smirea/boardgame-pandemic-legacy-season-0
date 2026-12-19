@@ -180,58 +180,60 @@
         <span aria-hidden="true">→</span>
       </button>
     </header>
-    {#each shelves as shelf (shelf.sections[0]!.label)}
-      <div class="shelf" style:flex-grow={shelf.lines}>
-        {#each shelf.sections as { slot, items, cols, lines, label } (label)}
-          <section class="tray" aria-label={label} style:flex-grow={slot === "mouth" ? cols : Math.max(1.5, cols)}>
-            <h3>{label}</h3>
-            <div class="rail" style:--cols={cols} style:--lines={lines}>
-              {#each items as choice (choice.value)}
-                {@const value = choice.value}
-                {@const active = selected(choice)}
-                {@const isNew = fresh.includes(value)}
-                {@const taken = !workbench && choice.wearer}
-                {@const removable = !disabled && active && slot !== "baseId" && slot !== "hair" && value !== "none"}
-                {@const inspecting = hover?.value === value}
-                <button
-                  type="button"
-                  class="piece"
-                  class:removable={removable && inspecting}
-                  aria-disabled={taken || disabled ? true : undefined}
-                  data-piece={value}
-                  aria-pressed={active}
-                  aria-label={(removable ? "Remove " : "") + choice.label + (isNew ? " · New" : "") + (taken ? " · " + assignmentLabel(choice) + " " + wearerName(taken) : "")}
-                  aria-describedby={inspecting ? hintId : undefined}
-                  {@attach holdToInspect(event => {
-                    if (event.target instanceof Element) tile = event.target.closest("button") ?? undefined;
-                  })}
-                  onpointermove={(e) => {
-                    if (e.currentTarget !== pointed && !e.buttons) tile = pointed = e.currentTarget;
-                  }}
-                  onpointerleave={(e) => {
-                    if (e.pointerType === "touch") return;
-                    if (pointed === e.currentTarget) pointed = undefined;
-                    if (tile === e.currentTarget) tile = undefined;
-                  }}
-                  onclick={() => fit(choice)}
-                >
-                  {#if active}<Beacon shape="box" preset="selected" />{/if}
-                  <span class="print"><GearSwatch {palette} face={choice.face} {slot} {value} /></span>
-                  {#if taken}
-                    <span class="taken" data-ink aria-hidden="true">Taken</span>
-                  {/if}
-                  {#if active}
-                    <b class="check" data-response={restored && !previous.visit ? undefined : ""} aria-hidden="true"><span>✓</span></b>
-                  {:else if isNew}
-                    <span class="corner" aria-hidden="true"></span>
-                  {/if}
-                </button>
-              {/each}
-            </div>
-          </section>
-        {/each}
-      </div>
-    {/each}
+    <div class="shelves">
+      {#each shelves as shelf (shelf.sections[0]!.label)}
+        <div class="shelf" style:flex-grow={shelf.lines}>
+          {#each shelf.sections as { slot, items, cols, lines, label } (label)}
+            <section class="tray" aria-label={label} style:flex-grow={slot === "mouth" ? cols : Math.max(1.5, cols)}>
+              <h3>{label}</h3>
+              <div class="rail" style:--cols={cols} style:--lines={lines}>
+                {#each items as choice (choice.value)}
+                  {@const value = choice.value}
+                  {@const active = selected(choice)}
+                  {@const isNew = fresh.includes(value)}
+                  {@const taken = !workbench && choice.wearer}
+                  {@const removable = !disabled && active && slot !== "baseId" && slot !== "hair" && value !== "none"}
+                  {@const inspecting = hover?.value === value}
+                  <button
+                    type="button"
+                    class="piece"
+                    class:removable={removable && inspecting}
+                    aria-disabled={taken || disabled ? true : undefined}
+                    data-piece={value}
+                    aria-pressed={active}
+                    aria-label={(removable ? "Remove " : "") + choice.label + (isNew ? " · New" : "") + (taken ? " · " + assignmentLabel(choice) + " " + wearerName(taken) : "")}
+                    aria-describedby={inspecting ? hintId : undefined}
+                    {@attach holdToInspect(event => {
+                      if (event.target instanceof Element) tile = event.target.closest("button") ?? undefined;
+                    })}
+                    onpointermove={(e) => {
+                      if (e.currentTarget !== pointed && !e.buttons) tile = pointed = e.currentTarget;
+                    }}
+                    onpointerleave={(e) => {
+                      if (e.pointerType === "touch") return;
+                      if (pointed === e.currentTarget) pointed = undefined;
+                      if (tile === e.currentTarget) tile = undefined;
+                    }}
+                    onclick={() => fit(choice)}
+                  >
+                    {#if active}<Beacon shape="box" preset="selected" />{/if}
+                    <span class="print"><GearSwatch {palette} face={choice.face} {slot} {value} /></span>
+                    {#if taken}
+                      <span class="taken" data-ink aria-hidden="true">Taken</span>
+                    {/if}
+                    {#if active}
+                      <b class="check" data-response={restored && !previous.visit ? undefined : ""} aria-hidden="true"><span>✓</span></b>
+                    {:else if isNew}
+                      <span class="corner" aria-hidden="true"></span>
+                    {/if}
+                  </button>
+                {/each}
+              </div>
+            </section>
+          {/each}
+        </div>
+      {/each}
+    </div>
   </section>
   {#if hover && tile}
     {#key tile}
@@ -337,6 +339,7 @@
   .passport:hover { background-color: var(--surface-sticker); }
   .passport span { font-family: var(--font-ui); }
   .shelf, .tray { flex-basis: 0; min-height: 0; }
+  .shelves { display: contents; }
   .tray { display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; gap: var(--space-1); }
   h3 {
     display: flex;
@@ -430,6 +433,23 @@
   @container room (height < 47rem) {
     .case { gap: var(--space-1-5); }
     .case.dense { gap: var(--space-1); }
+    .piece { padding: var(--space-1); }
+    h3 { font-size: var(--font-size-card-title); }
+  }
+  @container room (width < 84rem) or (height < 49rem) {
+    header { flex-wrap: wrap; gap: var(--space-1-5); }
+    .passport { padding-inline: var(--space-3); font-size: var(--font-size-card-title); min-height: var(--touch-target, 0rem); }
+    .shelves {
+      display: flex; flex-direction: column; flex: 1; gap: var(--space-2); padding: var(--space-1);
+      overflow-y: auto; /* lint-design:allow-scroll */
+      overscroll-behavior: contain;
+    }
+    .shelf { flex-basis: auto; min-height: max-content; gap: var(--space-2); }
+    .tray { min-width: min(6rem, 25%); }
+    .rail {
+      grid-template-columns: repeat(auto-fit, minmax(2.75rem, 1fr));
+      grid-template-rows: none; grid-auto-rows: clamp(2.75rem, 8cqh, 4.25rem); gap: var(--space-1);
+    }
     .piece { padding: var(--space-1); }
     h3 { font-size: var(--font-size-card-title); }
   }

@@ -283,4 +283,21 @@
   .wide span { font-size: var(--font-size-label); text-transform: none; letter-spacing: normal; text-wrap: balance; }
   .uses { font-variant-numeric: tabular-nums; display: flex; justify-content: center; gap: var(--space-1); margin-top: var(--space-1); }
   i { width: 1em; height: 1em; border: 1px solid; }
+  @container booklet (width < 62rem) {
+    section { gap: var(--space-2); }
+    article { padding: var(--space-3); outline-offset: -0.4rem; }
+    h2 { font-size: var(--font-size-overlay-title); }
+    .clip { top: -1.875rem; }
+    article p { font-size: var(--font-size-body); }
+    .special { padding-block: var(--space-1); font-size: var(--font-size-label); }
+    section:has(.records, .special) {
+      padding: var(--space-2); overflow-y: auto; /* lint-design:allow-scroll */
+      overscroll-behavior: contain;
+    }
+    article { min-height: min-content; }
+    .plate { contain: size; }
+    section:has(.records, .special) article { grid-template-rows: auto minmax(3rem, 1fr) auto; }
+    .records { flex: none; height: auto; }
+    button { font-size: var(--font-size-label); min-height: var(--touch-target, 0rem); overflow-wrap: anywhere; }
+  }
 </style>

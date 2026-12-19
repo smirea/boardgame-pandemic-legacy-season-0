@@ -193,5 +193,11 @@
   .stamp strong { display: block; color: var(--signal-attention); font-size: var(--font-size-card-title); }
   .stamp span { display: block; font-size: var(--font-size-body); margin-bottom: var(--space-1); color: var(--ink-primary); }
   .needed { border-left: 0.25rem solid var(--signal-attention); color: var(--signal-attention); }
+  @container campaign (width < 84rem) or (height < 49rem) {
+    .stamp { max-width: 42%; padding: var(--space-2) var(--space-3); min-height: var(--touch-target, 0rem); }
+    .awards { max-height: calc(100cqh - var(--space-8)); gap: var(--space-3); }
+    .ready { padding: var(--space-4); gap: var(--space-2); }
+    .reward { width: min(17rem, 26cqw, 31cqh); }
+  }
   .go:enabled:hover { color: var(--signal-attention); }
 </style>

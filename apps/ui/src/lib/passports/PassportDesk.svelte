@@ -242,6 +242,15 @@
     width: min(83cqw, 146cqh);
     height: min(56cqw, 98cqh);
   }
+  @container (width < 84rem) or (height < 49rem) {
+    aside { gap: var(--space-2); padding-top: var(--space-10); }
+    .close { padding-inline: var(--space-2); min-height: var(--touch-target, 0rem); font-size: var(--font-size-body); }
+    .closed { width: 84%; padding: var(--space-3) var(--space-2); grid-template-columns: minmax(0, 1fr); }
+    .heading, .type, em { font-size: var(--font-size-label); letter-spacing: normal; }
+    .surname { font-size: var(--font-size-body); }
+    .closed + .closed { margin-top: calc(-1 * var(--space-16)); }
+    .open { height: min(63cqw, 98cqh); }
+  }
   @keyframes land { from { transform: translateY(-36%) scale(1.14); opacity: 0; } }
   .restored .closed { animation: none; }
   .restored :global([data-response]) { transition: none; }

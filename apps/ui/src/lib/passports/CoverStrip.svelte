@@ -239,6 +239,10 @@
     cursor: grab;
   }
   button:active { cursor: grabbing; }
+  @media (any-pointer: coarse) {
+    /* Only one foil is live. Enlarge its hit area without moving the printed row. */
+    button::after { content: ""; position: absolute; inset: min(0rem, 50% - var(--touch-target) / 2); }
+  }
   button, .waiting, .revealed { position: relative; }
   canvas, svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   svg { filter: drop-shadow(0 0.08rem 0.05rem var(--surface-coffee)); }

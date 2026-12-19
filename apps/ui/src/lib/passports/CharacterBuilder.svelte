@@ -628,7 +628,7 @@
 {/snippet}
 
 <style>
-  main { position: relative; overflow: clip; width: 100%; height: 100%; min-height: 0; }
+  main { position: relative; overflow: clip; width: 100%; height: 100%; min-height: 0; container: builder / size; }
   .forge-guide {
     position: absolute;
     left: 2.85%;
@@ -832,4 +832,36 @@
   .occupations button:hover:not([aria-disabled]) { translate: 0 -0.15rem; }
   .occupations button[aria-disabled] { cursor: not-allowed; }
   .occupations button[aria-disabled]:not([aria-pressed="true"]) { opacity: 0.67; }
+  @container room (width < 84rem) or (height < 49rem) {
+    .seats.roster { flex-basis: 100%; }
+    .seats, .affiliations { gap: var(--space-1); }
+    .seats .seat, .affiliations button, .inspect {
+      min-height: var(--touch-target, 0rem); padding: var(--space-1) var(--space-2);
+      font-size: var(--font-size-label); gap: var(--space-1);
+    }
+    .seat[aria-label] { min-width: var(--touch-target, 0rem); }
+    .label.long { font-size: inherit; }
+  }
+  @container builder (width < 84rem) or (height < 49rem) {
+    .signing { font-size: var(--font-size-label); padding: var(--space-2); gap: var(--space-2); }
+    .signing span { padding-right: var(--space-2); }
+    .review { gap: var(--space-4); padding-inline: var(--space-2); }
+    .passports { gap: var(--space-2); }
+    .passports button { width: 22cqw; gap: var(--space-2); padding: var(--space-2); }
+    .passports strong { font-size: var(--font-size-card-title); }
+  }
+  @container booklet (width < 62rem) {
+    .alias { padding-block: var(--space-1); gap: var(--space-1); }
+    .alias textarea { font-size: var(--font-size-sheet-title); }
+    .alias textarea.extended, .alias textarea.long { font-size: var(--font-size-body); }
+    .authorize, .job { min-height: var(--touch-target, 0rem); font-size: var(--font-size-card-title); padding: var(--space-2) var(--space-3); }
+    .occupations {
+      grid-auto-rows: max-content; gap: var(--space-2); padding: var(--space-1);
+      overflow-y: auto; /* lint-design:allow-scroll */
+      overscroll-behavior: contain;
+    }
+    .occupations button { gap: var(--space-1) var(--space-2); }
+    .occupations strong { font-size: var(--font-size-card-title); }
+    .occupations span { font-size: var(--font-size-label); }
+  }
 </style>

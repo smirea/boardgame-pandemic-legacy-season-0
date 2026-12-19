@@ -75,6 +75,16 @@
   ul { display: grid; grid-template-columns: repeat(2, 1fr); padding-left: var(--space-4); }
   li { font-size: var(--font-size-card-title); color: var(--ink-paper-muted); }
   li span { position: relative; display: inline-block; }
+  @container booklet (width < 62rem) {
+    section:not(.visas) {
+      gap: var(--space-2); padding-bottom: var(--space-4);
+      overflow-y: auto; /* lint-design:allow-scroll */
+      overscroll-behavior: contain;
+    }
+    h3 { font-size: var(--font-size-card-title); gap: var(--space-2); margin-bottom: var(--space-1); }
+    ul { padding-left: var(--space-2); }
+    li { font-size: var(--font-size-body); line-height: 1.14; }
+  }
   li svg {
     position: absolute;
     left: -0.3em;

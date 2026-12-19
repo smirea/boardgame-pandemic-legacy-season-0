@@ -193,6 +193,16 @@
     line-height: 1;
   }
   .signature:empty::before { content: ""; width: 80%; border-bottom: 1px solid var(--surface-ashtray); }
+  @container booklet (width < 62rem) {
+    .upper { grid-template-columns: 51% minmax(0, 1fr); gap: var(--space-2); }
+    figure { padding: var(--space-2); }
+    header { font-size: var(--font-size-card-title); letter-spacing: normal; }
+    header img { width: 2rem; }
+    .origin, .issued .origin, .signature { font-size: var(--font-size-display); }
+    .name { padding-block: var(--space-1); }
+    .name strong { font-size: var(--font-size-sheet-title); }
+    .name em { font-size: var(--font-size-body); }
+  }
   .illness, .status {
     color: var(--ink-stamp-soviet);
     text-transform: uppercase;
