@@ -27,23 +27,8 @@ const daemon = readActiveDaemon(runOverride);
 async function run(): Promise<void> {
   const base = daemon.url;
 
-  if (cmd === "status") {
-    const res = await fetch(`${base}/status?player=${encodeURIComponent(player)}`);
-    console.log(await res.text());
-    return;
-  }
-  if (cmd === "board") {
-    const res = await fetch(`${base}/board?player=${encodeURIComponent(player)}`);
-    console.log(await res.text());
-    return;
-  }
-  if (cmd === "sites") {
-    const res = await fetch(`${base}/sites?player=${encodeURIComponent(player)}`);
-    console.log(await res.text());
-    return;
-  }
-  if (cmd === "files") {
-    const res = await fetch(`${base}/files?player=${encodeURIComponent(player)}`);
+  if (cmd === "status" || cmd === "board" || cmd === "sites" || cmd === "files") {
+    const res = await fetch(`${base}/${cmd}?player=${encodeURIComponent(player)}`);
     console.log(await res.text());
     return;
   }
@@ -73,27 +58,13 @@ async function run(): Promise<void> {
     console.log(await res.text());
     return;
   }
-  if (cmd === "say") {
+  if (cmd === "say" || cmd === "report") {
     const text = rest.slice(1).join(" ").trim();
     if (!text) {
-      console.error("Message cannot be empty");
+      console.error(cmd === "say" ? "Message cannot be empty" : "Report text cannot be empty");
       process.exit(1);
     }
-    const res = await fetch(`${base}/say`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ player, text }),
-    });
-    console.log(await res.text());
-    return;
-  }
-  if (cmd === "report") {
-    const text = rest.slice(1).join(" ").trim();
-    if (!text) {
-      console.error("Report text cannot be empty");
-      process.exit(1);
-    }
-    const res = await fetch(`${base}/report`, {
+    const res = await fetch(`${base}/${cmd}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ player, text }),

@@ -21,7 +21,7 @@ import type { AuditState } from "./audit";
 import { createAuditState, formatAuditSummary, recordCommandAudit } from "./audit";
 import { RunCoverage } from "./coverage";
 import { terminalOptions } from "./passages";
-import { parseDoCommand } from "./commands";
+import { holdsCounterIntelligence, nextBatchCommand, parseDoCommand } from "./commands";
 import type { DaemonMeta, PlaytestConfig } from "./config";
 import { ACTIVE_RUN_FILE, ensureRunDirs, loadConfig } from "./config";
 import type { ChatMessage } from "./render";
@@ -176,9 +176,7 @@ function isPlayerActionable(world: World, phase: Phase, player: PlayerId): boole
     if (
       top.t === "escalation" &&
       top.step === "intensify" &&
-      g.players[seat].hand.some(
-        (id) => g.playerCards[id]?.kind === "event" && g.playerCards[id]?.event === "counter-intelligence",
-      )
+      holdsCounterIntelligence(g, seat)
     ) {
       return true;
     }
@@ -516,78 +514,22 @@ const server = Bun.serve({
 
         // Batch helpers (each step executes a full Effect Stack command transition)
         let count = 0;
-        if (parsed.batch === "flip-all-threats") {
-          while (true) {
-            const w = session.state.world;
-            if (phaseOf(w) !== "setup.threat") break;
-            if (topDecision(w) !== null) break;
-            const r = executeSingleCommand(
-              body.player,
-              { type: "FLIP_OPENING_THREAT", player: body.player },
-              body.why,
-            );
-            if (!r.ok) {
-              if (count === 0) return new Response(`REJECTED: ${r.error}`, { status: 400 });
-              break;
-            }
-            count += 1;
+        while (true) {
+          const next = nextBatchCommand(session.state.world, parsed.batch, body.player, count);
+          if (!next) break;
+          const r = executeSingleCommand(body.player, next, body.why);
+          if (!r.ok) {
+            if (count === 0) return new Response(`REJECTED: ${r.error}`, { status: 400 });
+            break;
           }
-          return new Response(
-            consumeStatusPayload(body.player, `Flipped ${count} opening Threat card(s).`),
-          );
+          count += 1;
         }
-
-        if (parsed.batch === "draw-all-threats") {
-          while (true) {
-            const w = session.state.world;
-            if (phaseOf(w) !== "playing.threat") break;
-            if (topDecision(w) !== null) break;
-            const r = executeSingleCommand(
-              body.player,
-              { type: "DRAW_THREAT", player: body.player },
-              body.why,
-            );
-            if (!r.ok) {
-              if (count === 0) return new Response(`REJECTED: ${r.error}`, { status: 400 });
-              break;
-            }
-            count += 1;
-          }
-          return new Response(
-            consumeStatusPayload(body.player, `Drew ${count} Threat card(s).`),
-          );
-        }
-
-        if (parsed.batch === "resolve-escalation") {
-          while (true) {
-            const w = session.state.world;
-            const top = topDecision(w);
-            if (!top || top.t !== "escalation") break;
-            // Pause at intensify if ANY player holds Counter-Intelligence!
-            if (top.step === "intensify" && count > 0) {
-              const g = w.game!;
-              const anyoneHasCI = g.seats.some((st) =>
-                g.players[st].hand.some(
-                  (id) => g.playerCards[id]?.kind === "event" && g.playerCards[id]?.event === "counter-intelligence",
-                ),
-              );
-              if (anyoneHasCI) break;
-            }
-            const r = executeSingleCommand(
-              body.player,
-              { type: "DECIDE", player: body.player, answer: { t: "escalation" } },
-              body.why,
-            );
-            if (!r.ok) {
-              if (count === 0) return new Response(`REJECTED: ${r.error}`, { status: 400 });
-              break;
-            }
-            count += 1;
-          }
-          return new Response(
-            consumeStatusPayload(body.player, `Advanced ${count} Escalation step(s).`),
-          );
-        }
+        const summary = {
+          "flip-all-threats": `Flipped ${count} opening Threat card(s).`,
+          "draw-all-threats": `Drew ${count} Threat card(s).`,
+          "resolve-escalation": `Advanced ${count} Escalation step(s).`,
+        }[parsed.batch];
+        return new Response(consumeStatusPayload(body.player, summary));
       }
 
       if (path === "/admin/wait-session-end") {

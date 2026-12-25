@@ -24,6 +24,102 @@ export type ChatMessage = {
   text: string;
 };
 
+/** Passport aliases with no free asset slot. */
+function fullAliases(campaign: PlayerView["campaign"]): string[] {
+  return PASSPORT_COLORS.flatMap((color) =>
+    (["allied", "neutral", "soviet"] as const)
+      .filter((aff) => {
+        const al = campaign.passports[color].aliases[aff];
+        return al.created && !al.burned && al.assets.length >= ASSET_SLOTS;
+      })
+      .map((aff) => `${color}/${aff}`),
+  );
+}
+
+type CityView = NonNullable<PlayerView["game"]>["cities"][CityId];
+
+/** Whether anything on a city is worth listing in a compact board summary. */
+export function isHotspot(st: CityView, occupied: boolean): boolean {
+  return (
+    st.agents > 0 ||
+    st.diseaseCubes > 0 ||
+    st.effectiveSurveillance > 0 ||
+    st.incidents > 0 ||
+    st.outbreaks > 0 ||
+    st.safehouse ||
+    st.pursuit ||
+    st.exposedIntensity !== null ||
+    st.contaminated ||
+    st.controlCenter ||
+    occupied
+  );
+}
+
+/** A city's markers. The status hotspots list the safehouse before surveillance, the full board after it. */
+function cityTags(g: NonNullable<PlayerView["game"]>, ct: (typeof pack.cities)[number], safehouseFirst: boolean): string[] {
+  const st = g.cities[ct.id];
+  const safehouse = st.safehouse ? [st.permanentSafehouse ? "SH*" : "SH"] : [];
+  const surveillance: string[] = [];
+  if (st.effectiveSurveillance > 0) {
+    const hasSat = g.satellites.includes(ct.region);
+    surveillance.push(
+      hasSat
+        ? st.surveillance >= 3
+          ? `surv:3(+sat)`
+          : `surv:${st.surveillance}+1sat`
+        : `surv:${st.surveillance}`,
+    );
+  }
+  const tags: string[] = [];
+  if (st.agents > 0) tags.push(`ag:${st.agents}`);
+  if (st.diseaseCubes > 0) tags.push(`dis:${st.diseaseCubes}`);
+  tags.push(...(safehouseFirst ? [...safehouse, ...surveillance] : [...surveillance, ...safehouse]));
+  if (st.incidents > 0) tags.push(`INC:${st.incidents}`);
+  if (st.outbreaks > 0) tags.push(`OUT:${st.outbreaks}`);
+  if (st.pursuit) tags.push("PURSUIT");
+  if (st.exposedIntensity !== null) tags.push(`EXP(${st.exposedIntensity})`);
+  if (st.contaminated) tags.push("CONTAM");
+  if (st.controlCenter) tags.push(st.bugged ? "CC(BUG)" : "CC");
+  return tags;
+}
+
+/** Collapses the per-destination option families so wide city lists do not crowd out the rest. */
+export function groupDestinations(options: OptionItem[]) {
+  const coordGroups = new Map<string, string[]>();
+  const clinicCards = new Set<string>();
+  const clinicDests = new Set<string>();
+  const unrecordedDests: string[] = [];
+  const unrecordedCarryDests: string[] = [];
+  const rest: OptionItem[] = [];
+  for (const o of options) {
+    const mCoord = /^(coord-pawn:[^:]+|coord-team:[^:]+):(.+)$/.exec(o.key);
+    if (mCoord) {
+      const list = coordGroups.get(mCoord[1]!) ?? [];
+      list.push(mCoord[2]!);
+      coordGroups.set(mCoord[1]!, list);
+      continue;
+    }
+    const mUnrec = /^unrecorded:(.+)$/.exec(o.key);
+    if (mUnrec) {
+      unrecordedDests.push(mUnrec[1]!);
+      continue;
+    }
+    const mUnrecCarry = /^unrecorded-carry:(.+)$/.exec(o.key);
+    if (mUnrecCarry) {
+      unrecordedCarryDests.push(mUnrecCarry[1]!);
+      continue;
+    }
+    const mClinic = /^clinic-fly:([^:]+):(.+)$/.exec(o.key);
+    if (mClinic) {
+      clinicCards.add(mClinic[1]!);
+      clinicDests.add(mClinic[2]!);
+      continue;
+    }
+    rest.push(o);
+  }
+  return { coordGroups, clinicCards, clinicDests, unrecordedDests, unrecordedCarryDests, rest };
+}
+
 function formatCard(card: PlayerCard): string {
   if (card.kind === "city") {
     const ct = pack.cityById[card.city];
@@ -144,17 +240,9 @@ export function renderStatus(
         );
       }
       if (g.pendingTop.t === "free-infrared-goggles") {
-        const fullAliases: string[] = [];
-        for (const color of PASSPORT_COLORS) {
-          for (const aff of ["allied", "neutral", "soviet"] as const) {
-            const al = c.passports[color].aliases[aff];
-            if (al.created && !al.burned && al.assets.length >= ASSET_SLOTS) {
-              fullAliases.push(`${color}/${aff}`);
-            }
-          }
-        }
-        if (fullAliases.length > 0) {
-          lines.push(`  Full aliases (${ASSET_SLOTS}/${ASSET_SLOTS} assets, ineligible): ${fullAliases.join(", ")}`);
+        const full = fullAliases(c);
+        if (full.length > 0) {
+          lines.push(`  Full aliases (${ASSET_SLOTS}/${ASSET_SLOTS} assets, ineligible): ${full.join(", ")}`);
         }
       }
       if (g.pendingTop.t === "create-aliases") {
@@ -284,40 +372,8 @@ export function renderStatus(
     const teamCities = new Set(deployedTeams.map((t) => t.city!));
     for (const ct of pack.cities) {
       const st = g.cities[ct.id];
-      const interesting =
-        st.agents > 0 ||
-        st.diseaseCubes > 0 ||
-        st.effectiveSurveillance > 0 ||
-        st.incidents > 0 ||
-        st.outbreaks > 0 ||
-        st.safehouse ||
-        st.pursuit ||
-        st.exposedIntensity !== null ||
-        st.contaminated ||
-        st.controlCenter ||
-        pawnCities.has(ct.id) ||
-        teamCities.has(ct.id);
-      if (!interesting) continue;
-      const tags: string[] = [];
-      if (st.agents > 0) tags.push(`ag:${st.agents}`);
-      if (st.diseaseCubes > 0) tags.push(`dis:${st.diseaseCubes}`);
-      if (st.safehouse) tags.push(st.permanentSafehouse ? "SH*" : "SH");
-      if (st.effectiveSurveillance > 0) {
-        const hasSat = g.satellites.includes(ct.region);
-        tags.push(
-          hasSat
-            ? st.surveillance >= 3
-              ? `surv:3(+sat)`
-              : `surv:${st.surveillance}+1sat`
-            : `surv:${st.surveillance}`,
-        );
-      }
-      if (st.incidents > 0) tags.push(`INC:${st.incidents}`);
-      if (st.outbreaks > 0) tags.push(`OUT:${st.outbreaks}`);
-      if (st.pursuit) tags.push("PURSUIT");
-      if (st.exposedIntensity !== null) tags.push(`EXP(${st.exposedIntensity})`);
-      if (st.contaminated) tags.push("CONTAM");
-      if (st.controlCenter) tags.push(st.bugged ? "CC(BUG)" : "CC");
+      if (!isHotspot(st, pawnCities.has(ct.id) || teamCities.has(ct.id))) continue;
+      const tags = cityTags(g, ct, true);
       const cityTeams = deployedTeams.filter((t) => t.city === ct.id);
       if (cityTeams.length > 0) tags.push(`T:${cityTeams.map((t) => t.id).join("+")}`);
       hotspots.push(
@@ -353,17 +409,9 @@ export function renderStatus(
       lines.push(
         `Available Assets: ${c.availableAssets.map((a) => `${a}(${pack.assetById[a].cost}b)`).join(", ") || "none"}`,
       );
-      const fullAliases: string[] = [];
-      for (const color of PASSPORT_COLORS) {
-        for (const aff of ["allied", "neutral", "soviet"] as const) {
-          const al = c.passports[color].aliases[aff];
-          if (al.created && !al.burned && al.assets.length >= ASSET_SLOTS) {
-            fullAliases.push(`${color}/${aff}`);
-          }
-        }
-      }
-      if (fullAliases.length > 0) {
-        lines.push(`Full aliases (${ASSET_SLOTS}/${ASSET_SLOTS} assets, cannot add more): ${fullAliases.join(", ")}`);
+      const full = fullAliases(c);
+      if (full.length > 0) {
+        lines.push(`Full aliases (${ASSET_SLOTS}/${ASSET_SLOTS} assets, cannot add more): ${full.join(", ")}`);
       }
       if (g.upkeep.bought.length > 0) {
         lines.push(
@@ -386,39 +434,14 @@ export function renderStatus(
   if (options.length === 0) {
     lines.push(`  (No moves right now — run 'wait' to wait for your turn or teammate updates)`);
   } else {
-    const grouped = new Map<string, string[]>();
-    const clinicCards = new Set<string>();
-    const clinicDests = new Set<string>();
-    const unrecordedDests: string[] = [];
-    const unrecordedCarryDests: string[] = [];
-    const standalone: OptionItem[] = [];
-    for (const o of options) {
-      const mCoord = /^(coord-pawn:[^:]+|coord-team:[^:]+):(.+)$/.exec(o.key);
-      if (mCoord) {
-        const prefix = mCoord[1]!;
-        const list = grouped.get(prefix) ?? [];
-        list.push(mCoord[2]!);
-        grouped.set(prefix, list);
-        continue;
-      }
-      const mUnrec = /^unrecorded:(.+)$/.exec(o.key);
-      if (mUnrec) {
-        unrecordedDests.push(mUnrec[1]!);
-        continue;
-      }
-      const mUnrecCarry = /^unrecorded-carry:(.+)$/.exec(o.key);
-      if (mUnrecCarry) {
-        unrecordedCarryDests.push(mUnrecCarry[1]!);
-        continue;
-      }
-      const mClinic = /^clinic-fly:([^:]+):(.+)$/.exec(o.key);
-      if (mClinic) {
-        clinicCards.add(mClinic[1]!);
-        clinicDests.add(mClinic[2]!);
-        continue;
-      }
-      standalone.push(o);
-    }
+    const {
+      coordGroups: grouped,
+      clinicCards,
+      clinicDests,
+      unrecordedDests,
+      unrecordedCarryDests,
+      rest: standalone,
+    } = groupDestinations(options);
     const shown = standalone.slice(0, 60);
     for (const o of shown) {
       lines.push(`  ${o.key}  —  ${o.label}`);
@@ -513,26 +536,7 @@ export function renderBoard(view: PlayerView): string {
         lines.push(`  ${base} | ${conn}`);
         continue;
       }
-      const flags: string[] = [];
-      if (st.agents) flags.push(`ag:${st.agents}`);
-      if (st.diseaseCubes) flags.push(`dis:${st.diseaseCubes}`);
-      if (st.effectiveSurveillance) {
-        const hasSat = g.satellites.includes(ct.region);
-        flags.push(
-          hasSat
-            ? st.surveillance >= 3
-              ? `surv:3(+sat)`
-              : `surv:${st.surveillance}+1sat`
-            : `surv:${st.surveillance}`,
-        );
-      }
-      if (st.safehouse) flags.push(st.permanentSafehouse ? "SH*" : "SH");
-      if (st.incidents) flags.push(`INC:${st.incidents}`);
-      if (st.outbreaks) flags.push(`OUT:${st.outbreaks}`);
-      if (st.pursuit) flags.push("PURSUIT");
-      if (st.exposedIntensity !== null) flags.push(`EXP(${st.exposedIntensity})`);
-      if (st.contaminated) flags.push("CONTAM");
-      if (st.controlCenter) flags.push(st.bugged ? "CC(BUG)" : "CC");
+      const flags = cityTags(g, ct, false);
       lines.push(`  ${base} [${flags.join(",") || "clear"}] ${conn}`);
     }
   }

@@ -341,31 +341,11 @@ export function buildHarnessCommand(params: {
         !sessionId && systemPrompt
           ? `${systemPrompt}\n\n---\n\n${prompt}`
           : prompt;
-      if (sessionId) {
-        return {
-          argv: [
-            "codex",
-            "exec",
-            "resume",
-            sessionId,
-            "-",
-            "-m",
-            model,
-            "-c",
-            `model_reasoning_effort="${effort}"`,
-            "--ignore-user-config",
-            "--output-schema",
-            schemaPath,
-            "--json",
-            "--skip-git-repo-check",
-          ],
-          stdin: fullPrompt,
-        };
-      }
       return {
         argv: [
           "codex",
           "exec",
+          ...(sessionId ? ["resume", sessionId] : []),
           "-",
           "-m",
           model,

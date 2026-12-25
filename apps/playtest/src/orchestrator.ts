@@ -1,8 +1,9 @@
 import { appendFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { EventId, PlayerId } from "@repo/game";
+import type { EventId, Game, PlayerId } from "@repo/game";
 import { decisionOwner, effectiveSurveillance, optionsFor, pack, phaseOf, topDecision } from "@repo/game";
 import { REPO_ROOT } from "./config";
+import { holdsCounterIntelligence } from "./commands";
 import type { AgentTurnResponse, ThreadStats } from "./harnesses";
 import { AgentThread } from "./harnesses";
 import type { GameHost, HostPlayer } from "./host";
@@ -109,8 +110,12 @@ function findMentionedTeammates(
       lower.includes(`@${p.name.toLowerCase()}`),
   );
   if (explicit.length > 0) return explicit;
-  if (say.includes("?")) return others;
   return others;
+}
+
+/** One Counter-Intelligence offer per player per Intensify. */
+function counterIntelKey(g: Game, escalationsLeft: number, player: PlayerId): string {
+  return `${g.turn}:${g.stats.escalations}:${escalationsLeft}:${player}`;
 }
 
 export class GameOrchestrator {
@@ -209,10 +214,8 @@ export class GameOrchestrator {
       // Counter-Intelligence off-turn timing window before Escalation Intensify!
       if (top.t === "escalation" && top.step === "intensify") {
         for (const p of this.host.players) {
-          const holdsCI = g.players[p.seat].hand.some(
-            (id) => g.playerCards[id]?.kind === "event" && g.playerCards[id]?.event === "counter-intelligence",
-          );
-          const ciKey = `${g.turn}:${g.stats.escalations}:${top.escalationsLeft}:${p.id}`;
+          const holdsCI = holdsCounterIntelligence(g, p.seat);
+          const ciKey = counterIntelKey(g, top.escalationsLeft, p.id);
           if (holdsCI && !counterIntelAsked.has(ciKey)) {
             counterIntelAsked.add(ciKey);
             return {
@@ -348,6 +351,18 @@ export class GameOrchestrator {
     );
   }
 
+  /** Runs a forced move for `player`, logging it if the table accepted it. */
+  private autoStep(
+    player: PlayerId,
+    expr: string,
+    why: string,
+    line: (res: ReturnType<GameHost["executeExpression"]>) => string,
+  ): boolean {
+    const res = this.host.executeExpression(player, { expr, why });
+    if (res.ok) this.logFn(line(res));
+    return res.ok;
+  }
+
   /**
    * Auto-advances truly mandatory single-choice mechanical steps (without skipping any real
    * tactical choice, Event window, decision, or setup/upkeep prompt). Cuts wakes per turn ~4x.
@@ -361,41 +376,23 @@ export class GameOrchestrator {
 
     if (phase === "lobby") {
       if (w.campaign.door14State === "ignored") return false;
-      const res = this.host.executeExpression(this.host.leadPlayer.id, {
-        expr: "start-game",
-        why: "auto-start",
-      });
-      if (res.ok) {
-        this.logFn(`⚙ ${this.tagPrefix()} auto -> start-game`);
-        return true;
-      }
-      return false;
+      return this.autoStep(this.host.leadPlayer.id, "start-game", "auto-start", () =>
+        `⚙ ${this.tagPrefix()} auto -> start-game`,
+      );
     }
 
     if (!g) return false;
 
     if (phase === "setup.threat" && !top && g.openingThreatsLeft > 0) {
-      const res = this.host.executeExpression(this.host.leadPlayer.id, {
-        expr: "flip-all-threats",
-        why: "auto-flip",
-      });
-      if (res.ok) {
-        this.logFn(`⚙ ${this.tagPrefix()} auto -> flip-all-threats (${res.executedCount} flipped)`);
-        return true;
-      }
-      return false;
+      return this.autoStep(this.host.leadPlayer.id, "flip-all-threats", "auto-flip", (res) =>
+        `⚙ ${this.tagPrefix()} auto -> flip-all-threats (${res.executedCount} flipped)`,
+      );
     }
 
     if (phase === "over" && !top) {
-      const res = this.host.executeExpression(this.host.leadPlayer.id, {
-        expr: "continue",
-        why: "auto-continue",
-      });
-      if (res.ok) {
-        this.logFn(`⚙ ${this.tagPrefix()} auto -> continue (game-end evaluation)`);
-        return true;
-      }
-      return false;
+      return this.autoStep(this.host.leadPlayer.id, "continue", "auto-continue", () =>
+        `⚙ ${this.tagPrefix()} auto -> continue (game-end evaluation)`,
+      );
     }
 
     if (top) {
@@ -403,29 +400,18 @@ export class GameOrchestrator {
         const active = this.host.players.find((p) => p.seat === g.active) ?? this.host.leadPlayer;
         if (top.step === "increase" || top.step === "add-agents") {
           const expr = `escalation:${top.step}`;
-          const res = this.host.executeExpression(active.id, { expr, why: "auto-escalation" });
-          if (res.ok) {
-            this.logFn(`⚠️  ${this.tagPrefix()} auto -> ${expr}`);
-            return true;
-          }
+          return this.autoStep(active.id, expr, "auto-escalation", () => `⚠️  ${this.tagPrefix()} auto -> ${expr}`);
         } else if (top.step === "intensify") {
           // Only auto-intensify if NO unasked player holds Counter-Intelligence
-          const hasUnaskedCI = this.host.players.some((p) => {
-            const holdsCI = g.players[p.seat].hand.some(
-              (id) => g.playerCards[id]?.kind === "event" && g.playerCards[id]?.event === "counter-intelligence",
-            );
-            const ciKey = `${g.turn}:${g.stats.escalations}:${top.escalationsLeft}:${p.id}`;
-            return holdsCI && !counterIntelAsked.has(ciKey);
-          });
+          const hasUnaskedCI = this.host.players.some(
+            (p) =>
+              holdsCounterIntelligence(g, p.seat) &&
+              !counterIntelAsked.has(counterIntelKey(g, top.escalationsLeft, p.id)),
+          );
           if (!hasUnaskedCI) {
-            const res = this.host.executeExpression(active.id, {
-              expr: "escalation:intensify",
-              why: "auto-escalation",
-            });
-            if (res.ok) {
-              this.logFn(`⚠️  ${this.tagPrefix()} auto -> escalation:intensify`);
-              return true;
-            }
+            return this.autoStep(active.id, "escalation:intensify", "auto-escalation", () =>
+              `⚠️  ${this.tagPrefix()} auto -> escalation:intensify`,
+            );
           }
         }
       }
@@ -445,15 +431,9 @@ export class GameOrchestrator {
       if (inDanger && this.someoneHoldsEvent(["airlift", "a-holdover-from-the-war", "weekend-rendezvous"])) {
         return false;
       }
-      const res = this.host.executeExpression(active.id, {
-        expr: "begin-turn",
-        why: "auto-begin-turn",
-      });
-      if (res.ok) {
-        this.logFn(`⚙ ${this.tagPrefix()} auto -> begin-turn (${active.name})`);
-        return true;
-      }
-      return false;
+      return this.autoStep(active.id, "begin-turn", "auto-begin-turn", () =>
+        `⚙ ${this.tagPrefix()} auto -> begin-turn (${active.name})`,
+      );
     }
 
     if (phase === "playing.actions" && g.actionsLeft === 0) {
@@ -465,43 +445,31 @@ export class GameOrchestrator {
           o.key.startsWith("help-from-sabik:"),
       );
       if (!hasFreeAction) {
-        const res = this.host.executeExpression(active.id, {
-          expr: "end-actions",
-          why: "auto-end-actions",
-        });
-        if (res.ok) {
-          this.logFn(`⚙ ${this.tagPrefix()} auto -> end-actions (${active.name})`);
-          return true;
-        }
+        return this.autoStep(active.id, "end-actions", "auto-end-actions", () =>
+          `⚙ ${this.tagPrefix()} auto -> end-actions (${active.name})`,
+        );
       }
       return false;
     }
 
     if (phase === "playing.draw") {
-      const res = this.host.executeExpression(active.id, {
-        expr: "draw-cards",
-        why: "auto-draw-cards",
-      });
-      if (res.ok) {
-        this.logFn(`⚙ ${this.tagPrefix()} auto -> draw-cards (${active.name})`);
-        return true;
-      }
-      return false;
+      return this.autoStep(active.id, "draw-cards", "auto-draw-cards", () =>
+        `⚙ ${this.tagPrefix()} auto -> draw-cards (${active.name})`,
+      );
     }
 
     if (phase === "playing.threat" && !this.someoneHoldsEvent(["one-quiet-night", "forecast"])) {
-      const res = this.host.executeExpression(active.id, {
-        expr: "draw-all-threats",
-        why: "auto-draw-threats",
-      });
-      if (res.ok) {
-        this.logFn(`⚙ ${this.tagPrefix()} auto -> draw-all-threats (${active.name}, ${res.executedCount} card(s))`);
-        return true;
-      }
-      return false;
+      return this.autoStep(active.id, "draw-all-threats", "auto-draw-threats", (res) =>
+        `⚙ ${this.tagPrefix()} auto -> draw-all-threats (${active.name}, ${res.executedCount} card(s))`,
+      );
     }
 
     return false;
+  }
+
+  private recordTelemetry(game: Omit<GameRunTelemetry, "threads">): void {
+    this.allTelemetry.push({ ...game, threads: this.host.players.map((p) => this.threads.get(p.id)!.getStats()) });
+    writeFileSync(join(this.host.runDir, "telemetry.json"), JSON.stringify(this.allTelemetry, null, 2));
   }
 
   /** Plays a single game (current month/attempt) to completion, then runs post-game debrief & memory updates. */
@@ -793,19 +761,7 @@ export class GameOrchestrator {
       );
     }
     if (this.opts.skipDebrief) {
-      const stats: GameRunTelemetry = {
-        gameTag,
-        month,
-        monthName,
-        attempt,
-        wakes,
-        threads: this.host.players.map((p) => this.threads.get(p.id)!.getStats()),
-      };
-      this.allTelemetry.push(stats);
-      writeFileSync(
-        join(this.host.runDir, "telemetry.json"),
-        JSON.stringify(this.allTelemetry, null, 2),
-      );
+      this.recordTelemetry({ gameTag, month, monthName, attempt, wakes });
       return;
     }
 
@@ -855,19 +811,7 @@ export class GameOrchestrator {
       }
     }
 
-    const stats: GameRunTelemetry = {
-      gameTag,
-      month,
-      monthName,
-      attempt,
-      wakes,
-      threads: this.host.players.map((p) => this.threads.get(p.id)!.getStats()),
-    };
-    this.allTelemetry.push(stats);
-    writeFileSync(
-      join(this.host.runDir, "telemetry.json"),
-      JSON.stringify(this.allTelemetry, null, 2),
-    );
+    this.recordTelemetry({ gameTag, month, monthName, attempt, wakes });
   }
 
   /** Plays a target month (Attempt 1 + Attempt 2 if Attempt 1 fails), a scenario, or a campaign range [startMonth..endMonth]. */

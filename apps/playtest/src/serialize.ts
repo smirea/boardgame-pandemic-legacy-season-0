@@ -21,7 +21,7 @@ import {
 } from "@repo/game";
 import type { ChatMessage } from "./render";
 import { terminalOptions } from "./passages";
-import { formatLogLine, renderSites } from "./render";
+import { formatLogLine, groupDestinations, isHotspot, renderSites } from "./render";
 
 export type CompactStateContext = {
   unreadReadings: ReadingEntry[];
@@ -97,39 +97,13 @@ export function compactOptions(
     return { groups, lines: ["(none — reply in chat or pass with commands: [])"] };
   }
 
-  const coordGroups = new Map<string, string[]>();
-  const clinicCards = new Set<string>();
-  const clinicDests = new Set<string>();
-  const unrecordedDests: string[] = [];
-  const unrecordedCarryDests: string[] = [];
+  const { coordGroups, clinicCards, clinicDests, unrecordedDests, unrecordedCarryDests, rest } =
+    groupDestinations(options);
   const buyAssets = new Map<AssetId, { cost: number; targets: string[]; needsCity: boolean; sovietOnly: boolean }>();
   const freeCheckpoints: string[] = [];
   const standalone: OptionItem[] = [];
 
-  for (const o of options) {
-    const mCoord = /^(coord-pawn:[^:]+|coord-team:[^:]+):(.+)$/.exec(o.key);
-    if (mCoord) {
-      const list = coordGroups.get(mCoord[1]!) ?? [];
-      list.push(mCoord[2]!);
-      coordGroups.set(mCoord[1]!, list);
-      continue;
-    }
-    const mUnrec = /^unrecorded:(.+)$/.exec(o.key);
-    if (mUnrec) {
-      unrecordedDests.push(mUnrec[1]!);
-      continue;
-    }
-    const mUnrecCarry = /^unrecorded-carry:(.+)$/.exec(o.key);
-    if (mUnrecCarry) {
-      unrecordedCarryDests.push(mUnrecCarry[1]!);
-      continue;
-    }
-    const mClinic = /^clinic-fly:([^:]+):(.+)$/.exec(o.key);
-    if (mClinic) {
-      clinicCards.add(mClinic[1]!);
-      clinicDests.add(mClinic[2]!);
-      continue;
-    }
+  for (const o of rest) {
     const mBuyAsset = /^buy:asset:([^:]+):([^:]+):([^:]+)(?::(.+))?$/.exec(o.key);
     if (mBuyAsset) {
       const assetId = mBuyAsset[1]! as AssetId;
@@ -188,17 +162,15 @@ export function compactOptions(
     groups.push({ kind: "template", template: "free-checkpoint:<cityA>:<cityB>", summary, count: freeCheckpoints.length, category: "decision" });
     lines.push(`- free-checkpoint:<cityA>:<cityB> | ${summary}`);
   }
-  if (buyAssets.size > 0) {
-    for (const [assetId, info] of buyAssets.entries()) {
-      const def = pack.assetById[assetId];
-      const tpl = info.needsCity
-        ? `buy:asset:${assetId}:<passport>:<aff>:<city>`
-        : `buy:asset:${assetId}:<passport>:<aff>`;
-      const cityNote = info.needsCity ? (info.sovietOnly ? " [Soviet city]" : " [any city]") : "";
-      const summary = `${def.name} (${info.cost}b${cityNote}) -> [${info.targets.join(", ")}] — ${def.text}`;
-      groups.push({ kind: "template", template: tpl, summary, count: info.targets.length, category: "upkeep" });
-      lines.push(`- ${tpl} | ${summary}`);
-    }
+  for (const [assetId, info] of buyAssets.entries()) {
+    const def = pack.assetById[assetId];
+    const tpl = info.needsCity
+      ? `buy:asset:${assetId}:<passport>:<aff>:<city>`
+      : `buy:asset:${assetId}:<passport>:<aff>`;
+    const cityNote = info.needsCity ? (info.sovietOnly ? " [Soviet city]" : " [any city]") : "";
+    const summary = `${def.name} (${info.cost}b${cityNote}) -> [${info.targets.join(", ")}] — ${def.text}`;
+    groups.push({ kind: "template", template: tpl, summary, count: info.targets.length, category: "upkeep" });
+    lines.push(`- ${tpl} | ${summary}`);
   }
 
   // Contextual batch/parameterized helpers only when relevant
@@ -256,11 +228,9 @@ export function renderCompactState(
     }
   }
 
-  if (ctx.unreadReadings.length > 0) {
-    for (const r of ctx.unreadReadings) {
-      out.push(`\n=== VERBATIM #${r.id} [${r.kind.toUpperCase()} ${r.ref}] ${r.title} ===`);
-      out.push(r.text);
-    }
+  for (const r of ctx.unreadReadings) {
+    out.push(`\n=== VERBATIM #${r.id} [${r.kind.toUpperCase()} ${r.ref}] ${r.title} ===`);
+    out.push(r.text);
   }
 
   if (ctx.strategyUpdate) {
@@ -438,20 +408,7 @@ export function renderCompactState(
     const hotspots: string[] = [];
     for (const ct of pack.cities) {
       const st = g.cities[ct.id];
-      const active =
-        st.agents > 0 ||
-        st.diseaseCubes > 0 ||
-        st.effectiveSurveillance > 0 ||
-        st.incidents > 0 ||
-        st.outbreaks > 0 ||
-        st.safehouse ||
-        st.pursuit ||
-        st.exposedIntensity !== null ||
-        st.contaminated ||
-        st.controlCenter ||
-        pawnCities.has(ct.id) ||
-        teamCities.has(ct.id);
-      if (!active) continue;
+      if (!isHotspot(st, pawnCities.has(ct.id) || teamCities.has(ct.id))) continue;
       const tags: string[] = [];
       if (st.agents > 0) tags.push(`ag:${st.agents}`);
       if (st.diseaseCubes > 0) tags.push(`dis:${st.diseaseCubes}`);

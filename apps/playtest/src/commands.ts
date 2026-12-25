@@ -14,12 +14,15 @@ import type {
   SeatId,
   TeamId,
   World,
+  Game,
 } from "@repo/game";
-import { cityOfCard, currentOccupation, isRoomDiscovered, optionsFor, pack, passageRoom, PASSPORT_COLORS, seatOfPlayer, viewFor, viewOptions } from "@repo/game";
+import { cityOfCard, currentOccupation, isRoomDiscovered, optionsFor, pack, topDecision, phaseOf, passageRoom, PASSPORT_COLORS, seatOfPlayer, viewFor, viewOptions } from "@repo/game";
+
+type Batch = "flip-all-threats" | "draw-all-threats" | "resolve-escalation";
 
 export type ParsedDo =
   | { kind: "single"; command: Command }
-  | { kind: "batch"; batch: "flip-all-threats" | "draw-all-threats" | "resolve-escalation" }
+  | { kind: "batch"; batch: Batch }
   | { kind: "error"; message: string };
 
 function findCityCardInHand(world: World, seat: SeatId, cityOrId: string): CardId | null {
@@ -54,6 +57,28 @@ function findCityCardInDiscard(world: World, cityOrId: string): CardId | null {
   if (!g) return null;
   if (g.playerDiscard.includes(cityOrId)) return cityOrId;
   return g.playerDiscard.find((id) => cityOfCard(g, id) === cityOrId) ?? null;
+}
+
+export function holdsCounterIntelligence(game: Game, seat: SeatId): boolean {
+  return game.players[seat].hand.some(
+    (id) => game.playerCards[id]?.kind === "event" && game.playerCards[id]?.event === "counter-intelligence",
+  );
+}
+
+/** The next command of a batch helper after `done` steps, or null when the batch is over. */
+export function nextBatchCommand(world: World, batch: Batch, player: PlayerId, done: number): Command | null {
+  const top = topDecision(world);
+  if (batch === "flip-all-threats") {
+    return phaseOf(world) === "setup.threat" && !top ? { type: "FLIP_OPENING_THREAT", player } : null;
+  }
+  if (batch === "draw-all-threats") {
+    return phaseOf(world) === "playing.threat" && !top ? { type: "DRAW_THREAT", player } : null;
+  }
+  if (!top || top.t !== "escalation") return null;
+  // Pause at intensify if ANY player holds Counter-Intelligence!
+  const g = world.game!;
+  if (top.step === "intensify" && done > 0 && g.seats.some((seat) => holdsCounterIntelligence(g, seat))) return null;
+  return { type: "DECIDE", player, answer: { t: "escalation" } };
 }
 
 /** Parses a CLI `do <args...>` expression into a concrete @repo/game Command (or batch helper). */
@@ -238,17 +263,8 @@ export function parseDoCommand(
       },
     };
   }
-  if (head === "treat") {
-    return { kind: "single", command: { type: "ACTION", player, action: { a: "treat" } } };
-  }
-  if (head === "disable-satellite") {
-    return { kind: "single", command: { type: "ACTION", player, action: { a: "disable-satellite" } } };
-  }
-  if (head === "spend-action-token") {
-    return { kind: "single", command: { type: "ACTION", player, action: { a: "spend-action-token" } } };
-  }
-  if (head === "exit-infiltration") {
-    return { kind: "single", command: { type: "ACTION", player, action: { a: "exit-infiltration" } } };
+  if (head === "treat" || head === "disable-satellite" || head === "spend-action-token" || head === "exit-infiltration") {
+    return { kind: "single", command: { type: "ACTION", player, action: { a: head } } };
   }
   if (head.startsWith("help-from-sabik:")) {
     const restriction = head.slice("help-from-sabik:".length) as import("@repo/game").RestrictionId;
@@ -448,12 +464,15 @@ export function parseDoCommand(
     };
   }
 
-  if (head.startsWith("identify:")) {
-    const [, objId, cardsRaw] = head.split(":");
-    const cards = (cardsRaw ?? "")
+  const cityCards = (raw: string | undefined) =>
+    (raw ?? "")
       .split(",")
       .map((c) => findCityCardInHand(world, seat, c.trim()))
       .filter((x): x is CardId => x !== null);
+
+  if (head.startsWith("identify:")) {
+    const [, objId, cardsRaw] = head.split(":");
+    const cards = cityCards(cardsRaw);
     return {
       kind: "single",
       command: {
@@ -466,10 +485,7 @@ export function parseDoCommand(
 
   if (head.startsWith("assemble-team:")) {
     const cardsRaw = head.slice("assemble-team:".length);
-    const cards = cardsRaw
-      .split(",")
-      .map((c) => findCityCardInHand(world, seat, c.trim()))
-      .filter((x): x is CardId => x !== null);
+    const cards = cityCards(cardsRaw);
     const relTok = args.find((a) => a.startsWith("relocate:"));
     const relocateTeam = relTok ? (relTok.slice(9) as TeamId) : undefined;
     return {
@@ -480,10 +496,7 @@ export function parseDoCommand(
 
   if (head.startsWith("complete-infiltration:")) {
     const [, objId, cardsRaw] = head.split(":");
-    const cards = (cardsRaw ?? "")
-      .split(",")
-      .map((c) => findCityCardInHand(world, seat, c.trim()))
-      .filter((x): x is CardId => x !== null);
+    const cards = cityCards(cardsRaw);
     return {
       kind: "single",
       command: {
@@ -496,10 +509,7 @@ export function parseDoCommand(
 
   if (head.startsWith("unlock-hatchway:")) {
     const [, edgeId, cardsRaw] = head.split(":");
-    const cards = (cardsRaw ?? "")
-      .split(",")
-      .map((c) => findCityCardInHand(world, seat, c.trim()))
-      .filter((x): x is CardId => x !== null);
+    const cards = cityCards(cardsRaw);
     return {
       kind: "single",
       command: { type: "ACTION", player, action: { a: "unlock-hatchway", edgeId: edgeId!, cards } },
@@ -581,10 +591,7 @@ export function parseDoCommand(
   if (head.startsWith("shop-owner:") && head.includes("->")) {
     const body = head.slice("shop-owner:".length);
     const [discRaw, takeRaw] = body.split("->");
-    const disc = (discRaw ?? "")
-      .split(",")
-      .map((c) => findCityCardInHand(world, seat, c.trim()))
-      .filter((x): x is CardId => x !== null);
+    const disc = cityCards(discRaw);
     const takeCard = findCityCardInDiscard(world, (takeRaw ?? "").trim());
     if (disc.length !== 2 || !takeCard) {
       return { kind: "error", message: "Usage: shop-owner:<city1>,<city2>-><discardCity>" };
@@ -601,10 +608,7 @@ export function parseDoCommand(
 
   if (head.startsWith("cobbler:") && head.includes(",")) {
     const [, team, cardsRaw] = head.split(":");
-    const cards = (cardsRaw ?? "")
-      .split(",")
-      .map((c) => findCityCardInHand(world, seat, c.trim()))
-      .filter((x): x is CardId => x !== null);
+    const cards = cityCards(cardsRaw);
     return {
       kind: "single",
       command: { type: "ACTION", player, action: { a: "cobbler-convert", team: team!, cards } },

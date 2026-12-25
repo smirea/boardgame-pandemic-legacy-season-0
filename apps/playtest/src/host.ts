@@ -36,7 +36,7 @@ import {
 } from "@repo/game";
 import type { AuditState } from "./audit";
 import { createAuditState, formatAuditSummary, recordCommandAudit } from "./audit";
-import { parseDoCommand } from "./commands";
+import { nextBatchCommand, parseDoCommand } from "./commands";
 import type { CoverageSnapshot, GlobalCoverageLedger } from "./coverage";
 import {
   REFUSAL_ONLY_IDS,
@@ -724,25 +724,24 @@ export class GameHost {
     input: { expr?: string; command?: Command; why?: string },
   ): CommandApiResult {
     const phaseBefore = phaseOf(this.world);
+    const fail = (error: string): CommandApiResult => ({
+      ok: false,
+      error,
+      phaseBefore,
+      phaseAfter: phaseOf(this.world),
+      executedCount: 0,
+      newReadingsCount: 0,
+      pendingTop: pendingTopFor(this.world, player),
+      violations: [],
+      sessionGameFinished: this.sessionGameFinished,
+      cues: [],
+      trace: [],
+    });
 
     if (input.command) {
       const cmd: Command = { ...input.command, player };
       const res = this.dispatchOne(player, cmd, input.why);
-      if (!res.ok) {
-        return {
-          ok: false,
-          error: res.error,
-          phaseBefore,
-          phaseAfter: phaseOf(this.world),
-          executedCount: 0,
-          newReadingsCount: 0,
-          pendingTop: pendingTopFor(this.world, player),
-          violations: [],
-          sessionGameFinished: this.sessionGameFinished,
-          cues: [],
-          trace: [],
-        };
-      }
+      if (!res.ok) return fail(res.error);
       return {
         ok: true,
         feedback: `Executed ${cmd.type} -> ${res.phaseAfter}`,
@@ -769,38 +768,12 @@ export class GameHost {
         reason: parsed.message,
       });
       this.persistAudit();
-      return {
-        ok: false,
-        error: parsed.message,
-        phaseBefore,
-        phaseAfter: phaseOf(this.world),
-        executedCount: 0,
-        newReadingsCount: 0,
-        pendingTop: pendingTopFor(this.world, player),
-        violations: [],
-        sessionGameFinished: this.sessionGameFinished,
-        cues: [],
-        trace: [],
-      };
+      return fail(parsed.message);
     }
 
     if (parsed.kind === "single") {
       const res = this.dispatchOne(player, parsed.command, input.why);
-      if (!res.ok) {
-        return {
-          ok: false,
-          error: res.error,
-          phaseBefore,
-          phaseAfter: phaseOf(this.world),
-          executedCount: 0,
-          newReadingsCount: 0,
-          pendingTop: pendingTopFor(this.world, player),
-          violations: [],
-          sessionGameFinished: this.sessionGameFinished,
-          cues: [],
-          trace: [],
-        };
-      }
+      if (!res.ok) return fail(res.error);
       return {
         ok: true,
         feedback: `Executed ${input.expr} -> ${res.phaseAfter}`,
@@ -826,47 +799,12 @@ export class GameHost {
     let gameTag: string | undefined;
 
     while (true) {
-      const w = this.world;
-      const top = topDecision(w);
-      let nextCmd: Command | null = null;
-
-      if (parsed.batch === "flip-all-threats") {
-        if (phaseOf(w) !== "setup.threat" || top !== null) break;
-        nextCmd = { type: "FLIP_OPENING_THREAT", player };
-      } else if (parsed.batch === "draw-all-threats") {
-        if (phaseOf(w) !== "playing.threat" || top !== null) break;
-        nextCmd = { type: "DRAW_THREAT", player };
-      } else if (parsed.batch === "resolve-escalation") {
-        if (!top || top.t !== "escalation") break;
-        if (top.step === "intensify" && count > 0) {
-          const g = w.game!;
-          const anyoneHasCI = g.seats.some((st) =>
-            g.players[st].hand.some(
-              (id) => g.playerCards[id]?.kind === "event" && g.playerCards[id]?.event === "counter-intelligence",
-            ),
-          );
-          if (anyoneHasCI) break;
-        }
-        nextCmd = { type: "DECIDE", player, answer: { t: "escalation" } };
-      }
-
+      const nextCmd = nextBatchCommand(this.world, parsed.batch, player, count);
       if (!nextCmd) break;
       const res = this.dispatchOne(player, nextCmd, input.why);
       if (!res.ok) {
         if (count === 0) {
-          return {
-            ok: false,
-            error: res.error,
-            phaseBefore,
-            phaseAfter: phaseOf(this.world),
-            executedCount: 0,
-            newReadingsCount: 0,
-            pendingTop: pendingTopFor(this.world, player),
-            violations: [],
-            sessionGameFinished: this.sessionGameFinished,
-            cues: [],
-            trace: [],
-          };
+          return fail(res.error);
         }
         break;
       }
