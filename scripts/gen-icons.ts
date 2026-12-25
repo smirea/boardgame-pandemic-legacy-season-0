@@ -16,6 +16,7 @@ import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { resolveXaiKey } from "./providers.ts";
 
 export type IconSpec = {
   id: string;
@@ -89,17 +90,6 @@ export type TracedIconData = {
 
 const ROOT = resolve(dirname(import.meta.path), "..");
 const OUT_FILE = resolve(ROOT, "apps/ui/src/lib/symbols/tracedIcons.generated.ts");
-
-async function resolveXaiKey(): Promise<string> {
-  if (process.env.XAI_API_KEY) return process.env.XAI_API_KEY;
-  const fallback = "/Users/stefan/code/a-better-me";
-  if (existsSync(fallback)) {
-    const raw = await $`env-manager --no-local values`.cwd(fallback).text();
-    const parsed = JSON.parse(raw) as Record<string, string | undefined>;
-    if (parsed.XAI_API_KEY) return parsed.XAI_API_KEY;
-  }
-  throw new Error("XAI_API_KEY not found in environment or env-manager.");
-}
 
 async function generateRawPng(apiKey: string, subject: string): Promise<Uint8Array> {
   const prompt = [

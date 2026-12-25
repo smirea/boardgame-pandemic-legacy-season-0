@@ -1,9 +1,8 @@
 #!/usr/bin/env bun
-import { $, Glob } from "bun";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join, relative, resolve } from "node:path";
+import { Glob } from "bun";
+import { resolve } from "node:path";
 import { RAW_FONT_SIZE_SCALE_VARS, renderThemeCss } from "../apps/ui/src/lib/design/theme.ts";
+import { runLint } from "./lint-arch.ts";
 
 const ROOT = resolve(import.meta.dir, "..");
 const UI_SRC = "apps/ui/src";
@@ -110,7 +109,7 @@ export type DefinedScaleTokens = {
 
 const blank = (text: string) => text.replace(/[^\n]/g, " ");
 
-function maskRanges(source: string, pattern: RegExp, keepMatch: boolean): string {
+export function maskRanges(source: string, pattern: RegExp, keepMatch: boolean): string {
   if (!keepMatch) return source.replace(pattern, blank);
   let out = "";
   let last = 0;
@@ -277,7 +276,7 @@ function parseWholeRemFraction(value: string): number | null {
   return n;
 }
 
-function hasInlineOrPrevComment(rawCss: string, index: number, commentPattern: RegExp): boolean {
+export function hasInlineOrPrevComment(rawCss: string, index: number, commentPattern: RegExp): boolean {
   const lineStart = rawCss.lastIndexOf("\n", index) + 1;
   const lineEnd = rawCss.indexOf("\n", index);
   const currentLine = rawCss.slice(lineStart, lineEnd === -1 ? rawCss.length : lineEnd);
@@ -293,29 +292,23 @@ function hasInlineOrPrevComment(rawCss: string, index: number, commentPattern: R
   return false;
 }
 
-function splitTopLevelTokens(value: string): string[] {
-  const tokens: string[] = [];
+/** Split a CSS value on separator characters that are not inside parentheses. */
+export function splitTopLevel(value: string, isSeparator: (ch: string) => boolean): string[] {
+  const items: string[] = [];
   let depth = 0;
   let current = "";
-  for (let i = 0; i < value.length; i++) {
-    const ch = value[i]!;
-    if (ch === "(") {
-      depth++;
-      current += ch;
-    } else if (ch === ")") {
-      depth = Math.max(0, depth - 1);
-      current += ch;
-    } else if (/\s/.test(ch) && depth === 0) {
-      if (current) {
-        tokens.push(current);
-        current = "";
-      }
-    } else {
-      current += ch;
-    }
+  const flush = () => {
+    if (current.trim()) items.push(current.trim());
+    current = "";
+  };
+  for (const ch of value) {
+    if (ch === "(") depth++;
+    else if (ch === ")") depth = Math.max(0, depth - 1);
+    if (depth === 0 && isSeparator(ch)) flush();
+    else current += ch;
   }
-  if (current) tokens.push(current);
-  return tokens;
+  flush();
+  return items;
 }
 
 function validateSpacingValue(
@@ -328,7 +321,7 @@ function validateSpacingValue(
     return { rawSpacing: false, refs: [] };
   }
 
-  const tokens = splitTopLevelTokens(value);
+  const tokens = splitTopLevel(value, (ch) => /\s/.test(ch));
   if (tokens.length === 0) return { rawSpacing: true, refs: [] };
   const refs: string[] = [];
   for (const token of tokens) {
@@ -682,17 +675,20 @@ function scanSlopCopy(
   report: (index: number, rule: Rule, text: string) => void,
 ) {
   const allowCommercialTitle = COMMERCIAL_TITLE_ALLOWLIST.test(file);
-  const scanText = (text: string) => {
+  const scanTitles = (text: string, offset = 0) => {
     if (!allowCommercialTitle) {
       for (const m of text.matchAll(COMMERCIAL_TITLE_PATTERN)) {
-        report(m.index, "no-slop-copy", m[0]);
+        report(offset + m.index, "no-slop-copy", m[0]);
       }
     }
     for (const pat of BUREAUCRATIC_KICKER_PATTERNS) {
       for (const m of text.matchAll(new RegExp(pat.source, "gi"))) {
-        report(m.index, "no-slop-copy", m[0]);
+        report(offset + m.index, "no-slop-copy", m[0]);
       }
     }
+  };
+  const scanText = (text: string) => {
+    scanTitles(text);
     for (const m of text.matchAll(HIDE_HUD_PATTERN)) {
       report(m.index, "no-slop-copy", m[0]);
     }
@@ -705,17 +701,7 @@ function scanSlopCopy(
     report(m.index, "no-slop-copy", m[0]);
   }
   for (const str of cleanScript.matchAll(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g)) {
-    const literal = str[0]!;
-    if (!allowCommercialTitle) {
-      for (const m of literal.matchAll(COMMERCIAL_TITLE_PATTERN)) {
-        report(str.index + m.index, "no-slop-copy", m[0]);
-      }
-    }
-    for (const pat of BUREAUCRATIC_KICKER_PATTERNS) {
-      for (const m of literal.matchAll(new RegExp(pat.source, "gi"))) {
-        report(str.index + m.index, "no-slop-copy", m[0]);
-      }
-    }
+    scanTitles(str[0]!, str.index);
   }
 }
 
@@ -982,45 +968,12 @@ export async function lintTree(root = ROOT): Promise<Violation[]> {
   return violations;
 }
 
-// The pre-commit hook lints what is staged, not the working tree: several agents can share one checkout, and
-// another thread's unfinished edits must not fail this commit.
-async function checkoutIndex(): Promise<string> {
-  const dir = await mkdtemp(join(tmpdir(), "lint-design-"));
-  await $`git ls-files -z -- ${UI_SRC} | git checkout-index -z --stdin --prefix=${dir}/`.cwd(ROOT).quiet();
-  return dir;
+if (import.meta.main) {
+  await runLint({
+    label: "Design",
+    paths: [UI_SRC],
+    lint: lintTree,
+    rules: RULES,
+    advice: "Fix the code: no violation is allowed to stay.",
+  });
 }
-
-async function main() {
-  const args = process.argv.slice(2);
-  const staged = args.includes("--staged");
-  const unknown = args.filter((arg) => arg !== "--staged");
-  if (unknown.length > 0) throw new Error(`Unknown argument: ${unknown.join(" ")}. The only flag is --staged.`);
-
-  const root = staged ? await checkoutIndex() : ROOT;
-  let violations: Violation[];
-  try {
-    violations = await lintTree(root);
-  } finally {
-    if (staged) await rm(root, { recursive: true, force: true });
-  }
-
-  if (violations.length === 0) {
-    console.log("Design lint clean.");
-    return;
-  }
-
-  violations.sort((a, b) => a.file.localeCompare(b.file) || a.rule.localeCompare(b.rule) || a.line - b.line);
-  let group = "";
-  for (const v of violations) {
-    const key = `${v.file}\0${v.rule}`;
-    if (key !== group) {
-      group = key;
-      console.error(`\n${v.file}: ${v.rule}\n  ${RULES[v.rule]}`);
-    }
-    console.error(`  ${relative(process.cwd(), resolve(ROOT, v.file))}:${v.line}  ${v.text}`);
-  }
-  console.error(`\n${violations.length} design lint ${violations.length === 1 ? "violation" : "violations"}. Fix the code: no violation is allowed to stay.`);
-  process.exit(1);
-}
-
-if (import.meta.main) await main();

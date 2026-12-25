@@ -17,6 +17,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, extname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { generateGrokImage, resolveKey, resolveXaiKey } from "./providers.ts";
 
 const USAGE = `Generate a game art asset with Grok (default) or Nano Banana.
 
@@ -62,17 +63,6 @@ const maxSize = Number(values["max-size"]);
 const quality = Number(values.quality);
 const outPath = resolve(values.out);
 
-async function resolveKey(envName: string, fallbackRepoDir: string): Promise<string> {
-  const fromEnv = process.env[envName];
-  if (fromEnv) return fromEnv;
-  if (existsSync(fallbackRepoDir)) {
-    const raw = await $`env-manager --no-local values`.cwd(fallbackRepoDir).text();
-    const parsed = JSON.parse(raw) as Record<string, string | undefined>;
-    if (parsed[envName]) return parsed[envName]!;
-  }
-  throw new Error(`${envName} not found in environment or env-manager (${fallbackRepoDir}).`);
-}
-
 function mimeFor(path: string): string {
   const ext = extname(path).toLowerCase();
   if (ext === ".png") return "image/png";
@@ -80,66 +70,10 @@ function mimeFor(path: string): string {
   return "image/jpeg";
 }
 
-async function generateGrok(prompt: string, aspect: string, refs: string[]): Promise<Uint8Array> {
-  const apiKey = await resolveKey("XAI_API_KEY", "/Users/stefan/code/a-better-me");
-  const model = "grok-imagine-image-2.0";
-
-  let lastErr: unknown;
-  for (let attempt = 1; attempt <= 3; attempt++) {
-    try {
-      if (refs.length > 0) {
-        const refBuf = await readFile(resolve(refs[0]!));
-        const dataUrl = `data:${mimeFor(refs[0]!)};base64,${refBuf.toString("base64")}`;
-        const response = await fetch("https://api.x.ai/v1/images/edits", {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${apiKey}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            model,
-            prompt,
-            image: { url: dataUrl },
-            aspect_ratio: aspect,
-            response_format: "b64_json",
-          }),
-        });
-        if (response.ok) {
-          const json = (await response.json()) as { data?: { b64_json?: string; url?: string }[] };
-          const first = json.data?.[0];
-          if (first?.b64_json) return Buffer.from(first.b64_json, "base64");
-          if (first?.url) return new Uint8Array(await (await fetch(first.url)).arrayBuffer());
-        }
-      }
-
-      const response = await fetch("https://api.x.ai/v1/images/generations", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          model,
-          prompt,
-          aspect_ratio: aspect,
-          response_format: "b64_json",
-        }),
-      });
-      if (!response.ok) {
-        const errText = await response.text();
-        throw new Error(`xAI Grok image generation failed (${response.status}): ${errText.slice(0, 400)}`);
-      }
-      const json = (await response.json()) as { data?: { b64_json?: string; url?: string }[] };
-      const first = json.data?.[0];
-      if (first?.b64_json) return Buffer.from(first.b64_json, "base64");
-      if (first?.url) return new Uint8Array(await (await fetch(first.url)).arrayBuffer());
-      throw new Error("xAI Grok returned no image payload.");
-    } catch (err) {
-      lastErr = err;
-      if (attempt < 3) await Bun.sleep(attempt * 1200);
-    }
-  }
-  throw lastErr;
+async function generateGrok(prompt: string, aspect: string, ref: string | undefined): Promise<Uint8Array> {
+  const apiKey = await resolveXaiKey();
+  const refUrl = ref ? `data:${mimeFor(ref)};base64,${(await readFile(resolve(ref))).toString("base64")}` : undefined;
+  return generateGrokImage(apiKey, prompt, aspect, { attempts: 3, backoffMs: 1200, refUrl });
 }
 
 async function generateNanoBanana(prompt: string, aspect: string, refs: string[]): Promise<Uint8Array> {
@@ -213,7 +147,7 @@ const workDir = await mkdtemp(join(tmpdir(), "season0-asset-"));
 try {
   const rawBytes =
     provider === "grok"
-      ? await generateGrok(values.prompt, values.aspect, values.ref)
+      ? await generateGrok(values.prompt, values.aspect, values.ref[0])
       : await generateNanoBanana(values.prompt, values.aspect, values.ref);
 
   let currentFile = join(workDir, "raw.png");

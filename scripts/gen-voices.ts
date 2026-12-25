@@ -776,7 +776,6 @@ const CAMPAIGN_INTRO_LINES: readonly (SpeakerPose & {
   id: string;
   text: string;
   direction: string;
-  pronounce?: (text: string) => string;
 })[] = [
   {
     id: "campaign-intro-0",
@@ -788,7 +787,6 @@ const CAMPAIGN_INTRO_LINES: readonly (SpeakerPose & {
       "Your training has ended, and it is time to take the field.",
     ].join("\n\n"),
     direction: defaultDirection("narrator"),
-    pronounce: (text) => cleanSpokenText(text),
   },
   {
     id: "campaign-intro-1",
@@ -808,7 +806,6 @@ const CAMPAIGN_INTRO_LINES: readonly (SpeakerPose & {
     ].join("\n\n"),
     direction:
       "fast rapid-fire staccato newsroom-editor bark, urgent commanding gravelly desk-chief authority, clipped hard consonants, zero slow drawl",
-    pronounce: (text) => cleanSpokenText(text),
   },
   {
     id: "campaign-intro-3",
@@ -828,7 +825,6 @@ const CAMPAIGN_INTRO_LINES: readonly (SpeakerPose & {
     ].join("\n\n"),
     direction:
       "brisk gravelly mentor energy, sardonic dry amusement about CIA red tape warming into hearty conspiratorial confidence on 'your buddy Coop' and an upbeat snappy punch on 'Swampy's top of 61, am I right?', zero slow drawl; pronounce 'Sabik' as 'SAH-bik'",
-    pronounce: (text) => cleanSpokenText(text),
   },
 ];
 
@@ -1050,7 +1046,7 @@ function buildCampaignPlan(): {
 
     if (ref === "campaign/intro") {
       const dialogue = CAMPAIGN_INTRO_LINES.map((entry) => {
-        const spokenLine = entry.pronounce?.(entry.text) ?? cleanSpokenText(entry.text);
+        const spokenLine = cleanSpokenText(entry.text);
         jobs.push({
           id: entry.id,
           speaker: entry.speaker,

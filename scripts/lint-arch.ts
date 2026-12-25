@@ -67,12 +67,12 @@ export type ArchViolation = { file: string; line: number; rule: ArchRule; text: 
 
 const blank = (text: string) => text.replace(/[^\n]/g, " ");
 
-function stripCommentsAndStrings(source: string): string {
+export function stripCommentsAndStrings(source: string): string {
   // Replace comments and string literals with spaces while preserving line numbers.
   return source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g, blank);
 }
 
-function stripCommentsOnly(source: string): string {
+export function stripCommentsOnly(source: string): string {
   return source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, blank);
 }
 
@@ -414,30 +414,38 @@ export async function lintArchTree(root = ROOT): Promise<ArchViolation[]> {
   return violations;
 }
 
-async function checkoutIndex(): Promise<string> {
-  const dir = await mkdtemp(join(tmpdir(), "lint-arch-"));
-  await $`git ls-files -z -- packages/game/src packages/shared/src apps/server/src apps/ui/src | git checkout-index -z --stdin --prefix=${dir}/`
-    .cwd(ROOT)
-    .quiet();
+// The pre-commit hook lints what is staged, not the working tree: several agents can share one checkout, and
+// another thread's unfinished edits must not fail this commit.
+async function checkoutIndex(label: string, paths: string[]): Promise<string> {
+  const dir = await mkdtemp(join(tmpdir(), `lint-${label.toLowerCase()}-`));
+  await $`git ls-files -z -- ${paths} | git checkout-index -z --stdin --prefix=${dir}/`.cwd(ROOT).quiet();
   return dir;
 }
 
-async function main() {
+/** The command-line entry point shared by the three lint scripts. */
+export async function runLint<R extends string>(options: {
+  label: string;
+  paths: string[];
+  lint: (root: string) => Promise<{ file: string; line: number; rule: R; text: string }[]>;
+  rules: Record<R, string>;
+  advice: string;
+}): Promise<void> {
+  const { label, paths, lint, rules, advice } = options;
   const args = process.argv.slice(2);
   const staged = args.includes("--staged");
   const unknown = args.filter((arg) => arg !== "--staged");
   if (unknown.length > 0) throw new Error(`Unknown argument: ${unknown.join(" ")}. The only flag is --staged.`);
 
-  const root = staged ? await checkoutIndex() : ROOT;
-  let violations: ArchViolation[];
+  const root = staged ? await checkoutIndex(label, paths) : ROOT;
+  let violations: Awaited<ReturnType<typeof lint>>;
   try {
-    violations = await lintArchTree(root);
+    violations = await lint(root);
   } finally {
     if (staged) await rm(root, { recursive: true, force: true });
   }
 
   if (violations.length === 0) {
-    console.log("Architecture lint clean.");
+    console.log(`${label} lint clean.`);
     return;
   }
 
@@ -447,14 +455,22 @@ async function main() {
     const key = `${v.file}\0${v.rule}`;
     if (key !== group) {
       group = key;
-      console.error(`\n${v.file}: ${v.rule}\n  ${RULES[v.rule]}`);
+      console.error(`\n${v.file}: ${v.rule}\n  ${rules[v.rule]}`);
     }
     console.error(`  ${relative(process.cwd(), resolve(ROOT, v.file))}:${v.line}  ${v.text}`);
   }
   console.error(
-    `\n${violations.length} architecture lint ${violations.length === 1 ? "violation" : "violations"}. Fix the code before committing.`,
+    `\n${violations.length} ${label.toLowerCase()} lint ${violations.length === 1 ? "violation" : "violations"}. ${advice}`,
   );
   process.exit(1);
 }
 
-if (import.meta.main) await main();
+if (import.meta.main) {
+  await runLint({
+    label: "Architecture",
+    paths: ["packages/game/src", "packages/shared/src", "apps/server/src", "apps/ui/src"],
+    lint: lintArchTree,
+    rules: RULES,
+    advice: "Fix the code before committing.",
+  });
+}

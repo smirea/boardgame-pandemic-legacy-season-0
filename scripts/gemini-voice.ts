@@ -1,11 +1,10 @@
 import type { GoogleGenAI } from "@google/genai";
-import { $ } from "bun";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import type { VoiceBrief } from "../apps/ui/src/lib/characters/cast.ts";
 import type { DesignedVoiceEntry } from "../apps/ui/src/lib/characters/voices.generated.ts";
+import { resolveKey } from "./providers.ts";
 
 export const TTS_MODEL = "gemini-3.8-flash-tts";
 const ENCODE_FILTER_VERSION = 2;
@@ -13,15 +12,8 @@ type Actor = { id: string; baseVoice?: string; voiceBrief: VoiceBrief };
 type Line = { id: string; direction: string; line: string; conversational?: boolean; languageCode?: string };
 
 export async function resolveGeminiKey(): Promise<string> {
-  const fromEnv = process.env.GEMINI_API_KEY?.trim();
-  if (fromEnv) return fromEnv;
-  const fallbackRepo = resolve(import.meta.dir, "../../boardgame-pandemic-legacy-season-2");
-  if (existsSync(fallbackRepo)) {
-    const raw = await $`env-manager --no-local values`.cwd(fallbackRepo).text();
-    const parsed = JSON.parse(raw) as Record<string, string | undefined>;
-    if (parsed.GEMINI_API_KEY) return parsed.GEMINI_API_KEY.trim();
-  }
-  throw new Error(`GEMINI_API_KEY not found in environment or env-manager (${fallbackRepo}).`);
+  const season2 = resolve(import.meta.dir, "../../boardgame-pandemic-legacy-season-2");
+  return (await resolveKey("GEMINI_API_KEY", season2)).trim();
 }
 
 export function voiceDesignHash(actor: Actor): string {

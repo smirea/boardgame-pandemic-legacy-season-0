@@ -11,13 +11,13 @@ pre-commit:
             run: bunx oxlint --fix --no-error-on-unmatched-pattern {staged_files}
             stage_fixed: true
           - name: design
-            glob: ["apps/ui/src/**/*.{svelte,css,ts}", "scripts/lint-design.*"]
+            glob: ["apps/ui/src/**/*.{svelte,css,ts}", "scripts/lint-design.*", "scripts/lint-arch.ts"]
             run: bun run lint:design --staged
           - name: arch
             glob: ["{apps,packages}/**/*.{ts,svelte}", "scripts/lint-arch.*"]
             run: bun run lint:arch --staged
           - name: perf
-            glob: ["apps/ui/src/**/*.{svelte,css,ts}", "scripts/lint-perf.*"]
+            glob: ["apps/ui/src/**/*.{svelte,css,ts}", "scripts/lint-perf.*", "scripts/lint-arch.ts", "scripts/lint-design.ts"]
             run: bun run lint:perf --staged
           - name: typecheck
             glob: "*.{js,mjs,mts,ts,tsx,svelte,json,jsonc}"

@@ -1,8 +1,8 @@
 #!/usr/bin/env bun
-import { $, Glob } from "bun";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join, relative, resolve } from "node:path";
+import { Glob } from "bun";
+import { resolve } from "node:path";
+import { runLint, stripCommentsAndStrings, stripCommentsOnly } from "./lint-arch.ts";
+import { hasInlineOrPrevComment, maskRanges, splitTopLevel } from "./lint-design.ts";
 
 const ROOT = resolve(import.meta.dir, "..");
 
@@ -115,21 +115,7 @@ const DURATION_START = /^(?:\d|\.\d|var\(\s*--duration-|calc\()/i;
 const PER_FRAME_THREE_ALLOC =
   /\bnew\s+(?:THREE\.)?(?:Vector[234]|Matrix[34]|Quaternion|Euler|Color|Box[23]|Ray|Raycaster|Plane|Mesh(?:Standard|Basic|Physical|Lambert|Phong)Material|CanvasTexture|DataTexture)\s*\(/g;
 
-const THREE_GEOMETRY_TAG =
-  /<T\.(?:Box|Cylinder|Sphere|Circle|Plane|Torus|Ring|Cone|Capsule|Icosahedron|Octahedron|Extrude|Shape|Tube|Lathe|Dodecahedron|Tetrahedron|Polyhedron|Buffer)Geometry\b/g;
-
 const blank = (text: string) => text.replace(/[^\n]/g, " ");
-
-function maskRanges(source: string, pattern: RegExp, keepMatch: boolean): string {
-  if (!keepMatch) return source.replace(pattern, blank);
-  let out = "";
-  let last = 0;
-  for (const m of source.matchAll(pattern)) {
-    out += blank(source.slice(last, m.index)) + m[0];
-    last = m.index + m[0].length;
-  }
-  return out + blank(source.slice(last));
-}
 
 function splitSvelte(source: string) {
   const script = maskRanges(source, SCRIPT_BLOCK, true).replace(/<\/?script\b[^>]*>/g, blank);
@@ -139,53 +125,6 @@ function splitSvelte(source: string) {
     blank,
   );
   return { script, style, markup };
-}
-
-function stripCommentsAndStrings(source: string): string {
-  return source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g, blank);
-}
-
-function stripCommentsOnly(source: string): string {
-  return source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, blank);
-}
-
-function hasInlineOrPrevComment(raw: string, index: number, commentPattern: RegExp): boolean {
-  const lineStart = raw.lastIndexOf("\n", index) + 1;
-  const lineEnd = raw.indexOf("\n", index);
-  const currentLine = raw.slice(lineStart, lineEnd === -1 ? raw.length : lineEnd);
-  if (commentPattern.test(currentLine)) return true;
-
-  let cursor = lineStart - 1;
-  while (cursor > 0) {
-    const prevStart = raw.lastIndexOf("\n", cursor - 1) + 1;
-    const prevLine = raw.slice(prevStart, cursor).trim();
-    if (prevLine.length > 0) return commentPattern.test(prevLine);
-    cursor = prevStart - 1;
-  }
-  return false;
-}
-
-function splitTopLevelCommas(value: string): string[] {
-  const items: string[] = [];
-  let depth = 0;
-  let current = "";
-  for (let i = 0; i < value.length; i++) {
-    const ch = value[i]!;
-    if (ch === "(") {
-      depth++;
-      current += ch;
-    } else if (ch === ")") {
-      depth = Math.max(0, depth - 1);
-      current += ch;
-    } else if (ch === "," && depth === 0) {
-      if (current.trim()) items.push(current.trim());
-      current = "";
-    } else {
-      current += ch;
-    }
-  }
-  if (current.trim()) items.push(current.trim());
-  return items;
 }
 
 function findBalancedEnd(text: string, openIndex: number, openChar: string, closeChar: string): number {
@@ -218,7 +157,7 @@ function scanCss(
 
     if (prop === "transition" || prop === "transition-property") {
       if (hasInlineOrPrevComment(rawCss, m.index, ALLOW_LAYOUT_TRANSITION)) continue;
-      const items = splitTopLevelCommas(rawVal);
+      const items = splitTopLevel(rawVal, (ch) => ch === ",");
       for (const item of items) {
         if (/^none$/i.test(item)) continue;
         const firstToken = item.split(/\s+/)[0]?.toLowerCase() ?? "";
@@ -343,8 +282,7 @@ function scanMarkup(
         eachDepth++;
       } else if (m[0] === "{/each}") {
         eachDepth = Math.max(0, eachDepth - 1);
-      } else if (eachDepth > 0 && THREE_GEOMETRY_TAG.test(m[0])) {
-        THREE_GEOMETRY_TAG.lastIndex = 0;
+      } else if (eachDepth > 0) {
         report(m.index, "no-geometry-in-each", m[0]);
       }
     }
@@ -385,45 +323,12 @@ export async function lintPerfTree(root = ROOT): Promise<PerfViolation[]> {
   return violations;
 }
 
-async function checkoutIndex(): Promise<string> {
-  const dir = await mkdtemp(join(tmpdir(), "lint-perf-"));
-  await $`git ls-files -z -- apps/ui/src | git checkout-index -z --stdin --prefix=${dir}/`.cwd(ROOT).quiet();
-  return dir;
+if (import.meta.main) {
+  await runLint({
+    label: "Performance",
+    paths: ["apps/ui/src"],
+    lint: lintPerfTree,
+    rules: RULES,
+    advice: "Fix the code before committing.",
+  });
 }
-
-async function main() {
-  const args = process.argv.slice(2);
-  const staged = args.includes("--staged");
-  const unknown = args.filter((arg) => arg !== "--staged");
-  if (unknown.length > 0) throw new Error(`Unknown argument: ${unknown.join(" ")}. The only flag is --staged.`);
-
-  const root = staged ? await checkoutIndex() : ROOT;
-  let violations: PerfViolation[];
-  try {
-    violations = await lintPerfTree(root);
-  } finally {
-    if (staged) await rm(root, { recursive: true, force: true });
-  }
-
-  if (violations.length === 0) {
-    console.log("Performance lint clean.");
-    return;
-  }
-
-  violations.sort((a, b) => a.file.localeCompare(b.file) || a.rule.localeCompare(b.rule) || a.line - b.line);
-  let group = "";
-  for (const v of violations) {
-    const key = `${v.file}\0${v.rule}`;
-    if (key !== group) {
-      group = key;
-      console.error(`\n${v.file}: ${v.rule}\n  ${RULES[v.rule]}`);
-    }
-    console.error(`  ${relative(process.cwd(), resolve(ROOT, v.file))}:${v.line}  ${v.text}`);
-  }
-  console.error(
-    `\n${violations.length} performance lint ${violations.length === 1 ? "violation" : "violations"}. Fix the code before committing.`,
-  );
-  process.exit(1);
-}
-
-if (import.meta.main) await main();

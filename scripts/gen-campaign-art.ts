@@ -21,6 +21,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import type { ArtAssetCategory } from "../apps/ui/src/lib/story/contract.ts";
+import { generateGrokImage, resolveXaiKey } from "./providers.ts";
 
 const ROOT = resolve(dirname(import.meta.path), "..");
 const STATIC_ROOT = resolve(ROOT, "apps/ui/static");
@@ -598,61 +599,12 @@ export const ART_SPECS: readonly ArtSpec[] = [
   },
 ];
 
-async function resolveXaiKey(): Promise<string> {
-  if (process.env.XAI_API_KEY) return process.env.XAI_API_KEY;
-  const fallback = "/Users/stefan/code/a-better-me";
-  if (existsSync(fallback)) {
-    const raw = await $`env-manager --no-local values`.cwd(fallback).text();
-    const parsed = JSON.parse(raw) as Record<string, string | undefined>;
-    if (parsed.XAI_API_KEY) return parsed.XAI_API_KEY;
-  }
-  throw new Error("XAI_API_KEY not found in environment or env-manager.");
-}
-
-async function generateGrokImage(apiKey: string, prompt: string, aspect: string): Promise<Uint8Array> {
-  let lastErr: unknown;
-  for (let attempt = 1; attempt <= 4; attempt++) {
-    try {
-      const response = await fetch("https://api.x.ai/v1/images/generations", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          model: "grok-imagine-image-2.0",
-          prompt,
-          aspect_ratio: aspect,
-          response_format: "b64_json",
-        }),
-      });
-      if (!response.ok) {
-        const text = await response.text();
-        throw new Error(`Grok ${response.status}: ${text.slice(0, 300)}`);
-      }
-      const json = (await response.json()) as { data?: { b64_json?: string; url?: string }[] };
-      const first = json.data?.[0];
-      if (first?.b64_json) return Buffer.from(first.b64_json, "base64");
-      if (first?.url) return new Uint8Array(await (await fetch(first.url)).arrayBuffer());
-      throw new Error("Empty Grok response");
-    } catch (err) {
-      lastErr = err;
-      if (attempt < 4) await Bun.sleep(attempt * 1500);
-    }
-  }
-  throw lastErr;
-}
-
 async function writeArtManifest() {
   const manifest: Record<ArtAssetCategory, Record<string, string>> = {
     event: {},
     symptom: {},
     asset: {},
-    special: {
-      escalation: "/art/cards/escalation-alert.webp",
-      satellite: "/art/cards/satellite-orbit.webp",
-      relapse: "/art/cards/relapse.webp",
-    },
+    special: {},
     story: {},
   };
 
@@ -753,7 +705,7 @@ if (import.meta.main) {
           const outPath = resolve(STATIC_ROOT, spec.outRel.replace(/^\//, ""));
           const rawPath = join(workDir, `${spec.category}-${spec.id}.png`);
           try {
-            const bytes = await generateGrokImage(apiKey, spec.prompt, spec.aspect);
+            const bytes = await generateGrokImage(apiKey, spec.prompt, spec.aspect, { attempts: 4, backoffMs: 1500 });
             await writeFile(rawPath, bytes);
             await mkdir(dirname(outPath), { recursive: true });
             const resizeArg = `${spec.maxSize}x${spec.maxSize}>`;
