@@ -45,8 +45,9 @@ import {
 import type { GameSession } from "./engine";
 import { prepareThreatAndBoardSetup, setupPlayerDeck } from "./flow";
 import { burnActiveAlias, scratchAliasCoverDirect } from "./helpers";
-import type { SecuritySymbol } from "./ids";
+import type { SeatId, SecuritySymbol } from "./ids";
 import { exposeCity, openBox, readLegacyPause } from "./legacy";
+import type { World } from "./state";
 
 function send(session: GameSession, cmd: Parameters<GameSession["dispatch"]>[0]) {
   const res = session.dispatch(cmd);
@@ -66,6 +67,55 @@ function startPlayingGame(seed = 10, playerCount: 2 | 3 | 4 = 3): GameSession {
     send(session, choice.command);
   }
   return session;
+}
+
+/** START_GAME through the confirmed Events: allied aliases, psych questions and the opening flips. */
+function openNamedJanuary(session: GameSession) {
+  send(session, { type: "START_GAME", player: "p1" });
+  expect(topDecision(session.state.world)?.t).toBe("create-aliases");
+  send(session, {
+    type: "DECIDE",
+    player: "p1",
+    answer: {
+      t: "create-aliases",
+      entries: {
+        black: { name: "A", occupation: "research-assistant" },
+        green: { name: "B", occupation: "medical-conference-coordinator" },
+        pink: { name: "C", occupation: "hospital-administrator" },
+        white: { name: "D", occupation: "clinic-planner" },
+      },
+    },
+  });
+  expect(topDecision(session.state.world)?.t).toBe("psych-questions");
+  send(session, {
+    type: "DECIDE",
+    player: "p1",
+    answer: { t: "psych-questions", answers: { 1: "AGREE", 2: "AGREE", 3: "DISAGREE" } },
+  });
+  while (phaseOf(session.state.world) === "setup.threat") {
+    send(session, { type: "FLIP_OPENING_THREAT", player: "p1" });
+  }
+  send(session, { type: "CONFIRM_EVENTS", player: "p1" });
+}
+
+/** Puts the seat on the pink passport as a Deep Cover Red Army Doctor. */
+function becomeRedArmyDoctor(world: World, seat: SeatId) {
+  const player = world.game!.players[seat];
+  player.passport = "pink";
+  player.tempAlias = null;
+  world.campaign.passports.pink.aliases.soviet = {
+    affiliation: "soviet",
+    created: true,
+    name: "Pavel",
+    occupation: "red-army-doctor",
+    specialization: "deep-cover",
+    coverTrack: Array.from({ length: 10 }, () => "empty" as const),
+    coverScratched: 0,
+    burned: false,
+    assets: [],
+    liabilities: [],
+  };
+  player.activeAlias = "soviet";
 }
 
 describe("Pandemic Legacy: Season 0 rules", () => {
@@ -564,31 +614,7 @@ describe("Pandemic Legacy: Season 0 rules", () => {
   test("completing the final objective preserves its debrief pending decision before ending the game", () => {
     const session = createSeatedCampaign(3, 17);
     send(session, { type: "BEGIN_JANUARY", player: "p1" });
-    send(session, { type: "START_GAME", player: "p1" });
-    expect(topDecision(session.state.world)?.t).toBe("create-aliases");
-    send(session, {
-      type: "DECIDE",
-      player: "p1",
-      answer: {
-        t: "create-aliases",
-        entries: {
-          black: { name: "A", occupation: "research-assistant" },
-          green: { name: "B", occupation: "medical-conference-coordinator" },
-          pink: { name: "C", occupation: "hospital-administrator" },
-          white: { name: "D", occupation: "clinic-planner" },
-        },
-      },
-    });
-    expect(topDecision(session.state.world)?.t).toBe("psych-questions");
-    send(session, {
-      type: "DECIDE",
-      player: "p1",
-      answer: { t: "psych-questions", answers: { 1: "AGREE", 2: "AGREE", 3: "DISAGREE" } },
-    });
-    while (phaseOf(session.state.world) === "setup.threat") {
-      send(session, { type: "FLIP_OPENING_THREAT", player: "p1" });
-    }
-    send(session, { type: "CONFIRM_EVENTS", player: "p1" });
+    openNamedJanuary(session);
 
     // Stage January with Obj 1 already completed and an active team in Obj 2's hidden Asia city
     const staged = stagePhase(session.state.world, "playing.actions");
@@ -713,29 +739,7 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     const baseSave = toSave(session);
     baseSave.world.campaign.funding = 10;
     const s1 = createGameSession({ save: baseSave });
-    send(s1, { type: "START_GAME", player: "p1" });
-    send(s1, {
-      type: "DECIDE",
-      player: "p1",
-      answer: {
-        t: "create-aliases",
-        entries: {
-          black: { name: "A", occupation: "research-assistant" },
-          green: { name: "B", occupation: "medical-conference-coordinator" },
-          pink: { name: "C", occupation: "hospital-administrator" },
-          white: { name: "D", occupation: "clinic-planner" },
-        },
-      },
-    });
-    send(s1, {
-      type: "DECIDE",
-      player: "p1",
-      answer: { t: "psych-questions", answers: { 1: "AGREE", 2: "AGREE", 3: "DISAGREE" } },
-    });
-    while (phaseOf(s1.state.world) === "setup.threat") {
-      send(s1, { type: "FLIP_OPENING_THREAT", player: "p1" });
-    }
-    send(s1, { type: "CONFIRM_EVENTS", player: "p1" });
+    openNamedJanuary(s1);
 
     // Force loss so funding tries to rise from 10 -> 12 -> opens Door 14
     const lostWorld = stagePhase(s1.state.world, "over");
@@ -2062,22 +2066,7 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     const player = w.table.seats.find((s) => s.seat === seat)!.player;
     w.campaign.rules.push("P", "Q");
     g.supplies.symptoms = ["Mild Paralysis", "Difficulty Breathing"];
-    const passport = "pink";
-    g.players[seat].passport = passport;
-    g.players[seat].tempAlias = null;
-    w.campaign.passports[passport].aliases.soviet = {
-      affiliation: "soviet",
-      created: true,
-      name: "Pavel",
-      occupation: "red-army-doctor",
-      specialization: "deep-cover",
-      coverTrack: ["empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"],
-      coverScratched: 0,
-      burned: false,
-      assets: [],
-      liabilities: [],
-    };
-    g.players[seat].activeAlias = "soviet";
+    becomeRedArmyDoctor(w, seat);
     g.players[seat].location = "novosibirsk";
     g.players[seat].infiltration = { site: "pearl", room: "pearl-entrance" };
     giveSymptomCard(w, seat);
@@ -2093,7 +2082,7 @@ describe("Pandemic Legacy: Season 0 rules", () => {
 
     // Street Cleaner also must not clear agents when exiting an infiltration site
     const w2 = structuredClone(w);
-    w2.campaign.passports[passport].aliases.soviet.occupation = "street-cleaner";
+    w2.campaign.passports.pink.aliases.soviet.occupation = "street-cleaner";
     w2.game!.locations.novosibirsk.agents = 2;
     const s3 = createGameSession({ world: w2 });
     send(s3, { type: "ACTION", player, action: { a: "exit-infiltration" } });
@@ -2584,22 +2573,7 @@ describe("Pandemic Legacy: Season 0 rules", () => {
     const player = w.table.seats.find((s) => s.seat === seat)!.player!;
     w.campaign.rules.push("H", "J");
     g.supplies.symptoms = ["Mild Paralysis", "Difficulty Breathing", "Blurred Vision", "Fever"];
-    const passport = "pink";
-    g.players[seat].passport = passport;
-    g.players[seat].tempAlias = null;
-    w.campaign.passports[passport].aliases.soviet = {
-      affiliation: "soviet",
-      created: true,
-      name: "Pavel",
-      occupation: "red-army-doctor",
-      specialization: "deep-cover",
-      coverTrack: ["empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty", "empty"],
-      coverScratched: 0,
-      burned: false,
-      assets: [],
-      liabilities: [],
-    };
-    g.players[seat].activeAlias = "soviet";
+    becomeRedArmyDoctor(w, seat);
     g.players[seat].location = "kiev";
     g.locations.moscow.diseaseCubes = 2;
     g.supplies.diseaseCubes = Math.max(0, w.campaign.diseaseCubeSupplyMax - 2);

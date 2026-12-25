@@ -5,6 +5,7 @@ import { actionCost, assemblyRequirements, cardsByAffiliation, checkpointRequire
 import { pack } from "./content/pack";
 import { activeEventsInReserve } from "./flow";
 import {
+  activeAliasOf,
   activeContactsList,
   agentsRemovedOnEntry,
   activeTeamsInCity,
@@ -1423,15 +1424,7 @@ function addActionOptions(
 
   // Occupation actions
 function seatDisplayName(world: World, seat: SeatId): string {
-  const g = world.game;
-  if (g) {
-    const ps = g.players[seat];
-    if (ps?.passport && ps.activeAlias) {
-      const aliasName = world.campaign.passports[ps.passport].aliases[ps.activeAlias].name;
-      if (aliasName) return aliasName;
-    }
-  }
-  return world.table.seats.find((s) => s.seat === seat)?.name ?? seat;
+  return activeAliasOf(world, seat)?.name || (world.table.seats.find((s) => s.seat === seat)?.name ?? seat);
 }
 
   if (currentOccupation(world, seat) === "medical-conference-coordinator") {
@@ -1795,6 +1788,13 @@ function collectOffers(world: World, player: PlayerId, undoDepth: number, compac
   }
 
   const decisions = () => addDecisionOptions(out, world, player, seat, undoDepth, compactSites);
+  const addUndo = () =>
+    addIfLegal(out, world, undoDepth, {
+      key: "undo",
+      label: "Undo last action",
+      category: "turn",
+      command: { type: "UNDO", player },
+    });
   switch (phase) {
     case "lobby":
       addIfLegal(out, world, undoDepth, {
@@ -1904,12 +1904,7 @@ function collectOffers(world: World, player: PlayerId, undoDepth: number, compac
     case "playing.surveillance":
       decisions();
       addEventOptions(out, world, player, seat, undoDepth);
-      addIfLegal(out, world, undoDepth, {
-        key: "undo",
-        label: "Undo last action",
-        category: "turn",
-        command: { type: "UNDO", player },
-      });
+      addUndo();
       addIfLegal(out, world, undoDepth, {
         key: "begin-turn",
         label: "Begin Turn (Check Surveillance)",
@@ -1922,12 +1917,7 @@ function collectOffers(world: World, player: PlayerId, undoDepth: number, compac
       decisions();
       addActionOptions(out, world, player, seat, undoDepth, compactSites);
       addEventOptions(out, world, player, seat, undoDepth);
-      addIfLegal(out, world, undoDepth, {
-        key: "undo",
-        label: "Undo last action",
-        category: "turn",
-        command: { type: "UNDO", player },
-      });
+      addUndo();
       addIfLegal(out, world, undoDepth, {
         key: "end-actions",
         label: endActionsLabel(world.game!),
@@ -1939,12 +1929,7 @@ function collectOffers(world: World, player: PlayerId, undoDepth: number, compac
     case "playing.draw":
       decisions();
       addEventOptions(out, world, player, seat, undoDepth);
-      addIfLegal(out, world, undoDepth, {
-        key: "undo",
-        label: "Undo last action",
-        category: "turn",
-        command: { type: "UNDO", player },
-      });
+      addUndo();
       addIfLegal(out, world, undoDepth, {
         key: "draw-cards",
         label: playerDrawLabel(world.game!.playerDeck.length, !!world.game!.firstDraw),
@@ -1956,12 +1941,7 @@ function collectOffers(world: World, player: PlayerId, undoDepth: number, compac
     case "playing.threat":
       decisions();
       addEventOptions(out, world, player, seat, undoDepth);
-      addIfLegal(out, world, undoDepth, {
-        key: "undo",
-        label: "Undo last action",
-        category: "turn",
-        command: { type: "UNDO", player },
-      });
+      addUndo();
       addIfLegal(out, world, undoDepth, {
         key: "draw-threat",
         label: `Draw 1 Threat Card (${world.game?.threatsLeft ?? 0} left)`,

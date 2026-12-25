@@ -149,7 +149,7 @@ describe("game telemetry and probability rules", () => {
     const view = viewFor(played.state.world, "p1");
     expect(view.phase).toBe("upkeep");
     expect(view.campaign.readings.length).toBeGreaterThan(0);
-    expect(view.campaignStats.monthGames).toBe(1);
+    expect(view.campaignStats.totalGames).toBe(1);
     expect(computeGameInsights(played.state.world)).not.toBeNull();
   });
 

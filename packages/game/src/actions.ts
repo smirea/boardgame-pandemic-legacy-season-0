@@ -120,7 +120,7 @@ export function isFreeAction(action: Action): boolean {
 
 /** Whether executing `action` reveals hidden information (used for undo consensus if needed). */
 export function actionReveals(world: World, action: Action): boolean {
-  if (
+  return (
     action.a === "identify-target-city" ||
     action.a === "acquire-targets" ||
     action.a === "enter-infiltration" ||
@@ -129,10 +129,7 @@ export function actionReveals(world: World, action: Action): boolean {
     (action.a === "use-help-from-sabik" && world.campaign.helpFromSabikBoxesLeft === 1) ||
     action.a === "complete-infiltration-objective" ||
     action.a === "disrupt-trial"
-  ) {
-    return true;
-  }
-  return false;
+  );
 }
 
 function checkCarryTeams(world: World, seat: SeatId, carryTeams?: TeamId[]): string | null {
@@ -422,11 +419,7 @@ export function checkAction(world: World, seat: SeatId, action: Action, legacyTr
       if (!player.hand.includes(action.card)) return "Card is not in your hand.";
       if (cityOfCard(game, action.card) !== loc) return `You don't have the ${locDef.name} card.`;
       if (action.to === loc) return "Already in that city.";
-      if (
-        (locDef.affiliation === "soviet" && hasLiability(world, seat, "airports-alerted-soviet")) ||
-        (locDef.affiliation === "neutral" && hasLiability(world, seat, "airports-alerted-neutral")) ||
-        (locDef.affiliation === "allied" && hasLiability(world, seat, "airports-alerted-allied"))
-      ) {
+      if (hasLiability(world, seat, `airports-alerted-${locDef.affiliation}`)) {
         return `Blocked from ${affiliationLabel(locDef.affiliation)} cities (Airports Alerted).`;
       }
       return checkCarryTeams(world, seat, action.carryTeams);

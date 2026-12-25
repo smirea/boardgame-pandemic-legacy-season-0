@@ -63,7 +63,6 @@ export type GameInsights = {
 
 export type CampaignStats = {
   totalGames: number;
-  monthGames: number;
   succeedingCount: number;
   adequateCount: number;
   failingCount: number;
@@ -491,7 +490,7 @@ export function computeGameInsights(world: World, audience: "team" | "spectator"
 
 export function computeCampaignStats(world: World): CampaignStats {
   const c = world.campaign;
-  let monthGames = 0;
+  let totalGames = 0;
   let succeedingCount = 0;
   let adequateCount = 0;
   let failingCount = 0;
@@ -506,7 +505,7 @@ export function computeCampaignStats(world: World): CampaignStats {
     totalIncidents += res.incidents;
     totalOutbreaks += res.outbreaks;
     totalEscalations += res.escalations;
-    monthGames += 1;
+    totalGames += 1;
     if (res.evaluation === "SUCCEEDING") succeedingCount += 1;
     else if (res.evaluation === "ADEQUATE") adequateCount += 1;
     else failingCount += 1;
@@ -541,8 +540,7 @@ export function computeCampaignStats(world: World): CampaignStats {
   }
 
   return {
-    totalGames: monthGames,
-    monthGames,
+    totalGames,
     succeedingCount,
     adequateCount,
     failingCount,

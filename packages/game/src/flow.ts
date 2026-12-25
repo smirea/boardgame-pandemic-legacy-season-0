@@ -22,6 +22,7 @@ import {
   pearlAreaText,
   pushDecision,
   pushEffect,
+  pushReading,
   queueCoverLoss,
   scratchOneCoverNow,
   revealAdjacentSecurityTokens,
@@ -834,19 +835,13 @@ export function setupPlayerDeck(world: World, { assignedTemporaries, earlyFirstP
       const pool = eligibleCitiesForUnknownObjective(world, obj).filter(
         (cid) => !removedIds.has(cityCardIdByCity[cid]),
       );
-      if (pool.length === 0) {
-        // Edge case: e.g. Dec Stop LION'S TOOTH with 0 Control Centers (impossible in real play, safe fallback)
-        const fallback = pack.cities.filter((ct) => !removedIds.has(cityCardIdByCity[ct.id])).map((ct) => ct.id);
-        const picked = shuffle(c.rng, fallback)[0]!;
-        const cardId = cityCardIdByCity[picked];
-        removedIds.add(cardId);
-        obj.hiddenCardId = cardId;
-      } else {
-        const picked = shuffle(c.rng, pool)[0]!;
-        const cardId = cityCardIdByCity[picked];
-        removedIds.add(cardId);
-        obj.hiddenCardId = cardId;
-      }
+      // Edge case: e.g. Dec Stop LION'S TOOTH with 0 Control Centers (impossible in real play, safe fallback)
+      const cities = pool.length
+        ? pool
+        : pack.cities.filter((ct) => !removedIds.has(cityCardIdByCity[ct.id])).map((ct) => ct.id);
+      const cardId = cityCardIdByCity[shuffle(c.rng, cities)[0]!];
+      removedIds.add(cardId);
+      obj.hiddenCardId = cardId;
     } else {
       drawTrial(world, obj, removedIds);
     }
@@ -1161,12 +1156,7 @@ export function drawTwoPlayerCards(world: World, earlyDiscard = false): void {
     const a1 = cityDef(drawnCities[0]!).affiliation;
     const a2 = cityDef(drawnCities[1]!).affiliation;
     if (a1 === a2) {
-      const libMap = {
-        soviet: "monitored-soviet",
-        neutral: "monitored-neutral",
-        allied: "monitored-allied",
-      } as const;
-      if (hasLiability(world, seat, libMap[a1])) {
+      if (hasLiability(world, seat, `monitored-${a1}`)) {
         queueCoverLoss(world, seat, 1, `Monitored (${a1}) liability`);
       }
     }
@@ -1402,12 +1392,7 @@ export function runHassledCheck(world: World): void {
   const player = game.players[seat];
   if (player.infiltration || game.locations[player.location].safehouse) return;
   const aff = cityDef(player.location).affiliation;
-  const libMap = {
-    soviet: "hassled-soviet",
-    neutral: "hassled-neutral",
-    allied: "hassled-allied",
-  } as const;
-  if (!hasLiability(world, seat, libMap[aff])) return;
+  if (!hasLiability(world, seat, `hassled-${aff}`)) return;
   const discardable = player.hand.filter((id) => game.playerCards[id]?.kind !== "symptom");
   if (discardable.length > 0) {
     pushDecision(world, {
@@ -1495,12 +1480,7 @@ export function finishTurn(world: World): void {
   // Followed liabilities: if you end your turn in a matching city without an agent, add 1 agent
   if (!player.infiltration && game.locations[player.location].agents === 0) {
     const aff = cityDef(player.location).affiliation;
-    const libMap = {
-      soviet: "followed-soviet",
-      neutral: "followed-neutral",
-      allied: "followed-allied",
-    } as const;
-    if (hasLiability(world, seat, libMap[aff])) {
+    if (hasLiability(world, seat, `followed-${aff}`)) {
       addAgentsToCity(world, player.location, 1);
       log(game, {
         t: "note",
@@ -1554,7 +1534,6 @@ export function enterInfiltrationRoom(
   if (site === "pearl" && roomDef.pearlDoor !== undefined && !c.pearlOpenedDoors.includes(roomDef.pearlDoor)) {
     c.pearlOpenedDoors.push(roomDef.pearlDoor);
     const doorRooms = pack.sites.pearl.rooms.filter((r) => r.pearlDoor === roomDef.pearlDoor);
-    const text = pearlAreaText(roomDef.pearlDoor);
     log(game, {
       t: "infiltration",
       seat,
@@ -1563,23 +1542,13 @@ export function enterInfiltrationRoom(
       detail: `Opened PEARL Door ${roomDef.pearlDoor}: ${doorRooms.map((r) => r.name).join(" & ")}`,
     });
     // Keep the original insert in the save. The public reading adds any earned overlay.
-    const id = c.nextReadingId++;
-    c.readings.push({
-      id,
-      kind: "room",
-      ref: `pearl/door-${roomDef.pearlDoor}`,
-      title: `PEARL Area ${roomDef.pearlDoor}: ${doorRooms.map((r) => r.name).join(" & ")}`,
-      text,
-      month: c.month,
-      gameIndex: c.results.length,
-    });
-    log(game, {
-      t: "reading",
-      readingId: id,
-      kind: "room",
-      ref: `pearl/door-${roomDef.pearlDoor}`,
-      title: `PEARL Area ${roomDef.pearlDoor}: ${doorRooms.map((r) => r.name).join(" & ")}`,
-    });
+    pushReading(
+      world,
+      "room",
+      `pearl/door-${roomDef.pearlDoor}`,
+      `PEARL Area ${roomDef.pearlDoor}: ${doorRooms.map((r) => r.name).join(" & ")}`,
+      pearlAreaText(roomDef.pearlDoor),
+    );
   }
 
   const flipped = revealAdjacentSecurityTokens(game, site, room);

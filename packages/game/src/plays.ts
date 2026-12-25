@@ -1390,9 +1390,5 @@ export function resolveRoomReward(
 }
 
 export function resolveBriefcase(world: World, choice: "open" | "blow-up"): void {
-  if (choice === "open") {
-    openDoor(world, "19");
-  } else {
-    openDoor(world, "24");
-  }
+  openDoor(world, choice === "open" ? "19" : "24");
 }

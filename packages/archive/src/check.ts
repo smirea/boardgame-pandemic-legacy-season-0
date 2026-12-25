@@ -179,13 +179,8 @@ function insideArchive(archiveDir: string, relative: string): string | null {
 
 function fileExists(archiveDir: string, relative: string): boolean {
   const absolute = insideArchive(archiveDir, relative);
-  if (!absolute) return false;
-  if (!existsSync(absolute)) return false;
-  try {
-    return statSync(absolute).isFile();
-  } catch {
-    return false;
-  }
+  if (!absolute || !existsSync(absolute)) return false;
+  return statSync(absolute).isFile();
 }
 
 /**

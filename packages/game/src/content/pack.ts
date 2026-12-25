@@ -18,6 +18,7 @@ import {
 } from "../ids";
 import {
   type ArchiveClarification,
+  type ArchiveIncidentEffect,
   BOX_0003_ARCHIVE_TOKENS,
   BOX_0006_ARCHIVE_TOKENS,
   BOX_ARCHIVE,
@@ -41,11 +42,7 @@ import {
 
 export type { ArchiveClarification, ClarificationAuthority, RulebookClarification };
 
-export type IncidentEffect =
-  | { kind: "sleeper-cells"; region: RegionId }
-  | { kind: "safehouse-compromised"; region: RegionId }
-  | { kind: "recognized"; regions: readonly [RegionId, RegionId] }
-  | { kind: "teams-compromised" };
+export type IncidentEffect = ArchiveIncidentEffect;
 
 export type CityDef = {
   id: CityId;
@@ -192,20 +189,7 @@ export const MONTH_NAMES = [
   "December",
 ] as const;
 
-export const CITIES: readonly CityDef[] = PARSED_CITIES.map((c) => ({
-  id: c.id as CityId,
-  name: c.name,
-  country: c.country,
-  region: c.region,
-  affiliation: c.affiliation,
-  connections: c.connections as readonly CityId[],
-  keypad: c.keypad,
-  printedSafehouse: c.printedSafehouse,
-  startingSurveillance: c.startingSurveillance,
-  incidentTitle: c.incidentTitle,
-  incidentText: c.incidentText,
-  incidentEffect: c.incidentEffect,
-}));
+export const CITIES = PARSED_CITIES as readonly CityDef[];
 
 export const CITY_BY_ID: Record<CityId, CityDef> = Object.fromEntries(
   CITIES.map((c) => [c.id, c]),

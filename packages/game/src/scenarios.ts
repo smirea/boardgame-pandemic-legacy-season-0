@@ -3,7 +3,7 @@ import { createGameSession, stackSummary } from "./engine";
 import { phaseOf, topDecision } from "./helpers";
 import type { PlayerId } from "./ids";
 import { optionsFor } from "./options";
-import type { Decision, Phase } from "./state";
+import type { Decision, Phase, World } from "./state";
 
 export type AutoSetupOptions = {
   seed?: number;
@@ -72,6 +72,72 @@ export const MILESTONES: readonly MilestoneMeta[] = [
   { id: "finished-cia", label: "Campaign Finale — CIA Branch", month: 12, summary: "Completed 1962 Annual Review & CIA Epilogue" },
   { id: "finished-sabik", label: "Campaign Finale — Sabik / ZODIAC", month: 12, summary: "Completed 1962 Annual Review & ZODIAC Epilogue" },
 ] as const;
+
+type Command = Parameters<GameSession["dispatch"]>[0];
+
+/** Answers the setup phases both drivers below share. Returns false for any other phase. */
+function advanceSetup(
+  { world, undo }: GameSession["state"],
+  dispatch: (command: Command) => void,
+  sabikChoice?: "accept" | "decline",
+): boolean {
+  const phase = phaseOf(world);
+  const offers = (player: PlayerId) => optionsFor(world, player, undo.length);
+  const lead = world.table.seats[0]!.player;
+  if (phase === "setup.legacy") {
+    const opts = offers(lead);
+    const pick = (sabikChoice && opts.find((o) => o.key === `sabik-offer:${sabikChoice}`)) ?? opts[0];
+    if (!pick) throw new Error("Stuck in setup.legacy with no options");
+    dispatch(pick.command);
+    return true;
+  }
+  if (phase === "setup.threat") {
+    const opts = offers(lead);
+    const pick = opts.find((o) => o.category === "decision") ?? opts[0];
+    if (!pick) throw new Error("Stuck in setup.threat");
+    dispatch(pick.command);
+    return true;
+  }
+  if (phase === "setup.events") {
+    dispatch({ type: "CONFIRM_EVENTS", player: lead });
+    return true;
+  }
+  if (phase === "setup.aliases") {
+    for (const ts of world.table.seats) {
+      if (world.game!.aliasesChosen.includes(ts.seat)) continue;
+      const opts = offers(ts.player);
+      if (opts[0]) {
+        dispatch(opts[0].command);
+        break;
+      }
+    }
+    return true;
+  }
+  return false;
+}
+
+/** The first pending decision any seat can answer. */
+function decisionCommand({ world, undo }: GameSession["state"]): Command | undefined {
+  for (const ts of world.table.seats) {
+    const pick = optionsFor(world, ts.player, undo.length).find((o) => o.category === "decision");
+    if (pick) return pick.command;
+  }
+}
+
+const TURN_STEPS = {
+  "playing.surveillance": "BEGIN_TURN",
+  "playing.actions": "END_ACTIONS",
+  "playing.draw": "DRAW_PLAYER_CARDS",
+  "playing.threat": "DRAW_THREAT",
+} as const;
+
+/** The command that moves the active player's turn on from its current phase. */
+function turnStep(world: World): Command | undefined {
+  const phase = phaseOf(world);
+  if (!(phase in TURN_STEPS)) return undefined;
+  const player = world.table.seats.find((s) => s.seat === world.game!.active)!.player;
+  return { type: TURN_STEPS[phase as keyof typeof TURN_STEPS], player };
+}
 
 /**
  * Helper that runs any session forward across setup / legacy / postgame / upkeep using legal options.
@@ -150,73 +216,11 @@ export function advanceThroughMonth(
       throw new Error(`Stuck in postgame: stack=${JSON.stringify(stackSummary(world))}`);
     }
 
-    if (phase === "setup.legacy") {
-      const opts = optionsFor(world, lead, undo.length);
-      const sabik =
-        options.sabikChoice &&
-        opts.find((o) => o.key === `sabik-offer:${options.sabikChoice}`);
-      const pick = sabik ?? opts[0];
-      if (!pick) throw new Error("Stuck in setup.legacy with no options");
-      dispatchOrThrow(pick.command);
-      continue;
-    }
-
-    if (phase === "setup.threat") {
-      const opts = optionsFor(world, lead, undo.length);
-      const pick = opts.find((o) => o.category === "decision") ?? opts[0];
-      if (!pick) throw new Error("Stuck in setup.threat");
-      dispatchOrThrow(pick.command);
-      continue;
-    }
-
-    if (phase === "setup.events") {
-      dispatchOrThrow({ type: "CONFIRM_EVENTS", player: lead });
-      continue;
-    }
-
-    if (phase === "setup.aliases") {
-      for (const ts of world.table.seats) {
-        if (world.game!.aliasesChosen.includes(ts.seat)) continue;
-        const opts = optionsFor(world, ts.player, undo.length);
-        if (opts[0]) {
-          dispatchOrThrow(opts[0].command);
-          break;
-        }
-      }
-      continue;
-    }
+    if (advanceSetup(session.state, dispatchOrThrow, options.sabikChoice)) continue;
 
     if (phase.startsWith("playing.")) {
-      const g = world.game!;
-      let acted = false;
-      for (const ts of world.table.seats) {
-        const opts = optionsFor(world, ts.player, undo.length);
-        const dec = opts.find((o) => o.category === "decision");
-        if (dec) {
-          dispatchOrThrow(dec.command);
-          acted = true;
-          break;
-        }
-      }
-      if (acted) continue;
-
-      const activePlayer = world.table.seats.find((s) => s.seat === g.active)!.player;
-      if (phase === "playing.surveillance") {
-        dispatchOrThrow({ type: "BEGIN_TURN", player: activePlayer });
-        continue;
-      }
-      if (phase === "playing.actions") {
-        dispatchOrThrow({ type: "END_ACTIONS", player: activePlayer });
-        continue;
-      }
-      if (phase === "playing.draw") {
-        dispatchOrThrow({ type: "DRAW_PLAYER_CARDS", player: activePlayer });
-        continue;
-      }
-      if (phase === "playing.threat") {
-        dispatchOrThrow({ type: "DRAW_THREAT", player: activePlayer });
-        continue;
-      }
+      const command = decisionCommand(session.state) ?? turnStep(world);
+      if (command) dispatchOrThrow(command);
     }
   }
   throw new Error(`advanceThroughMonth exceeded ${maxSteps} steps`);
@@ -230,65 +234,26 @@ function advanceUntil(
 ): void {
   let steps = 0;
   while (steps++ < maxSteps) {
-    const { world, undo } = session.state;
+    const { world } = session.state;
     const phase = phaseOf(world);
     const dec = topDecision(world);
     if (stopWhen(phase, dec)) return;
 
     const lead = world.table.seats[0]!.player;
-    if (phase === "lobby") {
-      const res = session.dispatch({ type: "START_GAME", player: lead });
+    if (phase === "lobby" || phase === "over") {
+      const res = session.dispatch({ type: phase === "lobby" ? "START_GAME" : "CONTINUE", player: lead });
       if (!res.ok) throw new Error(res.error);
       continue;
     }
-    if (phase === "setup.legacy") {
-      const opts = optionsFor(world, lead, undo.length);
-      const pick =
-        (sabikChoice && opts.find((o) => o.key === `sabik-offer:${sabikChoice}`)) ?? opts[0];
-      if (!pick) throw new Error("Stuck in setup.legacy");
-      session.dispatch(pick.command);
+    if (advanceSetup(session.state, (command) => session.dispatch(command), sabikChoice)) continue;
+    // The turn begins before anything waiting on it is answered; later steps wait for decisions.
+    const command =
+      phase === "playing.surveillance"
+        ? turnStep(world)
+        : ((dec ? decisionCommand(session.state) : undefined) ?? turnStep(world));
+    if (command) {
+      session.dispatch(command);
       continue;
-    }
-    if (phase === "setup.threat") {
-      const opts = optionsFor(world, lead, undo.length);
-      const pick = opts.find((o) => o.category === "decision") ?? opts[0];
-      if (!pick) throw new Error("Stuck in setup.threat");
-      session.dispatch(pick.command);
-      continue;
-    }
-    if (phase === "setup.events") {
-      session.dispatch({ type: "CONFIRM_EVENTS", player: lead });
-      continue;
-    }
-    if (phase === "setup.aliases") {
-      for (const ts of world.table.seats) {
-        if (world.game!.aliasesChosen.includes(ts.seat)) continue;
-        const opts = optionsFor(world, ts.player, undo.length);
-        if (opts[0]) {
-          session.dispatch(opts[0].command);
-          break;
-        }
-      }
-      continue;
-    }
-    if (phase === "playing.surveillance") {
-      const g = world.game!;
-      const activePlayer = world.table.seats.find((s) => s.seat === g.active)!.player;
-      session.dispatch({ type: "BEGIN_TURN", player: activePlayer });
-      continue;
-    }
-    if (dec) {
-      let acted = false;
-      for (const ts of world.table.seats) {
-        const opts = optionsFor(world, ts.player, undo.length);
-        const pick = opts.find((o) => o.category === "decision");
-        if (pick) {
-          session.dispatch(pick.command);
-          acted = true;
-          break;
-        }
-      }
-      if (acted) continue;
     }
     throw new Error(`advanceUntil stalled at phase=${phase} stack=${JSON.stringify(stackSummary(world))}`);
   }
@@ -318,34 +283,7 @@ export function createMilestoneScenario(
   const session = createSeatedCampaign(playerCount, seed);
   if (milestone === "lobby") return session;
 
-  const targetMonthMap: Record<MilestoneId, number> = {
-    lobby: 0,
-    "prologue-aliases": 0,
-    "prologue-play": 0,
-    "january-forge": 1,
-    "january-play": 1,
-    "february-play": 2,
-    "march-medusa": 3,
-    "april-passport2": 4,
-    "april-play": 4,
-    "may-morris": 5,
-    "june-infiltration": 6,
-    "july-satellites": 7,
-    "august-soviet": 8,
-    "september-pearl": 9,
-    "october-play": 10,
-    "november-offer": 11,
-    "november-cia": 11,
-    "november-sabik": 11,
-    "december-cia": 12,
-    "december-sabik": 12,
-    "december-standoff": 12,
-    "january-upkeep": 1,
-    "january-postgame": 1,
-    "finished-cia": 12,
-    "finished-sabik": 12,
-  };
-  const targetMonth = targetMonthMap[milestone];
+  const targetMonth = MILESTONES.find((m) => m.id === milestone)?.month;
   if (targetMonth === undefined) {
     throw new Error(`Unknown milestone scenario: ${String(milestone)}`);
   }
@@ -387,62 +325,8 @@ export function createMilestoneScenario(
   }
   if (milestone === "january-upkeep" || milestone === "january-postgame") {
     const targetPhase: Phase = milestone === "january-upkeep" ? "upkeep" : "over";
-    let stepGuard = 0;
-    while (stepGuard++ < 4000) {
-      const { world, undo } = session.state;
-      const ph = phaseOf(world);
-      if (ph === targetPhase) return session;
-      const lead = world.table.seats[0]!.player;
-      if (ph === "lobby") {
-        session.dispatch({ type: "START_GAME", player: lead });
-        continue;
-      }
-      if (ph === "over") {
-        session.dispatch({ type: "CONTINUE", player: lead });
-        continue;
-      }
-      let acted = false;
-      for (const ts of world.table.seats) {
-        const opts = optionsFor(world, ts.player, undo.length);
-        const dec = opts.find((o) => o.category === "decision");
-        if (dec) {
-          session.dispatch(dec.command);
-          acted = true;
-          break;
-        }
-      }
-      if (acted) continue;
-      if (ph === "setup.threat") {
-        const opts = optionsFor(world, lead, undo.length);
-        if (opts[0]) session.dispatch(opts[0].command);
-        continue;
-      }
-      if (ph === "setup.events") {
-        session.dispatch({ type: "CONFIRM_EVENTS", player: lead });
-        continue;
-      }
-      if (ph === "setup.aliases") {
-        for (const ts of world.table.seats) {
-          if (world.game!.aliasesChosen.includes(ts.seat)) continue;
-          const opts = optionsFor(world, ts.player, undo.length);
-          if (opts[0]) {
-            session.dispatch(opts[0].command);
-            break;
-          }
-        }
-        continue;
-      }
-      if (ph.startsWith("playing.")) {
-        const activePlayer = world.table.seats.find((s) => s.seat === world.game!.active)!.player;
-        if (ph === "playing.surveillance") session.dispatch({ type: "BEGIN_TURN", player: activePlayer });
-        else if (ph === "playing.actions") session.dispatch({ type: "END_ACTIONS", player: activePlayer });
-        else if (ph === "playing.draw") session.dispatch({ type: "DRAW_PLAYER_CARDS", player: activePlayer });
-        else if (ph === "playing.threat") session.dispatch({ type: "DRAW_THREAT", player: activePlayer });
-        continue;
-      }
-      throw new Error(`Unexpected phase while staging ${milestone}: ${ph}`);
-    }
-    throw new Error(`Exceeded guard staging ${milestone}`);
+    advanceUntil(session, (phase) => phase === targetPhase);
+    return session;
   }
 
   if (milestone === "december-standoff") {

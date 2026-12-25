@@ -989,14 +989,8 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
     case 117:
       if (ctx.discardUnspecifiedTarget && obj) finalizeUnknownTargetCard(world, obj, null);
       break;
-    case 214:
-    case 150:
-      break;
 
     // --- January ---
-    case 147:
-    case 131:
-      break;
     case 210: // Jan Obj 2 complete: take target card + choose Ops 60 or 61
       if (obj && seat) finalizeUnknownTargetCard(world, obj, seat);
       readOperationsCard(world, 60);
@@ -1032,11 +1026,6 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
           o.id === "feb-1" ? opsObjectiveTemplate(85) : o,
         );
       }
-      break;
-    case 175: // Feb Obj 1A complete: Quarantine Africa city
-      if (ctx.targetCity) quarantineCity(world, ctx.targetCity);
-      break;
-    case 162:
       break;
 
     // --- March ---
@@ -1099,36 +1088,14 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
       readOperationsCard(world, 87);
       c.replayObjectives = [opsObjectiveTemplate(86), opsObjectiveTemplate(87)];
       break;
-    case 170: // Apr Obj 1A complete: Quarantine SA city
-      if (ctx.targetCity) quarantineCity(world, ctx.targetCity);
-      break;
-    case 115:
-      break;
     case 208: // Apr Obj 2A complete: Bug Europe Control Center
       bugControlCenterInRegion(world, "europe");
       break;
-    case 194:
-      break;
 
     // --- May ---
-    case 213: // Waterborne -> 0
-      break;
     case 223:
       if (game) pushEffect(world, { t: "may-reports" });
       else readMayReports(world);
-      break;
-    case 159:
-      break;
-    case 167: // May Obj 3 complete: Control Center + Bug on SA target, card to hand
-      if (ctx.targetCity) {
-        c.cities[ctx.targetCity].controlCenter = true;
-        c.cities[ctx.targetCity].bugged = true;
-      }
-      if (obj && seat) finalizeUnknownTargetCard(world, obj, seat);
-      break;
-    case 136: // May Obj 3 failed: Control Center (no bug) on SA target, card to discard
-      if (ctx.targetCity) c.cities[ctx.targetCity].controlCenter = true;
-      if (obj) finalizeUnknownTargetCard(world, obj, null);
       break;
     case 177:
       replaceFailedObjective(world, "may-3", 88);
@@ -1136,15 +1103,11 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
     case 176: // May Obj 3A complete: Bug SA Control Center
       bugControlCenterInRegion(world, "south-america");
       break;
-    case 118:
-      break;
 
     // --- June ---
     case 189: // Ops 62 in Intel -> gain Ops 81 Help from Sabik!
       readOperationsCard(world, 81);
       c.helpFromSabikBoxesLeft = 3;
-      break;
-    case 221:
       break;
     case 206:
     case 190:
@@ -1160,17 +1123,6 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
       break;
     case 192:
       if (game) scratchPassports(world, game.seats.flatMap(s => game.players[s].passport ?? []), "Debrief 192");
-      break;
-    case 229: // Jun Obj 3 complete: Control Center + Bug in Asia, card to hand
-      if (ctx.targetCity) {
-        c.cities[ctx.targetCity].controlCenter = true;
-        c.cities[ctx.targetCity].bugged = true;
-      }
-      if (obj && seat) finalizeUnknownTargetCard(world, obj, seat);
-      break;
-    case 111: // Jun Obj 3 failed: Control Center in Asia, card to discard
-      if (ctx.targetCity) c.cities[ctx.targetCity].controlCenter = true;
-      if (obj) finalizeUnknownTargetCard(world, obj, null);
       break;
     case 122:
       addRestriction(world, 53);
@@ -1188,13 +1140,6 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
     case 187:
       bugControlCenterInRegion(world, "asia");
       break;
-    case 204:
-      break;
-    case 132:
-      if (ctx.targetCity) quarantineCity(world, ctx.targetCity);
-      break;
-    case 211:
-      break;
 
     // --- July ---
     case 141: // Jul Obj 1 complete: remove all Checkpoints + remove 2 agents from board
@@ -1207,32 +1152,15 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
         });
       }
       break;
-    case 232:
-      break;
     case 198:
     case 113:
       addIntelCard(world, 80);
-      break;
-    case 219:
-      break;
-    case 186: // Jul Obj 3 complete: Control Center + Bug in Africa, card to hand
-      if (ctx.targetCity) {
-        c.cities[ctx.targetCity].controlCenter = true;
-        c.cities[ctx.targetCity].bugged = true;
-      }
-      if (obj && seat) finalizeUnknownTargetCard(world, obj, seat);
-      break;
-    case 125: // Jul Obj 3 failed: Control Center in Africa, card to discard
-      if (ctx.targetCity) c.cities[ctx.targetCity].controlCenter = true;
-      if (obj) finalizeUnknownTargetCard(world, obj, null);
       break;
     case 108:
       replaceFailedObjective(world, "jul-3", 67);
       break;
     case 171:
       bugControlCenterInRegion(world, "africa");
-      break;
-    case 106:
       break;
 
     // --- August ---
@@ -1261,10 +1189,6 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
       if (obj && seat) finalizeUnknownTargetCard(world, obj, seat);
       addIntelCard(world, 82);
       break;
-    case 215: // Aug Obj 3 failed
-      if (ctx.targetCity) c.cities[ctx.targetCity].controlCenter = true;
-      if (obj) finalizeUnknownTargetCard(world, obj, null);
-      break;
     case 153:
       addRestriction(world, 56);
       break;
@@ -1275,15 +1199,8 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
       replaceFailedObjective(world, "aug-1", 68);
       replaceFailedObjective(world, "aug-3", 69);
       break;
-    case 233:
-      if (ctx.targetCity) quarantineCity(world, ctx.targetCity);
-      break;
-    case 185:
-      break;
     case 216:
       bugControlCenterInRegion(world, "north-america");
-      break;
-    case 173:
       break;
 
     // --- September ---
@@ -1310,16 +1227,23 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
         game.players[seat].location = "novosibirsk";
       }
       break;
-    case 145:
-      break;
-    case 234: // Sep Obj 3 complete: Control Center + Bug in Pacific Rim, card to hand
+    // Completed control-center objective: Control Center + Bug on the target, card to hand (May, Jun, Jul, Sep)
+    case 167:
+    case 229:
+    case 186:
+    case 234:
       if (ctx.targetCity) {
         c.cities[ctx.targetCity].controlCenter = true;
         c.cities[ctx.targetCity].bugged = true;
       }
       if (obj && seat) finalizeUnknownTargetCard(world, obj, seat);
       break;
-    case 218: // Sep Obj 3 failed
+    // Failed control-center objective: Control Center (no bug) on the target, card to discard (May, Jun, Jul, Aug, Sep)
+    case 136:
+    case 111:
+    case 125:
+    case 215:
+    case 218:
       if (ctx.targetCity) c.cities[ctx.targetCity].controlCenter = true;
       if (obj) finalizeUnknownTargetCard(world, obj, null);
       break;
@@ -1327,15 +1251,16 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
       replaceFailedObjective(world, "sep-3", 84);
       replaceFailedObjective(world, "sep-1", 83);
       break;
+    // Quarantine the target city (Feb 1A, Apr 1A, Jun, Aug, Sep)
+    case 175:
+    case 170:
+    case 132:
+    case 233:
     case 124:
       if (ctx.targetCity) quarantineCity(world, ctx.targetCity);
       break;
-    case 152:
-      break;
     case 103:
       bugControlCenterInRegion(world, "pacific-rim");
-      break;
-    case 168:
       break;
 
     // --- October ---
@@ -1357,8 +1282,6 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
         }
       }
       break;
-    case 217:
-      break;
     case 222: // Oct Obj 2 complete: give 1 Action token
       if (game && game.supplies.actionTokens > 0) {
         pushDecision(world, {
@@ -1367,8 +1290,6 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
           source: "Debrief 222 (Interrogate the KGB Officer)",
         });
       }
-      break;
-    case 128:
       break;
     case 101: {
       // Oct Obj 3 complete (Pursuit): turn up to 2 Security tokens faceup in PEARL + remove all Checkpoints
@@ -1416,8 +1337,6 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
         });
       }
       break;
-    case 235:
-      break;
     case 201: // Nov Obj 2 CIA complete: take target card to hand
       if (obj && seat) finalizeUnknownTargetCard(world, obj, seat);
       break;
@@ -1437,12 +1356,8 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
         pushDecision(world, { t: "kill-contact", source: "Debrief 130 (Failed Recover COdA Sample)" });
       }
       break;
-    case 119:
-      break;
 
     // --- December ---
-    case 109: // Sabik branch Agent Sabik -> 0
-      break;
     case 107: {
       // Dec Obj 1 complete (Steal MEDUSA Genome): if Stop LION'S TOOTH incomplete, open Door 41 + return pawn to Novosibirsk
       if (game && seat && game.players[seat].infiltration?.site === "pearl") {
@@ -1455,8 +1370,6 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
       if (lionsToothIncomplete) openDoor(world, "41");
       break;
     }
-    case 196:
-      break;
     case 181: // Dec CIA Capture Sabik -> player chooses forceful (144) or talk (164)
       if (game && obj) {
         pushDecision(world, { t: "december-choice", variant: "cia-sabik", objectiveId: obj.id });
@@ -1498,10 +1411,6 @@ export function readDebrief(world: World, num: number, ctx: DebriefContext = {})
       if (game && obj) {
         pushDecision(world, { t: "december-choice", variant: "sabik-cooper", objectiveId: obj.id });
       }
-      break;
-    case 138:
-    case 158:
-    case 129:
       break;
 
     // --- Endings (243..252) & Final Evaluations (236..240) ---
@@ -2264,24 +2173,9 @@ function applyLegacyCard(world: World, cardId: string): boolean {
 
   if (issueLegacySupply(c, cardId)) return false;
   switch (cardId) {
-    // --- Prologue ---
-    case "legacy/00-01":
-    case "legacy/00-02":
-      return false;
-    case "legacy/00-03":
-    case "legacy/00-04":
-      game?.objectives.push(printedObjective(cardId));
-      return false;
-
     // --- January ---
     case "legacy/01-01":
       if (game) pushDecision(world, { t: "create-aliases", affiliation: "allied" });
-      return false;
-    case "legacy/01-02":
-      return false;
-    case "legacy/01-03":
-    case "legacy/01-04":
-      game?.objectives.push(printedObjective(cardId));
       return false;
     case "legacy/01-05":
       if (game) {
@@ -2296,24 +2190,11 @@ function applyLegacyCard(world: World, cardId: string): boolean {
         });
       }
       return false;
-    case "legacy/01-06":
-      return false;
 
     // --- February ---
-    case "legacy/02-01":
-      return false;
     case "legacy/02-02":
       openDoor(world, "L");
       openDoor(world, "35");
-      return false;
-    case "legacy/02-03":
-    case "legacy/02-04":
-      game?.objectives.push(printedObjective(cardId));
-      return false;
-    case "legacy/02-05":
-    case "legacy/02-06":
-    case "legacy/02-07":
-    case "legacy/02-08":
       return false;
     case "legacy/02-09":
       openDoor(world, "12");
@@ -2323,10 +2204,6 @@ function applyLegacyCard(world: World, cardId: string): boolean {
     // --- March ---
     case "legacy/03-01":
       openBox(world, "0001");
-      return false;
-    case "legacy/03-02":
-    case "legacy/03-03":
-      game?.objectives.push(printedObjective(cardId));
       return false;
     case "legacy/03-04":
       if (game) {
@@ -2338,8 +2215,6 @@ function applyLegacyCard(world: World, cardId: string): boolean {
           ],
         });
       }
-      return false;
-    case "legacy/03-05":
       return false;
     case "legacy/03-06":
       // Scheduled on the stack right behind 03-04 so Q4 is answered before Evaluation 1 runs.
@@ -2365,10 +2240,6 @@ function applyLegacyCard(world: World, cardId: string): boolean {
       openDoor(world, "40");
       if (game) game.supplies.symptoms = [...pack.symptomNames];
       return false;
-    case "legacy/04-19":
-    case "legacy/04-20":
-      game?.objectives.push(printedObjective(cardId));
-      return false;
     case "legacy/04-21":
       openDoor(world, "11");
       openDoor(world, "16");
@@ -2382,11 +2253,6 @@ function applyLegacyCard(world: World, cardId: string): boolean {
       return false;
     case "legacy/05-02":
       openBox(world, "0004");
-      return false;
-    case "legacy/05-03":
-    case "legacy/05-04":
-    case "legacy/05-05":
-      game?.objectives.push(printedObjective(cardId));
       return false;
     case "legacy/05-06": {
       const ans = c.transmissionMethod ?? "airborne";
@@ -2429,11 +2295,6 @@ function applyLegacyCard(world: World, cardId: string): boolean {
     case "legacy/06-02":
       openBox(world, "0006");
       return false;
-    case "legacy/06-03":
-    case "legacy/06-04":
-    case "legacy/06-05":
-      game?.objectives.push(printedObjective(cardId));
-      return false;
     case "legacy/06-06":
       if (game) {
         pushDecision(world, {
@@ -2451,12 +2312,6 @@ function applyLegacyCard(world: World, cardId: string): boolean {
       if (game) pushEffect(world, { t: "eval-psych", which: 2 });
       else evaluatePsych2(world);
       return false;
-    case "legacy/06-08":
-    case "legacy/06-09":
-    case "legacy/06-10":
-    case "legacy/06-11":
-    case "legacy/06-12":
-      return false;
     case "legacy/06-13":
       openDoor(world, "O");
       openDoor(world, "36");
@@ -2468,11 +2323,6 @@ function applyLegacyCard(world: World, cardId: string): boolean {
     // --- July ---
     case "legacy/07-01":
       openBox(world, "0008");
-      return false;
-    case "legacy/07-02":
-    case "legacy/07-03":
-    case "legacy/07-04":
-      game?.objectives.push(printedObjective(cardId));
       return false;
     case "legacy/07-05":
       if (game) {
@@ -2498,11 +2348,6 @@ function applyLegacyCard(world: World, cardId: string): boolean {
     case "legacy/08-01":
       openBox(world, "0002");
       return false;
-    case "legacy/08-02":
-    case "legacy/08-03":
-    case "legacy/08-04":
-      game?.objectives.push(printedObjective(cardId));
-      return false;
     case "legacy/08-09":
       evaluatePsych3(world);
       return false;
@@ -2519,13 +2364,6 @@ function applyLegacyCard(world: World, cardId: string): boolean {
     // --- September ---
     case "legacy/09-01":
       openBox(world, "0003");
-      return false;
-    case "legacy/09-02":
-      return false;
-    case "legacy/09-03":
-    case "legacy/09-04":
-    case "legacy/09-05":
-      game?.objectives.push(printedObjective(cardId));
       return false;
     case "legacy/09-09":
       if (game) {
@@ -2557,21 +2395,12 @@ function applyLegacyCard(world: World, cardId: string): boolean {
       }
       return false;
     }
-    case "legacy/09-11":
-      return false;
     case "legacy/09-12":
       openDoor(world, "23");
       if (game?.outcome?.evaluation === "FAILING") readDebrief(world, 220);
       return false;
 
     // --- October ---
-    case "legacy/10-01":
-      return false;
-    case "legacy/10-02":
-    case "legacy/10-03":
-    case "legacy/10-04":
-      game?.objectives.push(printedObjective(cardId));
-      return false;
     case "legacy/10-05":
       evaluatePsych4(world);
       return false;
@@ -2598,11 +2427,6 @@ function applyLegacyCard(world: World, cardId: string): boolean {
       if (c.helpFromSabikBoxesLeft !== null && c.helpFromSabikBoxesLeft > 0) {
         readDebrief(world, 231);
       }
-      return false;
-    case "legacy/11-04":
-    case "legacy/11-05":
-    case "legacy/11-06":
-      game?.objectives.push(printedObjective(cardId));
       return false;
     case "legacy/11-07":
       openDoor(world, "28");
@@ -2631,8 +2455,6 @@ function applyLegacyCard(world: World, cardId: string): boolean {
       readOperationsCard(world, 75);
       game?.objectives.push(printedObjective(cardId));
       return false;
-    case "legacy/sealed-11-05":
-      return false;
     case "legacy/sealed-11-07":
       openDoor(world, "28");
       return false;
@@ -2654,9 +2476,38 @@ function applyLegacyCard(world: World, cardId: string): boolean {
       readDebrief(world, debriefNum);
       return false;
     }
-    case "legacy/12-02":
-    case "legacy/sealed-12-02":
-      return false;
+    // Cards that only print an objective.
+    case "legacy/00-03":
+    case "legacy/00-04":
+    case "legacy/01-03":
+    case "legacy/01-04":
+    case "legacy/02-03":
+    case "legacy/02-04":
+    case "legacy/03-02":
+    case "legacy/03-03":
+    case "legacy/04-19":
+    case "legacy/04-20":
+    case "legacy/05-03":
+    case "legacy/05-04":
+    case "legacy/05-05":
+    case "legacy/06-03":
+    case "legacy/06-04":
+    case "legacy/06-05":
+    case "legacy/07-02":
+    case "legacy/07-03":
+    case "legacy/07-04":
+    case "legacy/08-02":
+    case "legacy/08-03":
+    case "legacy/08-04":
+    case "legacy/09-03":
+    case "legacy/09-04":
+    case "legacy/09-05":
+    case "legacy/10-02":
+    case "legacy/10-03":
+    case "legacy/10-04":
+    case "legacy/11-04":
+    case "legacy/11-05":
+    case "legacy/11-06":
     case "legacy/12-03":
     case "legacy/12-04":
     case "legacy/12-05":
@@ -2665,19 +2516,9 @@ function applyLegacyCard(world: World, cardId: string): boolean {
     case "legacy/sealed-12-05":
       game?.objectives.push(printedObjective(cardId));
       return false;
-    case "legacy/12-06":
-    case "legacy/sealed-12-06":
-      return false;
     case "legacy/12-07":
     case "legacy/sealed-12-07": {
-      const genomeDone =
-        game?.objectives.some(
-          (o) => (o.cardCode === "12-03" || o.cardCode === "sealed-12-03") && o.status === "completed",
-        ) ?? false;
-      const lionDone =
-        game?.objectives.some(
-          (o) => (o.cardCode === "12-05" || o.cardCode === "sealed-12-04") && o.status === "completed",
-        ) ?? false;
+      const { genomeDone, lionDone } = computeFinalScoreBreakdown(world);
       const ending =
         c.branch === "cia"
           ? genomeDone && lionDone
@@ -2940,10 +2781,7 @@ export function resolveGameEndSteps(world: World, recorded?: { originalTrainingT
   if (obj) {
     obj.status = "failed";
     const debriefNum = failureDebrief(obj, c.attempt);
-    const targetCity =
-      obj.hiddenCardId && game.playerCards[obj.hiddenCardId]?.kind === "city"
-        ? (game.playerCards[obj.hiddenCardId] as { kind: "city"; city: CityId }).city
-        : undefined;
+    const targetCity = obj.hiddenCardId ? cityOfCard(game, obj.hiddenCardId) ?? undefined : undefined;
     log(game, {
       t: "objective",
       objective: obj.id,
