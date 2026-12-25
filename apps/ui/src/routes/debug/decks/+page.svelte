@@ -4,7 +4,8 @@
   import { createMilestoneScenario, MILESTONES, type MilestoneId, viewFor, type World } from "@repo/game";
   import DeckTally from "#lib/cards/DeckTally.svelte";
   import ThreatSpread from "#lib/cards/ThreatSpread.svelte";
-  import { draw, intensify, send, spreadScenario, tallyScenario, type TallyScenarioKind } from "./threat.ts";
+  import { apply } from "../box/briefcase.ts";
+  import { draw, intensify, spreadScenario, tallyScenario, type TallyScenarioKind } from "./threat.ts";
   import DrawPile from "#lib/debug/DrawPile.svelte";
   import PlayingCard, { printNotice } from "#lib/cards/PlayingCard.svelte";
   import { drawPiles, inspectionCopy, stacks, type CardGroup } from "#lib/cards/catalog.ts";
@@ -66,7 +67,7 @@
   }
 
   function order(order: string[]) {
-    world = send(world!, { type: "DECIDE", player: viewer, answer: { t: "forecast", order } });
+    world = apply(world!, { type: "DECIDE", player: viewer, answer: { t: "forecast", order } });
   }
 
   function jump(id: string) {

@@ -179,11 +179,11 @@
     }
   }
 
-  function stageEnd(completed: "none" | "some" | "all") {
+  function restage(build: (state: CampaignSave) => CampaignSave, subject: string) {
     try {
       const state = instance?.exportSave();
-      if (!state || state.presentation) throw new Error("Finish the current sequence before staging the debrief.");
-      loadTable(endFixture(state, completed));
+      if (!state || state.presentation) throw new Error(`Finish the current sequence before staging ${subject}.`);
+      loadTable(build(state));
       open = false;
       error = "";
     } catch (cause) {
@@ -191,17 +191,8 @@
     }
   }
 
-  function scratch(burn: boolean) {
-    try {
-      const state = instance?.exportSave();
-      if (!state || state.presentation) throw new Error("Finish the current sequence before staging cover loss.");
-      loadTable(coverFixture(state, burn));
-      error = "";
-      open = false;
-    } catch (cause) {
-      error = String(cause);
-    }
-  }
+  const stageEnd = (completed: "none" | "some" | "all") => restage(state => endFixture(state, completed), "the debrief");
+  const scratch = (burn: boolean) => restage(state => coverFixture(state, burn), "cover loss");
 
   const blueprints = [
     ["Safehouse", "sabik-safehouse", "Entry"],

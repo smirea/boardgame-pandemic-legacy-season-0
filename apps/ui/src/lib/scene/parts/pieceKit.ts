@@ -420,9 +420,9 @@ export function createPieceKit(palette: Palette, models: DeskModels, anisotropy:
     blueprints.set("satellite", extractBlueprint(root));
   }
 
-  // Surveillance eye (5 meshes matching SurveillanceEyeToken.svelte)
+  // Surveillance eye, shared by the instanced board and the single Miniature.
+  const surveillanceEye = new Group();
   {
-    const root = new Group();
     const inner = new Group();
     inner.scale.setScalar(0.9);
     const pad = new Mesh(
@@ -456,8 +456,8 @@ export function createPieceKit(palette: Palette, models: DeskModels, anisotropy:
     pupil.position.y = 0.0032;
     pupil.scale.set(1, 0.45, 1);
     inner.add(pad, bezel, face, rim, pupil);
-    root.add(inner);
-    blueprints.set("surveillance", extractBlueprint(root));
+    surveillanceEye.add(inner);
+    blueprints.set("surveillance", extractBlueprint(surveillanceEye));
   }
 
   // Cube (default count 0; count 1..3 swaps the top face part in partsFor)
@@ -589,23 +589,27 @@ export function createPieceKit(palette: Palette, models: DeskModels, anisotropy:
   });
   const materials = new Set<MeshBasicMaterial | LineBasicMaterial>([depthMaterial]);
 
+  function outlineMaterials(id: MiniatureId) {
+    const piece = miniatures[id];
+    const color = piece.kind === "van" ? palette.affiliation[piece.affiliation].color
+      : id === "symptom" || id === "cube" ? palette.medusa
+      : id === "temporary" || id === "satellite" ? palette.blueprint : palette.ink;
+    const fill = new MeshBasicMaterial({ color, transparent: true, opacity: 0.16, depthWrite: false });
+    const edge = new LineBasicMaterial({
+      color: piece.kind === "van" ? palette.stampInk[piece.affiliation] : palette.ink,
+      transparent: true, opacity: id === "temporary" ? 0.2 : 0.46, depthWrite: false,
+    });
+    materials.add(fill).add(edge);
+    return { fill, edge };
+  }
+
   function ghostFor(id: MiniatureId): GhostBlueprint {
     let ghost = ghostBlueprints.get(id);
     if (ghost) return ghost;
     const bp = blueprints.get(id);
     if (!bp) throw new Error(`No ghost blueprint for miniature ${id}`);
     const piece = miniatures[id];
-    const color = piece.kind === "van" ? palette.affiliation[piece.affiliation].color
-      : id === "symptom" || id === "cube" ? palette.medusa
-      : id === "temporary" || id === "satellite" ? palette.blueprint : palette.ink;
-    const fillMaterial = new MeshBasicMaterial({ color, transparent: true, opacity: 0.16, depthWrite: false });
-    const edgeMaterial = new LineBasicMaterial({
-      color: piece.kind === "van" ? palette.stampInk[piece.affiliation] : palette.ink,
-      transparent: true,
-      opacity: id === "temporary" ? 0.2 : 0.46,
-      depthWrite: false,
-    });
-    materials.add(fillMaterial).add(edgeMaterial);
+    const { fill: fillMaterial, edge: edgeMaterial } = outlineMaterials(id);
 
     const meshGeos: BufferGeometry[] = [];
     const edgeChunks: Float32Array[] = [];
@@ -653,15 +657,7 @@ export function createPieceKit(palette: Palette, models: DeskModels, anisotropy:
     let template = outlines.get(id);
     if (!template) {
       const piece = miniatures[id];
-      const color = piece.kind === "van" ? palette.affiliation[piece.affiliation].color
-        : id === "symptom" || id === "cube" ? palette.medusa
-        : id === "temporary" || id === "satellite" ? palette.blueprint : palette.ink;
-      const fill = new MeshBasicMaterial({ color, transparent: true, opacity: 0.16, depthWrite: false });
-      const ink = new LineBasicMaterial({
-        color: piece.kind === "van" ? palette.stampInk[piece.affiliation] : palette.ink,
-        transparent: true, opacity: id === "temporary" ? 0.2 : 0.46, depthWrite: false,
-      });
-      materials.add(ink).add(fill);
+      const { fill, edge: ink } = outlineMaterials(id);
       const group = new Group();
       source.updateWorldMatrix(false, true);
       source.traverse(mesh => {
@@ -731,6 +727,7 @@ export function createPieceKit(palette: Palette, models: DeskModels, anisotropy:
     medusaCubeGeo,
     cubeFaces,
     templates,
+    surveillanceEye,
     vanBadges,
     eyeFace,
     discs,

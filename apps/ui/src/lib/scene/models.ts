@@ -42,6 +42,17 @@ function need<Found>(found: Found | undefined, what: string): Found {
 
 const made = (mesh: Mesh, material: string) => (mesh.material as Material).name === material;
 
+function hold(root: Object3D): Group {
+  const holder = new Group();
+  holder.add(root);
+  holder.updateMatrixWorld(true);
+  for (const mesh of meshes(holder)) {
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+  }
+  return holder;
+}
+
 /** Scales `root` so `measure` is `across` metres wide along X, centres X/Z over the origin and rests on y = 0. */
 function setDown(root: Object3D, measure: Object3D, across: number): Group {
   root.updateMatrixWorld(true);
@@ -52,14 +63,7 @@ function setDown(root: Object3D, measure: Object3D, across: number): Group {
   const centre = new Box3().setFromObject(measure).getCenter(new Vector3());
   const floor = new Box3().setFromObject(root).min.y;
   root.position.set(-centre.x, -floor, -centre.z);
-  const holder = new Group();
-  holder.add(root);
-  holder.updateMatrixWorld(true);
-  for (const mesh of meshes(holder)) {
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-  }
-  return holder;
+  return hold(root);
 }
 
 /** Normalizes a tabletop piece or vehicle by its dominant dimension (`span` metres) resting cleanly on y = 0. */
@@ -72,14 +76,33 @@ function normalizePiece(root: Object3D, spanMetres: number, axis: "x" | "y" | "m
   const box = new Box3().setFromObject(root);
   const centre = box.getCenter(new Vector3());
   root.position.set(-centre.x, -box.min.y, -centre.z);
-  const holder = new Group();
-  holder.add(root);
-  holder.updateMatrixWorld(true);
-  for (const mesh of meshes(holder)) {
+  return hold(root);
+}
+
+/** Clones `template` with its own shadow-casting materials, painting each standard one. */
+function cloneRepainted(template: Group, paint: (material: MeshStandardMaterial) => void): { object: Group; dispose: () => void } {
+  const object = template.clone(true);
+  const clonedMaterials: Material[] = [];
+
+  for (const mesh of meshes(object)) {
+    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    const nextMats = mats.map((mat) => {
+      const copy = mat.clone();
+      clonedMaterials.push(copy);
+      if (copy instanceof MeshStandardMaterial) paint(copy);
+      return copy;
+    });
+    mesh.material = Array.isArray(mesh.material) ? nextMats : nextMats[0]!;
     mesh.castShadow = true;
     mesh.receiveShadow = true;
   }
-  return holder;
+
+  return {
+    object,
+    dispose: () => {
+      for (const m of clonedMaterials) m.dispose();
+    },
+  };
 }
 
 /**
@@ -91,45 +114,25 @@ export function cloneTintedModel(
   primaryColor?: string,
   options: { roof?: string; emissive?: string; emissiveIntensity?: number; opacity?: number } = {},
 ): { object: Group; dispose: () => void } {
-  const object = template.clone(true);
-  const clonedMaterials: Material[] = [];
   const primary = primaryColor ? new Color(primaryColor) : null;
   const emissive = options.emissive ? new Color(options.emissive) : null;
 
-  for (const mesh of meshes(object)) {
-    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-    const nextMats = mats.map((mat) => {
-      const copy = mat.clone();
-      clonedMaterials.push(copy);
-      if (copy instanceof MeshStandardMaterial) {
-        if (primary && copy.name.startsWith("PrimaryBody")) {
-          copy.color.copy(primary);
-        }
-        if (options.roof && (copy.name === "RoofCream" || copy.name === "RoofSlate")) {
-          copy.color.set(options.roof);
-        }
-        if (emissive && options.emissiveIntensity !== undefined) {
-          copy.emissive.copy(emissive);
-          copy.emissiveIntensity = options.emissiveIntensity;
-        }
-        if (options.opacity !== undefined && options.opacity < 0.999) {
-          copy.transparent = true;
-          copy.opacity = Math.min(copy.opacity, options.opacity);
-        }
-      }
-      return copy;
-    });
-    mesh.material = Array.isArray(mesh.material) ? nextMats : nextMats[0]!;
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-  }
-
-  return {
-    object,
-    dispose: () => {
-      for (const m of clonedMaterials) m.dispose();
-    },
-  };
+  return cloneRepainted(template, (copy) => {
+    if (primary && copy.name.startsWith("PrimaryBody")) {
+      copy.color.copy(primary);
+    }
+    if (options.roof && (copy.name === "RoofCream" || copy.name === "RoofSlate")) {
+      copy.color.set(options.roof);
+    }
+    if (emissive && options.emissiveIntensity !== undefined) {
+      copy.emissive.copy(emissive);
+      copy.emissiveIntensity = options.emissiveIntensity;
+    }
+    if (options.opacity !== undefined && options.opacity < 0.999) {
+      copy.transparent = true;
+      copy.opacity = Math.min(copy.opacity, options.opacity);
+    }
+  });
 }
 
 /**
@@ -138,54 +141,34 @@ export function cloneTintedModel(
  * unmistakable in dark shadows and across all six region colors.
  */
 export function cloneEnemyAgentModel(template: Group, palette: Palette): { object: Group; dispose: () => void } {
-  const object = template.clone(true);
-  const clonedMaterials: Material[] = [];
   const coatColor = new Color(palette.seat.black.color).lerp(new Color(palette.margin), 0.035);
   const coatEmissive = new Color(palette.window);
   const crimson = new Color(palette.stamp);
   const brass = new Color(palette.foil);
   const collar = new Color(palette.margin);
 
-  for (const mesh of meshes(object)) {
-    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-    const nextMats = mats.map((mat) => {
-      const copy = mat.clone();
-      clonedMaterials.push(copy);
-      if (copy instanceof MeshStandardMaterial) {
-        if (copy.name === "PrimaryBody") {
-          copy.color.copy(coatColor);
-          copy.roughness = 0.34;
-          copy.metalness = 0.24;
-          copy.emissive.copy(coatEmissive);
-          copy.emissiveIntensity = 0.045;
-        } else if (copy.name === "HatBand") {
-          copy.color.copy(crimson);
-          copy.emissive.copy(crimson);
-          copy.emissiveIntensity = 0.28;
-          copy.roughness = 0.32;
-        } else if (copy.name === "PlinthRim") {
-          copy.color.copy(brass);
-          copy.metalness = 0.82;
-          copy.roughness = 0.2;
-        } else if (copy.name === "ShirtCollar") {
-          copy.color.copy(collar);
-          copy.emissive.copy(collar);
-          copy.emissiveIntensity = 0.14;
-        }
-      }
-      return copy;
-    });
-    mesh.material = Array.isArray(mesh.material) ? nextMats : nextMats[0]!;
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-  }
-
-  return {
-    object,
-    dispose: () => {
-      for (const m of clonedMaterials) m.dispose();
-    },
-  };
+  return cloneRepainted(template, (copy) => {
+    if (copy.name === "PrimaryBody") {
+      copy.color.copy(coatColor);
+      copy.roughness = 0.34;
+      copy.metalness = 0.24;
+      copy.emissive.copy(coatEmissive);
+      copy.emissiveIntensity = 0.045;
+    } else if (copy.name === "HatBand") {
+      copy.color.copy(crimson);
+      copy.emissive.copy(crimson);
+      copy.emissiveIntensity = 0.28;
+      copy.roughness = 0.32;
+    } else if (copy.name === "PlinthRim") {
+      copy.color.copy(brass);
+      copy.metalness = 0.82;
+      copy.roughness = 0.2;
+    } else if (copy.name === "ShirtCollar") {
+      copy.color.copy(collar);
+      copy.emissive.copy(collar);
+      copy.emissiveIntensity = 0.14;
+    }
+  });
 }
 
 const point = (vector: Vector3): Point => [vector.x, vector.y, vector.z];

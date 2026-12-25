@@ -205,18 +205,7 @@ export function cityPucks(): MergedCityPucks {
 
   function syncShifts(shifts: Partial<Record<CityId, number>>): boolean {
     let changed = false;
-    for (const [city, prev] of applied) {
-      const next = shifts[city] ?? 0;
-      if (next === prev) continue;
-      const slice = slices.get(city);
-      if (slice) {
-        applySlice(slice, next);
-        changed = true;
-      }
-      if (next === 0) applied.delete(city);
-      else applied.set(city, next);
-    }
-    for (const city of Object.keys(shifts) as CityId[]) {
+    for (const city of new Set([...applied.keys(), ...(Object.keys(shifts) as CityId[])])) {
       const next = shifts[city] ?? 0;
       if (next === (applied.get(city) ?? 0)) continue;
       const slice = slices.get(city);

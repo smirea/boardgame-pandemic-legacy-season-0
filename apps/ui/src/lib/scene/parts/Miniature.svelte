@@ -2,7 +2,7 @@
   import type { Group } from "three";
   import { T } from "@threlte/core";
   import { miniatures, type MiniatureId } from "#lib/pieces/inventory.ts";
-  import SurveillanceEyeToken from "./SurveillanceEyeToken.svelte";
+  import { tag3D } from "../feedback3d.ts";
   import PieceBeacon from "./PieceBeacon.svelte";
   import ThreatMarker from "./ThreatMarker.svelte";
   import { CUBE_BADGE_WIDTH, CUBE_FACE_WIDTH, type PieceKit } from "./pieceKit.ts";
@@ -26,6 +26,7 @@
       case "safehouse": return templates.safePerm.object.clone(true);
       case "temporary": return templates.safeTemp.object.clone(true);
       case "satellite": return templates.satellite.object.clone(true);
+      case "surveillance": return kit.surveillanceEye.clone(true);
     }
   });
   let source = $state<Group>();
@@ -66,7 +67,17 @@
 {:else if piece.kind === "satellite"}
   <T.Group rotation={[0.24, 0, -0.18]} scale={1.15}><T is={object!} dispose={false} /></T.Group>
 {:else if piece.kind === "surveillance"}
-  <SurveillanceEyeToken position={[0, 0, 0]} face={kit.eyeFace} {palette} scale={0.9} {highlighted} {onhoverchange} />
+  <T.Group
+    userData={tag3D("SurveillanceEye", "src/lib/scene/parts/Miniature.svelte", () => ({ highlighted }))}
+    onpointerenter={(event) => {
+      event.stopPropagation();
+      onhoverchange?.(true);
+    }}
+    onpointerleave={() => onhoverchange?.(false)}
+  >
+    <T is={object!} dispose={false} />
+    {#if highlighted && !onhoverchange}<PieceBeacon radius={0.0063} />{/if}
+  </T.Group>
 {:else if piece.kind === "cube"}
   {@const face = cubeCount ? CUBE_BADGE_WIDTH : CUBE_FACE_WIDTH}
   {#if highlighted && !onhoverchange}<PieceBeacon radius={face / 2} shape="box" />{/if}

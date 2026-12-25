@@ -177,3 +177,36 @@ export const SAMPLE_IDS: readonly SampleId[] = [
   "kick-feather",
   "rim-click",
 ];
+
+export type BakedAssets = {
+  noise: Record<NoiseColor, Baked>;
+  samples: Record<SampleId, Baked>;
+  plate: Baked;
+  room: Baked;
+  hall: Baked;
+};
+
+export type BakeStep = (into: Partial<BakedAssets>) => void;
+
+export function bakeSteps(sr: number): BakeStep[] {
+  const steps: BakeStep[] = [
+    (a) => (a.noise = { white: bakeNoise("white", 3, sr, 11), pink: bakeNoise("pink", 9, sr, 13), brown: bakeNoise("brown", 9, sr, 17) }),
+    (a) => (a.plate = bakeImpulse(2.6, sr, { decay: 2.1, darkStart: 0.35, darkEnd: 0.86, predelay: 0.012, seed: 0x9a7e })),
+    (a) => (a.room = bakeImpulse(0.95, sr, { decay: 4.2, darkStart: 0.5, darkEnd: 0.9, predelay: 0.004, seed: 0x400d })),
+    (a) => (a.hall = bakeImpulse(3.6, sr, { decay: 1.5, darkStart: 0.45, darkEnd: 0.9, predelay: 0.022, seed: 0x4a11 })),
+  ];
+  for (const id of SAMPLE_IDS) {
+    steps.push((a) => {
+      a.samples ??= {} as Record<SampleId, Baked>;
+      a.samples[id] = bakeSample(id, sr);
+    });
+  }
+  return steps;
+}
+
+/** Bakes everything synchronously (an offline render or a gesture that beat the idle warm-up). */
+export function bakeAll(sr: number): BakedAssets {
+  const into: Partial<BakedAssets> = {};
+  for (const step of bakeSteps(sr)) step(into);
+  return into as BakedAssets;
+}

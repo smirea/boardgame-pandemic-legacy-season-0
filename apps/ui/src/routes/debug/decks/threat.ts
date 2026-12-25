@@ -4,16 +4,9 @@ import {
   removePlayerDeckCard,
   reorderThreatTop,
   stagePhase,
-  step,
-  type Command,
   type World,
 } from "@repo/game";
-
-export function send(world: World, command: Command) {
-  const result = step({ world, undo: [] }, command);
-  if (!result.ok) throw new Error(result.error);
-  return result.state.world;
-}
+import { apply } from "../box/briefcase.ts";
 
 export function spreadScenario(kind: "Forecast" | "Tracking" | "Infection" | "Last card") {
   const point = kind === "Infection" ? "september-pearl" : "january-play";
@@ -21,7 +14,7 @@ export function spreadScenario(kind: "Forecast" | "Tracking" | "Infection" | "La
   const game = world.game!;
   if (kind === "Tracking") {
     activeAliasOf(world, game.active)!.assets.push({ id: "tracking-device", city: null, dead: false, boxesChecked: 0 });
-    return send(world, { type: "ACTION", player: "p2", action: { a: "tracking-device-peek" } });
+    return apply(world, { type: "ACTION", player: "p2", action: { a: "tracking-device-peek" } });
   }
 
   if (kind === "Infection") {
@@ -38,7 +31,7 @@ export function spreadScenario(kind: "Forecast" | "Tracking" | "Infection" | "La
   }
   if (!removePlayerDeckCard(game, "event:forecast")) throw new Error("Missing Forecast in rehearsal deck");
   game.players["seat-1"].hand.push("event:forecast");
-  return send(world, { type: "PLAY", player: "p1", play: { e: "forecast" } });
+  return apply(world, { type: "PLAY", player: "p1", play: { e: "forecast" } });
 }
 
 function activePlayer(world: World) {
@@ -50,13 +43,13 @@ function activePlayer(world: World) {
 
 export function intensify(world: World) {
   const staged = stagePhase(world, "playing.actions", [{ t: "escalation", step: "intensify", escalationsLeft: 1 }]);
-  return send(staged, { type: "DECIDE", player: activePlayer(staged), answer: { t: "escalation" } });
+  return apply(staged, { type: "DECIDE", player: activePlayer(staged), answer: { t: "escalation" } });
 }
 
 export function draw(world: World) {
   const staged = stagePhase(world, "playing.threat");
   staged.game!.threatsLeft = 2;
-  return send(staged, { type: "DRAW_THREAT", player: activePlayer(staged) });
+  return apply(staged, { type: "DRAW_THREAT", player: activePlayer(staged) });
 }
 
 export type TallyScenarioKind = "Prologue" | "Intensified" | "Forecast" | "Low supplies" | "Hidden objective";

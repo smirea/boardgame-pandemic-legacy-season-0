@@ -30,7 +30,6 @@ export function boxPiece(id: BoxId, piece: PackagePiece): ParcelPiece {
       if (piece.to === "playerDeck") return { ...piece, sample: { kind: "satellite-cards" } };
       throw new Error(`Unknown deck in ${id}`);
   }
-  if (piece.to === "novosibirsk") return { ...piece, to: "desk" };
   if (piece.to === "incidents") {
     return { ...miniature("outbreak"), label: `${pack.supplies.incidentOutbreakTokens} outbreak faces` };
   }

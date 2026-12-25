@@ -19,14 +19,19 @@ export function monthLabel(month: number): string {
   return pack.monthNames[month] ?? (month > 12 ? "Campaign Complete" : `Month ${month}`);
 }
 
-export function describePhase(view: Pick<PlayerView, "phase" | "campaign" | "game">): string {
+type PhaseView = Pick<PlayerView, "phase"> & {
+  campaign: Pick<PlayerView["campaign"], "month" | "attempt">;
+  game: Pick<NonNullable<PlayerView["game"]>, "turn" | "outcome"> | null;
+};
+
+export function describePhase(view: PhaseView, evaluated = true): string {
   const { phase, campaign, game } = view;
   if (phase === "finished") return "1962 Campaign Complete";
   const m = monthLabel(campaign.month);
   const attempt = campaign.month > 0 && campaign.attempt === 2 ? " (2nd Attempt)" : "";
   if (phase === "lobby") return `${m}${attempt} · Briefing Room`;
   if (phase === "upkeep") return `${m}${attempt} · Spend Budget`;
-  if (phase === "over" || phase === "postgame") {
+  if (evaluated && (phase === "over" || phase === "postgame")) {
     const evalLabel = game?.outcome?.evaluation ?? "Debrief";
     return `${m}${attempt} · ${evalLabel}`;
   }
@@ -49,22 +54,10 @@ function describeSave(save: CampaignSave) {
     else if (res.evaluation === "ADEQUATE") adequate += 1;
     else failing += 1;
   }
-  const subtitle =
-    phase === "finished"
-      ? "1962 Campaign Complete"
-      : `${m}${campaign.month > 0 && campaign.attempt === 2 ? " (2nd Attempt)" : ""} · ${
-          phase === "lobby"
-            ? "Briefing Room"
-            : phase === "upkeep"
-              ? "Spend Budget"
-              : phase.startsWith("setup")
-                ? "Mission Setup"
-                : `Turn ${game?.turn ?? 1}`
-        }`;
-
   return {
     defaultName: campaign.month === 0 ? "Operation MEDUSA" : `Operation MEDUSA · ${m}`,
-    subtitle,
+    // Saves list a finished game by its turn, not its evaluation.
+    subtitle: describePhase({ phase, campaign, game }, false),
     players: seatNames,
     meta: {
       month: campaign.month,

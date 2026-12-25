@@ -323,8 +323,6 @@
 
   .standee-callout {
     position: fixed;
-    left: 0;
-    top: 0;
     inset: 0 auto auto 0;
     margin: 0;
     overflow: visible;

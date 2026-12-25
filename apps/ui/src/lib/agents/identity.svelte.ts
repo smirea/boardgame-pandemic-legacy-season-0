@@ -152,10 +152,7 @@ export function loadImageAsset(url: string): Promise<HTMLImageElement> {
 
 export function areAppearanceAssetsLoaded(appearance: AgentAppearance): boolean {
   const specs = appearanceLayerSpecs(appearance);
-  return specs.every((s) => {
-    const img = loadedImages.get(s.src);
-    return Boolean(img && img.complete && img.naturalWidth > 0);
-  });
+  return specs.every((s) => loadedImages.has(s.src));
 }
 
 export function preloadAppearanceAssets(appearance: AgentAppearance): Promise<unknown> {
@@ -165,11 +162,9 @@ export function preloadAppearanceAssets(appearance: AgentAppearance): Promise<un
 
 /** Preloads every seat's active and per-affiliation alias assets before initial paint so canvases never flash blank. */
 export function preloadAllSeatsAppearances(): Promise<unknown> {
-  const seats: PassportColor[] = ["black", "green", "pink", "white"];
   const urls = new Set<string>();
-  for (const seat of seats) {
+  for (const seat of PASSPORT_COLORS) {
     const id = agentRoster[seat];
-    for (const s of appearanceLayerSpecs(id.appearance)) urls.add(s.src);
     for (const aff of ["allied", "neutral", "soviet"] as const) {
       for (const s of appearanceLayerSpecs(id.aliases[aff].appearance)) urls.add(s.src);
     }

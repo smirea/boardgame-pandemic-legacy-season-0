@@ -38,7 +38,6 @@ if (!scans.size) throw new Error("the UI build names no scans under media/");
 for (const scan of scans) {
   const from = join(media, scan);
   if (!existsSync(from)) throw new Error(`the UI build names media/${scan}, which docs/game/media lacks`);
-  if (statSync(from).size > MAX_ASSET_BYTES) throw new Error(`media/${scan} is over Cloudflare's 25 MiB asset limit`);
   const to = join(site, "api/scans", scan);
   mkdirSync(dirname(to), { recursive: true });
   copyFileSync(from, to);

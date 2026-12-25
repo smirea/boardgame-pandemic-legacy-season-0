@@ -19,7 +19,6 @@ export const DESTINATIONS = {
   incidents: "Incident tokens",
   playerDeck: "Player deck · setup",
   legacyDeck: "Legacy deck",
-  novosibirsk: "Lake Baikal",
   "mexico-city": "Mexico City",
   budget: "Spend Budget",
   desk: "Table",
@@ -59,7 +58,7 @@ export const BOX_METADATA = {
   "0003": {
     title: "The compound",
     contents: [
-      { kind: "plan", mark: "47", label: "PEARL dossier", to: "novosibirsk", art: getCardArtUrl("story", "09-01-pearl-false-bottom") },
+      { kind: "plan", mark: "47", label: "PEARL dossier", to: "desk", art: getCardArtUrl("story", "09-01-pearl-false-bottom") },
       { kind: "chit", mark: "?", label: `${pack.box0003Tokens.length} security tokens`, to: "supply" },
     ],
   },

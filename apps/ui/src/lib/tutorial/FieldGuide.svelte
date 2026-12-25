@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { untrack } from "svelte";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import type { Palette } from "#lib/scene/palette.ts";
   import { getGuide, type FieldGuideSection } from "./guide.svelte.ts";
@@ -54,8 +53,7 @@
   } = $props();
 
   const guide = getGuide();
-  let section = $state<FieldGuideSection>(untrack(() => initial));
-  $effect.pre(() => { section = initial; });
+  let section = $derived<FieldGuideSection>(initial);
   const active = $derived(sections.find(s => s.id === section) ?? sections[0]!);
   const activeIndex = $derived(sections.indexOf(active));
 </script>
