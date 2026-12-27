@@ -230,12 +230,20 @@
     return between(open, pile("threatDiscard"), Math.max(0, Math.min(1, (beat - delay) / 0.72)));
   }
 
+  // The hand opens a slot in the same update that starts the flight, so measure it once that update is on the page.
+  let landing = $state.raw<{ flight: NonNullable<typeof flight>; pose: Pose }>();
+  $effect(() => {
+    landing = flight && typeof flight.to === "object" ? { flight, pose: endpoint(flight.to, flight.id) } : undefined;
+  });
+
   const flightEndpoints = $derived.by(() => {
     if (!flight) return;
     const { from, to, id, source } = flight;
     const start = endpoint(from, id, source);
     const onward = motion.waiting.find(move => move.arrival === flight);
-    const end = flight.row ? slots[spread.length]! : endpoint(to, id, onward?.throughHand ? undefined : onward?.source);
+    const passed = onward?.throughHand ? undefined : onward?.source;
+    const end = flight.row ? slots[spread.length]!
+      : !passed && landing?.flight === flight ? landing.pose : endpoint(to, id, passed);
     if (to === "threat") end.flip = 180;
     else if (from === "player" || from === "threat" || flight.objective?.hidden) start.flip = -180;
     const shuffle = { x: surface.width * 0.34, y: surface.height * 0.45, width: surface.height * 0.235, turn: 0, flip: 180 };
