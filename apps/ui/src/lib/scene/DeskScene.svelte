@@ -885,8 +885,8 @@
 {/if}
 
 {#each stands as group (group.city)}
-  {@const { city, seats, spot, center, lift, halfSpan } = group}
-  {@const ex = puckShift[city] ?? 0}
+  {const { city, seats, spot, center, lift, halfSpan } = $derived(group)}
+  {const ex = $derived(puckShift[city] ?? 0)}
   {#if seats.length > 1}
     <T.Group userData={{ boardTarget: true }} onclick={(event) => {
       event.stopPropagation();
@@ -904,8 +904,8 @@
     </T.Group>
   {/if}
   {#if openStand?.city === city}
-    {@const north = group.north}
-    {@const south = CITY_RIM * SHEET_SCALE + PUCK_DROP}
+    {const north = $derived(group.north)}
+    {const south = $derived(CITY_RIM * SHEET_SCALE + PUCK_DROP)}
     <T.Mesh
       position={[center, spot.y, spot.z + (south - north) / 2]}
       rotation.x={-Math.PI / 2}
@@ -931,7 +931,7 @@
 {/each}
 
 {#each activeSeats as seat (seat)}
-  {@const h = seatHoverAnim[seat]}
+  {const h = $derived(seatHoverAnim[seat])}
   <Pawn
     pose={poses[`pawn-${seat}`]!}
     traveling={table.pawnTraveling(seat)}

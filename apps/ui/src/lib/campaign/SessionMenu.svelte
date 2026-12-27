@@ -53,7 +53,7 @@
 </script>
 
 <Scrim bind:element={inspection.element} label="Table menu" kind="top" onclose={back} clickaway rise>
-  <article inert={leaving || covered} class:shared={!!session.attendance} {@attach feedback("SessionMenu")}>
+  <article inert={leaving || covered} class={{ shared: !!session.attendance }} {@attach feedback("SessionMenu")}>
     {#if session.attendance && session.view}<Seats {session} {palette} />{/if}
     <section>
       {#if session.room}<p>{session.locked ? "Private room" : "Room"} · {session.room} · {session.connectionLabel}</p>{/if}
@@ -72,7 +72,7 @@
         </div>
       {/if}
       {#if latestPeerSnapshot}
-        {@const older = session.peerFeedbackSnapshots.length - 1}
+        {const older = $derived(session.peerFeedbackSnapshots.length - 1)}
         <div class="peer-snapshot">
           <p class="snapshot-meta">
             Peer feedback · {latestPeerSnapshot.requestedBy.name} · {latestPeerSnapshot.id.slice(0, 8)}{older > 0 ? ` · +${older} earlier` : ""}

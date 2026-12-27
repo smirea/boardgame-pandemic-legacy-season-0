@@ -69,9 +69,9 @@
 <T.DirectionalLight position={[-350, 550, 820]} color={palette.window} intensity={2.3} />
 <T.DirectionalLight position={[320, 430, -200]} color={palette.window} intensity={1.5} />
 {#each items as piece, i (piece.label)}
-  {@const spec = framing(piece)}
-  {@const x = width * (i % columns + 0.5) - $size.width / 2}
-  {@const y = $size.height / 2 - height * (Math.floor(i / columns) + (columns === 1 ? 0.5 : 0.39))}
+  {const spec = $derived(framing(piece))}
+  {const x = $derived(width * (i % columns + 0.5) - $size.width / 2)}
+  {const y = $derived($size.height / 2 - height * (Math.floor(i / columns) + (columns === 1 ? 0.5 : 0.39)))}
   <T.Group position={[x, y, 0]} rotation.x={spec.pitch} scale={diameter / spec.span}>
     <T.Group rotation.y={piece.kind === "vehicle" ? 0 : rad(angle)} position.y={-spec.height}>
       {#if piece.kind === "miniature"}
@@ -79,7 +79,7 @@
       {:else if piece.kind === "stand"}
         <SharedStandBase {palette} seats={piece.seats} position={[0, 0, 0]} selected={highlighted} />
       {:else}
-        {@const seat = piece.seat ?? pilot}
+        {const seat = $derived(piece.seat ?? pilot)}
         <Pawn
           pose={piece.kind === "vehicle" ? { [piece.vehicle]: 1, vehRy: angle - 25 } : {}}
           {seat} {palette} {models}

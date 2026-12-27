@@ -30,7 +30,7 @@
 </script>
 
 <canvas aria-label={city.name + " · " + stamp.date} width="336" height="208"
-  class:enlarge={compact && stamp.shape === "round" && city.id !== "paris" && city.id !== "istanbul"}
+  class={{ enlarge: compact && stamp.shape === "round" && city.id !== "paris" && city.id !== "istanbul" }}
   style:rotate={stamp.tilt + "rad"} {@attach print}
   {@attach feedback("VisaImpression", () => ({ ...visit.entry, index: visit.index }))}></canvas>
 

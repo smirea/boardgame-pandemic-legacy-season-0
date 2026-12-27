@@ -207,7 +207,7 @@
           <button type="button" disabled={paused || !view.game.threatDeckCount} onclick={() => world = draw(world!)}>Draw threat</button>
           <button type="button" onclick={() => tallyDialog?.close()}>Close</button>
         </div>
-        {@const tally = deckTally(view.game)}
+        {const tally = $derived(deckTally(view.game))}
         <div class="tips">
           {#each [
             ["player", "Player deck", tally.player.count],

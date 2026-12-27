@@ -158,7 +158,7 @@
   {@attach feedback("FittingRoom", () => ({ ...book, slot: hover?.slot, workbench }))}
 >
   <figure data-motion={actor("mirror", book.color + "-" + book.affiliation)}>
-    <button type="button" class="mirror" class:closeup aria-label="Close-up" aria-pressed={closeup} onclick={() => (closeup = !closeup)}>
+    <button type="button" class={['mirror', { closeup }]} aria-label="Close-up" aria-pressed={closeup} onclick={() => (closeup = !closeup)}>
       <AgentPortrait label={workbench ? undefined : wearerName(book)} {palette} seat={book.color} appearance={preview} poster fill />
       <span>
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
@@ -168,7 +168,7 @@
       </span>
     </button>
   </figure>
-  <section class="case" class:dense aria-label="Shared wardrobe" {@attach feedback("SharedWardrobe")}>
+  <section class={['case', { dense }]} aria-label="Shared wardrobe" {@attach feedback("SharedWardrobe")}>
     <header onclickcapture={endPreview}>
       {@render header()}
       <button type="button" class="passport" data-motion={actor("slot", book.color + "-" + book.affiliation)} data-open-passport disabled={!onpassport} onclick={onpassport}>
@@ -185,16 +185,15 @@
               <h3>{label}</h3>
               <div class="rail" style:--cols={cols} style:--lines={lines}>
                 {#each items as choice (choice.value)}
-                  {@const value = choice.value}
-                  {@const active = selected(choice)}
-                  {@const isNew = fresh.includes(value)}
-                  {@const taken = !workbench && choice.wearer}
-                  {@const removable = !disabled && active && slot !== "baseId" && slot !== "hair" && value !== "none"}
-                  {@const inspecting = hover?.value === value}
+                  {const value = $derived(choice.value)}
+                  {const active = $derived(selected(choice))}
+                  {const isNew = $derived(fresh.includes(value))}
+                  {const taken = $derived(!workbench && choice.wearer)}
+                  {const removable = $derived(!disabled && active && slot !== "baseId" && slot !== "hair" && value !== "none")}
+                  {const inspecting = $derived(hover?.value === value)}
                   <button
                     type="button"
-                    class="piece"
-                    class:removable={removable && inspecting}
+                    class={['piece', { removable: removable && inspecting }]}
                     aria-disabled={taken || disabled ? true : undefined}
                     data-piece={value}
                     aria-pressed={active}

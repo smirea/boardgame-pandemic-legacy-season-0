@@ -42,14 +42,14 @@
   });
 </script>
 
-<div class="stack" class:open class:reduced bind:this={stack} role="group" aria-label="Game end"
+<div class={['stack', { open, reduced }]} bind:this={stack} role="group" aria-label="Game end"
   data-ping="deck:game-end" data-ping-fallback="deck:threat"
   {@attach hoverOrHold(inspect, close)}
   style:--reach={step * (cards.length - 1) + "px"}
   {@attach feedback("GameEndPile", () => ({ cards: cards.length, open }))}>
   {#each cards as item, i (item.id)}
-    {@const rest = gameEndPose(item.id, width)}
-    {@const d = cards.length === 1 ? 0 : 2 * i / (cards.length - 1) - 1}
+    {const rest = $derived(gameEndPose(item.id, width))}
+    {const d = $derived(cards.length === 1 ? 0 : 2 * i / (cards.length - 1) - 1)}
     <div class="slot" data-ping={`card:${item.id}`} data-ping-fallback="deck:game-end"
       style:transform={open
         ? `translate(${i * step + width * 0.72}px, ${width * (-1.22 + d * d * 0.35)}px) rotate(${d * 7}deg) scale(2.5)`

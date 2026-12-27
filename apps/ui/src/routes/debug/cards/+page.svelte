@@ -141,7 +141,7 @@
       {#each visible as group (group.id)}
         <section data-group={group.id}>
           <h2>{group.name}</h2>
-          <div class="prints" class:handSize={handSize && group.id !== "references"} class:wide={group.id === "references"}>
+          <div class={['prints', { handSize: handSize && group.id !== "references", wide: group.id === "references" }]}>
             {#each group.cards as card (card.id)}
               <button
                 type="button"
@@ -164,7 +164,7 @@
     {#if item}
       <aside bind:this={details}>
         {@render controls()}
-        <button type="button" class="focus" class:wide={item.face.kind === "reference"} aria-label="Enlarge card" onclick={() => inspector?.showModal()}>
+        <button type="button" class={['focus', { wide: item.face.kind === "reference" }]} aria-label="Enlarge card" onclick={() => inspector?.showModal()}>
           <PlayingCard {stock} card={item} marks={stateOf(item)} {reverse} />
         </button>
         <h2>{item.title}</h2>
@@ -200,7 +200,7 @@
         <small>{item.source}</small>
       </aside>
       <dialog bind:this={inspector} aria-label="Card inspection">
-        <div class="closeup" class:wide={item.face.kind === "reference"}>
+        <div class={['closeup', { wide: item.face.kind === "reference" }]}>
           <PlayingCard {stock} card={item} marks={stateOf(item)} {reverse} />
           <div>
             {@render printNotice(failures, ".tools button:enabled, .closeup button.close")}

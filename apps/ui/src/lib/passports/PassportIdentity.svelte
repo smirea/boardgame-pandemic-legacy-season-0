@@ -45,7 +45,7 @@
               <AgentPortrait {palette} seat={color} {appearance} {affiliation} fill
                 photoRatio={photoWidth && photoHeight ? photoWidth / photoHeight : undefined} />
             </span>
-            <img class="seal" class:left={sealOnLeft(appearance)} src={affiliation === "allied" ? diplomatic : seal} alt="" />
+            <img class={['seal', { left: sealOnLeft(appearance) }]} src={affiliation === "allied" ? diplomatic : seal} alt="" />
           </button>
         {/snippet}
         <div class="outfit">
@@ -61,7 +61,7 @@
         </div>
       </InspectSlip>
     </figure>
-    <div class="details" class:issued={!draft}>
+    <div class={['details', { issued: !draft }]}>
       {#if alias.burned}
         <strong class="status" data-ink>Burned<br />Permanently</strong>
       {:else}

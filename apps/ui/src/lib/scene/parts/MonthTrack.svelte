@@ -65,7 +65,7 @@
 
 <T.Group rotation.y={rad(MAP_YAW)} userData={tag3D("MonthTrack", "src/lib/scene/parts/MonthTrack.svelte")}>
   {#each tiles as tile (tile.short)}
-    {@const crossed = poses[`month-${tile.index}`]?.crossed ?? 0}
+    {const crossed = $derived(poses[`month-${tile.index}`]?.crossed ?? 0)}
     <T.Group
       position={[tile.localX, tile.y, tile.localZ]}
       rotation.x={tile.rx}

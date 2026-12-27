@@ -181,7 +181,7 @@
   >
     {#snippet voterList(voters, choice)}
       {#each voters.filter(voter => voter.voted) as voter (voter.player)}
-        {@const person = byPlayer.get(voter.player)}
+        {const person = $derived(byPlayer.get(voter.player))}
         {#if person}
           <div class="voter voted" data-ping={`undo-tribunal:${choice}:${voter.player}`}>
             <SeatAvatar {palette} seat={person.passport} label={person.name} size="sm" onLight />

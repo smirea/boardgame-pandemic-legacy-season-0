@@ -246,10 +246,9 @@
 
 <canvas
   bind:this={canvasEl}
-  class={`agent-portrait ${className}`}
+  class={[`agent-portrait ${className}`, { poster }]}
   style:width={fill || headOnly ? "100%" : PORTRAIT_WIDTH_VARS[size]}
   style:height={poster ? "100%" : undefined}
-  class:poster
   style:object-fit={poster ? "contain" : undefined}
   style:aspect-ratio={headOnly ? "232 / 235" : poster ? "430 / 658" : "5 / 6"}
   aria-label={label ?? people[activeAppearance.baseId].name}

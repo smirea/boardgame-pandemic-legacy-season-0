@@ -46,7 +46,7 @@
   });
 </script>
 
-<dialog bind:this={dialog} class:reduced class:world={!!world} class:single={prints.length === 1 && !world} aria-labelledby="travel-title"
+<dialog bind:this={dialog} class={{ reduced, world: !!world, single: prints.length === 1 && !world }} aria-labelledby="travel-title"
   onkeydown={(event) => { if (event.key === "Escape") event.stopPropagation(); }}
   oncancel={(event) => { event.preventDefault(); dismiss(); }}
   {@attach feedback("TravelReward", () => ({ city: city.id, book: visit.book, outfit: world?.item.id }))}>

@@ -414,7 +414,7 @@
 <svelte:window onkeydown={dismissActions} />
 
 <section bind:this={handRoot}
-  class:small class:spreadUp class:active class:browsing data-seat={seat}
+  class={{ small, spreadUp, active, browsing }} data-seat={seat}
   data-ping-fallback={`seat:${seat}`}
   style:anchor-name={`--${handId}-hand`}
   style:--color={stock.palette.seat[color].color}
@@ -428,7 +428,7 @@
   <div class="profile-slot" bind:this={slot} data-ping={`seat:${seat}`}
     onpointerleave={leaveProfile} onpointercancel={() => dismiss(true)} onpointermove={followProfile}
     onfocusout={leaveProfile} onfocusin={() => clearTimeout(closing)}>
-    <button bind:this={person} class="person" class:targeted type="button" {@attach !small ? guide?.mark("passport") : undefined}
+    <button bind:this={person} class={['person', { targeted }]} type="button" {@attach !small ? guide?.mark("passport") : undefined}
       {@attach holdToInspect(inspect)}
       {@attach previewRegion(null, node => { overPortrait = !!node; })}
       onclick={activate} aria-expanded={expanded} aria-controls={expanded ? handId + "-profile" : undefined}
@@ -437,13 +437,13 @@
       <span class="portrait">
         <AgentPortrait label={name} palette={stock.palette} seat={color} transparent fill />
         {#if tokens}
-          <span class="coins" class:empty={!owner.actionTokens} aria-hidden="true">
+          <span class={['coins', { empty: !owner.actionTokens }]} aria-hidden="true">
             <InlineSymbol id="action-token" />{#key owner.actionTokens}<span data-ink>{owner.actionTokens}</span>{/key}
           </span>
         {/if}
       </span>
       <span class="identity">
-        <strong class:long={title.length > 10}>
+        <strong class={{ long: title.length > 10 }}>
           {#if alias}<InlineSymbol id={alias.affiliation} />{/if}
           <span>{title}</span>
         </strong>
@@ -457,9 +457,9 @@
             <span class="where"><CityBadge city={location.id} size="sm" />{location.name}</span>
           {/if}
           <span class="numbers">
-            {#if duty}{#key duty}<b data-ink class:next={turn === 1}>{duty}</b>{/key}{/if}
+            {#if duty}{#key duty}<b data-ink class={{ next: turn === 1 }}>{duty}</b>{/key}{/if}
             {#key owner.hand.length}
-              <span data-ink class:over={owner.hand.length > owner.handLimit}>
+              <span data-ink class={{ over: owner.hand.length > owner.handLimit }}>
                 <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8">
                   <path d="M6 16 2 5l8-3 1 3" /><rect x="8" y="5" width="10" height="13" rx="1.5" />
                 </svg>{owner.hand.length}
@@ -477,7 +477,7 @@
       </span>
     </button>
     {#if expanded}
-      <div class="preview" id={handId + "-profile"} class:up={!small || spreadUp}
+      <div class={['preview', { up: !small || spreadUp }]} id={handId + "-profile"}
         {@attach anchoredTopLayer(() => person, { placement: !small || spreadUp ? "top" : "bottom", align: "center", gap: 0 })}>
         <div class="sheet" in:scale={{ start: 0.94, duration: prefersReducedMotion.current ? 0 : 150 }}>
           {#if showTabs}
@@ -519,16 +519,15 @@
   </div>
   {#if fanPlan.slots.length}
     <div class="cards" style:anchor-name={browsing ? `--${handId}-stack` : undefined} inert={!row.length} {@attach small && row.length ? trackStack : undefined} onpointermove={browse}>
-      <div class="fan" style:position-anchor={browsing ? `--${handId}-stack` : undefined} class:holding={!!motion} class:separate={fanPlan.separate}
+      <div class={['fan', { holding: !!motion, separate: fanPlan.separate }]} style:position-anchor={browsing ? `--${handId}-stack` : undefined}
         data-ping-group={small && !browsing && row.length ? row.map((id) => `card:${id}`).join(" ") : undefined}>
         {#each fanPlan.slots as { id, item, passing, share, stackable }, i (id)}
-          {@const d = i - (fanPlan.count - 1) / 2}
-          {@const arriving = motion?.arriving === id}
-          {@const tilt = Math.max(-5, Math.min(5, d * 2)) + "deg"}
-          {@const rise = Math.min(0.25, d * d * 0.025) + "rem"}
+          {const d = $derived(i - (fanPlan.count - 1) / 2)}
+          {const arriving = $derived(motion?.arriving === id)}
+          {const tilt = $derived(Math.max(-5, Math.min(5, d * 2)) + "deg")}
+          {const rise = $derived(Math.min(0.25, d * d * 0.025) + "rem")}
           {#if passing}
-            <span class="card" data-motion={actor("slot", seat + "/" + id)} data-hand-slot={id}
-              class:vacancy={passing.lifted} data-arriving={arriving ? "" : undefined} data-waiting={arriving || passing.lifted ? undefined : id}
+            <span class={['card', { vacancy: passing.lifted }]} data-motion={actor("slot", seat + "/" + id)} data-hand-slot={id} data-arriving={arriving ? "" : undefined} data-waiting={arriving || passing.lifted ? undefined : id}
               style:--share={share} aria-hidden="true" inert
               style:--tilt={tilt} style:--rise={rise}>
               <PlayingCard {stock} card={passing.print} />
@@ -536,15 +535,15 @@
           {:else if !item}
             <span class="card vacancy" aria-hidden="true"></span>
           {:else}
-            {@const cardCity = item.card.face.kind === "city" ? item.card.face.city : undefined}
-            {@const eligible = !passive && handPick?.has(item.id)}
-            <div class="held-card" class:dismissed={item.id === dismissed} class:inspecting={held === item.id}>
+            {const cardCity = $derived(item.card.face.kind === "city" ? item.card.face.city : undefined)}
+            {const eligible = $derived(!passive && handPick?.has(item.id))}
+            <div class={['held-card', { dismissed: item.id === dismissed, inspecting: held === item.id }]}>
               <button
                 style:anchor-name={actions || active ? `--${handId}-card-${i}` : undefined}
-                type="button" class="card" data-motion={actor("slot", seat + "/" + item.id)} data-hand-card={item.id}
+                type="button" class={["card", { chosen: selected.includes(item.id), stackable }]} data-motion={actor("slot", seat + "/" + item.id)} data-hand-card={item.id}
                 data-ping={!small || browsing ? `card:${item.id}` : undefined}
-                class:chosen={selected.includes(item.id)}
-                class:stackable
+               
+               
                 aria-pressed={handPick ? selected.includes(item.id) : undefined}
                 aria-disabled={handPick ? !eligible : undefined}
                 data-hand-shared={share < 1 || fanPlan.separate ? "" : undefined} data-arriving={arriving ? "" : undefined} inert={arriving}

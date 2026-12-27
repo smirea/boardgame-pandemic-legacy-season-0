@@ -149,9 +149,9 @@
 </script>
 
 {#snippet foil(index: number, marks: Wear, progress: number)}
-  {@const id = prefix + "-" + index}
-  {@const path = marks.path || "M12 52 L77 19 L23 80 L89 47"}
-  {@const width = marks.path ? 16 + 24 * Math.min(1, marks.travel / threshold) + progress * 180 : progress * 88}
+  {const id = $derived(prefix + "-" + index)}
+  {const path = $derived(marks.path || "M12 52 L77 19 L23 80 L89 47")}
+  {const width = $derived(marks.path ? 16 + 24 * Math.min(1, marks.travel / threshold) + progress * 180 : progress * 88)}
   <svg viewBox="0 0 100 100" aria-hidden="true">
     <mask {id} maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
       <circle cx="50" cy="50" r="45.5" fill="white" />
@@ -173,7 +173,7 @@
   <div class="rule" role="status">{scratch ? hint + " · " + (scratch.index + 1) : "Cover"}</div>
   <div class="strip">
     {#each Array(alias.coverTrackLength) as _, i (i)}
-      {@const pip = alias.revealedCoverTrack[i]}
+      {const pip = $derived(alias.revealedCoverTrack[i])}
       {#if scratch && scratch.index === i && !scratch.onreveal}
         <span class="waiting" data-ping={`cover:${color ?? alias.affiliation}:${alias.affiliation}:${i}`} aria-label={i + 1 + " · Waiting to scratch"} role="img"><Beacon preset="urgentAction" /></span>
       {:else if scratch && scratch.index === i}

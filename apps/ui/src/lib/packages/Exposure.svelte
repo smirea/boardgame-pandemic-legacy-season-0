@@ -183,11 +183,11 @@
 <svelte:window onblur={cancel} />
 
 <div bind:this={desk} data-choreography={motion ? undefined : ""}>
-<section data-motion={print || failed ? actor("map", identity) : undefined} class:pending={!print && !failed} class:mark={task.kind !== "expose"} aria-label={title} {@attach feedback("Exposure", () => ({ ...task }))}>
+<section data-motion={print || failed ? actor("map", identity) : undefined} class={{ pending: !print && !failed, mark: task.kind !== "expose" }} aria-label={title} {@attach feedback("Exposure", () => ({ ...task }))}>
   <h2 bind:this={heading} tabindex="-1">{title}</h2>
   {#if print}
-    {@const at = done ? stage.poses.sticker! : pose}
-    {@const fragment = placed && !removing ? print.filed : print.map}
+    {const at = $derived(done ? stage.poses.sticker! : pose)}
+    {const fragment = $derived(placed && !removing ? print.filed : print.map)}
     <div class="spread">
       <div class="map" bind:this={map}>
         <canvas role="img" aria-label={fragment.label} {@attach printFace(fragment.canvas)}></canvas>
@@ -198,7 +198,7 @@
           <div class="backing" aria-hidden="true" style:background-image={`url(${paperTextureUrl(palette, "margin")})`}
             style:left={backing.x + "%"} style:top={backing.y + "%"}></div>
         {/if}
-        <button type="button" bind:this={handle} class="sticker" data-briefing-step={active ? "" : undefined} class:peeling={removing && (drag?.moved || done)} hidden={placed && !removing} disabled={!oncomplete || done}
+        <button type="button" bind:this={handle} class={['sticker', { peeling: removing && (drag?.moved || done) }]} data-briefing-step={active ? "" : undefined} hidden={placed && !removing} disabled={!oncomplete || done}
           aria-label={removing ? `Peel the Exposed City sticker from ${city.name}` : `Press ${task.kind === "expose" ? "exposure" : title} sticker on ${destination}${intensity}`}
           aria-disabled={!active}
           style:width={print.width + "%"} style:left={at.x + "%"} style:top={at.y + "%"}

@@ -27,9 +27,9 @@
 </script>
 
 {#snippet steps(compact: boolean)}
-  <ol class:compact>
+  <ol class={{ compact }}>
     {#each visible as stage, i (stage.step)}
-      <li aria-current={compact && stage.step === current ? "step" : undefined} class:done={i < index}>
+      <li aria-current={compact && stage.step === current ? "step" : undefined} class={{ done: i < index }}>
         <b>{i < index ? "✓" : i + 1}</b>{stage.name}
       </li>
     {/each}
@@ -39,7 +39,7 @@
 {#if scene.kind === "orders"}
   {@render steps(true)}
 {:else}
-  <div class="alarm" class:rise={scene.kind === "increase"} role="status"
+  <div class={['alarm', { rise: scene.kind === "increase" }]} role="status"
     style:opacity={opening * (1 - close)}
     {@attach feedback("Escalation", () => ({ stage: scene.kind }))}>
     <svg viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
@@ -55,18 +55,18 @@
         <h2>Escalation</h2>
         {@render steps(false)}
       {:else}
-        {@const slot = scene.from + (scene.to - scene.from) * glide}
-        {@const landed = advance === 1}
-        {@const previous = pack.threatTrack[scene.from]}
-        {@const next = pack.threatTrack[scene.to]}
+        {const slot = $derived(scene.from + (scene.to - scene.from) * glide)}
+        {const landed = $derived(advance === 1)}
+        {const previous = $derived(pack.threatTrack[scene.from])}
+        {const next = $derived(pack.threatTrack[scene.to])}
         <h2>Threat level</h2>
         <div class="track" style:--slots={pack.threatTrack.length} aria-hidden="true">
           {#each pack.threatTrack as level, i (i)}
-            <b class:passed={i < Math.round(slot)} class:marked={landed && i === scene.to}>{level}</b>
+            <b class={{ passed: i < Math.round(slot), marked: landed && i === scene.to }}>{level}</b>
           {/each}
           <i style:translate={slot * 100 + "% 0"} style:scale={1 + Math.sin(advance * Math.PI) * 0.18}></i>
         </div>
-        <strong class:raised={landed && previous !== next}>
+        <strong class={{ raised: landed && previous !== next }}>
           {#if scene.from === scene.to}Last space · {next} Threat draws
           {:else if !landed}{previous} Threat draws
           {:else if previous === next}Still {next} Threat draws

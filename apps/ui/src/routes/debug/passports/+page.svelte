@@ -71,7 +71,7 @@
       {#each scenes as label (label)}<option>{label}</option>{/each}
     </select>
     {#if turn}
-      {@const { player, burn } = turn}
+      {const { player, burn } = $derived(turn)}
       {#each turn.choices as item (item.key)}
         <button type="button" onclick={() => send(item.command)}>{item.label}</button>
       {/each}
@@ -115,7 +115,7 @@
   </header>
   {#key revision}
     {#if turn}
-      {@const { player } = turn}
+      {const { player } = $derived(turn)}
       {#if closed}
         <button type="button" onclick={() => closed = false} {@attach button => { button.focus({ preventScroll: true }); }}>Reopen desk</button>
       {:else}
@@ -145,7 +145,7 @@
     <a href="#desk">Desk ↑</a>
   </header>
   {#each booklets as book (book.color + book.affiliation)}
-    {@const alias = source.campaign.passports[book.color].aliases[book.affiliation]}
+    {const alias = $derived(source.campaign.passports[book.color].aliases[book.affiliation])}
     <h2>{book.color} · {book.affiliation} · {pack.occupationById[alias.occupation!].name}</h2>
     <div class="specimen">
       <PassportBook {palette} {alias} color={book.color} wardrobe={source.campaign.wardrobe} />

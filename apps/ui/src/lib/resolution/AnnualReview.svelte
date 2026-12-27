@@ -33,7 +33,7 @@
   const record = $derived(results[selected] ?? results.at(-1));
 </script>
 
-<section class:restored data-motion={actor("sheet", final ? "final-file" : "annual-review")} {@attach feedback("AnnualReview", () => ({ final, score: score.total }))}>
+<section class={{ restored }} data-motion={actor("sheet", final ? "final-file" : "annual-review")} {@attach feedback("AnnualReview", () => ({ final, score: score.total }))}>
   {#if final}
     <div class="calendar">
       <PaperSheet {palette} tilt={-2.1} stock="security" seed={13} coffeeRing elevated>
@@ -45,7 +45,7 @@
                 <h3>{pack.monthNames[month]}</h3>
                 {#each results as result, i (i)}
                   {#if result.month === month}
-                    <label class:fail={result.evaluation === "FAILING"} data-ping={`review-attempt:${result.month}:${result.attempt}`}>
+                    <label class={{ fail: result.evaluation === "FAILING" }} data-ping={`review-attempt:${result.month}:${result.attempt}`}>
                       <input type="radio" name={calendar} checked={record === result}
                         aria-label={`${pack.monthNames[month]}, attempt ${result.attempt}, ${result.evaluation}`}
                         onchange={() => { selected = i; soundscape.playFoley("paper-slide"); }} />
@@ -66,11 +66,11 @@
                   <thead><tr><th>Seat</th><th>Passport</th><th>Alias</th></tr></thead>
                   <tbody>
                     {#each record.seats as { seat, passport, alias, burned } (seat)}
-                      {@const booklet = passport ?? burned?.passport}
+                      {const booklet = $derived(passport ?? burned?.passport)}
                       <tr>
                         <th scope="row">{seat.slice(-1)}</th>
                         {#if booklet}
-                          {@const cover = palette.seat[booklet]}
+                          {const cover = $derived(palette.seat[booklet])}
                           <td><span class="cover" style:--cover={cover.color}>{cover.label}</span></td>
                           <td>
                             {#if burned}
@@ -96,7 +96,7 @@
     </div>
   {/if}
   <PaperSheet {palette} tilt={final ? 1.35 : -1.1} stock="manila" crease elevated>
-    <article class:final>
+    <article class={{ final }}>
       <header><h1><RuleTerm topic="annual" text="Annual review" /></h1><strong>1962</strong></header>
       {#each scoreEntries(score) as row, i (row.label)}
         <p class="row" data-ping={`review-score:${i}`} style:--order={i}>

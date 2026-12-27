@@ -15,11 +15,11 @@
   const shock = $derived(hit && !moving && !motion.table.reduced ? Math.max(0, 1 - 3 * p) : 0);
 </script>
 
-<span class="gauge" data-spent={spent} class:danger={spent >= 5} class:alarm={spent >= 6}>
+<span class={['gauge', { danger: spent >= 5, alarm: spent >= 6 }]} data-spent={spent}>
   <span class="dial"><InlineSymbol id="incident" size="fill" /></span>
   <span class="count">{left} left</span>
   <span class="anchor" style:--slots={total} aria-hidden="true">
-    <span class="strip" class:active={!!hit} style:--lift={lift}
+    <span class={['strip', { active: !!hit }]} style:--lift={lift}
       style:transform={`translate(-50%, -50%) translate(${-17 * lift}vw, ${20 * lift}vh) scale(${0.25 + 0.75 * lift})`}>
       {#if hit}
         <strong style:opacity={lift}>
@@ -28,10 +28,10 @@
       {/if}
       <span class="wells">
         {#each Array(total) as _, i (i)}
-          {@const used = i < spent}
-          {@const fresh = hit && used && i >= total - hit.from}
-          <i class:spent={used} class:fresh style:scale={fresh ? 1 + shock * 0.7 : 1}>
-            {#if fresh}<InlineSymbol id={hit.kind} size="fill" />
+          {const used = $derived(i < spent)}
+          {const fresh = $derived(used && i >= total - (hit?.from ?? 0))}
+          <i class={{ spent: used, fresh }} style:scale={fresh ? 1 + shock * 0.7 : 1}>
+            {#if hit && fresh}<InlineSymbol id={hit.kind} size="fill" />
             {:else if used}<span class="stamp"><InlineSymbol id="incident" size="fill" /></span>
             {:else if hit}<b style:opacity={lift}>{total - i}</b>{/if}
           </i>

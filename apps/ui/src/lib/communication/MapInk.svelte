@@ -58,7 +58,7 @@
   </i>
 {/each}
 {#each labels as { x, y, above, people }}
-  <div aria-hidden="true" class:left={x > 0.4} class:above style:left={`${x * 100}%`} style:top={`${y * 100}%`}>
+  <div aria-hidden="true" class={{ left: x > 0.4, above }} style:left={`${x * 100}%`} style:top={`${y * 100}%`}>
     {#each people as [id, person] (id)}
       <span style:background={person.color} style:color={inkOn(person.color)}>{person.name}</span>
     {/each}

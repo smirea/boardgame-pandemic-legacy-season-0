@@ -30,8 +30,8 @@
 
 {#snippet card()}
   {#if reader.active}
-    {@const index = reader.topics.indexOf(reader.active)}
-    <div class="reference" class:above id={reader.description}>
+    {const index = $derived(reader.topics.indexOf(reader.active))}
+    <div class={['reference', { above }]} id={reader.description}>
       <RuleCard {palette} topic={reader.active}>
         {#snippet controls()}
           {#if reader.topics.length > 1}

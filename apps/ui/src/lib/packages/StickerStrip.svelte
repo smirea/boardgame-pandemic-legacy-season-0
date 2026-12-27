@@ -6,9 +6,9 @@
   let { stickers, compact = false }: { stickers: readonly PocketSticker[]; compact?: boolean } = $props();
 </script>
 
-<span class="strip" class:compact>
+<span class={['strip', { compact }]}>
   {#each stickers as { symbol, intensity, counter }, index (index)}
-    <span class="seal" class:counter role="img"
+    <span class={['seal', { counter }]} role="img"
       aria-label={counter ? "Counter Surveillance" : ALL_SYMBOL_BY_ID[symbol].label + (intensity ? " · " + intensity : "")}>
       <InlineSymbol id={symbol} size="fill" />
       {#if intensity}<b>{intensity}</b>{/if}

@@ -314,7 +314,7 @@
 
 <svelte:document onkeydown={escape} />
 
-<section class:restored bind:this={sheet} inert={!!passport} class:group={!!approvals} {@attach feedback("Budget", () => ({ balance, wanted, recipient, city }))}>
+<section class={{ restored, group: !!approvals }} bind:this={sheet} inert={!!passport} {@attach feedback("Budget", () => ({ balance, wanted, recipient, city }))}>
   <div class="catalog">
     <PaperSheet {palette} stock="manila" elevated seed={6}>
       <div class="sheet">
@@ -322,7 +322,7 @@
         <nav aria-label="Available upgrades" {@attach indicateOverflow(value => catalogScroll = value)}>
           {#each stock as item (item.name)}
             <button type="button" data-ping={`upgrade:${item.id}`} data-motion={actor("slot", "upgrade/" + item.name)}
-              aria-pressed={selected?.name === item.name} class:unavailable={!item.count || (view.viewerSeat && !item.orders.length)}
+              aria-pressed={selected?.name === item.name} class={{ unavailable: !item.count || (view.viewerSeat && !item.orders.length) }}
               onclick={() => choose(item)}>
               <span>{item.name}</span>
               {#if !item.count}<small>Sold out</small>{:else if item.count > 1}<small>×{item.count}</small>{/if}
@@ -356,7 +356,7 @@
                 <h3>Placed</h3>
                 <strong>{destinationLabel(view, placed)}</strong>
                 {#if placed.t === "counter-surveillance"}
-                  {@const remaining = view.game!.cities[placed.city].surveillance}
+                  {const remaining = $derived(view.game!.cities[placed.city].surveillance)}
                   <span>{remaining ? `Surveillance remaining · ${remaining}` : "No surveillance stickers left"} <SymbolTrack id="surveillance" filled={remaining} total={3} /></span>
                 {/if}
                 {#if view.viewerSeat}
@@ -378,7 +378,7 @@
                       wanted = selected.name;
                       recipient = key(target);
                       confirm = false;
-                    }} class:white={target.passport === "white"} style:--seat={palette.seat[target.passport].color}>
+                    }} class={{ white: target.passport === "white" }} style:--seat={palette.seat[target.passport].color}>
                       <AgentPortrait {palette} seat={target.passport} affiliation={target.affiliation} label={alias.name} size="xs" transparent />
                       <span>
                         <strong>{holder}</strong>
@@ -462,7 +462,7 @@
           {:else if available && !confirm && !approvals?.mine}
             <button type="button" data-ping="budget:finish" data-vote data-briefing-step class="commit finish" disabled={!canFinish} onclick={() => review(true)}>Review upgrades →</button>
           {:else}
-            <div class="decision" class:buttons={confirm} data-preview={confirm ? "" : undefined}>
+            <div class={['decision', { buttons: confirm }]} data-preview={confirm ? "" : undefined}>
               {#if confirm}
                 <button type="button" data-vote onclick={() => review(false)}>Cancel</button>
               {/if}
@@ -481,7 +481,7 @@
 </section>
 
 {#if passport}
-  <div class="update" bind:this={update} class:group={!!approvals} data-vote-return tabindex="-1" role="group"
+  <div class={['update', { group: !!approvals }]} bind:this={update} data-vote-return tabindex="-1" role="group"
     aria-label={`${order ? "Preview" : "Receipt"} · ${itemLabel(passport)} · ${destinationLabel(view, order ? { ...order, city } : passport)}`}>
     {#if placing && order && selected}
       <div class="city-picker" data-ping-fallback={`upgrade:${selected.id}`} data-ping-no-feedback>
@@ -525,7 +525,7 @@
 {/snippet}
 
 {#snippet surveillance(id: CityId, remove = false)}
-  {@const count = view.game!.cities[id].surveillance}
+  {const count = $derived(view.game!.cities[id].surveillance)}
   {#if count || remove}
     <span class="count">
       {count} <SymbolTrack id="surveillance" filled={count} total={3} />

@@ -181,9 +181,7 @@
   }
 </script>
 
-<section bind:this={sheet} tabindex="-1" data-order-sheet data-ping-fallback="hud:orders" class:offer={!!offer} class:spread class:goggles class:compact class:teammate={inHand && payment?.owner !== view.viewerSeat} class:payment={!!payment || reserve} class:routes={destinations && plan.kind === "cities" && !aiming}
-  class:temporary={!!temporary} class:contacts
-  class:left={(left && !spread && !compact) || placement === "left"} class:center={placement === "center"}
+<section bind:this={sheet} tabindex="-1" data-order-sheet data-ping-fallback="hud:orders" class={{ offer: !!offer, spread, goggles, compact, teammate: inHand && payment?.owner !== view.viewerSeat, payment: !!payment || reserve, routes: destinations && plan.kind === "cities" && !aiming, temporary: !!temporary, contacts, left: (left && !spread && !compact) || placement === "left", center: placement === "center" }}
   aria-label={offer ? heading : "Choose an order"} {@attach feedback("OrderSheet", () => ({ title: order.label, count: order.choices.length }))}>
   <PaperSheet {palette} seed={9} stock="security" tilt={-0.6} elevated>
     <div class="slip">
@@ -223,8 +221,8 @@
       {:else if reserve}
         <CardPick {stock} {options} prompt="Scratch 2 cover to take an Event" {passive} />
       {:else if plan.kind === "cards"}
-        {@const { item, keypad } = match!}
-        {@const prompt = plan.prompt + (keypad ? ` · ${keypad.target} · Keypad ${keypad.total}/${keypad.minimum}` : "")}
+        {const { item, keypad } = $derived(match!)}
+        {const prompt = $derived(plan.prompt + (keypad ? ` · ${keypad.target} · Keypad ${keypad.total}/${keypad.minimum}` : ""))}
         {#if inHand}
           <p aria-live="polite">{prompt} · {picked.length} selected</p>
         {:else}
@@ -234,8 +232,8 @@
           {@render confirm(item)}
         {/if}
       {:else if plan.kind === "cities"}
-        {@const cities = plan.cities}
-        {@const prompt = [plan.prompt, movePrompt].filter(Boolean).join(" · ")}
+        {const cities = $derived(plan.cities)}
+        {const prompt = $derived([plan.prompt, movePrompt].filter(Boolean).join(" · "))}
         {#if inHand}
           <p>{prompt} · 0 selected</p>
         {:else if payment}
@@ -254,8 +252,8 @@
             hint={id => movePrompt ? driveTeamHint(view, cities.get(id)![0]!) : routeHint(view, id, cities.get(id)!)}
             onpick={(id) => onchoose(pack.cityById[id].name, cities.get(id)!)}>
             {#snippet marker(id)}
-              {@const item = cities.get(id)![0]!}
-              {@const command = item.command}
+              {const item = $derived(cities.get(id)![0]!)}
+              {const command = $derived(item.command)}
               {#if command.type === "DECIDE" && command.answer.t === "remove-safehouse" && view.game?.cities[id].permanentSafehouse}
                 <span class="marker">Returns next setup</span>
               {/if}
@@ -268,10 +266,10 @@
         {/if}
         <div class="choices">
           {#each plan.groups as group (group.choices[0]!.key)}
-            {@const item = group.choices[0]!}
-            {@const gear = asset(item)}
-            {@const contact = item.command.type === "DECIDE" && contactChoice(view, item.command.answer)}
-            {@const hint = promptId + item.key}
+            {const item = $derived(group.choices[0]!)}
+            {const gear = $derived(asset(item))}
+            {const contact = $derived(item.command.type === "DECIDE" && contactChoice(view, item.command.answer))}
+            {const hint = $derived(promptId + item.key)}
             {#snippet pick()}
               <button class="choice" type="button" data-ping={`choice:${item.key}`} aria-describedby={contact ? `${promptId} ${hint}` : offer || temporary ? promptId : undefined} onclick={() => offer
                 ? onchange({ ...order, previous: order, sabikReply: group.choices[0]! })
@@ -302,12 +300,12 @@
           {@render confirm(match.item)}
         {/if}
         {#if order.decline}
-          {@const decline = order.decline}
+          {const decline = $derived(order.decline)}
           <button class="choice decline" type="button" data-decision data-ping="order:decline" onclick={() => onchoose(order.label, [decline])}>{decline.label}</button>
         {/if}
         <footer>
           {#if order.previous}
-            {@const previous = order.previous}
+            {const previous = $derived(order.previous)}
             <button class="cancel" type="button" onclick={() => onchange(previous)}>← Back</button>
           {/if}
           <button class="cancel" type="button" onclick={oncancel} data-ping="order:cancel">Cancel · Esc</button>
@@ -318,23 +316,23 @@
 </section>
 
 {#snippet description(item: OptionItem, label: string)}
-  {@const identity = changingIdentity(view, item.command)}
-  {@const answer = item.command.type === "DECIDE" && item.command.answer}
-  {@const candidate = answer && gogglesCandidate(view, answer)}
+  {const identity = $derived(changingIdentity(view, item.command))}
+  {const answer = $derived(item.command.type === "DECIDE" && item.command.answer)}
+  {const candidate = $derived(answer && gogglesCandidate(view, answer))}
   {#if candidate}
-    {@const { holder, alias, cover } = candidate}
+    {const { holder, alias, cover } = $derived(candidate)}
     <strong><InlineSymbol id={alias.affiliation} labeled /> {alias.name}</strong>
     <span class="identity">{holder} · Cover {cover}</span>
     <span class="identity">Asset slots · {alias.assets.length} used · {ASSET_SLOTS - alias.assets.length} free</span>
   {:else if answer && (answer.t === "hand-limit" || answer.t === "discard-card")}
-    {@const card = view.game!.players[view.decisionOwner!].hand.find(entry => entry.id === answer.card)!.card}
+    {const card = $derived(view.game!.players[view.decisionOwner!].hand.find(entry => entry.id === answer.card)!.card)}
     {#if card.kind === "city"}<CityBadge city={card.city} labeled /> {/if}{label}
   {:else if item.command.type === "DECIDE" && item.command.answer.t === "pick-temp-alias"}
-    {@const role = temporaryCard(item.command.answer.occupation)}
+    {const role = $derived(temporaryCard(item.command.answer.occupation))}
     <strong>{role.name}</strong>
     <span class="identity"><RulesCopy text={role.ability} /></span>
   {:else if item.command.type === "ACTION" && item.command.action.a === "commercial-flight"}
-    {@const city = destination(view, item.command)!}
+    {const city = $derived(destination(view, item.command)!)}
     <strong><CityBadge city={city} /> {cityContext(city)}</strong>
     <span class="identity">{label}</span>
   {:else if identity}
@@ -349,9 +347,9 @@
 {/snippet}
 
 {#snippet confirm(item: OptionItem)}
-  {@const gear = asset(item)}
-  {@const selected = withPassengers(item, order.carry)}
-  {@const contact = item.command.type === "DECIDE" && contactChoice(view, item.command.answer)}
+  {const gear = $derived(asset(item))}
+  {const selected = $derived(withPassengers(item, order.carry))}
+  {const contact = $derived(item.command.type === "DECIDE" && contactChoice(view, item.command.answer))}
   {#if contact}
     <div tabindex="-1" data-reply data-response aria-describedby={promptId}>
       <strong>{contact.title}</strong>
@@ -363,12 +361,12 @@
   {:else}
     <p>{@render description(item, orderLabel(view, item))}</p>
   {/if}
-  {@const preview = item.command.type === "END_ACTIONS" ? endMopUp(view) : !item.removesPursuit && driveTeamHint(view, item)}
+  {const preview = $derived(item.command.type === "END_ACTIONS" ? endMopUp(view) : !item.removesPursuit && driveTeamHint(view, item))}
   {#if preview}<p>{preview}</p>{/if}
   {#if destinations}
-    {@const to = destination(view, item.command)!}
-    {@const state = destinations[to]}
-    {@const arrival = actionArrival(view, item, to)!}
+    {const to = $derived(destination(view, item.command)!)}
+    {const state = $derived(destinations[to])}
+    {const arrival = $derived(actionArrival(view, item, to)!)}
     <p class="counts">
       <span><InlineSymbol id="agent" /> {agentLabel(state)}</span>
       <span><InlineSymbol id="surveillance" /> {surveillanceLabel(state)}</span>
@@ -377,7 +375,7 @@
       {#if atAgentLimit(state)}<strong>{incidentWarning}</strong>{/if}
       {#if atCubeLimit(state)}<strong>{outbreakWarning}</strong>{/if}
     </p>
-    {@const symptomNote = arrivalSymptomText(arrival)}
+    {const symptomNote = $derived(arrivalSymptomText(arrival))}
     {#if symptomNote}<p>{symptomNote}</p>{/if}
   {/if}
   {#if item.blockedOnArrival}
@@ -385,12 +383,12 @@
   {/if}
   {#if gear}<RulesCopy help text={gear.text} />{/if}
   {#if item.passengers?.length}
-    {@const to = destination(view, item.command)!}
+    {const to = $derived(destination(view, item.command)!)}
     <fieldset>
       <legend>Carry teams · {order.carry.length} of {item.passengers.length}</legend>
       <div class="passengers" data-preview>
         {#each item.passengers as id (id)}
-          {@const team = view.game!.teams.find(t => t.id === id)!}
+          {const team = $derived(view.game!.teams.find(t => t.id === id)!)}
           <button class="choice" type="button" data-ping={`team:${id}`} aria-pressed={order.carry.includes(id)} onclick={() => carry(id)}>
             <InlineSymbol id={`van-${team.affiliation}`} /><span>{teamLabel(id)}<br />{isTeamActive(team, to) ? "Active" : "Inactive"}</span>
             {#if order.carry.includes(id)}<span aria-hidden="true">✓</span>{/if}

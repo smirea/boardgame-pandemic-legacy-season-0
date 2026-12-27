@@ -78,7 +78,7 @@
   }
 </script>
 
-<section class:crowded class:threeAcross aria-label="Credentials" bind:this={credentials} tabindex="-1" {@attach feedback("PassportCredentials", () => ({ occupation: alias.occupation }))}>
+<section class={{ crowded, threeAcross }} aria-label="Credentials" bind:this={credentials} tabindex="-1" {@attach feedback("PassportCredentials", () => ({ occupation: alias.occupation }))}>
   {#if plate && job}
     {#key job.id}
     <article data-response data-ping={`occupation:${job.id}`}>
@@ -103,12 +103,12 @@
   {#if alias.assets.length || alias.liabilities.length}
     <div class="records" onfocusout={dismiss}>
       {#each alias.assets as item (item.id)}
-        {@const { asset, label, city, status } = assetDetails(item, used)}
-        {@const hint = isVisa(item.id) ? "Move here for 1 action." : reminders[item.id]}
+        {const { asset, label, city, status } = $derived(assetDetails(item, used))}
+        {const hint = $derived(isVisa(item.id) ? "Move here for 1 action." : reminders[item.id])}
         <InspectSlip {palette} headline={city ? label + " · " + city : label} stamp={status || undefined} align="right" placement="top" compact
           retainOnActivation pinned={pinned === item.id} disabled={!!pinned && pinned !== item.id} ondismiss={dismiss}>
           {#snippet trigger()}
-            <button type="button" data-ping={`asset:${item.id}`} class:dead={item.dead} aria-describedby={id + item.id} class:photo={asset.category === "contact"}
+            <button type="button" data-ping={`asset:${item.id}`} class={{ dead: item.dead, photo: asset.category === "contact" }} aria-describedby={id + item.id}
               aria-pressed={pinned === item.id} onclick={() => toggle(item.id)}>
               {#if pinned === item.id}<Beacon shape="box" preset="selected" />{/if}
               {#if asset.category === "contact"}
@@ -140,11 +140,11 @@
         </InspectSlip>
       {/each}
       {#each alias.liabilities as item (item.id)}
-        {@const { liability, region } = liabilityDetails(item)}
+        {const { liability, region } = $derived(liabilityDetails(item))}
         <InspectSlip {palette} headline={region ? liability.name + " · " + region : liability.name} stamp="Liability" tone="refusal" align="right" placement="top" compact
           retainOnActivation pinned={pinned === item.id} disabled={!!pinned && pinned !== item.id} ondismiss={dismiss}>
           {#snippet trigger()}
-            <button type="button" data-ping={`liability:${item.id}`} class="liability" class:wide={wideLiability} aria-describedby={id + item.id}
+            <button type="button" data-ping={`liability:${item.id}`} class={['liability', { wide: wideLiability }]} aria-describedby={id + item.id}
               aria-pressed={pinned === item.id} onclick={() => toggle(item.id)}>
               {#if pinned === item.id}<Beacon shape="box" preset="selected" />{/if}
               <strong>{liability.name}{#if region}{wideLiability ? " · " : " "}<em>{region}</em>{/if}</strong>

@@ -196,10 +196,10 @@
 </script>
 
 {#snippet compartment(id: BoxId)}
-  {@const item = { kind: "box", id } as const}
-  {@const state = slotState(campaign, id)}
-  {@const active = current?.kind === "box" && current.id === id}
-  <button type="button" class="safe" data-ping={`box:${id}`} data-pull={inventory ? undefined : "unseal"} class:active class:spent={active && opened}
+  {const item = $derived({ kind: "box", id } as const)}
+  {const state = $derived(slotState(campaign, id))}
+  {const active = $derived(current?.kind === "box" && current.id === id)}
+  <button type="button" class={["safe", { active, spent: active && opened }]} data-ping={`box:${id}`} data-pull={inventory ? undefined : "unseal"}
     disabled={!allowed(item) || state === "destroyed"}
     aria-label={`${origin(item)} · ${state === "destroyed" ? "crushed" : active && opened ? "opened" : state}`}
     data-opening={active ? "" : undefined}
@@ -211,10 +211,10 @@
 {/snippet}
 
 {#snippet pocket(id: DoorId)}
-  {@const item = { kind: "door", id } as const}
-  {@const active = current?.kind === "door" && current.id === id}
-  {@const empty = campaign.openedDoors.includes(id) || (active && opened)}
-  <button class="pocket" data-ping={`door:${id}`} data-pull={inventory ? undefined : id === "47" ? "turn" : "peel"} class:active class:empty type="button"
+  {const item = $derived({ kind: "door", id } as const)}
+  {const active = $derived(current?.kind === "door" && current.id === id)}
+  {const empty = $derived(campaign.openedDoors.includes(id) || (active && opened))}
+  <button class={["pocket", { active, empty }]} data-ping={`door:${id}`} data-pull={inventory ? undefined : id === "47" ? "turn" : "peel"} type="button"
     disabled={!allowed(item)}
     aria-label={`${origin(item)} · ${empty ? "opened" : "sealed"} ${DOOR_PRINTED_CUE[id] ?? ""}`}
     data-opening={active ? "" : undefined}
@@ -230,8 +230,8 @@
 <svelte:document onkeydown={pull.escape} />
 <svelte:window onblur={pull.cancel} />
 
-<section bind:this={desk} tabindex="-1" data-choreography={motion ? undefined : ""} class:browse={!current} class:catalog={!current && filed.length > 0} aria-label="Game box" {@attach feedback("DepositTray")}
-  class:transfer class:restored={restored || quiet()} class:closed
+<section bind:this={desk} tabindex="-1" data-choreography={motion ? undefined : ""} class={{ browse: !current, catalog: !current && filed.length > 0, transfer, restored: restored || quiet(), closed }} aria-label="Game box" {@attach feedback("DepositTray")}
+ 
   onpointerdown={pull.start} onpointermove={pull.move} onpointerup={pull.release}
   onpointercancel={pull.interrupt} onlostpointercapture={pull.interrupt} onfocusout={pull.cancel}
   onclickcapture={pull.click}>
@@ -315,13 +315,13 @@
     {:else if current}
       <div class="cover" data-motion={presented ? actor("sheet", showTray ? "game-box-lid" : "dossier-folio") : undefined}
         data-pending-print={!presented && closed ? "" : undefined}>
-        <button type="button" class="lid" class:resting={!closed} class:waiting={!presented}
+        <button type="button" class={['lid', { resting: !closed, waiting: !presented }]}
           style:background-image={bareCover ? `url(${illustrated})` : undefined}
           data-pull={closed ? "lift" : undefined} aria-label={closed ? "Lift the lid" : undefined}
           aria-hidden={!closed} disabled={!closed || !presented || !oncomplete} onclick={oncomplete}>
           {#if !ready}<strong>{failed ? "Image unavailable" : "Loading image…"}</strong>{/if}
           {#key attempt}
-            <span class:printed={ready} class:late={bareCover} {@attach decodeCover}>
+            <span class={{ printed: ready, late: bareCover }} {@attach decodeCover}>
               <Illustration src={showTray ? rivieraLid : "/art/packages/dossier-folio.webp"} label="" />
             </span>
           {/key}

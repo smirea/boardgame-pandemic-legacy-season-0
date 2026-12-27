@@ -129,7 +129,7 @@
             <div class="copy">
               <div class="head">
                 <strong>{item.title}</strong>
-                <em class:action={item.badge === "1 action"}>{item.badge}</em>
+                <em class={{ action: item.badge === "1 action" }}>{item.badge}</em>
               </div>
               <p>{item.summary}</p>
             </div>

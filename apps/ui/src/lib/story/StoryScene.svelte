@@ -154,9 +154,8 @@
   {#if incoming}
     <div class="cast">
       {#each onStage as picture (picture.pose.src)}
-        {@const waiting = picture !== incoming}
-        <div class="picture" class:posed={picture.ready} class:explaining={annotated} class:written={picture.written} data-speaker={picture.speaker}
-          class:standby={waiting && picture.speaker !== incoming.speaker} aria-hidden={waiting || undefined} inert={waiting}
+        {const waiting = $derived(picture !== incoming)}
+        <div class={['picture', { posed: picture.ready, explaining: annotated, written: picture.written, standby: waiting && picture.speaker !== incoming.speaker }]} data-speaker={picture.speaker} aria-hidden={waiting || undefined} inert={waiting}
           data-motion={picture.ready ? actor("portrait", picture.speaker) : undefined}>
           <CastPortrait pose={picture.pose} name={picture.name} bind:ready={picture.ready} />
         </div>
@@ -169,7 +168,7 @@
 
 <section
   bind:this={scene} data-story-scene data-choreography={campaign ? undefined : ""}
-  class="scene" class:conversation class:solo class:reduced={soundscape.prefersReduced} data-speaker={current?.actor.id}
+  class={['scene', { conversation, solo, reduced: soundscape.prefersReduced }]} data-speaker={current?.actor.id}
   aria-label={readingTitle(reading)} style:background-image={`url(${deskBackdropUrl(palette)})`}
   {@attach feedback("StoryScene", () => ({ ref: reading.ref, line }))}
 >
@@ -182,7 +181,7 @@
       {/key}
     </div>
   {/if}
-  <div class="stage" class:scoring={assessment && portrait} class:transport={solo && recorded && printed}>
+  <div class={['stage', { scoring: assessment && portrait, transport: solo && recorded && printed }]}>
     {#if assessment}
       <div class="tally" data-ping={`assessment:${assessment.which}`} data-motion={actor("sheet", assessment.which)}>
         {#key assessment.which}<AssessmentSlip score={assessment} {palette} {speed} animate={!soundscape.prefersReduced && (campaign?.moving() ?? true)} />{/key}
@@ -195,7 +194,7 @@
         {#key id}
         <article data-ping={`dialogue:${reading.ref}:${line}`} data-motion={actor("dialogue", id)} aria-live="polite" aria-atomic="true">
           {#if recorded}
-            <div class="tape" class:rolling={speaking && !soundscape.voiceLoading && !soundscape.prefersReduced} aria-hidden="true">
+            <div class={['tape', { rolling: speaking && !soundscape.voiceLoading && !soundscape.prefersReduced }]} aria-hidden="true">
               {#each [0, 1] as reel (reel)}
                 <div class="reel" data-ambient-animation>
                   {#each [0, 120, 240] as angle (angle)}<i style:transform={`rotate(${angle}deg)`}></i>{/each}
@@ -207,7 +206,7 @@
             {current.actor.name}
             {#if current.medium}<small>{current.medium}</small>{/if}
           </h2>
-          <p class:sr-only={printed} class:long={current.line.text.length > 350}>
+          <p class={{ 'sr-only': printed, long: current.line.text.length > 350 }}>
             {#if printed}{current.line.text}{:else}<RulesCopy text={current.line.text} help quoted />{/if}
           </p>
         </article>

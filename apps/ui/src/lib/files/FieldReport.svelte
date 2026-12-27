@@ -19,7 +19,7 @@
     {#if stamp === "Select"}
       <span class="pick">Select {number}</span>
     {:else if stamp}
-      {#key stamp}<span data-response class="stamp" class:discard={stamp === "Destroy"}>{stamp}</span>{/key}
+      {#key stamp}<span data-response class={['stamp', { discard: stamp === "Destroy" }]}>{stamp}</span>{/key}
     {/if}
   </span>
 </PaperSheet>

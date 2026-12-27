@@ -19,16 +19,16 @@
 <div class="cards" role="group" aria-label="Field manual · Action references" {@attach feedback("ActionReferences")}>
   <h3>Field manual · Actions</h3>
   {#each prints as card, copy (card.color)}
-    {@const { w, h, owner, slots } = card}
-    {@const filed = slots.every((_, label) => arrived(copy, label))}
-    {@const cardFace = filed ? card.earned : card.current}
-    {@const actions = cardFace.face.kind === "reference" ? cardFace.face.stickers.map(s => s.title) : []}
-    <figure class:main={!copy} style:--ratio={w / h}>
+    {const { w, h, owner, slots } = $derived(card)}
+    {const filed = $derived(slots.every((_, label) => arrived(copy, label)))}
+    {const cardFace = $derived(filed ? card.earned : card.current)}
+    {const actions = $derived(cardFace.face.kind === "reference" ? cardFace.face.stickers.map(s => s.title) : [])}
+    <figure class={{ main: !copy }} style:--ratio={w / h}>
       <figcaption>{owner}</figcaption>
       <div class="print" role="img" aria-label={[cardFace.title, ...actions].join(" · ")} aria-describedby={"reference-" + card.color}>
         <canvas aria-hidden="true" {@attach printFace(card.print)}></canvas>
         {#each slots as slot, label (label)}
-          <span data-slot={label + "-" + copy} class:filled={arrived(copy, label)}
+          <span data-slot={label + "-" + copy} class={{ filled: arrived(copy, label) }}
             style:left={slot.left / w * 100 + "%"} style:top={slot.top / h * 100 + "%"}
             style:width={slot.width / w * 100 + "%"} style:height={slot.height / h * 100 + "%"}></span>
         {/each}

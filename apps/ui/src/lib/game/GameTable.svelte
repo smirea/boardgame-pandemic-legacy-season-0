@@ -894,16 +894,16 @@
 </script>
 
 {#snippet handActions(id: string, seat: SeatId)}
-  {@const items = uses(id, seat)}
+  {const items = $derived(uses(id, seat))}
   {#if items.length && items.every(o => o.command.type === "ACTION")}
     {@render shortcuts(groupActions(items), next => cardOrders(next, id), id, true)}
   {/if}
 {/snippet}
 
 {#snippet shortcuts(groups: ReturnType<typeof groupActions>, source: OrderSource, id?: string, floating = false)}
-  <div class="shortcuts" class:floating>
+  <div class={['shortcuts', { floating }]}>
     {#each groups as [kind, items] (kind)}
-      {@const [name, icon] = orders[kind]}
+      {const [name, icon] = $derived(orders[kind])}
       <button class="primary" type="button" data-ping={`action:${kind}`} onclick={() => shortcut(kind, items, source, id)}>
         <InlineSymbol id={icon} /> {name} {immediate(view, items, !!id) ? "now" : "→"}
       </button>
@@ -915,7 +915,7 @@
   <DeckTally {assets} game={supplies!} live={game!} tally={quickTally!} {pile} onknown={() => detail = { kind: "known" }} />
 {/snippet}
 
-<div bind:this={stage} data-game-table class="table" class:zoomed={mapMoved()} class:opening={view.phase === "setup.threat"}
+<div bind:this={stage} data-game-table class={["table", { zoomed: mapMoved(), opening: view.phase === "setup.threat" }]}
   style:--map-top={clearances?.fullRows ? panels.covered[0]!.height + "px" : undefined}
   onpointerdowncapture={press} onkeydown={stepCard} oncontextmenu={cancelOrder} {@attach feedback("GameTable", () => ({ phase: view.phase, turn: game?.turn }))}>
   {#if game && viewer && choice && !eventSelection}
@@ -935,12 +935,12 @@
     {cityHint} cityTelemetry={hoverTelemetry} tally={quickTally} onreserve={() => onfiles("reserve")} {risks} {riskSpotlights} deckSheet={supplies ? deckSheet : undefined} onriskhover={active => riskHover = active}
     oncity={city} onperson={person} ondeck={deck} onmonth={(month) => detail = { kind: "calendar", month }} onthreat={threat} {onbox} />
   {#each piecePrompts as point (point.id)}
-    <span class="piece-cue" class:pawn={!!point.seat} style:left={pxToRem(point.x)} style:top={pxToRem(point.y)}>
+    <span class={['piece-cue', { pawn: !!point.seat }]} style:left={pxToRem(point.x)} style:top={pxToRem(point.y)}>
       <Beacon preset="nextAction" />
     </span>
   {/each}
   {#if ring && clearances}
-    {@const activeRing = ring}
+    {const activeRing = $derived(ring)}
     {#key activeRing.id}
       <CityRing {view} city={activeRing.id} groups={activeRing.groups} anchor={activeRing.anchor} left={activeRing.left} frame={clearances}
         onclose={() => ringChoice = undefined}
@@ -970,13 +970,13 @@
       <div class="period">
         <div class="corner">
           {#if onmenu}
-            <button bind:this={menuButton} class="menu" class:attention={!!seatStatus} type="button"
+            <button bind:this={menuButton} class={['menu', { attention: !!seatStatus }]} type="button"
               aria-label={seatStatus ? seatStatus + " · Table menu" : "Table menu"} onclick={onmenu}>
               {#if seatStatus}<span>{seatStatus}</span>{/if}☰
             </button>
           {/if}
           {#if !session.readOnly}
-            <span class="tools-gap" class:with-erase={!!session.sketch.drawings[session.player]?.length} class:with-reset={mapMoved()} aria-hidden="true"></span>
+            <span class={["tools-gap", { "with-erase": !!session.sketch.drawings[session.player]?.length, "with-reset": mapMoved() }]} aria-hidden="true"></span>
           {/if}
         </div>
         {#if issued.length}
@@ -985,7 +985,7 @@
               <button class="operations" data-ping="hud:operations" onclick={() => onfiles("operations")} type="button" aria-label="Inspect Operations cards">
                 Ops
                 {#each issued as item (item.number)}
-                  <b class:waived={item.ignored}>{item.number}</b>
+                  <b class={{ waived: item.ignored }}>{item.number}</b>
                   {#if item.usesLeft !== undefined}<span>{item.usesLeft} left</span>{/if}
                 {/each}
               </button>
@@ -1012,7 +1012,7 @@
       <Orders bind:this={panel} view={reported} cleanup={board?.cleanupPacket()} placement={report?.placement} localPlayers={session.localPlayers} {presenting} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} passive={ordersPassive} {deckPrompt} drawingPair={!!pair} resolvingDraw={report?.dealing === false} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} {reopen} onchoose={begin} oncommand={commit} />
       <nav aria-label="Table supplies">
         {#if sites.length > 1 || (sites.length && !site)}
-          <button bind:this={blueprintButton} type="button" class:blue={!!site} data-ping="hud:blueprints" onclick={() => {
+          <button bind:this={blueprintButton} type="button" class={{ blue: !!site }} data-ping="hud:blueprints" onclick={() => {
             if (sites.length > 1) detail = { kind: "sites" };
             else showSite(sites[0]);
           }}>{sites.length > 1 ? "Blueprints" : "Blueprint"}</button>
@@ -1027,9 +1027,9 @@
         view={reported} cards={current.game!.players[viewer].hand} motion={board?.handMotion(viewer)} seat={viewer} targeted={eventSelection ? eventPieces?.has(viewer) : targets?.has(viewer)} stock={assets} {selected} onportrait={person} oncard={card} />
     </div>
     {#if eventSelection && detail?.kind === "card"}
-      {@const event = detail}
-      {@const holder = eventHolder}
-      {@const discard = uses(event.id, event.seat).find(o => o.command.type === "DECIDE" && (o.command.answer.t === "hand-limit" || o.command.answer.t === "discard-card"))}
+      {const event = $derived(detail)}
+      {const holder = $derived(eventHolder)}
+      {const discard = $derived(uses(event.id, event.seat).find(o => o.command.type === "DECIDE" && (o.command.answer.t === "hand-limit" || o.command.answer.t === "discard-card")))}
       <div bind:this={commandBar} class="event">
         <EventBar selection={eventSelection} stock={assets}
           onplay={holder ? play => commit({ type: "PLAY", player: holder, play }) : undefined}
@@ -1045,7 +1045,7 @@
           <ThreatSpread view={knowledge} stock={assets} device={detail.device} liveStage={session.liveStage?.kind === "forecast" ? session.liveStage : null} onclose={() => detail = null} />
         </div>
       {:else}
-        <article class:archive={detail.kind === "history"}
+        <article class={{ archive: detail.kind === "history" }}
           data-ping-no-feedback
           data-ping-fallback={
             detail.kind === "card" ? `seat:${detail.seat}`
@@ -1059,8 +1059,8 @@
               <button type="button" class="close" aria-label="Close inspection"
                 onclick={() => { detail = null; printFlipped = false; }}>×</button>
               {#if detail.kind === "card"}
-                {@const item = detail}
-                {@const choices = uses(item.id, item.seat)}
+                {const item = $derived(detail)}
+                {const choices = $derived(uses(item.id, item.seat))}
                 <div class="pair">
                   <div class="print" data-ping={`card:${item.id}`} data-motion={actor("panel", "inspection/" + item.seat + "/" + item.id)} data-origin={actor("slot", item.seat + "/" + item.id)}><PlayingCard stock={assets} card={item.card} /></div>
                   <div>
@@ -1073,7 +1073,7 @@
                     {#if choices.length && choices.every(o => o.command.type === "ACTION")}
                       {@render shortcuts(groupActions(choices), next => cardOrders(next, item.id), item.id)}
                     {:else if choices.length === 1 && choices[0]!.command.type === "DECIDE"}
-                      {@const decision = choices[0]!}
+                      {const decision = $derived(choices[0]!)}
                       <button class="primary" type="button" onclick={() => commit(decision.command)}>{orderLabel(view, decision)}</button>
                     {:else if choices.length}
                       <button class="primary" type="button" onclick={() => begin(item.card.title, choices, item.id)}>Use card →</button>

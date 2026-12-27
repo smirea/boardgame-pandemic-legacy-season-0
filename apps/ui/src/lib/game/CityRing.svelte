@@ -74,16 +74,16 @@
 <svelte:window onclickcapture={outside} />
 
 <nav bind:this={menu} aria-label={pack.cityById[city].name} data-ping-group={`city:${city}`} data-city-ring={city}
-  class:stacked style:top={stacked ? pxToRem(frame.top) : undefined} style:height={stacked ? pxToRem(available) : undefined}
+  class={{ stacked }} style:top={stacked ? pxToRem(frame.top) : undefined} style:height={stacked ? pxToRem(available) : undefined}
   style:left={stacked ? pxToRem(layout[0]!.x - remToPx(0.5)) : undefined}>
   {#each groups as [kind, items], index (kind)}
-    {@const command = items[0]!.command}
-    {@const free = command.type === "ACTION" && isFreeAction(command.action)}
-    {@const now = immediate(view, items, true)}
-    {@const payment = items[0]!.payment}
-    {@const totalCards = payment ? payment.count + (command.type === "ACTION" && command.action.a === "build-safehouse" && "card" in command.action && command.action.card ? 1 : 0) : 0}
-    {@const cost = kind === "commercial-flight" ? routeHint(view, city, items)
-      : kind === "unrecorded-flight" ? "Discard card" : totalCards ? `${totalCards} ${totalCards === 1 ? "card" : "cards"}` : now ? "Now" : "Choose"}
+    {const command = $derived(items[0]!.command)}
+    {const free = $derived(command.type === "ACTION" && isFreeAction(command.action))}
+    {const now = $derived(immediate(view, items, true))}
+    {const payment = $derived(items[0]!.payment)}
+    {const totalCards = $derived(payment ? payment.count + (command.type === "ACTION" && command.action.a === "build-safehouse" && "card" in command.action && command.action.card ? 1 : 0) : 0)}
+    {const cost = $derived(kind === "commercial-flight" ? routeHint(view, city, items)
+      : kind === "unrecorded-flight" ? "Discard card" : totalCards ? `${totalCards} ${totalCards === 1 ? "card" : "cards"}` : now ? "Now" : "Choose")}
     <button type="button" data-ping={`action:${kind}`} style:left={stacked ? undefined : pxToRem(layout[index]!.x)} style:top={stacked ? undefined : pxToRem(layout[index]!.y)}
       onclick={() => onpick(kind, items)}>
       <Beacon shape="box" preset="radialAction" />

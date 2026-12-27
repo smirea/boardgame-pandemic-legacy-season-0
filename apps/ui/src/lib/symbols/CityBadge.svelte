@@ -24,14 +24,14 @@
   const width = $derived(size === "inline" ? "1.22em" : size === "fill" ? "100%" : ICON_SIZE_VARS[size]);
 </script>
 
-<svg viewBox="-28 -28 56 56" style:width style:height={width} class:empty={outline}
+<svg viewBox="-28 -28 56 56" style:width style:height={width} class={{ empty: outline }}
   role={labeled ? "img" : undefined} aria-hidden={labeled ? undefined : "true"}
   aria-label={labeled ? token.label + (mark ? " · " + SYMBOL_BY_ID[mark].label : "") : undefined}>
   <path d={shape.path} fill={outline ? "none" : `var(${token.colorToken})`}
     stroke={outline ? `var(${token.colorToken})` : mark ? "none" : badgeInterior} stroke-width={outline ? 4 : 2} />
   {#if mark}
-    {@const glyph = badgeGlyph(id, mark)}
-    {@const icon = TRACED_ICONS[mark]}
+    {const glyph = $derived(badgeGlyph(id, mark))}
+    {const icon = $derived(TRACED_ICONS[mark])}
     <g transform={`scale(${badgeInset})`}>
       <path d={shape.path} fill={badgeInterior} />
       <svg x={-glyph.size / 2} y={shape.offset - glyph.size / 2} width={glyph.size} height={glyph.size} viewBox={icon.viewBox}>

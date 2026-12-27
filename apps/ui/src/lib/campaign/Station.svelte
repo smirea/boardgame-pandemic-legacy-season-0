@@ -264,7 +264,7 @@
     {/if}
   {/if}
     {#snippet failed(error)}
-      {@const active = session?.view && session.mode !== "join" ? session : undefined}
+      {const active = $derived(session?.view && session.mode !== "join" ? session : undefined)}
       <CrashScreen {error} message="Reload to reopen the table." onreload={() => location.reload()}
         exportSave={active && (() => JSON.stringify(active.exportSave()))}
         saveFilename={active && active.roomTitle + ".json"} />

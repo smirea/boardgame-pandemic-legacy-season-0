@@ -131,10 +131,10 @@
       </thead>
       <tbody>
         {#each editions as edition (edition.color + edition.affiliation)}
-          <tr class:active={sameBook(edition, selected)}>
+          <tr class={{ active: sameBook(edition, selected) }}>
             <th scope="row">{edition.color}<br />{edition.affiliation}</th>
             {#each edition.awards as award (award.item.id)}
-              {@const item = award.item}
+              {const item = $derived(award.item)}
               <td>
                 <button type="button" class="award"
                   aria-label={item.label + " · " + edition.color + " " + edition.affiliation + " · " + (award.region === "world" ? "Full passport" : pack.regionNames[award.region])}

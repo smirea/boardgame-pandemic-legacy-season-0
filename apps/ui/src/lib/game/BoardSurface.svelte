@@ -279,7 +279,7 @@
 </script>
 
 <svelte:document onvisibilitychange={() => { if (document.hidden) motion.restore(view); }} />
-<div bind:this={anchor} class="board" {@attach navigation.attach} class:dragging={navigation.dragging} aria-busy={motion.busy} inert={covered}
+<div bind:this={anchor} class={['board', { dragging: navigation.dragging }]} {@attach navigation.attach} aria-busy={motion.busy} inert={covered}
   {@attach feedback("BoardSurface", () => ({ covered, cityOnly, targeting, busy: motion.busy }))}>
   <Desk
     {table} {navigation} {panels} {showReset} {...assets} ambient="off" boardPieces={motion.board.pieces} shelf={motion.board.shelf} mapStickers={motion.board.stickers}
@@ -308,10 +308,10 @@
 </div>
 
 {#if motion.introduction}
-  {@const intro = motion.introduction}
-  {@const seat = intro.view.game!.active}
-  {@const name = nameOf(intro.view, seat)}
-  {@const rate = Math.max(0.25, session.playbackRate)}
+  {const intro = $derived(motion.introduction)}
+  {const seat = $derived(intro.view.game!.active)}
+  {const name = $derived(nameOf(intro.view, seat))}
+  {const rate = $derived(Math.max(0.25, session.playbackRate))}
   {#key intro}
     <TurnInterlude data-turn-intro="" {name} color={assets.palette.seat[passportForSeat(intro.view, seat)].color}
       mine={!session.readOnly && seat === intro.view.viewerSeat}

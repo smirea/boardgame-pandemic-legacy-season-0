@@ -110,8 +110,8 @@
   <div class="spread">
     {#each turning ? [previous, current] : [current] as number (number)}
       {#each [0, 1] as side (side)}
-        {@const rotation = angle(side, number === current)}
-        <div class="leaf" class:right={side === 1} class:above={rotation !== 0}
+        {const rotation = $derived(angle(side, number === current))}
+        <div class={['leaf', { right: side === 1, above: rotation !== 0 }]}
           inert={number !== current || busy || (!!picker && side === 0)}
           style:transform={'rotateY(' + rotation + 'deg)'}>
           <div class="face">
@@ -122,11 +122,11 @@
                 onfit={onfit && !scratch && !alias.burned ? () => onfit(alias.affiliation) : undefined}
                 scratch={scratch?.revealed ? undefined : scratch} />
             {:else}
-              <div class="credentials" class:editing={!!action}>
+              <div class={['credentials', { editing: !!action }]}>
                 {#if picker}
                   {@render picker()}
                 {:else}
-                  <div class="held" class:editing={!!edit}>
+                  <div class={['held', { editing: !!edit }]}>
                     <Credentials {palette} {alias} {used} />
                     {#if edit}<div class="edit">{@render edit()}</div>{/if}
                   </div>

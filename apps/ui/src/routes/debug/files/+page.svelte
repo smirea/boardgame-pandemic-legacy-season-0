@@ -254,7 +254,7 @@
     <div class="copies" data-debug-fixture>
       {#await stock then ready}
         {#each party.table.seats as seat (seat.seat)}
-          {@const card = referenceForSeat(passportForSeat(staged, seat.seat), staged.campaign)}
+          {const card = $derived(referenceForSeat(passportForSeat(staged, seat.seat), staged.campaign))}
           <button type="button" onclick={() => references(seat.player)}>
             <PlayingCard stock={ready} {card} thumbnail />
           </button>
@@ -321,7 +321,7 @@
     </div>
     <h2>Evaluation and report outcomes</h2>
     {#each ["03-06", "05-06", "06-01", "06-07", "08-09", "10-05", "12-01", "sealed-12-01", "12-08", "sealed-12-08"] as code (code)}
-      {@const item = legacy("legacy/" + code)}
+      {const item = $derived(legacy("legacy/" + code))}
       <details>
         <summary>Legacy {code}</summary>
         <p>{item.front}{"\n"}{item.back}</p>

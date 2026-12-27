@@ -35,15 +35,15 @@
   });
 </script>
 
-<section bind:this={list} class:four={seats.length >= 4} class:two={seats.length <= 2} tabindex="-1" aria-label="Players" {@attach feedback("Seats")}>
+<section bind:this={list} class={{ four: seats.length >= 4, two: seats.length <= 2 }} tabindex="-1" aria-label="Players" {@attach feedback("Seats")}>
   {#each seats as entry, i (entry.seat)}
-    {@const color = passportForSeat(view, entry.seat)}
-    {@const person = people[i]!}
-    {@const away = !isPresent(room, entry.player)}
-    {@const active = view.game?.players[entry.seat]}
-    {@const city = active ? pack.cityById[active.location].name : null}
-    {@const ring = color === "black" ? "var(--seat-black-rim)" : palette.seat[color].color}
-    <div data-preview data-seat={entry.seat} class="seat" class:away class:you={person.player === me && !away} style:--color={ring}>
+    {const color = $derived(passportForSeat(view, entry.seat))}
+    {const person = $derived(people[i]!)}
+    {const away = $derived(!isPresent(room, entry.player))}
+    {const active = $derived(view.game?.players[entry.seat])}
+    {const city = $derived(active ? pack.cityById[active.location].name : null)}
+    {const ring = $derived(color === "black" ? "var(--seat-black-rim)" : palette.seat[color].color)}
+    <div data-preview data-seat={entry.seat} class={['seat', { away, you: person.player === me && !away }]} style:--color={ring}>
       <span class="portrait" aria-hidden="true">
         <AgentPortrait label={entry.name} {palette} seat={color} fill transparent />
       </span>
@@ -65,16 +65,16 @@
     </div>
   {/each}
   {#if request}
-    {@const id = request.vote.id}
-    {@const target = seats.find((s) => s.seat === request.seat)!}
-    {@const approved = request.vote.votes[me] === "yes"}
+    {const id = $derived(request.vote.id)}
+    {const target = $derived(seats.find((s) => s.seat === request.seat)!)}
+    {const approved = $derived(request.vote.votes[me] === "yes")}
     <div data-preview class="approval" data-seat={request.seat} aria-live="polite">
       <strong tabindex="-1">{request.candidate.id === target.player ? `Return ${target.name}’s seat?` : `Let ${request.candidate.name} cover ${target.name}?`}</strong>
       <p>Current game votes will reset.</p>
       <div class="voters">
         {#each request.voters as voter (voter)}
-          {@const person = roomAuthor(session, voter)}
-          {@const color = person.seat && passportForSeat(view, person.seat)}
+          {const person = $derived(roomAuthor(session, voter))}
+          {const color = $derived(person.seat && passportForSeat(view, person.seat))}
           <span class="voter">
             {#if color}<SeatAvatar {palette} seat={color} label={person.name} size="sm" onLight />{/if}
             {person.name}

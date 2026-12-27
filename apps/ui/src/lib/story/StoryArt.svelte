@@ -75,7 +75,7 @@
 
 <div class="art">
   {#key attempt}
-    <div class="image" class:waiting={!ready} {@attach delayNotice}>
+    <div class={['image', { waiting: !ready }]} {@attach delayNotice}>
       {#await load() then value}
         <div class="image" role="group" aria-label={kind} {@attach watch}>{@render children(value)}</div>
       {:catch}

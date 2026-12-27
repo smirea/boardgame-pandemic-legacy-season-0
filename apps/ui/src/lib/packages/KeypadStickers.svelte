@@ -100,10 +100,10 @@
     style:transform={packPose ? `translate(${packPose.x}px, ${packPose.y}px) scale(${packPose.scale})` : undefined}>
     <div class="backing"></div>
     {#each deck as item, i (item.id)}
-      {@const p = stage.poses[item.id]}
-      {@const slide = p?.filed ?? 0}
-      {@const lift = p?.lift ?? 0}
-      <div class="card" class:top={i === count || i === count - 1} class:moving={i === count - 1} class:waiting={i >= count}
+      {const p = $derived(stage.poses[item.id])}
+      {const slide = $derived(p?.filed ?? 0)}
+      {const lift = $derived(p?.lift ?? 0)}
+      <div class={['card', { top: i === count || i === count - 1, moving: i === count - 1, waiting: i >= count }]}
         style:transform={`translate(${slide * 118}%, ${slide * (i % 3 - 1)}%) rotate(${slide * (i % 7 - 3)}deg)`}>
         <PlayingCard {stock} card={item.card} thumbnail />
         <canvas {@attach item.sticker}

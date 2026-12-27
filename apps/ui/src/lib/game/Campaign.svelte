@@ -402,8 +402,8 @@
   onpointerdowncapture={checkPress} onclickcapture={checkClick}
   {@attach feedback("Campaign", () => ({ stage, month: view.campaign.month, phase: view.phase }))}>
   {#if replayFiles || (inspect && stage !== "passports" && (stage !== "forge" || aside))}
-    {@const reader = narration(session)}
-    <div class="peek" class:docked={!!upkeep} class:aside class:signing={stage === "forge" && !aside} inert={inspecting || !!undoVote}>
+    {const reader = $derived(narration(session))}
+    <div class={['peek', { docked: !!upkeep, aside, signing: stage === "forge" && !aside }]} inert={inspecting || !!undoVote}>
       {#if reader && !aside && moment?.kind !== "reading"}
         <span class="reader" role="status" data-ping="story:narrator">Narration Master · {reader.label}</span>
       {/if}
@@ -429,15 +429,15 @@
     onreset={!covered && !inspecting && desk?.mapMoved() ? () => desk?.fitMap() : undefined}
     writing={!covered && !!communication?.writing} sequence={covered}>
     {#snippet children(marks)}
-      <div class="base" class:docked={!!upkeep} data-ping-fallback="hud:board" data-ping-no-feedback inert={!!undoVote || covered || !!folder || !!guide?.handbook}>
+      <div class={['base', { docked: !!upkeep }]} data-ping-fallback="hud:board" data-ping-no-feedback inert={!!undoVote || covered || !!folder || !!guide?.handbook}>
         <GameTable bind:this={desk} {upkeep} {marks} {session} assets={tableAssets} {covered} obscured={!!undoVote || paused || !!folder || !!guide?.handbook} onmenu={onmenu && openSeats} {onfiles} {seatStatus} onbox={stage && !inventory ? undefined : () => inventory = true} onpassport={stage ? undefined : (seat) => booklets = passportForSeat(view, seat)} passive={settling || stage !== null || session.readOnly} />
       </div>
     {/snippet}
   </TableTalk>
   {#if stage}
-    <div class="cover" class:docked={!!upkeep} data-motion-hidden={aside ? "" : undefined} class:aside inert={!!undoVote || aside || !!folder || !!guide?.handbook}>
+    <div class={['cover', { docked: !!upkeep, aside }]} data-motion-hidden={aside ? "" : undefined} inert={!!undoVote || aside || !!folder || !!guide?.handbook}>
       {#key stage}
-        <div class="surface" class:replayForge={replayFiles && stage === "forge"} inert={replayCover} data-replay-cover={replayCover ? "" : undefined}>
+        <div class={['surface', { replayForge: replayFiles && stage === "forge" }]} inert={replayCover} data-replay-cover={replayCover ? "" : undefined}>
           {#if stage === "tally" || stage === "annual" || stage === "over" || stage === "finished" || stage === "upkeep"}
             <Resolution bind:this={resolution} {session} {palette} {onmenu} />
           {:else if moment}
@@ -459,7 +459,7 @@
           {:else if stage === "lobby"}
             <Lobby {session} {view} {palette} onmenu={onmenu && openSeats} onfiles={() => onfiles("intelligence")} />
           {:else if stage === "decision"}
-            <div class="paperwork" class:group={session.mode !== "solo"}>
+            <div class={['paperwork', { group: session.mode !== "solo" }]}>
               <FieldFiles {view} {palette} section="decision" ballot={fileBallot} {proposals} solo={session.mode === "solo"}
                 onanswer={canAdvance(session) ? propose : undefined} />
             </div>
@@ -498,10 +498,10 @@
     </div>
   {/if}
   {#if vote && !settling && !aside && !folder && !guide?.handbook && session.mode !== "solo"}
-    <div class="votes" class:inplay={!stage} inert={inspecting || !!undoVote}><VoteStrip {session} {view} {palette} onagree={agree} /></div>
+    <div class={['votes', { inplay: !stage }]} inert={inspecting || !!undoVote}><VoteStrip {session} {view} {palette} onagree={agree} /></div>
   {/if}
   {#if onmenu && seatStatus && (covered || !!upkeep || !!undoVote)}
-    <button type="button" class="attendance" class:over-top={!!undoVote} hidden={!undoVote && (!!folder || !!guide?.handbook)} inert={inspecting && !undoVote} data-preview data-seat-menu onclick={openSeats}>{seatStatus}</button>
+    <button type="button" class={['attendance', { 'over-top': !!undoVote }]} hidden={!undoVote && (!!folder || !!guide?.handbook)} inert={inspecting && !undoVote} data-preview data-seat-menu onclick={openSeats}>{seatStatus}</button>
   {/if}
   {#if undoVote && onmenu}
     <div class="undo-menu" data-preview>
@@ -519,8 +519,8 @@
     </Scrim>
   {/if}
   {#if showRetry}
-    {@const raised = covered || inspecting || (replayCover && !!upkeep)}
-    <div class="print-retry" class:raised data-preview>
+    {const raised = $derived(covered || inspecting || (replayCover && !!upkeep))}
+    <div class={['print-retry', { raised }]} data-preview>
       {@render printNotice(failures, undefined, !raised)}
     </div>
   {/if}

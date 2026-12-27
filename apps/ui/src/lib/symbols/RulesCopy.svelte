@@ -73,7 +73,7 @@
 {/if}
 {/snippet}
 
-{#each terms as term (term.start)}{@render ordinary(term.before)}{#if interactive}<span class:joined={!!term.after}><RuleTerm
+{#each terms as term (term.start)}{@render ordinary(term.before)}{#if interactive}<span class={{ joined: !!term.after }}><RuleTerm
   topic={term.topic} symbol={term.symbol} mention={term.mention} text={term.label}
 />{term.after}</span>{:else}<span class="lead"><InlineSymbol id={term.symbol} text={term.label} />&nbsp;{term.lead}</span>{term.tail}{/if}{/each}{@render ordinary(text.slice(terms.at(-1)?.cursor ?? 0))}
 

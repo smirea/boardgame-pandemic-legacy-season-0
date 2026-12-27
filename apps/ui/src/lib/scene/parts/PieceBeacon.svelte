@@ -24,7 +24,7 @@
 </script>
 
 <HTML center calculatePosition={project} zIndexRange={[0, 0]} wrapperClass="piece-beacon">
-  <div class:base style:opacity style:width={pxToRem(width)} style:height={pxToRem(height)}>
+  <div class={{ base }} style:opacity style:width={pxToRem(width)} style:height={pxToRem(height)}>
     <Beacon {shape} {preset} {color} />
   </div>
 </HTML>

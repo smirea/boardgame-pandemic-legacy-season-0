@@ -35,7 +35,7 @@
 
 <div data-card-pick data-ping-fallback="hud:orders" {@attach feedback("CardPick", () => ({ prompt, count: options.length }))}>
   <strong aria-live="polite">{prompt} · {options.filter(option => option.selected).length} selected</strong>
-  <div bind:this={spread} class="spread" class:grouped={groups.size > 1}>
+  <div bind:this={spread} class={['spread', { grouped: groups.size > 1 }]}>
     {#each groups as [group, cards] (group)}
       <div class="row" role="group" aria-label={group ?? prompt}>
         {#if group}<b>{group}</b>{/if}

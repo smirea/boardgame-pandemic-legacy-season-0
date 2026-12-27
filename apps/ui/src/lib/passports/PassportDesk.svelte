@@ -83,12 +83,12 @@
   }
 </script>
 
-<section data-choreography class:restored={restored()} bind:this={desk} aria-label="Passports" style:--seat={'var(--seat-' + color + ')'}
+<section data-choreography class={{ restored: restored() }} bind:this={desk} aria-label="Passports" style:--seat={'var(--seat-' + color + ')'}
   {@attach feedback("PassportDesk", () => ({ color, affiliation: selected }))}>
   <aside>
     {#if onclose}<button type="button" class="close" onclick={onclose}>← Return</button>{/if}
     {#if showStatus && player?.tempAlias}
-      {@const job = temporaryCard(player.tempAlias)}
+      {const job = $derived(temporaryCard(player.tempAlias))}
       <InspectSlip {palette} headline={job.name} stamp="Temporary alias" compact retainOnActivation
         pinned={temporaryPinned} ondismiss={dismissTemporary}>
         {#snippet trigger()}
@@ -107,7 +107,7 @@
     {/if}
     <div class="stack">
       {#each issued as affiliation, i (affiliation)}
-        {@const alias = aliases[affiliation]}
+        {const alias = $derived(aliases[affiliation])}
         <button type="button" class="closed" data-ping={`passport:${color}:${affiliation}`} data-home={actor("book", color + affiliation)} aria-pressed={affiliation === selected}
           disabled={!!pending || scratch?.revealed}
           style:--delay={i * 125 + "ms"}

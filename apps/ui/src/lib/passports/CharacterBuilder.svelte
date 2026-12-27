@@ -427,7 +427,7 @@
         <h2 data-vote-return tabindex="-1"><InlineSymbol id={affiliation} /> Aliases signed</h2>
         <div class="passports">
           {#each PASSPORT_COLORS.filter(color => signed[color]) as color (color)}
-            {@const entry = signed[color]!}
+            {const entry = $derived(signed[color]!)}
             <button type="button" data-review={color} data-motion={actor("slot", color + "-" + affiliation)} style:--stripe={`var(--seat-${color})`}
               onclick={() => { focus = { turn, color }; opened = { key: color + "-" + affiliation, turn }; }}>
               <span>{wearer(color)?.name ?? "Reserve"}</span>
@@ -468,11 +468,11 @@
         }}
       >
         {#snippet header()}
-          <div class="seats" class:roster={!workbench} role="group" aria-label="Operatives">
+          <div class={['seats', { roster: !workbench }]} role="group" aria-label="Operatives">
             {#each seats as color (color)}
-              {@const owner = wearer(color)}
-              {@const alias = signed[color]?.name ?? drafts[color + "-" + affiliation]?.name}
-              {@const label = owner?.name || alias?.trim() || defaults[color].name}
+              {const owner = $derived(wearer(color))}
+              {const alias = $derived(signed[color]?.name ?? drafts[color + "-" + affiliation]?.name)}
+              {const label = $derived(owner?.name || alias?.trim() || defaults[color].name)}
               <button
                 class="seat" data-ping={`forge-seat:${color}`} data-motion={actor("slot", "seat/" + color)}
                 data-briefing-step={live && seat === color ? "" : undefined}
@@ -482,11 +482,11 @@
                 aria-label={workbench ? `Select ${color} operative` : undefined}
                 onclick={() => (focus = { turn, color })}
               >
-                <i class:light={color === "white" || color === "pink"} style:background={`var(--seat-${color})`}>
+                <i class={{ light: color === "white" || color === "pink" }} style:background={`var(--seat-${color})`}>
                   {#if signed[color]}<span data-ink aria-label="Signed">✓</span>{/if}
                 </i>
                 {#if !workbench}
-                  <span class="label" class:long={label.length > 15}>{label}</span>
+                  <span class={['label', { long: label.length > 15 }]}>{label}</span>
                 {/if}
               </button>
             {/each}
@@ -515,7 +515,7 @@
     </div>
   {/if}
   {#if turn && !inspecting}
-    {@const who = wearer(turn)?.name || defaults[turn].name}
+    {const who = $derived(wearer(turn)?.name || defaults[turn].name)}
     <div class="signing" role="status">
       <span>{seats.indexOf(turn) + 1} / {seats.length}</span>
       {#if seat !== turn}
@@ -551,8 +551,7 @@
       placeholder="Enter alias"
       maxlength="36"
       readonly={pending}
-      class:extended={name.length > 16}
-      class:long={name.length > 26}
+      class={{ extended: name.length > 16, long: name.length > 26 }}
       required
       value={name}
       onfocus={(e) => e.currentTarget.select()}
@@ -607,8 +606,8 @@
 {#snippet occupationSlips()}
   <div class="occupations" role="group" aria-label="Occupation" bind:this={slips} {@attach feedback("OccupationPicker", () => ({ affiliation }))}>
     {#each occupations as job (job.id)}
-      {@const reserved = taken.get(job.id)}
-      {@const jobMechanics = referencedMechanics(job.text, topic => guide?.allows(topic) ?? true)}
+      {const reserved = $derived(taken.get(job.id))}
+      {const jobMechanics = $derived(referencedMechanics(job.text, topic => guide?.allows(topic) ?? true))}
       <button
         type="button"
         data-ping={`occupation:${job.id}`}

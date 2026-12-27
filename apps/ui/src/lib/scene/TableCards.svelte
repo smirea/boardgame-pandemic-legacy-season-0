@@ -397,31 +397,31 @@
   <EscalationSequence scene={{ kind: "draw", progress }} pursuit={motion.lastSettled?.game?.escalationIncludesPursuit} reduced={motion.table.reduced} />
 {/if}
 {#each spread as card, i (card.id)}
-  {@const pose = discardSlot(i)}
-  <button type="button" class="laid" class:overlapped={i + 1 < spread.length} class:revealed={revealed === card.id}
+  {const pose = $derived(discardSlot(i))}
+  <button type="button" class={['laid', { overlapped: i + 1 < spread.length, revealed: revealed === card.id, reduced: motion.table.reduced }]}
     {@attach hoverOrHold(() => { revealed = card.id; }, () => { revealed = undefined; })}
     style={position(pose)} style:--straighten={-pose.turn + "deg"} style:--exposed={stride * 100 + "%"}
     disabled={slipDisabled || motion.busy || !!inspecting} data-ping={`card:${card.id}`} data-ping-fallback="deck:threat-discard"
-    aria-label={`Threat ${i + 1} · ${card.print.title}`} class:reduced={motion.table.reduced}
+    aria-label={`Threat ${i + 1} · ${card.print.title}`}
     {@attach feedback("Flipped Threat", () => ({ card: card.id }))}>
     <span class="face"><PlayingCard stock={assets} card={card.print} /></span>
     <span class="consequence">{@render incidentNote(card.print)}</span>
   </button>
 {/each}
 {#if stock.end.length}
-  {@const pose = pile("end")}
+  {const pose = $derived(pile("end"))}
   <div class="end-stack" style={position(pose)}>
     <GameEndPile {assets} cards={stock.end} width={pose.width} disabled={slipDisabled || !!inspecting || !!flight} reduced={motion.table.reduced} />
   </div>
 {/if}
 {#each discards as item (item.key)}
-  {@const stacked = item.key === "threatDiscard" && spread.length > 0}
-  {@const top = stacked ? stock.threatDiscard.at(-(spread.length + 1)) : stock[item.key].at(-1)}
-  {@const count = stock[item.key].length}
+  {const stacked = $derived(item.key === "threatDiscard" && spread.length > 0)}
+  {const top = $derived(stacked ? stock.threatDiscard.at(-(spread.length + 1)) : stock[item.key].at(-1))}
+  {const count = $derived(stock[item.key].length)}
   {#if top}
-    {@const depthCount = stacked ? count - spread.length : count}
-    {@const listed = item.key === "playerDiscard" ? tally?.player.discard : tally?.threat.discard.length}
-    <div class="discard-pile" class:landscape={item.key === "threatDiscard"} style={position(pile(item.key))}>
+    {const depthCount = $derived(stacked ? count - spread.length : count)}
+    {const listed = $derived(item.key === "playerDiscard" ? tally?.player.discard : tally?.threat.discard.length)}
+    <div class={['discard-pile', { landscape: item.key === "threatDiscard" }]} style={position(pile(item.key))}>
       <InspectSlip palette={assets.palette} headline={`${item.label} · ${listed ?? count}`} placement="top" interactive wide
         align={item.key === "playerDiscard" ? "right" : "left"} disabled={pileSlipDisabled || !deckSheet || (stacked && motion.busy)}>
         {#snippet trigger()}
@@ -439,7 +439,7 @@
   {/if}
 {/each}
 {#if first}
-  {@const card = first}
+  {const card = $derived(first)}
   <button type="button" class="pile" data-ping="deck:first-draw" data-ping-group={`card:${card.id}`}
     aria-label={(stock.first.length > 1 ? "Two cards faceup" : "Card faceup") + " · " + card.print.title}
     style={position(pile("first"))} style:--depth="1px"
@@ -454,13 +454,13 @@
   </button>
 {/if}
 {#each piles as item (item.key)}
-  {@const dealing = item.key === "player" && (settled?.playerDeckCount ?? 0) === 0 && item.count > 0}
-  {@const turnsLeft = item.key === "player" ? (dealing ? Math.floor(item.count / 2) : (tally?.player.turnsLeft ?? Math.floor(item.count / 2))) : Infinity}
-  {@const activePrompt = deckPrompt?.pile === item.key ? deckPrompt : null}
-  {@const risk = item.key === "threat" ? (risks?.length ?? 0) > 0 : !dealing && turnsLeft === 0}
-  {@const previewRisk = item.key === "threat" && pinned !== "threat" && !!heatmap.size}
+  {const dealing = $derived(item.key === "player" && (settled?.playerDeckCount ?? 0) === 0 && item.count > 0)}
+  {const turnsLeft = $derived(item.key === "player" ? (dealing ? Math.floor(item.count / 2) : (tally?.player.turnsLeft ?? Math.floor(item.count / 2))) : Infinity)}
+  {const activePrompt = $derived(deckPrompt?.pile === item.key ? deckPrompt : null)}
+  {const risk = $derived(item.key === "threat" ? (risks?.length ?? 0) > 0 : !dealing && turnsLeft === 0)}
+  {const previewRisk = $derived(item.key === "threat" && pinned !== "threat" && !!heatmap.size)}
   <div
-    class="deck-pile" class:landscape={item.key === "threat"}
+    class={['deck-pile', { landscape: item.key === "threat" }]}
     style={position(pile(item.key))}
     onpointerenter={event => { if (event.pointerType !== "touch") hoveredPile = item.key; }}
     onpointerleave={() => {
@@ -474,7 +474,7 @@
       align={item.key === "player" ? "right" : "left"} bind:open={previews[item.key]} pinned={pinned === item.key} ondismiss={() => pinned = undefined}
       disabled={pileSlipDisabled || !deckSheet}>
       {#snippet trigger()}
-        <button type="button" class="pile" class:empty={!item.count}
+        <button type="button" class={['pile', { empty: !item.count }]}
           disabled={!activePrompt && (item.key === "player" ? drawingPlayer : drawingThreat)}
           data-deck-action={activePrompt ? "" : undefined} data-ping={item.ping}
           aria-keyshortcuts={activePrompt ? "Space" : undefined}
@@ -514,7 +514,7 @@
 {/each}
 {#if spotting && !slipDisabled}
   {#each heatmap as [city, odds] (city)}
-    {@const at = surface.toScreen(CITY_POS[city])}
+    {const at = $derived(surface.toScreen(CITY_POS[city]))}
     <span class="risk-odds" aria-hidden="true" style:transform={`translate3d(${at.x}px, ${at.y}px, 0)`}>
       {#each odds as risk (risk.kind)}
         <span class="band {risk.kind}">{percent(risk.pct / 100)}</span>
@@ -524,10 +524,10 @@
 {/if}
 
 {#if deckPrompt && !flight && stock[deckPrompt.pile] > 0 && hoveredPile !== deckPrompt.pile}
-  {@const pose = pile(deckPrompt.pile)}
-  {@const beside = deckPrompt.pile === "threat"}
+  {const pose = $derived(pile(deckPrompt.pile))}
+  {const beside = $derived(deckPrompt.pile === "threat")}
   <div
-    class="deck-prompt" class:beside
+    class={['deck-prompt', { beside }]}
     aria-hidden="true"
     style:left={pxToRem(beside ? pose.x - pose.width / 2 : pose.x)}
     style:top={pxToRem(beside ? pose.y : pose.y - pose.width * 0.7)}
@@ -574,26 +574,26 @@
 
 {#if supplies}
   {#if shelf.length}
-    {@const bounds = upperShelf.length ? upperShelf : shelf}
-    {@const end = surface.toScreen({ x: Math.max(...bounds.map(g => g.x + g.halfW)), y: Math.max(...bounds.map(g => g.y + g.halfH)) })}
+    {const bounds = $derived(upperShelf.length ? upperShelf : shelf)}
+    {const end = $derived(surface.toScreen({ x: Math.max(...bounds.map(g => g.x + g.halfW)), y: Math.max(...bounds.map(g => g.y + g.halfH)) }))}
     <div class="shelf" data-ping="hud:supplies" data-ping-group="supplies"
       style:left={shelfOrigin.x + "px"} style:top={shelfOrigin.y + "px"}
       style:width={end.x - shelfOrigin.x + "px"} style:height={end.y - shelfOrigin.y + "px"}>
       {#each shelf as { item: current, x, y, halfW, halfH } (current.key)}
-        {@const item = visibleSupply(current, previousShelf)}
-        {@const start = surface.toScreen({ x: x - halfW, y: y - halfH })}
-        {@const finish = surface.toScreen({ x: x + halfW, y: y + halfH })}
-        {@const amount = item.display === "slots" ? `${item.count} of ${item.total}` : item.count}
-        {@const fact = `${amount} in reserve` + (item.detail ? ` · ${item.detail}` : "")}
+        {const item = $derived(visibleSupply(current, previousShelf))}
+        {const start = $derived(surface.toScreen({ x: x - halfW, y: y - halfH }))}
+        {const finish = $derived(surface.toScreen({ x: x + halfW, y: y + halfH }))}
+        {const amount = $derived(item.display === "slots" ? `${item.count} of ${item.total}` : item.count)}
+        {const fact = $derived(`${amount} in reserve` + (item.detail ? ` · ${item.detail}` : ""))}
         <div class="group" style:left={start.x - shelfOrigin.x + "px"} style:top={start.y - shelfOrigin.y + "px"}>
           {#snippet trigger()}
-            <button type="button" class="supply" class:kremlin={item.miniature === "agent"} data-ping={`supply:${item.key}`} data-ping-group="supplies" data-ping-fallback="hud:supplies"
+            <button type="button" class={['supply', { kremlin: item.miniature === "agent" }]} data-ping={`supply:${item.key}`} data-ping-group="supplies" data-ping-fallback="hud:supplies"
               aria-label={`${item.label} · ${fact}`} onclick={onreserve}
               style:width={finish.x - start.x + "px"} style:height={finish.y - start.y + "px"}>
               {#if item.miniature === "agent"}
-                <span class:warn={item.warn}>{item.count}</span>
+                <span class={{ warn: item.warn }}>{item.count}</span>
               {:else if item.display === "count"}
-                {#key item.count}<span data-ink class:warn={item.warn}>{item.count}</span>{/key}
+                {#key item.count}<span data-ink class={{ warn: item.warn }}>{item.count}</span>{/key}
               {/if}
             </button>
           {/snippet}
@@ -608,9 +608,9 @@
       {/each}
     </div>
   {/if}
-  {@const reserve = pile("reserve")}
-  {@const left = tokens ?? supplies.incidentOutbreakTokens}
-  <div class="status-stack" class:impact={!!motion.impact} style:left={reserve.x + "px"} style:top={reserve.y + "px"}>
+  {const reserve = $derived(pile("reserve"))}
+  {const left = $derived(tokens ?? supplies.incidentOutbreakTokens)}
+  <div class={['status-stack', { impact: !!motion.impact }]} style:left={reserve.x + "px"} style:top={reserve.y + "px"}>
     <InspectSlip palette={assets.palette} headline="Incident tracker" subtle pinned={pinned === "reserve"} ondismiss={() => pinned = undefined} align="right" disabled={slipDisabled}>
       {#snippet trigger()}
         <button class="reserve" type="button" data-ping="supply:incidents" data-ping-fallback="hud:supplies" aria-label="Inspect incident tracker · {left} in reserve" onclick={onreserve ?? (() => toggle("reserve"))}>
@@ -632,7 +632,7 @@
             {riskCityCount} at risk
           </button>
         {/snippet}
-        <ul class="slip-risks" class:columns={risks.length > 8}>
+        <ul class={['slip-risks', { columns: risks.length > 8 }]}>
           {#each risks as risk (risk.kind + risk.city)}
             <li data-ping={`risk:${risk.kind}:${risk.city}`} data-ping-fallback="deck:threat">
               <InlineSymbol id={risk.kind} />
@@ -661,22 +661,22 @@
 {/each}
 {#if moving && flight && flightEndpoints}
   {#if flight.shuffleCount && !motion.table.reduced && progress >= 0.42 && progress <= 0.72}
-    {@const riffle = (progress - 0.42) / 0.3}
+    {const riffle = $derived((progress - 0.42) / 0.3)}
     <div class="shuffle" style:transform={`translate3d(${moving.x}px, ${moving.y}px, 0)`}>
       <strong>Intensify · {flight.shuffleCount} {flight.shuffleCount === 1 ? "card" : "cards"}</strong>
     </div>
     {#each Array(Math.min(9, flight.shuffleCount) - 1) as _, i (i)}
-      {@const split = (i % 2 ? 1 : -1) * Math.sin(Math.PI * Math.pow(riffle, 0.65 + i * 0.18))}
+      {const split = $derived((i % 2 ? 1 : -1) * Math.sin(Math.PI * Math.pow(riffle, 0.65 + i * 0.18)))}
       <div class="flight" aria-hidden="true" style={flightStyle({ ...moving, x: moving.x + split * moving.width * 0.78, y: moving.y + split * 13, turn: split * 14, flip: 0 }, flightEndpoints.refWidth)}>
         <PlayingCard stock={assets} card={flight.print} reverse />
       </div>
     {/each}
   {/if}
-  <div class="flight" data-in-flight={flight.id} class:packet={(flight.shuffleCount ?? flight.packet?.length ?? 0) > 1} class:under={flight.bottom && moving.flip < -175} style={flightStyle(moving, flightEndpoints.refWidth)} aria-hidden="true">
+  <div class={['flight', { packet: (flight.shuffleCount ?? flight.packet?.length ?? 0) > 1, under: flight.bottom && moving.flip < -175 }]} data-in-flight={flight.id} style={flightStyle(moving, flightEndpoints.refWidth)} aria-hidden="true">
     <div class="side" style:--reading={Math.max(0, 1 - 10 * Math.abs(progress - 0.5))}>
       <PlayingCard stock={assets} card={flight.print} />
       {#if flight.packet}
-        {@const trial = flight.to === "playerDiscard"}
+        {const trial = $derived(flight.to === "playerDiscard")}
         <div class="bottom-card">
           <strong>{flight.packet.length} {trial ? "trial City" : flight.print.face.kind === "infection" ? "Infection" : "Threat"} {flight.packet.length === 1 ? "card" : "cards"}</strong>
           {trial ? "To Player discard" : flight.to === "reserve" ? "To the reserve" : "To Threat discard"}

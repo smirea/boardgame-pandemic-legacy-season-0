@@ -63,7 +63,7 @@
   <div class="slot">
     {#if held}
       {#key count}
-        <div class="slide" class:dealing class:face-up={faceUp(held)} onanimationend={() => dealing = false}>
+        <div class={["slide", { dealing, "face-up": faceUp(held) }]} onanimationend={() => dealing = false}>
           <HeldCard {stock} card={held} {flipped} onturn={dealing ? undefined : turn} />
         </div>
       {/key}

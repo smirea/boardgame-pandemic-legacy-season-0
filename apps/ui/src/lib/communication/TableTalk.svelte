@@ -289,7 +289,7 @@
 <svelte:document onkeydown={key} onvisibilitychange={() => { if (document.hidden) suspend(); }} />
 
 {#snippet marks()}
-  <div class="map-ink" data-inking={enabled && tools.tool ? "" : undefined} bind:this={layer} class:working={enabled && (tools.tool === "pen" || tools.tool === "eraser")} class:erase={eraser}
+  <div class={['map-ink', { working: enabled && (tools.tool === "pen" || tools.tool === "eraser"), erase: eraser }]} data-inking={enabled && tools.tool ? "" : undefined} bind:this={layer}
     aria-hidden="true"
     onpointerdown={down} onpointerup={end} onpointercancel={end} onlostpointercapture={end}>
     {#if enabled && surface}
@@ -313,9 +313,9 @@
   </UiPings>
 {/if}
 {#if canPing}
-  <nav class:sequence class:inspection={!visible} bind:this={rail} aria-label="Table talk" onmousedown={keepFocus} {@attach guide?.mark("tools")} {@attach feedback("TableTalk", () => ({ tool: tools.tool }))}>
+  <nav class={{ sequence, inspection: !visible }} bind:this={rail} aria-label="Table talk" onmousedown={keepFocus} {@attach guide?.mark("tools")} {@attach feedback("TableTalk", () => ({ tool: tools.tool }))}>
     {#if canErase}
-      {@const clearing = tools.tool === "eraser"}
+      {const clearing = $derived(tools.tool === "eraser")}
       <button type="button" data-tool="eraser" aria-label={clearing ? "Clear my drawings" : "Erase mine"} aria-keyshortcuts={clearing ? undefined : "E"}
         aria-pressed={clearing} onclick={() => clearing ? tools.clear() : select("eraser")}>{clearing ? "Clear" : "Erase"}</button>
     {/if}
@@ -329,13 +329,13 @@
       <button type="button" data-map-reset aria-keyshortcuts="R" data-ping="hud:fit" onclick={() => { pinging = false; onreset?.(); }}>Reset view<span> · R</span></button>
     {/if}
     {#if soundscape.speakingContact}
-      {@const take = soundscape.speakingContact}
+      {const take = $derived(soundscape.speakingContact)}
       <div class="speaker" role="status">
         <img src={contactPhoto(take.contact)} alt="" />
         <div><strong>{assetLabel(take.contact)}</strong>{contacts[take.contact].lines[take.reaction]}</div>
       </div>
     {:else if soundscape.speakingTeam}
-      {@const take = soundscape.speakingTeam}
+      {const take = $derived(soundscape.speakingTeam)}
       <div class="speaker" role="status">
         <InlineSymbol id={`van-${take.team}`} size="lg" {palette} />
         <div><strong>{teams[take.team].name}</strong>{teams[take.team].lines[take.reaction]}</div>

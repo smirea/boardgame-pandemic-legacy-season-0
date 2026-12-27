@@ -238,11 +238,11 @@
 {#if numbering}
   <KeypadStickers {palette} ready={landed} onsettle={settleNumbers} />
 {/if}
-<div inert={numbering && landed} class="delivery" class:transfer={labels.length > 0} bind:this={sheet} tabindex="-1" role="group" aria-label={origin(item)}
+<div inert={numbering && landed} class={['delivery', { transfer: labels.length > 0 }]} bind:this={sheet} tabindex="-1" role="group" aria-label={origin(item)}
   {@attach feedback("PackageContents", () => ({ source: item.id }))}>
   <PaperSheet {palette} stock="security" elevated crease>
     <div class="record">
-      <div class="heading" class:concealed={facedown || (labels.length > 0 && !landed)}>
+      <div class={['heading', { concealed: facedown || (labels.length > 0 && !landed) }]}>
         {#if failures.size}
           <div class="notice">
             <span role="alert">Unavailable · {[...new Set(failures.values())].join(", ")}</span>
@@ -259,23 +259,23 @@
               <span data-entrance data-motion={done ? actor("slot", "entrance-47") : undefined}
                 style:transform={turnStyle}>
                 {#if facedown}<b class="plan">47</b>{/if}
-                <span class:concealed={facedown} class="front" {@attach art}>
+                <span class={['front', { concealed: facedown }]} {@attach art}>
                   <Illustration src={piece.art} label={piece.label} onmissing={() => {}} />
                 </span>
               </span>
-              <span class:concealed={facedown} class="address">{piece.label}<strong>{destination(piece)}</strong></span>
+              <span class={['address', { concealed: facedown }]}>{piece.label}<strong>{destination(piece)}</strong></span>
             </li>
           {:else if piece.to === "reference"}
-            {@const label = i - (pieces.length - labels.length)}
-            {@const batch = labels[label]!}
+            {const label = $derived(i - (pieces.length - labels.length))}
+            {const batch = $derived(labels[label]!)}
             <li class="batch">
               <InspectSlip {palette} headline={batch.title} placement="top" disabled={!landed || (done && !arrived(batch.copies.length - 1, label))}>
                 {#snippet trigger()}
                   <button type="button" class="parcel" style={pose(i)} onclick={() => { if (!inventory) file(); }}
                     aria-label={piece.label} aria-describedby={"action-copy-" + label} aria-disabled={!landed || !onfinish || done || submitted || inventory}>
                     {#each batch.copies.toReversed() as copy, index (copy)}
-                      {@const n = batch.copies.length - 1 - index}
-                      {@const move = label + "-" + n}
+                      {const n = $derived(batch.copies.length - 1 - index)}
+                      {const move = $derived(label + "-" + n)}
                       {#if !arrived(n, label)}
                         <span data-copy={move} style:--offset={n} style:transform={flight(move)} aria-hidden="true">
                           <canvas {@attach printFace(batch.print)}></canvas>
@@ -283,7 +283,7 @@
                       {/if}
                     {/each}
                     {#if arrived(batch.copies.length - 1, label)}<strong>✓ Field manual</strong>{/if}
-                    <b class:concealed={!captions}>{piece.label}</b>
+                    <b class={{ concealed: !captions }}>{piece.label}</b>
                   </button>
                 {/snippet}
                 {batch.text}
@@ -291,16 +291,15 @@
               <span hidden id={"action-copy-" + label}>{batch.text}</span>
             </li>
           {:else}
-            {@const packet = piece.sample?.kind === "sealed"}
-            <li class:packed={packet && done} class:fixed-mark={(done || history) && permanent(piece)}>
-              <span class="parcel" class:sampled={piece.sample} class:orbital={item.id === "0008"}
-                class:illustrated={!piece.sample && (piece.art || piece.stickers)} style={pose(i)}>
+            {const packet = $derived(piece.sample?.kind === "sealed")}
+            <li class={{ packed: packet && done, "fixed-mark": (done || history) && permanent(piece) }}>
+              <span class={['parcel', { sampled: piece.sample, orbital: item.id === "0008", illustrated: !piece.sample && (piece.art || piece.stickers) }]} style={pose(i)}>
                 {#if packet && piece.sample}
                   <span data-motion={actor("slot", "sealed-deck")} data-lift-over><ParcelSample sample={piece.sample} {palette} {failures} /></span>
                 {:else if piece.sample}
                   <ParcelSample sample={piece.sample} {palette} {failures} />
                 {:else if piece.art}
-                  <span class="photo" class:small={pieces.length > 1 && piece.kind !== "briefcase"} {@attach art}>
+                  <span class={['photo', { small: pieces.length > 1 && piece.kind !== "briefcase" }]} {@attach art}>
                     <Illustration src={piece.art} label={piece.label} onmissing={() => {}} />
                   </span>
                 {:else if piece.stickers}
@@ -309,7 +308,7 @@
                 <span class="caption" data-motion={packet ? actor("slot", "sealed-count") : undefined}>{#if !piece.sample}<b class={piece.kind}>{piece.mark}</b>{/if}{piece.label}</span>
               </span>
               {#if piece.asset}
-                {@const asset = pack.assetById[piece.asset]}
+                {const asset = $derived(pack.assetById[piece.asset])}
                 <span class="effect" style:opacity={restored || history || done ? 1 : stage.poses[i]?.progress ?? 0}>
                   <strong>{destination(piece)}{asset.maxBoxes ? " · " + asset.maxBoxes + " uses" : ""}</strong>
                   <RulesCopy text={asset.text.replace("a box below", "a box on this sticker")} />
@@ -323,7 +322,7 @@
       </ul>
       {#if note}<p>{note}</p>{/if}
       <button type="button" bind:this={finish} data-briefing-step={advance ? "" : undefined} aria-keyshortcuts={advance && security ? "Space" : undefined}
-        data-finish class:concealed={!onfinish && !done}
+        data-finish class={{ concealed: !onfinish && !done }}
         aria-disabled={!landed || done || !onfinish} onclick={() => { if (submitted) submitted = false; else file(); }}>
         {done ? "Filed" : submitted ? "Reset gesture" : inventory ? "Return to box" : needsPress ? "Press stickers into place" : "Put away"}
       </button>

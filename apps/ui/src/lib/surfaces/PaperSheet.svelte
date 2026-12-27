@@ -29,10 +29,7 @@
 </script>
 
 <div
-  class="paper-sheet"
-  class:dark={darkStock}
-  class:blueprint={stock === "blueprint"}
-  class:elevated
+  class={['paper-sheet', { dark: darkStock, blueprint: stock === "blueprint", elevated }]}
   style:background-image={`url(${texture})`}
   style:transform={tilt !== 0 ? `rotate(${tilt}deg)` : undefined}
 >

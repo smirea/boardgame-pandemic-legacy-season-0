@@ -113,7 +113,7 @@
                 <PlayingCard {stock} card={threatCard(card)} />
               </button>
             {:else}
-              <div class="piece" class:picked={draft?.picked === card.id}>{#if draft?.picked === card.id}<Beacon shape="box" preset="selected" />{/if}<PlayingCard {stock} card={threatCard(card)} /></div>
+              <div class={['piece', { picked: draft?.picked === card.id }]}>{#if draft?.picked === card.id}<Beacon shape="box" preset="selected" />{/if}<PlayingCard {stock} card={threatCard(card)} /></div>
             {/if}
           </li>
         {/each}

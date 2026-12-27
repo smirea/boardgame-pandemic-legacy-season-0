@@ -58,12 +58,12 @@
 <svelte:document onvisibilitychange={() => { if (document.hidden) motion.stage.tick(100_000); }} />
 
 {#if plan}
-  {@const { viewW, viewH, compass } = plan.layout}
+  {const { viewW, viewH, compass } = $derived(plan.layout)}
   <section
     bind:this={sheet}
     aria-label={plan.def.name}
     aria-busy={presenting}
-    class:compound
+    class={{ compound }}
     data-ping-fallback="hud:blueprints"
     style:background-image={`url(${paper})`}
     {@attach feedback("Blueprint", () => ({ site }))}
@@ -76,7 +76,7 @@
     <svg class="drawing" aria-hidden="true" viewBox={`0 0 ${viewW} ${viewH}`} preserveAspectRatio="none" fill="none" stroke="currentColor">
       <rect x="11" y="11" width={viewW - 22} height={viewH - 22} />
       {#each [1, 2] as part (part)}
-        {@const x = part * viewW / 3}
+        {const x = $derived(part * viewW / 3)}
         <path d={`M${x},0v${viewH}`} stroke={palette.ink} stroke-width="9" opacity=".09" />
         <path d={`M${x + 4},0v${viewH}`} stroke-width="2" opacity=".35" />
       {/each}
@@ -89,7 +89,7 @@
         <path d="M-8,0L0,-36V28L8,0Z" fill="currentColor" />
       </g>
       {#each plan.paths as path (path.edge.id)}
-        <g class:legal={!presenting && path.route?.legal} class:tunnel={path.tunnel && motion.progress(path.edge.id) >= 0.7}>
+        <g class={{ legal: !presenting && path.route?.legal, tunnel: path.tunnel && motion.progress(path.edge.id) >= 0.7 }}>
           <polyline points={path.points} stroke-width="18" />
           <polyline points={path.points} stroke-width="14" stroke={palette.stampBlue} />
           <polyline points={path.points} stroke-width="2" stroke-dasharray={path.edge.hatchway && !path.tunnel ? "2 4" : "7 4"} />
@@ -98,22 +98,22 @@
     </svg>
 
     {#each plan.areas as area (motion.areaKey(area))}
-      {@const { target, unlock } = area}
-      {@const flap = motion.flaps.find(f => f.ids.includes(area.id) && motion.progress(f.id) < 0.5)}
-      {@const details = presenting ? [] : area.details}
-      {@const current = active && area.seats.includes(active)}
-      {@const prior = motion.previous?.plan.areas.find(a => a.id === area.id)}
-      {@const choice = !presenting && area.choice}
-      {@const pickTokens = !presenting && compound && !!ontoken && targets.size && (
+      {const { target, unlock } = $derived(area)}
+      {const flap = $derived(motion.flaps.find(f => f.ids.includes(area.id) && motion.progress(f.id) < 0.5))}
+      {const details = $derived(presenting ? [] : area.details)}
+      {const current = $derived(active && area.seats.includes(active))}
+      {const prior = $derived(motion.previous?.plan.areas.find(a => a.id === area.id))}
+      {const choice = $derived(!presenting && area.choice)}
+      {const pickTokens = $derived(!presenting && compound && !!ontoken && targets.size && (
         (area.choice && area.id === "pearl-access-panel") ||
         (area.id === "pearl-monitoring-room" && current && picking?.t === "reveal-pearl-tokens")
-      )}
-      {@const available = !presenting && target && onroom && (acting || choice)}
-      {@const chosen = selected && area.ids.includes(selected)}
-      {@const occupants = area.seats.map(s => nameOf(view, s)).join(", ")}
-      {@const overlay = area.replaced ? motion.progress("overlay") : 1}
-      {@const shown = prior?.open ? prior : area}
-      {@const mission = shown.objective?.status === "active" ? shown.objective.description : shown.objective?.status}
+      ))}
+      {const available = $derived(!presenting && target && onroom && (acting || choice))}
+      {const chosen = $derived(selected && area.ids.includes(selected))}
+      {const occupants = $derived(area.seats.map(s => nameOf(view, s)).join(", "))}
+      {const overlay = $derived(area.replaced ? motion.progress("overlay") : 1)}
+      {const shown = $derived(prior?.open ? prior : area)}
+      {const mission = $derived(shown.objective?.status === "active" ? shown.objective.description : shown.objective?.status)}
       <div
         class="area"
         style:left={`${area.x / viewW * 100}%`} style:top={`${area.y / viewH * 100}%`}
@@ -125,10 +125,8 @@
         >
           {#snippet trigger()}
             <button
-              type="button" class="room"
+              type="button" class={['room', { sealed: !area.open, covered: !!flap, current: current && !presenting, chosen, legal: !presenting && (!!target || !!pickTokens), occupied: occupants, sticker: area.replaced }]}
               data-ping={area.open ? `room:${area.id}` : `room-door:${pack.roomById[area.id].pearlDoor ?? area.id}`}
-              class:sealed={!area.open} class:covered={!!flap} class:current={current && !presenting} class:chosen class:legal={!presenting && (!!target || !!pickTokens)}
-              class:occupied={occupants} class:sticker={area.replaced}
               aria-label={flap?.label ?? [area.label, presenting ? "" : occupants, mission, shown.reward, area.open && shown.effect, (choice || pickTokens) && "Choose", ...details].filter(Boolean).join(" · ")}
               aria-pressed={!!chosen}
               aria-disabled={!available && !pickTokens}
@@ -170,11 +168,11 @@
                 {#if occupants}
                   <span class="people" aria-hidden="true">
                     {#each area.seats as seat (seat)}
-                      {@const color = passportForSeat(view, seat)}
-                      {@const affiliation = view.game!.players[seat].activeAlias ?? "allied"}
+                      {const color = $derived(passportForSeat(view, seat))}
+                      {const affiliation = $derived(view.game!.players[seat].activeAlias ?? "allied")}
                       <span class="place" data-slot={seat}>
-                        <span class="pawn" class:black={color === "black"} class:white={color === "white"} class:acting={seat === active} style:--seat={palette.seat[color].color}
-                          style:transform={motion.transform(seat)} class:traveling={!!motion.transform(seat)}>
+                        <span class={["pawn", { black: color === "black", white: color === "white", acting: seat === active, traveling: !!motion.transform(seat) }]} style:--seat={palette.seat[color].color}
+                          style:transform={motion.transform(seat)}>
                           <AgentPortrait label={nameOf(view, seat)} {palette} seat={color} {affiliation} transparent fill
                             appearance={appearanceFor(view.campaign.wardrobe, { color, affiliation })}
                           />
@@ -209,7 +207,7 @@
     {/each}
 
     {#each motion.flaps as flap (flap.id)}
-      {@const lifted = motion.progress(flap.id)}
+      {const lifted = $derived(motion.progress(flap.id))}
       {#if lifted < 1}
         <div class="room sealed flap" aria-hidden="true"
           style:left={`${flap.x / viewW * 100}%`} style:top={`${flap.y / viewH * 100}%`}
@@ -221,12 +219,12 @@
     {/each}
 
     {#each plan.paths as path (path.edge.id)}
-      {@const placed = motion.progress(path.edge.id)}
-      {@const name = presenting ? "Passage" : path.name}
-      {@const detail = presenting ? undefined : path.detail}
-      {@const marking = path.tokens.length ? path.tokens.map(t => motion.face(t) && t.symbol ? formatSecuritySymbol(t.symbol) : "Face down").join(" + ") : path.marking}
-      {@const ready = !presenting && acting && path.route?.legal && onedge}
-      <div class="checkpoint" class:moving={path.tokens.some(t => motion.transform(t.id))} class:vertical={path.edge.id === "p-e7" || path.edge.id === "p-e8"}
+      {const placed = $derived(motion.progress(path.edge.id))}
+      {const name = $derived(presenting ? "Passage" : path.name)}
+      {const detail = $derived(presenting ? undefined : path.detail)}
+      {const marking = $derived(path.tokens.length ? path.tokens.map(t => motion.face(t) && t.symbol ? formatSecuritySymbol(t.symbol) : "Face down").join(" + ") : path.marking)}
+      {const ready = $derived(!presenting && acting && path.route?.legal && onedge)}
+      <div class={["checkpoint", { moving: path.tokens.some(t => motion.transform(t.id)), vertical: path.edge.id === "p-e7" || path.edge.id === "p-e8" }]}
         style:left={`${path.x / viewW * 100}%`} style:top={`${path.y / viewH * 100}%`}>
         <InspectSlip {palette} headline={name} compact align="center" tone={presenting ? "normal" : path.route?.legal ? "legal" : path.route ? "refusal" : "normal"}>
           {#snippet trigger()}
@@ -243,8 +241,8 @@
               </button>
             {:else}
               {#each path.tokens as token (token.id)}
-                {@const pick = !presenting && !!ontoken && compound && targets.has(token.id)}
-                {@const front = motion.face(token)}
+                {const pick = $derived(!presenting && !!ontoken && compound && targets.has(token.id))}
+                {const front = $derived(motion.face(token))}
                 <span class="disc" data-slot={token.id}>
                   <span inert style:transform={motion.transform(token.id)}>
                     <!-- The shared painter only reads the symbol on its front. Keep null on the back, including in feedback. -->

@@ -40,7 +40,7 @@
   </p>
 {/snippet}
 
-<section class:preview={!!oninspect} data-ping-group="calendar" data-ping-fallback="hud:calendar"
+<section class={{ preview: !!oninspect }} data-ping-group="calendar" data-ping-fallback="hud:calendar"
   {@attach feedback("MissionCalendar", () => ({ month: month.id, preview: !!oninspect }))}>
   <h2>{oninspect ? pack.monthNames[campaign.month] : month.name} 1962</h2>
   <div class="months" role="group" aria-label="Mission calendar">
@@ -76,7 +76,7 @@
         {@render counts(game.turn, game.stats.incidents, game.stats.escalations, game.stats.outbreaks)}
       {/if}
       {#each reports as result, i (i)}
-        {@const delta = result.fundingAfter - result.fundingBefore}
+        {const delta = $derived(result.fundingAfter - result.fundingBefore)}
         <article>
           <h3>
             {month.name} · {month.id ? `Attempt ${result.attempt}` : `Training ${month.reports.length - reports.length + i + 1}`}

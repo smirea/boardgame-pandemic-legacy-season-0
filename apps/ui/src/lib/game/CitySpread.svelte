@@ -31,25 +31,25 @@
     {#if outbreak}<strong id={prefix + "-outbreak"}><InlineSymbol id="outbreak" /> {outbreakWarning}</strong>{/if}
   </span>
 {/if}
-<div class:dense={(destinations || teamDestinations) && dense} {@attach feedback("CitySpread", () => ({ selected, cities }))}>
+<div class={{ dense: (destinations || teamDestinations) && dense }} {@attach feedback("CitySpread", () => ({ selected, cities }))}>
   {#each entries as city (city.id)}
-    {@const state = destinations?.[city.id]}
-    {@const travel = state ?? teamDestinations?.[city.id]}
-    {@const step = travel && hint?.(city.id)}
-    {@const full = travel && atAgentLimit(travel)}
-    {@const blocked = state && blockedOnArrival?.(city.id)}
-    {@const cubes = state && state.diseaseCubes > 0}
-    {@const pursuit = travel?.pursuit}
-    {@const critical = state && atCubeLimit(state)}
-    {@const warnings = [state && full && prefix + "-risk", critical && prefix + "-outbreak"].filter(Boolean).join(" ")}
+    {const state = $derived(destinations?.[city.id])}
+    {const travel = $derived(state ?? teamDestinations?.[city.id])}
+    {const step = $derived(travel && hint?.(city.id))}
+    {const full = $derived(travel && atAgentLimit(travel))}
+    {const blocked = $derived(state && blockedOnArrival?.(city.id))}
+    {const cubes = $derived(state && state.diseaseCubes > 0)}
+    {const pursuit = $derived(travel?.pursuit)}
+    {const critical = $derived(state && atCubeLimit(state))}
+    {const warnings = $derived([state && full && prefix + "-risk", critical && prefix + "-outbreak"].filter(Boolean).join(" "))}
     <button type="button" data-ping={`city:${city.id}`} disabled={unavailable?.has(city.id)} aria-describedby={warnings || undefined}
-      aria-label={travel && [city.name, cityContext(city.id), agentLabel(travel), state && surveillanceLabel(state), cubes && cubeLabel(state), state?.contaminated && "Contaminated", pursuit && "1 Pursuit token", blocked && "No Neutralize", step].filter(Boolean).join(" · ")}
+      aria-label={travel && [city.name, cityContext(city.id), agentLabel(travel), state && surveillanceLabel(state), state && cubes && cubeLabel(state), state?.contaminated && "Contaminated", pursuit && "1 Pursuit token", blocked && "No Neutralize", step].filter(Boolean).join(" · ")}
       aria-pressed={typeof selected === "string" ? selected === city.id : !!selected?.includes(city.id)} onclick={() => onpick(city.id)}>
       {#if travel}
         <span class="route">
           <span class="city"><CityBadge city={city.id} labeled />{city.name}{#if step}<strong>{step}</strong>{/if}</span>
           <span class="counts">
-            <span class:full>
+            <span class={{ full }}>
               <SymbolTrack id="agent" filled={travel.agents} total={3} size="base" />
             </span>
             {#if state}
@@ -57,7 +57,7 @@
                 <SymbolTrack id="surveillance" filled={state.effectiveSurveillance} total={3} size="base" />
               </span>
               {#if cubes}
-                <span class:full={critical}><SymbolTrack id="medusa" filled={state.diseaseCubes} total={3} size="base" /></span>
+                <span class={{ full: critical }}><SymbolTrack id="medusa" filled={state.diseaseCubes} total={3} size="base" /></span>
               {/if}
               {#if state.contaminated}<InlineSymbol id="contaminated" labeled />{/if}
               {#if blocked}<strong>No Neutralize</strong>{/if}

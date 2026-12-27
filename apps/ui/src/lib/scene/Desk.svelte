@@ -206,9 +206,8 @@
 </script>
 
 <div
-  class="desk"
+  class={['desk', { hot: hot || table.hovered !== null }]}
   bind:this={deskEl}
-  class:hot={hot || table.hovered !== null}
   {@attach feedback("Desk", () => ({
     at: table.at,
     inHand: table.inHand,
@@ -260,15 +259,15 @@
       style:top={pxToRem((panels?.top ?? 0) + remToPx(0.5))}>Reset view · R</button>
   {/if}
   {#if table.surface}
-    {@const surface = table.surface}
-    {@const fan = table.standBounds}
+    {const surface = $derived(table.surface)}
+    {const fan = $derived(table.standBounds)}
     {#each marks as [city, mark] (city)}
-      {@const base = CITY_POS[city]}
-      {@const covered = Boolean(mark.signal !== "resolved" && fan && fan.city !== city &&
+      {const base = $derived(CITY_POS[city])}
+      {const covered = $derived(Boolean(mark.signal !== "resolved" && fan && fan.city !== city &&
         base.x + CITY_RIM > fan.west && base.x - CITY_RIM < fan.east &&
-        base.y + CITY_RIM > fan.north && base.y - CITY_RIM < fan.south)}
-      {@const drop = table.puckDrop[city] ?? 0}
-      {@const occupied = Boolean(mark.signal !== "resolved" && !drop && fan?.city !== city && (visibleSeats ?? SEATS).some(seat => !table.pawnTraveling(seat) && table.at[seat] === city))}
+        base.y + CITY_RIM > fan.north && base.y - CITY_RIM < fan.south))}
+      {const drop = $derived(table.puckDrop[city] ?? 0)}
+      {const occupied = $derived(Boolean(mark.signal !== "resolved" && !drop && fan?.city !== city && (visibleSeats ?? SEATS).some(seat => !table.pawnTraveling(seat) && table.at[seat] === city)))}
       <CityBeacon {city} {...mark} {surface} reduced={table.reduced} {drop} {covered} {occupied} />
     {/each}
   {/if}

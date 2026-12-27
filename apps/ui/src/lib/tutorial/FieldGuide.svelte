@@ -79,7 +79,7 @@
   {#key active.id}
     <div class="spread">
       {#each active.rows as row, r (active.id + "-" + r)}
-        <div class="row" class:three={row.length === 3} data-ping-fallback={`guide-tab:${active.id}`} data-ping-no-feedback>
+        <div class={['row', { three: row.length === 3 }]} data-ping-fallback={`guide-tab:${active.id}`} data-ping-no-feedback>
           {#each row as topic (topic)}
             <RuleCard {topic} {palette} />
           {/each}

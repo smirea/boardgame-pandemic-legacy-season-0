@@ -111,7 +111,7 @@
     else finish();
   }} />
 {:else if !paused && !writing && (status === "failed" || status === "retrying")}
-  <div class="recovery" class:featured bind:this={recovery} onfocusin={event => rememberOrigin(event.relatedTarget)}>
+  <div class={['recovery', { featured }]} bind:this={recovery} onfocusin={event => rememberOrigin(event.relatedTarget)}>
     <span role="alert">{city.name} · {reward ? "Reward" : "Passport"} art unavailable</span>
     <button type="button" aria-disabled={status === "retrying"} onclick={retry}>
       {status === "retrying" ? "Retrying…" : "Retry travel art"}
@@ -119,7 +119,7 @@
     <button type="button" onclick={finish}>Skip animation</button>
   </div>
 {:else if !motion.hidden}
-  <aside class:featured role="status" aria-label={`${visit.name} · ${affiliation} passport · ${city.name}`}
+  <aside class={{ featured }} role="status" aria-label={`${visit.name} · ${affiliation} passport · ${city.name}`}
     {@attach feedback("TravelStamp", () => ({ color, affiliation, city: city.id }))}
     style:background-image={`url(${book})`}
     style:opacity={Math.min(1, frame.page * 2)}

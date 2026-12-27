@@ -59,7 +59,7 @@
       {:else if figure.kind === "opening"}
         <div class="triples">
           {#each [3, 2, 1] as count, i (count)}
-            <div class:current={i === group}>
+            <div class={{ current: i === group }}>
               <strong>Cards {i * 3 + 1}–{i * 3 + 3}</strong>
               <span>{#each Array(count) as _, j (j)}<InlineSymbol id="agent" />{/each}</span>
               <b>{count} per city</b>

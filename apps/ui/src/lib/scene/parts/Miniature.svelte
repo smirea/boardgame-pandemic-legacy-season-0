@@ -79,7 +79,7 @@
     {#if highlighted && !onhoverchange}<PieceBeacon radius={0.0063} />{/if}
   </T.Group>
 {:else if piece.kind === "cube"}
-  {@const face = cubeCount ? CUBE_BADGE_WIDTH : CUBE_FACE_WIDTH}
+  {const face = $derived(cubeCount ? CUBE_BADGE_WIDTH : CUBE_FACE_WIDTH)}
   {#if highlighted && !onhoverchange}<PieceBeacon radius={face / 2} shape="box" />{/if}
   <T.Mesh position.y={piece.height} castShadow receiveShadow>
     <T is={kit.medusaCubeGeo} dispose={false} />
@@ -128,9 +128,9 @@
     <T.MeshStandardMaterial map={kit.discs.checkpoint} />
   </T.Mesh>
 {:else}
-  {@const size = piece.kind === "pursuit" ? 1.32 : 1}
-  {@const sides = piece.kind === "outbreak" ? 8 : 28}
-  {@const color = piece.kind === "incident" ? palette.stamp : piece.kind === "outbreak" ? palette.medusa : palette.foil}
+  {const size = $derived(piece.kind === "pursuit" ? 1.32 : 1)}
+  {const sides = $derived(piece.kind === "outbreak" ? 8 : 28)}
+  {const color = $derived(piece.kind === "incident" ? palette.stamp : piece.kind === "outbreak" ? palette.medusa : palette.foil)}
   <T.Mesh position.y={0.0015} castShadow receiveShadow>
     <T.CylinderGeometry args={[0.0076 * size, 0.008 * size, 0.003, sides]} />
     <T.MeshStandardMaterial {color} roughness={0.3} metalness={0.22} />

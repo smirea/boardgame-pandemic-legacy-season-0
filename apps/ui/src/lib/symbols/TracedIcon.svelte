@@ -36,7 +36,7 @@
   aria-hidden={label ? undefined : "true"}
 >
   <g transform={icon.transform} fill="currentColor" stroke="none">
-    <path d={icon.d} class:outline />
+    <path d={icon.d} class={{ outline }} />
   </g>
 </svg>
 

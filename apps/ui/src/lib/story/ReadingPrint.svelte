@@ -208,7 +208,7 @@
   {/each}
 {/snippet}
 
-<div class="evidence" class:coaching class:archived class:plain={!canTurn && !topics.length && pages === 1}
+<div class={['evidence', { coaching, archived, plain: !canTurn && !topics.length && pages === 1 }]}
   {@attach feedback("ReadingPrint", () => ({ ref, line }))}>
   {#key inserts ? page : `${moment}/${reverse}`}
   <div class="object"
@@ -233,7 +233,7 @@
       </PaperSheet>
     {:else if evaluation}
       <PaperSheet {palette} elevated crease>
-        <article class="evaluation" class:reverse>
+        <article class={['evaluation', { reverse }]}>
           {#if reverse}
             <h2>Operations <strong>{evaluation.opsNumber}</strong></h2>
           {:else}
@@ -249,7 +249,7 @@
       </PaperSheet>
     {:else}
       <PaperSheet {palette} elevated crease stock={reading.kind === "debrief" ? "security" : "manila"}>
-        <article class:briefing={!!legacy && !!caption} class:edited={!!copy} class:dossier={!!copy?.photo}>
+        <article class={{ briefing: !!legacy && !!caption, edited: !!copy, dossier: !!copy?.photo }}>
           <h2>{heading ?? readingTitle(reading)}{#if copy?.subtitle}<small>{copy.subtitle}</small>{:else if heading && !legacy}<small>{reading.title}</small>{/if}</h2>
           {#if copy?.photo}
             <figure class="file-photo">
@@ -270,7 +270,7 @@
                 <div class="copy" {@attach measure} style:transform={`translateX(${-100 * page}%)`}>
                   {#if copy}
                     {#if copy.quote}<RulesCopy text={copy.quote} {mentions} help quoted />{/if}
-                    {#if copy.detail}<p class:result={!!copy.quote}><RulesCopy text={copy.detail} help /></p>{/if}
+                    {#if copy.detail}<p class={{ result: !!copy.quote }}><RulesCopy text={copy.detail} help /></p>{/if}
                   {:else}
                     {@render printedPassages()}
                   {/if}

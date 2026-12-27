@@ -71,7 +71,7 @@
 <section aria-label="Event" data-event-bar data-ping-fallback={`card:${cardId}`} {@attach feedback("EventBar", () => ({ seat, cardId, editable: !!onplay }))}>
   <header>
     {#if card}
-      {@const face = card}
+      {const face = $derived(card)}
       <InspectSlip {palette} headline={face.title} placement="bottom">
         {#snippet trigger()}
           <span class="mini" data-ping={`card:${cardId}`}><PlayingCard {stock} card={face} thumbnail /></span>
@@ -84,7 +84,7 @@
       {#if owner}<small>{nameOf(view, seat)} · Hand {owner.hand.length}/{owner.handLimit}</small>{/if}
     </div>
     {#if view.game && turn}
-      {@const active = view.game.active}
+      {const active = $derived(view.game.active)}
       <div class="turn">
         <strong>{nameOf(view, active)}’s turn</strong>
         <small>{pack.cityById[view.game.players[active].location].name} · {turn}</small>
@@ -118,13 +118,13 @@
     {/if}
     {#each aim.groups as group (group.title + ("hand" in group ? group.hand : ""))}
       {#if "choices" in group}
-        {@const choices = group.choices.filter(item => !printFor(item) && (item.kind !== "token" || standalone || item.selected))}
+        {const choices = $derived(group.choices.filter(item => !printFor(item) && (item.kind !== "token" || standalone || item.selected)))}
         {#if choices.length}
           <div class="row">
             <strong>{group.title}</strong>
             {#each choices as item (choicePing(item))}
-              {@const name = label(view, item)}
-              {@const reason = item.reason && readable(view, item.reason)}
+              {const name = $derived(label(view, item))}
+              {const reason = $derived(item.reason && readable(view, item.reason))}
               <InspectSlip {palette} headline={name} disabled={!reason} tone="refusal" subtle>
                 {#snippet trigger()}
                   <button type="button" data-ping={choicePing(item)} aria-pressed={item.selected}
@@ -163,11 +163,11 @@
       {:else if aim.play}
         {summary(view, aim.play)}
         {#if aim.arrivals && (aim.play.e === "airlift" || aim.play.e === "weekend-rendezvous")}
-          {@const state = view.game!.cities[aim.play.to]}
-          {@const warnings = [atAgentLimit(state) && incidentWarning, atCubeLimit(state) && outbreakWarning].filter(Boolean).join(" ")}
+          {const state = $derived(view.game!.cities[aim.play.to])}
+          {const warnings = $derived([atAgentLimit(state) && incidentWarning, atCubeLimit(state) && outbreakWarning].filter(Boolean).join(" "))}
           <small>{[agentLabel(state), surveillanceLabel(state), state.diseaseCubes && cubeLabel(state), state.contaminated && "Contaminated", warnings].filter(Boolean).join(" · ")}</small>
           {#each aim.arrivals as arrival (arrival.seat)}
-            {@const symptomNote = arrivalSymptomText(arrival)}
+            {const symptomNote = $derived(arrivalSymptomText(arrival))}
             {#if symptomNote}
               <small>{#if aim.play.e === "weekend-rendezvous"}{nameOf(view, arrival.seat)} · {/if}{symptomNote}</small>
             {/if}

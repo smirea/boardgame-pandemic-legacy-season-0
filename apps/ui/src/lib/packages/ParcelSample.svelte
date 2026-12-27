@@ -35,7 +35,7 @@
   });
 </script>
 
-<span class="sample" class:ticket={sample.kind === "label"} class:large={sample.kind === "satellite-cards" || sample.kind === "sealed" || (sample.kind === "miniature" && sample.id === "satellite")} inert>
+<span class={['sample', { ticket: sample.kind === "label", large: sample.kind === "satellite-cards" || sample.kind === "sealed" || (sample.kind === "miniature" && sample.id === "satellite") }]} inert>
   {#if sample.kind === "miniature"}
     {#if models}
       <PieceTray {palette} {models} items={[{ kind: "miniature", id: sample.id, label: sample.id }]}

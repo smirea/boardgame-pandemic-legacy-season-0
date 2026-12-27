@@ -314,7 +314,7 @@
     {#key page}
       <aside>
         <PaperSheet {palette} stock="manila" crease elevated tilt={1.2}>
-          <div class="folder" class:joining={page === "join"} bind:this={folder}>
+          <div class={['folder', { joining: page === "join" }]} bind:this={folder}>
             <div class="line">
               <h2>{selected ? "Resume campaign" : headings[page]}</h2>
               <button type="button" class="close" aria-label="Close" onclick={() => open(null)}>×</button>

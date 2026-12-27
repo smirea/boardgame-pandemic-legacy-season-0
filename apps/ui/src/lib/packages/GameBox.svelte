@@ -40,7 +40,7 @@
 </script>
 
 {#key key}
-  <div class="vault" class:still={!speed} style:--time-scale={speed ? 1 / speed : 0}
+  <div class={['vault', { still: !speed }]} style:--time-scale={speed ? 1 / speed : 0}
     data-motion={task.kind === "destroy" ? actor("loss", key) : actor("slot", "package/" + key)}
     data-withdrawal={complete && (task.kind === "box" || task.kind === "door") ? "" : undefined}
     {@attach feedback("GameBox")}>

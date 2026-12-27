@@ -78,18 +78,18 @@
 
 <nav aria-label="Objectives" {@attach guide?.mark("objectives")} {@attach feedback("FieldNotes", () => ({ month: view.campaign.month }))}>
   {#each view.game?.objectives ?? [] as o, i (o.id)}
-    {@const ready = presenting ? undefined : readyOrder(view, o)}
-    {@const quarantine = quarantineProgress(o)}
-    {@const locations = quarantine?.locations ?? o.positions}
-    {@const needsTeams = o.status === "active" && (locations.length === 1 || o.kind === "known-cities") && locations.some(p => p.required)}
-    {@const lost = o.status === "active" ? o.positions.filter(p => p.required && p.active < p.required && p.active + (recalled.get(p.city) ?? 0) >= p.required) : []}
-    {@const warning = o.pursuit && pursuitWarning(o.pursuit)}
-    {@const active = o.status === "active"}
-    {@const blueprint = active && o.infiltrationSite && view.game?.infiltrationSites[o.infiltrationSite]}
+    {const ready = $derived(presenting ? undefined : readyOrder(view, o))}
+    {const quarantine = $derived(quarantineProgress(o))}
+    {const locations = $derived(quarantine?.locations ?? o.positions)}
+    {const needsTeams = $derived(o.status === "active" && (locations.length === 1 || o.kind === "known-cities") && locations.some(p => p.required))}
+    {const lost = $derived(o.status === "active" ? o.positions.filter(p => p.required && p.active < p.required && p.active + (recalled.get(p.city) ?? 0) >= p.required) : [])}
+    {const warning = $derived(o.pursuit && pursuitWarning(o.pursuit))}
+    {const active = $derived(o.status === "active")}
+    {const blueprint = $derived(active && o.infiltrationSite && view.game?.infiltrationSites[o.infiltrationSite])}
     {#snippet teams(point: Position)}
-      {@const affiliation = pack.cityById[point.city].affiliation}
+      {const affiliation = $derived(pack.cityById[point.city].affiliation)}
       {#if point.required}
-        <em class:ready={isCovered(point)}>
+        <em class={{ ready: isCovered(point) }}>
           <SymbolTrack id={`van-${affiliation}`} filled={point.active} total={point.required} size="lg" />
           {point.active}/{point.required}
         </em>
@@ -106,7 +106,7 @@
           {/if}
           {#if quarantine || needsTeams}
             {#each locations as point (point.city)}
-              {@const city = pack.cityById[point.city]}
+              {const city = $derived(pack.cityById[point.city])}
               <span>
                 <span data-ink>
                   <CityBadge city={city.id} size="lg" />
@@ -128,12 +128,12 @@
           {:else if o.status === "completed"}
             <span class="summary" data-ink>✓ Completed</span>
           {:else}
-            <span class:summary={o.status === "active" && (o.kind === "pursuit" || o.kind === "quarantine-exposed")}>
+            <span class={{ summary: o.status === "active" && (o.kind === "pursuit" || o.kind === "quarantine-exposed") }}>
               <InlineSymbol id={o.kind === "pursuit" ? "pursuit" : "target"} />{progress(o)}
             </span>
             {#if o.pursuit}
               {#key o.pursuit.needed + "/" + warning}
-                <span class="summary" class:danger={!!warning} data-ink>{warning ? "At risk · " : ""}Next spread needs {o.pursuit.needed}</span>
+                <span class={['summary', { danger: !!warning }]} data-ink>{warning ? "At risk · " : ""}Next spread needs {o.pursuit.needed}</span>
               {/key}
             {/if}
           {/if}
@@ -152,7 +152,7 @@
             {@render note()}
           </button>
         {:else}
-          <div class="note" data-objective={o.id} data-ping={`objective:${o.id}`} class:completed={o.status === "completed"} class:failed={o.status === "failed"}>
+          <div class={['note', { completed: o.status === "completed", failed: o.status === "failed" }]} data-objective={o.id} data-ping={`objective:${o.id}`}>
             {@render note()}
           </div>
         {/if}
@@ -180,7 +180,7 @@
         {/if}
         {#if o.remainingCandidates}<strong>{o.remainingCandidates.length} possible {o.remainingCandidates.length === 1 ? "city" : "cities"} remaining</strong>{/if}
         {#each o.positions.toSorted((a, b) => pack.cityById[a.city].name.localeCompare(pack.cityById[b.city].name)) as point (point.city)}
-          {@const city = pack.cityById[point.city]}
+          {const city = $derived(pack.cityById[point.city])}
           <span data-ping={`city:${city.id}`}>
             <CityBadge city={city.id} size="xl" labeled />{city.name}
             {@render teams(point)}

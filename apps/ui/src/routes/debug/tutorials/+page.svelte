@@ -139,8 +139,8 @@
         <FieldGuide {palette} onclose={() => show(opener)} />
       </div>
     {:else if face}
-      {@const id = `${face.id}/${reverse}`}
-      {@const covered = cardTopics(face, reverse)}
+      {const id = $derived(`${face.id}/${reverse}`)}
+      {const covered = $derived(cardTopics(face, reverse))}
       <div class="spread">
         {#await stock then assets}
           <div class="card">
@@ -216,7 +216,7 @@
   <p><strong>{forgeSequence.label}</strong> · {forgeSequence.steps.map(topic => notes[topic].title).join(" → ")}</p>
   <h2 id="script">Dialogue · {examples.length} annotated of {lines.length}</h2>
   {#each lines as item (lineKey(item.reading.ref, item.index))}
-    {@const key = lineKey(item.reading.ref, item.index)}
+    {const key = $derived(lineKey(item.reading.ref, item.index))}
     <article>
       <button onclick={() => show(item, true)}>{key} ↗</button>
       <p><RulesCopy text={item.line.text} mentions={dialogue[key]} help quoted /></p>

@@ -137,8 +137,7 @@
 <svelte:window onblur={cancel} />
 
 {#snippet object()}
-  <button type="button" class="object" data-briefing-step bind:this={handle} class:blanks={task.item === "blanks" || task.item === "infection"} class:deck={task.item === "legacy-deck"}
-    class:stack={!!stack.length} style:--behind={stack.length - 1} class:report={!!face?.report} class:award={!!insert} class:print={!!print} class:crush class:done style:--pull={done ? 1 : progress}
+  <button type="button" class={['object', { blanks: task.item === "blanks" || task.item === "infection", deck: task.item === "legacy-deck", stack: !!stack.length, report: !!face?.report, award: !!insert, print: !!print, crush, done }]} data-briefing-step bind:this={handle} style:--behind={stack.length - 1} style:--pull={done ? 1 : progress}
     disabled={!ready || done || !oncomplete} aria-disabled={!ready || submitted || done || !oncomplete}
     aria-label={`${verb} ${label}${"intensity" in task && task.intensity ? " · Starting intensity " + task.intensity : ""}`}
     onpointerdown={start} onpointermove={move} onpointerup={release}
@@ -180,7 +179,7 @@
 {/snippet}
 
 <section aria-label="Permanent loss" {@attach feedback("Destruction", () => ({ item: task.item }))}>
-  <h2 bind:this={heading} tabindex="-1" class:objective={task.item === "objectives"}>{label}</h2>
+  <h2 bind:this={heading} tabindex="-1" class={{ objective: task.item === "objectives" }}>{label}</h2>
   <p>{warning[face?.report ? "report" : task.item]}</p>
   {#if illustrated}
     <div class="scan">

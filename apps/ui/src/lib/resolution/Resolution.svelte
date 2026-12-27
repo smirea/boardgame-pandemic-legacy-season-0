@@ -28,7 +28,7 @@
 {:else if view.phase === "over"}
   <MissionReport {session} {view} {palette} onadvance={close ? () => close && session.send(close.command) : undefined} />
 {:else if view.phase === "upkeep"}
-  {@const docked = !!upkeepMap()}
+  {const docked = $derived(!!upkeepMap())}
   <Scrim label="Between games" asideMode="dock-right" aside={docked} modal={!docked}>
     <Budget bind:this={budget} {session} {view} {palette} {approvals} />
   </Scrim>

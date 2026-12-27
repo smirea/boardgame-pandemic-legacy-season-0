@@ -11,7 +11,7 @@
   } = $props();
 </script>
 
-<button type="button" class:flipped disabled={!onturn || !card.back} aria-label="Flip drawn card" aria-pressed={flipped} onclick={onturn}>
+<button type="button" class={{ flipped }} disabled={!onturn || !card.back} aria-label="Flip drawn card" aria-pressed={flipped} onclick={onturn}>
   <span class="front" aria-hidden={flipped}><PlayingCard {stock} {card} /></span>
   {#if card.back}
     <span class="back" aria-hidden={!flipped}><PlayingCard {stock} {card} reverse /></span>

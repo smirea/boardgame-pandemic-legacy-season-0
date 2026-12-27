@@ -93,7 +93,7 @@
 <svelte:window onkeydown={onkey} />
 <svelte:head><title>{current?.title ?? "Debug"} · Project Medusa</title></svelte:head>
 
-<div class="shell" class:full
+<div class={['shell', { full }]}
   onkeydowncapture={event => { if (event.key !== "F8") handoff = undefined; }}
   onpointerdowncapture={() => handoff = undefined} oninput={() => handoff = undefined}>
   <aside>

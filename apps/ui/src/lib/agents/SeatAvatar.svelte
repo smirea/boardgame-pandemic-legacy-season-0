@@ -36,9 +36,7 @@
 </script>
 
 <span
-  class="seat-avatar {size}"
-  class:dimmed
-  class:shadow
+  class={[['seat-avatar ', size].join(''), { dimmed, shadow }]}
   style:--ring={ring}
   data-response={response ? "" : undefined}
   aria-hidden={badge ? undefined : "true"}

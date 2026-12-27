@@ -20,8 +20,8 @@
   });
 </script>
 
-<div class="trials" class:deal role="group" aria-label="Trial cities">
-  <h2 class:dealt={deal} data-motion={deal ? actor("dialogue", "trial-title") : undefined}>
+<div class={['trials', { deal }]} role="group" aria-label="Trial cities">
+  <h2 class={{ dealt: deal }} data-motion={deal ? actor("dialogue", "trial-title") : undefined}>
     {#if deal}{pack.regionNames[pack.cityById[cities[0]!].region]} · Trial cities{:else}Trial cities{/if}
   </h2>
   {#if deal}
@@ -30,7 +30,7 @@
     </div>
   {/if}
   {#each cities as city, i (city)}
-    <div class="face" class:dealt={deal} data-trial-city={city} data-ping={`trial:${city}`} data-motion={deal ? actor("sheet", "trial/" + city) : undefined}
+    <div class={['face', { dealt: deal }]} data-trial-city={city} data-ping={`trial:${city}`} data-motion={deal ? actor("sheet", "trial/" + city) : undefined}
       data-deal-from={deal ? stack : undefined} data-deal-index={deal ? i : undefined}>
       <PlayingCard stock={assets} card={getCard(`player/${city}`)} />
       {#if !deal}<span>{pack.cityById[city].name}</span>{/if}

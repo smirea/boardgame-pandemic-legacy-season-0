@@ -18,8 +18,8 @@
   });
 </script>
 
-<fieldset class:proofs={!!samples} {@attach feedback("DeckSettings")}>
-  <legend class:sr-only={!!samples}>Deck settings · This browser</legend>
+<fieldset class={{ proofs: !!samples }} {@attach feedback("DeckSettings")}>
+  <legend class={{ 'sr-only': !!samples }}>Deck settings · This browser</legend>
   {#if progress?.required && !samples}
     <p>{progress.unlocked ? "Double Agent unlocked" : "Unlock Double Agent"} · {progress.completed} / {progress.required} regions</p>
   {/if}
@@ -27,12 +27,12 @@
     <p>Riviera Post is in use. Stamp every city in a region in the same booklet. Every completed region counts toward the team total.</p>
   {:else}
     {#each (["player", "threat"] as const) as deck, row (deck)}
-      {@const label = deck === "player" ? "Player" : "Threat"}
+      {const label = $derived(deck === "player" ? "Player" : "Threat")}
       <div role="group" aria-label={label + " deck"}>
         <span>{label}</span>
         {#each (["riviera", "double-agent"] as const) as edition, col (edition)}
-          {@const selected = settings.selected[deck] === edition}
-          {@const lift = samples ? 1 - Math.min(1, Math.max(0, samples.dealt - (col * 2 + row) * 0.53)) : 0}
+          {const selected = $derived(settings.selected[deck] === edition)}
+          {const lift = $derived(samples ? 1 - Math.min(1, Math.max(0, samples.dealt - (col * 2 + row) * 0.53)) : 0)}
           <button type="button" disabled={lift === 1} aria-pressed={selected} aria-label={editions[edition]} data-ping={`edition:${deck}:${edition}`}
             style:opacity={1 - lift} style:transform={lift ? `translate(${-65 * lift}%, ${18 * lift}%) rotate(${-13 * lift}deg)` : undefined}
             onclick={() => {
@@ -41,7 +41,7 @@
               soundscape.playFoley("card-flip");
             }}>
             {#if samples && examples}
-              <span class="example" class:map={deck === "threat"}>
+              <span class={['example', { map: deck === "threat" }]}>
                 {#if selected}<Beacon shape="box" preset="selected" />{/if}
                 <PlayingCard stock={samples.stock} card={examples[deck]} sample={edition} mechanics={false} />
               </span>

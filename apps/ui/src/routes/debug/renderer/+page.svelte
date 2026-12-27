@@ -97,7 +97,7 @@
       {#if fixture === "Free play"}
         <Desk {table} {...bundle} {ambient} />
       {:else if session.view?.game}
-        {@const view = session.view}
+        {const view = $derived(session.view)}
         <BoardSurface {table} assets={bundle} {session} {view} legalCities={new Set()}
           oncity={(city) => show(pack.cityById[city].name)} onperson={person} ondeck={next} onthreat={next}
           onmonth={(month) => show(pack.monthNames[month]!)} onbox={() => show("Box")} oninspect={() => show("Supplies")} />

@@ -123,7 +123,7 @@
   }
 </script>
 
-<div class="folder" class:manual={section === "manual"} onkeydown={keyboard} style:background-image={`url(${paperTextureUrl(palette, "manila-deep")})`}
+<div class={['folder', { manual: section === "manual" }]} onkeydown={keyboard} style:background-image={`url(${paperTextureUrl(palette, "manila-deep")})`}
   {@attach feedback("Field file", () => ({ title, source: leaf?.source }))}>
   <section data-preview class="index">
     <h2>{title}</h2>
@@ -166,7 +166,7 @@
   <div class="leaf">
     {#if leaf}
       <PaperSheet {palette} stock={leaf.links ? "security" : "margin"} seed={index % 4 + 2} crease={!!leaf.card}>
-        <article class:reference={!!leaf.references} data-ping={`file:${section}:${leaf.source}`} data-ping-fallback={`file-tab:${section}`}>
+        <article class={{ reference: !!leaf.references }} data-ping={`file:${section}:${leaf.source}`} data-ping-fallback={`file-tab:${section}`}>
           {#key key}
             <header aria-live="polite">
               {#if leaf.references}
@@ -226,10 +226,10 @@
               {/if}
               {#if leaf.pencilMarks !== undefined}<PencilMarks count={leaf.pencilMarks} />{/if}
               {#if leaf.mark}<strong>☒ {leaf.mark}</strong>{/if}
-              <div bind:this={pane} data-preview class="pane" class:caption={illustrated && !leaf.references}>
-                <div class="text" class:typed={section !== "manual"}>
+              <div bind:this={pane} data-preview class={['pane', { caption: illustrated && !leaf.references }]}>
+                <div class={['text', { typed: section !== "manual" }]}>
                   {#each passages as { text, found, quoted, annotations }, i (i)}
-                    <span class:found>{#if quoted || symbols || (guide?.enabled && (card || leaf.readingRefs || leaf.art))}<RulesCopy {text} {quoted} {annotations} help />{:else}{text}{/if}</span>
+                    <span class={{ found }}>{#if quoted || symbols || (guide?.enabled && (card || leaf.readingRefs || leaf.art))}<RulesCopy {text} {quoted} {annotations} help />{:else}{text}{/if}</span>
                   {/each}
                 </div>
               </div>

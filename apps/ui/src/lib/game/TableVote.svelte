@@ -38,7 +38,7 @@
   const isDisabled = $derived(bound ? !canAdvance(session!) || (!on && (disabled || !onclick)) : disabled || !onclick);
 </script>
 
-<span class="table-vote {variant}" class:danger={tone === "danger"} class:busy>
+<span class={[['table-vote ', variant].join(''), { danger: tone === "danger", busy }]}>
   <VoteButton
     {ping}
     {on}

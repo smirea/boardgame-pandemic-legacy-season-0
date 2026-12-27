@@ -144,21 +144,21 @@
   </nav>
   {#await stockPromise then stock}
     {#each sites as site, i (site.id)}
-      {@const board = boards[i]!}
-      {@const { replay, spectator } = board}
-      {@const view = spectator ?? board.view}
-      {@const corridors = view.game!.corridors}
-      {@const passive = readonly || !!spectator || board.scene === "Observe"}
-      {@const order = board.order}
-      {@const selected = selectedRoomFor(view, order?.choices)}
-      {@const game = view.game!}
-      {@const pending = game.pendingTop}
-      {@const end = view.options.find(o => o.command.type === "END_ACTIONS")}
-      {@const undo = view.options.find(o => o.command.type === "UNDO")}
-      {@const swap = pending?.t === "room-choice" && pending.room === "pearl-access-panel"}
-      {@const active = game.players[game.active]}
-      {@const alias = active.passport && active.activeAlias && view.campaign.passports[active.passport].aliases[active.activeAlias]}
-      {@const decisions = view.options.filter(o => o.category === "decision")}
+      {const board = $derived(boards[i]!)}
+      {const { replay, spectator } = $derived(board)}
+      {const view = $derived(spectator ?? board.view)}
+      {const corridors = $derived(view.game!.corridors)}
+      {const passive = $derived(readonly || !!spectator || board.scene === "Observe")}
+      {const order = $derived(board.order)}
+      {const selected = $derived(selectedRoomFor(view, order?.choices))}
+      {const game = $derived(view.game!)}
+      {const pending = $derived(game.pendingTop)}
+      {const end = $derived(view.options.find(o => o.command.type === "END_ACTIONS"))}
+      {const undo = $derived(view.options.find(o => o.command.type === "UNDO"))}
+      {const swap = $derived(pending?.t === "room-choice" && pending.room === "pearl-access-panel")}
+      {const active = $derived(game.players[game.active])}
+      {const alias = $derived(active.passport && active.activeAlias && view.campaign.passports[active.passport].aliases[active.activeAlias])}
+      {const decisions = $derived(view.options.filter(o => o.category === "decision"))}
       <section id={site.id} aria-label={`${site.name} workbench`}>
         <header>
           {#each scenes as scene (scene)}
@@ -183,7 +183,7 @@
             }}>
               <option value="" disabled selected>Visit a room</option>
               {#each Object.entries(visitModes) as [mode, ids] (mode)}
-                {@const rooms = site.rooms.filter(r => !ids || ids.includes(r.id))}
+                {const rooms = $derived(site.rooms.filter(r => !ids || ids.includes(r.id)))}
                 {#if rooms.length}
                   <optgroup label={mode}>
                     {#each rooms as room (room.id)}
@@ -257,18 +257,18 @@
             <button type="button" onclick={() => overlay(i)}>Place Door 41</button>
           {/if}
           {#if pending?.t === "reveal-pearl-tokens"}
-            {@const reveal = securityReveals(pending.remaining, decisions)}
+            {const reveal = $derived(securityReveals(pending.remaining, decisions))}
             <strong>{reveal.instruction}</strong>
             {#if !passive && reveal.stop}
-              {@const stop = reveal.stop}
+              {const stop = $derived(reveal.stop)}
               <button type="button" onclick={() => dispatch(i, stop.command)}>{stop.label}</button>
             {/if}
           {:else if pending && !passive && !order}
             {#if swap}
-              {@const skip = decisions.find(o => o.key === "room:skip")}
+              {const skip = $derived(decisions.find(o => o.key === "room:skip"))}
               {#if skip}<button type="button" onclick={() => dispatch(i, skip.command)}>{skip.label}</button>{/if}
             {:else if decisions.length}
-              {@const title = pending.t === "room-choice" ? roomLabel(view, pending.room) : decisionTitles[pending.t]}
+              {const title = $derived(pending.t === "room-choice" ? roomLabel(view, pending.room) : decisionTitles[pending.t])}
               <button type="button" onclick={() => pending.t === "room-choice"
                 ? select(i, pending.room)
                 : change(i, { order: orderFor(view, title, decisions) })}>{title} →</button>

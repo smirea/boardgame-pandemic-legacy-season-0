@@ -24,7 +24,7 @@
 {#if tally}
   <section aria-label="Regional register">
     {#each TALLY_COLUMNS[side]! as region (region)}
-      {@const group = groups[region]}
+      {const group = $derived(groups[region])}
       <article>
         <h3>
           <CityBadge {region} size="xl" />

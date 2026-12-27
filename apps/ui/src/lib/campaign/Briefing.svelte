@@ -55,7 +55,7 @@
 
 <div class="briefing" {@attach feedback("Briefing", () => ({ kind: moment.kind }))}>
   {#if moment.kind === "trials"}
-    {@const cities = view.game!.objectives.flatMap(objective => objective.trialCities)}
+    {const cities = $derived(view.game!.objectives.flatMap(objective => objective.trialCities))}
     <div class="spread">
       <TrialCities {cities} {assets} deal />
       <RuleLinks topics={["trial", "teams"]} />
@@ -70,17 +70,17 @@
     <StoryScene reading={moment.reading} line={moment.line} sheet={moment.sheet} assessment={moment.assessment} {paused}
       speed={session.playbackRate} narrator={reader?.label} onadvance={step} autoplayVoice={!session.readOnly} />
   {:else if moment.kind === "scratch" || moment.kind === "mark"}
-    {@const seat = seatForPassport(view, moment.color)}
-    {@const mine = session.mode === "solo" || !seat || view.viewerSeat === seat}
-    {@const owner = voterSeats(view.table.seats, session.attendance).find(person => person.seat === seat)}
-    {@const progress = moment.progress && `${moment.progress.current} of ${moment.progress.total}`}
+    {const seat = $derived(seatForPassport(view, moment.color))}
+    {const mine = $derived(session.mode === "solo" || !seat || view.viewerSeat === seat)}
+    {const owner = $derived(voterSeats(view.table.seats, session.attendance).find(person => person.seat === seat))}
+    {const progress = $derived(moment.progress && `${moment.progress.current} of ${moment.progress.total}`)}
     {#key moment.color + moment.affiliation}
       <PassportDesk {view} {palette} color={moment.color} initial={moment.affiliation}
         scratch={{ ...moment, submitted: revealing, revealed: moment.kind === "mark",
           onreveal: mine && moment.kind === "scratch" ? step : undefined }} />
     {/key}
     {#if moment.kind === "mark"}
-      {@const pip = view.campaign.passports[moment.color].aliases[moment.affiliation].revealedCoverTrack[moment.index]}
+      {const pip = $derived(view.campaign.passports[moment.color].aliases[moment.affiliation].revealedCoverTrack[moment.index])}
       {#snippet result()}
         {#if pip === "burned"}
           <strong>Alias burned permanently</strong>
@@ -103,7 +103,7 @@
         </p>
       {/if}
     {:else}
-      <p class="go stamp" data-ink data-scratch-status tabindex="-1" class:needed={mine && !!step && !revealing} role="status">
+      <p class={['go stamp', { needed: mine && !!step && !revealing }]} data-ink data-scratch-status tabindex="-1" role="status">
         {#if moment.cause}<span>{[describe(view, moment.cause), progress].filter(Boolean).join(" · ")}</span>{/if}
         {#if mine && revealing}Revealing the marked circle…
         {:else if !seat && session.mode !== "solo"}Reserve passport · Any seated player can scratch
@@ -113,15 +113,15 @@
       </p>
     {/if}
   {:else if moment.kind === "ready"}
-    {@const setup = moment.destination === "setup"}
-    {@const answers = setup ? latestAssessment(view.campaign) : []}
-    <article data-motion={actor("paper", moment.destination)} class:awards={!!moment.events?.length}>
+    {const setup = $derived(moment.destination === "setup")}
+    {const answers = $derived(setup ? latestAssessment(view.campaign) : [])}
+    <article data-motion={actor("paper", moment.destination)} class={{ awards: !!moment.events?.length }}>
       {#if moment.events?.length}
         <section aria-label="New Events">
           <h2>New <RuleTerm topic="funding" text="Events" /></h2>
           <div class="events">
             {#each moment.events as event (event)}
-              {@const card = getCard(`event/${event}`)}
+              {const card = $derived(getCard(`event/${event}`))}
               <div class="reward" data-ping={`event:${event}`}>
                 <PlayingCard stock={assets} {card} />
                 <RuleLinks topics={cardTopics(card, false).filter(topic => topic !== "events")} />

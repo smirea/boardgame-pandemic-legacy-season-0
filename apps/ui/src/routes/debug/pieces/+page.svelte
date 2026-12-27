@@ -108,13 +108,13 @@
     {#await tray.modelsReady}
       <p>Loading models…</p>
     {:then [models]}
-      {@const items = inventory(models)}
+      {const items = $derived(inventory(models))}
       <header>
         <strong>{items.length} variants</strong>
         <span>{supply.agents} agents · {supply.safehouses} safehouses · {supply.incidentOutbreakTokens} shared Incident / Outbreak tokens</span>
         <span>Disease cubes · {cubeBoxes.map(([box, grant]) => `Box ${box} × ${grant.cubes}`).join(" · ")}</span>
       </header>
-      <div class="tray" class:ghost style:height={`${Math.ceil(items.length / columns) * 10.5}rem`}>
+      <div class={['tray', { ghost }]} style:height={`${Math.ceil(items.length / columns) * 10.5}rem`}>
         <PieceTray {models} {palette} {items} {columns} pilot={PASSPORT_COLORS[0]} {angle} {highlighted} {ghost} />
         <div class="cells" style:grid-template-columns={`repeat(${columns}, minmax(0, 1fr))`}>
           {#each items as item (item.label)}
@@ -131,7 +131,7 @@
         <header>
           <strong>{selected?.label}</strong>
           {#if selected?.kind === "vehicle"}
-            {@const model = selected.vehicle}
+            {const model = $derived(selected.vehicle)}
             <label>Driver
               <select value={selected.seat} onchange={(event) => {
                 const driver = event.currentTarget.value;
@@ -146,7 +146,7 @@
           <button type="button" onclick={() => zoom?.close()}>Close</button>
         </header>
         {#if selected}
-          <div class="model" class:ghost>
+          <div class={['model', { ghost }]}>
             <PieceTray {models} {palette} items={[selected]} columns={1} pilot={PASSPORT_COLORS[0]} {angle} {highlighted} {ghost} />
           </div>
           <footer>{@render viewControls()}</footer>
@@ -175,7 +175,7 @@
         <h3>Box {box} · {securityBoxes[box].length}</h3>
         <div class="tokens">
           {#each securityBoxes[box] as symbol, i (i)}
-            {@const id = `${box}-${i}`}
+            {const id = $derived(`${box}-${i}`)}
             <figure>
               <SecurityToken {palette} symbol={hidden[id] ? null : symbol} {box} flipped={!hidden[id]}
                 {matched} size="lg" onclick={() => hidden[id] = !hidden[id]} />
@@ -213,7 +213,7 @@
         <CityMarker {palette} city={markerCity} stickers={marks} />
         <div class="controls">
           {#each keys as key (key)}
-            {@const printed = key === "permanentSafehouse" && city.printedSafehouse}
+            {const printed = $derived(key === "permanentSafehouse" && city.printedSafehouse)}
             <label>
               <input type="checkbox" checked={printed || !!marks[key]} disabled={printed}
                 onchange={(event) => {

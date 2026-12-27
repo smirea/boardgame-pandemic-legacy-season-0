@@ -73,7 +73,7 @@
 </script>
 
 <div class="desk" bind:this={desk}>
-  <div class="tabs" class:shared={!!decision && !solo}>
+  <div class={['tabs', { shared: !!decision && !solo }]}>
     {#if onnavigate}
       <nav aria-label="Field files">
         {#each sections as id (id)}

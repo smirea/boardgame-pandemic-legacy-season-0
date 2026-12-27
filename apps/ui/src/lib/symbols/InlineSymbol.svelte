@@ -89,25 +89,24 @@
 </script>
 
 {#if isCard}
-  {@const stock = palette ?? readPalette()}
-  {@const back = id === "player-card" ? paintCardBack(1, editions().player) : paintDeckBack(stock, "Threat", 1, editions().threat)}
-  <span class="cards" class:outline aria-hidden="true">
+  {const stock = $derived(palette ?? readPalette())}
+  {const back = $derived(id === "player-card" ? paintCardBack(1, editions().player) : paintDeckBack(stock, "Threat", 1, editions().threat))}
+  <span class={['cards', { outline }]} aria-hidden="true">
     {#each Array(copies) as _, i (i)}
-      <canvas class:landscape={id === "threat-card"} {@attach printFace(back)}></canvas>
+      <canvas class={{ landscape: id === "threat-card" }} {@attach printFace(back)}></canvas>
     {/each}
   </span>
 {:else if region}
   <CityBadge {region} {size} {labeled} {outline} />
 {:else if id === "map"}
-  <svg class="globe" class:outline width="1.15em" height="1.15em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+  <svg class={['globe', { outline }]} width="1.15em" height="1.15em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
     <circle cx="12" cy="12" r="10" />
     <ellipse cx="12" cy="12" rx="4" ry="10" />
     <path d="M2 12h20M4 6q8 4 16 0M4 18q8-4 16 0" />
   </svg>
 {:else if spec}
   <span
-    class="sym"
-    class:outline
+    class={['sym', { outline }]}
     data-shape={styleSpec.shape}
     role={labeled ? "img" : undefined}
     aria-label={labeled ? spec.label : undefined}

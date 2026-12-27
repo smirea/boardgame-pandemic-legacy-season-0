@@ -30,7 +30,7 @@
   const training = $derived(campaign.month === 0);
 </script>
 
-<section bind:this={beside} class:restored data-motion={actor("sheet", report ? "evaluation" : "mission-result")} {@attach feedback("MissionReport", () => ({ month: campaign.month, evaluation: result?.evaluation }))}>
+<section bind:this={beside} class={{ restored }} data-motion={actor("sheet", report ? "evaluation" : "mission-result")} {@attach feedback("MissionReport", () => ({ month: campaign.month, evaluation: result?.evaluation }))}>
   <PaperSheet {palette} stock="security" elevated crease tilt={-1.2}>
     <article>
       <header>
@@ -41,17 +41,17 @@
       <h2>{report ? "Mission report" : accomplished ? "Mission accomplished" : "Mission ended"}</h2>
       {#if !report}<p class="count">{complete} of {game.objectives.length} objectives complete</p>{/if}
       {#if result}
-        <strong class="stamp" data-ping="report:evaluation" class:poor={result.evaluation === "FAILING"} class:good={result.evaluation === "SUCCEEDING"}
+        <strong class={['stamp', { poor: result.evaluation === "FAILING", good: result.evaluation === "SUCCEEDING" }]} data-ping="report:evaluation"
           onanimationstart={() => soundscape.playFoley("stamp-thump")}>{result.evaluation}</strong>
       {/if}
       {#if !accomplished || reason !== "All objectives resolved"}<p class="reason">{reason}</p>{/if}
       <div class="objectives">
         {#each game.objectives as o (o.id)}
-          {@const completed = o.status === "completed"}
-          {@const failed = o.status === "failed" || (!completed && !!result)}
+          {const completed = $derived(o.status === "completed")}
+          {const failed = $derived(o.status === "failed" || (!completed && !!result))}
           <p data-ping={`objective:${o.id}`}>
             <span>{o.title}</span>
-            <b class:good={completed} class:poor={failed}>
+            <b class={{ good: completed, poor: failed }}>
               {completed ? "✓ Complete" : failed ? "× Failed" : "Pending debrief"}{completed && retry ? " · carries over" : ""}
             </b>
           </p>
@@ -61,8 +61,8 @@
         {#if training}
           <p>Training leaves no permanent marks. Repeat this exercise or go on to January.</p>
         {:else}
-          {@const { fundingDelta } = evaluateMonth(result.failedObjectives)}
-          {@const total = result.fundingBefore + fundingDelta}
+          {const { fundingDelta } = $derived(evaluateMonth(result.failedObjectives))}
+          {const total = $derived(result.fundingBefore + fundingDelta)}
           <div class="ledger" data-ping="report:ledger">
             <p>
               <RuleTerm {beside} topic="funding" text="Event funding" /> · <b class="sum">{result.fundingBefore} {fundingDelta < 0 ? "−" : "+"} {Math.abs(fundingDelta)} = {total}</b>

@@ -28,7 +28,7 @@
   });
 </script>
 
-<button bind:this={button} type="button" class:rail data-story-sound={!rail || undefined}
+<button bind:this={button} type="button" class={{ rail }} data-story-sound={!rail || undefined}
   aria-label={rail ? soundscape.muted ? "Sound (muted)" : "Sound" : undefined}
   data-ping={rail ? "hud:sound" : "story:sound"} popovertarget={mixer}>
   {#if rail}

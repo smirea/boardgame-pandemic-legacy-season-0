@@ -15,7 +15,7 @@
   const restored = quietArrival();
 </script>
 
-<canvas aria-hidden="true" class:restored {@attach swatch(palette, face, slot, value, loose)}
+<canvas aria-hidden="true" class={{ restored }} {@attach swatch(palette, face, slot, value, loose)}
   {@attach feedback("GearSwatch", () => ({ face, slot, value, loose }))}></canvas>
 
 <style>

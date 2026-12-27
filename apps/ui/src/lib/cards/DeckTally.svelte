@@ -117,16 +117,16 @@
   {#if !ordered && entries.length > 12 && crowded}
     <p class="names">
       {#each pack.regions as region (region)}
-        {@const group = entries.filter(entry => pack.cityById[entry.city].region === region)}
+        {const group = $derived(entries.filter(entry => pack.cityById[entry.city].region === region))}
         {#if group.length}
           <span><CityBadge {region} labeled />{pack.regionNames[region]} <b>{group.length}</b></span>
         {/if}
       {/each}
     </p>
   {:else}
-    <p class="names" class:columns={!ordered}>
+    <p class={['names', { columns: !ordered }]}>
       {#each threatPrints(entries, ordered) as { entry, count }, i (entry.key)}
-        <span class:next={ordered && i < taken} onpointerenter={() => focus = i} onpointerleave={() => focus = undefined}>
+        <span class={{ next: ordered && i < taken }} onpointerenter={() => focus = i} onpointerleave={() => focus = undefined}>
           {#if ordered}<b>{i + 1}</b>{/if}
           <CityBadge city={entry.city} infection={entry.infection} labeled />{entry.name}{count > 1 ? ` ×${count}` : ""}
         </span>
@@ -136,7 +136,7 @@
 {/snippet}
 
 {#snippet playerNames(entries: DeckTally["player"]["discardEntries"])}
-  <p class="names discarded" class:columns={entries.every(entry => entry.card.kind === "city")}>
+  <p class={['names discarded', { columns: entries.every(entry => entry.card.kind === "city") }]}>
     {#each entries as entry, i (entry.key)}
       <span onpointerenter={() => focus = i} onpointerleave={() => focus = undefined}>
         {#if entry.card.kind === "city"}<CityBadge city={entry.card.city} labeled />{:else}<InlineSymbol id={entry.icon} />{/if}
@@ -147,7 +147,7 @@
 {/snippet}
 
 {#snippet playerGroup(key: string, icon: typeof discards[number]["icon"], label: string, count: number, entries?: DeckTally["player"]["discardEntries"])}
-  <div class="group" class:selected={active === key} onpointerenter={() => active = key}>
+  <div class={['group', { selected: active === key }]} onpointerenter={() => active = key}>
     <h4><InlineSymbol id={icon} /> {label} <b>{count}</b></h4>
     {#if entries}{@render playerNames(entries)}{/if}
   </div>
@@ -177,12 +177,12 @@
       {/if}
       <dl>
         <dt>Turns of Player cards</dt>
-        <dd class:hot={tally.player.turnsLeft === 0}>{tally.player.turnsLeft}</dd>
+        <dd class={{ hot: tally.player.turnsLeft === 0 }}>{tally.player.turnsLeft}</dd>
         <dt>Escalation next draw</dt>
-        <dd class:hot={tally.player.escalation.hot}>{percent(tally.player.escalation.next)}</dd>
+        <dd class={{ hot: tally.player.escalation.hot }}>{percent(tally.player.escalation.next)}</dd>
         {#if tally.player.escalation.within}
           <dt>Escalation guaranteed within</dt>
-          <dd class:hot={tally.player.escalation.withinTurns === 1}>{certainWithinLabel(tally.player.escalation.within, tally.player.escalation.withinTurns)}</dd>
+          <dd class={{ hot: tally.player.escalation.withinTurns === 1 }}>{certainWithinLabel(tally.player.escalation.within, tally.player.escalation.withinTurns)}</dd>
         {/if}
         {#if tally.player.escalation.drawn + tally.player.escalation.left}
           <dt>Escalations drawn</dt>
@@ -220,13 +220,13 @@
         <dd>
           <span class="track" data-ping="hud:threat-level" role="img" aria-label={`Threat level ${game.insights.threat.level}, step ${game.threatLevelIndex + 1} of ${tally.threat.track.length}`}>
             {#each tally.threat.track as step, i (i)}
-              <span class:current={step.current} class:passed={step.passed}>{step.level}</span>
+              <span class={{ current: step.current, passed: step.passed }}>{step.level}</span>
             {/each}
           </span>
         </dd>
       </dl>
       {#each tally.threat.layers as layer (layer.key)}
-        <div class="group" class:selected={active === layer.key} onpointerenter={() => active = layer.key}>
+        <div class={['group', { selected: active === layer.key }]} onpointerenter={() => active = layer.key}>
           <h4>
             <span>{layer.title}</span>
             {#if layer.ordered}
@@ -247,7 +247,7 @@
     </section>
   {:else if pile === "playerDiscard"}
     {#each discards as group (group.kind)}
-      {@const label = discardGroupLabel(group)}
+      {const label = $derived(discardGroupLabel(group))}
       {@render playerGroup(group.kind, group.icon, label, group.count, group.kind === "escalation" || group.kind === "relapse" ? undefined : group.entries)}
     {/each}
   {:else}

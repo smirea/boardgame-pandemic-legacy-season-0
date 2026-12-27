@@ -228,7 +228,7 @@
         {/if}
       {/if}
     </header>
-    <div class="desk" bind:this={surface} data-debug-stage class:rehearsal={!!scenario} style:background-image={`url(${desk})`}>
+    <div class={['desk', { rehearsal: !!scenario }]} bind:this={surface} data-debug-stage style:background-image={`url(${desk})`}>
       {#await fonts then}
         {#key revision}
           {#if scenario}
@@ -327,7 +327,7 @@
       {/each}
     </div>
     {#if task.kind === "expose"}
-      {@const card = infection(task.city, task.intensity)}
+      {const card = $derived(infection(task.city, task.intensity))}
       <details>
         <summary>Infection rules</summary>
         <a href={`/debug/originals?id=${encodeURIComponent(card.source)}`}>Original stock ↗</a>

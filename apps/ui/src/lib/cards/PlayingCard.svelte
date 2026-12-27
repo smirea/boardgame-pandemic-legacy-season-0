@@ -166,7 +166,7 @@
 
 {#snippet incidentNote(card: Card)}
   {#if card.face.kind === "threat"}
-    {@const city = pack.cityById[card.face.city]}
+    {const city = $derived(pack.cityById[card.face.city])}
     <span class="incident-note"><b>Bottom card · {city.incidentTitle}</b> {city.incidentText}</span>
   {:else if card.face.kind === "infection"}
     <span class="incident-note">Bottom card · No Incident effect</span>
@@ -176,17 +176,14 @@
 {#snippet printNotice(failures: PrintFailures, focusTarget?: string, compact = false)}
   {#if failures.size}
     <div class="notice">
-      <span class:sr-only={compact} role="alert">Unavailable · {[...new Set(failures.values())].join(", ")}</span>
+      <span class={{ 'sr-only': compact }} role="alert">Unavailable · {[...new Set(failures.values())].join(", ")}</span>
       <button type="button" onclick={event => failures.retry(focusTarget ? returnFocus(event.currentTarget, focusTarget) : undefined)}>Retry images</button>
     </div>
   {/if}
 {/snippet}
 
 <span
-  class="playing-card"
-  class:missing
-  class:landscape={backing === "Threat" || card?.face.kind === "threat" || card?.face.kind === "infection"}
-  class:wide={card?.face.kind === "reference"}
+  class={['playing-card', { missing, landscape: backing === "Threat" || card?.face.kind === "threat" || card?.face.kind === "infection", wide: card?.face.kind === "reference" }]}
   data-card={id}
   role="img"
   aria-label={missing ? `${label} · Image unavailable` : label}
@@ -213,9 +210,7 @@
     </span>
   {/if}
   {#if insert && !missing}
-    <span class="effect" class:covert={edition === "double-agent"}
-      class:compact={insert.effect.length > 52 || insert.kind === "satellite" || insert.kind === "relapse"}
-      class:long={insert.effect.length > 45}
+    <span class={['effect', { covert: edition === "double-agent", compact: insert.effect.length > 52 || insert.kind === "satellite" || insert.kind === "relapse", long: insert.effect.length > 45 }]}
       style:left={INSERT_EDGE / CARD.width * 100 + "%"}
       style:top={insertArtHeight(insert, edition) / CARD.height * 100 + "%"}>
       <span {@attach fitEffect}>{insert.effect}</span>

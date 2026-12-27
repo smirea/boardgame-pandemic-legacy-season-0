@@ -114,16 +114,16 @@
 </script>
 
 {#if place}
-  <div bind:offsetWidth={width} bind:offsetHeight={height} class="place" class:paired={ringLeft !== undefined} class:unmeasured={!width || !height} {@attach feedback("CityAim", () => ({ city, piece: piece?.id }))} style:transform={`translate3d(${place.x}px, ${place.y}px, 0)`}>
+  <div bind:offsetWidth={width} bind:offsetHeight={height} class={['place', { paired: ringLeft !== undefined, unmeasured: !width || !height }]} {@attach feedback("CityAim", () => ({ city, piece: piece?.id }))} style:transform={`translate3d(${place.x}px, ${place.y}px, 0)`}>
     {#if piece}
       <div class="piece"><strong>{miniatures[piece.id].label}{piece.region ? " · " + pack.regionNames[piece.region] : ""}</strong>{explanation ? " · " + explanation : ""}</div>
     {/if}
     {#if city}
-      {@const target = pack.cityById[city]}
-      {@const marked = legalCities?.has(city)}
-      {@const hint = cityHint?.(city) ?? (marked ? "Marked" : cityOnly ? "Unavailable" : "")}
-      {@const facts = cities ? cityFacts(cities[city], satellites?.some(s => s.region === target.region)) : []}
-      {@const cardFacts = cityTelemetry?.(city) ?? []}
+      {const target = $derived(pack.cityById[city])}
+      {const marked = $derived(legalCities?.has(city))}
+      {const hint = $derived(cityHint?.(city) ?? (marked ? "Marked" : cityOnly ? "Unavailable" : ""))}
+      {const facts = $derived(cities ? cityFacts(cities[city], satellites?.some(s => s.region === target.region)) : [])}
+      {const cardFacts = $derived(cityTelemetry?.(city) ?? [])}
       <div class="title"><CityBadge {city} size="lg" />
         {[target.name, cityContext(city), hint].filter(Boolean).join(" · ")}
       </div>
@@ -137,7 +137,7 @@
       {#if cardFacts.length}
         <div class="facts cards">
           {#each cardFacts as fact (fact.key)}
-            <span class:warn={fact.warn}>{#if fact.icon}<InlineSymbol id={fact.icon} />{/if}{fact.text}</span>
+            <span class={{ warn: fact.warn }}>{#if fact.icon}<InlineSymbol id={fact.icon} />{/if}{fact.text}</span>
           {/each}
         </div>
       {/if}

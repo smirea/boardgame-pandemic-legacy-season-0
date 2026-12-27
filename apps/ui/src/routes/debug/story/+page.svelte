@@ -168,9 +168,9 @@
           </div>
         {/if}
         {#each items as item (item.ref)}
-          {@const disposition = getReadingDisposition(item.ref)}
-          {@const decoy = disposition === "decoy"}
-          {@const beat = !decoy && storyLine(item.ref, 0)?.beat}
+          {const disposition = $derived(getReadingDisposition(item.ref))}
+          {const decoy = $derived(disposition === "decoy")}
+          {const beat = $derived(!decoy && storyLine(item.ref, 0)?.beat)}
           <div data-jump={item.ref}>
             <button type="button" data-debug-fixture disabled={decoy} aria-pressed={reading.ref === item.ref} onclick={() => show(item)}>
               <b>{item.ref}</b>
@@ -227,21 +227,21 @@
         </label>
       </div>
       {#each peopleIds as person (person)}
-        {@const profile = profiles[person]}
-        {@const name = people[person].name}
+        {const profile = $derived(profiles[person])}
+        {const name = $derived(people[person].name)}
         <section data-jump={person}>
           <div class="performer">
             <AgentPortrait {palette} seat="black" appearance={{ ...bareLook(person), baseId: person }} label={name} size="md" />
             <div><strong>{name}</strong><br />{profile.american}<br />{profile.european}<br />Russian from Moscow</div>
           </div>
           {#each reactions as reaction (reaction)}
-            {@const row = `${person}-${reaction}`}
+            {const row = $derived(`${person}-${reaction}`)}
             <div class="takes">
               <b>{deliveries[reaction][0]}</b>
               {operativeText({ person, affiliation: accents[row] ?? "allied", reaction })}
               <div>
                 {#each AFFILIATIONS as affiliation (affiliation)}
-                  {@const take = { person, affiliation, reaction }}
+                  {const take = $derived({ person, affiliation, reaction })}
                   <button type="button" disabled={!soundscape.canSpeak}
                     aria-label={`${name} · ${affiliation} · ${deliveries[reaction][0]}`}
                     aria-pressed={soundscape.auditioningBeatId === "operatives/" + operativeId(take)}
@@ -314,7 +314,7 @@
         {/each}
       </div>
       {#each milestones as event (event)}
-        {@const line = radioLine(event, handler)}
+        {const line = $derived(radioLine(event, handler))}
         <button type="button" onclick={() => soundscape.react(event, handler, !cooldown)}>
           <b>{MILESTONES[event].label}</b>{line ?? "Effects only"}
         </button>

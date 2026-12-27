@@ -167,7 +167,7 @@
       <button aria-pressed={still} onclick={() => still = !still}>Static</button>
       <button class="replay" onclick={() => { visible = true; still = false; revision++; }}>Replay all</button>
     </div>
-    <div class="stage" class:paper={backdrop !== "Dark"} data-debug-stage style:--size={size + "px"}>
+    <div class={['stage', { paper: backdrop !== "Dark" }]} data-debug-stage style:--size={size + "px"}>
       {#if onMap}
         {#await map then sheet}
           <canvas class="map" aria-label={pack.cityById[city].name} {@attach node => crop(node, sheet, city, size)}></canvas>
@@ -183,7 +183,7 @@
       {:else if kind === "path" && !customShape}
         <strong>Enter a closed SVG path in a 100 × 100 square.</strong>
       {:else}
-        <div class="subject" class:bar={kind === "bar"} class:wide={kind === "ellipse" || (kind === "box" && !["payment","deck"].includes(selected))} class:tall={kind === "box" && ["payment","deck"].includes(selected)}>
+        <div class={["subject", { bar: kind === "bar", wide: kind === "ellipse" || (kind === "box" && !["payment","deck"].includes(selected)), tall: kind === "box" && ["payment","deck"].includes(selected) }]}>
           {#if kind === "city" && !onMap}
             <canvas width="224" height="224" {@attach node => paint(node, region)}></canvas>
           {:else if kind === "bar"}
@@ -218,7 +218,7 @@
     <h3>Situation presets</h3>
     <div class="cases">
       {#each Object.keys(examples) as key}
-        {@const example = key as Example}
+        {const example = $derived(key as Example)}
         <button aria-pressed={selected === key} onclick={() => choose(example)}>{examples[example]}</button>
       {/each}
     </div>

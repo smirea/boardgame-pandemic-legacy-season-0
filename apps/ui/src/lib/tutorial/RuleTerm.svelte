@@ -61,7 +61,7 @@
 {/snippet}
 
 {#if topic && guide?.allows(topic)}
-<button type="button" class="term" class:active bind:this={trigger} id={reading ? id : undefined}
+<button type="button" class={['term', { active }]} bind:this={trigger} id={reading ? id : undefined}
   aria-describedby={active ? reading?.description ?? id : undefined}
   {@attach hoverOrHold(show, () => { if (!pinned) dismiss(); })}
   onblur={dismiss} onclick={activate}

@@ -298,8 +298,8 @@
 
   <!-- Morphed 3D Travel Vehicle (Roadster / Coastal Launch / Twin-Prop Airliner) with live driver/pilot face -->
   {#if activeVehicle}
-    {@const socket = PILOT_SOCKET[activeVehicle.key]}
-    {@const pGeos = pilotGeos(socket.radius)}
+    {const socket = $derived(PILOT_SOCKET[activeVehicle.key])}
+    {const pGeos = $derived(pilotGeos(socket.radius))}
     <T.Group rotation.y={rad(pose.vehRy ?? 0)} scale={Math.max(0.001, activeVehicle.scale)}>
       <T.Group rotation={[rad(pose.vehRoll ?? 0), 0, rad(pose.vehPitch ?? 0)]}>
         <T is={activeVehicle.object} dispose={false} />

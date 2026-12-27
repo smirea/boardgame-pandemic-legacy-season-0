@@ -47,7 +47,7 @@
 
 <section {@attach feedback("AliasChoice", () => ({ color }))}>
   {#if temporary}
-    {@const choosing = view.viewerSeat && !game.aliasesChosen.includes(view.viewerSeat)}
+    {const choosing = $derived(view.viewerSeat && !game.aliasesChosen.includes(view.viewerSeat))}
     <h2 data-present tabindex="-1" data-vote-return aria-live="polite" class="heading">
       {#if choosing && view.viewerSeat}
         {@render avatar(view.viewerSeat)}
@@ -75,12 +75,12 @@
     {/if}
     <div data-present class="temporary">
       {#each temporaryAliases as { occupation, card } (occupation)}
-        {@const holder = game.seats.find(s => game.players[s].tempAlias === occupation)}
-        {@const take = commands.find(c => c.temporary === occupation)}
-        {@const release = returns.find(r => r.owner.seat === holder)}
-        {@const available = take && canAdvance(session)}
-        {@const label = holder ? card.title + " · " + nameOf(view, holder) : "Take " + card.title}
-        <article class:taken={!!holder} data-ping={`temp-alias:${occupation}`}>
+        {const holder = $derived(game.seats.find(s => game.players[s].tempAlias === occupation))}
+        {const take = $derived(commands.find(c => c.temporary === occupation))}
+        {const release = $derived(returns.find(r => r.owner.seat === holder))}
+        {const available = $derived(take && canAdvance(session))}
+        {const label = $derived(holder ? card.title + " · " + nameOf(view, holder) : "Take " + card.title)}
+        <article class={{ taken: !!holder }} data-ping={`temp-alias:${occupation}`}>
           <InspectSlip {palette} headline={card.title} compact>
             {#snippet trigger()}
               <button type="button" data-briefing-step={available ? "" : undefined} aria-disabled={!available} aria-label={label}
@@ -126,9 +126,9 @@
     {/if}
     <div class="identities">
       {#each choices as command (command.affiliation)}
-        {@const alias = view.campaign.passports[color].aliases[command.affiliation]}
-        {@const { occupation, specialty, cover, assets, liabilities } = identityDetails(alias)}
-        {@const mechanics = referencedMechanics([occupation?.text, specialty?.text].filter(Boolean).join(" "), topic => guide?.allows(topic) ?? true)}
+        {const alias = $derived(view.campaign.passports[color].aliases[command.affiliation])}
+        {const { occupation, specialty, cover, assets, liabilities } = $derived(identityDetails(alias))}
+        {const mechanics = $derived(referencedMechanics([occupation?.text, specialty?.text].filter(Boolean).join(" "), topic => guide?.allows(topic) ?? true))}
         <button data-present type="button" data-ping={`alias:${color}:${command.affiliation}`} data-briefing-step disabled={!canAdvance(session)} onclick={() => session.send(command)}>
           <div class="portrait"><AgentPortrait label={alias.name} {palette} seat={color} affiliation={command.affiliation} transparent fill size="xl" /></div>
           <strong><InlineSymbol id={command.affiliation} /> {alias.name}</strong>

@@ -79,7 +79,7 @@
           {/each}
           {#each outfits as outfit (outfit.id)}
             {#each peopleIds as id (id)}
-              {@const fit = fittedLook({ ...look, wardrobe: outfit.id }, { slot: "baseId", value: id })}
+              {const fit = $derived(fittedLook({ ...look, wardrobe: outfit.id }, { slot: "baseId", value: id }))}
               {@render cell(fit, people[id].name + " · " + outfit.label)}
             {/each}
           {/each}
@@ -92,7 +92,7 @@
           {/each}
           {#each cuts as cut (cut.id)}
             {#each hats as hat (hat.id)}
-              {@const fit = { ...look, hair: cut.id, hat: hat.id }}
+              {const fit = $derived({ ...look, hair: cut.id, hat: hat.id })}
               {@render cell(fit, cut.label + " · " + hat.label)}
             {/each}
           {/each}
@@ -125,7 +125,7 @@
             {/each}
           </div>
         {/if}
-        <div class="photo" class:closeup={mode === "hats"}><AgentPortrait {palette} seat={book.color} appearance={preview} poster fill /></div>
+        <div class={['photo', { closeup: mode === "hats" }]}><AgentPortrait {palette} seat={book.color} appearance={preview} poster fill /></div>
         <p>{preview.wardrobe === "none" ? "Day suit" : gearById(preview.wardrobe).label}</p>
         <p>{gearById(preview.hair).label} · {preview.hat === "none" ? "No hat" : gearById(preview.hat).label}</p>
       </aside>
@@ -134,7 +134,7 @@
 </dialog>
 
 {#snippet cell(fit: AgentAppearance, label: string)}
-  {@const active = look.baseId === fit.baseId && look.wardrobe === fit.wardrobe && look.hair === fit.hair && look.hat === fit.hat}
+  {const active = $derived(look.baseId === fit.baseId && look.wardrobe === fit.wardrobe && look.hair === fit.hair && look.hat === fit.hat)}
   <button type="button" aria-pressed={active} aria-label={label}
     onpointermove={() => sample = fit} onclick={() => wear(fit)}>
     <AgentPortrait {palette} seat={book.color} appearance={fit} headOnly={mode === "hats"} poster={mode === "outfits"} fill thumbnail />

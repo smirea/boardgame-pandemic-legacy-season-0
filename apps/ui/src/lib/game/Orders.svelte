@@ -205,7 +205,7 @@
 </script>
 
 {#snippet undoButton()}
-  {@const ask = undo && view.undoReveals}
+  {const ask = $derived(undo && view.undoReveals)}
   {#if ask && showActions}
     <InspectSlip {palette} headline="Ask to undo" subtle align="right" disabled={choosing}>
       {#snippet trigger()}
@@ -222,11 +222,11 @@
   {/if}
 {/snippet}
 
-<aside bind:this={panel} data-orders data-idle-hint={idle} data-ping-fallback="hud:orders" class:crowded aria-label="Active orders" {@attach feedback("Orders", () => ({ phase: view.phase, active: game.active }))}>
+<aside bind:this={panel} data-orders data-idle-hint={idle} data-ping-fallback="hud:orders" class={{ crowded }} aria-label="Active orders" {@attach feedback("Orders", () => ({ phase: view.phase, active: game.active }))}>
   {#if showSheet}
   <PaperSheet {palette} stock="manila" seed={28} tilt={0.45} crease>
     <header data-ping="hud:orders" {@attach showActions ? guide?.mark("actions") : undefined}>
-      <div class:actions={showActions} tabindex="-1" data-vote-return
+      <div class={{ actions: showActions }} tabindex="-1" data-vote-return
         data-mission={`${pack.monthNames[view.campaign.month]} · ${view.campaign.attempt}`}
         data-turn={phaseLabel === null ? game.turn : undefined}>
         {#if showActions}
@@ -234,7 +234,7 @@
             rows={compactTrack ? 2 : undefined}
             label={`${game.actionsLeft} ${game.actionsLeft === 1 ? "action" : "actions"} left`} size={compactTrack ? "base" : "lg"} />
         {:else}
-          <h2 class:long={heading.length > 12}>{#key lead}<span data-ink>{heading}</span>{/key}</h2>
+          <h2 class={{ long: heading.length > 12 }}>{#key lead}<span data-ink>{heading}</span>{/key}</h2>
         {/if}
       </div>
       {#if showActions}
@@ -320,15 +320,15 @@
           {/each}
         </p>
       {/if}
-      <div class="list" data-present class:dense={visible.length > 11}>
+      <div class={['list', { dense: visible.length > 11 }]} data-present>
         {#each visible as row (row.kind)}
-          {@const first = row.choices[0]?.command}
-          {@const free = first?.type === "ACTION" && isFreeAction(first.action)}
-          {@const direct = mine && immediate(view, row.choices)}
-          {@const destinations = new Set(row.choices.flatMap(item => destination(view, item.command) ?? []))}
-          {@const payment = row.choices[0]?.payment}
-          {@const totalCards = payment ? payment.count + (first?.type === "ACTION" && first.action.a === "build-safehouse" && "card" in first.action && first.action.card ? 1 : 0) : 0}
-          <div class="order" class:blocked={!!row.reason}>
+          {const first = $derived(row.choices[0]?.command)}
+          {const free = $derived(first?.type === "ACTION" && isFreeAction(first.action))}
+          {const direct = $derived(mine && immediate(view, row.choices))}
+          {const destinations = $derived(new Set(row.choices.flatMap(item => destination(view, item.command) ?? [])))}
+          {const payment = $derived(row.choices[0]?.payment)}
+          {const totalCards = $derived(payment ? payment.count + (first?.type === "ACTION" && first.action.a === "build-safehouse" && "card" in first.action && first.action.card ? 1 : 0) : 0)}
+          <div class={['order', { blocked: !!row.reason }]}>
             <InspectSlip {palette} headline={row.name} align="right" placement="left" disabled={choosing} compact tone={row.reason ? "refusal" : "legal"}>
               {#snippet trigger()}
                 <button
@@ -360,14 +360,14 @@
                 </button>
               {/snippet}
               <p><RulesCopy text={row.description} rich /></p>
-              {#if row.status}<p class="status" class:refusal={!!row.reason}><RulesCopy text={row.status} rich /></p>{/if}
+              {#if row.status}<p class={['status', { refusal: !!row.reason }]}><RulesCopy text={row.status} rich /></p>{/if}
             </InspectSlip>
           </div>
         {/each}
       </div>
     {:else if game.pendingTop?.t === "escalation"}
-      {@const effect = escalationStep(game, game.pendingTop)}
-      {@const resolve = decisions.find(o => o.command.type === "DECIDE" && o.command.answer.t === "escalation")}
+      {const effect = $derived(escalationStep(game, game.pendingTop))}
+      {const resolve = $derived(decisions.find(o => o.command.type === "DECIDE" && o.command.answer.t === "escalation"))}
       <div class="task" data-present data-ping="decision:escalation">
         <h2><RuleTerm topic={decisionNotes.escalation} text={decisionTitles.escalation} />{#if game.escalationsInPlay?.length === 2} · {3 - game.pendingTop.escalationsLeft} of 2{/if}</h2>
         <div class="crisis">
@@ -378,7 +378,7 @@
         </div>
         <p>{effect.detail}</p>
         {#if counter}
-          {@const hold = counter}
+          {const hold = $derived(counter)}
           <button type="button" class="intercept" data-ping={`card:${hold.id}`} onclick={() => oncard(hold.card, hold.id, hold.seat)}>
             {nameOf(view, hold.seat)} can play {hold.card.title} now ↗
           </button>
@@ -391,8 +391,8 @@
         {/if}
       </div>
     {:else if game.pendingTop}
-      {@const pending = game.pendingTop}
-      {@const title = decisionTitle(view, pending)}
+      {const pending = $derived(game.pendingTop)}
+      {const title = $derived(decisionTitle(view, pending))}
       <div class="task" data-present data-ping={`decision:${pending.t}`}>
         <h2><RuleTerm topic={decisionNotes[pending.t]} text={title} /></h2>
         {#if pending.t === "choose-liability"}
@@ -404,7 +404,7 @@
         {#if pending.t === "discard-card"}
           <p>{readable(view, pending.source)}</p>
         {:else if pending.t === "hand-limit"}
-          {@const holder = game.players[pending.seat]}
+          {const holder = $derived(game.players[pending.seat])}
           <p>{holder.hand.length} cards · limit {holder.handLimit}</p>
         {/if}
         {#if passive || (view.decisionOwner && view.decisionOwner !== view.viewerSeat)}
@@ -412,23 +412,23 @@
             <p>Waiting for {nameOf(view, view.decisionOwner)}{#if pending.t === "reveal-pearl-tokens"}{" · "}{pending.remaining} {pending.remaining === 1 ? "reveal" : "reveals"} left{/if}</p>
           {/if}
         {:else if pending.t === "hand-limit" || pending.t === "discard-card"}
-          {@const hand = game.players[pending.seat].hand}
-          {@const canPlay = hand.some(h => h.card.kind === "event" && !eventRefusal(view, pending.seat, h.id))}
+          {const hand = $derived(game.players[pending.seat].hand)}
+          {const canPlay = $derived(hand.some(h => h.card.kind === "event" && !eventRefusal(view, pending.seat, h.id)))}
           <p>Choose a card in your hand{canPlay ? " or play an Event" : ""}.</p>
           {#if hand.some(h => h.card.kind === "symptom")}<p>Symptoms must stay.</p>{/if}
           {#if decisions.length}
             <button class="go" type="button" data-ping="action:discards" onclick={() => onchoose(title, decisions)}>List discards →</button>
           {/if}
         {:else if pending.t === "reveal-pearl-tokens"}
-          {@const reveal = securityReveals(pending.remaining, decisions)}
+          {const reveal = $derived(securityReveals(pending.remaining, decisions))}
           <p><strong>Your choice</strong> · {reveal.instruction}</p>
           {#if !viewingTokens}<button class="go" type="button" data-ping="action:security" onclick={onsecurity}>{#if !choosing}<Beacon shape="box" preset="nextAction" />{/if}Open blueprint →</button>{/if}
           {#if reveal.stop}
-            {@const stop = reveal.stop}
+            {const stop = $derived(reveal.stop)}
             <button type="button" data-decision onclick={() => oncommand(stop.command)}>{stop.label}</button>
           {/if}
         {:else if pending.t === "room-choice" && pending.room === "pearl-access-panel"}
-          {@const skip = decisions.find(o => o.command.type === "DECIDE" && o.command.answer.t === "room-choice" && "skip" in o.command.answer.choice && o.command.answer.choice.skip)}
+          {const skip = $derived(decisions.find(o => o.command.type === "DECIDE" && o.command.answer.t === "room-choice" && "skip" in o.command.answer.choice && o.command.answer.choice.skip))}
           <p>{firstToken ? "Pick a second token or tap the first to put it back." : "Choose two face-up tokens to swap."}</p>
           {#if !viewingTokens}<button class="go" type="button" data-ping="action:security" onclick={onsecurity}>{#if !choosing}<Beacon shape="box" preset="nextAction" />{/if}Open blueprint →</button>{/if}
           {#if skip}<button type="button" data-decision onclick={() => oncommand(skip.command)}>Leave them in place</button>{/if}
@@ -452,7 +452,7 @@
         <div class="task" data-present>
           <strong><InlineSymbol id="surveillance" /> {pack.cityById[active.location].name} · Surveillance {game.surveillanceLoss}</strong>
           {#if active.tempAlias}
-            {@const count = Math.min(game.surveillanceLoss, active.hand.filter(card => card.card.kind !== "symptom").length)}
+            {const count = $derived(Math.min(game.surveillanceLoss, active.hand.filter(card => card.card.kind !== "symptom").length))}
             <p>Temporary alias · {count ? `discard ${count} ${count === 1 ? "card" : "cards"}` : "no cards to discard"}.</p>
           {:else}
             <p>{game.surveillanceLoss} cover at risk. A flame burns this alias permanently.</p>

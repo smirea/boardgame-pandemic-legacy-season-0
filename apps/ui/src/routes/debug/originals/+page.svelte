@@ -164,7 +164,7 @@
           <button aria-current={item === active} onclick={() => choose(item.id)} aria-label={item.id}>
             <span class="thumbnail">
               {#if item.thumbnail && !failed.has(item.thumbnail)}
-                {@const file = item.thumbnail}
+                {const file = $derived(item.thumbnail)}
                 <Illustration src={assetUrl(file)} label="" lazy onmissing={() => failed.add(file)} />
               {:else}
                 <span>{titleCase(item.kind)}</span>
@@ -184,7 +184,7 @@
     </div>
     <article bind:this={detail} aria-label="Selected original">
       {#if active}
-        {@const source = active.source}
+        {const source = $derived(active.source)}
         <header>
           <div>
             <h1>{@render marked(active.title)}</h1>
@@ -195,9 +195,9 @@
         </header>
         {#if active.description}<p class="description">{@render marked(active.description)}</p>{/if}
         {#if active.faces.length}
-          <div class="faces" class:single={active.faces.length === 1}>
+          <div class={['faces', { single: active.faces.length === 1 }]}>
             {#each active.faces as face (active.id + "/" + face.id)}
-              {@const file = face.image}
+              {const file = $derived(face.image)}
               <section>
                 <h2>{titleCase(face.id)} <small>{titleCase(face.role)}</small></h2>
                 {#if file?.includes(".pdf")}
@@ -243,13 +243,13 @@
 
 <dialog bind:this={zoom} aria-label="Original image" onclose={() => enlarged = undefined}>
   {#if enlarged}
-    {@const file = enlarged.file}
+    {const file = $derived(enlarged.file)}
     <header>
       <strong>{enlarged.title}</strong>
       <button onclick={() => natural = !natural}>{natural ? "Fit image" : "Actual size"}</button>
       <button onclick={() => zoom.close()}>Close</button>
     </header>
-    <div class="viewer" class:natural>
+    <div class={['viewer', { natural }]}>
       {#if failed.has(file)}
         <p role="alert">Image unavailable. <button onclick={() => failed.delete(file)}>Retry image</button></p>
       {:else}

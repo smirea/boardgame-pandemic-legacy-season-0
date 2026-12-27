@@ -62,20 +62,16 @@
   <section aria-label="Table votes" aria-live="polite" {@attach feedback("VoteStrip", () => ({ voters: people.length }))}>
     <div class="voters">
       {#each people as person (person.player)}
-        {@const away = session.attendance && !session.attendance.present.some((p) => p.id === person.player)}
-        {@const ballot = person.ballot}
-        {@const label = ballot && summary(ballot)}
-        {@const differs = Boolean(mine && ballot && !sameProposal(mine, ballot))}
-        {@const choice = ballot && person.player === session.player && eligible &&
-          (ballot.type === "DECIDE" || ballot.type === "RESOLVE_DOOR_14" || ballot.type === "ADVANCE")}
-        {@const black = person.color === "black"}
+        {const away = $derived(session.attendance && !session.attendance.present.some((p) => p.id === person.player))}
+        {const ballot = $derived(person.ballot)}
+        {const label = $derived(ballot && summary(ballot))}
+        {const differs = $derived(Boolean(mine && ballot && !sameProposal(mine, ballot)))}
+        {const choice = $derived(ballot && person.player === session.player && eligible &&
+          (ballot.type === "DECIDE" || ballot.type === "RESOLVE_DOOR_14" || ballot.type === "ADVANCE"))}
+        {const black = $derived(person.color === "black")}
         <div
-          class="entry"
+          class={['entry', { voted: !!ballot, differs, away: away && !ballot, black }]}
           data-ping={`vote:${person.player}`}
-          class:voted={!!ballot}
-          class:differs
-          class:away={away && !ballot}
-          class:black
           style:--color={palette.seat[person.color].color}
         >
           <SeatAvatar {palette} seat={person.color} label={person.name} dimmed={!ballot}>

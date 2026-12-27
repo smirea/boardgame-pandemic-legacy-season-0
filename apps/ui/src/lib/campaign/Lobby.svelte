@@ -47,7 +47,7 @@
 
 <section {@attach feedback("Lobby", () => ({ month, count: seats.length, mode: session.mode }))}>
   <div class="coast"></div>
-  <header class:shared={!solo}>
+  <header class={{ shared: !solo }}>
     {#if onmenu}
       <button type="button" class="back" data-lobby-menu onclick={onmenu}>☰ &nbsp; {session.roomTitle}</button>
     {:else}
@@ -73,11 +73,11 @@
     </div>
     <div class="lineup">
       {#each SEAT_IDS as seat (seat)}
-        {@const person = seats.find((s) => s.seat === seat)}
-        {@const color = passportForSeat(view, seat)}
+        {const person = $derived(seats.find((s) => s.seat === seat))}
+        {const color = $derived(passportForSeat(view, seat))}
         {#if person}
-          {@const mine = session.localPlayers.includes(person.player)}
-          {@const holder = controller(session.attendance, person.player)}
+          {const mine = $derived(session.localPlayers.includes(person.player))}
+          {const holder = $derived(controller(session.attendance, person.player))}
           <article data-motion={actor("slot", person.player)} data-ping={`seat:${seat}`} style:--color={palette.seat[color].color}>
             {#key color}<div data-present class="portrait"><AgentPortrait label={person.name} {palette} seat={color} transparent fill size="xl" /></div>{/key}
             <div class="plate">

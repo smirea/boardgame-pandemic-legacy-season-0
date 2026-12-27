@@ -64,7 +64,7 @@
         </StoryArt>
       </div>
     {:else}
-      <div class="plan" class:entrance data-motion={entrance ? actor("slot", "entrance-47") : undefined}>
+      <div class={['plan', { entrance }]} data-motion={entrance ? actor("slot", "entrance-47") : undefined}>
         {@render print(sheet.illustration)}
       </div>
     {/if}
@@ -73,8 +73,8 @@
     <StickerStrip stickers={sheet.stickers} />
   {/if}
   {#each sheet.slips ?? [] as slip, index (index)}
-    {@const topic = slip.rule && ruleNotes[slip.rule]}
-    <section class:illustrated={!!slip.art}>
+    {const topic = $derived(slip.rule && ruleNotes[slip.rule])}
+    <section class={{ illustrated: !!slip.art }}>
       {#if slip.art}<div class="photo">{@render print(slip.art)}</div>{/if}
       <div>
         <div class="label">

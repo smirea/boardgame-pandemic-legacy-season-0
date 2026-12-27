@@ -38,7 +38,7 @@
   }
 </script>
 
-<section class:voting class:briefed={trials.length > 0}
+<section class={{ voting, briefed: trials.length > 0 }}
   aria-label={`Event funding · ${chosen.length} of ${limit} funded`}
   {@attach feedback("Funding", () => ({ limit, boxes, chosen }))}>
   <header data-present>
@@ -52,14 +52,14 @@
       {/if}</p>
     {/if}
   </header>
-  <div data-present class="cards" class:briefed={trials.length > 0}>
+  <div data-present class={['cards', { briefed: trials.length > 0 }]}>
     {#if trials.length}
       <TrialCities cities={trials} {assets} />
     {/if}
-    <div class="pool" class:medium={density === "medium"} class:large={density === "large"}>
+    <div class={['pool', { medium: density === "medium", large: density === "large" }]}>
       {#each events as event (event)}
-        {@const selected = chosen.includes(event)}
-        {@const locked = !editable || (!selected && limit === chosen.length)}
+        {const selected = $derived(chosen.includes(event))}
+        {const locked = $derived(!editable || (!selected && limit === chosen.length))}
         <button type="button" data-ping={`event:${event}`} aria-pressed={selected} aria-disabled={locked} aria-label={pack.eventById[event].name}
           onclick={() => { if (!locked) update(selected ? chosen.filter((e) => e !== event) : [...chosen, event], boxes); }}>
           <PlayingCard stock={assets} card={getCard(`event/${event}`)} />

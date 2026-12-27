@@ -28,7 +28,7 @@
   const visualScale = $derived((56 * scale) / (3.5 * rootFontSizePx()));
 </script>
 
-<span class:occupied data-city-cue={city} data-signal={signal} style:opacity
+<span class={{ occupied }} data-city-cue={city} data-signal={signal} style:opacity
   style:visibility={covered ? "hidden" : undefined}
   style:transform={`translate3d(${center.x}px, ${center.y}px, 0) translate(-50%, -50%) scale(${visualScale})`}>
   <Beacon {shape} fixedSize={56} preset={signal} {intensity} motion={reduced ? "still" : undefined} {progress} />

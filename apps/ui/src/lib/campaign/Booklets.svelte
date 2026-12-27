@@ -94,7 +94,7 @@
 <svelte:document onkeydown={key} />
 <div class="booklets" bind:this={root}>
   {#if fitting && current && controls}
-    {@const { affiliation } = fitting}
+    {const { affiliation } = $derived(fitting)}
     <FittingRoom {palette} wardrobe={view.campaign.wardrobe} viewer={controls.viewer} book={{ color, affiliation }}
       {view} onfit={controls.onfit} onseen={controls.onseen} onpassport={close}>
       {#snippet header()}
@@ -102,8 +102,8 @@
       {/snippet}
     </FittingRoom>
   {:else if upgrade}
-    {@const page = passport.aliases[upgrade.affiliation]}
-    {@const alias = upgrade.preview ? { ...page, assets: [...page.assets, upgrade.preview] } : page}
+    {const page = $derived(passport.aliases[upgrade.affiliation])}
+    {const alias = $derived(upgrade.preview ? { ...page, assets: [...page.assets, upgrade.preview] } : page)}
     <PassportEditor {palette} {color} {alias} origin={upgrade.origin} wardrobe={view.campaign.wardrobe}
       infections={passport.chronicInfections} action={upgrade.action} onfit={controls ? dress : undefined}
       exit={{ label: "Upgrades", onclick: onclose }} />
