@@ -156,10 +156,10 @@
     width: max-content;
     max-width: 23rem;
     padding: var(--space-1) var(--space-2);
-    border-radius: 4px;
-    color: var(--surface-map-margin);
-    background: var(--ink-paper);
-    box-shadow: var(--shadow-lifted);
+    color: var(--ink-paper);
+    background: var(--surface-manila);
+    border: thin solid var(--border-paper);
+    box-shadow: var(--shadow-slip);
     font-size: var(--font-size-body);
     font-weight: 600;
     line-height: 1.2;
@@ -167,10 +167,10 @@
   .place.paired { max-width: 15rem; }
   .place.unmeasured { visibility: hidden; }
   .piece { font-size: var(--font-size-label); font-weight: 500; margin-block: var(--space-1); }
-  .piece strong { color: var(--signal-attention); text-transform: capitalize; }
+  .piece strong { color: var(--ink-stamp-allied); text-transform: capitalize; }
   .title { display: flex; align-items: center; gap: var(--space-1); }
   .facts { display: flex; gap: var(--space-1) var(--space-3); flex-wrap: wrap; font-size: var(--font-size-label); font-variant-numeric: tabular-nums; margin-block: var(--space-1); }
   .facts span { display: flex; gap: var(--space-1); align-items: center; min-width: 0; }
-  .cards { margin-top: 0; padding-top: var(--space-0-5); border-top: 1px solid color-mix(in srgb, var(--surface-map-margin) 25%, transparent); font-weight: 500; }
-  .cards .warn { color: var(--signal-attention); font-weight: 700; }
+  .cards { margin-top: 0; padding-top: var(--space-0-5); border-top: 1px solid var(--border-paper); font-weight: 500; }
+  .cards .warn { color: var(--signal-espionage-deep); font-weight: 700; }
 </style>

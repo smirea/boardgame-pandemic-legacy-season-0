@@ -11,9 +11,6 @@ export const citySignals = {
   resolved: { intent: "focus", color: "var(--surface-sticker)", glint: "var(--ink-paper)" },
   card: { intent: "highlight", tone: "info" },
   target: { intent: "highlight", dashed: true },
-  "chance-low": { intent: "warning", tone: "muted", intensity: 0.1 },
-  "chance-mid": { intent: "warning", tone: "warn", intensity: 0.35 },
-  "chance-high": { intent: "warning", color: "var(--signal-espionage-deep)", intensity: 0.7 },
   incident: { ...risk, color: red },
   outbreak: { ...risk, color: green },
   both: { ...risk, color: red, secondary: green },
@@ -37,7 +34,7 @@ export function beaconTreatment(key: BeaconPreset) {
   return { ...beaconDefaults, ...intent, ...style, intent: style.intent ?? "highlight" };
 }
 
-export function riskIntensity(pct: number, primed: boolean) {
-  const chance = Math.min(1, Math.max(0, pct / 100));
-  return primed ? 0.6 + 0.4 * chance : chance;
+/** A primed city never fades into the background, however slim the chance. */
+export function riskIntensity(pct: number) {
+  return 0.6 + 0.4 * Math.min(1, Math.max(0, pct / 100));
 }

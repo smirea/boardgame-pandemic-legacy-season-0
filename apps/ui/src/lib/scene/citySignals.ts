@@ -6,7 +6,7 @@ import { riskIntensity, type CitySignal } from "#lib/symbols/beacon.ts";
 export type BoardRiskSpotlight = {
   city: CityId;
   pct: number;
-  kind: "incident" | "outbreak" | "target" | "chance-high" | "chance-mid" | "chance-low" | "card";
+  kind: "incident" | "outbreak" | "chance" | "target" | "card";
 };
 
 export function cityMarks(
@@ -25,13 +25,14 @@ export function cityMarks(
   }
   for (const city of legal ?? []) if (!marks.has(city)) mark(city, "legal");
   for (const { city, kind, pct } of spots) {
+    if (kind === "chance") continue;
     if (kind === "target" || kind === "card") {
       mark(city, kind, kind === "target" ? pct : 1);
       continue;
     }
     const previous = marks.get(city);
     const combined = kind === "incident" && previous?.signal === "outbreak" || kind === "outbreak" && previous?.signal === "incident";
-    const intensity = riskIntensity(pct, kind === "incident" || kind === "outbreak");
+    const intensity = riskIntensity(pct);
     if (combined) mark(city, "both", 1, 1, Math.max(intensity, previous.intensity ?? 0));
     else mark(city, kind, 1, 1, intensity);
   }

@@ -7,7 +7,8 @@ export { PILES };
 
 export type Pile = keyof typeof PILES;
 export type InspectablePile = Exclude<Pile, "first" | "reserve" | "end">;
-export type DeckPrompt = { pile: "player" | "threat"; label: string };
+/** The object on the table that carries out the next step when it is clicked. */
+export type DeckPrompt = { at: "player" | "threat" | "bottom" | "threatDiscard" | "track" | "pursuit"; label: string };
 export type Hand = { seat: SeatId };
 export type Destination = Pile | Hand;
 export type CardMove = {

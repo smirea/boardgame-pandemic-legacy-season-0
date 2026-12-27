@@ -6,7 +6,7 @@
   import type { Palette } from "#lib/scene/palette.ts";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
-  import { nameOf } from "./orders.ts";
+  import { personOf } from "./orders.ts";
   import { passportForSeat } from "./seatHelpers.ts";
 
   let { view, seat, palette }: {
@@ -17,7 +17,7 @@
 
   const game = $derived(view.game!);
   const owner = $derived(game.players[seat]);
-  const name = $derived(nameOf(view, seat));
+  const name = $derived(personOf(view, seat));
   const color = $derived(passportForSeat(view, seat));
   const alias = $derived(owner.passport && owner.activeAlias
     ? view.campaign.passports[owner.passport].aliases[owner.activeAlias] : null);

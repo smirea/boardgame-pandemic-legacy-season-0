@@ -1,25 +1,26 @@
 import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
 import { getContext, onDestroy, setContext, tick, untrack } from "svelte";
+import { motionMs } from "#lib/design/tokens.ts";
 import type { SessionView } from "#lib/session/session.svelte.ts";
 import type { Channels, Step } from "./sequence.ts";
 import { attachStageRaf, Stage } from "./stage.svelte.ts";
 
 const directions = {
-  portrait: { x: 0.38, y: 0.025, turn: 0, ms: 335 },
-  dialogue: { x: 0, y: 0.22, turn: 0, ms: 205 },
-  deck: { x: -0.12, y: 0.14, turn: -5, ms: 250 },
-  loss: { x: 0.14, y: 0.075, turn: 4, ms: 275 },
-  paper: { x: -0.08, y: 0.08, turn: -3, ms: 275 },
-  leaf: { x: 0.025, y: 0.015, turn: 1, ms: 210 },
-  map: { x: 0, y: 0.065, turn: -1, ms: 285 },
-  sheet: { x: 0.08, y: 0.025, turn: 2, ms: 245 },
-  panel: { x: 0, y: 0.055, turn: 0, ms: 180 },
-  stamp: { x: 0, y: -0.08, turn: -3, ms: 165 },
-  mirror: { x: -0.18, y: 0, turn: 0, ms: 225 },
-  receipt: { x: -0.08, y: -0.02, turn: -3, ms: 240 },
-  book: { x: -0.08, y: 0.03, turn: -6, ms: 355 },
-  slot: { x: 0, y: 0, turn: 0, ms: 190 },
-  token: { x: 0, y: -0.28, turn: -5, ms: 235 },
+  portrait: { x: 0.38, y: 0.025, turn: 0, ms: motionMs.deliberate },
+  dialogue: { x: 0, y: 0.22, turn: 0, ms: motionMs.fast },
+  deck: { x: -0.12, y: 0.14, turn: -5, ms: motionMs.standard },
+  loss: { x: 0.14, y: 0.075, turn: 4, ms: motionMs.standard },
+  paper: { x: -0.08, y: 0.08, turn: -3, ms: motionMs.standard },
+  leaf: { x: 0.025, y: 0.015, turn: 1, ms: motionMs.standard },
+  map: { x: 0, y: 0.065, turn: -1, ms: motionMs.standard },
+  sheet: { x: 0.08, y: 0.025, turn: 2, ms: motionMs.standard },
+  panel: { x: 0, y: 0.055, turn: 0, ms: motionMs.fast },
+  stamp: { x: 0, y: -0.08, turn: -3, ms: motionMs.fast },
+  mirror: { x: -0.18, y: 0, turn: 0, ms: motionMs.standard },
+  receipt: { x: -0.08, y: -0.02, turn: -3, ms: motionMs.standard },
+  book: { x: -0.08, y: 0.03, turn: -6, ms: motionMs.deliberate },
+  slot: { x: 0, y: 0, turn: 0, ms: motionMs.fast },
+  token: { x: 0, y: -0.28, turn: -5, ms: motionMs.standard },
 };
 
 type Role = keyof typeof directions;
@@ -233,7 +234,7 @@ class Layout {
         this.#held = { key, frame, copy };
         if (frame.role === "deck") {
           const { x, y } = difference(pending.getBoundingClientRect(), frame.rect);
-          this.#move(copy, "Carry the deck to the reading", frame.pose, { ...rest, x, y }, 200);
+          this.#move(copy, "Carry the deck to the reading", frame.pose, { ...rest, x, y }, motionMs.standard);
         }
         continue;
       }
@@ -241,9 +242,9 @@ class Layout {
       const copy = departing(root, frame, key);
       if (home) {
         this.#move(copy, "Return " + frame.role, frame.pose,
-          { ...rest, ...difference(home.rect, frame.rect), opacity: 0, turn: 3 }, 230);
+          { ...rest, ...difference(home.rect, frame.rect), opacity: 0, turn: 3 }, motionMs.standard);
       } else if (frame.cover) {
-        this.#move(copy, "Close the passport", frame.pose, frame.cover, 235);
+        this.#move(copy, "Close the passport", frame.pose, frame.cover, motionMs.standard);
       } else if (turning && frame === source) {
         this.#turning.add(copy);
         const delta = difference(print.rect, frame.rect);
@@ -276,7 +277,7 @@ class Layout {
       if (turning && frame === print && !previous) {
         const delta = difference(source.rect, rect);
         this.#move(node, "Turn to the newly issued face",
-          { ...rest, x: delta.x / 2, y: delta.y / 2 - 18, scale: (1 + delta.scale) / 2, flip: 90 }, rest, 195, lift);
+          { ...rest, x: delta.x / 2, y: delta.y / 2 - 18, scale: (1 + delta.scale) / 2, flip: 90 }, rest, motionMs.standard, lift);
       } else if (previous) {
         if (role === "panel" && before.has(key)) continue;
         const delta = difference(previous.rect, rect);
@@ -284,8 +285,8 @@ class Layout {
         const from = { ...pose, x: pose.x + delta.x, y: pose.y + delta.y, scale: pose.scale * delta.scale };
         if (role === "portrait" && previous.node !== node) {
           const copy = departing(root, previous, key);
-          this.#move(copy, "Release the previous expression", pose, { ...rest, ...difference(rect, previous.rect), opacity: 0 }, 175);
-          this.#move(node, "Change expression", { ...from, opacity: 0 }, rest, 165);
+          this.#move(copy, "Release the previous expression", pose, { ...rest, ...difference(rect, previous.rect), opacity: 0 }, motionMs.fast);
+          this.#move(node, "Change expression", { ...from, opacity: 0 }, rest, motionMs.fast);
           continue;
         }
         if (Math.abs(from.x) + Math.abs(from.y) < 1 && Math.abs(from.scale - 1) < 0.005 &&
@@ -298,13 +299,13 @@ class Layout {
           if (!stack) throw new Error("Missing deck for " + key);
           const delta = difference(stack.rect, rect);
           this.#move(node, "Deal from the stack", { ...rest, ...delta, flip: 90, opacity: 0 }, rest,
-            355, 100 + Number(node.dataset.dealIndex) * 85, -rect.height * 0.18);
+            motionMs.deliberate, 100 + Number(node.dataset.dealIndex) * 85, -rect.height * 0.18);
           continue;
         }
         const origin = (node.dataset.previewOrigin && before.get(node.dataset.previewOrigin)) ||
           (node.dataset.origin && before.get(node.dataset.origin));
         if (origin) {
-          this.#move(node, "Lift " + role, { ...rest, ...difference(origin.rect, rect), turn: -3, opacity: 0.15 }, rest, 295);
+          this.#move(node, "Lift " + role, { ...rest, ...difference(origin.rect, rect), turn: -3, opacity: 0.15 }, rest, motionMs.standard);
           continue;
         }
         if (role === "receipt") continue;
@@ -320,7 +321,7 @@ class Layout {
           this.#move(node, "Set out the cards to destroy", entrance, rest, directions.loss.ms, 72);
         } else if (replacing && role === "portrait") {
           entrance.x = -rect.width * 0.18;
-          this.#move(node, "Take the stage", entrance, rest, 265, 20);
+          this.#move(node, "Take the stage", entrance, rest, motionMs.standard, 20);
         } else {
           this.#move(node, "Present " + role, entrance, rest, directions[role].ms, replacing && role === "dialogue" ? 55 : 0);
         }

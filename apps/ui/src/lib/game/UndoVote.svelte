@@ -124,11 +124,11 @@
     return { ...vote, by: proposerId, votes };
   });
   const selfId = $derived(attendance ? session.player : targets.length === 1 ? targets[0]!.player : "");
-  const summary = $derived(summarizeUndoVote(personVote, people, selfId));
+  const summary = $derived(summarizeUndoVote(personVote,
+    people.map(person => person.away ? { ...person, name: `${person.name} (away)` } : person), selfId));
   const first = $derived(targets[0]?.ballot ?? null);
   const myVote = $derived(first && targets.every(p => p.ballot === first) ? first : null);
   const canVote = $derived(connected && targets.length > 0);
-  const pending = $derived(people.filter(person => !person.ballot));
 
   function cast(choice: VoteChoice | null) {
     if (!canVote) return;
@@ -152,7 +152,7 @@
 </script>
 
 <div class="tribunal" data-ping-group="undo-tribunal"
-  {@attach feedback("UndoVote", () => ({ subject: vote.subject, voters: people.length, pending: pending.length }))}>
+  {@attach feedback("UndoVote", () => ({ subject: vote.subject, voters: people.length, waiting: summary.waiting }))}>
   {#if !attendance && local.length > 1}
     <div class="seats" role="group" aria-label="Voting for">
       <button type="button" aria-pressed={!individual} data-ping="undo-tribunal:all" onclick={() => selected = ""}>All local seats</button>
@@ -183,7 +183,7 @@
       {#each voters.filter(voter => voter.voted) as voter (voter.player)}
         {const person = $derived(byPlayer.get(voter.player))}
         {#if person}
-          <div class="voter voted" data-ping={`undo-tribunal:${choice}:${voter.player}`}>
+          <div class="voter" data-ping={`undo-tribunal:${choice}:${voter.player}`}>
             <SeatAvatar {palette} seat={person.passport} label={person.name} size="sm" onLight />
             <strong>{person.name}</strong>
             <span>✓ {choice === "yes" ? "Yes" : "No"}</span>
@@ -192,17 +192,6 @@
       {/each}
     {/snippet}
   </UndoTribunal>
-  {#if pending.length}
-    <div class="pending" aria-label="Awaiting votes">
-      {#each pending as person (person.player)}
-        <div class="voter" data-ping={`undo-tribunal:pending:${person.player}`}>
-          <SeatAvatar {palette} seat={person.passport} label={person.name} size="sm" onLight dimmed />
-          <strong>{person.name}</strong>
-          <span>{person.away ? "Away" : "Pending"}</span>
-        </div>
-      {/each}
-    </div>
-  {/if}
   {#if canVote && !myVote}
     <Beacon shape="box" preset="nextAction" />
   {/if}
@@ -248,17 +237,7 @@
     align-items: center;
     gap: var(--space-2);
     text-align: left;
-    color: var(--ink-paper-muted);
     font-size: var(--font-size-label);
-  }
-  .voted { color: var(--ink-paper); font-weight: 700; }
-  .pending {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: var(--space-2) var(--space-4);
-    background: var(--surface-manila-deep);
-    border-top: thin solid var(--border-paper);
-    padding: var(--space-2) var(--space-4);
+    font-weight: 700;
   }
 </style>

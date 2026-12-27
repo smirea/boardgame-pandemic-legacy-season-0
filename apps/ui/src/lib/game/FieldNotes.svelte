@@ -158,35 +158,45 @@
         {/if}
       {/snippet}
       <section class="briefing" data-ping={`objective:${o.id}`} {@attach active ? preview(o.id) : undefined}>
-        {#if ready}<strong class="ready">Use {ready} to complete this objective.</strong>{/if}
+        <p><RulesCopy text={o.description} /></p>
+        {#if o.hint}<p><RulesCopy text={o.hint} /></p>{/if}
         {#if lost.length}
           <p class="danger">Teams Compromised · {lost.map(p => pack.cityById[p.city].name).join(", ")} → Washington</p>
         {/if}
-        {#if o.cardCode === "10-04"}<p>Objective 3 · The British exporter from the briefing.</p>{/if}
-        <p><RulesCopy text={o.description} /></p>
-        {#if o.acquireRule}<p><RulesCopy text={o.acquireRule} /></p>{/if}
-        {#if o.identify}<p>Identify city · <RulesCopy text={o.identify} /></p>{/if}
-        {#if o.hint}<p><RulesCopy text={o.hint} /></p>{/if}
-        {#if o.infiltrationSite}
-          <p>{pack.sites[o.infiltrationSite].name} · {actionDescription(view, "enter-infiltration")} {actionDescription(view, "infiltrate")}</p>
+        {#if warning}<p class="danger">{warning}</p>{/if}
+        {#if o.remainingCandidates}
+          <strong>{o.remainingCandidates.length} possible {o.remainingCandidates.length === 1 ? "city" : "cities"}</strong>
+        {:else}
+          {#each o.positions.toSorted((a, b) => pack.cityById[a.city].name.localeCompare(pack.cityById[b.city].name)) as point (point.city)}
+            {const city = $derived(pack.cityById[point.city])}
+            <span data-ping={`city:${city.id}`}>
+              <CityBadge city={city.id} size="xl" labeled />{city.name}
+              {@render teams(point)}
+            </span>
+          {/each}
         {/if}
-        {#if o.kind === "pursuit"}
-          <p><InlineSymbol id="pursuit" /> {SYMBOL_BY_ID.pursuit.meaning}</p>
-          <p>The objective fails if a token reaches a Soviet city or you need more tokens than remain in supply.</p>
-          {#if o.pursuit}
-            <p>{escalating ? "This Escalation" : "Next Escalation"} · {o.pursuit.needed} needed · {view.game!.supplies.pursuitTokens} in supply</p>
-          {/if}
-          {#if warning}<p class="danger">{warning}</p>{/if}
-        {/if}
-        {#if o.remainingCandidates}<strong>{o.remainingCandidates.length} possible {o.remainingCandidates.length === 1 ? "city" : "cities"} remaining</strong>{/if}
-        {#each o.positions.toSorted((a, b) => pack.cityById[a.city].name.localeCompare(pack.cityById[b.city].name)) as point (point.city)}
-          {const city = $derived(pack.cityById[point.city])}
-          <span data-ping={`city:${city.id}`}>
-            <CityBadge city={city.id} size="xl" labeled />{city.name}
-            {@render teams(point)}
+        {#if o.pursuit}
+          <span class="summary">
+            <InlineSymbol id="pursuit" />{escalating ? "This Escalation" : "Next Escalation"} needs {o.pursuit.needed}
+            <em>{view.game!.supplies.pursuitTokens} in supply</em>
           </span>
-        {/each}
-        {#if blueprint}<p>Click the objective to open the blueprint.</p>{/if}
+        {/if}
+        <details>
+          <summary data-ping={`objective-rules:${o.id}`}>Rules</summary>
+          <div>
+            {#if o.cardCode === "10-04"}<p>Objective 3 · The British exporter from the briefing.</p>{/if}
+            {#if o.acquireRule}<p><RulesCopy text={o.acquireRule} /></p>{/if}
+            {#if o.identify}<p>Identify city · <RulesCopy text={o.identify} /></p>{/if}
+            {#if o.infiltrationSite}
+              <p>{pack.sites[o.infiltrationSite].name} · {actionDescription(view, "enter-infiltration")} {actionDescription(view, "infiltrate")}</p>
+            {:else if o.kind === "pursuit"}
+              <p>{SYMBOL_BY_ID.pursuit.meaning}</p>
+              <p>The objective fails if a token reaches a Soviet city or you need more tokens than remain in supply.</p>
+            {:else}
+              <p>{actionDescription(view, o.kind === "disrupt-trial" ? "disrupt-trial" : "acquire-targets")}</p>
+            {/if}
+          </div>
+        </details>
       </section>
     </InspectSlip>
   {/each}
@@ -201,6 +211,9 @@
     max-height: calc(var(--screen-height) * 0.75); overflow-y: auto; /* lint-design:allow-scroll */
     font-variant-numeric: tabular-nums;
   }
+  .briefing details > div { display: grid; gap: var(--space-2); padding-top: var(--space-1); }
+  summary { cursor: pointer; font-size: var(--font-size-label); font-weight: 700; }
+  summary:hover { color: var(--ink-stamp-allied); }
   .briefing em { display: flex; align-items: center; gap: var(--space-2); }
   .blueprint:enabled { cursor: pointer; }
   .blueprint:enabled:hover .copy { color: var(--ink-stamp-allied); }

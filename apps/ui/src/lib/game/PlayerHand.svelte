@@ -27,7 +27,7 @@
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import { turnActions } from "./history.ts";
   import { cardOrders } from "./orderPlan.ts";
-  import { nameOf, orderName } from "./orders.ts";
+  import { aliasOf, nameOf, orderName, personOf } from "./orders.ts";
   import { passportForSeat } from "./seatHelpers.ts";
 
   let { view, seat, cards, stock, motion, small = false, choosing = false, passive = false, targeted = false, spreadUp = false, position = 0, handPick, selected = [], actions, onportrait, oncard, onseathover, oncardhover }: {
@@ -70,20 +70,15 @@
   const remaining = $derived(active && view.phase === "playing.actions" ? game.actionsLeft : null);
   const last = $derived(turnActions(view, seat).at(-1));
   const actionLabel = $derived(last && orderName(last.action));
-  const name = $derived(nameOf(view, seat));
+  const name = $derived(personOf(view, seat));
   const turn = $derived((game.seats.indexOf(seat) - game.seats.indexOf(game.active) + game.seats.length) % game.seats.length);
   const duty = $derived(view.phase.startsWith("playing.") && !game.outcome
     ? ["On duty", "Next", "3rd", "4th"][turn] : null);
   const passport = $derived(view.campaign.passports[color]);
   const issued = $derived(AFFILIATIONS.filter(id => passport.aliases[id].created));
   const temporary = $derived(owner.tempAlias && temporaryCard(owner.tempAlias));
-  const alias = $derived.by(() => {
-    if (temporary) return temporary;
-    if (!owner.activeAlias || owner.needsTempAlias) return;
-    const current = passport.aliases[owner.activeAlias];
-    return current.created && current.name.trim() ? current : undefined;
-  });
-  const title = $derived(alias?.name ?? name);
+  const alias = $derived(aliasOf(view, seat));
+  const title = $derived(nameOf(view, seat));
   let chosen = $state<Affiliation | "temporary">();
   const activeTab = $derived.by((): Affiliation | "temporary" | undefined => {
     if (chosen === "temporary" && temporary) return "temporary";

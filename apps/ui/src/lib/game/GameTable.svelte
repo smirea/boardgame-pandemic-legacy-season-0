@@ -5,7 +5,7 @@
   import { pack, passageRoom, playerDrawLabel, playReveals, type CityId, type Command, type InfiltrationSiteId, type RoomId, type OptionItem, type SeatId, type TeamId } from "@repo/game";
   import { actor, liveMotion } from "#lib/motion/layout.svelte.ts";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { measurePanels, modalFocus, rememberTrigger, restoreTrigger, Scrim } from "@stefan.inc/boardgame-engine/svelte";
+  import { CloseButton, measurePanels, modalFocus, rememberTrigger, restoreTrigger, Scrim } from "@stefan.inc/boardgame-engine/svelte";
   import { tick, untrack, type Snippet } from "svelte";
   import { fly } from "svelte/transition";
   import { EventSelection } from "#lib/events/selection.svelte.ts";
@@ -31,7 +31,9 @@
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import type { UpkeepMap } from "#lib/resolution/budget.ts";
   import Beacon from "#lib/symbols/Beacon.svelte";
-  import { pxToRem, remToPx } from "#lib/design/tokens.ts";
+  import DeskObject from "./DeskObject.svelte";
+  import SupplyTray from "./SupplyTray.svelte";
+  import { motionMs, pxToRem, remToPx } from "#lib/design/tokens.ts";
   import CityRing from "./CityRing.svelte";
   import { CITY_POS } from "#lib/board/mapData.ts";
   import BoardSurface from "./BoardSurface.svelte";
@@ -45,7 +47,7 @@
   import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
   import { cityCardContext } from "#lib/board/cityInfo.ts";
-  import { decisionTitle, orderLabel, destination, immediate, involves, nameOf, orders, routeHint, teamLabel } from "./orders.ts";
+  import { decisionTitle, escalationStep, orderLabel, destination, immediate, involves, nameOf, orders, routeHint, teamLabel } from "./orders.ts";
   import { recalledCities, visibleHistory } from "./history.ts";
   import { cardOrders, orderCards, orderFor, pickCard, pieceChoices, selectedOrder, stillOffered, type Order, type OrderSource } from "./orderPlan.ts";
   import { passportForSeat } from "./seatHelpers.ts";
@@ -57,11 +59,10 @@
     | { kind: "known"; device?: boolean }
     | { kind: "sites" | "history" };
 
-  let { session, assets, marks, onmenu, onfiles, onbox, onpassport, seatStatus, upkeep, passive = false, covered = false, obscured = false }: {
+  let { session, assets, marks, onfiles, onbox, onpassport, seatStatus, upkeep, passive = false, covered = false, obscured = false }: {
     marks: Snippet;
     session: SessionView;
     assets: DeskAssetBundle;
-    onmenu?: (event: MouseEvent & { currentTarget: HTMLButtonElement }) => void;
     onfiles: (section: Folder) => void;
     onbox?: () => void;
     seatStatus?: string | null;
@@ -82,7 +83,7 @@
       return upkeep
         ? [
             stage?.closest(".campaign")?.querySelector<HTMLElement>(".cover.docked"),
-            stage?.closest(".campaign")?.querySelector<HTMLElement>('nav[aria-label="Table talk"]'),
+            stage?.closest(".campaign")?.querySelector<HTMLElement>('nav[aria-label="Table tools"]'),
           ]
         : [top, bottom, sidebar];
     },
@@ -265,11 +266,6 @@
     touch = event.pointerType === "touch";
   }
   let choice = $state.raw<Order | null>(null);
-  let menuButton = $state<HTMLButtonElement>();
-  export function focusMenu() {
-    menuButton?.focus({ preventScroll: true });
-  }
-
   let preview = $state<string>();
   const tracking = $derived(notes.game?.objectives.find(o => o.status === "active" && o.id === preview));
   let printFlipped = $state(false);
@@ -297,6 +293,7 @@
   });
   let panel = $state<ReturnType<typeof Orders>>();
   let picker = $state<ReturnType<typeof OrderSheet>>();
+  const tray = $derived(board?.tray() ?? []);
   let blueprintButton = $state<HTMLButtonElement>();
   let pendingReturn: {
     origin: Element;
@@ -764,7 +761,7 @@
       (view.decisionOwner && view.decisionOwner !== view.viewerSeat)) return;
     switch (pending.t) {
       case "forecast": case "create-aliases": case "door14-briefcase":
-      case "escalation": case "hand-limit": case "discard-card": return;
+      case "escalation": case "hand-limit": case "discard-card": case "sabik-offer": case "december-choice": return;
     }
     return JSON.stringify([view.viewerSeat, pending, decisionOptions.map(item => item.key)]);
   });
@@ -853,29 +850,35 @@
     if (pieceActions.cube.some(kind => localOrders.has(kind))) return "Select a cube to treat";
     return "Local actions";
   }
+  const stepOption = $derived(reported.options.find(o => o.command.type === "DECIDE" && o.command.answer.t === "escalation"));
   const deckPrompt = $derived.by((): DeckPrompt | null => {
     const activeGame = reported.game;
-    if (!activeGame || ordersPassive || presenting || report?.dealing === false || report?.placement || activeGame.pendingTop) return null;
+    if (!activeGame || ordersPassive || presenting || report?.dealing === false || report?.placement) return null;
+    if (activeGame.pendingTop) {
+      return activeGame.pendingTop.t === "escalation" && stepOption ? escalationStep(activeGame, activeGame.pendingTop).prompt ?? null : null;
+    }
     if (reported.phase === "setup.threat" && piles.threat > 0 && reported.options.some(o => o.command.type === "FLIP_OPENING_THREAT")) {
-      return { pile: "threat", label: `Reveal threat\n${activeGame.openingThreatsLeft} left` };
+      return { at: "threat", label: `Reveal threat\n${activeGame.openingThreatsLeft} left` };
     }
     if (reported.phase === "playing.threat" && piles.threat > 0 && reported.options.some(o => o.command.type === "DRAW_THREAT")) {
-      return { pile: "threat", label: `Draw threat\n${activeGame.threatsLeft} left` };
+      return { at: "threat", label: `Draw threat\n${activeGame.threatsLeft} left` };
     }
     if (reported.phase === "playing.draw" && activeGame.playerDeckCount >= (activeGame.firstDraw ? 1 : 2) && piles.player > 0 && reported.options.some(o => o.command.type === "DRAW_PLAYER_CARDS")) {
-      return { pile: "player", label: playerDrawLabel(activeGame.playerDeckCount, !!activeGame.firstDraw) };
+      return { at: "player", label: playerDrawLabel(activeGame.playerDeckCount, !!activeGame.firstDraw) };
     }
     return null;
   });
 
   function deck() {
     const next = view.options.find((o) => o.command.type === "DRAW_PLAYER_CARDS");
-    if (next && deckPrompt?.pile === "player" && !choosing) commit(next.command);
+    if (next && deckPrompt?.at === "player" && !choosing) commit(next.command);
   }
 
   function threat() {
-    const next = view.options.find((o) => o.command.type === "DRAW_THREAT" || o.command.type === "FLIP_OPENING_THREAT");
-    if (next && deckPrompt?.pile === "threat" && !choosing) commit(next.command);
+    if (!deckPrompt || choosing || deckPrompt.at === "player") return;
+    const next = deckPrompt.at !== "threat" ? stepOption
+      : view.options.find((o) => o.command.type === "DRAW_THREAT" || o.command.type === "FLIP_OPENING_THREAT");
+    if (next) commit(next.command);
   }
 
   function cancelOrder(event: MouseEvent) {
@@ -976,18 +979,10 @@
       {/key}
     {/if}
     <div bind:this={top} class="top" inert={inspecting}>
-      <div class="period">
-        <div class="corner">
-          {#if onmenu}
-            <button bind:this={menuButton} class={['menu', { attention: !!seatStatus }]} type="button"
-              aria-label={seatStatus ? seatStatus + " · Table menu" : "Table menu"} onclick={onmenu}>
-              {#if seatStatus}<span>{seatStatus}</span>{/if}☰
-            </button>
-          {/if}
-          {#if !session.readOnly}
-            <span class={["tools-gap", { "with-erase": !!session.sketch.drawings[session.player]?.length, "with-reset": mapMoved() }]} aria-hidden="true"></span>
-          {/if}
-        </div>
+      <div class={["period", { posted: !!seatStatus }]}>
+        {#if !session.readOnly}
+          <span class={["tools-gap", { "with-erase": !!session.sketch.drawings[session.player]?.length, "with-reset": mapMoved() }]} aria-hidden="true"></span>
+        {/if}
         {#if issued.length}
           <InspectSlip {palette} headline="Operations" compact disabled={choosing}>
             {#snippet trigger()}
@@ -1019,16 +1014,17 @@
     <div bind:this={sidebar} class="right" inert={!!detail}>
       <FieldNotes view={notes} escalating={(prior ?? game).pendingTop?.t === "escalation"} {recalled} {palette} {choosing} {presenting} onpreview={id => preview = id} onblueprint={openBlueprint} />
       <Orders bind:this={panel} view={reported} cleanup={board?.cleanupPacket()} placement={report?.placement} localPlayers={session.localPlayers} {presenting} order={choice} aiming={!!aimed} oncancel={dismissOrder} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} passive={ordersPassive} {deckPrompt} drawingPair={!!pair} resolvingDraw={report?.dealing === false} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} {reopen} onchoose={begin} oncommand={commit} />
-      <nav aria-label="Table supplies">
-        {#if sites.length > 1 || (sites.length && !site)}
-          <button bind:this={blueprintButton} type="button" class={{ blue: !!site }} data-ping="hud:blueprints" onclick={() => {
+      {#if tray.length}<SupplyTray items={tray} {palette} disabled={choosing} onclick={() => onfiles("reserve")} />{/if}
+      <nav aria-label="Desk">
+        {#if sites.length}
+          <DeskObject bind:element={blueprintButton} kind="blueprint" label={sites.length > 1 ? "Blueprints" : "Blueprint"} away={!!site} data-ping="hud:blueprints" onclick={() => {
             if (sites.length > 1) detail = { kind: "sites" };
-            else showSite(sites[0]);
-          }}>{sites.length > 1 ? "Blueprints" : "Blueprint"}</button>
+            else showSite(site ? undefined : sites[0]);
+          }} />
         {/if}
-        <button type="button" data-ping="hud:readings" onclick={() => detail = { kind: "history" }}>Readings</button>
-        {#if guide}<button type="button" data-field-guide data-ping="hud:guide" onclick={() => guide.showHandbook(view.campaign.month >= 1 ? "characters" : "concepts")}>Field guide</button>{/if}
-        <button type="button" data-ping="hud:files" onclick={() => onfiles("intelligence")}>Field files</button>
+        <DeskObject kind="readings" label="Readings" data-ping="hud:readings" onclick={() => detail = { kind: "history" }} />
+        {#if guide}<DeskObject kind="guide" label="Field guide" data-field-guide data-ping="hud:guide" onclick={() => guide.showHandbook(view.campaign.month >= 1 ? "characters" : "concepts")} />{/if}
+        <DeskObject kind="files" label="Field files" data-ping="hud:files" onclick={() => onfiles("intelligence")} />
       </nav>
     </div>
     <div bind:this={bottom} class="bottom" inert={inspecting}>
@@ -1065,8 +1061,7 @@
           }>
           <PaperSheet {palette} elevated stock="manila" tilt={-0.6}>
             <div class="paper-body">
-              <button type="button" class="close" aria-label="Close inspection"
-                onclick={() => { detail = null; printFlipped = false; }}>×</button>
+              <CloseButton label="Close" onclick={() => { detail = null; printFlipped = false; }} style="position: absolute; z-index: 1; right: var(--space-3); top: var(--space-2);" />
               {#if detail.kind === "card"}
                 {const item = $derived(detail)}
                 {const choices = $derived(uses(item.id, item.seat))}
@@ -1097,7 +1092,7 @@
                 {#if !printFlipped}{@render incidentNote(detail.card)}{/if}
                 <RuleLinks card={detail.card} />
               {:else if detail.kind === "calendar"}
-                <div in:fly={{ x: 12, duration: 165 }}>
+                <div in:fly={{ x: 12, duration: motionMs.fast }}>
                   <MissionCalendar view={reported} initialMonth={detail.month} />
                 </div>
               {:else if detail.kind === "sites"}
@@ -1137,28 +1132,14 @@
   .bottom { bottom: 0; height: var(--table-hand); justify-content: space-between; z-index: var(--z-hud); }
   .right { z-index: var(--z-hud); right: var(--space-1); top: var(--space-1); width: calc(var(--table-side) - var(--space-3)); bottom: var(--space-1); gap: var(--space-2); flex-direction: column; }
   .team { display: flex; flex: 1; justify-content: space-evenly; align-items: center; min-width: 0; }
-  .team > :global(*), .right > :global(nav), .period button { pointer-events: auto; }
+  .team > :global(*), .right > :global(:is(nav, .tray)), .period button { pointer-events: auto; }
   .bottom > :global(section) { flex: 1; }
   .period { display: grid; justify-items: start; gap: var(--space-1); padding-top: var(--space-1); flex: none; }
-  .corner { display: flex; align-items: center; gap: var(--space-1-5); }
-  .menu {
-    display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1-5);
-    position: relative; width: var(--touch-target, 2.5rem); height: var(--touch-target, 2.5rem);
-    background: var(--surface-chrome); color: var(--surface-manila); box-shadow: var(--shadow-slip);
-    font-size: var(--font-size-body); line-height: 1;
-  }
-  .menu.attention { background: var(--surface-saffron); color: var(--ink-paper); font-size: var(--font-size-label); font-weight: 700; }
-  .menu.attention span {
-    position: absolute; top: 100%; left: 0; white-space: nowrap; padding: var(--space-1) var(--space-2);
-    background: inherit; box-shadow: var(--shadow-slip);
-  }
-  .period:has(.attention) .operations { margin-left: var(--space-32); }
-  .menu:hover { color: var(--signal-attention); }
-  .menu.attention:hover { color: var(--ink-paper); background: var(--surface-manila); }
-  .tools-gap { width: 2.25rem; height: 2.5rem; pointer-events: none; }
-  .tools-gap.with-erase { width: 6.25rem; }
-  .tools-gap.with-reset { width: 9.25rem; }
-  .tools-gap.with-erase.with-reset { width: 12.75rem; }
+  .period.posted .operations { margin-left: var(--space-32); }
+  /* Holds the corner open for the table tools, which sit above every screen. */
+  .tools-gap { width: var(--table-tools); height: var(--tool-width); pointer-events: none; }
+  .tools-gap.with-erase { padding-right: var(--space-16); box-sizing: content-box; }
+  .tools-gap.with-reset { width: calc(var(--table-tools) + 7rem); }
   .operations { display: flex; align-items: center; gap: var(--space-1); font-size: var(--font-size-label); font-weight: 700; text-transform: uppercase; }
   .operations b { background: var(--surface-manila); box-shadow: var(--shadow-slip); color: var(--ink-stamp-soviet); padding-inline: var(--space-1); font-family: var(--font-typewriter); }
   .operations b.waived { text-decoration: line-through; color: var(--ink-paper-muted); }
@@ -1166,11 +1147,8 @@
   h2 { font-family: var(--font-display); font-weight: 700; line-height: 1.08; text-transform: uppercase; }
   button { cursor: pointer; }
   button:disabled { opacity: 0.5; cursor: default; }
-  .right > nav { display: grid; grid-template-columns: repeat(2, 1fr); text-align: left; gap: var(--space-1); flex: none; }
-  .right > nav button:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
-  .right > nav button { background: var(--surface-chrome); color: var(--ink-primary); padding: var(--space-1-5) var(--space-2); text-align: left; font-size: var(--font-size-label); box-shadow: var(--shadow-slip); }
-  .right > nav button.blue { background: var(--surface-blueprint-deep); color: var(--ink-blueprint); }
-  .right > nav button:hover { color: var(--signal-attention); }
+  .right > nav { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-2); flex: none; margin-top: auto; padding-inline: var(--space-1); }
+  .right > nav > :global(:first-child:nth-last-child(odd)) { grid-column: 1 / -1; justify-self: center; width: 50%; }
   .piles { display: flex; gap: var(--space-2); padding: var(--space-3) 0; }
   .piles button { background: var(--ink-paper); color: var(--surface-manila); padding: var(--space-2); font-size: var(--font-size-body); }
   article { width: min(48rem, 80vw); }
@@ -1187,7 +1165,6 @@
   .public-print { margin: 0 auto; width: 37cqh; }
   :global(.bge-scrim[inert]) .print { visibility: hidden; }
   .print { width: 19rem; flex: none; }
-  .close { position: absolute; right: var(--space-4); top: var(--space-2); font-size: var(--font-size-display); }
   .shortcuts { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-block: var(--space-3); }
   .shortcuts .primary { display: flex; gap: var(--space-2); align-items: center; margin: 0; font-size: var(--font-size-body); }
   .shortcuts.floating {
@@ -1200,9 +1177,8 @@
   @media (any-pointer: coarse) {
     /* A second finger can land on a rail. Keep list scrolling without zooming the whole page. */
     .table { touch-action: pan-x pan-y; }
-    .tools-gap { padding-right: var(--space-32); box-sizing: content-box; }
-    .right > nav button, .operations, .primary, .close { min-height: var(--touch-target); }
-    .close { min-width: var(--touch-target); }
+    .tools-gap { margin-right: var(--space-32); }
+    .operations, .primary { min-height: var(--touch-target); }
   }
   @container campaign (width < 84rem) or (height < 49rem) {
     .top { flex-direction: column; align-items: stretch; height: auto; min-height: var(--table-top); gap: var(--space-1); }
@@ -1210,12 +1186,12 @@
     .opening { --table-hand: clamp(6.5rem, 100cqh - 25rem, 7.5rem); }
     .opening .top { flex-flow: row wrap; align-items: flex-start; align-content: flex-start; min-height: 5.25rem; }
     .opening .team { flex-basis: 30rem; }
+    /* The desk things overlap here, which leaves the orders more of the column. */
+    .right > nav { row-gap: 0; }
+    .right > nav > :global(:is(button:nth-child(n + 3), :first-child:nth-last-child(3) ~ button)) { margin-top: calc(-1 * var(--space-3)); }
     .period { display: flex; align-items: center; justify-content: space-between; }
-    .period:has(.attention) .operations { margin-left: 0; }
-    .menu.attention span { left: 100%; top: 0; z-index: var(--z-menu); }
     .team { gap: var(--space-2); }
     .zoomed .team, .zoomed .bottom { background: color-mix(in srgb, var(--surface-chrome) 82%, transparent); }
-    .right > nav button { padding-inline: var(--space-1-5); }
     .blueprint {
       top: var(--map-top); right: var(--table-side); bottom: var(--table-hand);
     }

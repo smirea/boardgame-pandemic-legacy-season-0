@@ -20,7 +20,7 @@
   <span class="count">{left} left</span>
   <span class="anchor" style:--slots={total} aria-hidden="true">
     <span class={['strip', { active: !!hit }]} style:--lift={lift}
-      style:transform={`translate(-50%, -50%) translate(${-17 * lift}vw, ${20 * lift}vh) scale(${0.25 + 0.75 * lift})`}>
+      style:transform={`translateY(-50%) scale(${0.25 + 0.37 * lift})`}>
       {#if hit}
         <strong style:opacity={lift}>
           {hit.kind === "incident" ? "Incident" : "Outbreak"} · {hit.cities.map(city => pack.cityById[city].name).join(", ")}
@@ -81,7 +81,7 @@
   }
   .anchor { position: relative; width: calc(var(--slots) * 0.97rem); height: 1rem; }
   .strip {
-    position: absolute; top: 50%; left: 50%; width: calc(var(--slots) * 3.88rem); pointer-events: none;
+    position: absolute; top: 50%; right: 0; transform-origin: right center; width: calc(var(--slots) * 3.88rem); pointer-events: none;
     color: var(--surface-manila); font-family: var(--font-display); text-transform: uppercase;
     text-align: center; line-height: 1.1; white-space: normal;
   }

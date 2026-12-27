@@ -5,7 +5,7 @@
   import kremlinUrl from "#lib/board/kremlin.svg?url";
   import { projectWorldPoints } from "../feedback3d.ts";
   import { SHEET_SCALE, sheetToDesk, tileOnSheet } from "../layout.ts";
-  import { CRITICAL_AGENTS, KREMLIN, visibleAgents, visibleSupply, type SupplyGroup } from "../supplyShelf.ts";
+  import { CRITICAL_AGENTS, inTray, KREMLIN, visibleAgents, visibleSupply, type SupplyGroup } from "../supplyShelf.ts";
   import type { Table } from "../table.svelte.ts";
   import type { PieceKit } from "./pieceKit.ts";
   import { boxCornersWorld, PieceInstanceRenderer, type PieceInstanceItem } from "./pieceInstances.ts";
@@ -46,13 +46,14 @@
   const paper = tileOnSheet({ x: KREMLIN.x, y: KREMLIN.y - 27 }, 180, 156);
   const priorAgents = $derived(previous?.find(group => group.item.miniature === "agent")?.slots);
 
+  const standing = $derived(groups.filter(group => !inTray(group.item)));
   const agentGroup = $derived(groups.find(g => g.item.miniature === "agent"));
   const agentAvailable = $derived(agentGroup ? visibleSupply(agentGroup.item, previous).count : 0);
   const criticalAgents = $derived(agentAvailable <= CRITICAL_AGENTS);
 
   $effect(() => {
     const items: PieceInstanceItem[] = [];
-    for (const { item, slots } of groups) {
+    for (const { item, slots } of standing) {
       const available = visibleSupply(item, previous).count;
       const isAgents = item.miniature === "agent";
       const list = isAgents ? visibleAgents(slots, priorAgents, progress) : slots;
@@ -87,7 +88,7 @@
       const euler = new Euler();
       const quat = new Quaternion();
       const scl = new Vector3();
-      for (const { item, slots } of groups) {
+      for (const { item, slots } of standing) {
         const available = visibleSupply(item, previous).count;
         const isAgents = item.miniature === "agent";
         const list = isAgents ? visibleAgents(slots, priorAgents, progress) : slots;

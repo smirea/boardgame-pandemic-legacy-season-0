@@ -1,5 +1,6 @@
 <script lang="ts">
   import { keypadsIssued, provideKeypads } from "#lib/cards/editions.ts";
+  import { CloseButton } from "@stefan.inc/boardgame-engine/svelte";
   import CardPick, { type CardOption } from "./CardPick.svelte";
   import type { CardStock } from "#lib/cards/print.ts";
   import Beacon from "#lib/symbols/Beacon.svelte";
@@ -11,8 +12,6 @@
   import { CITY_POS, SHEET_W } from "#lib/board/mapData.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import { SITE_LAYOUTS } from "#lib/packages/blueprints.ts";
-  import CastPortrait from "#lib/characters/CastPortrait.svelte";
-  import { storyLine } from "#lib/story/reading.ts";
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
@@ -64,7 +63,6 @@
   });
   const contacts = $derived(first.type === "DECIDE" && first.answer.t === "kill-contact");
   const temporary = $derived(first.type === "DECIDE" && first.answer.t === "pick-temp-alias" && temporaryCard(first.answer.occupation));
-  const offer = $derived(first.type === "DECIDE" && first.answer.t === "sabik-offer" ? storyLine("operations/76", 0) : null);
   const roomChoice = $derived(first.type === "DECIDE" && first.answer.t === "room-choice" ? first.answer.choice.room : undefined);
   const goggles = $derived(first.type === "DECIDE" && first.answer.t === "free-infrared-goggles");
   const discarding = $derived(first.type === "DECIDE" && (first.answer.t === "hand-limit" || first.answer.t === "discard-card"));
@@ -115,16 +113,15 @@
       sheet.closest("[data-game-table]")?.querySelector<HTMLElement>('[data-hand-card][aria-disabled="false"]')?.focus({ preventScroll: true });
       return;
     }
-    if (offer || contacts) {
+    if (contacts) {
       sheet.querySelector<HTMLElement>("[data-reply], .choices .choice")?.focus({ preventScroll: true });
       return;
     }
-    sheet.querySelector<HTMLButtonElement>(".slip button:enabled:not(header button, footer button, .cancel)")?.focus({ preventScroll: true });
+    sheet.querySelector<HTMLButtonElement>(".slip button:enabled:not(header button, .cancel)")?.focus({ preventScroll: true });
   }
 
   $effect.pre(() => {
     void picked;
-    void order.sabikReply;
     const before = document.activeElement;
     const first = !sheet;
     void tick().then(() => {
@@ -140,23 +137,17 @@
   }
 </script>
 
-<section bind:this={sheet} tabindex="-1" data-order-sheet data-ping-fallback="hud:orders" class={{ offer: !!offer, spread, goggles, compact: inHand, teammate: inHand && payment?.owner !== view.viewerSeat, payment: !!payment || reserve, temporary: !!temporary, contacts, left: (left && !spread && !inHand) || placement === "left" }}
-  aria-label={offer ? heading : "Choose an order"} {@attach feedback("OrderSheet", () => ({ title: order.label, count: order.choices.length }))}>
+<section bind:this={sheet} tabindex="-1" data-order-sheet data-ping-fallback="hud:orders" class={{ spread, goggles, compact: inHand, teammate: inHand && payment?.owner !== view.viewerSeat, payment: !!payment || reserve, temporary: !!temporary, contacts, left: (left && !spread && !inHand) || placement === "left" }}
+  aria-label="Choose an order" {@attach feedback("OrderSheet", () => ({ title: order.label, count: order.choices.length }))}>
   <PaperSheet {palette} seed={9} stock="security" tilt={-0.6} elevated>
     <div class="slip">
       <header>
         <h2>{heading}</h2>
-        {#if !inHand}<button type="button" onclick={oncancel} aria-label="Cancel order">×</button>{/if}
+        <CloseButton label="Cancel order" onclick={oncancel} data-ping="order:cancel" />
       </header>
-      {#if offer}
-        <div class="terms">
-          <div class="portrait"><CastPortrait pose={offer.pose!} name={offer.actor.name} /></div>
-          <blockquote>“{offer.line.text}”</blockquote>
-        </div>
-      {/if}
-      {#if offer || contacts}
+      {#if contacts}
         <p id={promptId} class="agreement">
-          <strong>{contacts ? "Cross out one contact permanently." : "The decision is permanent."}</strong>
+          <strong>Cross out one contact permanently.</strong>
           {mode === "solo" ? "Confirm once for the table." : "Everyone must agree. Each player votes once and can withdraw until all votes match."}
         </p>
       {:else if temporary}
@@ -173,9 +164,7 @@
       {#if issued && action && plan.kind !== "single" && !inHand}
         <p class="rule"><RulesCopy help rich text={actionDescription(view, action)} /></p>
       {/if}
-      {#if order.sabikReply}
-        {@render confirm(order.sabikReply)}
-      {:else if plan.kind === "single"}
+      {#if plan.kind === "single"}
         {@render confirm(plan.item)}
       {:else if reserve}
         <CardPick {stock} {options} prompt="Scratch 2 cover to take an Event" {passive} />
@@ -207,9 +196,7 @@
             {const contact = $derived(item.command.type === "DECIDE" && contactChoice(view, item.command.answer))}
             {const hint = $derived(promptId + item.key)}
             {#snippet pick()}
-              <button class="choice" type="button" data-ping={`choice:${item.key}`} aria-describedby={contact ? `${promptId} ${hint}` : offer || temporary ? promptId : undefined} onclick={() => offer
-                ? onchange({ ...order, previous: order, sabikReply: group.choices[0]! })
-                : onchoose(group.choices.length === 1 && !group.choices[0]!.payment?.site ? order.label : group.label, group.choices)}>
+              <button class="choice" type="button" data-ping={`choice:${item.key}`} aria-describedby={contact ? `${promptId} ${hint}` : temporary ? promptId : undefined} onclick={() => onchoose(group.choices.length === 1 && !group.choices[0]!.payment?.site ? order.label : group.label, group.choices)}>
                 {#if contact}
                   <strong>{contact.title}</strong>
                   <span class="identity">{contact.owner}</span>
@@ -239,13 +226,10 @@
           {const decline = $derived(order.decline)}
           <button class="choice decline" type="button" data-decision data-ping="order:decline" onclick={() => onchoose(order.label, [decline])}>{decline.label}</button>
         {/if}
-        <footer>
-          {#if order.previous}
-            {const previous = $derived(order.previous)}
-            <button class="cancel" type="button" onclick={() => onchange(previous)}>← Back</button>
-          {/if}
-          <button class="cancel" type="button" onclick={oncancel} data-ping="order:cancel">Cancel · Esc</button>
-        </footer>
+        {#if order.previous}
+          {const previous = $derived(order.previous)}
+          <button class="cancel" type="button" onclick={() => onchange(previous)}>← Back</button>
+        {/if}
       </div>
     </div>
   </PaperSheet>
@@ -292,8 +276,6 @@
       <span class="identity" id={promptId + "-owner"}>{contact.owner}</span>
       <RulesCopy text={contact.ability} />
     </div>
-  {:else if offer}
-    <p tabindex="-1" data-reply data-response aria-describedby={promptId}>Your choice · <strong>{orderLabel(view, item)}</strong></p>
   {:else}
     <p>{@render description(item, orderLabel(view, item))}</p>
   {/if}
@@ -339,11 +321,10 @@
     {/if}
   {/if}
   <button type="button" data-response class="commit" data-ping="order:confirm"
-    aria-describedby={contact ? `${promptId} ${promptId}-owner` : offer || temporary ? promptId : undefined}
+    aria-describedby={contact ? `${promptId} ${promptId}-owner` : temporary ? promptId : undefined}
     onclick={() => oncommit(selected.command)}>
     {#if !passive}<Beacon shape="box" preset="availableAction" />{/if}
     {#if payment}Confirm
-    {:else if offer}Confirm · {orderLabel(view, item)}
     {:else if contact}{mode === "solo" ? "Cross out" : "Vote to cross out"} {contact.title}
     {:else}{verb(item.command)}{/if} →
   </button>
@@ -351,20 +332,14 @@
 
 <style>
   section { position: absolute; right: 17rem; top: 6rem; width: 15.75rem; z-index: var(--z-pick); }
-  section.offer { width: 36rem; }
   section.contacts { width: 28rem; }
   section.contacts.spread { width: min(56rem, 100% - 19rem); top: 6rem; }
   .contacts .slip { overflow-wrap: anywhere; }
   .contacts .choices { padding: var(--space-1); }
   .contacts.spread .choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .contacts .choice { height: 100%; }
-  .terms { display: grid; grid-template-columns: 10rem 1fr; gap: var(--space-3); align-items: center; }
-  .portrait { height: 12rem; align-self: end; }
-  blockquote { font-size: var(--font-size-body); line-height: 1.4; }
   .agreement { border-top: 1px solid var(--border-paper); padding-top: var(--space-2); line-height: 1.35; }
   .agreement strong { display: block; }
-  .offer .choices { grid-template-columns: repeat(2, 1fr); gap: var(--space-3); }
-  .offer .choice { text-align: center; }
   section.left { right: auto; left: 1.25rem; top: 11rem; }
   section.temporary { width: 26rem; }
 
@@ -375,7 +350,7 @@
   .compact h2 { font-size: var(--font-size-sheet-title); }
   .compact .choice, .compact .commit { width: auto; }
   .compact .slip > p { max-width: 26rem; }
-  .compact footer { white-space: nowrap; gap: var(--space-3); }
+  .compact .cancel { white-space: nowrap; }
   section.teammate { top: auto; bottom: 12rem; }
   section.payment.spread { top: 6rem; left: calc(50% - 8rem); right: auto; translate: -50%; width: fit-content; min-width: 21rem; max-width: min(50rem, 100% - 19rem); }
   .payment.spread .slip { gap: var(--space-1); }
@@ -389,7 +364,6 @@
   header { display: flex; justify-content: space-between; gap: var(--space-2); border-bottom: 1px solid var(--border-paper); align-items: center; }
   h2 { font-family: var(--font-display); font-size: var(--font-size-overlay-title); text-transform: uppercase; font-weight: 700; line-height: 1.1; }
   button { cursor: pointer; }
-  header button { font-size: var(--font-size-overlay-title); }
   .rule { font-size: var(--font-size-label); line-height: 1.3; }
   .counts { display: flex; flex-wrap: wrap; column-gap: var(--space-2); font-size: var(--font-size-label); font-variant-numeric: tabular-nums; }
   .counts span { white-space: nowrap; }
@@ -405,7 +379,6 @@
   .choice, .commit { padding: var(--space-2); background: var(--surface-manila); font-weight: 500; text-align: left; line-height: 1.25; }
   .commit { background: var(--ink-stamp-allied); color: var(--ink-primary); text-align: center; }
   .choice:hover, .commit:hover { color: var(--signal-attention); background: var(--ink-paper); }
-  footer { display: flex; justify-content: center; gap: var(--space-6); }
   fieldset { min-width: 0; border-top: 1px solid var(--border-paper); }
   legend { font-size: var(--font-size-label); }
   .passengers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1); }
@@ -414,7 +387,6 @@
   .cancel { text-decoration: underline; font-size: var(--font-size-label); justify-self: center; }
   @media (any-pointer: coarse) {
     button { min-height: var(--touch-target); }
-    header button { min-width: var(--touch-target); }
   }
   @container campaign (width < 84rem) or (height < 49rem) {
     section, section:is(.compact, .spread, .payment.spread, .contacts.spread, .left) {
@@ -449,6 +421,5 @@
     .compact .slip { column-gap: var(--space-2); row-gap: 0; }
     .compact header h2 { font-size: var(--font-size-card-title); }
     .compact .slip > p { flex: 1 1 10rem; max-width: 24rem; font-size: var(--font-size-label); }
-    footer { gap: var(--space-3); flex-wrap: wrap; }
   }
 </style>

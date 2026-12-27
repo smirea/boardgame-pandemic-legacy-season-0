@@ -4,7 +4,7 @@ import {
 } from "@repo/game";
 import { getCard, infection, satelliteEffect, threatCard, threatResult } from "#lib/cards/catalog.ts";
 import { needsReading, readingTitle } from "#lib/story/digital.ts";
-import { nameOf, orderName, readable, teamLabel, threatNames } from "./orders.ts";
+import { orderName, personOf, readable, teamLabel, threatNames } from "./orders.ts";
 import { seatForPassport } from "./seatHelpers.ts";
 
 export function fundingNote({ readings, results, funding }: PlayerView["campaign"]) {
@@ -174,7 +174,7 @@ export function describe(view: PlayerView, text: string) {
     .replaceAll("RECOGNIZED", "Recognized"))
     .replace(/\b(black|green|pink|white) passport\b/g, (_, color: PassportColor) => {
       const seat = seatForPassport(view, color);
-      return seat ? `${nameOf(view, seat)}’s passport` : `${capitalize(color)} passport`;
+      return seat ? `${personOf(view, seat)}’s passport` : `${capitalize(color)} passport`;
     })
     .replace(/\b(black|green|pink|white)(?:\/(Allied|Neutral|Soviet)\b| \((Allied|Neutral|Soviet)\)| (Allied|Neutral|Soviet)(?: alias)?\b)/g,
       (_, color: PassportColor, slash: string, parenthesized: string, plain: string) => {
@@ -317,7 +317,7 @@ function coverResult(view: PlayerView, result: string) {
 }
 
 export function entryText(view: PlayerView, entry: HistoryLine, detail = false): string {
-  const who = "seat" in entry ? nameOf(view, entry.seat) : "";
+  const who = "seat" in entry ? personOf(view, entry.seat) : "";
   if (entry.relocation) {
     const { team, from, to } = entry.relocation;
     return `${who ? who + " · " : ""}Relocated ${teamLabel(team)} · ${pack.cityById[from].name} → ${pack.cityById[to].name}`;

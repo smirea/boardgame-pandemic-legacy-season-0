@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { drawRisks } from "./tally.ts";
 
-test("Only drawable cities light up, with tiers at 20% and 50% and both flashpoints taking priority", () => {
+test("Only drawable cities light up, and a primed city shows its flashpoints instead of a plain chance", () => {
   const primed = { city: "paris", agents: 3, cubes: 3 } as const;
   const risks = drawRisks({
     count: 10, level: 1, nextLevel: 2, drawsRemaining: 1, strata: [],
@@ -15,9 +15,9 @@ test("Only drawable cities light up, with tiers at 20% and 50% and both flashpoi
   expect(new Set(risks)).toEqual(new Set([
     { city: "paris", kind: "outbreak", pct: 10 },
     { city: "paris", kind: "incident", pct: 50 },
-    { city: "london", kind: "chance-high", pct: 50 },
-    { city: "cairo", kind: "chance-mid", pct: 20 },
-    { city: "madrid", kind: "chance-low", pct: 19 },
+    { city: "london", kind: "chance", pct: 50 },
+    { city: "cairo", kind: "chance", pct: 20 },
+    { city: "madrid", kind: "chance", pct: 19 },
   ]));
 });
 

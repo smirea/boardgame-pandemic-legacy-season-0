@@ -491,13 +491,16 @@ export class BoardMotion {
       if (item.cue === "event-played" || item.cue === "escalation") deliver(item);
     }
     if (!catchingUp && cues.some(item => item.cue === "escalation" && item.step === "increase")) {
-      this.increase = { from: batch.before.game!.threatLevelIndex, to: view.game!.threatLevelIndex };
-      const { to } = this.increase;
+      const from = batch.before.game!.threatLevelIndex;
+      const to = view.game!.threatLevelIndex;
       const marker = cues.find(item => item.cue === "threat-level-changed");
+      // The full alarm belongs to a higher number. Otherwise the marker slides one space and play goes on.
+      const higher = pack.threatTrack[from] !== pack.threatTrack[to];
+      if (higher) this.increase = { from, to };
       await this.#play("beat", "Advance the Threat marker", [
-        { move: "beat", to: { p: 1 }, ms: reduced ? 100 : 2700, ease: "linear" },
+        { move: "beat", to: { p: 1 }, ms: reduced ? 100 : higher ? 2700 : 700, ease: "linear" },
       ], p => {
-        if (!reduced && p >= 0.31 && table.threatSlot !== to) table.animateThreatMove(to);
+        if (!reduced && (!higher || p >= 0.31) && table.threatSlot !== to) table.animateThreatMove(to);
         if (reduced || p >= 0.52) deliver(marker);
       });
       if (!context.alive()) return;
@@ -676,7 +679,9 @@ export class BoardMotion {
     if (!reduced) announce();
     const fleetChanged = board.shelf.some(({ item }) => item.miniature.startsWith("van-") &&
       this.board.shelf.find(group => group.item.key === item.key)?.item.count !== item.count);
-    await change(board, recall ? 900 : fleetChanged ? 820 : 480);
+    // The card has landed and the ring has found its city. Give the eye time to follow the piece there.
+    const deployed = flights.some(flight => flight.from === "threat");
+    await change(board, recall ? 900 : fleetChanged ? 820 : deployed ? 760 : 480);
     if (!context.alive()) return;
     this.effects.syncAtmosphere(view, table);
     if (!reduced && travel > 0) {
@@ -691,7 +696,7 @@ export class BoardMotion {
       table.overlay.tick(100_000);
       announce();
     }
-    if (this.spread.length && view.phase !== "playing.threat" && view.phase !== "setup.threat" && view.game?.pendingTop?.t !== "escalation") {
+    if (this.spread.length && view.phase !== "playing.threat" && view.phase !== "setup.threat") {
       await gather();
       if (!context.alive()) return;
     }

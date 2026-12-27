@@ -29,7 +29,7 @@
   import OrderCost from "./OrderCost.svelte";
   import { compromisedSafehouses, turnSteps } from "./history.ts";
   import type { DeckPrompt } from "#lib/scene/cardMoves.ts";
-  import { AnchoredPopover, restoreTrigger } from "@stefan.inc/boardgame-engine/svelte";
+  import { restoreTrigger } from "@stefan.inc/boardgame-engine/svelte";
 
   let { view, cleanup, placement, drawingPair, resolvingDraw, localPlayers, stock, oncard, oninspect, passive, presenting, choosing, order, aiming = false, deckPrompt = null, firstToken, viewingTokens, onsecurity, onchoose, oncancel, oncommand, reopen }: {
     view: PlayerView;
@@ -67,8 +67,10 @@
   const phaseLabel = $derived(cleanup ? "Debrief" : view.phase.startsWith("setup.") ? "Setup" : view.phase === "postgame" ? "Debrief"
     : view.phase === "upkeep" ? "Upgrades" : finished ? pack.monthNames[view.campaign.month] : null);
   const paused = $derived(presenting && (passive || game.pendingTop || game.escalationsInPlay?.length));
+  /** Cards are still moving. The table shows it, so this panel has nothing to add. */
+  const watching = $derived(drawingPair || resolvingDraw || paused);
   const showActions = $derived(view.phase === "playing.actions" && !game.pendingTop &&
-    !placement && !drawingPair && !resolvingDraw && !cleanup && !paused);
+    !placement && !watching && !cleanup);
   const resolvingThreats = $derived(view.phase === "playing.threat" || view.phase === "playing.surveillance" || game.pendingTop?.t === "escalation");
   const losses = $derived(resolvingThreats ? compromisedSafehouses(view) : []);
   const outbreak = $derived.by(() => {
@@ -213,13 +215,26 @@
     }
   });
   const showDraw = $derived(
-    !!drawLabel && !deckPrompt && !game.pendingTop && !placement && !drawingPair && !resolvingDraw && !cleanup && !finished && !paused,
+    !!drawLabel && !deckPrompt && !game.pendingTop && !placement && !watching && !cleanup && !finished,
   );
   const showSheet = $derived(Boolean(
-    (outbreak && !placement) || (losses.length && !placement) || placement || drawingPair || resolvingDraw
-    || cleanup || finished || paused || showActions || view.phase === "playing.surveillance" || game.pendingTop || showDraw || undo,
+    outbreak || losses.length || placement || cleanup || finished || (resolvingDraw && game.pendingTop?.t === "escalation")
+    || (!watching && (showActions || game.pendingTop || showDraw || undo)),
   ));
+
+  /** Done asks once while actions remain. Doing anything else answers no. */
+  function disarm(event: Event) {
+    if (!confirming || (event.target instanceof Node && doneButton?.contains(event.target))) return;
+    confirming = false;
+  }
 </script>
+
+<svelte:window onpointerdowncapture={disarm} onkeydowncapture={event => {
+  if (event.key !== "Escape" || !confirming) return;
+  confirming = false;
+  event.preventDefault();
+  event.stopPropagation();
+}} />
 
 {#snippet undoButton()}
   {const ask = $derived(undo && view.undoReveals)}
@@ -262,20 +277,11 @@
       {#if showActions}
         {#if mine || undo}{@render undoButton()}{/if}
         {#if end && mine}
-          <button bind:this={doneButton} class="go" data-ping="action:end-actions" aria-expanded={game.actionsLeft ? confirming : undefined} type="button" aria-keyshortcuts={game.actionsLeft ? undefined : "Space"}
-            onclick={() => { if (game.actionsLeft) confirming = !confirming; else oncommand(end.command); }}>
+          <button bind:this={doneButton} class={['go', { armed: confirming }]} data-ping="action:end-actions" type="button" aria-label={confirming ? "End the turn early" : undefined} aria-keyshortcuts={game.actionsLeft ? undefined : "Space"}
+            onclick={() => { if (game.actionsLeft && !confirming) confirming = true; else oncommand(end.command); }}>
             {#if !game.actionsLeft && !choosing}<Beacon shape="box" preset="nextAction" />{/if}
-            Done
+            {confirming ? "Sure?" : "Done"}
           </button>
-          {#if confirming}
-            <AnchoredPopover anchor={doneButton} pinned interactive disabled={choosing} role="dialog" aria-label="End actions early" placement="left" ondismiss={() => confirming = false}>
-              <div class="confirm">
-                <strong>End turn with {game.actionsLeft} {game.actionsLeft === 1 ? "action" : "actions"} left?</strong>
-                <button type="button" data-ping="action:cancel-end" onclick={() => confirming = false}>Cancel</button>
-                <button type="button" class="go" data-ping="action:confirm-end" onclick={() => { confirming = false; oncommand(end.command); }}>Confirm</button>
-              </div>
-            </AnchoredPopover>
-          {/if}
         {/if}
       {:else if phaseLabel}
         <span>{phaseLabel}</span>
@@ -318,8 +324,6 @@
         <h2>Escalation</h2>
         <EscalationSequence scene={{ kind: "orders", step: game.pendingTop.step }} pursuit={game.escalationIncludesPursuit} />
       </div>
-    {:else if drawingPair || resolvingDraw}
-      <div class="task" role="status" data-present><h2>{drawingPair ? "Revealing the pair" : "Resolving the draw"}</h2></div>
     {:else if cleanup}
       {#key cleanup}
         <div class="task" data-present>
@@ -332,8 +336,8 @@
         {#key presenting}<h2 data-ink>{presenting ? "Returning the last cards" : "Annual review"}</h2>{/key}
         {#if view.campaign.finalScore !== null}<p>Final score · {view.campaign.finalScore}</p>{/if}
       </div>
-    {:else if paused}
-      <div class="task" data-present><h2>Turn paused</h2></div>
+    {:else if watching}
+      <!-- A loss stays posted while the rest of the draw plays. -->
     {:else if showActions}
       <div class={['list', { dense: visible.length > 11 }]} data-present>
         {#each visible as row (row.kind)}
@@ -387,7 +391,9 @@
             {nameOf(view, hold.seat)} can play {hold.card.title} now ↗
           </button>
         {/if}
-        {#if resolve && !passive}
+        {#if deckPrompt}
+          <!-- The step waits on the table, on the object it moves. -->
+        {:else if resolve && !passive}
           <button class="go" type="button" data-ping="action:next" aria-keyshortcuts={choosing ? undefined : "Space"} onclick={() => oncommand(resolve.command)}>{#if !choosing}{#key effect.action}<Beacon shape="box" preset="urgentAction" />{/key}{/if}{effect.action} →</button>
         {:else}
           <strong>{effect.action}</strong>
@@ -468,10 +474,6 @@
           {/if}
         </div>
       {/if}
-    {:else if view.phase === "playing.surveillance"}
-      <div class="task" role="status">
-        <p>{next && !passive ? "Starting turn…" : `Waiting for ${nameOf(view, game.active)}…`}</p>
-      </div>
     {/if}
     {#if !showActions && (undo || showDraw)}
       <footer>
@@ -542,10 +544,7 @@
   .go { position: relative; background: var(--ink-stamp-allied); color: var(--surface-manila); padding: var(--space-1-5) var(--space-2); font-weight: 600; }
   .go:hover { background: var(--ink-paper); }
   header > .go { margin-left: auto; background: var(--surface-manila); color: var(--ink-paper); }
-  header > .go:hover { background: var(--signal-attention); }
-  .confirm { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); padding: var(--space-3); background: var(--surface-manila); color: var(--ink-paper); box-shadow: var(--shadow-slip); }
-  .confirm strong { grid-column: 1 / -1; }
-  .confirm button:hover { background: var(--signal-attention); color: var(--ink-paper); }
+  header > .go:hover, header > .armed { background: var(--signal-attention); }
   .undo { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
   header .undo { padding: var(--space-1-5) var(--space-1); color: var(--surface-manila); }
   header .undo[aria-disabled="false"]:hover { color: var(--signal-attention); }
@@ -553,7 +552,7 @@
   .undo[aria-disabled="true"] { opacity: 0.45; cursor: default; }
   @media (any-pointer: coarse) {
     .list .order { flex-shrink: 0; min-height: var(--touch-target); }
-    .row, .undo, .go, .confirm button, button.aside { min-height: var(--touch-target); }
+    .row, .undo, .go, button.aside { min-height: var(--touch-target); }
   }
   @container campaign (width < 84rem) or (height < 49rem) {
     aside > :global(.paper-sheet) {

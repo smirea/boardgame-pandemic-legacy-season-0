@@ -66,11 +66,8 @@
           {/each}
           <i style:translate={slot * 100 + "% 0"} style:scale={1 + Math.sin(advance * Math.PI) * 0.18}></i>
         </div>
-        <strong class={{ raised: landed && previous !== next }}>
-          {#if scene.from === scene.to}Last space · {next} Threat draws
-          {:else if !landed}{previous} Threat draws
-          {:else if previous === next}Still {next} Threat draws
-          {:else}{previous} → {next} Threat draws{/if}
+        <strong class={{ raised: landed }}>
+          {#if landed}{previous} → {next}{:else}{previous}{/if} Threat draws
         </strong>
       {/if}
     </div>

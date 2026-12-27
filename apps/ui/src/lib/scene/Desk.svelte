@@ -23,6 +23,7 @@
   import { CITY_POS, CITY_RIM } from "#lib/board/mapData.ts";
   import CityAim from "./CityAim.svelte";
   import AimLight from "./AimLight.svelte";
+  import HeatLight from "./HeatLight.svelte";
   import DeskScene from "./DeskScene.svelte";
   import type { DeskModels } from "./models.ts";
   import type { Palette } from "./palette.ts";
@@ -116,6 +117,7 @@
   }: Props = $props();
 
   const marks = $derived(cityMarks(boardPieces ?? [], legalCities, riskSpotlights ?? [], table.overlay.poses.ring!));
+  const heat = $derived(riskSpotlights?.filter(spot => spot.kind !== "card" && spot.kind !== "target") ?? []);
   const selectCity: CityPick = (city, ...piece) => {
     if (oncityclick) oncityclick(city, ...piece);
     else table.clickCity(city);
@@ -268,6 +270,7 @@
     {#if legalCities?.size}
       <AimLight {surface} cities={legalCities} from={routesFrom} stand={fan} hovered={table.hovered} reduced={table.reduced} />
     {/if}
+    {#if heat.length}<HeatLight {surface} spots={heat} reduced={table.reduced} />{/if}
     {#each marks as [city, mark] (city)}
       {const base = $derived(CITY_POS[city])}
       {const covered = $derived(Boolean(mark.signal !== "resolved" && fan && fan.city !== city &&

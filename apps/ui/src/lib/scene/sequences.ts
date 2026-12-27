@@ -273,9 +273,9 @@ export function threatMoved(to: SheetPose, slot: number, rate: number): Sequence
       {
         move: "threat-marker",
         to: { x: to.x, y: to.y, z: to.z, rx: to.rx, rz: to.rz },
-        ms: 260,
+        ms: 420,
         ease: "glide",
-        arc: 0.018,
+        arc: 0.006,
         place: `slot ${slot + 1} (rate ${rate})`,
       },
     ],

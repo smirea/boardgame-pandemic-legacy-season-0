@@ -12,7 +12,7 @@
   import { BoardMotion, handSlot } from "#lib/scene/boardMotion.svelte.ts";
   import { TurnInterlude } from "@stefan.inc/boardgame-engine/svelte";
   import OperativeProfile from "./OperativeProfile.svelte";
-  import { nameOf } from "./orders.ts";
+  import { personOf } from "./orders.ts";
   import type { Clearances } from "#lib/scene/framing.ts";
   import { MapView } from "#lib/scene/mapView.svelte.ts";
   import Desk from "#lib/scene/Desk.svelte";
@@ -23,6 +23,7 @@
   import type { DeckPrompt, InspectablePile } from "#lib/scene/cardMoves.ts";
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
   import TableLesson from "#lib/tutorial/TableLesson.svelte";
+  import { inTray, visibleSupply } from "#lib/scene/supplyShelf.ts";
   import { CITY_DECK, type Table } from "#lib/scene/table.svelte.ts";
 
   let {
@@ -120,6 +121,12 @@
     void cityOnly;
     untrack(() => table.hover(null));
   });
+
+  /** The loose tokens in the tray, as of the pieces that have landed. */
+  export function tray() {
+    return motion.board.shelf.filter(group => inTray(group.item))
+      .map(group => visibleSupply(group.item, motion.table.previousBoard?.shelf));
+  }
 
   export function visibleStock() {
     return motion.stock;
@@ -312,7 +319,7 @@
 {#if motion.introduction}
   {const intro = $derived(motion.introduction)}
   {const seat = $derived(intro.view.game!.active)}
-  {const name = $derived(nameOf(intro.view, seat))}
+  {const name = $derived(personOf(intro.view, seat))}
   {const rate = $derived(Math.max(0.25, session.playbackRate))}
   {#key intro}
     <TurnInterlude data-turn-intro="" {name} color={assets.palette.seat[passportForSeat(intro.view, seat)].color}

@@ -1,5 +1,6 @@
 import type { SupplyItem } from "#lib/cards/tally.ts";
 import type { MiniatureId } from "#lib/pieces/inventory.ts";
+import { SHEET_H, SHEET_W } from "#lib/board/mapData.ts";
 import { MONTH_TRACK, SHEET_SCALE } from "./layout.ts";
 
 type ShelfItem = Exclude<SupplyItem, { display: "tracker" }>;
@@ -20,6 +21,12 @@ export type SupplySlot = {
 export const KREMLIN = { x: 1100, y: 672 };
 export const KREMLIN_TOWERS = { x: KREMLIN.x, y: KREMLIN.y - 71, halfW: 35, halfH: 31 };
 export const CRITICAL_AGENTS = 4;
+// The tray sits on the desk past the map's lower right corner. Its tokens travel to and from this point.
+const TRAY = { x: SHEET_W + 160, y: SHEET_H + 20 };
+/** Loose tokens wait in the tray beside the map. Everything else stands on it. */
+export function inTray(item: SupplyItem) {
+  return item.display === "count" && item.miniature !== "agent";
+}
 
 // The GLB faces +X. Its 25 mm height and 14.4 mm plinth both inherit Miniature's 0.85 scale.
 const agentLength = 0.025 * 0.85;
@@ -70,7 +77,6 @@ export function supplyShelfLayout(items: readonly SupplyItem[]): SupplyGroup[] {
   const start = MONTH_TRACK.originX;
   const top = MONTH_TRACK.originY + MONTH_TRACK.cellH + 24;
   let left = start;
-  let lower = start;
   for (const item of items) {
     if (item.display === "tracker" || (item.display === "slots" && !item.total)) continue;
     const id = item.miniature;
@@ -81,14 +87,12 @@ export function supplyShelfLayout(items: readonly SupplyItem[]): SupplyGroup[] {
     const house = id === "temporary";
     const van = id.startsWith("van-");
     const satellite = id === "satellite";
-    const counted = item.display === "count";
-    const late = satellite || counted;
-    const pitch = counted ? 60 : van ? 35 : house ? 18 : 29;
-    const n = counted ? 1 : item.total;
+    const tray = inTray(item);
+    const pitch = van ? 35 : house ? 18 : 29;
+    const n = tray ? 1 : item.total;
     const width = n * pitch;
-    // Leave the gap between the two lower banks clear for New York's stand.
-    const x = satellite ? 460 : late ? lower : left;
-    const y = top + (late ? 30 : 0);
+    const x = satellite ? start : left;
+    const y = top + (satellite ? 32 : 0);
     const size = van || house ? 0.55 : satellite ? 0.36
       : id === "cube" ? 0.98 : id === "pursuit" || id === "checkpoint" ? 0.62 : 0.72;
     // Cancel the presentation angles in Miniature so the broad side lies flat.
@@ -97,13 +101,15 @@ export function supplyShelfLayout(items: readonly SupplyItem[]): SupplyGroup[] {
     // Half-depths of the normalized models in metres, with clearance for the fold.
     const depth = van ? 0.00862 : house ? 0.00974 : satellite ? 0.01448 : 0;
     const lift = depth ? depth * size + 0.0003 : 0;
+    if (tray) {
+      groups.push({ item, slots: [{ ...TRAY, size, rx, ry, rz: 0, lift }], ...TRAY, halfW: 0, halfH: 0 });
+      continue;
+    }
     const slots = Array.from({ length: n }, (_, index) => ({
-      x: x + (counted ? 15 : (index + 0.5) * pitch) + (late ? 0 : 2),
-      y: y + (counted ? 2 : 11), size, rx, ry, rz: 0, lift,
+      x: x + (index + 0.5) * pitch + 2, y: y + 11, size, rx, ry, rz: 0, lift,
     }));
     groups.push({ item, slots, x: x + width / 2, y, halfW: width / 2, halfH: 14 });
-    if (!late) left += width + 14;
-    else if (!satellite) lower += width;
+    if (!satellite) left += width + 14;
   }
   return groups;
 }

@@ -1,9 +1,11 @@
+import { temporaryCard } from "#lib/cards/catalog.ts";
 import {
   actionArrival, passageRoom, roomTitle, aliasHandLimit, decemberChoices, intelTransfer, isFreeAction, isRestrictionActive, isTeamActive, keepsFlightCard, pursuitPreview, teamOn, pack, safehouseRemovalLabel, viewOptions, type AssetId, type RestrictionId, type PassportColor,
   type Action, type Answer, type IntelAction, type EventId, type CityId, type Command, type Decision, type OptionItem, type ObjectiveView, type PlayerView, type SeatId, type TeamId, type ThreatCard,
 } from "@repo/game";
 import { assetDetails, identityDetails } from "#lib/passports/identityDetails.ts";
 import { cityContext } from "#lib/board/cityInfo.ts";
+import type { DeckPrompt } from "#lib/scene/cardMoves.ts";
 import { SYMBOL_BY_ID, type FieldSymbolId } from "#lib/symbols/symbols.ts";
 
 type Kind = Action["a"];
@@ -57,8 +59,23 @@ export function orderName(action: string) {
   return Object.hasOwn(orders, action) ? orders[action as Kind][0] : undefined;
 }
 
-export function nameOf(view: PlayerView, seat: SeatId) {
+/** The person in a seat, for votes, the turn intro and records that outlast an alias. */
+export function personOf(view: PlayerView, seat: SeatId) {
   return view.table.seats.find((p) => p.seat === seat)?.name ?? seat;
+}
+
+/** The identity a seat is playing under, or nothing between covers. */
+export function aliasOf(view: PlayerView, seat: SeatId) {
+  const player = view.game?.players[seat];
+  if (player?.tempAlias) return temporaryCard(player.tempAlias);
+  if (!player?.passport || !player.activeAlias || player.needsTempAlias) return;
+  const alias = view.campaign.passports[player.passport].aliases[player.activeAlias];
+  return alias.created && alias.name.trim() ? alias : undefined;
+}
+
+/** What the table calls a seat, matching the name beside its portrait. */
+export function nameOf(view: PlayerView, seat: SeatId) {
+  return aliasOf(view, seat)?.name ?? personOf(view, seat);
 }
 
 export function referenceOwner(view: PlayerView, seat: SeatId | null) {
@@ -847,12 +864,14 @@ export function pursuitWarning(spread: NonNullable<ObjectiveView["pursuit"]>) {
   if (reasons.length) return `Spreading now would fail this objective. ${reasons.join(" · ")}`;
 }
 
-export function escalationStep(game: NonNullable<PlayerView["game"]>, pending: Escalation) {
+/** `prompt` names the object that carries the step out. A step with nothing to handle has none. */
+export function escalationStep(game: NonNullable<PlayerView["game"]>, pending: Escalation): { action: string; detail: string; prompt?: DeckPrompt } {
   switch (pending.step) {
     case "increase": {
       const next = pack.threatTrack[game.threatLevelIndex + 1];
       return {
         action: next === undefined ? "Continue" : "Advance threat marker",
+        prompt: next === undefined ? undefined : { at: "track", label: `Push to ${next}` },
         detail: next === undefined ? `Last space · Threat level ${game.threatLevel}.`
           : next === game.threatLevel ? `Next space · still ${next} Threat draws.` : `Threat level ${game.threatLevel} → ${next}.`,
       };
@@ -860,9 +879,11 @@ export function escalationStep(game: NonNullable<PlayerView["game"]>, pending: E
     case "add-agents": return game.threatDeckCount ? {
       action: "Draw bottom Threat",
       detail: "Draw from the bottom. Add three agents for a City card.",
+      prompt: { at: "bottom", label: "Pull the bottom card" },
     } : { action: "Continue", detail: "No Threat card to draw." };
     case "intensify": return {
       action: "Intensify",
+      prompt: game.threatDiscard.length ? { at: "threatDiscard", label: "Shuffle back in" } : undefined,
       detail: game.threatDiscard.length && game.threatDiscard.length <= 4
         ? `Shuffle ${threatNames(game.threatDiscard)} onto the Threat deck.`
         : `Shuffle ${game.threatDiscard.length} discarded cards onto the Threat deck.`,
@@ -872,6 +893,7 @@ export function escalationStep(game: NonNullable<PlayerView["game"]>, pending: E
       if (!spread) return { action: "Continue", detail: "No active Pursuit." };
       return {
         action: spread.needed ? "Spread pursuit" : "Continue",
+        prompt: spread.needed ? { at: "pursuit", label: "Spread pursuit" } : undefined,
         detail: pursuitWarning(spread) ?? (spread.needed
           ? `Place ${spread.needed} Pursuit token${spread.needed === 1 ? "" : "s"} in adjacent cities.`
           : "All routes blocked. No tokens to place."),

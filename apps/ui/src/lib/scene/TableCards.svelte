@@ -4,7 +4,7 @@
   import { pack, type PlayerView, type AtRiskCity } from "@repo/game";
   import { hoverOrHold } from "@stefan.inc/boardgame-engine/browser";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { CITY_POS } from "#lib/board/mapData.ts";
+  import { CITY_POS, CITY_RIM } from "#lib/board/mapData.ts";
   import { groups, threatResult, type Card } from "#lib/cards/catalog.ts";
   import PlayingCard, { incidentNote } from "#lib/cards/PlayingCard.svelte";
   import type { CardStock } from "#lib/cards/print.ts";
@@ -17,12 +17,12 @@
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import GameEndPile, { gameEndPose } from "./GameEndPile.svelte";
-  import { visibleSupply } from "./supplyShelf.ts";
+  import { inTray, visibleSupply } from "./supplyShelf.ts";
   import IncidentTrack from "./IncidentTrack.svelte";
   import EscalationSequence from "./EscalationSequence.svelte";
   import { cardAnchor, handSlot, type BoardMotion } from "./boardMotion.svelte.ts";
   import type { Clearances } from "./framing.ts";
-  import { deskToSheet, GAME_BOX, MONTH_TRACK, SHEET_SCALE } from "./layout.ts";
+  import { deskToSheet, GAME_BOX, MONTH_TRACK, SHEET_SCALE, THREAT_TRACK, threatSlotCenter } from "./layout.ts";
   import { PILES, type DeckPrompt, type Destination, type InspectablePile, type Pile } from "./cardMoves.ts";
 
   let { view, onmonth, motion, assets, root, panels, deckPrompt = null, tally, onreserve, risks, riskSpotlights = [], deckSheet, slipDisabled = false, onriskhover, ondeck, onthreat, oninspect, showBox }: {
@@ -47,6 +47,11 @@
   } = $props();
 
   const heatmap = $derived(Map.groupBy(riskSpotlights.filter(r => r.kind !== "card" && r.kind !== "target"), r => r.city));
+  // When most of the deck shares one chance, saying it once leaves the map to the cities that differ.
+  const common = $derived.by(() => {
+    const chances = [...heatmap.values()].flat().filter(r => r.kind === "chance").map(r => percent(r.pct / 100));
+    return [...Map.groupBy(chances, chance => chance)].sort((a, b) => b[1].length - a[1].length)[0]?.[0];
+  });
   const riskCityCount = $derived(risks ? new Set(risks.map(r => r.city)).size : 0);
 
   let hoveredPile = $state<Pile | null>(null);
@@ -59,7 +64,8 @@
   const supplies = $derived(settled?.supplies ?? motion.board.supplies);
   const tokens = $derived((motion.table.previousBoard ?? motion.board).supplies?.incidentOutbreakTokens ?? supplies?.incidentOutbreakTokens);
   const shelf = $derived(motion.board.shelf);
-  const upperShelf = $derived(shelf.filter(group => group.item.miniature !== "agent"));
+  const standing = $derived(shelf.filter(group => !inTray(group.item)));
+  const upperShelf = $derived(standing.filter(group => group.item.miniature !== "agent"));
   const previousShelf = $derived(motion.table.previousBoard?.shelf);
   const shelfOrigin = $derived(surface.toScreen({ x: MONTH_TRACK.originX, y: MONTH_TRACK.originY + MONTH_TRACK.cellH }));
   const flight = $derived(motion.flight);
@@ -399,6 +405,10 @@
 
 <svelte:window onblur={() => hoveredPile = null} />
 
+{#snippet sleeve(label: string)}
+  <span class="sleeve" aria-hidden="true">{label}</span>
+{/snippet}
+
 {#if motion.increase}
   <EscalationSequence scene={{ kind: "increase", progress: beat, ...motion.increase }} reduced={motion.table.reduced} />
 {:else if escalation && progress > 0.29 && progress < 0.88}
@@ -433,11 +443,15 @@
       <InspectSlip palette={assets.palette} headline={`${item.label} · ${listed ?? count}`} placement="top" interactive wide
         align={item.key === "playerDiscard" ? "right" : "left"} disabled={pileSlipDisabled || !deckSheet || (stacked && motion.busy)}>
         {#snippet trigger()}
-          <span class="pile" role="group" aria-label={`${item.label} · ${listed ?? count} · ${top.print.title}`}
+          {const prompt = $derived(deckPrompt?.at === item.key && !flight ? deckPrompt : null)}
+          <svelte:element this={prompt ? "button" : "span"} class="pile" role={prompt ? "button" : "group"}
+            aria-label={`${item.label} · ${listed ?? count} · ${prompt?.label ?? top.print.title}`}
+            data-deck-action={prompt ? "" : undefined} aria-keyshortcuts={prompt ? "Space" : undefined} onclick={prompt ? onthreat : undefined}
             data-ping={item.ping} data-ping-group={stacked ? undefined : `card:${top.id}`} style:--depth={Math.min(9, Math.ceil(depthCount / 5)) + "px"}
             {@attach feedback("Table pile", () => ({ pile: item.key, count }))}>
             <PlayingCard stock={assets} card={top.print} thumbnail />
-          </span>
+            {#if prompt}<Beacon shape="box" preset="urgentAction" />{@render sleeve(prompt.label)}{/if}
+          </svelte:element>
         {/snippet}
         {@render deckSheet?.(item.key)}
       </InspectSlip>
@@ -464,7 +478,8 @@
 {#each piles as item (item.key)}
   {const dealing = $derived(item.key === "player" && (settled?.playerDeckCount ?? 0) === 0 && item.count > 0)}
   {const turnsLeft = $derived(item.key === "player" ? (dealing ? Math.floor(item.count / 2) : (tally?.player.turnsLeft ?? Math.floor(item.count / 2))) : Infinity)}
-  {const activePrompt = $derived(deckPrompt?.pile === item.key ? deckPrompt : null)}
+  {const bottom = $derived(item.key === "threat" && deckPrompt?.at === "bottom")}
+  {const activePrompt = $derived(deckPrompt?.at === item.key || bottom ? deckPrompt : null)}
   {const risk = $derived(item.key === "threat" ? (risks?.length ?? 0) > 0 : !dealing && turnsLeft === 0)}
   {const previewRisk = $derived(item.key === "threat" && pinned !== "threat" && !!heatmap.size)}
   <div
@@ -499,13 +514,18 @@
           {#if item.count}
             <span aria-hidden="true"><PlayingCard stock={assets} card={item.print} reverse thumbnail /></span>
           {/if}
-          {#if !flight && activePrompt}<Beacon shape="box" preset={risk ? "urgentAction" : "nextAction"} />{/if}
+          {#if !flight && activePrompt}
+            {#if bottom}
+              <span class="bottom-edge" aria-hidden="true"><PlayingCard stock={assets} card={item.print} reverse thumbnail /><Beacon shape="box" preset="urgentAction" /></span>
+            {:else}<Beacon shape="box" preset={risk ? "urgentAction" : "nextAction"} />{/if}
+            {@render sleeve(activePrompt.label)}
+          {/if}
         </button>
       {/snippet}
       {#if previewRisk && tally}
         <div class="legend">
           <strong>Could come up {drawWindow(tally.threat.draws)}</strong>
-          <div><span class="band chance-low">&lt;20%</span> <span class="band chance-mid">20–49%</span> <span class="band chance-high">50%+</span></div>
+          {#if common}<div><span class="band chance">{common}</span> each, unless marked</div>{/if}
           {#if riskCityCount}
             <div>{riskCityCount} primed
               {#if risks?.some(r => r.kind === "incident")}<span class="band incident">Incident</span>{/if}
@@ -523,25 +543,41 @@
 {#if spotting && !slipDisabled}
   {#each heatmap as [city, odds] (city)}
     {const at = $derived(surface.toScreen(CITY_POS[city]))}
-    <span class="risk-odds" aria-hidden="true" style:transform={`translate3d(${at.x}px, ${at.y}px, 0)`}>
-      {#each odds as risk (risk.kind)}
-        <span class="band {risk.kind}">{percent(risk.pct / 100)}</span>
-      {/each}
-    </span>
+    {const marked = $derived(odds.filter(risk => risk.kind !== "chance" || percent(risk.pct / 100) !== common))}
+    {#if marked.length}
+      <span class="risk-odds" aria-hidden="true" style:transform={`translate3d(${at.x}px, ${at.y}px, 0)`}>
+        {#each marked as risk (risk.kind)}
+          <span class="band {risk.kind}">{percent(risk.pct / 100)}</span>
+        {/each}
+      </span>
+    {/if}
   {/each}
 {/if}
 
-{#if deckPrompt && !flight && stock[deckPrompt.pile] > 0 && hoveredPile !== deckPrompt.pile}
-  {const pose = $derived(pile(deckPrompt.pile))}
-  {const beside = $derived(deckPrompt.pile === "threat")}
-  <div
-    class={['deck-prompt', { beside }]}
-    aria-hidden="true"
-    style:left={pxToRem(beside ? pose.x - pose.width / 2 : pose.x)}
-    style:top={pxToRem(beside ? pose.y : pose.y - pose.width * 0.7)}
-  >
-    {deckPrompt.label}
-  </div>
+{#if deckPrompt && !flight && !motion.busy}
+  {const unit = $derived(surface.toScreen({ x: 1, y: 0 }).x - surface.toScreen({ x: 0, y: 0 }).x)}
+  {#if deckPrompt.at === "track"}
+    {const slot = $derived(motion.table.threatSlot)}
+    {const next = $derived(surface.toScreen(threatSlotCenter(slot + 1)))}
+    {const r = $derived(THREAT_TRACK.radius * unit)}
+    <button type="button" class="handle" data-deck-action data-ping="action:next" aria-keyshortcuts="Space" aria-label={deckPrompt.label} onclick={onthreat}
+      style:left={next.x - r - THREAT_TRACK.pitch * unit + "px"} style:top={next.y - r + "px"}
+      style:width={2 * r + THREAT_TRACK.pitch * unit + "px"} style:height={2 * r + "px"}>
+      <span class="next"><Beacon preset="urgentAction" /></span>
+    </button>
+    {const edge = $derived(surface.toScreen({ x: THREAT_TRACK.firstSlotX - THREAT_TRACK.radius, y: THREAT_TRACK.slotY }))}
+    <div class="tag" aria-hidden="true" style:left={edge.x + "px"} style:top={edge.y + "px"}>{deckPrompt.label}</div>
+  {:else if deckPrompt.at === "pursuit"}
+    {const r = $derived(1.5 * CITY_RIM * unit)}
+    {#each motion.board.pieces.filter(piece => piece.pursuit) as piece, i (piece.city)}
+      {const at = $derived(surface.toScreen(CITY_POS[piece.city]))}
+      <button type="button" class="handle" data-deck-action data-ping="action:next" aria-keyshortcuts={i ? undefined : "Space"} aria-label={deckPrompt.label} onclick={onthreat}
+        style:left={at.x - r + "px"} style:top={at.y - r + "px"} style:width={2 * r + "px"} style:height={2 * r + "px"}>
+        <Beacon preset="urgentAction" />
+      </button>
+      {#if !i}<div class="tag" aria-hidden="true" style:left={at.x - r + "px"} style:top={at.y + "px"}>{deckPrompt.label}</div>{/if}
+    {/each}
+  {/if}
 {/if}
 
 <div
@@ -581,13 +617,13 @@
 {/if}
 
 {#if supplies}
-  {#if shelf.length}
-    {const bounds = $derived(upperShelf.length ? upperShelf : shelf)}
+  {#if standing.length}
+    {const bounds = $derived(upperShelf.length ? upperShelf : standing)}
     {const end = $derived(surface.toScreen({ x: Math.max(...bounds.map(g => g.x + g.halfW)), y: Math.max(...bounds.map(g => g.y + g.halfH)) }))}
     <div class="shelf" data-ping="hud:supplies" data-ping-group="supplies"
       style:left={shelfOrigin.x + "px"} style:top={shelfOrigin.y + "px"}
       style:width={end.x - shelfOrigin.x + "px"} style:height={end.y - shelfOrigin.y + "px"}>
-      {#each shelf as { item: current, x, y, halfW, halfH } (current.key)}
+      {#each standing as { item: current, x, y, halfW, halfH } (current.key)}
         {const item = $derived(visibleSupply(current, previousShelf))}
         {const start = $derived(surface.toScreen({ x: x - halfW, y: y - halfH }))}
         {const finish = $derived(surface.toScreen({ x: x + halfW, y: y + halfH }))}
@@ -600,8 +636,6 @@
               style:width={finish.x - start.x + "px"} style:height={finish.y - start.y + "px"}>
               {#if item.miniature === "agent"}
                 <span class={{ warn: item.warn }}>{item.count}</span>
-              {:else if item.display === "count"}
-                {#key item.count}<span data-ink class={{ warn: item.warn }}>{item.count}</span>{/key}
               {/if}
             </button>
           {/snippet}
@@ -771,9 +805,7 @@
   }
   .risk-odds { display: grid; text-align: center; position: absolute; left: 0; top: 0; z-index: var(--z-hud); pointer-events: none; translate: -50% -50%; }
 
-  .chance-low { background: var(--surface-manila); color: var(--ink-paper); }
-  .chance-mid { background: var(--surface-saffron); color: var(--ink-paper); }
-  .chance-high { background: var(--ink-paper); color: var(--surface-saffron); }
+  .chance { background: var(--surface-manila); color: var(--ink-paper); }
   .incident { background: var(--ink-stamp-soviet); color: var(--surface-map-margin); }
   .outbreak { background: var(--ink-paper); color: var(--signal-medusa); }
   .incident, .outbreak { box-shadow: inset 0 0 0 1px currentColor, var(--shadow-slip); }
@@ -787,50 +819,22 @@
     .deck-pile .pile::after { content: ""; position: absolute; inset: min(0rem, 50% - var(--touch-target) / 2); }
   }
   .ping-anchor { position: absolute; pointer-events: none; }
-  .deck-prompt {
-    position: absolute;
-    z-index: var(--z-hud);
-    pointer-events: none;
-    transform: translate(-50%, calc(-100% - var(--space-3)));
-    white-space: nowrap;
-    padding: var(--space-1) var(--space-2-5);
-    background: var(--surface-saffron);
-    color: var(--ink-paper);
-    border: 2px solid var(--ink-paper);
-    box-shadow: var(--shadow-lifted);
-    font-family: var(--font-display);
-    font-size: var(--font-size-card-title);
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    line-height: 1.1;
-    font-variant-numeric: tabular-nums;
+  .sleeve, .tag {
+    position: absolute; pointer-events: none; padding: var(--space-0-5) var(--space-1);
+    background: var(--surface-saffron); color: var(--ink-paper); box-shadow: var(--shadow-slip);
+    font-family: var(--font-display); font-size: var(--font-size-body); font-weight: 700; line-height: 1.1;
+    letter-spacing: 0.04em; text-align: center; text-transform: uppercase; font-variant-numeric: tabular-nums;
   }
-  .deck-prompt::after {
-    content: "";
-    position: absolute;
-    left: 50%;
-    top: 100%;
-    translate: -50% 0;
-    border-width: 0.375rem 0.375rem 0 0.375rem;
-    border-style: solid;
-    border-color: var(--ink-paper) transparent transparent transparent;
+  /* A paper band around the pack says what to do with it without covering the map. */
+  .sleeve { inset-inline: -3%; bottom: 14%; white-space: pre-line; }
+  .tag { z-index: var(--z-hud); white-space: nowrap; translate: calc(-100% - var(--space-2)) -50%; }
+  .handle { position: absolute; z-index: var(--z-hud); cursor: pointer; }
+  .next { position: absolute; inset: 0 0 auto auto; height: 100%; aspect-ratio: 1; }
+  .bottom-edge {
+    position: absolute; inset: 0; z-index: -1; border-radius: 4%; box-shadow: var(--shadow-slip);
+    transform: translate(5%, -22%) rotate(3deg); transition: transform var(--duration-fast);
   }
-  .deck-prompt.beside {
-    transform: translate(calc(-100% - var(--space-3)), -50%);
-    padding-inline: var(--space-1);
-    width: 4.5rem;
-    text-align: center;
-    white-space: pre-line;
-    font-size: var(--font-size-body);
-  }
-  .deck-prompt.beside::after {
-    left: 100%;
-    top: 50%;
-    translate: 0 -50%;
-    border-width: 0.375rem 0 0.375rem 0.375rem;
-    border-color: transparent transparent transparent var(--ink-paper);
-  }
+  .pile:hover .bottom-edge { transform: translate(9%, -36%) rotate(6deg); }
   .flight, .inspection { z-index: var(--z-draw); pointer-events: none; }
   .flight { transform-style: preserve-3d; will-change: transform; }
   .flight.packet { box-shadow: 1px 2px var(--surface-manila), 2px 3px var(--ink-paper), 3px 5px var(--surface-manila), var(--shadow-slip); }
@@ -857,13 +861,6 @@
     display: flex; align-items: center; justify-content: flex-end; background: transparent;
     padding: 0; border: 0; cursor: pointer; border-radius: var(--space-1);
   }
-  .supply:not(.kremlin) span {
-    position: relative;
-    background: var(--surface-manila); color: var(--ink-paper); box-shadow: var(--shadow-slip);
-    font-size: var(--font-size-label); font-weight: 800; font-variant-numeric: tabular-nums;
-    line-height: 1.2; min-width: 1.5rem; border-radius: var(--space-1);
-  }
-  .supply:not(.kremlin) .warn { background: var(--ink-stamp-soviet); color: var(--surface-manila); }
   .kremlin { position: relative; justify-content: center; box-shadow: none; }
   .kremlin::before { content: ""; position: absolute; bottom: 100%; width: 42%; height: 32%; }
   .kremlin span {

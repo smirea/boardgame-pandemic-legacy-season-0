@@ -13,7 +13,6 @@
   const palette = readPalette();
   const labels: Record<CitySignal, string> = {
     legal: "Legal destination", resolved: "Action resolved", card: "Card hover", target: "Objective",
-    "chance-low": "Draw below 20%", "chance-mid": "Draw 20–49%", "chance-high": "Draw 50%+",
     legalAgents: "Legal + agents", legalCubes: "Legal + cubes", legalBoth: "Legal + both",
     incident: "Incident", outbreak: "Outbreak", both: "Both risks",
   };

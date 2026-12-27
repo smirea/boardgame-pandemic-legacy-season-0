@@ -1,7 +1,7 @@
 import { pack, type CityId } from "@repo/game";
 import { CITY_POS, CITY_RIM, REGION_LABELS, ROUTE_LINES, SIGN_FACE, cityLabel, mapPrints, EDGE_SIGNS, MAP_FRAME, type SheetPoint } from "#lib/board/mapData.ts";
 import type { MapStickerState } from "#lib/board/mapTexture.ts";
-import { KREMLIN_TOWERS, type SupplyGroup } from "./supplyShelf.ts";
+import { inTray, KREMLIN_TOWERS, type SupplyGroup } from "./supplyShelf.ts";
 import { PILES, RESERVE, type BoardCityPieces } from "./board.ts";
 import { CAMERA, deskToSheet, foldHeight, CAMPAIGN_MONTHS, MONTH_TRACK, monthTileCenter, standAnchor, THREAT_RATES, THREAT_TRACK } from "./layout.ts";
 
@@ -167,7 +167,7 @@ const AGENT_PATTERNS_3: readonly AgentPattern[] = [
 ];
 
 export function tokenLayout(pieces: readonly BoardCityPieces[], stickers?: MapStickerState, shelf: readonly SupplyGroup[] = []) {
-  const taken: Footprint[] = [...print, ...shelf.map(group => ({ ...group, printed: true }))];
+  const taken: Footprint[] = [...print, ...shelf.filter(group => !inTray(group.item)).map(group => ({ ...group, printed: true }))];
   const prints = mapPrints(stickers);
   for (const { id } of pack.cities) {
     const { label, exposed, center, tags, house, counter } = prints[id];

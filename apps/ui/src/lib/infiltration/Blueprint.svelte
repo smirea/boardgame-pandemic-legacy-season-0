@@ -1,5 +1,6 @@
 <script lang="ts">
   import Beacon from "#lib/symbols/Beacon.svelte";
+  import { CloseButton } from "@stefan.inc/boardgame-engine/svelte";
   import { appearanceFor, formatSecuritySymbol, pack } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import AgentPortrait from "#lib/agents/AgentPortrait.svelte";
@@ -71,7 +72,7 @@
     <header>
       <h2>{plan.def.name}</h2>
       <span><CityBadge city={plan.def.city} /> {pack.cityById[plan.def.city].name}</span>
-      {#if onclose}<button type="button" onclick={onclose}>Return to map ↗</button>{/if}
+      {#if onclose}<CloseButton label="Close" onclick={onclose} />{/if}
     </header>
     <svg class="drawing" aria-hidden="true" viewBox={`0 0 ${viewW} ${viewH}`} preserveAspectRatio="none" fill="none" stroke="currentColor">
       <rect x="11" y="11" width={viewW - 22} height={viewH - 22} />
@@ -301,16 +302,7 @@
   .compound header { height: 9%; }
   h2 { font-size: var(--font-size-display); font-weight: 800; }
   header span, .hazard { display: inline-flex; align-items: center; gap: var(--space-1); }
-  header span, header button { font-size: var(--font-size-card-title); }
-  header button {
-    cursor: pointer;
-    margin-left: auto;
-    padding: var(--space-1) var(--space-3);
-    color: var(--ink-paper);
-    background: var(--surface-manila);
-    box-shadow: var(--shadow-slip);
-    transform: rotate(1deg);
-  }
+  header span { font-size: var(--font-size-card-title); }
   .drawing { width: 100%; height: 100%; pointer-events: none; }
   .drawing g { transition: color var(--duration-fast); }
   .drawing .legal { color: var(--signal-attention); }

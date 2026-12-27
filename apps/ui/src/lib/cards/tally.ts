@@ -325,7 +325,7 @@ export function supplyReserve(campaign: Campaign, game: Game): SupplyItem[] {
 
 type DrawRisk = {
   city: CityId;
-  kind: "incident" | "outbreak" | "chance-high" | "chance-mid" | "chance-low";
+  kind: "incident" | "outbreak" | "chance";
   pct: number;
 };
 
@@ -342,9 +342,7 @@ export function drawRisks(threat: Game["insights"]["threat"]): DrawRisk[] {
       ? stratifiedDrawOdds(strata, drawsRemaining, card => card.city === city)
       : cityChance || infection;
     if (!odds) continue;
-    const pct = odds * 100;
-    const rounded = Math.round(pct);
-    spots.push({ city, pct, kind: rounded >= 50 ? "chance-high" : rounded >= 20 ? "chance-mid" : "chance-low" });
+    spots.push({ city, pct: odds * 100, kind: "chance" });
   }
   return spots;
 }
