@@ -1,5 +1,6 @@
 <script lang="ts">
   import Beacon from "#lib/symbols/Beacon.svelte";
+  import { CloseButton } from "@stefan.inc/boardgame-engine/svelte";
   import { actor, watchLayout } from "#lib/motion/layout.svelte.ts";
   import { matchesForecast } from "#lib/session/liveStage.ts";
   import type { LiveStage } from "#lib/session/protocol.ts";
@@ -74,7 +75,7 @@
     {#if cards.length}
       <RuleLinks topics={cards.some(c => c.kind === "infection") ? ["threats", "infection"] : ["threats", "incident"]} />
     {/if}
-    {#if onclose}<button type="button" onclick={onclose}>Close</button>{/if}
+    {#if onclose}<CloseButton label="Close" onclick={onclose} />{/if}
   </header>
   {#if cards.length}
     <div class="tray">
@@ -145,7 +146,6 @@
   }
   .consequence { display: grid; place-items: center; }
   header, footer { display: flex; align-items: center; gap: var(--space-4); }
-  header { justify-content: space-between; }
   footer { justify-content: center; }
   h2 { font-family: var(--font-display); font-size: var(--font-size-display); font-weight: 700; }
   section > p { place-self: center; }
@@ -162,9 +162,9 @@
   }
   li:first-child strong, .commit { background: var(--surface-saffron); color: var(--ink-paper); }
   button { cursor: pointer; }
-  header button, footer button { padding: var(--space-2) var(--space-4); font-weight: 600; }
+  footer button { padding: var(--space-2) var(--space-4); font-weight: 600; }
   button:disabled { opacity: 0.5; cursor: default; }
-  header button:hover, footer button:enabled:hover { background: var(--signal-attention); color: var(--ink-paper); }
+  footer button:enabled:hover { background: var(--signal-attention); color: var(--ink-paper); }
   .piece { position: relative; transition: translate var(--duration-fast) var(--ease-mechanical); display: block; cursor: grab; border-radius: 3.5% / 2.5%; }
   .piece :global(*) { pointer-events: none; }
   div.piece { cursor: default; }

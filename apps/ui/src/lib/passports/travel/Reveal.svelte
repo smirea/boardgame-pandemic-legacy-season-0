@@ -136,7 +136,7 @@
   dialog.reduced { transition: none; }
   @media (prefers-reduced-motion: no-preference) {
     dialog:not(.reduced) {
-      transition: display 150ms allow-discrete, overlay 150ms allow-discrete, translate 150ms var(--ease-mechanical), opacity 150ms;
+      transition: display var(--duration-fast) allow-discrete, overlay var(--duration-fast) allow-discrete, translate var(--duration-fast) var(--ease-mechanical), opacity var(--duration-fast);
     }
     dialog:not(.reduced):not([open]) { translate: 0 2rem; opacity: 0; pointer-events: none; }
     @starting-style {

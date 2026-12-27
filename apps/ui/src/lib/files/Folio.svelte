@@ -253,11 +253,11 @@
 
 <style>
   .folder {
-    display: grid; grid-template-columns: 36% 3% 1fr; contain: size; width: min(100%, 59rem); height: min(100%, 42rem);
+    display: grid; grid-template-columns: 36% 3% 1fr; contain: size; width: min(100%, var(--folio-width)); height: min(100%, 42rem);
     padding: var(--space-4); background-size: cover; color: var(--ink-paper);
     border-radius: 0.4rem; box-shadow: var(--shadow-document); position: relative;
   }
-  .manual { width: min(100%, 66rem); height: min(100%, 46rem); grid-template-columns: 21rem 3% minmax(0, 1fr); }
+  .manual { height: min(100%, 46rem); grid-template-columns: 21rem 3% minmax(0, 1fr); }
   .index, article { display: flex; flex-direction: column; min-height: 0; }
   .index { padding: var(--space-2) var(--space-5) var(--space-2) var(--space-3); }
   h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.1; text-transform: uppercase; }

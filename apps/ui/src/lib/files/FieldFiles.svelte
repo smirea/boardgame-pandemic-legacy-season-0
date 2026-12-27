@@ -1,5 +1,6 @@
 <script lang="ts">
   import { tick } from "svelte";
+  import { CloseButton } from "@stefan.inc/boardgame-engine/svelte";
   import type { FieldFilesProps } from "#lib/game/surfaces.ts";
   import DecisionSheet from "./DecisionSheet.svelte";
   import Folio from "./Folio.svelte";
@@ -72,8 +73,8 @@
   });
 </script>
 
-<div class="desk" bind:this={desk}>
-  <div class={['tabs', { shared: !!decision && !solo }]}>
+<div class={["desk", files]} bind:this={desk}>
+  <div class={['tabs', { signing: !!decision }]}>
     {#if onnavigate}
       <nav aria-label="Field files">
         {#each sections as id (id)}
@@ -93,7 +94,7 @@
         {/if}
       </div>
     {/if}
-    {#if onclose}<button type="button" onclick={onclose}>Close ×</button>{/if}
+    {#if onclose}<CloseButton label="Close" onclick={onclose} />{/if}
   </div>
   <div class="spread" data-file-content>
     {#key identity}
@@ -114,13 +115,17 @@
 <style>
   .desk {
     height: 100%; width: 100%; display: grid; container-type: size; grid-template-rows: auto minmax(0, 1fr);
-    padding: var(--space-3) var(--space-6) var(--space-5); gap: var(--space-2); color: var(--ink-primary);
+    padding: var(--space-3) var(--space-6) var(--space-5); --folio-width: 59rem; color: var(--ink-primary);
     font-size: var(--font-size-body); font-variant-numeric: tabular-nums;
   }
-  .spread { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; }
+  .manual { --folio-width: 66rem; }
+  .spread { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: start center; }
+  .decision .spread { place-items: center; }
   .form { width: 100%; }
-  .tabs.shared { padding-left: var(--space-10); }
-  .tabs { display: flex; justify-content: space-between; gap: var(--space-2); }
+  .tabs.signing { padding-left: var(--space-24); }
+  /* The section tabs stand on the folder they open. */
+  .tabs { display: flex; justify-content: space-between; align-items: end; gap: var(--space-2); }
+  .tabs:not(.signing) { width: min(100%, var(--folio-width)); justify-self: center; }
   nav, .references { display: flex; gap: var(--space-2); }
   nav button[aria-pressed="true"] { background: var(--surface-manila); color: var(--ink-paper); }
   button { background: var(--surface-chrome); box-shadow: var(--shadow-slip); padding: var(--space-1) var(--space-3); cursor: pointer; }

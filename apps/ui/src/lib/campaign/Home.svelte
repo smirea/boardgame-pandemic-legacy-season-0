@@ -4,6 +4,7 @@
 </script>
 
 <script lang="ts">
+  import { CloseButton } from "@stefan.inc/boardgame-engine/svelte";
   import { hashSeed, normalizeRoomCode, parseLobbyRoomInfo, sanitizeLobbyPlayerName, type OpenRoomListing } from "@stefan.inc/boardgame-engine";
   import { downloadJson, readJsonFile, type SavedGameSummary } from "@stefan.inc/boardgame-engine/browser";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
@@ -36,7 +37,7 @@
   const guide = getGuide();
   const headings: Record<Page, string> = {
     new: "New campaign", host: "Host a table", join: "Join a table",
-    resume: "Saved campaigns", replay: "Recordings",
+    resume: "Saved campaigns", replay: "Replays",
   };
   let page = $state<Page | null>(untrack(() => invitation ? "join" : null));
   let name = $state(untrack(() => lastName ?? (isolated ? "Player" : storedName())));
@@ -106,7 +107,7 @@
     offset = start;
     await tick();
     const rows = folder?.querySelectorAll<HTMLButtonElement>("button.item, .item > button:first-child");
-    (rows?.[index - start] ?? folder?.querySelector<HTMLButtonElement>(".close"))?.focus();
+    (rows?.[index - start] ?? folder?.querySelector<HTMLButtonElement>(".bge-close"))?.focus();
   }
 
   $effect(() => {
@@ -317,7 +318,7 @@
           <div class={['folder', { joining: page === "join" }]} bind:this={folder}>
             <div class="line">
               <h2>{selected ? "Resume campaign" : headings[page]}</h2>
-              <button type="button" class="close" aria-label="Close" onclick={() => open(null)}>×</button>
+              <CloseButton label="Close" onclick={() => open(null)} />
             </div>
             {#if page === "resume"}
               {#each saves.slice(offset, offset + size) as saved (saved.id)}
@@ -494,15 +495,14 @@
   nav > button:hover { background: var(--signal-attention); }
   .links { display: flex; align-items: center; justify-content: space-between; background: var(--surface-desk); padding: var(--space-2) var(--space-3); font-weight: 600; font-size: var(--font-size-card-title); }
   .links :is(a, button):hover { color: var(--surface-saffron); }
-  aside { position: absolute; right: 8vw; width: 31rem; animation: open 380ms var(--ease-mechanical); }
+  aside { position: absolute; right: 8vw; width: 31rem; animation: open var(--duration-deliberate) var(--ease-mechanical); }
   @keyframes open { from { opacity: 0; transform: translate(4rem, 1rem) rotate(4deg); } }
   .folder { display: grid; padding: var(--space-8); gap: var(--space-3); font-family: var(--font-ui); font-variant-numeric: tabular-nums; }
   .joining { padding-block: var(--space-5); gap: var(--space-2); }
   .joining form { gap: var(--space-3); }
   .line { display: flex; justify-content: space-between; gap: var(--space-3); align-items: center; }
-  h2, .close, .action { font-family: var(--font-display); font-size: var(--font-size-display); font-style: italic; font-weight: 800; line-height: 1.1; text-transform: uppercase; }
-  .close { font-size: var(--font-size-hero); padding: 0 var(--space-1); }
-  .close:hover, .problem { color: var(--ink-stamp-soviet); }
+  h2, .action { font-family: var(--font-display); font-size: var(--font-size-display); font-style: italic; font-weight: 800; line-height: 1.1; text-transform: uppercase; }
+  .problem { color: var(--ink-stamp-soviet); }
   form, label, .modes button { display: grid; gap: var(--space-2); font-weight: 600; }
   form { gap: var(--space-4); padding-top: var(--space-2); }
   input { width: 100%; background: var(--surface-sticker); padding: var(--space-2) var(--space-3); font-family: var(--font-typewriter); font-size: var(--font-size-card-title); }
@@ -539,7 +539,7 @@
     }
     .line { flex-wrap: wrap; }
     .line.item { flex-wrap: nowrap; }
-    .close, .tools button { min-width: var(--touch-target, 0rem); min-height: var(--touch-target, 0rem); }
+    .tools button { min-width: var(--touch-target, 0rem); min-height: var(--touch-target, 0rem); }
   }
   @container home (height < 40rem) {
     h1 { font-size: 5.25rem; /* lint-design:allow-display-size */ }

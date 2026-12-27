@@ -20,15 +20,17 @@
   import MapInk from "./MapInk.svelte";
   import { PING_DOM_OPTIONS, PING_VIEW_OPTIONS } from "./ping.ts";
 
-  let { session, palette, surface, hidden, onreset, children, writing = true, sequence = false }: {
+  let { session, palette, surface, hidden, onreset, onmenu, seatStatus, children, writing = true }: {
     children?: Snippet<[Snippet]>;
     session: SessionView;
     palette: Palette;
     surface: Table["surface"];
     hidden: boolean;
     onreset?: () => void;
+    onmenu?: (event: MouseEvent & { currentTarget: HTMLButtonElement }) => void;
+    /** Someone is away or asking for a seat. The menu button says so. */
+    seatStatus?: string | null;
     writing?: boolean;
-    sequence?: boolean;
   } = $props();
 
   const guide = getGuide();
@@ -257,7 +259,6 @@
 
   $effect(() => {
     void canPing;
-    void sequence;
     void enabled;
     untrack(cancel);
   });
@@ -312,15 +313,21 @@
     {/snippet}
   </UiPings>
 {/if}
-{#if canPing}
-  <nav class={{ sequence, inspection: !visible }} bind:this={rail} aria-label="Table talk" onmousedown={keepFocus} {@attach guide?.mark("tools")} {@attach feedback("TableTalk", () => ({ tool: tools.tool }))}>
+{#if onmenu || canPing}
+  <nav bind:this={rail} aria-label="Table tools" onmousedown={keepFocus} {@attach guide?.mark("tools")} {@attach feedback("TableTalk", () => ({ tool: tools.tool }))}>
+    {#if onmenu}
+      <button type="button" class={['menu', { attention: !!seatStatus }]} data-table-menu data-seat-menu
+        aria-label={seatStatus ? seatStatus + " · Table menu" : "Table menu"} onclick={onmenu}>☰{#if seatStatus}<span data-preview>{seatStatus}</span>{/if}</button>
+    {/if}
+    <SoundControl rail onopen={cancel} />
     {#if canErase}
       {const clearing = $derived(tools.tool === "eraser")}
       <button type="button" data-tool="eraser" aria-label={clearing ? "Clear my drawings" : "Erase mine"} aria-keyshortcuts={clearing ? undefined : "E"}
         aria-pressed={clearing} onclick={() => clearing ? tools.clear() : select("eraser")}>{clearing ? "Clear" : "Erase"}</button>
     {/if}
-    <SoundControl rail onopen={cancel} />
-    <button class="touch" type="button" data-tool="ping" aria-pressed={pinging} aria-keyshortcuts="Tab" onclick={togglePing}>Ping</button>
+    {#if canPing}
+      <button class="touch" type="button" data-tool="ping" aria-pressed={pinging} aria-keyshortcuts="Tab" onclick={togglePing}>Ping</button>
+    {/if}
     {#if enabled}
       <button class="touch" type="button" data-tool="pen" aria-pressed={tools.tool === "pen"} aria-keyshortcuts="F"
         onclick={() => tools.tool ? cancel() : select("pen")}>{tools.tool ? "Done" : "Draw"}</button>
@@ -359,34 +366,29 @@
   }
   .speaker img { width: 3rem; height: 3rem; object-fit: cover; }
   .speaker strong { display: block; color: var(--signal-attention); }
-  nav.sequence { --tool-width: 2.75rem; }
-  :global(.campaign:has(> .cover :is([data-lobby-menu], .paperwork))) nav.sequence:not(.inspection) { top: var(--space-16); }
-  :global(.campaign:has(> .cover :is([data-lobby-menu], .paperwork)):has(> .attendance)) nav.sequence:not(.inspection) { top: 7rem; }
-  .scope:has(:global(section.aim)) + .signals nav.inspection { display: none; }
-  nav:not(.sequence) { --tool-width: var(--touch-target, 2rem); }
   .map-ink { position: absolute; inset: 0; pointer-events: none; isolation: isolate; }
   .working { pointer-events: auto; touch-action: none; cursor: crosshair; }
   .erase { cursor: none; }
+  /* The same corner on every screen, above whatever covers the table. */
   nav {
-    position: absolute; top: var(--space-2); left: 3.625rem; z-index: var(--z-hud); display: flex;
+    position: absolute; top: var(--space-2); left: var(--space-3); z-index: var(--z-ping); display: flex;
     background: var(--surface-chrome); box-shadow: var(--shadow-slip); color: var(--surface-manila);
-  }
-  nav.sequence { top: var(--space-3); left: var(--space-3); z-index: var(--z-menu); }
-  nav.inspection { top: var(--space-2); left: var(--space-2); z-index: var(--z-ping); }
-  @media (prefers-reduced-motion: no-preference) {
-    /* lint-perf:allow-layout-transition */
-    nav { transition: top var(--duration-standard) var(--ease-mechanical), left var(--duration-standard) var(--ease-mechanical); }
   }
   button {
     height: 2.5rem; width: auto; padding-inline: var(--space-2-5); white-space: nowrap;
     font-size: var(--font-size-label); cursor: pointer;
   }
-  [data-map-reset] { border-left: 1px solid var(--border-strong); }
+  .menu { position: relative; width: var(--tool-width); padding: 0; font-size: var(--font-size-body); line-height: 1; }
+  .menu.attention, .menu.attention:enabled:hover { background: var(--surface-saffron); color: var(--ink-paper); }
+  .menu span {
+    position: absolute; top: 100%; left: 0; padding: var(--space-1) var(--space-2); background: inherit; box-shadow: var(--shadow-slip);
+    font-size: var(--font-size-label); font-weight: 700; line-height: 1.25;
+  }
+  [data-map-reset], [data-tool="eraser"] { border-left: 1px solid var(--border-strong); }
   .touch { display: none; }
   @media (any-pointer: coarse) {
     /* Start a stroke on a deck or supply as well as on the map. The hand and rails still sit above it. */
     .working { z-index: var(--z-hud); }
-    nav:not(.sequence, .inspection) { left: calc(var(--touch-target) + 1.125rem); }
     .touch { display: block; }
     button { min-width: var(--touch-target); height: var(--touch-target); }
     [data-map-reset] span { display: none; }

@@ -115,7 +115,7 @@
       </header>
       <DeckSettings samples={{ stock, city, dealt: frame.dealt! }} />
       {@render printNotice(failures)}
-      <button type="button" data-ping="promotion:finish" onclick={finish}>Back to the table →</button>
+      <button type="button" data-ping="promotion:finish" onclick={finish}>Continue →</button>
     </section>
   </div>
 </dialog>

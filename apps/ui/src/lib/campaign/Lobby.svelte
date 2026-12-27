@@ -47,12 +47,8 @@
 
 <section {@attach feedback("Lobby", () => ({ month, count: seats.length, mode: session.mode }))}>
   <div class="coast"></div>
-  <header class={{ shared: !solo }}>
-    {#if onmenu}
-      <button type="button" class="back" data-lobby-menu onclick={onmenu}>☰ &nbsp; {session.roomTitle}</button>
-    {:else}
-      <span class="back">{session.roomTitle}</span>
-    {/if}
+  <header>
+    <span class="back">{session.roomTitle}</span>
     {#if !session.readOnly}
       <div class="tools">
         {#if guide}
@@ -152,8 +148,7 @@
 <style>
   section { position: absolute; inset: 0; background: var(--surface-desk); display: grid; align-items: end; color: var(--ink-primary); }
   .coast { position: absolute; inset: 0 0 auto; height: 51%; background: url("./corniche.webp") center / cover; }
-  header.shared { left: var(--space-16); }
-  header { position: absolute; top: var(--space-6); left: var(--space-8); right: var(--space-8); display: flex; justify-content: space-between; align-items: center; }
+  header { position: absolute; top: var(--space-2); left: calc(var(--table-tools) + var(--space-6)); right: var(--space-8); display: flex; justify-content: space-between; align-items: center; }
   .tools { display: flex; gap: var(--space-2); }
   button, .back { padding: var(--space-2) var(--space-4); background: var(--surface-desk); }
   button:enabled { cursor: pointer; }
@@ -181,8 +176,8 @@
   @container campaign (width < 84rem) or (height < 49rem) {
     section, main { grid-template-columns: minmax(0, 1fr); }
     section { grid-template-rows: auto 1fr; align-items: stretch; overflow-y: auto; /* lint-design:allow-scroll */ }
-    header, header.shared {
-      position: relative; inset: auto; margin: var(--space-3); gap: var(--space-2);
+    header {
+      position: relative; inset: auto; margin: var(--space-2) var(--space-3) var(--space-3) var(--space-26); gap: var(--space-2);
       flex-wrap: wrap; font-size: var(--font-size-label);
     }
     header button, .back { padding-inline: var(--space-2); min-height: var(--touch-target, 0rem); max-width: 32cqw; }

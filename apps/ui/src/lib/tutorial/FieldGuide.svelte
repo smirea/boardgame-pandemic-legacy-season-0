@@ -1,5 +1,6 @@
 <script lang="ts">
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
+  import { CloseButton } from "@stefan.inc/boardgame-engine/svelte";
   import type { Palette } from "#lib/scene/palette.ts";
   import { getGuide, type FieldGuideSection } from "./guide.svelte.ts";
   import RuleCard from "./RuleCard.svelte";
@@ -72,7 +73,7 @@
         </button>
       {/if}
       {#if onclose}
-        <button type="button" onclick={onclose}>Close ×</button>
+        <CloseButton label="Close" onclick={onclose} />
       {/if}
     </div>
   </header>

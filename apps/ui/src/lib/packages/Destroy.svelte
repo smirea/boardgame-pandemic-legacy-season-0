@@ -278,5 +278,5 @@
     clip-path: polygon(100% 0, 52% 0, 47% 17%, 54% 24%, 49% 29%, 52% 46%, 47% 51%, 54% 71%, 48% 80%, 53% 100%, 100% 100%);
     transform: translateY(calc(var(--pull) * 4%)) rotate(calc(var(--pull) * 24deg));
   }
-  .done > span { filter: saturate(0.5); transition: filter calc(360ms * var(--time-scale)) ease-out, transform calc(420ms * var(--time-scale)) var(--ease-mechanical); }
+  .done > span { filter: saturate(0.5); transition: filter calc(var(--duration-deliberate) * var(--time-scale)), transform calc(var(--duration-deliberate) * var(--time-scale)) var(--ease-mechanical); }
 </style>

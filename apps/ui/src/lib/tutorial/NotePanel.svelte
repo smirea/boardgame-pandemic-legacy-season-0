@@ -1,5 +1,6 @@
 <script lang="ts">
   import { hasActiveTopLayer, isModalOpen } from "@stefan.inc/boardgame-engine/browser";
+  import { CloseButton } from "@stefan.inc/boardgame-engine/svelte";
   import type { Palette } from "#lib/scene/palette.ts";
   import { getReading, provideReading } from "./reading.svelte.ts";
   import RuleCard from "./RuleCard.svelte";
@@ -41,7 +42,7 @@
             <button type="button" aria-label="Next explanation" aria-disabled={index + 1 === reader.topics.length}
               onclick={() => index + 1 < reader.topics.length && reader.select(reader.topics[index + 1]!)}>→</button>
           {/if}
-          <button type="button" class="hide" onclick={reader.dismiss}>Close</button>
+          <CloseButton label="Close" onclick={reader.dismiss} />
         {/snippet}
       </RuleCard>
     </div>
@@ -73,7 +74,6 @@
     background: var(--surface-chrome); cursor: pointer; }
   button[aria-disabled="true"] { opacity: 0.4; cursor: default; }
   button:not([aria-disabled="true"]):hover { color: var(--signal-attention); }
-  .hide { margin-left: auto; }
   span { font-size: var(--font-size-label); font-variant-numeric: tabular-nums; }
   @media (prefers-reduced-motion: no-preference) {
     .reference { animation: offer var(--duration-fast) var(--ease-mechanical); }

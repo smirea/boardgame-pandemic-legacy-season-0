@@ -514,14 +514,11 @@
         handbookSection="characters" hidden={!showForgeGuide} onclose={dismissForgeGuide} />
     </div>
   {/if}
-  {#if turn && !inspecting}
+  {#if turn && !inspecting && (seat !== turn || !signingHere)}
     {const who = $derived(wearer(turn)?.name || defaults[turn].name)}
     <div class="signing" role="status">
-      <span>{seats.indexOf(turn) + 1} / {seats.length}</span>
       {#if seat !== turn}
         <button type="button" onclick={() => focus = undefined}>Return to {who} →</button>
-      {:else if signingHere}
-        <div><strong>{who}</strong>Choose a look. Open Passport, select Change on the occupation slip, then sign.</div>
       {:else}
         <div>Waiting for <strong>{who}</strong></div>
       {/if}
@@ -663,13 +660,7 @@
     line-height: 1.2;
     overflow-wrap: anywhere;
   }
-  .signing span {
-    border-right: 1px solid var(--border-strong);
-    padding-right: var(--space-3);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-  .signing strong, .signing button, .signing span {
+  .signing strong, .signing button {
     display: block;
     font-family: var(--font-print);
     font-size: var(--font-size-card-title);
@@ -715,7 +706,7 @@
     border-radius: 0.16rem;
     white-space: nowrap;
   }
-  .seat { flex: 1; }
+  .seat { flex: 1; font-size: var(--font-size-body); padding-inline: var(--space-2); }
   .seat:has(.long) { flex-grow: 1.7; padding-inline: var(--space-2); }
   .seat[aria-label] { padding-inline: var(--space-2-5); }
   .affiliations button { text-transform: capitalize; }
@@ -843,7 +834,6 @@
   }
   @container builder (width < 84rem) or (height < 49rem) {
     .signing { font-size: var(--font-size-label); padding: var(--space-2); gap: var(--space-2); }
-    .signing span { padding-right: var(--space-2); }
     .review { gap: var(--space-4); padding-inline: var(--space-2); }
     .passports { gap: var(--space-2); }
     .passports button { width: 22cqw; gap: var(--space-2); padding: var(--space-2); }

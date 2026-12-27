@@ -46,6 +46,13 @@ button {
   font: inherit;
 }
 
+/* The one way back: the engine's × in the corner of whatever it closes, with Esc beside it. */
+html {
+  --bge-close-size: var(--touch-target, 2.5rem);
+  --bge-close-border: none;
+  --bge-close-font-size: var(--font-size-display);
+}
+
 @media (any-pointer: coarse) {
   html { --touch-target: var(--token-size-lg); }
   :where(button, a, summary, [role="button"]) { touch-action: manipulation; }
@@ -125,7 +132,7 @@ html[data-window-inactive] [data-ambient-animation]::after {
 
 @media (prefers-reduced-motion: no-preference) {
   :where([data-running] [data-ink], [data-response], [data-running] [data-present], [data-preview]) {
-    transition: opacity 185ms var(--ease-mechanical), translate 185ms var(--ease-mechanical);
+    transition: opacity var(--duration-fast) var(--ease-mechanical), translate var(--duration-fast) var(--ease-mechanical);
   }
 
   @starting-style {

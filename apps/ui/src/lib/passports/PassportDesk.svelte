@@ -1,5 +1,6 @@
 <script lang="ts">
   import Beacon from "#lib/symbols/Beacon.svelte";
+  import { CloseButton } from "@stefan.inc/boardgame-engine/svelte";
   import { AFFILIATIONS, type Affiliation } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { temporaryCard } from "#lib/cards/catalog.ts";
@@ -67,7 +68,7 @@
     if (!desk) return;
     const target = (fit && desk.querySelector<HTMLElement>("[data-change-outfit]")) ??
       desk.querySelector<HTMLElement>('.closed[aria-pressed="true"]') ??
-      desk.querySelector<HTMLElement>(".close");
+      desk.querySelector<HTMLElement>(".bge-close");
     target?.focus({ preventScroll: true });
   }
   function reveal() {
@@ -85,8 +86,8 @@
 
 <section data-choreography class={{ restored: restored() }} bind:this={desk} aria-label="Passports" style:--seat={'var(--seat-' + color + ')'}
   {@attach feedback("PassportDesk", () => ({ color, affiliation: selected }))}>
+  {#if onclose}<CloseButton label="Close" onclick={onclose} style="position: absolute; z-index: 1; top: var(--space-3); right: var(--space-4);" />{/if}
   <aside>
-    {#if onclose}<button type="button" class="close" onclick={onclose}>← Return</button>{/if}
     {#if showStatus && player?.tempAlias}
       {const job = $derived(temporaryCard(player.tempAlias))}
       <InspectSlip {palette} headline={job.name} stamp="Temporary alias" compact retainOnActivation
@@ -188,7 +189,7 @@
     box-shadow: inset 0 0 0.75rem var(--surface-coffee), 0.15rem 0.2rem var(--surface-manila-deep),
       0.21rem 0.36rem var(--surface-coffee), var(--shadow-lifted);
     rotate: -6deg;
-    animation: land 420ms var(--ease-mechanical) var(--delay) backwards;
+    animation: land var(--duration-deliberate) var(--ease-mechanical) var(--delay) backwards;
     transition: translate var(--duration-fast);
     position: relative;
   }
@@ -224,7 +225,7 @@
     text-align: center;
     text-shadow: 0 1px var(--surface-coffee);
   }
-  .temporary, .close {
+  .temporary {
     background: var(--surface-manila) url("../game/art/grain.svg");
     padding: var(--space-2) var(--space-4);
     color: var(--surface-coffee);
@@ -244,7 +245,6 @@
   }
   @container (width < 84rem) or (height < 49rem) {
     aside { gap: var(--space-2); padding-top: var(--space-10); }
-    .close { padding-inline: var(--space-2); min-height: var(--touch-target, 0rem); font-size: var(--font-size-body); }
     .closed { width: 84%; padding: var(--space-3) var(--space-2); grid-template-columns: minmax(0, 1fr); }
     .heading, .type, em { font-size: var(--font-size-label); letter-spacing: normal; }
     .surname { font-size: var(--font-size-body); }

@@ -225,7 +225,7 @@
     }
     .instruction.opening { width: 44rem; max-height: calc(var(--map-height) - 3.75rem); }
   }
-  .standalone { width: 100%; }
+  .standalone { width: 100%; container: lesson / inline-size; }
   .gestures { display: none; }
   @media (any-pointer: coarse) {
     .gestures { display: block; flex-basis: 100%; font-size: var(--font-size-label); }

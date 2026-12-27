@@ -1,5 +1,6 @@
 <script lang="ts">
   import CardPick, { type CardOption } from "#lib/game/CardPick.svelte";
+  import { CloseButton } from "@stefan.inc/boardgame-engine/svelte";
   import Beacon from "#lib/symbols/Beacon.svelte";
   import { pack, type EventChoice, type Play, type SeatId } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
@@ -27,18 +28,6 @@
 
   const { view, seat, cardId, aim, tokens } = $derived(selection);
   const palette = $derived(stock.palette);
-  const owner = $derived(view.game?.players[seat]);
-  const turn = $derived.by(() => {
-    const { game, phase } = view;
-    if (!game) return;
-    switch (phase) {
-      case "playing.actions": return `${game.actionsLeft} ${game.actionsLeft === 1 ? "action" : "actions"} left`;
-      case "playing.draw": return game.pendingTop?.t === "escalation" ? "Escalation" : "Drawing Player cards";
-      case "playing.threat": return "Drawing Threats";
-      case "playing.surveillance": return "Surveillance";
-    }
-  });
-  let list = $state(false);
   const card = $derived(aim.event && getCard("event/" + aim.event));
   const map = $derived(selection.map);
   const prints = $derived.by((): CardOption[] => aim.groups.flatMap(group => {
@@ -79,22 +68,11 @@
         <RulesCopy help text={face.text} />
       </InspectSlip>
     {/if}
-    <div>
-      <h2>{card?.title ?? "Event unavailable"}</h2>
-      {#if owner}<small>{nameOf(view, seat)} · Hand {owner.hand.length}/{owner.handLimit}</small>{/if}
-    </div>
-    {#if view.game && turn}
-      {const active = $derived(view.game.active)}
-      <div class="turn">
-        <strong>{nameOf(view, active)}’s turn</strong>
-        <small>{pack.cityById[view.game.players[active].location].name} · {turn}</small>
-      </div>
-    {/if}
+    <h2>{card?.title ?? "Event unavailable"}</h2>
     {#if onplay && map}
       <strong>{map.title}{#if "selected" in map && map.selected} · {pack.cityById[map.selected].name}{/if}</strong>
-      {#if !standalone}<button type="button" data-ping="event:list" onclick={() => list = !list}>{list ? "Return to map" : "List cities"}</button>{/if}
     {/if}
-    <button type="button" class="close" data-ping="event:cancel" onclick={onclose}>{onplay ? "Cancel · Esc" : "Close"}</button>
+    <CloseButton label="Close" data-ping="event:cancel" onclick={onclose} />
   </header>
   {#if card && (!onplay || !aim.groups.length)}
     <p><RulesCopy help text={card.text} /></p>
@@ -142,18 +120,17 @@
         {/if}
       {/if}
     {/each}
-    {#if map && (list || standalone)}
+    {#if map && standalone}
       <div class="cities">
         <CitySpread cities={map.cities} selected={"selected" in map ? map.selected : undefined}
-          onpick={city => { selection.pickCity(city); list = false; }} />
+          onpick={city => selection.pickCity(city)} />
       </div>
     {/if}
   {/if}
   <footer>
     <div aria-live="polite">
       {#if !onplay}
-        Inspection only
-        {#if !aim.groups.length && aim.reason} · {readable(view, aim.reason)}{/if}
+        {#if !aim.groups.length && aim.reason}{readable(view, aim.reason)}{/if}
       {:else if selection.changed}
         The target changed. Choose again.
       {:else if tokens}
@@ -197,12 +174,10 @@
   }
   header, footer, .row { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
   .mini { display: block; width: 2.5rem; }
-  .turn { border-left: 1px solid var(--border-strong); padding-left: var(--space-3); }
   h2 { font-weight: 700; font-size: var(--font-size-sheet-title); font-family: var(--font-display); line-height: 1; text-transform: uppercase; }
   small { display: block; font-size: var(--font-size-label); }
   footer div { flex: 1; }
   footer small { color: var(--signal-attention); }
-  .close { margin-left: auto; }
   button { position: relative; cursor: pointer; padding: var(--space-1) var(--space-2); background: var(--surface-desk); }
   button:hover { color: var(--signal-attention); }
   button:disabled, button[aria-disabled="true"] { opacity: 0.55; cursor: default; }
@@ -214,8 +189,7 @@
   @container campaign (width < 84rem) or (height < 49rem) {
     section { padding: var(--space-1) var(--space-2); gap: var(--space-1); }
     header { flex-wrap: nowrap; gap: var(--space-1-5); }
-    header > div, header > strong { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-    .turn { padding-left: var(--space-1-5); }
+    header > h2, header > strong { flex: 1; min-width: 0; overflow-wrap: anywhere; }
     .mini { width: 2rem; }
     h2 { font-size: var(--font-size-card-title); }
     button { padding-inline: var(--space-1-5); }

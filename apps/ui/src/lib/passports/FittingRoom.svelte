@@ -267,9 +267,9 @@
     filter: drop-shadow(-0.45rem 0.55rem 0.55rem var(--border-paper));
   }
   @media (prefers-reduced-motion: no-preference) {
-    .mirror :global(.agent-portrait) { transition: --mirror-zoom 180ms ease-out; }
+    .mirror :global(.agent-portrait) { transition: --mirror-zoom var(--duration-fast) var(--ease-mechanical); }
     .print { transition: opacity var(--duration-fast), filter var(--duration-fast); }
-    .piece { transition: transform 100ms ease-out, background-color 100ms; }
+    .piece { transition: transform var(--duration-fast) var(--ease-mechanical), background-color var(--duration-fast); }
   }
   .mirror.closeup { cursor: zoom-out; }
   .mirror.closeup :global(.agent-portrait) { --mirror-zoom: 1; }

@@ -61,7 +61,7 @@
 
   const ready = $derived(wear.travel >= threshold);
   const hint = $derived(!scratch?.onreveal ? "Cover" : submitted ? "Revealing…" : ready ? "Release to reveal" :
-    armed ? "Confirm scratch" : wear.travel ? "Keep rubbing" : "Rub or select");
+    armed ? "Confirm scratch" : wear.travel ? "Keep rubbing" : "Cover");
 
   function reset() {
     drag = undefined;

@@ -197,4 +197,9 @@
     .steps, .triples > div { padding-block: var(--space-1); }
     footer { grid-column: 1 / -1; position: sticky; bottom: 0; padding-top: var(--space-1); row-gap: var(--space-1); background: var(--surface-manila); }
   }
+  /* A card in a narrow column reads top to bottom. */
+  @container lesson (width < 24rem) {
+    .note.note:has(footer) { grid-template-columns: minmax(0, 1fr); }
+    .note.note:has(footer) > div, .note.note:has(footer) ul { grid-area: auto; }
+  }
 </style>

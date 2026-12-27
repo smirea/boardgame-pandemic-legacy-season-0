@@ -100,8 +100,8 @@ export const BOX_METADATA = {
 } satisfies Record<BoxId, { title: string; contents: PackagePiece[] }>;
 
 export function rulePiece(mark: RuleId): PackagePiece {
-  const { page, title } = pack.ruleByLetter[mark];
-  return { kind: "book", mark, label: `${title} · p. ${page}`, to: "manual" };
+  const { title } = pack.ruleByLetter[mark];
+  return { kind: "book", mark, label: title, to: "manual" };
 }
 
 export function contentsOf(id: BoxId): PackagePiece[] {

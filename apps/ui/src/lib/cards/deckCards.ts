@@ -498,7 +498,6 @@ export function paintTemporaryAliasCard(
   affiliation: "allied" | "neutral" | "soviet",
   title: string,
   body: string,
-  cover: string,
   resolution = 3,
 ): HTMLCanvasElement {
   const { canvas, context: paint } = makeCanvas(CARD.width, CARD.height, resolution);
@@ -590,22 +589,22 @@ export function paintTemporaryAliasCard(
   paint.fillStyle = palette.ink;
   paint.font = `500 12.5px ${palette.font.ui}`;
   spaced(paint, 0);
-  fitCopy(paint, body, `500 %px ${palette.font.ui}`, 40, 177, CARD.width - 54, 64, 13);
+  fitCopy(paint, body, `500 %px ${palette.font.ui}`, 40, 177, CARD.width - 54, 104, 14);
 
   paint.fillStyle = palette.manilaDeep;
-  paint.fillRect(14, 244, CARD.width - 28, 82);
+  paint.fillRect(14, 290, CARD.width - 28, 36);
   paint.strokeStyle = palette.ink;
   paint.globalAlpha = 0.35;
-  paint.strokeRect(14, 244, CARD.width - 28, 82);
+  paint.strokeRect(14, 290, CARD.width - 28, 36);
   paint.globalAlpha = 1;
 
   paint.fillStyle = palette.ink;
   paint.font = `800 13px ${palette.font.display}`;
   spaced(paint, 1);
-  paint.fillText("COVER", 22, 252);
-  paint.font = `italic 500 11.5px ${palette.font.ui}`;
+  paint.fillText("COVER", 22, 302);
   spaced(paint, 0);
-  fitCopy(paint, cover, `italic 500 %px ${palette.font.ui}`, 22, 270, CARD.width - 44, 54, 11.5);
+  // Every temporary alias prints the same Cover paragraph. The hover slip keeps it in full.
+  fitCopy(paint, "Discard 1 card instead", `italic 500 %px ${palette.font.ui}`, 76, 302, CARD.width - 98, 20, 12.5);
 
   paperGrain(paint, CARD.width, CARD.height, 163, 0.16);
   return canvas;

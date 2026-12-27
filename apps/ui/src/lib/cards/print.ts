@@ -137,7 +137,7 @@ export function cardPrintKey(
     case "relapse":
       return `ins:${card.id}:${face.kind}:${face.art}:${title}:${editions.player}:${resolution}`;
     case "alias":
-      return `alias:${face.affiliation}:${title}:${face.ability}:${face.cover}:${resolution}`;
+      return `alias:${face.affiliation}:${title}:${face.ability}:${resolution}`;
     case "reference":
       return `ref:${face.seat}:${resolution}:${face.stickers.map(s => `${s.title}:${s.text}`).join("|")}`;
     case "extra":
@@ -211,7 +211,6 @@ export async function printCard(
           face.affiliation,
           title,
           face.ability,
-          face.cover,
           resolution,
         );
       case "reference":

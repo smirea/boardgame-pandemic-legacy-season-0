@@ -48,7 +48,7 @@
         <div class="grid">
           {#each items as item (item.key)}
             <button type="button" data-ping={`reading-index:${item.key}`} aria-current={current?.key === item.key} onclick={() => selected = item.key}>
-              <strong>{item.title}</strong>
+              {#if item.title !== `${month} briefing`}<strong>{item.title}</strong>{/if}
               <span>{item.excerpt}</span>
             </button>
           {/each}

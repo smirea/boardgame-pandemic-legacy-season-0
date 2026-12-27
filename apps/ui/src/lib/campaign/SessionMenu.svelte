@@ -1,12 +1,11 @@
 <script lang="ts">
   import { downloadJson } from "@stefan.inc/boardgame-engine/browser";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
-  import { modalFocus, Scrim } from "@stefan.inc/boardgame-engine/svelte";
+  import { CloseButton, modalFocus, Scrim } from "@stefan.inc/boardgame-engine/svelte";
   import { tick } from "svelte";
   import { buildPeerSnapshotBundle, presentFeedbackForPeerSnapshot } from "#lib/feedback.ts";
   import type { Palette } from "#lib/scene/palette.ts";
   import Seats from "./Seats.svelte";
-  import AudioMixer from "#lib/audio/AudioMixer.svelte";
   import type { GameSession, PeerFeedbackSnapshot } from "#lib/session/session.svelte.ts";
   import { getGuide } from "#lib/tutorial/guide.svelte.ts";
 
@@ -54,10 +53,11 @@
 
 <Scrim bind:element={inspection.element} label="Table menu" kind="top" onclose={back} clickaway rise>
   <article inert={leaving || covered} class={{ shared: !!session.attendance }} {@attach feedback("SessionMenu")}>
+    <CloseButton label="Close" disabled={leaving} onclick={back} style="position: absolute; top: var(--space-3); right: var(--space-3);" />
     {#if session.attendance && session.view}<Seats {session} {palette} />{/if}
     <section>
+      <h2>{session.roomTitle}</h2>
       {#if session.room}<p>{session.locked ? "Private room" : "Room"} · {session.room} · {session.connectionLabel}</p>{/if}
-      <AudioMixer />
       <p class="gestures">Hold to inspect. Pinch to zoom, then drag the map. Tap a city to see its orders. For a ping, tap Ping and then your target.</p>
       {#if guide}
         <div class="tutorials">
@@ -102,16 +102,15 @@
       {:else if status}
         {#key status}<p data-response role="status">{status}</p>{/key}
       {/if}
-      <div>
+      <div class="exit">
         <button type="button" disabled={leaving} onclick={() => leave()}>{leaving ? "Leaving…" : session.mode === "join" ? "Leave room" : "Save and leave"}</button>
-        <button type="button" class="resume" disabled={leaving} onclick={back}>Back to table →</button>
       </div>
     </section>
   </article>
 </Scrim>
 
 <style>
-  article { /* lint-design:allow-scroll */ overflow-y: auto; max-height: calc(var(--screen-height) - 2rem); width: 32rem; padding: var(--space-5); background: var(--surface-desk); color: var(--ink-primary); box-shadow: var(--shadow-document); }
+  article { position: relative; /* lint-design:allow-scroll */ overflow-y: auto; max-height: calc(var(--screen-height) - 2rem); width: 24rem; padding: var(--space-5); background: var(--surface-desk); color: var(--ink-primary); box-shadow: var(--shadow-document); }
   .shared { display: grid; width: min(62rem, var(--screen-width) - 2rem); grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr)); gap: var(--space-8); align-items: center; }
   p { margin-bottom: var(--space-1); }
   .gestures { display: none; }
@@ -119,10 +118,11 @@
     .gestures { display: block; margin-top: var(--space-3); color: var(--ink-muted); }
   }
   p[role="alert"] { margin-block: var(--space-3); color: var(--signal-warning); }
-  div { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); margin-top: var(--space-3); border-top: 1px solid var(--border-strong); padding-top: var(--space-3); }
+  div { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); margin-top: var(--space-2); }
   button { cursor: pointer; padding: var(--space-2); background: var(--surface-chrome); }
   .guide-open, .backup, .snapshot-meta, .snapshot-dismiss { grid-column: 1 / -1; }
   .snapshot-meta { margin-bottom: 0; font-size: var(--font-size-label); color: var(--ink-muted); }
-  .resume, button:hover { background: var(--surface-saffron); color: var(--ink-paper); }
-  .resume:hover { background: var(--signal-attention); }
+  h2 { margin: 0 var(--space-12) var(--space-3) 0; font-family: var(--font-display); font-size: var(--font-size-overlay-title); font-weight: 700; line-height: 1.1; overflow-wrap: anywhere; }
+  .exit { grid-template-columns: 1fr; }
+  button:hover { background: var(--surface-saffron); color: var(--ink-paper); }
 </style>

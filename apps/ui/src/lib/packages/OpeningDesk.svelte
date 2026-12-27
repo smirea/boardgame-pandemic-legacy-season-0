@@ -238,9 +238,7 @@
   {#if releaseTarget}<Beacon targets={[releaseTarget]} preset="selected" />{/if}
   <header data-motion={target ? actor("panel", "opening") : undefined}>
     <h2 aria-live="polite">{heading}</h2>
-    {#if !current}
-      <span>{filed.length ? "Hover to preview · Click to open" : "All seals intact"}</span>
-    {:else if !inventory && !oncomplete && !done}
+    {#if current && !inventory && !oncomplete && !done}
       <span>Observing</span>
     {/if}
   </header>
@@ -339,7 +337,7 @@
 <style>
   section { width: min(96%, 67rem); position: relative; }
   header, .spread, .folios { display: flex; align-items: center; gap: var(--space-5); }
-  header { justify-content: space-between; margin-bottom: var(--space-4); }
+  header { justify-content: center; margin-bottom: var(--space-4); }
   h2, h3, strong { font-family: var(--font-display); font-weight: 700; }
   h2 { font-size: var(--font-size-display); }
   h3 { font-size: var(--font-size-card-title); text-align: center; }
@@ -443,13 +441,13 @@
   button:enabled:hover { transform: rotate(-2deg) translateY(-0.25rem); }
   .lid:enabled:hover { transform: rotate(-2deg) translateY(-0.8%); }
   :global(.still) .lid:enabled:hover { transform: rotate(-2deg); }
-  .safe.spent { animation: unlatch calc(500ms * var(--time-scale)) var(--ease-mechanical); }
+  .safe.spent { animation: unlatch calc(var(--duration-deliberate) * var(--time-scale)) var(--ease-mechanical); }
   .safe, .handle { position: relative; }
   .handle { height: 2.5rem; border-radius: 2rem; background: var(--surface-valise-well); box-shadow: inset 0 0.25rem 0.5rem var(--ink-paper); }
   .handle { grid-column: 2 / -1; }
   .tray:not(:has(.handle)) .safe:nth-child(7):last-child { grid-column: 2; }
   .handle:enabled { color: var(--signal-attention); }
-  .hidden-safe, .backing { grid-column: 1 / -1; align-self: stretch; animation: lift calc(480ms * var(--time-scale)) var(--ease-mechanical); }
+  .hidden-safe, .backing { grid-column: 1 / -1; align-self: stretch; animation: lift calc(var(--duration-deliberate) * var(--time-scale)) var(--ease-mechanical); }
   .hidden-safe { display: grid; place-items: center; }
   .hidden-safe .safe { width: 65%; }
   .backing {
@@ -494,7 +492,7 @@
     inset: 0;
     background: var(--surface-manila-deep);
     transform-origin: left;
-    animation: peel calc(480ms * var(--time-scale)) var(--ease-mechanical) forwards;
+    animation: peel calc(var(--duration-deliberate) * var(--time-scale)) var(--ease-mechanical) forwards;
   }
   .pocket.active:enabled:not([data-door="47"]) { background: var(--signal-attention); }
   .entrance { position: relative; }
