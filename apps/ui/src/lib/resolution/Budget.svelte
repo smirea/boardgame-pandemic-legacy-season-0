@@ -14,7 +14,6 @@
   import Booklets, { wardrobeControls } from "#lib/campaign/Booklets.svelte";
   import { voterSeats } from "#lib/session/attendance.ts";
   import { identityDetails } from "#lib/passports/identityDetails.ts";
-  import CitySpread from "#lib/game/CitySpread.svelte";
   import { printNotice } from "#lib/cards/PlayingCard.svelte";
   import { PrintFailures } from "#lib/cards/print.ts";
   import { contactPhoto, watchPrint } from "#lib/passports/prints.ts";
@@ -91,6 +90,8 @@
   const order = $derived(recipients.find(order => key(order) === recipient));
   const applied = $derived(receiptIndex !== undefined ? ledger.bought[receiptIndex]?.purchase : undefined);
   const passport = $derived(order ?? (applied?.t === "asset" ? applied : undefined));
+  // The passport steps aside while its city is picked on the map.
+  const booklet = $derived(placing ? undefined : passport);
   let serial = 0;
   let previous = untrack(() => ledger.bought);
   let ids = $state.raw(previous.map(() => serial++));
@@ -104,24 +105,6 @@
     destination: destinationLabel(view, purchase),
     refund: view.options.find(o => o.command.type === "REFUND" && o.command.index === index)?.command,
   })));
-
-  let catalogScroll = $state(false);
-  let choicesScroll = $state(false);
-  let stickerOffset = 0;
-  function restoreStickerList(list: HTMLElement) {
-    if (untrack(() => selected?.id) !== "counter-surveillance") return;
-    void tick().then(() => {
-      if (list.isConnected) list.scrollTop = stickerOffset;
-    });
-  }
-
-  function indicateOverflow(show: (overflow: boolean) => void) {
-    return (list: HTMLElement) => {
-      const observer = new ResizeObserver(() => show(list.scrollHeight > list.clientHeight));
-      observer.observe(list);
-      return () => observer.disconnect();
-    };
-  }
 
   let receiptCount = 0;
   $effect(() => {
@@ -250,26 +233,26 @@
   }
 
   function pickCity(id: CityId) {
-    if (!selected?.cities.includes(id) || asset || placed || session.readOnly) return;
+    if (!selected || !map.cities.has(id)) return;
     wanted = selected.name;
     location = id;
     confirm = false;
+    if (placing) showCities(false);
   }
 
   const map = $derived<UpkeepMap>({
-    cities: new Set(!asset && !placed && !session.readOnly ? selected?.cities : []),
+    cities: new Set((placing || (!asset && !placed)) && !session.readOnly ? selected?.cities : []),
     hint: selected?.name,
     pick: pickCity,
   });
 
   export function upkeepMap() {
-    return passport ? undefined : map;
+    return booklet ? undefined : map;
   }
 
   function showCities(open: boolean) {
     placing = open;
-    const target = city ? '.place button[aria-pressed="true"]' : ".back";
-    void focusAfterChange(open ? target : ".locate");
+    void focusAfterChange(open ? ".back" : ".locate");
   }
 
   function review(open: boolean) {
@@ -314,12 +297,12 @@
 
 <svelte:document onkeydown={escape} />
 
-<section class={{ restored, group: !!approvals }} bind:this={sheet} inert={!!passport} {@attach feedback("Budget", () => ({ balance, wanted, recipient, city }))}>
+<section class={{ restored, group: !!approvals }} bind:this={sheet} inert={!!booklet} {@attach feedback("Budget", () => ({ balance, wanted, recipient, city }))}>
   <div class="catalog">
     <PaperSheet {palette} stock="manila" elevated seed={6}>
       <div class="sheet">
-        <header><h1>Upgrades · {stock.length}</h1>{#if catalogScroll}<small>↕ Scroll</small>{/if}<span>Cost</span></header>
-        <nav aria-label="Available upgrades" {@attach indicateOverflow(value => catalogScroll = value)}>
+        <header><h1>Upgrades</h1><span>Cost</span></header>
+        <nav aria-label="Available upgrades">
           {#each stock as item (item.name)}
             <button type="button" data-ping={`upgrade:${item.id}`} data-motion={actor("slot", "upgrade/" + item.name)}
               aria-pressed={selected?.name === item.name} class={{ unavailable: !item.count || (view.viewerSeat && !item.orders.length) }}
@@ -359,17 +342,19 @@
                   {const remaining = $derived(view.game!.cities[placed.city].surveillance)}
                   <span>{remaining ? `Surveillance remaining · ${remaining}` : "No surveillance stickers left"} <SymbolTrack id="surveillance" filled={remaining} total={3} /></span>
                 {/if}
-                {#if view.viewerSeat}
-                  <p>{available ? "Choose another upgrade or finish." : "Finish upgrades or refund a purchase."}</p>
-                  {#if selected.orders.length}
-                    <button type="button" class="another" onclick={() => choose(selected)}>Preview another →</button>
-                  {/if}
+                {#if view.viewerSeat && selected.orders.length}
+                  <button type="button" class="another" onclick={() => choose(selected)}>Place another →</button>
                 {/if}
+              </div>
+            {:else if placing}
+              <div class="purchase">
+                <strong>Choose a city on the map</strong>
+                <button type="button" class="back" onclick={() => showCities(false)}>← Back</button>
               </div>
             {:else if selected.orders.length}
               {#if recipients.length}
-                <h3>Choose a passport · {booklets.length} {#if choicesScroll}<small>↕ Scroll</small>{/if}</h3>
-                <div class="recipients" data-present {@attach indicateOverflow(value => choicesScroll = value)}>
+                <h3>Choose a passport</h3>
+                <div class="recipients" data-present>
                   {#each booklets as { target, alias, holder, cover, assets, free } (key(target))}
                     <button type="button" data-ping={`upgrade-recipient:${target.passport}:${target.affiliation}`} data-motion={actor("slot", target.passport + "-" + target.affiliation)}
                       onclick={event => {
@@ -391,17 +376,11 @@
                   {/each}
                 </div>
               {:else}
-                <h3>
-                  Choose on the map or below · {selected.cities.length} {selected.cities.length === 1 ? "city" : "cities"}
-                  {#if choicesScroll}<small>↕ Scroll</small>{/if}
-                </h3>
-                <div class="targets" {@attach indicateOverflow(value => choicesScroll = value)} {@attach restoreStickerList}
-                  onscroll={event => { if (selected?.id === "counter-surveillance") stickerOffset = event.currentTarget.scrollTop; }}>
-                  <CitySpread cities={selected.cities} selected={city} onpick={pickCity} marker={selected.id === "counter-surveillance" ? stickers : undefined} />
-                </div>
                 <div class="purchase" data-motion={actor("slot", "placement/" + selected.name)}>
                   {#if city}
-                    <div><strong>{pack.cityById[city].name}</strong>{@render surveillance(city, selected.id === "counter-surveillance")}</div>
+                    <div><strong><CityBadge {city} labeled /> {pack.cityById[city].name}</strong>{@render surveillance(city, selected.id === "counter-surveillance")}</div>
+                  {:else}
+                    <strong>Choose a city on the map</strong>
                   {/if}
                   {@render place(selected)}
                 </div>
@@ -419,9 +398,9 @@
       <div class="sheet">
         <header>
           <h2 tabindex="-1" data-vote-return><RuleTerm topic="budget" text="Upgrade points" /></h2>
-          <b>{ledger.budget}</b>
+          {#key balance}<b data-ping="budget:remaining" data-ink role="status">{balance}</b>{/key}
         </header>
-        {#if award}<small>Includes {award} from the briefcase</small>{/if}
+        {#if award}<small>+{award} from the briefcase</small>{/if}
         <RuleLinks topics={["assets", "permanent", "counter"]} />
         <div class="bought" aria-live="polite" data-motion-hidden={restoring ? "" : undefined}>
           {#each entries as item (item.motion)}
@@ -442,7 +421,6 @@
             </div>
           {/each}
         </div>
-        <h3 aria-live="polite" data-ping="budget:remaining">Remaining {#key balance}<b data-ink>{balance}</b>{/key}</h3>
         <div class="briefcase"><Briefcase {view} {session} oncommand={canAdvance(session) ? oncommand : undefined} /></div>
         {#if !view.viewerSeat}
           <p>Watching · Seated players decide</p>
@@ -480,25 +458,17 @@
   </div>
 </section>
 
-{#if passport}
+{#if booklet}
   <div class={['update', { group: !!approvals }]} bind:this={update} data-vote-return tabindex="-1" role="group"
-    aria-label={`${order ? "Preview" : "Receipt"} · ${itemLabel(passport)} · ${destinationLabel(view, order ? { ...order, city } : passport)}`}>
-    {#if placing && order && selected}
-      <div class="city-picker" data-ping-fallback={`upgrade:${selected.id}`} data-ping-no-feedback>
-        <PaperSheet {palette} stock="security" crease elevated>
-          <div class="sheet place">{@render cities(selected)}</div>
-        </PaperSheet>
-      </div>
-    {:else}
-      <Booklets {view} {palette} color={passport.passport} onclose={closePassport}
-        controls={wardrobeControls(session, view, passport.passport)}
-        upgrade={{
-          affiliation: passport.affiliation,
-          origin: receiptIndex === undefined ? undefined : entries[receiptIndex]?.motion,
-          preview: order && { id: order.asset, city: city ?? null, dead: false, boxesChecked: 0 },
-          action: order ? placement : undefined,
-        }} />
-    {/if}
+    aria-label={`${order ? "Preview" : "Receipt"} · ${itemLabel(booklet)} · ${destinationLabel(view, order ? { ...order, city } : booklet)}`}>
+    <Booklets {view} {palette} color={booklet.passport} onclose={closePassport}
+      controls={wardrobeControls(session, view, booklet.passport)}
+      upgrade={{
+        affiliation: booklet.affiliation,
+        origin: receiptIndex === undefined ? undefined : entries[receiptIndex]?.motion,
+        preview: order && { id: order.asset, city: city ?? null, dead: false, boxesChecked: 0 },
+        action: order ? placement : undefined,
+      }} />
   </div>
 {/if}
 
@@ -510,18 +480,6 @@
       {@render place(selected)}
     </div>
   {/if}
-{/snippet}
-
-{#snippet cities(item: Article)}
-  <header>
-    <h2>{item.name}</h2>
-    <button type="button" class="back" onclick={() => showCities(false)}>← Back</button>
-  </header>
-  <CitySpread cities={item.cities} selected={city} marker={surveillance} onpick={(id) => { location = id; showCities(false); }} />
-{/snippet}
-
-{#snippet stickers(id: CityId)}
-  <span class="count"><InlineSymbol id="surveillance" labeled /> {view.game!.cities[id].surveillance}</span>
 {/snippet}
 
 {#snippet surveillance(id: CityId, remove = false)}
@@ -565,7 +523,6 @@
   section[inert] { display: none; }
   .update { position: absolute; inset: 2.6rem 0 0; display: grid; place-items: center; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
   .update.group { bottom: 6.25rem; }
-  .city-picker { width: min(72rem, 90vw); }
   .placement {
     display: flex;
     align-items: center;
@@ -593,24 +550,21 @@
     flex-direction: column;
     max-height: calc(100cqh - 0.25rem);
   }
-  .order .place > :not(.targets, .recipients) { flex-shrink: 0; }
-  .order .place:has(.targets, .recipients) { height: calc(100cqh - 0.25rem); }
-  .order .place, nav, .bought, .city-picker, .targets, .recipients {
+  .order .place > :not(.recipients) { flex-shrink: 0; }
+  .order .place, nav, .bought, .recipients {
     /* lint-design:allow-scroll */
     overflow-y: auto;
     overscroll-behavior: contain;
   }
   nav { max-height: 18vh; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-2); }
-  h3 small { font-family: var(--font-ui); font-weight: 500; text-transform: none; }
   .bought { max-height: 10vh; }
   .bought:empty { display: none; }
-  .city-picker { max-height: 100%; }
   .purchase { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 2.5rem; }
   .purchase .count { display: block; }
   .finish-wrap, .commit { position: relative; }
   .finish-wrap { display: inline-flex; justify-self: start; }
-  .catalog, .order, .receipt, .place { animation: arrive 340ms var(--ease-mechanical) both; }
-  .receipt { animation-delay: 90ms; }
+  .catalog, .order, .receipt, .place { animation: arrive var(--duration-deliberate) var(--ease-mechanical) both; }
+  .receipt { animation-delay: calc(var(--duration-fast) / 2); }
   .restored :is(.catalog, .order, .receipt, .place) { animation: none; }
   .sheet, p { line-height: 1.23; }
   h1, h2, h3, .commit { font-family: var(--font-display); font-weight: 700; text-transform: uppercase; line-height: 1; }
@@ -618,7 +572,7 @@
   h3 { font-size: var(--font-size-sheet-title); border-top: 0.2rem double; padding-top: var(--space-3); }
   header, h3, .entry, .buttons, .product, .locate { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
   header { border-bottom: 0.2rem solid; padding-bottom: var(--space-2); }
-  header b, h3 b { font-size: var(--font-size-overlay-title); }
+  header b { font-size: var(--font-size-overlay-title); }
   button { cursor: pointer; }
   button:disabled { opacity: 0.55; cursor: default; }
   nav button { display: flex; gap: var(--space-1); padding: var(--space-1); align-items: center; font-size: var(--font-size-body); line-height: 1.15; text-align: left; border-bottom: thin solid var(--border-paper); }
@@ -627,16 +581,13 @@
   button.unavailable { color: var(--ink-paper-muted); }
   button:hover { background: var(--surface-manila-deep); }
   button[aria-pressed="true"] { background: var(--surface-desk); color: var(--ink-primary); }
-  .place { --city-width: 13rem; }
-  .city-picker .place { --city-width: 15rem; }
   .count { margin-left: auto; white-space: nowrap; font-family: var(--font-display); font-size: var(--font-size-label); font-variant-numeric: tabular-nums; }
   .product { justify-content: flex-start; gap: var(--space-5); }
   .product h2 { margin-bottom: var(--space-2); }
   .product p { font-size: var(--font-size-body); }
   img { width: 6.5rem; height: 7rem; object-fit: cover; padding: var(--space-1); background: var(--surface-sticker); box-shadow: var(--shadow-slip); rotate: -3deg; }
   .symbol { font-size: var(--font-size-poster); }
-  .targets, .recipients { flex: 1 1 3rem; min-height: 3rem; }
-  .targets { scroll-snap-type: y mandatory; }
+  .recipients { flex: 0 1 auto; min-height: 3rem; }
   .place h3 { padding-top: var(--space-1); }
   .receipt .sheet { gap: var(--space-1); }
   @container (height < 19rem) {
@@ -663,7 +614,8 @@
   .recipients strong { font-size: var(--font-size-body); }
   .entry small { display: block; }
   .locate { font-family: var(--font-typewriter); font-weight: 700; background: var(--surface-sticker); border-bottom: thin solid currentColor; padding: var(--space-3); }
-  .back { padding: var(--space-2); }
+  .back { padding: var(--space-2); font-weight: 700; }
+  .purchase strong { font-size: var(--font-size-card-title); }
   .commit { padding: var(--space-3) var(--space-5); font-size: var(--font-size-card-title); color: var(--ink-primary); background: var(--surface-desk); }
   .commit:enabled:hover { background: var(--ink-stamp-neutral); }
   .order .commit { margin-left: auto; }
@@ -684,20 +636,13 @@
     section { gap: var(--space-1); }
     .catalog .sheet, .receipt .sheet { padding-block: var(--space-2); gap: var(--space-1); }
     header { padding-bottom: var(--space-1); }
-    nav { max-height: min(16cqh, 8.25rem); }
-    section.group nav { max-height: 2.875rem; }
+    nav { max-height: 27cqh; }
+    section.group nav { max-height: 6rem; }
     .receipt .sheet {
-      grid-template-columns: 1fr 1fr; column-gap: var(--space-3); align-items: center;
       max-height: 30cqh; overscroll-behavior: contain;
       overflow-y: auto; /* lint-design:allow-scroll */
     }
-    .receipt .sheet > * { grid-column: 1 / -1; }
-    .receipt .sheet header, .receipt .sheet h3 {
-      grid-row: 1; border: 0; padding: 0; gap: var(--space-1);
-    }
-    .receipt .sheet header { grid-column: 1; }
-    .receipt .sheet h3 { grid-column: 2; border-left: thin solid var(--border-paper); padding-left: var(--space-3); }
-    header h1, header b, .receipt h2, .receipt h3, .receipt h3 b { font-size: var(--font-size-sheet-title); }
+    header h1, header b, .receipt h2 { font-size: var(--font-size-sheet-title); }
     .bought { max-height: var(--space-12); }
     .placed { grid-template-columns: auto 1fr; align-items: center; gap: var(--space-1) var(--space-2); }
     .placed h3 { border: 0; padding: 0; }

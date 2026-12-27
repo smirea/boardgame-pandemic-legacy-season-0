@@ -78,21 +78,27 @@ export type FileAnswer = Extract<Answer, {
   t: "psych-questions" | "transmission-report" | "deployment-report" | "file-report";
 }>;
 
+export type SabikAnswer = Extract<Answer, { t: "sabik-offer" | "december-choice" }>;
+
+/** One group decision as each person sees it: their own vote, everyone else's and a way to answer. */
+export type GroupAnswer<A extends Answer> = {
+  ballot?: A;
+  proposals: readonly {
+    name: string;
+    color: PassportColor;
+    answer: A;
+  }[];
+  onanswer?: (answer: A) => void;
+  solo?: boolean;
+};
+
 export type Folder = "operations" | "intelligence" | "personnel" | "manual" | "reserve";
 
-export type FieldFilesProps = {
+export type FieldFilesProps = Partial<GroupAnswer<FileAnswer>> & {
   infections?: PlayerView["campaign"]["reserve"]["infections"];
   view: PlayerView;
   palette: Palette;
   section: Folder | "decision";
-  ballot?: FileAnswer;
-  proposals?: readonly {
-    name: string;
-    color: PassportColor;
-    answer: FileAnswer;
-  }[];
-  onanswer?: (answer: FileAnswer) => void;
-  solo?: boolean;
   onnavigate?: (section: Folder) => void;
   onclose?: () => void;
 };

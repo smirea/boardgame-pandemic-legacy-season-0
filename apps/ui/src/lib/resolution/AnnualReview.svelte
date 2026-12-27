@@ -119,7 +119,7 @@
         </div>
       {/if}
       {#if onadvance}
-        <button type="button" class="go" data-briefing-step data-story-advance aria-keyshortcuts={final ? undefined : "Space"} onclick={onadvance}>{final ? "Table menu" : "Continue"} →</button>
+        <button type="button" class="go" data-briefing-step data-story-advance aria-keyshortcuts="Space" onclick={onadvance}>Continue →</button>
       {/if}
     </article>
   </PaperSheet>
@@ -137,11 +137,11 @@
   h2 { font-size: var(--font-size-overlay-title); }
   h3 { font-size: var(--font-size-body); }
   header strong, footer strong, .fail { color: var(--ink-stamp-soviet); }
-  .row { display: grid; grid-template-columns: 1fr 6rem 4rem; gap: var(--space-1); align-items: center; padding: var(--space-2) 0; border-bottom: thin solid var(--border-paper); font-family: var(--font-typewriter); font-size: var(--font-size-body); animation: mark 240ms calc(var(--order) * 90ms) both; }
+  .row { display: grid; grid-template-columns: 1fr 6rem 4rem; gap: var(--space-1); align-items: center; padding: var(--space-2) 0; border-bottom: thin solid var(--border-paper); font-family: var(--font-typewriter); font-size: var(--font-size-body); animation: mark var(--duration-standard) calc(var(--order) * var(--duration-fast) / 2) both; }
   .row span:nth-child(2), .row b { text-align: right; }
   .row b { font-size: var(--font-size-sheet-title); }
   footer { padding-top: var(--space-2); border-bottom: 0.24rem double; }
-  footer strong { font-size: var(--font-size-poster); animation: mark 350ms 760ms both; }
+  footer strong { font-size: var(--font-size-poster); animation: mark var(--duration-deliberate) calc(2 * var(--duration-deliberate)) both; }
   .detail { grid-column: 1 / -1; font-size: var(--font-size-label); line-height: 1.25; }
   .grade { float: left; }
   .grade h2 { color: var(--ink-stamp-soviet); }

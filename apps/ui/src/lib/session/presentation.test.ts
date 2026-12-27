@@ -758,14 +758,11 @@ test("the trial City cards stay with the objective through handling and reach Pl
   expect(settled.playerDiscard).toEqual([...during.playerDiscard, ...trial.trialCardIds]);
 });
 
-test("a failed February trial is settled before evaluation and all three new cards count in the mission report", () => {
+test("a failed February trial is settled before evaluation", () => {
   const { before, after } = failedTrials();
   const pending = presentTransition(before, after)!;
   const tally = pending.moments.findIndex(m => m.kind === "tally");
   expect(disclosedWorld(pending, tally).campaign.infectionCards).toHaveLength(3);
-  const evaluation = pending.moments[tally]!;
-  if (evaluation.kind !== "tally") throw new Error("Missing evaluation");
-  expect(evaluation.report.retained).toBe(3);
 });
 
 test("saves and recordings interrupted at February’s second debrief before sticker handling still end on that reading", () => {

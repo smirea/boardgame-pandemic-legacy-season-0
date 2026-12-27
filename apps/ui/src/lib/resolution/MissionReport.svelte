@@ -4,6 +4,7 @@
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { actor, quietArrival } from "#lib/motion/layout.svelte.ts";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
+  import { untrack } from "svelte";
   import type { Palette } from "#lib/scene/palette.ts";
   import type { SessionView } from "#lib/session/session.svelte.ts";
   import type { Tally } from "#lib/session/presentation.ts";
@@ -17,7 +18,6 @@
     session: SessionView;
     onadvance?: () => void;
   } = $props();
-  const restored = quietArrival();
   const campaign = $derived(view.campaign);
   const game = $derived(view.game!);
   const result = $derived(report && visibleResult(report.result));
@@ -26,11 +26,13 @@
   const accomplished = $derived(complete > 0 && complete === game.objectives.length);
   const reason = $derived(result?.reason ?? game.outcome?.reason);
   const stats = $derived(result ?? game.stats);
+  // The sheet stays on the table through the debrief, so only a report already filled in at mount rests.
+  const restored = quietArrival() && untrack(() => !!report);
   let beside = $state<HTMLElement>();
   const training = $derived(campaign.month === 0);
 </script>
 
-<section bind:this={beside} class={{ restored }} data-motion={actor("sheet", report ? "evaluation" : "mission-result")} {@attach feedback("MissionReport", () => ({ month: campaign.month, evaluation: result?.evaluation }))}>
+<section bind:this={beside} class={{ restored }} data-motion={actor("sheet", "mission-report")} {@attach feedback("MissionReport", () => ({ month: campaign.month, evaluation: result?.evaluation }))}>
   <PaperSheet {palette} stock="security" elevated crease tilt={-1.2}>
     <article>
       <header>
@@ -38,8 +40,7 @@
         <p>Turn {result?.turns ?? game.turn}</p>
       </header>
       <h1 tabindex="-1" data-vote-return>{campaign.monthName}</h1>
-      <h2>{report ? "Mission report" : accomplished ? "Mission accomplished" : "Mission ended"}</h2>
-      {#if !report}<p class="count">{complete} of {game.objectives.length} objectives complete</p>{/if}
+      <h2>{accomplished ? "Mission accomplished" : "Mission ended"}</h2>
       {#if result}
         <strong class={['stamp', { poor: result.evaluation === "FAILING", good: result.evaluation === "SUCCEEDING" }]} data-ping="report:evaluation"
           onanimationstart={() => soundscape.playFoley("stamp-thump")}>{result.evaluation}</strong>
@@ -52,18 +53,18 @@
           <p data-ping={`objective:${o.id}`}>
             <span>{o.title}</span>
             <b class={{ good: completed, poor: failed }}>
-              {completed ? "✓ Complete" : failed ? "× Failed" : "Pending debrief"}{completed && retry ? " · carries over" : ""}
+              {#key failed}<span data-ink>{completed ? "✓ Complete" : failed ? "× Failed" : ""}{completed && retry ? " · carries over" : ""}</span>{/key}
             </b>
           </p>
         {/each}
       </div>
       {#if result && report}
         {#if training}
-          <p>Training leaves no permanent marks. Repeat this exercise or go on to January.</p>
+          <p data-present>Training leaves no permanent marks. Repeat this exercise or go on to January.</p>
         {:else}
           {const { fundingDelta } = $derived(evaluateMonth(result.failedObjectives))}
           {const total = $derived(result.fundingBefore + fundingDelta)}
-          <div class="ledger" data-ping="report:ledger">
+          <div class="ledger" data-present data-ping="report:ledger">
             <p>
               <RuleTerm {beside} topic="funding" text="Event funding" /> · <b class="sum">{result.fundingBefore} {fundingDelta < 0 ? "−" : "+"} {Math.abs(fundingDelta)} = {total}</b>
               {#if total < result.fundingAfter}
@@ -71,9 +72,6 @@
               {:else if total > result.fundingAfter}
                 · capped at <b>{result.fundingAfter}</b>
               {/if}
-              <span class="adjustment">
-                {result.evaluation[0]}{result.evaluation.slice(1).toLowerCase()} calls for a {Math.abs(fundingDelta)}-point {fundingDelta < 0 ? "cut" : "increase"}.
-              </span>
             </p>
             {#if campaign.month === 12}
               <p>Read the Legacy deck for your next orders.</p>
@@ -88,12 +86,6 @@
             {#if report.contamination.length}
               <p><RuleTerm {beside} topic="contamination" city={report.contamination[0]} symbol="medusa" text="Contaminated" /> · {report.contamination.map((id) => pack.cityById[id].name).join(", ")}</p>
             {/if}
-          </div>
-        {/if}
-        {#if report.returned || report.retained}
-          <div class="ledger" data-ping="report:cards">
-            {#if report.returned}<p>The game will return {report.returned} {report.returned === 1 ? "card" : "cards"} from Game End to the Threat discard.</p>{/if}
-            {#if report.retained}<p>The game will keep {report.retained} Infection {report.retained === 1 ? "card" : "cards"} in reserve.</p>{/if}
           </div>
         {/if}
       {/if}
@@ -118,25 +110,24 @@
     width: var(--report-width);
     font-variant-numeric: tabular-nums;
   }
-  article { padding: var(--space-8) var(--space-10); display: grid; gap: var(--space-3); position: relative; font-size: var(--font-size-card-title); }
+  /* Tall enough for a filled-in report, so the sheet holds still while the debrief writes on it. */
+  article { min-height: min(39rem, 100dvh - var(--space-16)); padding: var(--space-8) var(--space-10); display: flex; flex-direction: column; gap: var(--space-3); position: relative; font-size: var(--font-size-card-title); }
   header, h1, h2, button, b, .stamp { font-family: var(--font-display); font-weight: 700; text-transform: uppercase; line-height: 1.05; }
   header, .objectives p, footer { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); }
   header { border-bottom: 0.25rem solid currentColor; padding-bottom: var(--space-2); font-size: var(--font-size-label); letter-spacing: 0.11em; }
   h1 { font-size: var(--font-size-poster); }
   h2 { margin-top: calc(-1 * var(--space-2)); font-size: var(--font-size-overlay-title); }
-  .stamp { position: absolute; right: var(--space-10); top: 5.2rem; border: 0.32rem double; font-size: var(--font-size-display); transform: rotate(-9deg); padding: var(--space-2) var(--space-3); mix-blend-mode: multiply; color: var(--ink-stamp-allied); animation: stamp 260ms 340ms both; }
+  .stamp { position: absolute; right: var(--space-10); top: 5.2rem; border: 0.32rem double; font-size: var(--font-size-display); transform: rotate(-9deg); padding: var(--space-2) var(--space-3); mix-blend-mode: multiply; color: var(--ink-stamp-allied); animation: stamp var(--duration-standard) var(--ease-mechanical) var(--duration-deliberate) both; }
   .poor { color: var(--ink-stamp-soviet); }
   .good { color: var(--ink-stamp-neutral); }
-  .count { font-size: var(--font-size-card-title); font-weight: 600; color: var(--ink-stamp-allied); }
   .reason { font-family: var(--font-typewriter); line-height: 1.35; }
-  .reason, .objectives span { overflow-wrap: anywhere; }
+  .reason, .objectives p > span { overflow-wrap: anywhere; }
   .objectives { margin: var(--space-2) 0; border-top: 1px solid var(--border-paper); }
   .objectives p { border-bottom: 1px solid var(--border-paper); padding: var(--space-2) 0; }
   b { white-space: nowrap; }
   .sum { font-family: var(--font-ui); }
-  .adjustment { display: block; font-size: var(--font-size-body); }
   .ledger { display: grid; gap: var(--space-2); }
-  footer { margin-top: var(--space-3); font-size: var(--font-size-body); }
+  footer { margin-top: auto; padding-top: var(--space-3); font-size: var(--font-size-body); }
   button { margin-left: auto; color: var(--ink-primary); background: var(--surface-desk); padding: var(--space-3) var(--space-6); font-size: var(--font-size-card-title); }
   button:enabled { cursor: pointer; }
   button:enabled:hover { color: var(--surface-saffron); }

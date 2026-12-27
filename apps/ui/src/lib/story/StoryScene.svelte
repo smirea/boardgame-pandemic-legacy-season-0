@@ -107,10 +107,10 @@
     });
   }
   let retry = $state<HTMLButtonElement>();
-  let sound: ReturnType<typeof SoundControl>;
+  let sound = $state<ReturnType<typeof SoundControl>>();
 
   $effect.pre(() => {
-    if (!soundscape.recordingsFailed && ownsRetryFocus(retry)) sound.focus();
+    if (!soundscape.recordingsFailed && ownsRetryFocus(retry)) sound?.focus();
   });
 
   let submitted = $state.raw<{ position: string; advance: () => void }>();
@@ -227,7 +227,7 @@
           {soundscape.retryingRecordings ? "Loading sound…" : "Retry score & effects"}
         </button>
       {/if}
-      <SoundControl bind:this={sound} bind:open={openMixer} {paused} />
+      {#if !campaign}<SoundControl bind:this={sound} bind:open={openMixer} {paused} />{/if}
       {#if narrator}
         <span class="narrator" role="status" data-ping="story:narrator">Narration Master · <strong>{narrator}</strong></span>
       {/if}

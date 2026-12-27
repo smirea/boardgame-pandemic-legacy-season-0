@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Command, PlayerView } from "@repo/game";
+  import { CloseButton } from "@stefan.inc/boardgame-engine/svelte";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
   import { tick } from "svelte";
@@ -99,7 +100,7 @@
 
   function focusChoice() {
     const target = sheet?.querySelector<HTMLInputElement>("input:checked:enabled")
-      ?? sheet?.querySelector<HTMLElement>("input:enabled, .close")
+      ?? sheet?.querySelector<HTMLElement>("input:enabled, .bge-close")
       ?? sheet?.querySelector("h1") ?? trigger;
     target?.focus({ preventScroll: true });
   }
@@ -136,7 +137,7 @@
   function inspect(node: HTMLElement) {
     const signals = node.closest(".campaign")?.querySelector<HTMLElement>("[data-ping-layer]");
     const lower = signals && centeredTopLayer()(signals);
-    void tick().then(() => node.querySelector<HTMLElement>("input:enabled, .close")?.focus({ preventScroll: true }));
+    void tick().then(() => node.querySelector<HTMLElement>("input:enabled, .bge-close")?.focus({ preventScroll: true }));
     function outside(event: Event) {
       if (event.target instanceof Node && !signals?.contains(event.target) && !node.contains(event.target)) dismiss();
     }
@@ -212,7 +213,7 @@
             <p>The team is deciding.</p>
           {/if}
           {#if !initial}
-            <button type="button" class="close" onclick={close}>{!oncommand || sending || accepted ? "Close" : "Leave in reserve"} · Esc</button>
+            <CloseButton label="Close" onclick={close} style="position: absolute; top: var(--space-3); right: var(--space-3);" />
           {/if}
         </div>
       </PaperSheet>
@@ -262,7 +263,7 @@
   .retry { padding: var(--space-2); font-size: var(--font-size-body); background: var(--surface-chrome); color: var(--ink-primary); white-space: nowrap; }
   .retry:hover { color: var(--signal-attention); }
   .slip { width: 24rem; margin-left: calc(-1 * var(--space-12)); }
-  .sheet { padding: var(--space-6) var(--space-7); }
+  .sheet { position: relative; padding: var(--space-6) var(--space-7); }
   h1 { font-family: var(--font-display); font-weight: 800; text-transform: uppercase; line-height: 1; font-size: var(--font-size-hero); padding-bottom: var(--space-3); border-bottom: 0.25rem double; }
   legend, p { font-family: var(--font-typewriter); line-height: 1.25; }
   legend { padding-block: var(--space-4); }
@@ -272,7 +273,6 @@
   input { appearance: none; width: 1.25rem; height: 1.25rem; border: thin solid var(--ink-paper); display: grid; place-items: center; cursor: inherit; }
   input:checked::after { content: ""; width: 0.8rem; height: 1.6rem; border: solid var(--ink-stamp-allied); border-width: 0 0.25rem 0.25rem 0; transform: translate(0.18rem, -0.65rem) rotate(38deg); }
   .review { min-height: 6.5rem; padding-top: var(--space-4); }
-  .close { width: 100%; padding-block: var(--space-1); font-size: var(--font-size-body); text-decoration: underline; }
   .return { background: var(--surface-desk); color: var(--ink-primary); display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1); font-weight: 600; font-size: var(--font-size-body); }
   .reserve { display: flex; align-items: center; gap: var(--space-1); }
   .return small { display: block; font-size: var(--font-size-label); font-weight: 400; }

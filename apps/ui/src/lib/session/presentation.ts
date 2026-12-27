@@ -79,8 +79,6 @@ export type Tally = {
   result: GameResult;
   surveillance: CityId[];
   contamination: CityId[];
-  returned: number;
-  retained: number;
 };
 
 export type Moment =
@@ -411,8 +409,6 @@ function preparePacket(
     moments.push({ kind: "mark", color, affiliation, index, progress });
   }
   const result = after.campaign.results[before.campaign.results.length];
-  const endArea = before.game?.gameEndArea ?? [];
-  const returned = endArea.filter((card) => card.kind === "city").length;
   const added = after.campaign.infectionCards.filter(card => !before.campaign.infectionCards.some(old => old.id === card.id));
   let report: Tally | undefined;
   if (result) {
@@ -420,7 +416,7 @@ function preparePacket(
     const from = before.campaign.cities;
     const to = after.campaign.cities;
     report = {
-      result, returned, retained: endArea.length - returned + added.length,
+      result,
       surveillance: after.game?.upkeep?.surveillanceAdded ?? cities.filter((id) => to[id].surveillance > from[id].surveillance),
       contamination: after.game?.upkeep?.contaminationAdded ?? cities.filter((id) => to[id].contaminated && !from[id].contaminated),
     };

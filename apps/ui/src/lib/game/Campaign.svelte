@@ -1,6 +1,6 @@
 <script lang="ts">
   import { keypadsIssued, provideKeypads } from "#lib/cards/editions.ts";
-  import type { PassportColor } from "@repo/game";
+  import type { Answer, PassportColor } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { Announcements, modalFocus, provideCovers, rememberTrigger, rememberVote, restoreTrigger, Scrim } from "@stefan.inc/boardgame-engine/svelte";
   import { tick, untrack } from "svelte";
@@ -19,8 +19,9 @@
   import Funding from "#lib/campaign/Funding.svelte";
   import Lobby from "#lib/campaign/Lobby.svelte";
   import FieldFiles from "#lib/files/FieldFiles.svelte";
+  import Standoff from "#lib/story/Standoff.svelte";
   import { pendingFile } from "#lib/files/documents.ts";
-  import type { FileAnswer, Folder } from "./surfaces.ts";
+  import type { Folder, GroupAnswer } from "./surfaces.ts";
   import GameBox from "#lib/packages/GameBox.svelte";
   import CharacterBuilder from "#lib/passports/CharacterBuilder.svelte";
   import TravelNotice from "#lib/passports/TravelNotice.svelte";
@@ -80,19 +81,19 @@
     const score = deriveAudioSnapshot(view, accent, opening && !briefing);
     untrack(() => soundscape.syncState(score));
   });
-  const fileBallot = $derived.by(() => {
-    const mine = session.ballots.find(b => b.player === session.player);
-    if (mine?.type === "DECIDE" && mine.answer.t === pendingFile(view)?.t) return mine.answer;
-  });
-  const proposals = $derived.by(() => {
-    const form = pendingFile(view);
-    if (!form || !session.ballots.length) return [];
-    return session.ballots.flatMap(b => {
-      if (b.player === session.player || b.type !== "DECIDE" || b.answer.t !== form.t) return [];
-      const { name, seat } = roomAuthor(session, b.player);
-      return seat ? [{ name, color: passportForSeat(view, seat), answer: b.answer }] : [];
-    });
-  });
+  function groupAnswer<T extends Answer["t"]>(t: T): GroupAnswer<Extract<Answer, { t: T }>> {
+    type Reply = Extract<Answer, { t: T }>;
+    const answers = session.ballots.flatMap(b => b.type === "DECIDE" && b.answer.t === t ? [{ player: b.player, answer: b.answer as Reply }] : []);
+    return {
+      solo: session.mode === "solo",
+      ballot: answers.find(a => a.player === session.player)?.answer,
+      proposals: answers.flatMap(({ player, answer }) => {
+        const { name, seat } = roomAuthor(session, player);
+        return player !== session.player && seat ? [{ name, color: passportForSeat(view, seat), answer }] : [];
+      }),
+      onanswer: canAdvance(session) ? answer => session.send({ type: "DECIDE", player: view.viewer, answer }) : undefined,
+    };
+  }
   const seatStatus = $derived.by(() => {
     const room = session.attendance;
     if (!room) return null;
@@ -106,10 +107,12 @@
     seatOpener = event.currentTarget;
     onmenu?.();
   }
+  function menuButton() {
+    return root?.querySelector<HTMLElement>("[data-table-menu]") ?? null;
+  }
   function coverReturn() {
-    return root?.querySelector<HTMLElement>(".attendance") ??
-      root?.querySelector<HTMLElement>('.peek [aria-label="Table menu"], .cover [data-lobby-menu]') ??
-      root?.querySelector<HTMLElement>('.cover :is([data-briefing-step]:enabled, [data-open-passport], [data-turn], [aria-label="Passports"] .close, [data-review]):not([inert] *, [hidden] *, [hidden])') ??
+    return menuButton() ??
+      root?.querySelector<HTMLElement>('.cover :is([data-briefing-step]:enabled, [data-open-passport], [data-turn], [aria-label="Passports"] .bge-close, [data-review]):not([inert] *, [hidden] *, [hidden])') ??
       root?.querySelector<HTMLElement>('.cover [aria-label="Occupation"] button[aria-pressed="true"]:not([aria-disabled], [inert] *)') ??
       root?.querySelector<HTMLElement>(".cover .book .exit:enabled:not([inert] *)") ??
       root?.querySelector<HTMLElement>(".cover [data-vote-return]:not([inert] *)");
@@ -128,18 +131,7 @@
     void tick().then(() => {
       if (paused || (inspecting && !undoVote) || !root?.isConnected) return;
       if (origin.isConnected && !origin.closest("[inert]")) return restoreTrigger(origin);
-      if (undoVote) {
-        restoreTrigger(root.querySelector<HTMLElement>('[data-testid="undo-vote"] button:enabled, .undo-menu button'));
-        return;
-      }
-      if (!covered && !upkeep) {
-        restoreTrigger(null, { prefer: () => {
-          desk?.focusMenu();
-          return true;
-        } });
-        return;
-      }
-      restoreTrigger(coverReturn());
+      restoreTrigger(undoVote ? root.querySelector<HTMLElement>('[data-testid="undo-vote"] button:enabled') : coverReturn());
     });
   });
   let inventory = $state(false);
@@ -186,6 +178,7 @@
     if (decision?.t === "forecast" && view.viewerSeat && decision.cards.length) return "forecast";
     if (decision?.t === "door14-briefcase") return "briefcase";
     if (pendingFile(view)) return "decision";
+    if (decision?.t === "sabik-offer" || decision?.t === "december-choice") return "standoff";
     if (decision) return decision.t === "create-aliases" ? "forge" : null;
     if (settling) return null;
     if (view.phase === "over" || view.phase === "upkeep" || view.phase === "finished") return view.phase;
@@ -204,7 +197,7 @@
   });
   const travel = trackTravel(() => session);
   let reviewing = $state(false);
-  const vote = $derived(stage === "forge" ? reviewing : session.ballots.length > 0 || moment?.kind === "ready" || stage === "briefcase" || stage === "decision" ||
+  const vote = $derived(stage === "forge" ? reviewing : session.ballots.length > 0 || moment?.kind === "ready" || stage === "briefcase" || stage === "decision" || stage === "standoff" ||
     (!moment && !decision && (view.phase === "lobby" || view.phase === "setup.events" || view.phase === "over" || view.phase === "upkeep")));
   let back = $state<HTMLButtonElement>();
   rememberTrigger(() => aside, { returnButton: () => back });
@@ -218,7 +211,7 @@
   const briefing = $derived(!session.readOnly && (report?.dealing || (awaitingReveal && (!!session.moment || (!!decision && !placingIncident))) ||
     stage === "briefing" || stage === "tally" || stage === "upkeep" ||
     stage === "annual" || stage === "over" || stage === "finished" || stage === "setup.events" || stage === "setup.aliases" ||
-    stage === "forge" || stage === "decision" || stage === "forecast" || stage === "lobby"));
+    stage === "forge" || stage === "decision" || stage === "standoff" || stage === "forecast" || stage === "lobby"));
   function nextOrder() {
     if (decision?.t === "room-choice") {
       return root?.querySelector<HTMLElement>(".blueprint .room:has(.acting)") ??
@@ -332,10 +325,6 @@
     target?.focus({ preventScroll: true });
   }
 
-  function propose(answer: FileAnswer) {
-    session.send({ type: "DECIDE", player: view.viewer, answer });
-  }
-
   function agree(choice: Proposal) {
     if (choice.type === "ADVANCE") session.advance(session.revision);
     else if (choice.type === "DECIDE" && desk && !stage) desk.commit({ ...choice, player: view.viewer });
@@ -422,24 +411,24 @@
       {#if inspect}
         <button bind:this={back} type="button" data-ping={!aside ? "hud:board" : stage === "forecast" ? "hud:forecast" : undefined} onclick={() => { if (inventory) inventory = false; else aside = !aside; }}>{inventory ? "Close box" : aside ? `Return to ${returnTo}` : "Inspect board"} · Esc</button>
       {/if}
-      {#if onmenu && !aside && stage !== "finished"}<button type="button" onclick={openSeats} aria-label="Table menu">☰</button>{/if}
     </div>
   {/if}
   <TableTalk {session} {palette} surface={communication?.surface} hidden={inspecting}
     onreset={!covered && !inspecting && desk?.mapMoved() ? () => desk?.fitMap() : undefined}
-    writing={!covered && !!communication?.writing} sequence={covered}>
+    onmenu={onmenu && openSeats} {seatStatus}
+    writing={!covered && !!communication?.writing}>
     {#snippet children(marks)}
-      <div class={['base', { docked: !!upkeep }]} data-ping-fallback="hud:board" data-ping-no-feedback inert={!!undoVote || covered || !!folder || !!guide?.handbook}>
-        <GameTable bind:this={desk} {upkeep} {marks} {session} assets={tableAssets} {covered} obscured={!!undoVote || paused || !!folder || !!guide?.handbook} onmenu={onmenu && openSeats} {onfiles} {seatStatus} onbox={stage && !inventory ? undefined : () => inventory = true} onpassport={stage ? undefined : (seat) => booklets = passportForSeat(view, seat)} passive={settling || stage !== null || session.readOnly} />
+      <div class="base" data-ping-fallback="hud:board" data-ping-no-feedback inert={!!undoVote || covered || !!folder || !!guide?.handbook}>
+        <GameTable bind:this={desk} {upkeep} {marks} {session} assets={tableAssets} {covered} obscured={!!undoVote || paused || !!folder || !!guide?.handbook} {onfiles} {seatStatus} onbox={stage && !inventory ? undefined : () => inventory = true} onpassport={stage ? undefined : (seat) => booklets = passportForSeat(view, seat)} passive={settling || stage !== null || session.readOnly} />
       </div>
     {/snippet}
   </TableTalk>
   {#if stage}
     <div class={['cover', { docked: !!upkeep, aside }]} data-motion-hidden={aside ? "" : undefined} inert={!!undoVote || aside || !!folder || !!guide?.handbook}>
-      {#key stage}
+      {#key stage === "over" ? "tally" : stage}
         <div class={['surface', { replayForge: replayFiles && stage === "forge" }]} inert={replayCover} data-replay-cover={replayCover ? "" : undefined}>
           {#if stage === "tally" || stage === "annual" || stage === "over" || stage === "finished" || stage === "upkeep"}
-            <Resolution bind:this={resolution} {session} {palette} {onmenu} />
+            <Resolution bind:this={resolution} {session} {palette} />
           {:else if moment}
             <Briefing {session} {assets} {moment} paused={paused || aside || inspecting} />
           {:else if inventory}
@@ -460,9 +449,10 @@
             <Lobby {session} {view} {palette} onmenu={onmenu && openSeats} onfiles={() => onfiles("intelligence")} />
           {:else if stage === "decision"}
             <div class={['paperwork', { group: session.mode !== "solo" }]}>
-              <FieldFiles {view} {palette} section="decision" ballot={fileBallot} {proposals} solo={session.mode === "solo"}
-                onanswer={canAdvance(session) ? propose : undefined} />
+              <FieldFiles {view} {palette} section="decision" {...groupAnswer(pendingFile(view)!.t)} />
             </div>
+          {:else if decision?.t === "sabik-offer" || decision?.t === "december-choice"}
+            <Standoff {decision} {palette} {...groupAnswer(decision.t)} />
           {:else if decision?.t === "create-aliases"}
             <CharacterBuilder {palette} live={{
               session, decision,
@@ -500,17 +490,9 @@
   {#if vote && !settling && !aside && !folder && !guide?.handbook && session.mode !== "solo"}
     <div class={['votes', { inplay: !stage }]} inert={inspecting || !!undoVote}><VoteStrip {session} {view} {palette} onagree={agree} /></div>
   {/if}
-  {#if onmenu && seatStatus && (covered || !!upkeep || !!undoVote)}
-    <button type="button" class={['attendance', { 'over-top': !!undoVote }]} hidden={!undoVote && (!!folder || !!guide?.handbook)} inert={inspecting && !undoVote} data-preview data-seat-menu onclick={openSeats}>{seatStatus}</button>
-  {/if}
-  {#if undoVote && onmenu}
-    <div class="undo-menu" data-preview>
-      <button type="button" onclick={openSeats} aria-label="Table menu" data-seat-menu>☰</button>
-    </div>
-  {/if}
   {#if travel.current}
     {#key travel.current}
-      <TravelNotice visit={travel.current} {palette} reduced={soundscape.prefersReduced} paused={paused || revealing || stage !== null || inspecting || !!undoVote || !!folder || !!guide?.handbook || !!booklets || inventory} busy={travel.busy} focusMenu={() => desk?.focusMenu()} onfinish={travel.advance} />
+      <TravelNotice visit={travel.current} {palette} reduced={soundscape.prefersReduced} paused={paused || revealing || stage !== null || inspecting || !!undoVote || !!folder || !!guide?.handbook || !!booklets || inventory} busy={travel.busy} focusMenu={() => menuButton()?.focus({ preventScroll: true })} onfinish={travel.advance} />
     {/key}
   {/if}
   {#if undoVote}
@@ -534,24 +516,26 @@
   /* The dock can narrow the map without changing the layout of the whole campaign. */
   .campaign {
     isolation: isolate; overflow: hidden; container: campaign / size;
-    --budget-width: clamp(20rem, calc(var(--screen-width) * 0.45), 30rem);
+    --budget-width: clamp(20rem, calc(var(--screen-width) * 0.4), 26rem);
     --table-side: 15.25rem; --table-top: 4.5rem; --table-hand: 10.25rem;
+    /* The menu and sound buttons, which keep the top left corner on every screen. */
+    --tool-width: var(--touch-target, 2.5rem); --table-tools: calc(2 * var(--tool-width));
   }
   @container campaign (width < 84rem) or (height < 49rem) {
     .base, .votes, .peek { --table-side: 13.75rem; --table-top: 7.25rem; --table-hand: 7.5rem; }
     .handbook { height: calc(100cqh - var(--space-6)); padding-top: var(--space-10); }
   }
   .base { z-index: 0; }
-  .base.docked { right: calc(var(--budget-width) - 14rem); }
   .peek.docked { right: calc(var(--budget-width) + var(--space-6)); }
   .cover.docked {
     left: auto;
     width: calc(var(--budget-width) + var(--space-5));
-    background: var(--surface-desk);
+    /* The papers lie on the same desk as the map. */
+    background: none;
     pointer-events: none;
   }
-  .cover { z-index: var(--z-cover); background: color-mix(in srgb, var(--surface-desk) 92%, transparent); visibility: visible; transition: opacity 260ms var(--ease-mechanical), visibility 0s; }
-  .cover.aside { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity 260ms var(--ease-mechanical), visibility 0s linear 260ms; }
+  .cover { z-index: var(--z-cover); background: color-mix(in srgb, var(--surface-desk) 92%, transparent); visibility: visible; transition: opacity var(--duration-standard) var(--ease-mechanical), visibility 0s; }
+  .cover.aside { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity var(--duration-standard) var(--ease-mechanical), visibility 0s linear var(--duration-standard); }
   .surface { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; }
   .replayForge :global(button.inspect) { display: none; }
   .records { position: absolute; inset: 0; z-index: var(--z-menu); }
@@ -561,14 +545,14 @@
   .paperwork { position: absolute; inset: 0 0 var(--space-3); }
   .paperwork.group { bottom: 6.25rem; }
   .peek { position: absolute; top: var(--space-3); right: var(--space-4); z-index: var(--z-menu); display: flex; gap: var(--space-1); }
-  .peek.signing { left: var(--space-4); right: auto; }
+  .peek.signing { left: calc(var(--table-tools) + var(--space-6)); right: auto; }
   .peek.aside { top: 5.75rem; right: 17rem; }
   .reader { display: flex; align-items: center; padding-inline: var(--space-3); background: var(--surface-desk); color: var(--light-window); }
   .funding { display: flex; align-items: center; padding-inline: var(--space-3); background: var(--surface-manila); color: var(--ink-paper); font-variant-numeric: tabular-nums; font-weight: 700; }
   button { padding: var(--space-2) var(--space-3); background: var(--surface-desk); cursor: pointer; }
   button:hover { color: var(--signal-attention); }
   .votes { position: absolute; bottom: var(--space-4); left: 50%; width: max-content; max-width: 95%; transform: translateX(-50%); z-index: var(--z-menu); }
-  .votes.inplay { bottom: 12.5rem; max-width: calc(100% - 36rem); animation: uncover 200ms ease-out; }
+  .votes.inplay { bottom: 12.5rem; max-width: calc(100% - 36rem); animation: uncover var(--duration-standard) var(--ease-mechanical); }
   @container campaign (width < 84rem) or (height < 49rem) {
     .peek.aside { top: calc(var(--table-top) + var(--space-2)); right: var(--table-side); }
     .peek button { min-width: var(--touch-target, 0rem); min-height: var(--touch-target, 0rem); padding-inline: var(--space-2); }
@@ -579,10 +563,6 @@
       left: calc((100% - var(--table-side)) / 2); max-width: calc(100% - var(--table-side) - 1rem);
     }
   }
-  .attendance { position: absolute; left: var(--space-4); top: 4.5rem; z-index: var(--z-menu); color: var(--ink-paper); background: var(--surface-saffron); box-shadow: var(--shadow-slip); }
-  .attendance.over-top { z-index: var(--z-host); }
-  .undo-menu { position: absolute; top: var(--space-3); right: var(--space-4); z-index: var(--z-host); display: flex; gap: var(--space-1); }
-  .attendance:hover { color: var(--ink-paper); background: var(--surface-manila); }
   .print-retry { position: absolute; top: 8.5rem; left: var(--space-3); z-index: var(--z-hud); box-shadow: var(--shadow-slip); }
   .campaign:not(:has(:global(section.aim))) .print-retry.raised { top: var(--space-1); left: 50%; translate: -50% 0; z-index: var(--z-host); }
   .notice { position: absolute; inset: 0; pointer-events: none; z-index: var(--z-host); }

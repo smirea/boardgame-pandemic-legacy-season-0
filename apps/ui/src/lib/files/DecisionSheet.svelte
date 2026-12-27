@@ -3,7 +3,7 @@
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
   import type { FieldFilesProps, FileAnswer } from "#lib/game/surfaces.ts";
-  import SeatAvatar from "#lib/agents/SeatAvatar.svelte";
+  import Proposers from "#lib/game/Proposers.svelte";
   import TableVote from "#lib/game/TableVote.svelte";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
   import FieldReport from "./FieldReport.svelte";
@@ -44,17 +44,6 @@
   });
 </script>
 
-{#snippet people(peers: typeof proposals, id: string)}
-  {#if peers.length}
-    <span id={id} hidden>Proposed by {peers.map(p => p.name).join(", ")}</span>
-    <span class="proposers" aria-hidden="true">
-      {#each peers as person (person.color)}
-        <SeatAvatar {palette} seat={person.color} label={person.name} size="xs" onLight response />
-      {/each}
-    </span>
-  {/if}
-{/snippet}
-
 <section class="decision" tabindex="-1" data-vote-return aria-label={decision.t === "psych-questions" ? "Personnel assessment" : "Choose a report"} {@attach feedback("Field questionnaire", () => ({ form: decision.t }))}>
   {#if decision.t === "file-report"}
     <h2>Which report goes to the CIA?</h2>
@@ -70,7 +59,7 @@
           {#if peers.length}
             <span class="endorsement">
               <span class="proposed" aria-hidden="true">Proposed</span>
-              {@render people(peers, id)}
+              <Proposers people={peers} {id} {palette} onLight />
             </span>
           {/if}
         </button>
@@ -98,7 +87,7 @@
                       name={"question-" + q.number} {value} checked={marks[q.number] === value}
                       onchange={() => draft = { t: "psych-questions", answers: { ...marks, [q.number]: value } }} />
                     {value}
-                    {@render people(peers, proposalId)}
+                    <span class="proposers"><Proposers people={peers} id={proposalId} {palette} onLight /></span>
                   </label>
                 {/each}
                 {#if q.kind === "scale-1-5"}<span>Strongly agree</span>{/if}
@@ -118,7 +107,7 @@
                   aria-describedby={peers.length ? id : undefined} onchange={() => draft = option.value} />
                 {option.label}
                 {#if peers.length}<span class="proposed" aria-hidden="true">Proposed</span>{/if}
-                {@render people(peers, id)}
+                <Proposers people={peers} {id} {palette} onLight />
               </label>
             {/each}
           </fieldset>
@@ -157,13 +146,11 @@
   .row { margin-top: var(--space-2); justify-content: space-evenly; font-size: var(--font-size-label); }
   .row.shared { padding-bottom: var(--space-8); }
   .row label { position: relative; }
-  .proposers { position: absolute; display: flex; top: calc(100% + var(--space-1)); left: 50%; transform: translateX(-50%); }
-  .proposers > :global(* + *) { margin-left: calc(-1 * var(--space-2)); }
+  .proposers { position: absolute; top: calc(100% + var(--space-1)); left: 50%; transform: translateX(-50%); }
   label { font-weight: 600; cursor: pointer; gap: var(--space-1-5); }
   label:has(:disabled) { cursor: default; }
   .box { margin-top: var(--space-3); font-size: var(--font-size-card-title); }
   input { appearance: none; border: 1px solid; border-radius: 50%; width: 1.35rem; height: 1.35rem; cursor: inherit; position: relative; }
-  .box .proposers, .endorsement .proposers { position: static; transform: none; }
   .proposed { margin-left: auto; font-family: var(--font-typewriter); font-size: var(--font-size-label); font-weight: 400; }
   .box input { border-radius: 0; }
   input:checked::before, input:checked::after {
