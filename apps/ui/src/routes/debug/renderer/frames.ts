@@ -1,6 +1,6 @@
 import {
   advanceEscalationStep, applyAction, buildAnimationCues, checkAction, drawOneThreatCard, drawTwoPlayerCards,
-  flipOpeningThreat, log, pushThreatTopStratum, resolveDiseaseInfection, revealFirstPlayerCard, violations, type CityId, type World,
+  flipOpeningThreat, log, pack, pushThreatTopStratum, resolveDiseaseInfection, revealFirstPlayerCard, violations, type CityId, type World,
 } from "@repo/game";
 import { tableFixture } from "#lib/debug/table.ts";
 import type { LoadedReplay } from "#lib/session/replay.ts";
@@ -70,6 +70,9 @@ export function frames(example: Case): LoadedReplay["frames"] {
         const city = game.locations[game.threatDeck.at(-1)!.city];
         game.supplies.agents += city.agents - 1;
         city.agents = 1;
+      } else {
+        // The next space holds a higher number, which sets off the full alarm. The other case only slides the marker.
+        game.threatLevelIndex = pack.threatTrack.findIndex((level, i) => pack.threatTrack[i + 1]! > level);
       }
       top("satellite");
       top("escalation");

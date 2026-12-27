@@ -72,7 +72,7 @@ export const sequences: readonly Sequence[] = [
   },
   {
     id: "escalation", decision: "escalation", onceVisible: true,
-    steps: [{ topic: "escalation", target: { pile: "threat" } }],
+    steps: [{ topic: "escalation", target: { pile: "first" } }],
   },
 ];
 
