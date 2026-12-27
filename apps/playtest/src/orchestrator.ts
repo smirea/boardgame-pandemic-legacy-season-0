@@ -531,17 +531,15 @@ export class GameOrchestrator {
 
       // Counter-Intelligence off-turn window: allow playing CI or passing cleanly
       if (pick.isCounterIntelWindow) {
-        if (resp.commands.length > 0) {
-          for (const expr of resp.commands) {
-            const res = this.host.executeExpression(actor.id, {
-              expr,
-              why: resp.why ?? undefined,
-            });
-            if (res.ok) {
-              this.logFn(`⚡ ${this.tagPrefix()} ${actor.name} -> ${expr} (${res.feedback})`);
-            } else {
-              this.logFn(`✗ ${this.tagPrefix()} ${actor.name} -> ${expr} REJECTED: ${res.error}`);
-            }
+        for (const expr of resp.commands) {
+          const res = this.host.executeExpression(actor.id, {
+            expr,
+            why: resp.why ?? undefined,
+          });
+          if (res.ok) {
+            this.logFn(`⚡ ${this.tagPrefix()} ${actor.name} -> ${expr} (${res.feedback})`);
+          } else {
+            this.logFn(`✗ ${this.tagPrefix()} ${actor.name} -> ${expr} REJECTED: ${res.error}`);
           }
         }
         continue;

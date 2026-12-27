@@ -6,6 +6,8 @@
     "skipLibCheck": true,
     "strict": true
   },
+  // svelte-check-native reads Svelte files through TypeScript 7.1, installed as `@typescript/native`. `typescript` stays on 6 because SvelteKit's TypeScript 7 API needs a Node-only stdout handle that Bun lacks.
+  "contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }],
   "include": ["src", "*"],
   "exclude": ["src/service-worker", "src/**/*.test.ts"]
 }
