@@ -73,7 +73,8 @@
 
   const place = $derived.by(() => {
     const surface = table.surface;
-    if (!surface || !desk || (!city && !piece)) return;
+    // The slip would cover the arrival. It returns once every pawn is standing.
+    if (!surface || !desk || (!city && !piece) || table.activeSeats.some(seat => table.pawnTraveling(seat))) return;
     const { toScreen } = surface;
     const point = piece?.position();
     const anchor = city ? toScreen(CITY_POS[city]) : point!;

@@ -1,11 +1,12 @@
 <script lang="ts">
-  import { isFreeAction, pack, type CityId, type OptionItem, type PlayerView } from "@repo/game";
+  import { pack, type CityId, type OptionItem, type PlayerView } from "@repo/game";
   import { radialArcLayout } from "@stefan.inc/boardgame-engine";
   import { onMount } from "svelte";
   import { pxToRem, remToPx } from "#lib/design/tokens.ts";
   import Beacon from "#lib/symbols/Beacon.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
-  import { immediate, orders, routeHint } from "./orders.ts";
+  import OrderCost from "./OrderCost.svelte";
+  import { orders } from "./orders.ts";
 
   type Kind = keyof typeof orders;
   let { city, view, groups, anchor, left, frame, onpick, onclose }: {
@@ -77,18 +78,12 @@
   class={{ stacked }} style:top={stacked ? pxToRem(frame.top) : undefined} style:height={stacked ? pxToRem(available) : undefined}
   style:left={stacked ? pxToRem(layout[0]!.x - remToPx(0.5)) : undefined}>
   {#each groups as [kind, items], index (kind)}
-    {const command = $derived(items[0]!.command)}
-    {const free = $derived(command.type === "ACTION" && isFreeAction(command.action))}
-    {const now = $derived(immediate(view, items, true))}
-    {const payment = $derived(items[0]!.payment)}
-    {const totalCards = $derived(payment ? payment.count + (command.type === "ACTION" && command.action.a === "build-safehouse" && "card" in command.action && command.action.card ? 1 : 0) : 0)}
-    {const cost = $derived(kind === "commercial-flight" ? routeHint(view, city, items)
-      : kind === "unrecorded-flight" ? "Discard card" : totalCards ? `${totalCards} ${totalCards === 1 ? "card" : "cards"}` : now ? "Now" : "Choose")}
     <button type="button" data-ping={`action:${kind}`} style:left={stacked ? undefined : pxToRem(layout[index]!.x)} style:top={stacked ? undefined : pxToRem(layout[index]!.y)}
       onclick={() => onpick(kind, items)}>
       <Beacon shape="box" preset="radialAction" />
       <InlineSymbol id={kind === "assemble-team" ? `van-${pack.cityById[city].affiliation}` : orders[kind][1]} size="lg" />
-      <span>{orders[kind][0]}<small>{free ? "Free" : "1 action"} · {cost}{now ? "" : " ›"}</small></span>
+      <span>{orders[kind][0]}</span>
+      <OrderCost {view} choices={items} />
     </button>
   {/each}
 </nav>
@@ -108,6 +103,6 @@
     background: var(--surface-manila); color: var(--ink-paper); box-shadow: var(--shadow-slip);
     font-size: var(--font-size-body); font-weight: 600; line-height: 1.12;
   }
-  small { display: block; font-size: var(--font-size-label); font-weight: 400; }
+  span { flex: 1; }
   button:hover, button:focus-visible { background: var(--surface-saffron); }
 </style>

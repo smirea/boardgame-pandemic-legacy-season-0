@@ -75,7 +75,6 @@
   const table = new Table();
   let stage = $state<HTMLElement>();
   let top = $state<HTMLElement>();
-  let commandBar = $state<HTMLElement>();
   let bottom = $state<HTMLElement>();
   const panels = measurePanels({
     get stage() { return stage; },
@@ -85,19 +84,18 @@
             stage?.closest(".campaign")?.querySelector<HTMLElement>(".cover.docked"),
             stage?.closest(".campaign")?.querySelector<HTMLElement>('nav[aria-label="Table talk"]'),
           ]
-        : [top, bottom, sidebar, commandBar ?? picker?.aimBar()];
+        : [top, bottom, sidebar];
     },
   });
   const clearances = $derived.by(() => {
-    const [first, second, third, bar] = panels.covered;
+    const [first, second, third] = panels.covered;
     if (upkeep && first && stage) {
       const talkBottom = second ? second.y + second.height : 0;
       return { top: talkBottom, bottom: stage.clientHeight, right: first.x };
     }
     if (!first || !second || !third || !stage) return;
-    const header = first.y + first.height;
     return {
-      top: bar && bar.height < stage.clientHeight / 3 ? Math.max(header, bar.y + bar.height) : header,
+      top: first.y + first.height,
       bottom: second.y,
       right: third.x,
       fullRows: first.height > remToPx(5),
@@ -288,6 +286,15 @@
   });
   const inspection = modalFocus(() => detail?.kind, () => !!eventSelection, { prefer: focusOrderSheet });
   const choosing = $derived(!!choice || !!detail);
+  // An order that only needs a city is given on the map itself.
+  const aimed = $derived(choice?.plan.kind === "cities" && choice.plan.map ? choice : null);
+  const routesFrom = $derived.by((): CityId | undefined => {
+    const command = aimed?.choices[0]?.command;
+    if (command?.type !== "ACTION") return;
+    const action = command.action;
+    if (action.a === "drive") return here;
+    if (action.a === "drive-team") return game?.teams.find(team => team.id === action.team)?.city ?? undefined;
+  });
   let panel = $state<ReturnType<typeof Orders>>();
   let picker = $state<ReturnType<typeof OrderSheet>>();
   let blueprintButton = $state<HTMLButtonElement>();
@@ -400,6 +407,8 @@
   });
   const selected = $derived.by(() => {
     if (!game || !choice) return [];
+    // The card every destination costs lifts out of the hand while the map is aimed.
+    if (aimed) return game.players[game.active].hand.filter(h => aimed.choices.every(item => involves(item, h.id))).map(h => h.id);
     const current = selectedOrder(choice);
     if (current) return game.seats.flatMap(seat => game.players[seat].hand.filter(h => involves(current, h.id)).map(h => h.id));
     if (choice.plan.kind === "cards" && choice.choices.length === 1) {
@@ -918,7 +927,7 @@
 <div bind:this={stage} data-game-table class={["table", { zoomed: mapMoved(), opening: view.phase === "setup.threat" }]}
   style:--map-top={clearances?.fullRows ? panels.covered[0]!.height + "px" : undefined}
   onpointerdowncapture={press} onkeydown={stepCard} oncontextmenu={cancelOrder} {@attach feedback("GameTable", () => ({ phase: view.phase, turn: game?.turn }))}>
-  {#if game && viewer && choice && !eventSelection}
+  {#if game && viewer && choice && !aimed && !eventSelection}
     <div style="display: contents" inert={!!detail}>
       {#key choice.choices}
         {#key choice.plan}
@@ -931,7 +940,7 @@
     {choosing} ringLeft={ring?.left}
     deckPrompt={choosing ? null : deckPrompt}
     resumeOrders={!passive && !choosing && !site ? () => panel?.focusOrder() : undefined}
-    targeting={choice?.plan.kind === "cities"} {table} {assets} {session} view={current} legalCities={legal}
+    targeting={choice?.plan.kind === "cities"} {routesFrom} {table} {assets} {session} view={current} legalCities={legal}
     {cityHint} cityTelemetry={hoverTelemetry} tally={quickTally} onreserve={() => onfiles("reserve")} {risks} {riskSpotlights} deckSheet={supplies ? deckSheet : undefined} onriskhover={active => riskHover = active}
     oncity={city} onperson={person} ondeck={deck} onmonth={(month) => detail = { kind: "calendar", month }} onthreat={threat} {onbox} />
   {#each piecePrompts as point (point.id)}
@@ -1009,7 +1018,7 @@
     </div>
     <div bind:this={sidebar} class="right" inert={!!detail}>
       <FieldNotes view={notes} escalating={(prior ?? game).pendingTop?.t === "escalation"} {recalled} {palette} {choosing} {presenting} onpreview={id => preview = id} onblueprint={openBlueprint} />
-      <Orders bind:this={panel} view={reported} cleanup={board?.cleanupPacket()} placement={report?.placement} localPlayers={session.localPlayers} {presenting} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} passive={ordersPassive} {deckPrompt} drawingPair={!!pair} resolvingDraw={report?.dealing === false} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} {reopen} onchoose={begin} oncommand={commit} />
+      <Orders bind:this={panel} view={reported} cleanup={board?.cleanupPacket()} placement={report?.placement} localPlayers={session.localPlayers} {presenting} order={choice} aiming={!!aimed} oncancel={dismissOrder} stock={assets} oncard={card} oninspect={card => detail = { kind: "print", card }} passive={ordersPassive} {deckPrompt} drawingPair={!!pair} resolvingDraw={report?.dealing === false} {choosing} {firstToken} viewingTokens={site === "pearl"} onsecurity={() => showSite("pearl")} {reopen} onchoose={begin} oncommand={commit} />
       <nav aria-label="Table supplies">
         {#if sites.length > 1 || (sites.length && !site)}
           <button bind:this={blueprintButton} type="button" class={{ blue: !!site }} data-ping="hud:blueprints" onclick={() => {
@@ -1030,7 +1039,7 @@
       {const event = $derived(detail)}
       {const holder = $derived(eventHolder)}
       {const discard = $derived(uses(event.id, event.seat).find(o => o.command.type === "DECIDE" && (o.command.answer.t === "hand-limit" || o.command.answer.t === "discard-card")))}
-      <div bind:this={commandBar} class="event">
+      <div class="event">
         <EventBar selection={eventSelection} stock={assets}
           onplay={holder ? play => commit({ type: "PLAY", player: holder, play }) : undefined}
           ondiscard={discard ? () => commit(discard.command) : undefined}
@@ -1170,8 +1179,8 @@
   h2 { font-size: var(--font-size-display); padding-right: var(--space-8); margin-bottom: var(--space-4); }
   .pair { display: flex; align-items: center; gap: var(--space-6); }
   .event {
-    position: absolute; z-index: var(--z-pick); left: calc(50% - 7.5rem); top: 4.75rem; translate: -50%;
-    width: min(62rem, 100% - 18rem); max-height: calc(100% - 16rem);
+    position: absolute; z-index: var(--z-pick); left: var(--space-3); right: var(--table-side); bottom: var(--space-2);
+    max-height: calc(100% - 16rem);
     overflow: auto; /* lint-design:allow-scroll */
   }
   .known { width: min(95cqw, 104rem); height: min(72cqh, 44rem); }
@@ -1211,8 +1220,7 @@
       top: var(--map-top); right: var(--table-side); bottom: var(--table-hand);
     }
     .event {
-      top: calc(var(--map-top) + var(--space-2)); left: calc((100% - var(--table-side)) / 2);
-      width: min(62rem, 100% - var(--table-side) - var(--space-4)); max-height: var(--map-height);
+      left: var(--space-2); max-height: calc(var(--map-height) + var(--table-hand));
     }
     article, article.archive { width: min(48rem, 100cqw - var(--space-10)); }
     .paper-body {

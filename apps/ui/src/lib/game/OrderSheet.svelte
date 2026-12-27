@@ -16,11 +16,10 @@
   import RulesCopy from "#lib/symbols/RulesCopy.svelte";
   import InspectSlip from "#lib/symbols/InspectSlip.svelte";
   import PaperSheet from "#lib/surfaces/PaperSheet.svelte";
-  import CitySpread from "./CitySpread.svelte";
   import CityBadge from "#lib/symbols/CityBadge.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import type { Mode } from "#lib/session/session.svelte.ts";
-  import { actionDescription, arrivalSymptomText, contactChoice, changingIdentity, decisionTitles, destination, driveTeamHint, endMopUp, teamArrival, gogglesCandidate, immediate, liabilityTarget, nameOf, orderLabel, orders, routeHint, teamLabel, verb } from "./orders.ts";
+  import { actionDescription, arrivalSymptomText, contactChoice, changingIdentity, decisionTitles, destination, driveTeamHint, endMopUp, teamArrival, gogglesCandidate, liabilityTarget, nameOf, orderLabel, orders, teamLabel, verb } from "./orders.ts";
   import { orderCards, pickCard, type Order } from "./orderPlan.ts";
 
   let { view, palette, stock, direct = false, passive = false, mode = "solo", order, room, onchange, onchoose, oncommit, oncancel }: {
@@ -58,7 +57,6 @@
   const first = $derived(order.choices[0]!.command);
   // The engine supplies an arrival preview, including zero symptoms, for every pawn move.
   const destinations = $derived(order.choices.every(item => item.symptomsOnArrival !== undefined) ? view.game!.cities : undefined);
-  const teamDestinations = $derived(plan.kind === "cities" && plan.map && order.choices.every(item => item.removesPursuit !== undefined) ? view.game!.cities : undefined);
   const action = $derived.by(() => {
     if (first.type !== "ACTION") return;
     const kind = first.action.a;
@@ -70,40 +68,15 @@
   const roomChoice = $derived(first.type === "DECIDE" && first.answer.t === "room-choice" ? first.answer.choice.room : undefined);
   const goggles = $derived(first.type === "DECIDE" && first.answer.t === "free-infrared-goggles");
   const discarding = $derived(first.type === "DECIDE" && (first.answer.t === "hand-limit" || first.answer.t === "discard-card"));
-  const movePrompt = $derived.by(() => {
-    if (plan.kind !== "cities" || (action !== "drive" && action !== "drive-team")) return;
-    const moves = [...plan.cities.values()].map(options => immediate(view, options, true));
-    if (moves.every(Boolean)) return "Choose a city to move now.";
-    if (!moves.some(Boolean)) return "Choose a city to review the move.";
-  });
   const issued = $derived(action && assetForAction(action));
-  const discard = $derived.by(() => {
-    if (plan.kind !== "cities" || (action !== "unrecorded-flight" && action !== "clinic-planner-flight")) return;
-    const cards = new Set<string>();
-    for (const { command, payment } of order.choices) {
-      if (payment) {
-        if (payment.reveal || payment.count !== 1) return;
-        for (const id of payment.pool) cards.add(id);
-      } else if (command.type === "ACTION" && command.action.a === "unrecorded-flight") {
-        cards.add(command.action.card);
-      } else return;
-    }
-    if (cards.size > 1) return "1 City card";
-    const game = view.game!;
-    const card = game.players[game.active].hand.find(item => cards.has(item.id))?.card;
-    if (card?.kind === "city") return pack.cityById[card.city].name;
-  });
   const heading = $derived.by(() => {
     if (first.type === "DECIDE" && first.answer.t === "place-free-checkpoint") return decisionTitles[first.answer.t];
     return action ? orders[action][0] : order.label;
   });
-  let list = $state(false);
-  const aiming = $derived(plan.kind === "cities" && plan.map && !list);
   const payment = $derived(orderCards(view, order));
   const inHand = $derived(direct && !!payment?.owner);
   const reserve = $derived(roomChoice === "lg-briefing-room" && plan.kind === "groups");
-  const compact = $derived(aiming || inHand);
-  const spread = $derived(!compact && (reserve || !!payment || (plan.kind === "groups" && plan.groups.length > (contacts ? 4 : 8))
+  const spread = $derived(!inHand && (reserve || !!payment || (plan.kind === "groups" && plan.groups.length > (contacts ? 4 : 8))
     || (plan.kind === "cities" && plan.cities.size > 8)));
   const options = $derived.by((): CardOption[] => {
     if (reserve && plan.kind === "groups") return plan.groups.map(group => {
@@ -127,27 +100,14 @@
     }));
   });
   const placement = $derived.by(() => {
-    if (room || spread || compact) return;
-    const xs: number[] = [];
-    if (plan.kind === "cities") {
-      if (!plan.map) return;
-      for (const id of plan.cities.keys()) xs.push(CITY_POS[id].x);
-    } else {
-      // A chosen city stays in view through alternative costs and passenger selection.
-      const id = destination(view, first);
-      if (!id || !order.choices.every(item => destination(view, item.command) === id)) return;
-      xs.push(CITY_POS[id].x);
-    }
-    if (Math.max(...xs) < SHEET_W * 0.75) return;
-    // Pacific crossings can put destinations on both edges of the map.
-    return Math.min(...xs) < SHEET_W * 0.25 ? "center" : "left";
+    if (room || spread || inHand || plan.kind === "cities") return;
+    // A chosen city stays in view through alternative costs and passenger selection.
+    const id = destination(view, first);
+    if (!id || !order.choices.every(item => destination(view, item.command) === id)) return;
+    return CITY_POS[id].x >= SHEET_W * 0.75 ? "left" : undefined;
   });
   const promptId = $props.id();
   let sheet = $state<HTMLElement>();
-
-  export function aimBar() {
-    return aiming ? sheet : undefined;
-  }
 
   export function focusChoice() {
     if (!sheet) return;
@@ -163,7 +123,6 @@
   }
 
   $effect.pre(() => {
-    void list;
     void picked;
     void order.sabikReply;
     const before = document.activeElement;
@@ -181,13 +140,13 @@
   }
 </script>
 
-<section bind:this={sheet} tabindex="-1" data-order-sheet data-ping-fallback="hud:orders" class={{ offer: !!offer, spread, goggles, compact, teammate: inHand && payment?.owner !== view.viewerSeat, payment: !!payment || reserve, routes: destinations && plan.kind === "cities" && !aiming, temporary: !!temporary, contacts, left: (left && !spread && !compact) || placement === "left", center: placement === "center" }}
+<section bind:this={sheet} tabindex="-1" data-order-sheet data-ping-fallback="hud:orders" class={{ offer: !!offer, spread, goggles, compact: inHand, teammate: inHand && payment?.owner !== view.viewerSeat, payment: !!payment || reserve, temporary: !!temporary, contacts, left: (left && !spread && !inHand) || placement === "left" }}
   aria-label={offer ? heading : "Choose an order"} {@attach feedback("OrderSheet", () => ({ title: order.label, count: order.choices.length }))}>
   <PaperSheet {palette} seed={9} stock="security" tilt={-0.6} elevated>
     <div class="slip">
       <header>
         <h2>{heading}</h2>
-        {#if !compact}<button type="button" onclick={oncancel} aria-label="Cancel order">×</button>{/if}
+        {#if !inHand}<button type="button" onclick={oncancel} aria-label="Cancel order">×</button>{/if}
       </header>
       {#if offer}
         <div class="terms">
@@ -211,7 +170,7 @@
       {#if first.type === "DECIDE" && first.answer.t === "choose-liability"}
         <p class="rule">{liabilityTarget(view)}</p>
       {/if}
-      {#if issued && action && plan.kind !== "single" && !compact}
+      {#if issued && action && plan.kind !== "single" && !inHand}
         <p class="rule"><RulesCopy help rich text={actionDescription(view, action)} /></p>
       {/if}
       {#if order.sabikReply}
@@ -232,33 +191,10 @@
           {@render confirm(item)}
         {/if}
       {:else if plan.kind === "cities"}
-        {const cities = $derived(plan.cities)}
-        {const prompt = $derived([plan.prompt, movePrompt].filter(Boolean).join(" · "))}
         {#if inHand}
-          <p>{prompt} · 0 selected</p>
-        {:else if payment}
-          <CardPick {stock} {options} prompt={prompt || "Choose a City card"} {passive} />
-        {:else if aiming}
-          <p id={promptId}>
-            {#if discard}<strong>Discard {discard}</strong>
-            {:else}{prompt || `Choose one of the ${cities.size} marked cities.`}{/if}
-          </p>
-          <button class="choice" type="button" data-ping="order:destinations" aria-describedby={promptId} onclick={() => list = true}>List destinations</button>
+          <p>{plan.prompt} · 0 selected</p>
         {:else}
-          {#if list}<button type="button" class="cancel" onclick={() => list = false}>Return to map</button>{/if}
-          {#if discard}<strong>Discard {discard}</strong>{/if}
-          {#if prompt}<p>{prompt}</p>{/if}
-          <CitySpread cities={[...cities.keys()]} {destinations} {teamDestinations} blockedOnArrival={id => !!cities.get(id)![0]!.blockedOnArrival}
-            hint={id => movePrompt ? driveTeamHint(view, cities.get(id)![0]!) : routeHint(view, id, cities.get(id)!)}
-            onpick={(id) => onchoose(pack.cityById[id].name, cities.get(id)!)}>
-            {#snippet marker(id)}
-              {const item = $derived(cities.get(id)![0]!)}
-              {const command = $derived(item.command)}
-              {#if command.type === "DECIDE" && command.answer.t === "remove-safehouse" && view.game?.cities[id].permanentSafehouse}
-                <span class="marker">Returns next setup</span>
-              {/if}
-            {/snippet}
-          </CitySpread>
+          <CardPick {stock} {options} prompt={plan.prompt || "Choose a City card"} {passive} />
         {/if}
       {:else}
         {#if order.choices[0]?.moveCheckpoint && order.choices.length === 1}
@@ -432,7 +368,7 @@
   section.left { right: auto; left: 1.25rem; top: 11rem; }
   section.temporary { width: 26rem; }
 
-  section.center, section.compact { right: auto; left: calc(50% - 8rem); translate: -50%; }
+  section.compact { right: auto; left: calc(50% - 8rem); translate: -50%; }
   section.compact { top: 5.65rem; width: max-content; max-width: calc(100% - 19rem); }
   .compact .slip { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; padding: var(--space-1) var(--space-3); }
   .compact header { border: 0; padding: 0; }
@@ -450,11 +386,6 @@
   @keyframes open-order { from { opacity: 0; transform: translate(0.75rem,-1rem) rotate(2deg); } }
   @media (prefers-reduced-motion: reduce) { section { animation: none; } }
   .slip { display: grid; gap: var(--space-3); padding: var(--space-3); }
-  .routes .slip { gap: var(--space-1); }
-  .spread.routes .slip { --city-width: 11.25rem; grid-template-columns: auto auto 1fr auto; align-items: center; column-gap: var(--space-4); }
-  .spread.routes header { display: contents; }
-  .spread.routes header button { grid-row: 1; grid-column: -2; }
-  .spread.routes footer, .spread.routes .decline { grid-column: 1 / -1; }
   header { display: flex; justify-content: space-between; gap: var(--space-2); border-bottom: 1px solid var(--border-paper); align-items: center; }
   h2 { font-family: var(--font-display); font-size: var(--font-size-overlay-title); text-transform: uppercase; font-weight: 700; line-height: 1.1; }
   button { cursor: pointer; }
@@ -463,7 +394,6 @@
   .counts { display: flex; flex-wrap: wrap; column-gap: var(--space-2); font-size: var(--font-size-label); font-variant-numeric: tabular-nums; }
   .counts span { white-space: nowrap; }
   .counts strong { display: block; color: var(--signal-espionage-deep); }
-  .marker { font-variant-numeric: tabular-nums; margin-left: auto; text-align: right; font-size: var(--font-size-label); font-weight: 600; }
   .identity { display: block; font-size: var(--font-size-label); font-variant-numeric: tabular-nums; margin-top: var(--space-1); }
   .choices { display: grid; gap: var(--space-1); }
   .spread .choices { grid-template-columns: repeat(5, minmax(0, 1fr)); }
@@ -494,7 +424,7 @@
     }
     section.spread, section.contacts.spread { width: var(--room); }
     section.left { left: var(--space-2); right: auto; }
-    section.center, section.compact, section.payment.spread {
+    section.compact, section.payment.spread {
       left: calc((100% - var(--table-side)) / 2); right: auto;
     }
     section.compact.teammate { top: auto; bottom: calc(var(--table-hand) + var(--space-2)); }
@@ -516,9 +446,6 @@
     }
     .payment.spread .review p { line-height: 1.15; }
     .spread .choices, .goggles.spread .choices { grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr)); }
-    .spread.routes .slip { grid-template-columns: 1fr auto; column-gap: var(--space-2); }
-    .spread.routes header button { grid-column: 2; }
-    .spread.routes :is(.cancel, p) { grid-column: 1 / -1; }
     .compact .slip { column-gap: var(--space-2); row-gap: 0; }
     .compact header h2 { font-size: var(--font-size-card-title); }
     .compact .slip > p { flex: 1 1 10rem; max-width: 24rem; font-size: var(--font-size-label); }

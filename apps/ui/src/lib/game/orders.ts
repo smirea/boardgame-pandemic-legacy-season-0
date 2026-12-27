@@ -788,6 +788,27 @@ export function routeHint(view: PlayerView, city: CityId, choices: OptionItem[])
   }
 }
 
+const spendsCard = new Set<Kind>([
+  "unrecorded-flight", "clinic-planner-flight", "build-safehouse", "create-checkpoint", "black-book-safehouse", "auth-405-move-team",
+]);
+
+/** What an order takes: an action unless it is free, and the City cards it needs when every way of taking it needs as many. */
+export function orderCost(view: PlayerView, choices: readonly OptionItem[]) {
+  const counts = new Set(choices.map(({ command, payment }) => {
+    if (command.type !== "ACTION") return 0;
+    const a = command.action;
+    if (a.a === "commercial-flight") {
+      return Number(!keepsFlightCard(view.game!, destination(view, command)!)) + (payment?.count ?? 0);
+    }
+    if (payment) return payment.count + Number(a.a === "build-safehouse" && !!a.card);
+    if (a.a === "shop-owner-swap") return a.discardCards.length;
+    if ("cards" in a) return a.cards.length;
+    return Number(spendsCard.has(a.a) && "card" in a && !!a.card);
+  }));
+  const command = choices[0]?.command;
+  return { free: command?.type === "ACTION" && isFreeAction(command.action), cards: counts.size === 1 ? [...counts][0]! : 0 };
+}
+
 export function verb(cmd: Command) {
   switch (cmd.type) {
     case "ACTION": return isFreeAction(cmd.action) ? "Use free action" : "Spend 1 action";

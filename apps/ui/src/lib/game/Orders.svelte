@@ -1,9 +1,13 @@
 <script lang="ts">
   import TracedIcon from "#lib/symbols/TracedIcon.svelte";
   import Beacon from "#lib/symbols/Beacon.svelte";
-  import { eventRefusal, isFreeAction, pack, playerDrawLabel, type Command, type PlayerId, type SeatId, type OptionItem, type PlayerView } from "@repo/game";
+  import { eventRefusal, pack, playerDrawLabel, type Command, type PlayerId, type SeatId, type OptionItem, type PlayerView } from "@repo/game";
   import { feedback } from "@stefan.inc/boardgame-engine/feedback";
   import { untrack } from "svelte";
+  import { flip } from "svelte/animate";
+  import { fade } from "svelte/transition";
+  import { prefersReducedMotion } from "@stefan.inc/boardgame-engine/browser";
+  import { motionMs } from "#lib/design/tokens.ts";
   import { soundscape } from "#lib/audio/soundscape.svelte.ts";
   import type { Placement } from "#lib/scene/boardMotion.svelte.ts";
   import { securityReveals } from "#lib/infiltration/plan.ts";
@@ -20,12 +24,14 @@
   import RuleTerm from "#lib/tutorial/RuleTerm.svelte";
   import EscalationSequence from "#lib/scene/EscalationSequence.svelte";
   import { rehearsal } from "./rehearsal.ts";
-  import { actionRows, decisionTitle, decisionTitles, destination, escalationStep, immediate, liabilityTarget, nameOf, readable } from "./orders.ts";
+  import { actionRows, decisionTitle, decisionTitles, escalationStep, liabilityTarget, nameOf, readable } from "./orders.ts";
+  import type { Order } from "./orderPlan.ts";
+  import OrderCost from "./OrderCost.svelte";
   import { compromisedSafehouses, turnSteps } from "./history.ts";
   import type { DeckPrompt } from "#lib/scene/cardMoves.ts";
   import { AnchoredPopover, restoreTrigger } from "@stefan.inc/boardgame-engine/svelte";
 
-  let { view, cleanup, placement, drawingPair, resolvingDraw, localPlayers, stock, oncard, oninspect, passive, presenting, choosing, deckPrompt = null, firstToken, viewingTokens, onsecurity, onchoose, oncommand, reopen }: {
+  let { view, cleanup, placement, drawingPair, resolvingDraw, localPlayers, stock, oncard, oninspect, passive, presenting, choosing, order, aiming = false, deckPrompt = null, firstToken, viewingTokens, onsecurity, onchoose, oncancel, oncommand, reopen }: {
     view: PlayerView;
     cleanup?: { count: number; reserve: boolean };
     placement?: Placement;
@@ -35,6 +41,9 @@
     passive: boolean;
     presenting: boolean;
     choosing: boolean;
+    /** The order being given. While it is aimed on the map, this panel holds what it still needs to say. */
+    order?: Order | null;
+    aiming?: boolean;
     deckPrompt?: DeckPrompt | null;
     firstToken: string;
     viewingTokens: boolean;
@@ -43,6 +52,7 @@
     oncard: (card: Card, id: string, seat: SeatId) => void;
     oninspect: (card: Card) => void;
     onchoose: (label: string, options: OptionItem[]) => void;
+    oncancel: () => void;
     oncommand: (command: Command) => void;
     reopen: boolean;
   } = $props();
@@ -81,8 +91,15 @@
   const steps = $derived(turnSteps(view));
   const legal = $derived(rows.filter(row => !row.reason));
   const blocked = $derived(rows.filter(row => row.reason));
-  const visible = $derived([...legal, ...blocked]);
+  let showBlocked = $state(false);
+  const visible = $derived(showBlocked ? [...legal, ...blocked] : legal);
   const crowded = $derived(visible.length > 17);
+  const chosen = $derived.by(() => {
+    const kinds = new Set(order?.choices.map(({ command }) => command.type === "ACTION" ? command.action.a : undefined));
+    return kinds.size === 1 ? [...kinds][0] : undefined;
+  });
+  const aim = $derived(aiming && order?.plan.kind === "cities" ? order.plan.prompt : undefined);
+  const settle = $derived({ duration: prefersReducedMotion() ? 0 : motionMs.fast });
   const mine = $derived(!passive && view.viewerSeat === game.active);
   const undo = $derived(!passive && !drawingPair && !resolvingDraw && !placement && !cleanup && !finished &&
     !(presenting && (game.pendingTop || game.escalationsInPlay?.length)) && (mine ? view.options : view.observedActions)
@@ -230,9 +247,14 @@
         data-mission={`${pack.monthNames[view.campaign.month]} · ${view.campaign.attempt}`}
         data-turn={phaseLabel === null ? game.turn : undefined}>
         {#if showActions}
-          <SymbolTrack id="action" ping="hud:actions" filled={game.actionsLeft} total={Math.max(4, game.actionsLeft)}
-            rows={compactTrack ? 2 : undefined}
-            label={`${game.actionsLeft} ${game.actionsLeft === 1 ? "action" : "actions"} left`} size={compactTrack ? "base" : "lg"} />
+          <InspectSlip {palette} headline="This turn" subtle align="right" disabled={choosing || !steps.length}>
+            {#snippet trigger()}
+              <SymbolTrack id="action" ping="hud:actions" filled={game.actionsLeft} total={Math.max(4, game.actionsLeft)}
+                rows={compactTrack ? 2 : undefined}
+                label={`${game.actionsLeft} ${game.actionsLeft === 1 ? "action" : "actions"} left`} size={compactTrack ? "base" : "lg"} />
+            {/snippet}
+            {steps.map(({ label, count }) => count > 1 ? `${label} ×${count}` : label).join(" · ")}
+          </InspectSlip>
         {:else}
           <h2 class={{ long: heading.length > 12 }}>{#key lead}<span data-ink>{heading}</span>{/key}</h2>
         {/if}
@@ -313,58 +335,40 @@
     {:else if paused}
       <div class="task" data-present><h2>Turn paused</h2></div>
     {:else if showActions}
-      {#if steps.length}
-        <p class="steps" data-ping="hud:turn-so-far" aria-label="This turn">
-          {#each steps as step, i (i)}
-            {#key step.seq}<span data-ink>{step.label}{step.count > 1 ? ` ×${step.count}` : ""}</span>{/key}
-          {/each}
-        </p>
-      {/if}
       <div class={['list', { dense: visible.length > 11 }]} data-present>
         {#each visible as row (row.kind)}
-          {const first = $derived(row.choices[0]?.command)}
-          {const free = $derived(first?.type === "ACTION" && isFreeAction(first.action))}
-          {const direct = $derived(mine && immediate(view, row.choices))}
-          {const destinations = $derived(new Set(row.choices.flatMap(item => destination(view, item.command) ?? [])))}
-          {const payment = $derived(row.choices[0]?.payment)}
-          {const totalCards = $derived(payment ? payment.count + (first?.type === "ACTION" && first.action.a === "build-safehouse" && "card" in first.action && first.action.card ? 1 : 0) : 0)}
-          <div class={['order', { blocked: !!row.reason }]}>
+          <div class={['order', { blocked: !!row.reason }]} animate:flip={settle} in:fade={settle}>
             <InspectSlip {palette} headline={row.name} align="right" placement="left" disabled={choosing} compact tone={row.reason ? "refusal" : "legal"}>
               {#snippet trigger()}
                 <button
-                  type="button" class="row" data-ping={`action:${row.kind}`} aria-disabled={!!row.reason || !mine}
+                  type="button" class="row" data-ping={`action:${row.kind}`} aria-disabled={!!row.reason || !mine} aria-pressed={chosen === row.kind}
                   onclick={() => {
                     if (!mine) return;
-                    if (row.choices.length) onchoose(row.name, row.choices);
+                    if (chosen === row.kind) oncancel();
+                    else if (row.choices.length) onchoose(row.name, row.choices);
                     else if (row.reason) soundscape.playFoley("ui-reject", { intensity: 0.55 });
                   }}
                 >
                   {#if focus?.action === row.kind}<Beacon shape="box" preset="rehearsal" />{/if}
                   <InlineSymbol id={row.kind === "assemble-team" ? `van-${here.affiliation}` : row.symbol} />
-                  <span class="order-name">
-                    {row.name}
-                    {#if direct && row.kind === "share-intel" && row.status}
-                      <small>{row.status}</small>
-                    {/if}
-                  </span>
-                  {#if row.restrictions.length}
-                    <small class="restriction" aria-label="Operations {row.restrictions.map(r => r.opsNumber).join(', ')}">{row.restrictions.map(r => r.opsNumber).join("·")}</small>
-                  {/if}
-                  {#if row.reason}<span aria-label="Unavailable">—</span>
-                  {:else if free}<small>Free</small>
-                  {:else if row.kind === "commercial-flight" && destinations.size}<small>{destinations.size} ›</small>
-                  {:else if totalCards}<small>{totalCards} <InlineSymbol id="player-card" /></small>
-                  {:else if direct}<small>Now</small>
-                  {:else if destinations.size}<small>{destinations.size} ›</small>
-                  {:else if mine}<span aria-hidden="true">›</span>{/if}
+                  <span class="order-name">{row.name}</span>
+                  {#if !row.reason}<OrderCost {view} choices={row.choices} />{/if}
                 </button>
               {/snippet}
               <p><RulesCopy text={row.description} rich /></p>
+              {#each row.restrictions as { opsNumber } (opsNumber)}<p class="status">Changed by Operations {opsNumber}</p>{/each}
               {#if row.status}<p class={['status', { refusal: !!row.reason }]}><RulesCopy text={row.status} rich /></p>{/if}
             </InspectSlip>
           </div>
         {/each}
       </div>
+      {#if aim}
+        <p class="aside" role="status">{aim}</p>
+      {:else if blocked.length}
+        <button type="button" class="aside" data-ping="hud:unavailable" aria-expanded={showBlocked} onclick={() => showBlocked = !showBlocked}>
+          {showBlocked ? "Hide" : ""} {blocked.length} unavailable
+        </button>
+      {/if}
     {:else if game.pendingTop?.t === "escalation"}
       {const effect = $derived(escalationStep(game, game.pendingTop))}
       {const resolve = $derived(decisions.find(o => o.command.type === "DECIDE" && o.command.answer.t === "escalation"))}
@@ -438,6 +442,11 @@
           {:else if pending.t === "place-counter-surveillance"}
             <p>{pending.remaining} {pending.remaining === 1 ? "sticker" : "stickers"} left · Cover a surveillance mark.</p>
           {/if}
+          {#if aim}<p role="status">{aim}</p>{/if}
+          {#if aiming && order?.decline}
+            {const decline = $derived(order.decline)}
+            <button type="button" data-decision data-ping="order:decline" onclick={() => onchoose(order!.label, [decline])}>{decline.label}</button>
+          {/if}
           {#if reopen && !choosing && decisions.length}
             <button class="go" type="button" data-ping="action:resume" onclick={() => onchoose(title, decisions)}><Beacon shape="box" preset="nextAction" />Resume choice →</button>
           {/if}
@@ -497,8 +506,8 @@
   header > span { white-space: nowrap; }
   h2 { font-family: var(--font-display); font-size: var(--font-size-sheet-title); font-weight: 700; line-height: 1.15; text-transform: uppercase; overflow-wrap: anywhere; }
   .actions { display: flex; color: var(--signal-attention); }
-  .steps { flex: none; display: flex; flex-wrap: wrap; gap: 0 var(--space-1-5); padding: var(--space-1-5) var(--space-3) var(--space-1); line-height: 1.25; color: var(--ink-paper-muted); }
-  .steps span + span::before { content: "· "; }
+  .aside { flex: none; width: 100%; padding: var(--space-1-5) var(--space-3) var(--space-2); text-align: left; line-height: 1.25; color: var(--ink-paper-muted); }
+  button.aside:hover { color: var(--ink-paper); }
   /* lint-design:allow-scroll */
   .list { overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--space-2); display: flex; flex-direction: column; min-height: 0; }
   .order + .order { border-top: 1px solid var(--border-paper); }
@@ -509,18 +518,15 @@
   .dense .order { flex-basis: 1.625rem; }
   .dense .row { font-size: var(--font-size-label); }
   .order-name { flex: 1; }
-  .order-name small { display: block; padding-block: var(--space-0-5); color: var(--ink-paper-muted); overflow-wrap: anywhere; }
   .status { margin-top: var(--space-1); color: var(--ink-paper-muted); font-size: var(--font-size-label); }
   .status.refusal { color: var(--signal-espionage-deep); }
-  .row .restriction { background: var(--ink-stamp-soviet); color: var(--surface-manila); font-weight: 700; line-height: 1.15; padding-inline: var(--space-1); }
-  .row small { font-size: var(--font-size-label); }
   .row[aria-disabled="true"] { cursor: help; }
-  .blocked .row { color: var(--ink-paper-muted); font-style: italic; }
-  .blocked .row > :global(:not(.restriction)) { opacity: 0.7; }
-  .blocked .restriction { font-style: normal; }
+  .row[aria-pressed="true"] { background: var(--surface-saffron); font-weight: 600; }
+  .blocked .row { color: var(--ink-paper-muted); font-style: italic; opacity: 0.7; }
   .row { position: relative; }
   @media (hover: hover) {
-    .row:hover { background: var(--surface-sticker); translate: -0.25rem 0; }
+    .row:hover { translate: -0.25rem 0; }
+    .row:not([aria-pressed="true"]):hover { background: var(--surface-sticker); }
   }
   .loss { padding: var(--space-2) var(--space-3); line-height: 1.2; }
   .effect { display: block; font-size: var(--font-size-label); margin-top: var(--space-1); }
@@ -547,7 +553,7 @@
   .undo[aria-disabled="true"] { opacity: 0.45; cursor: default; }
   @media (any-pointer: coarse) {
     .list .order { flex-shrink: 0; min-height: var(--touch-target); }
-    .row, .undo, .go, .confirm button { min-height: var(--touch-target); }
+    .row, .undo, .go, .confirm button, button.aside { min-height: var(--touch-target); }
   }
   @container campaign (width < 84rem) or (height < 49rem) {
     aside > :global(.paper-sheet) {

@@ -68,6 +68,11 @@ export const MOTION_TOKENS = {
 
 export const THEME_TOKENS = THEME;
 
+/** The same three durations the stylesheets use, for motion that script starts. */
+export const motionMs = Object.fromEntries(
+  Object.entries(THEME.value.duration).map(([name, value]) => [name, Number.parseInt(value, 10)]),
+) as Record<keyof typeof THEME.value.duration, number>;
+
 
 export type RegionVisualToken = {
   label: string;

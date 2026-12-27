@@ -33,6 +33,7 @@
     cityOnly = false,
     pieceTargets,
     targeting = false,
+    routesFrom,
     choosing = false,
     deckPrompt = null,
     resumeOrders,
@@ -65,6 +66,7 @@
     cityOnly?: boolean;
     pieceTargets?: ReadonlyMap<string, unknown>;
     targeting?: boolean;
+    routesFrom?: CityId;
     choosing?: boolean;
     deckPrompt?: DeckPrompt | null;
     resumeOrders?: () => void;
@@ -286,7 +288,7 @@
     showGameBox={!!view.game} openedBoxesCount={view.campaign.openedBoxes.length}
     visibleSeats={seats} highlightedSeat={highlightedSeat ? passportForSeat(view, highlightedSeat) : null} satellites={motion.board.satellites} checkpoints={motion.board.checkpoints}
     explosions={motion.effects.explosions} cameraShake={motion.effects.cameraShake}
-    {cityOnly} cities={inspected?.cities} inspectionSatellites={inspected?.satellites.map(region => ({ region }))} {cityHint} {cityTelemetry} {ringLeft} {legalCities} riskSpotlights={activeSpotlights} onmonth={cityOnly ? ignore : onmonth} onthreat={inspect}
+    {cityOnly} cities={inspected?.cities} inspectionSatellites={inspected?.satellites.map(region => ({ region }))} {cityHint} {cityTelemetry} {ringLeft} {legalCities} {routesFrom} riskSpotlights={activeSpotlights} onmonth={cityOnly ? ignore : onmonth} onthreat={inspect}
     oncityclick={selectCity} ondeckclick={cityOnly ? ignore : ondeck} ongameboxclick={cityOnly ? undefined : onbox}
     onpawnclick={(color) => {
       const seat = seatForPassport(view, color);

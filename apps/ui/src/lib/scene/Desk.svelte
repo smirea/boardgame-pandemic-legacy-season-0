@@ -22,6 +22,7 @@
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
   import { CITY_POS, CITY_RIM } from "#lib/board/mapData.ts";
   import CityAim from "./CityAim.svelte";
+  import AimLight from "./AimLight.svelte";
   import DeskScene from "./DeskScene.svelte";
   import type { DeskModels } from "./models.ts";
   import type { Palette } from "./palette.ts";
@@ -52,6 +53,8 @@
     cityTelemetry?: (city: CityId) => readonly HoverCardFact[];
     cityOnly?: boolean;
     legalCities?: ReadonlySet<CityId>;
+    /** Where the piece being aimed stands. Its roads light up with the cities they reach. */
+    routesFrom?: CityId;
     riskSpotlights?: readonly BoardRiskSpotlight[];
     explosions?: readonly ExplosionSpec[];
     visibleSeats?: readonly PassportColor[];
@@ -92,6 +95,7 @@
     ringLeft,
     cityOnly = false,
     legalCities,
+    routesFrom,
     riskSpotlights,
     explosions,
     visibleSeats,
@@ -261,6 +265,9 @@
   {#if table.surface}
     {const surface = $derived(table.surface)}
     {const fan = $derived(table.standBounds)}
+    {#if legalCities?.size}
+      <AimLight {surface} cities={legalCities} from={routesFrom} stand={fan} hovered={table.hovered} reduced={table.reduced} />
+    {/if}
     {#each marks as [city, mark] (city)}
       {const base = $derived(CITY_POS[city])}
       {const covered = $derived(Boolean(mark.signal !== "resolved" && fan && fan.city !== city &&

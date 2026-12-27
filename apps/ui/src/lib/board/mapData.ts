@@ -169,6 +169,16 @@ export const ROUTE_LINES: readonly RouteLine[] = [
   })),
 ];
 
+/** The drawn line from one city to a neighbor, city to city. A route off the edge of the sheet comes back as two pieces. */
+export function routeBetween(from: CityId, to: CityId): SheetPoint[][] {
+  return ROUTE_LINES.flatMap(({ a, b, edge, points }) => {
+    const outward = a === from && b === to;
+    if (!outward && !(a === to && b === from)) return [];
+    const line = [CITY_POS[a], ...points, ...(edge ? [] : [CITY_POS[b]])];
+    return [outward ? line : line.reverse()];
+  });
+}
+
 const key = (a: CityId, b: CityId) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 const drawn = new Set(ROUTE_LINES.map((route) => key(route.a, route.b)));
 const undrawn = pack.cities.flatMap((city) => city.connections.filter((other) => !drawn.has(key(city.id, other))).map((other) => key(city.id, other)));
