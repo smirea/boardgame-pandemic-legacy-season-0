@@ -4,7 +4,7 @@ Owner direction, December 13, 2026. This builds on [007](007-rebuild.md) and ref
 
 ## Information at rest and on hover
 
-- **Show key counts where the eye already looks.** Keep Player and Threat decks and discards free of count badges, show exact counts in inspection headlines and accessible labels, keep the Threat deck's draw-risk pressure readable at a glance, and show all drawable cities in a tiered probability heatmap ("Could come up") alongside primed Incident and Outbreak flashpoints.
+- **Show key counts where the eye already looks.** Keep Player and Threat decks and discards free of count badges, show exact counts in inspection headlines and accessible labels, keep the Threat deck's draw-risk pressure readable at a glance, and light every drawable city on the map in proportion to its odds, with primed Incident and Outbreak flashpoints marked. Print a number only at cities whose odds differ from the rest.
 - **Answer inspection questions on hover.** Open compact, pointer- or anchor-adjacent slips using `chooseAnchorSide` (`@stefan.inc/boardgame-engine`) so city and piece telemetry appears beside the hovered target while clearing printed labels, open rings, and screen edges.
 - **Preview objectives, calendar, box, and hands without clicking into dialogs.** Hovering an objective reveals its full target, team counts, progress, and board marks; hovering the Month track previews campaign months and chronicle summaries; hovering a Game Box compartment previews its contents (clicking pins or opens); hovering a City card in any hand lights that city on the map, and hovering a seat or portrait lifts and highlights its standee.
 - **Let reference collections scroll naturally.** Lay out Legacy Readings (grouped by month), Field Files, Game Box inventories (with cross-box kind filters), and Between-game Upkeep passports and receipts as scannable, scrollable views (`/* lint-design:allow-scroll */`) instead of splitting them into small manual pages. Keep the resting tabletop itself at zero document scroll across `1440×932` and `1728×1117`.
@@ -14,9 +14,26 @@ Owner direction, December 13, 2026. This builds on [007](007-rebuild.md) and ref
 - **Act directly on the city, card, or piece.** Clicking a city either performs its unambiguous move or opens a radial action ring (`radialArcLayout` from `@stefan.inc/boardgame-engine`) beside the disc, opposite the hover slip.
 - **Pick payments right in the hand and off-board cards in a floating spread.** When an action or Event needs City cards from your hand, illuminate eligible cards directly in `PlayerHand` (`handPick`) with `Beacon` instead of cloning cards into a detached dialog. When a choice draws from off-board piles (discards, Threat deck, teammate hands), float real cards over the live map (`CardPick`).
 - **Play Event cards on the table.** Aim map-targeted Events (Airlift, Border Security, Safehouse placement, agent/cube removals, Forecast, team moves) directly on cities, pawns, vans, or a floating `CardPick` rather than opening a full-screen Event dialog.
-- **Keep the Orders rail lean and decisive.** Show legal actions first with inline target/cost summaries and faded unavailable actions below so players can hover refusal reasons directly. Let `Done` advance immediately once all actions are spent, confirming inline only while actions remain.
-- **Dock between-game spending beside the live board.** Mount `Budget` inside `Scrim` with `asideMode="dock-right"` so players inspect and click cities directly on the pannable map when placing Permanent Safehouses and Counter-Surveillance stickers.
+- **Keep the Orders rail lean and decisive.** List only the orders the active seat can give, one line each with a cost where there is one. Keep the rest behind a single "unavailable" line that opens to their refusal reasons. Let `Done` advance immediately once all actions are spent. While actions remain, the first press asks "Sure?" in place and the second ends the turn.
+- **Dock between-game spending beside the live board.** Mount `Budget` inside `Scrim` with `asideMode="dock-right"` so players choose every city on the live map when placing a contact, Permanent Safehouse or Counter-Surveillance sticker. The panel never repeats the cities as a list.
 - **Keep post-action turn resolution in one steady zone.** Avoid bouncing the pointer between the sidebar and distant desk corners during Player draws, Escalations, and Threat flips; stack flipped Threat cards with hover-to-front focus and scale hold timing to actual danger.
+
+## The table does the talking
+
+Owner direction, December 27, 2026: satisfying, high-quality motion and interactions, the same thing done the same way everywhere, no unneeded borders, containers or wording, and chrome that supports the feeling of a physical table. The owner approved each point below from a critique of the running game. Recorded by claude-code/claude-opus-5-6 (effort unknown), so later work can tell an approved decision from an accident of the layout.
+
+- **Aim on a still map.** Choosing a move dims the map and lights only the cities it can reach. The camera and the panels hold still, so the city you were looking at stays under the pointer.
+- **Put each step on the object that performs it.** During an Escalation, push the marker on the track, pull the bottom card from the deck, shuffle the discard pile and press the pursuit tokens. Orders names no extra button for them.
+- **Save the alarm for real news.** Play the full Threat alarm when the number rises. A marker that slides to a space with the same number just slides.
+- **Mark losses where they are kept.** Incident tokens leave the printed track itself, with no enlarged copy over the map.
+- **Read cause, then effect.** A Threat card lands, its city answers, then the agent flies there. Keep a card and its piece from moving at once.
+- **Make the big story choices physical.** Sabik's Offer and the December confrontation are full scenes with one object per answer. Pick an object up to hold that answer, then vote.
+- **Keep one mission report.** The sheet that announces the result stays on the table while the debrief stamps and fills it in.
+- **Keep things on the desk.** Loose supplies sit in a wooden tray with a symbol and a count. Readings, the Field guide, Field files and blueprints are objects to pick up beside it.
+- **Keep the tools in one corner.** Menu and Sound hold the top left corner on every screen, and neither repeats the other.
+- **Close everything with the same ×**, in the top right corner of whatever is open.
+- **Say each thing once.** Call a seat by the name beside its portrait. An objective slip shows the goal, the progress and the cities, with the printed rules one press away. The side panel does not narrate what the table is already showing.
+- **Share three durations.** Interface motion uses the fast, standard and deliberate tokens. Choreographed pieces and cards keep the timings in the [motion inventory](../motion.md).
 
 ## One visual cue for next actions
 
