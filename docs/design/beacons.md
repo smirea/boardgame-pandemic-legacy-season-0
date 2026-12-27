@@ -2,7 +2,7 @@
 
 Open [Beacons](http://127.0.0.1:14240/debug/beacons) to compare the actual map print, paper and dark surfaces. Pick a situation, switch regions, change the stroke or motion, then use **Hide** and **Replay all**. **City cluster** joins a badge, label and token. Move the token on either axis and toggle parts of the cluster. Reset restores the page without opening a campaign.
 
-Keep the [renderer](../../apps/ui/src/lib/symbols/Beacon.svelte) and [geometry](../../apps/ui/src/lib/symbols/beacon.ts) local during iteration. The [semantic presets](../../apps/ui/src/lib/symbols/beacon.ts) and [badge paths](../../apps/ui/src/lib/board/cityBadge.ts) belong to Season 0.
+The renderer and geometry are `Beacon` in `@stefan.inc/boardgame-engine/svelte`, shared with other games. Improve them there. The [semantic presets](../../apps/ui/src/lib/symbols/beacon.ts) and [badge paths](../../apps/ui/src/lib/board/cityBadge.ts) belong to Season 0, and the [wrapper](../../apps/ui/src/lib/symbols/Beacon.svelte) looks presets up by name.
 
 ## Using Beacon
 

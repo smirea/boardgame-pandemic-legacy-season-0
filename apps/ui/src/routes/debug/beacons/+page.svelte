@@ -5,10 +5,10 @@
   import { loadMapBase } from "#lib/board/mapBase.ts";
   import { paintMap, puckAtlas } from "#lib/board/mapTexture.ts";
   import { readPalette } from "#lib/scene/palette.ts";
-  import { citySignals, beaconDefaults, beaconTreatment, type CitySignal, type BeaconPreset } from "#lib/symbols/beacon.ts";
+  import { citySignals, beaconTreatment, type CitySignal, type BeaconPreset } from "#lib/symbols/beacon.ts";
   import Beacon from "#lib/symbols/Beacon.svelte";
   import InlineSymbol from "#lib/symbols/InlineSymbol.svelte";
-  import { beaconIntents, beaconMotions, beaconPolygon, beaconTones, beaconPath, type BeaconShape, type BeaconIntent, type BeaconTone, type BeaconMotion } from "#lib/symbols/beacon.ts";
+  import { beaconDefaults, beaconIntents, beaconMotions, beaconPolygon, beaconTones, beaconPath, type BeaconShape, type BeaconIntent, type BeaconTone, type BeaconMotion } from "@stefan.inc/boardgame-engine/svelte";
 
   const palette = readPalette();
   const labels: Record<CitySignal, string> = {
@@ -111,6 +111,7 @@
   const shape: BeaconShape | "bar" = $derived(kind === "city" ? cityOutline(region) : kind === "polygon" ? polygon : kind === "path" ? customShape ?? "box" : kind === "group" ? "box" : kind);
   const white = getComputedStyle(document.documentElement).getPropertyValue("--surface-sticker").trim();
   const settings = $derived({ intent, tone, color: custom ? color === white ? "var(--surface-sticker)" : color : undefined, secondary: split ? secondary : undefined,
+    glint: custom && color === white ? "var(--ink-paper)" : undefined,
     motion: still ? "still" as const : motion, intensity, turns: continuous ? undefined : turns, speed, gap, width, glow, dashed, radius });
   function paint(canvas: HTMLCanvasElement, id: RegionId) {
     const ctx = canvas.getContext("2d")!;
